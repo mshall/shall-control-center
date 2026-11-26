@@ -10,6 +10,7 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "node apps/local-runtime/src/server.js",
     "doctor": "bash scripts/doctor.sh",
     "test": "npm test --workspaces --if-present",
     "migrate": "node packages/shall-store/src/migrate.js"

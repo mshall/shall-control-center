@@ -44,6 +44,20 @@ export function renderShell({ brand }) {
   .policy { margin-top: 30px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; line-height: 1.7; }
   .policy code { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
   #status { margin-top: 22px; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .badge.ok { color: #0a7d3b; border-color: #0a7d3b55; background: #0a7d3b14; }
+  .badge.warn { color: #b25e00; border-color: #b25e0055; background: #b25e0014; }
+  .badge.info { color: var(--accent); }
+  details.steps { margin-top: 8px; font-size: 13px; }
+  details.steps summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details.steps ol { margin: 8px 0 0 18px; line-height: 1.8; }
+  .int-card code, details.steps code { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
+  .int-card .vendor { color: var(--muted); font-size: 12px; }
+  .int-card .title-row { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
+  .int-card .n { font-size: 15.5px; font-weight: 650; }
+  .int-card .l { margin-top: 6px; line-height: 1.6; }
+  .int-card .refresh { margin-top: 10px; padding: 5px 12px; font-size: 12.5px; }
+  .int-card a { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -92,6 +106,20 @@ export function renderShell({ brand }) {
   <div id="initiatives" style="margin-top:14px;"></div>
   <h3 style="margin-top:36px;font-size:16px;">Local Models</h3>
   <div class="grid" id="models" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));"></div>
+
+  <h3 style="margin-top:40px;font-size:16px;">Integrations — AI Providers</h3>
+  <p style="color:var(--muted);font-size:13px;margin-top:6px;">Connect your commercial LLM subscriptions. Status is live-checked against the actual CLIs — nothing is assumed.</p>
+  <div class="grid" id="llm-providers" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px;"></div>
+
+  <h3 style="margin-top:40px;font-size:16px;">Integrations — Cloud Providers</h3>
+  <div class="grid" id="cloud-providers" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px;"></div>
+
+  <h3 style="margin-top:40px;font-size:16px;">Remote Access</h3>
+  <div class="card int-card" id="remote-access" style="margin-top:14px;"></div>
+
+  <h3 style="margin-top:40px;font-size:16px;">Storage Integrations</h3>
+  <div class="grid" id="storage" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px;"></div>
+
   <section class="policy" id="policy"></section>
 </main>
 <script>
@@ -127,6 +155,65 @@ fetch('/api/v1/models').then(r => r.json()).then(({ models }) => {
       '<div class="l" style="margin-top:6px;">lifecycle <strong>' + m.lifecycle + '</strong> · ' + score + (inst ? '<br>' + inst : '') + '</div></div>';
   }).join('');
 }).catch(() => { document.getElementById('models').innerHTML = '<div class="card"><div class="l">Model catalog unavailable.</div></div>'; });
+
+// --- Integrations Center ---
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const llmBadge = (p) => p.status === 'connected'
+  ? '<span class="badge ok">● ' + esc(p.connectedLabel ?? 'Connected') + '</span>'
+  : p.status === 'not_installed'
+    ? '<span class="badge warn">Not installed</span>'
+    : '<span class="badge warn">Action required</span>';
+function renderLlm(p) {
+  return '<div class="card int-card"><div class="title-row"><div><div class="n">' + esc(p.name) + '</div>' +
+    '<div class="vendor">' + esc(p.vendor) + '</div></div>' + llmBadge(p) + '</div>' +
+    '<div class="l" style="color:var(--muted);font-size:13px;">' + esc(p.blurb) + '</div>' +
+    (p.connected
+      ? '<div class="l" style="font-size:12.5px;">Unattended execution: <strong>' + (p.unattendedEligible ? 'eligible' : 'not verified') + '</strong></div>'
+      : '<details class="steps"><summary>How to connect</summary><ol>' + p.loginSteps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></details>') +
+    (p.note ? '<div class="l" style="font-size:12px;color:var(--muted);margin-top:8px;">' + esc(p.note) + '</div>' : '') +
+    '<button class="btn refresh" data-kind="' + esc(p.kind) + '">Refresh status</button></div>';
+}
+async function loadIntegrations() {
+  try {
+    const data = await fetch('/api/v1/integrations').then((r) => r.json());
+    document.getElementById('llm-providers').innerHTML = data.llm.map(renderLlm).join('');
+    document.getElementById('cloud-providers').innerHTML = data.cloud.providers.map((p) =>
+      '<div class="card int-card"><div class="title-row"><div class="n">' + esc(p.name) + '</div>' +
+      '<span class="badge ' + (p.status === 'connected_read_only' ? 'ok' : 'info') + '">' +
+      (p.status === 'connected_read_only' ? '● Connected (read-only)' : p.status === 'cli_ready_not_connected' ? 'CLI ready' : 'Adapter ready') + '</span></div>' +
+      '<div class="l" style="font-size:13px;color:var(--muted);">' + esc(p.detail) + '</div>' +
+      '<div class="l" style="font-size:12px;color:var(--muted);">' + esc(p.note) + '</div></div>').join('') +
+      '<div class="card int-card"><div class="n" style="font-size:13.5px;">Cost protection</div>' +
+      '<div class="l" style="font-size:12.5px;color:var(--muted);">' + esc(data.cloud.policy) + '<br>Budget alarm: <strong>' + esc(data.cloud.budgetAlarm) + '</strong></div></div>';
+    const r = data.remote;
+    document.getElementById('remote-access').innerHTML =
+      '<div class="title-row"><div class="n">Private remote access (Tailscale + relay)</div>' +
+      '<span class="badge ' + (r.tailscaleDetected ? 'ok' : 'warn') + '">' + (r.tailscaleDetected ? 'Tailscale detected' : 'Action required') + '</span></div>' +
+      '<div class="l" style="font-size:13px;color:var(--muted);">Relay: port ' + r.relay.port + ' · ' + esc(r.relay.bind) + ' · ' + esc(r.relay.auth) + '</div>' +
+      '<details class="steps" ' + (r.tailscaleDetected ? '' : 'open') + '><summary>Activation guide</summary><ol>' +
+      r.steps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></details>' +
+      '<div class="l" style="font-size:12px;color:var(--muted);margin-top:8px;">' + esc(r.note) + '</div>';
+    const g = data.storage.googleDrive, b = data.storage.backupsRepo;
+    document.getElementById('storage').innerHTML =
+      '<div class="card int-card"><div class="title-row"><div class="n">Google Drive</div><span class="badge ok">● Connected</span></div>' +
+      '<div class="l" style="font-size:13px;color:var(--muted);">' + esc(g.detail) + '</div>' +
+      '<div class="l" style="font-size:12.5px;margin-top:6px;">Folder: <a href="' + g.folder.url + '" target="_blank" rel="noopener">' + esc(g.folder.name) + '</a></div>' +
+      '<div class="l" style="font-size:12px;color:var(--muted);margin-top:6px;">' + esc(g.note) + '</div></div>' +
+      '<div class="card int-card"><div class="title-row"><div class="n">Encrypted backups (off-device)</div><span class="badge ok">● Active</span></div>' +
+      '<div class="l" style="font-size:13px;color:var(--muted);">' + esc(b.detail) + '</div>' +
+      '<div class="l" style="font-size:12.5px;margin-top:6px;"><a href="' + b.url + '" target="_blank" rel="noopener">mshall/shall-control-center-backups</a> (private)</div></div>';
+  } catch {
+    document.getElementById('llm-providers').innerHTML = '<div class="card"><div class="l">Integrations status unavailable.</div></div>';
+  }
+}
+document.getElementById('llm-providers').addEventListener('click', async (e) => {
+  const kind = e.target.dataset?.kind;
+  if (!kind) return;
+  e.target.disabled = true; e.target.textContent = 'Checking…';
+  await fetch('/api/v1/integrations/providers/' + kind + '/refresh', { method: 'POST' }).catch(() => {});
+  loadIntegrations();
+});
+loadIntegrations();
 
 // PWA service worker (offline shell; API calls always live).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

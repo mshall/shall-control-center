@@ -3,7 +3,14 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
 import { createServer } from 'node:net';
 
-const PREFERRED_PORT = Number(process.env.PORT || 3985);
+// Accept --port <n> / --port=<n> (preview launchers forward CLI args); PORT env still wins precedence order: CLI > env > default.
+const cliPort = (() => {
+  const i = process.argv.findIndex((a) => a === '--port' || a.startsWith('--port='));
+  if (i === -1) return null;
+  const v = process.argv[i].startsWith('--port=') ? process.argv[i].slice(7) : process.argv[i + 1];
+  return Number.isFinite(Number(v)) ? Number(v) : null;
+})();
+const PREFERRED_PORT = Number(cliPort ?? process.env.PORT ?? 3985);
 
 // Handle port conflicts without terminating unrelated applications (spec §161).
 function portFree(port) {
@@ -11,7 +18,7 @@ function portFree(port) {
     const srv = createServer()
       .once('error', () => resolve(false))
       .once('listening', () => srv.close(() => resolve(true)))
-      .listen(port, '127.0.0.1');
+      .listen(port); // no host: matches the server's any-address bind so conflicts are detected reliably
   });
 }
 

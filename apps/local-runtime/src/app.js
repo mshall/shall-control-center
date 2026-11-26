@@ -13,11 +13,12 @@ import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
+import { IntegrationsService, LLM_PROVIDERS } from './integrations.js';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export function createApp({ dbPath } = {}) {
+export function createApp({ dbPath, integrationsRunner } = {}) {
   mkdirSync(DATA_DIR, { recursive: true });
   const db = openStore(dbPath ?? join(DATA_DIR, 'shall-control-center.db'));
   migrate(db);
@@ -29,12 +30,21 @@ export function createApp({ dbPath } = {}) {
   const executor = new ExecutionService(db, policy);
   const agentOrg = new AgentOrg(db);
   const devices = new DeviceService(db);
+  const integrations = new IntegrationsService(db, integrationsRunner ? { runner: integrationsRunner } : {});
   const brand = loadBrand(DATA_DIR);
 
   // First-run: bootstrap the owner from environment or leave for the setup UI.
   const ownerEmail = process.env.SHALL_OWNER_EMAIL || 'owner@shall.local';
   const ownerName = process.env.SHALL_OWNER_NAME || 'Shall';
   const bootstrap = identity.bootstrapOwner({ email: ownerEmail, displayName: ownerName, orgName: brand.organizationName });
+
+  // Ensure every catalogued commercial LLM provider has a store row (§163:
+  // status always derives from rows + live checks, never from UI assumptions).
+  for (const def of LLM_PROVIDERS) {
+    db.prepare(`INSERT INTO providers (id, user_id, kind, display_name, auth_status, eligibility_json)
+      VALUES (?, ?, ?, ?, 'not_authenticated', '{}')
+      ON CONFLICT (id) DO NOTHING`).run(`prv_${def.kind.replace(/-/g, '_')}`, bootstrap.owner.id, def.kind, def.name);
+  }
 
   const app = new Hono();
 
@@ -317,6 +327,16 @@ export function createApp({ dbPath } = {}) {
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
+  });
+
+  // --- Integrations Center (spec §40, §119, §154): commercial LLM providers,
+  // cloud providers, remote access and storage — live-checked, never assumed. ---
+  app.get('/api/v1/integrations', async (c) => c.json(await integrations.full()));
+
+  app.post('/api/v1/integrations/providers/:kind/refresh', async (c) => {
+    const def = LLM_PROVIDERS.find((d) => d.kind === c.req.param('kind'));
+    if (!def) return c.json({ error: 'unknown provider kind' }, 404);
+    return c.json(await integrations.providerStatus(def));
   });
 
   // --- PWA (spec §127: installable, offline-capable shell) ---

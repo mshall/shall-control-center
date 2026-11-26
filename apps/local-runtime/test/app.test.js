@@ -166,12 +166,12 @@ test('workflow API: guarded transitions, board, history, waiting', async () => {
 test('execute API: gates enforced, blocked providers never invoked', async () => {
   const { app, db, bootstrap } = setup();
   const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Add metrics endpoint' }) })).json();
-  // no providers registered in this fresh db → blocked
+  // providers exist as catalog rows but are not authenticated in this fresh db → blocked
   const blocked = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   assert.equal(blocked.status, 403);
-  assert.match((await blocked.json()).reason, /not registered/);
-  // register an authenticated, unattended-eligible provider and dispatch with stubbed runner via service directly
-  db.prepare("INSERT INTO providers (id, user_id, kind, display_name, auth_status, eligibility_json) VALUES ('prv_c', ?, 'codex', 'Codex', 'authenticated', '{\"unattendedEligible\":true}')").run(bootstrap.owner.id);
+  assert.match((await blocked.json()).reason, /not authenticated/);
+  // flip the codex row to authenticated + unattended-eligible and dispatch
+  db.prepare("UPDATE providers SET auth_status='authenticated', eligibility_json='{\"unattendedEligible\":true}' WHERE kind='codex'").run();
   const res = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   // real runner would spawn codex — in tests codex may exist; accept completed/failed but require a durable record
   const body = await res.json();
