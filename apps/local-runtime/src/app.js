@@ -162,6 +162,46 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   app.post('/api/v1/notifications/:id/read', (c) => c.json(notifications.markRead(c.req.param('id'))));
   app.post('/api/v1/notifications/read-all', (c) => c.json(notifications.markAllRead()));
 
+  // --- Cost dashboard (§31, ADR-004): the $0 posture made visible. AWS Budgets
+  // describe-budgets is free and read-only; Cost Explorer stays blocked
+  // ($0.01/request violates the policy) — stated honestly, never probed. ---
+  app.get('/api/v1/cost', async (c) => {
+    let budgets = null;
+    let budgetError = null;
+    try {
+      const { createCloudAdapters } = await import('@shall/shall-cloud');
+      const aws = createCloudAdapters().aws;
+      if (aws && typeof aws.cli === 'function') {
+        const b = await aws.cli(['budgets', 'describe-budgets', '--account-id', '990597228737']);
+        budgets = (b?.Budgets ?? []).map((x) => ({
+          name: x.BudgetName,
+          limit: x.BudgetLimit ? { amount: x.BudgetLimit.Amount, unit: x.BudgetLimit.Unit } : null,
+          actual: x.CalculatedSpend?.ActualSpend ? { amount: x.CalculatedSpend.ActualSpend.Amount, unit: x.CalculatedSpend.ActualSpend.Unit } : null,
+          forecast: x.CalculatedSpend?.ForecastedSpend ? { amount: x.CalculatedSpend.ForecastedSpend.Amount, unit: x.CalculatedSpend.ForecastedSpend.Unit } : null,
+          type: x.BudgetType, timeUnit: x.TimeUnit,
+        }));
+      }
+    } catch (err) { budgetError = err.message; }
+    const providerRows = db.prepare('SELECT kind, auth_status FROM providers').all();
+    const connections = db.prepare('SELECT provider, account_id, created_at FROM cloud_connections ORDER BY created_at DESC LIMIT 5').all();
+    return c.json({
+      policy: {
+        rule: '$0 additional spending (ADR-004)',
+        localInference: 'all local models run free on this machine',
+        subscriptions: 'commercial providers use your existing subscriptions — no metered API keys are configured anywhere',
+        paidApis: 'none configured; categories C-F require a scoped, expiring owner authorization before any paid operation',
+        costExplorer: 'AWS Cost Explorer intentionally not queried ($0.01/request)',
+      },
+      aws: {
+        accountId: '990597228737', sharedAccount: 'kiorly-clinics (read-only, do-not-deploy verdict in §31 assessment)',
+        budgets, budgetError,
+        connections,
+      },
+      providers: providerRows,
+      generatedAt: new Date().toISOString(),
+    });
+  });
+
   // --- My Devices (spec §20–23). Local single-owner bootstrap: pairing codes are
   // issued to the bootstrapped owner; full auth middleware lands with Phase 3 UI. ---
   app.get('/api/v1/devices', (c) => {

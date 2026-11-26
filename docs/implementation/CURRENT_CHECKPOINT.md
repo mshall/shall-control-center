@@ -1,6 +1,9 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-023
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-024
+
+## Newly completed (CP-024) — cost dashboard (Phase 17)
+67. **Cost tab + `GET /api/v1/cost`:** the $0 posture made continuously visible — policy cards (rule, free local inference, subscription-only providers, gated paid APIs, Cost Explorer deliberately unqueried at $0.01/call), provider spend-class table, and the **live AWS budget alarm** via free read-only `budgets describe-budgets`. Honest finding surfaced, not hidden: alarm `shall-control-center-zero-spend` shows actual $88.579 / forecast $104.224 this month on the **shared** kiorly-clinics account — the dashboard states explicitly that the Control Center deployed zero resources and the spend belongs to the other workload (validates the §31 do-not-deploy verdict). Suite 161/161; browser-verified.
 
 ## Newly completed (CP-023) — outcomes center (Phase 20)
 66. **`packages/shall-outcomes` (REQ-029/031):** DORA-style flow metrics (delivery frequency, mean lead time, change-fail rate, MTTR) computed strictly from `stage_transitions` + `work_items` — insufficient history yields null + reason, never an assumed zero. Completed-work report per trailing window; whole-platform scope across all projects (personal + pilots). In-app `NotificationCenter` (migration 0006, `notifications` table): notify/list/unread/mark-read, in-app delivery only. 4/4 tests. Endpoints `GET /api/v1/outcomes` (+`?project=`), `GET/POST /api/v1/notifications[/:id/read|/read-all]`. New **Outcomes tab**: 4 metric cards, completed-work table, notification list with read controls. Live-verified against real pilot history (4 completions, CFR 50%) and browser-verified. Suite 161/161.

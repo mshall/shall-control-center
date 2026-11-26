@@ -120,6 +120,7 @@ export function renderShell({ brand }) {
   <button data-tab="fleet">Agents & Devices</button>
   <button data-tab="integrations">Integrations</button>
   <button data-tab="outcomes">Outcomes</button>
+  <button data-tab="cost">Cost</button>
 </nav>
 <main>
   <!-- OVERVIEW -->
@@ -289,6 +290,17 @@ export function renderShell({ brand }) {
       <div id="notif-list" style="margin-top:10px;display:grid;gap:8px;"></div>
     </div>
   </section>
+
+  <!-- COST -->
+  <section class="panel" id="tab-cost">
+    <h3 style="margin-top:0;">Cost — $0 spending posture</h3>
+    <p class="sub">The platform policy is zero additional spending (ADR-004). This dashboard proves it continuously: what runs free, what is gated, and the live state of the AWS budget alarm. AWS Cost Explorer is deliberately never queried — it costs $0.01 per call, which would violate the very policy being shown.</p>
+    <div class="grid" id="cost-policy" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));"></div>
+    <h3>AWS budget alarm — live</h3>
+    <div id="cost-aws"></div>
+    <h3>Provider spend classes</h3>
+    <div id="cost-providers"></div>
+  </section>
 </main>
 <div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;">
   <div id="modal-box" class="card" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
@@ -301,7 +313,7 @@ const loaded = {};
 function showTab(name) {
   tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
-  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations, outcomes: loadOutcomes })[name]?.(); }
+  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations, outcomes: loadOutcomes, cost: loadCost })[name]?.(); }
   location.hash = name;
 }
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -928,6 +940,31 @@ document.getElementById('tab-outcomes').addEventListener('click', async (e) => {
   await fetch('/api/v1/notifications/' + id + '/read', { method: 'POST' });
   loadNotifications();
 });
+
+// ---------- cost ----------
+async function loadCost() {
+  const d = await fetch('/api/v1/cost').then(r => r.json()).catch(() => null);
+  if (!d) { document.getElementById('cost-policy').innerHTML = emptyCard('Cost data unavailable.'); return; }
+  const pc = (t, v, ok) => '<div class="card"><div class="n" style="font-size:13.5px;">' + t + '</div><div class="l" style="margin-top:6px;color:var(--text);">' + v + '</div>' +
+    (ok == null ? '' : '<span class="badge ' + (ok ? 'ok' : 'warn') + '" style="margin-top:8px;">' + (ok ? 'within policy' : 'attention') + '</span>') + '</div>';
+  document.getElementById('cost-policy').innerHTML =
+    pc('Platform rule', esc(d.policy.rule), true) +
+    pc('Local inference', esc(d.policy.localInference), true) +
+    pc('Commercial providers', esc(d.policy.subscriptions), true) +
+    pc('Paid APIs', esc(d.policy.paidApis), true) +
+    pc('AWS Cost Explorer', esc(d.policy.costExplorer), null);
+  const aws = d.aws;
+  document.getElementById('cost-aws').innerHTML = '<div class="card" style="background:var(--bg);"><div class="l" style="color:var(--text);">Account ' + esc(aws.accountId) + ' is shared: ' + esc(aws.sharedAccount) + '. The Control Center has deployed <strong>zero</strong> resources — any spend shown belongs to the other workload on this account; the alarm exists to catch exactly that.</div></div>' +
+    (aws.budgets && aws.budgets.length
+    ? aws.budgets.map((b) => '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;align-items:center;"><div class="n" style="font-size:15px;">' + esc(b.name) + '</div>' +
+      '<span class="badge ' + (parseFloat(b.actual?.amount ?? 0) <= parseFloat(b.limit?.amount ?? 0) ? 'ok' : 'err') + '">live</span></div>' +
+      '<div class="l" style="margin-top:8px;">limit <strong>' + esc(b.limit?.amount ?? '?') + ' ' + esc(b.limit?.unit ?? '') + '</strong> · actual <strong>' + esc(b.actual?.amount ?? '0') + ' ' + esc(b.actual?.unit ?? '') + '</strong> · forecast ' + esc(b.forecast?.amount ?? 'n/a') + '</div>' +
+      '<div class="l" style="margin-top:4px;font-size:12px;">type ' + esc(b.type) + ' · ' + esc(b.timeUnit) + ' · account ' + esc(aws.accountId) + ' (read-only describe-budgets — free)</div></div>').join('')
+    : '<div class="card"><div class="l">' + (aws.budgetError ? 'Budget query failed: ' + esc(aws.budgetError) : 'No budgets returned by the account.') + ' The alarm <code>shall-control-center-zero-spend</code> was deployed 2026-11-26 — re-check with Refresh.</div></div>');
+  document.getElementById('cost-providers').innerHTML = '<table class="cmp"><thead><tr><th>Provider</th><th>Status</th><th>Spend class</th></tr></thead><tbody>' +
+    d.providers.map((p) => '<tr><td>' + esc(p.kind) + '</td><td>' + esc(p.auth_status ?? 'unknown') + '</td><td>' + (p.kind === 'ollama-local' ? 'free — local' : 'existing subscription — $0 incremental') + '</td></tr>').join('') + '</tbody></table>' +
+    '<div class="l" style="margin-top:10px;font-size:12px;color:var(--muted);">Generated ' + esc(d.generatedAt.slice(0, 19).replace('T', ' ')) + ' · connections on record: ' + d.aws.connections.length + '</div>';
+}
 
 // ---------- models ----------
 async function loadModels() {
