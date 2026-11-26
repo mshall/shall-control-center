@@ -92,3 +92,36 @@ test('approval workflow over HTTP: request → approve → tamper protection', a
   assert.equal(bad.status, 400);
   assert.match((await bad.json()).error, /tamper/);
 });
+
+test('initiatives: classification guard blocks RESTRICTED, stores drafts', async () => {
+  const { app } = setup();
+  const post = (body) => app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const blocked = await post({ promptText: 'deploy with AKIA1234567890ABCDEF embedded' });
+  assert.equal(blocked.status, 422);
+  assert.match((await blocked.json()).error, /blocked/);
+  const ok = await post({ promptText: 'Add a notification capability across backend and frontend', priority: 'high' });
+  assert.equal(ok.status, 201);
+  const created = await ok.json();
+  assert.equal(created.stage, 'backlog');
+  assert.equal(created.dataClass, 'INTERNAL');
+  const list = await (await app.request('/api/v1/initiatives')).json();
+  assert.equal(list.initiatives.length, 1);
+  assert.equal(list.initiatives[0].priority, 'high');
+  assert.equal((await (await app.request('/api/v1/state/summary')).json()).workItems, 1);
+});
+
+test('PWA: manifest, icon and service worker served; API never cached', async () => {
+  const { app } = setup();
+  const manifest = await (await app.request('/manifest.webmanifest')).json();
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.name, 'Shall Control Center');
+  const icon = await app.request('/icon.svg');
+  assert.equal(icon.headers.get('content-type'), 'image/svg+xml');
+  const sw = await (await app.request('/sw.js')).text();
+  assert.match(sw, /service worker/);
+  assert.match(sw, /startsWith\('\/api\/'\)/); // API calls bypass the cache
+  const html = await (await app.request('/')).text();
+  assert.match(html, /manifest\.webmanifest/);
+  assert.match(html, /esm\.sh\/@tiptap/);
+  assert.match(html, /serviceWorker/);
+});

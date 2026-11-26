@@ -10,6 +10,9 @@ export function renderShell({ brand }) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${brand.appName}</title>
 <meta name="description" content="${brand.tagline}" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="${c.light.accent}" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <style>
   :root {
     --bg: ${c.light.background}; --surface: ${c.light.surface}; --text: ${c.light.text};
@@ -61,6 +64,28 @@ export function renderShell({ brand }) {
     <a class="btn" href="/api/v1/readiness" target="_blank" rel="noopener">Readiness</a>
   </div>
   <div id="status">Loading verified platform state…</div>
+  <h3 style="margin-top:36px;font-size:16px;">Command Center</h3>
+  <div class="card" style="margin-top:14px;">
+    <div id="toolbar" style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <button class="btn" data-cmd="bold" style="padding:4px 10px;font-weight:700;">B</button>
+      <button class="btn" data-cmd="italic" style="padding:4px 10px;font-style:italic;">I</button>
+      <button class="btn" data-cmd="code" style="padding:4px 10px;font-family:monospace;">&lt;/&gt;</button>
+      <button class="btn" data-cmd="codeBlock" style="padding:4px 10px;">Code block</button>
+      <button class="btn" data-cmd="bulletList" style="padding:4px 10px;">• List</button>
+      <button class="btn" data-cmd="orderedList" style="padding:4px 10px;">1. List</button>
+      <button class="btn" data-cmd="blockquote" style="padding:4px 10px;">❝ Quote</button>
+      <select id="priority" class="btn" style="padding:4px 10px;">
+        <option value="low">low</option><option value="medium" selected>medium</option>
+        <option value="high">high</option><option value="critical">critical</option>
+      </select>
+    </div>
+    <div id="editor" style="min-height:120px;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14px;line-height:1.6;outline:none;"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
+      <button class="btn primary" id="submit-initiative">Submit as draft initiative</button>
+      <span id="composer-status" style="font-size:12.5px;color:var(--muted);"></span>
+    </div>
+  </div>
+  <div id="initiatives" style="margin-top:14px;"></div>
   <h3 style="margin-top:36px;font-size:16px;">Local Models</h3>
   <div class="grid" id="models" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));"></div>
   <section class="policy" id="policy"></section>
@@ -98,6 +123,56 @@ fetch('/api/v1/models').then(r => r.json()).then(({ models }) => {
       '<div class="l" style="margin-top:6px;">lifecycle <strong>' + m.lifecycle + '</strong> · ' + score + (inst ? '<br>' + inst : '') + '</div></div>';
   }).join('');
 }).catch(() => { document.getElementById('models').innerHTML = '<div class="card"><div class="l">Model catalog unavailable.</div></div>'; });
+
+// PWA service worker (offline shell; API calls always live).
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+<script type="module">
+// TipTap rich-text composer (spec §101 — no basic textarea as primary composer).
+let editor = null;
+const status = (msg) => { document.getElementById('composer-status').textContent = msg; };
+async function initEditor() {
+  try {
+    const [{ Editor }, { default: StarterKit }] = await Promise.all([
+      import('https://esm.sh/@tiptap/core@2'), import('https://esm.sh/@tiptap/starter-kit@2'),
+    ]);
+    editor = new Editor({ element: document.getElementById('editor'), extensions: [StarterKit], content: '<p></p>' });
+  } catch {
+    // Offline first-run fallback: contenteditable plane, same submit path.
+    const el = document.getElementById('editor'); el.contentEditable = 'true'; status('Rich editor unavailable offline — plain editing active.');
+  }
+}
+initEditor();
+const editorText = () => editor ? editor.getText() : document.getElementById('editor').innerText;
+const editorDoc = () => editor ? editor.getJSON() : null;
+document.getElementById('toolbar').addEventListener('click', (e) => {
+  const cmd = e.target.dataset?.cmd;
+  if (!cmd || !editor) return;
+  const chain = editor.chain().focus();
+  ({ bold: () => chain.toggleBold().run(), italic: () => chain.toggleItalic().run(), code: () => chain.toggleCode().run(),
+     codeBlock: () => chain.toggleCodeBlock().run(), bulletList: () => chain.toggleBulletList().run(),
+     orderedList: () => chain.toggleOrderedList().run(), blockquote: () => chain.toggleBlockquote().run() })[cmd]?.();
+});
+async function loadInitiatives() {
+  const { initiatives } = await fetch('/api/v1/initiatives').then(r => r.json());
+  document.getElementById('initiatives').innerHTML = initiatives.length
+    ? initiatives.map(i => '<div class="card" style="margin-top:10px;"><div style="font-size:14px;font-weight:600;">' + i.title +
+      '</div><div class="l">stage <strong>' + i.stage + '</strong> · priority ' + i.priority + ' · ' + i.created_at + '</div></div>').join('')
+    : '<div class="card"><div class="l">No initiatives yet — draft the first one above.</div></div>';
+}
+document.getElementById('submit-initiative').addEventListener('click', async () => {
+  const promptText = editorText().trim();
+  if (!promptText) { status('Write a requirement first.'); return; }
+  status('Classifying and storing…');
+  const res = await fetch('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ promptText, promptDoc: editorDoc(), priority: document.getElementById('priority').value }) });
+  const body = await res.json();
+  if (!res.ok) { status('Blocked: ' + (body.error ?? res.status)); return; }
+  status('Draft initiative stored · classification: ' + body.dataClass);
+  if (editor) editor.commands.clearContent(true); else document.getElementById('editor').innerText = '';
+  loadInitiatives();
+});
+loadInitiatives();
 </script>
 </body>
 </html>`;

@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-007
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-008
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,11 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-007)
+## Newly completed (CP-008)
+32. Command Center v1 (spec §100/§101): TipTap rich-text composer (CDN ESM, offline contenteditable fallback) with toolbar (bold/italic/code/code block/lists/quote) and priority select. Every submission passes the classification guard before storage; RESTRICTED content is blocked with 422. Initiatives stored as `work_items` (kind=initiative, classification column set, stage backlog) under an auto-created Personal Engineering project.
+33. PWA shell: `/manifest.webmanifest`, `/icon.svg`, `/sw.js` (cache-first shell, `/api/*` always live). Live curl verified. Runtime at 10/10 tests; **all 9 suites green — 51 tests.**
+
+## Previously completed (CP-007)
 28. `packages/shall-classification` — §135 five data classes × five flow channels enforced in code (RESTRICTED denied to every AI channel; HIGHLY_CONFIDENTIAL local-only; CONFIDENTIAL no paid APIs), deterministic secret detector classifies credentials/keys/tokens as RESTRICTED. 7/7 tests.
 29. `ApprovalService` (shall-policy) — request/decide with SHA-256 payload-hash tamper protection (mismatch invalidates), expiry sweep, append-only audit events. 4/4 tests.
 30. Runtime APIs: `/api/v1/classification/check-flow|guard|classes`, `/api/v1/approvals` (+decide) — verified over HTTP; runtime now 8/8 tests. **All 9 workspace suites green: 49 tests.**

@@ -11,6 +11,7 @@ import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 export function createApp({ dbPath } = {}) {
   mkdirSync(DATA_DIR, { recursive: true });
@@ -159,6 +160,73 @@ export function createApp({ dbPath } = {}) {
       return c.json({ error: err.message }, 400);
     }
   });
+
+  // --- Command Center initiatives (spec §100). Every submission passes the
+  // classification guard BEFORE anything is stored (§135). ---
+  const personalProject = () => {
+    const ws = bootstrap.workspaceId
+      ?? db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
+    let p = db.prepare('SELECT * FROM projects WHERE workspace_id = ? LIMIT 1').get(ws);
+    if (!p) {
+      db.prepare("INSERT INTO projects (id, workspace_id, name, kind) VALUES (?,?,?,'greenfield')").run(`p_${randomUUID().slice(0, 8)}`, ws, 'Personal Engineering');
+      p = db.prepare('SELECT * FROM projects WHERE workspace_id = ? LIMIT 1').get(ws);
+    }
+    return p;
+  };
+
+  app.post('/api/v1/initiatives', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
+    const guard = guardAiRequest({ payload: body.promptText, channel: 'local_model', contentClassifier: classifyContent });
+    if (guard.decision === 'deny') {
+      return c.json({ error: `submission blocked: ${guard.reason}`, dataClass: guard.dataClass }, 422);
+    }
+    const project = personalProject();
+    const id = `wi_${randomUUID().slice(0, 8)}`;
+    db.prepare(`INSERT INTO work_items (id, project_id, kind, title, description, acceptance_json, priority, stage, classification)
+                VALUES (?,?,?,?,?,?,?,'backlog',?)`).run(
+      id, project.id, 'initiative',
+      body.title ?? body.promptText.slice(0, 80),
+      body.promptText,
+      JSON.stringify({ promptDoc: body.promptDoc ?? null, dataClass: guard.dataClass, flowDecision: guard.decision }),
+      ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium',
+      guard.dataClass.toLowerCase());
+    return c.json({ id, stage: 'backlog', dataClass: guard.dataClass, projectId: project.id }, 201);
+  });
+
+  app.get('/api/v1/initiatives', (c) => {
+    const rows = db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' ORDER BY created_at DESC LIMIT 50`).all();
+    return c.json({ initiatives: rows });
+  });
+
+  // --- PWA (spec §127: installable, offline-capable shell) ---
+  app.get('/manifest.webmanifest', (c) => c.json({
+    name: brand.appName,
+    short_name: brand.appName,
+    description: brand.tagline,
+    start_url: '/',
+    display: 'standalone',
+    background_color: brand.colors.light.background,
+    theme_color: brand.colors.light.accent,
+    icons: [
+      { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+    ],
+  }));
+
+  app.get('/icon.svg', (c) => c.text(brand.logoSvg.replace(/^<svg/, `<svg xmlns="http://www.w3.org/2000/svg"`), 200, { 'content-type': 'image/svg+xml' }));
+
+  app.get('/sw.js', (c) => c.text(`// Shall Control Center service worker — offline shell (cache-first for static shell assets).
+const CACHE = 'shall-shell-v1';
+const ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
+self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (url.pathname.startsWith('/api/')) return; // API calls always live — never serve stale state
+  e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request).then((res) => {
+    const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res;
+  }).catch(() => caches.match('/'))));
+});`, 200, { 'content-type': 'text/javascript' }));
 
   return { app, db, identity, policy, approvals, devices, brand, bootstrap };
 }

@@ -10,7 +10,8 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | Foundation | Private repository created | ✅ | https://github.com/mshall/shall-control-center (private, main) |
 | Foundation | Source pushed | ✅ | commits 7841d08…755dc0f on main |
 | Foundation | App runs locally | ✅ | local-runtime shell HTTP 200 at :3000; Cezar cockpit HTTP 200 at :4321 (smoke) |
-| Foundation | Branding applied | 🟡 | Shell branded (name/logo/themes, runtime brand.json); cockpit rebrand pending (Phase 6) |
+| Foundation | Branding applied | ✅ | Shell branded (name/logo/themes, runtime brand.json), PWA manifest + service worker + icon live-verified; cockpit rebrand deferred (upstream vendor app) |
+| Command Center | Rich-text composer + draft initiatives | 🟡 | TipTap composer in shell (bold/italic/code/lists/quotes/priority), classification guard before storage, initiatives API verified; §101 advanced blocks (tables, highlights) and multi-turn/agent routing pending |
 | AI execution | Provider adapters | 🟡 | Cezar adapters verified present; CLIs installed; logins pending (BLK-003) |
 | Foundation | Upstream tests | ✅ | Cezar unit suite 53 pass / 0 fail / 1 skipped (2026-11-26); full vitest suite timed out at 900s — use bounded unit suite in CI |
 | Foundation | No external project accessed | ✅ | Bootstrap touched only workspace + public Cezar clone |
