@@ -14,7 +14,10 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | AI execution | Provider adapters | 🟡 | Cezar adapters verified present; CLIs installed; logins pending (BLK-003) |
 | Foundation | Upstream tests | ✅ | Cezar unit suite 53 pass / 0 fail / 1 skipped (2026-11-26); full vitest suite timed out at 900s — use bounded unit suite in CI |
 | Foundation | No external project accessed | ✅ | Bootstrap touched only workspace + public Cezar clone |
-| Device layer | Enrollment, heartbeats, leases, revocation | ✅ | packages/shall-device 6/6 tests + device lifecycle over HTTP (local-runtime 5/5) |
+| Device layer | Enrollment, heartbeats, leases, revocation | ✅ | packages/shall-device 6/6 tests + device lifecycle over HTTP (local-runtime 6/6) |
+| Device layer | Installable device agent (opt-in launchd) | ✅ | scripts/shall-device-agent.mjs + install-device-agent.sh; e2e verified: pairing → enroll → heartbeat → device online |
 | Local models | Ollama user-space operational, first models verified | 🟡 | Ollama 0.40.18 user-space; qwen2.5-coder:7b + gpt-oss:20b pulled, generation-verified, registered in catalog (fit: excellent_fit); Qwen3 heavyweight NOT yet evaluated |
-| Model intelligence | Catalog with provenance + hardware fit | 🟡 | packages/shall-inference 5/5 tests; discovery/scoring engine pending (Phase 13) |
-| All other areas (model intelligence scoring, benchmarks, remote access, multi-user, financial governance, multi-cloud, project intelligence, engineering management, rich-text, delivery, recovery, operations) | — | ⬜ | Phases 2–25 |
+| Model intelligence | Catalog with provenance + hardware fit | ✅ | packages/shall-inference 5/5 tests; catalog rows for both local models |
+| Model intelligence | Discovery sources, eligibility gates, weighted scoring | ✅ | packages/shall-model-discovery 7/7 tests; 11 §60 gates; 9 §61 profiles; migration 0003 audit trail |
+| Benchmarks | Node.js-first executable benchmark suite | ✅ | packages/shall-benchmarks 6/6 tests; verified run: qwen2.5-coder:7b 67/100, gpt-oss:20b 50/100 → reports/benchmarks/2026-11-26-nodejs-suite.md |
+| All other areas (remote access, multi-user, financial governance, multi-cloud, project intelligence, engineering management, rich-text, delivery, recovery, operations) | — | ⬜ | Phases 2–25 |

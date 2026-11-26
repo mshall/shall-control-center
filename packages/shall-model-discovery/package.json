@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-model-discovery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Model discovery sources, eligibility gates and evidence-based weighted scoring (spec §58–§62)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

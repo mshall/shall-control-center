@@ -24,6 +24,11 @@
 | 2026-11-26 | shall-inference: OllamaClient (localhost-only), ModelCatalog (provenance required, dedupe, 13 lifecycle states), hardware-fit (spec §64) — 5/5 tests | `packages/shall-inference` |
 | 2026-11-26 | Ollama 0.40.18 user-space; qwen2.5-coder:7b (4.7 GB) + gpt-oss:20b (13 GB) pulled & generation-verified; registered in catalog (excellent_fit) via scripts/register-models.mjs | `ollama list`, catalog `models` table |
 | 2026-11-26 | Makefile inference targets (inference-start/stop/status, models-register) | `Makefile` |
+| 2026-11-26 | Runtime models API + Local Models shell section — 6/6 tests, live curl verified | `apps/local-runtime` |
+| 2026-11-26 | shall-model-discovery: HF + Ollama registry sources, 11 eligibility gates, 9 weight profiles, audit trail — 7/7 tests | `packages/shall-model-discovery`, migration 0003 |
+| 2026-11-26 | shall-benchmarks: Node.js-first executable fixtures + runner — 6/6 tests | `packages/shall-benchmarks` |
+| 2026-11-26 | Verified benchmark run v1.0.1: qwen2.5-coder:7b 67/100 (55 tok/s), gpt-oss:20b 50/100 (~60 tok/s) | `reports/benchmarks/2026-11-26-nodejs-suite.md` |
+| 2026-11-26 | Device agent e2e verified: pairing → enroll → heartbeat → device online; opt-in launchd installer | `scripts/shall-device-agent.mjs`, `scripts/install-device-agent.sh` |
 
 ## Phase status (spec §160)
 
@@ -33,5 +38,7 @@
 - **Phase 3 — Security & Financial Governance:** 🔄 policy engine + RBAC done; classification enforcement + approval workflow UI next.
 - **Phase 4 — Local Runtime Vertical Slice:** 🔄 cockpit smoke-verified; branded shell live on :3000; task-execution slice awaits provider logins (BLK-003).
 - **Phase 6 — Premium Experience:** 🔄 shell v1 (brand tokens, themes, runtime brand override); TipTap Command Center + PWA pending.
-- **Phase 5 — Shall Device:** 🔄 shall-device core (enrollment, heartbeats, leases, revocation) + runtime device API done; installable agent + launchd plist pending.
-- **Phase 7 — Local Models:** 🔄 Ollama user-space operational; qwen2.5-coder:7b + gpt-oss:20b verified and cataloged; Qwen3 heavyweight evaluation + benchmarks pending.
+- **Phase 5 — Shall Device:** ✅ core + runtime API + opt-in launchd agent (e2e verified); remote-device relay UI lands with Phase 16.
+- **Phase 7 — Local Models:** 🔄 Ollama user-space operational; qwen2.5-coder:7b + gpt-oss:20b verified, cataloged and benchmarked (verified scores recorded); Qwen3 heavyweight evaluation pending.
+- **Phase 13 — Model Discovery:** ✅ HF + Ollama registry sources, dedupe, provenance required (7/7 tests).
+- **Phase 14 — Benchmarks:** 🔄 Node.js suite operational with verified evidence; broader tech catalog (§71) pending.
