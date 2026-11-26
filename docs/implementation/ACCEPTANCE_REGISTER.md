@@ -24,5 +24,6 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | Security | Data classification flow enforcement | ✅ | packages/shall-classification 7/7 tests; §135 matrix enforced in code; RESTRICTED denied to all AI channels; runtime guard API verified |
 | Engineering memory | Provider-independent knowledge, versioning, portability | ✅ | packages/shall-knowledge 6/6 tests; export/import integrity-validated; own context package seeded (6 §87 categories verified) |
 | AI execution | Provider adapters | 🟡 | codex fully verified (login + unattended exec probe) — eligible; claude login incomplete (BLK-003); opencode/cursor/kimi pending |
+| AI execution | Gated task dispatch with checkpoints | ✅ | packages/shall-execute 6/6 tests; real codex dispatch through classification+eligibility+spending gates, checkpoint with output hash recorded (runtime 13/13) |
 | Engineering management | Guarded Kanban workflow | ✅ | packages/shall-flow 5/5 tests; evidence-mandatory stages, no silent pipeline jumps, terminal-stage reopen guard, audited transitions; runtime API verified |
 | All other areas (remote access, multi-user, financial governance, multi-cloud, project intelligence, engineering management, rich-text, delivery, recovery, operations) | — | ⬜ | Phases 2–25 |

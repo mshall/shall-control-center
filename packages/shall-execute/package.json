@@ -1,0 +1,16 @@
+{
+  "name": "@shall/shall-execute",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Task dispatch to eligible providers with policy + classification gates and checkpoint capture (spec §40–§47, §92)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*",
+    "@shall/shall-policy": "*",
+    "@shall/shall-classification": "*"
+  }
+}

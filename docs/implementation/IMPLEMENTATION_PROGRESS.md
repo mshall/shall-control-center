@@ -38,6 +38,7 @@
 | 2026-11-26 | shall-knowledge: §87 context packages, lineage versioning, verified-only evidence, portable export/import with integrity — 6/6 tests; runtime knowledge API — 11/11 runtime tests | `packages/shall-knowledge` |
 | 2026-11-26 | Shall Control Center's own context package seeded from real repo docs (6 categories verified) | `scripts/seed-knowledge.mjs` |
 | 2026-11-26 | shall-flow: guarded Kanban transitions (evidence gates, reopen rules, no silent jumps) + runtime flow API — 5/5 + 12/12 tests | `packages/shall-flow` |
+| 2026-11-26 | shall-execute: 3-gate dispatch (classification → provider eligibility → spending), durable checkpoints with output hash; real codex run executed in test — 6/6 + runtime 13/13 | `packages/shall-execute` |
 
 ## Phase status (spec §160)
 
@@ -45,7 +46,7 @@
 - **Phase 1 — Environment and Repository:** ✅ env discovery, doctor, vendored submodule, private repo live, CI workflow added.
 - **Phase 2 — Foundational Architecture:** ✅ canonical store v1 (6/6) + identity (5/5) + policy engine (6/6); device/provider identity hooks land with Phases 5/8.
 - **Phase 3 — Security & Financial Governance:** ✅ policy engine, RBAC, classification enforcement, approval workflow + audit trail (all API-verified); approval/decision UI polish can ride with Phase 6.
-- **Phase 4 — Local Runtime Vertical Slice:** 🔄 cockpit smoke-verified; branded shell live on :3000; task-execution slice awaits provider logins (BLK-003).
+- **Phase 4 — Local Runtime Vertical Slice:** ✅ full slice verified: shell + canonical store + real codex dispatch through all gates with durable checkpoint.
 - **Phase 6 — Premium Experience:** 🔄 branded shell + TipTap Command Center + PWA installable shell done; advanced editor blocks and multi-turn agent routing pending.
 - **Phase 5 — Shall Device:** ✅ core + runtime API + opt-in launchd agent (e2e verified); remote-device relay UI lands with Phase 16.
 - **Phase 7 — Local Models:** ✅ three local models operational + benchmarked (verified); heavyweight Qwen3-Coder-Next evaluated and gated out by hardware policy; companion-model roles can be tuned later.

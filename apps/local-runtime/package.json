@@ -12,6 +12,7 @@
     "@hono/node-server": "^2.1.3",
     "@shall/shall-classification": "*",
     "@shall/shall-device": "*",
+    "@shall/shall-execute": "*",
     "@shall/shall-flow": "*",
     "@shall/shall-identity": "*",
     "@shall/shall-knowledge": "*",

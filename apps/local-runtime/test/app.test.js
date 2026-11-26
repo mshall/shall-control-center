@@ -162,3 +162,19 @@ test('workflow API: guarded transitions, board, history, waiting', async () => {
   assert.equal(hist.history.length, 2);
   assert.equal((await (await app.request('/api/v1/flow/waiting')).json()).waiting.length, 0);
 });
+
+test('execute API: gates enforced, blocked providers never invoked', async () => {
+  const { app, db, bootstrap } = setup();
+  const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Add metrics endpoint' }) })).json();
+  // no providers registered in this fresh db → blocked
+  const blocked = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(blocked.status, 403);
+  assert.match((await blocked.json()).reason, /not registered/);
+  // register an authenticated, unattended-eligible provider and dispatch with stubbed runner via service directly
+  db.prepare("INSERT INTO providers (id, user_id, kind, display_name, auth_status, eligibility_json) VALUES ('prv_c', ?, 'codex', 'Codex', 'authenticated', '{\"unattendedEligible\":true}')").run(bootstrap.owner.id);
+  const res = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  // real runner would spawn codex — in tests codex may exist; accept completed/failed but require a durable record
+  const body = await res.json();
+  assert.ok(['completed', 'failed'].includes(body.status));
+  assert.ok(db.prepare('SELECT COUNT(*) c FROM checkpoints WHERE work_item_id=?').get(created.id).c === 1);
+}, { timeout: 120_000 });

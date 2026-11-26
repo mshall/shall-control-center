@@ -8,6 +8,7 @@ import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shal
 import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
 import { KnowledgeService, CONTEXT_CATEGORIES } from '@shall/shall-knowledge';
 import { WorkflowService } from '@shall/shall-flow';
+import { ExecutionService } from '@shall/shall-execute';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
@@ -24,6 +25,7 @@ export function createApp({ dbPath } = {}) {
   const approvals = new ApprovalService(db);
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
+  const executor = new ExecutionService(db, policy);
   const devices = new DeviceService(db);
   const brand = loadBrand(DATA_DIR);
 
@@ -263,6 +265,18 @@ export function createApp({ dbPath } = {}) {
     const body = await c.req.json().catch(() => ({}));
     try {
       return c.json(workflow.transition(c.req.param('id'), { to: body.to, evidence: body.evidence ?? null, actor: bootstrap.owner.email }));
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
+  // --- Execution dispatch (spec §40–§47): all three gates enforced in code. ---
+  app.post('/api/v1/execute/:workItemId', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const result = await executor.dispatch({ workItemId: c.req.param('workItemId'), provider: body.provider ?? 'codex', category: body.category ?? 'B' });
+      const code = result.status === 'completed' ? 200 : result.status === 'blocked' ? 403 : result.status.startsWith('waiting') ? 202 : 500;
+      return c.json(result, code);
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
