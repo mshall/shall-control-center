@@ -479,6 +479,12 @@ async function openProject(id) {
       '<div style="margin-top:10px;display:flex;gap:8px;">' +
       '<button class="btn" data-goto="kanban">Open Kanban</button>' +
       '<button class="btn" data-action="export-context" data-id="' + esc(p.id) + '">Export context package</button></div></div>' +
+      '<div class="card"><div class="n" style="font-size:15px;">Import a repository</div>' +
+      '<div class="l" style="margin-top:4px;">Type the absolute path of a local git repository. The scan is read-only (structure, languages, manifests, README excerpt, git identity), seeds the knowledge categories below, and your authorization is recorded in the audit trail. The Control Center never discovers or scans projects on its own.</div>' +
+      '<div style="margin-top:10px;display:flex;gap:8px;">' +
+      '<input type="text" id="import-path" placeholder="/Users/you/projects/my-repo" style="flex:1;" />' +
+      '<button class="btn primary" data-action="import-repo" data-id="' + esc(p.id) + '">Scan and import</button></div>' +
+      '<div id="import-result" style="margin-top:8px;"></div></div>' +
       '<h3 style="margin-top:6px;font-size:15px;">Context coverage — 10 categories</h3>' +
       '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:0;">' + cov + '</div>' +
       '<h3 style="margin-top:6px;font-size:15px;">Domain knowledge records</h3>' +
@@ -606,6 +612,26 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
   if (action === 'restore-wi') {
     await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST' }).catch(() => {});
     showTab('kanban');
+  }
+  if (action === 'import-repo') {
+    const input = document.getElementById('import-path');
+    const out = document.getElementById('import-result');
+    const path = input?.value.trim();
+    if (!path) { out.innerHTML = '<div class="l" style="color:#c2202f;">Enter an absolute repository path first.</div>'; return; }
+    btn.disabled = true;
+    btn.textContent = 'Scanning…';
+    const res = await fetch('/api/v1/projects/' + id + '/import-repo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path }) }).then(r => r.json()).catch(() => null);
+    btn.disabled = false;
+    btn.textContent = 'Scan and import';
+    if (res && res.scan) {
+      const s = res.scan;
+      out.innerHTML = '<div class="card" style="background:var(--bg);margin-top:4px;"><div class="l" style="color:var(--text);">' +
+        '<strong>' + esc(s.name) + '</strong> — ' + s.files + ' files · ' + esc(s.languages.map((l) => esc(l.lang) + ' (' + l.files + ')').join(', ') || 'no recognized sources') + '<br>' +
+        'branch ' + esc(s.git.branch ?? '?') + ' @ ' + esc((s.git.rev ?? '').slice(0, 10)) + (s.git.remote ? ' · ' + esc(s.git.remote) : '') + '<br>' +
+        'Seeded ' + res.seeded.length + ' knowledge records: ' + res.seeded.map((x) => '<span class="badge info">' + esc(x.category) + (x.changed ? '' : ' · unchanged') + '</span>').join(' ') + '</div></div>';
+    } else {
+      out.innerHTML = '<div class="l" style="color:#c2202f;">' + esc((res && res.error) || 'Import failed.') + '</div>';
+    }
   }
   if (action === 'export-context') {
     const pkg = await fetch('/api/v1/projects/' + id + '/context/export').then(r => r.json()).catch(() => null);

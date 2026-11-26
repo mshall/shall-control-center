@@ -19,6 +19,7 @@ import { assessHardwareFit } from '@shall/shall-inference';
 import { decompose } from '@shall/shall-backlog';
 import { route, latestDecision } from '@shall/shall-router';
 import { PROVIDER_ADAPTERS, evaluateAdapter } from '@shall/shall-providers';
+import { importRepo } from '@shall/shall-onboard';
 import { spawn } from 'node:child_process';
 import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
@@ -130,6 +131,20 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     const p = db.prepare('SELECT id FROM projects WHERE id = ?').get(c.req.param('id'));
     if (!p) return c.json({ error: 'not found' }, 404);
     return c.json(knowledge.exportPackage(p.id));
+  });
+
+  // --- Repo onboarding (spec §5): only ever an explicit owner-typed path;
+  // the import is read-only and the authorization is audit-logged. ---
+  app.post('/api/v1/projects/:id/import-repo', async (c) => {
+    const p = db.prepare('SELECT id FROM projects WHERE id = ?').get(c.req.param('id'));
+    if (!p) return c.json({ error: 'not found' }, 404);
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const result = importRepo(db, knowledge, { projectId: p.id, repoPath: body.path });
+      return c.json(result, 201);
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
   });
 
   // --- My Devices (spec §20–23). Local single-owner bootstrap: pairing codes are

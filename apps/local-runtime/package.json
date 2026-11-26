@@ -22,6 +22,7 @@
     "@shall/shall-backlog": "*",
     "@shall/shall-router": "*",
     "@shall/shall-providers": "*",
+    "@shall/shall-onboard": "*",
     "@shall/shall-policy": "*",
     "@shall/shall-store": "*",
     "hono": "^4.6.0"
