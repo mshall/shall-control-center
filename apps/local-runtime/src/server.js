@@ -1,9 +1,9 @@
-// Shall Control Center — local runtime entry point (spec §161: localhost:3000 preferred).
+// Shall Control Center — local runtime entry point (spec §161). Default port 3985.
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
 import { createServer } from 'node:net';
 
-const PREFERRED_PORT = Number(process.env.PORT || 3000);
+const PREFERRED_PORT = Number(process.env.PORT || 3985);
 
 // Handle port conflicts without terminating unrelated applications (spec §161).
 function portFree(port) {

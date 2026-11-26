@@ -16,13 +16,13 @@ setup: ## Install dependencies (user-space)
 	npm install --no-audit --no-fund
 	cd vendor/cezar && npm install --no-audit --no-fund
 
-dev: ## Start Shall Control Center shell (http://localhost:3000)
+dev: ## Start Shall Control Center shell (http://localhost:3985)
 	npm run start -w @shall/local-runtime
 
 start: dev
 
-cockpit: ## Start the Cezar engineering cockpit (http://localhost:4321/p/cezar/)
-	cd vendor/cezar && npm run dev
+cockpit: ## Start the Cezar engineering cockpit (http://localhost:5985/p/cezar/)
+	cd vendor/cezar && CEZ_API_PORT=5985 npm run dev
 
 stop: ## Stop local services
 	@pkill -f "apps/local-runtime/src/server.js" 2>/dev/null && echo "shell stopped" || echo "shell not running"

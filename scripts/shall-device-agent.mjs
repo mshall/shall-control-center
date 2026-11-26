@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Shall Device Agent (spec §20–§23) — enrolls this machine with the local
 // runtime, then reports heartbeats and telemetry. Localhost-first: talks only
-// to the configured runtime URL (default http://localhost:3000).
+// to the configured runtime URL (default http://localhost:3985).
 // Enrollment requires a one-time pairing code from the shell (never stored in
 // this repo; written to the device-local state dir with 0600 permissions).
 
@@ -14,7 +14,7 @@ const AGENT_VERSION = '0.1.0';
 const STATE_DIR = process.env.SHALL_DEVICE_HOME
   ?? join(process.env.HOME, 'Library', 'Application Support', 'shall-control-center', 'device-agent');
 const STATE_FILE = join(STATE_DIR, 'agent-state.json');
-const RUNTIME = (process.env.SHALL_RUNTIME_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const RUNTIME = (process.env.SHALL_RUNTIME_URL ?? 'http://localhost:3985').replace(/\/$/, '');
 
 function loadState() {
   if (!existsSync(STATE_FILE)) return null;

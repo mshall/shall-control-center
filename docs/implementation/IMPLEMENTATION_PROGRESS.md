@@ -59,4 +59,5 @@
 - **Phase 9 — Engineering Intelligence:** 🔄 memory + guarded Kanban workflow operational; project/repo onboarding UI pending.
 - **Phase 10 — Onboarding:** ✅ readiness checklist computed from the canonical store, live-verified complete on the real instance.
 - **Phase 16 — Private Remote Access:** ✅ relay implemented + e2e verified; Tailscale setup is a user step (guide written).
-- **Phase 21 — Backup/DR:** 🔄 encrypted local backups + verified restoration; off-device destination (Google Drive) and owner-held key pending user action — hardware DR explicitly incomplete until then (§144).
+- **Phase 21 — Backup/DR:** ✅ encrypted local backups + clean-room restoration test PASSED + off-device copy (private repo shall-control-center-backups, sha256-verified) + owner-held passphrase (§144). Cadence manual (`make backup`).
+| 2026-11-26 | CP-017: ports moved (shell 3985, cockpit 5985, vendor patch 0001); encrypted backup + restore test PASSED; off-device copy in private repo shall-control-center-backups (sha256-verified); passphrase handed to owner | runtime 15/15 tests; live 200 on 3985/5985; recovery-check output; gh api remote size check |

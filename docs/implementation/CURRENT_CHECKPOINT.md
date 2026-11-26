@@ -1,6 +1,10 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-016
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-017
+
+## Newly completed (CP-017) — ports + disaster recovery closed
+54. **Ports moved per owner request:** shell `3000 → 3985`, cockpit `4321 → 5985`. Edited `apps/local-runtime` (server.js/app.js), `scripts/shall-device-agent.mjs`, `Makefile` (`make cockpit` → `CEZ_API_PORT=5985`), vendor patch `patches/0001-cezar-api-port-env.patch.md` (`vendor/cezar/scripts/dev.mjs` honors `CEZ_API_PORT`). Verified: runtime 15/15 tests, live HTTP 200 on both 3985 (shell) and 5985 (cockpit), servers stopped after.
+55. **Disaster recovery CLOSED:** passphrase generated → `scripts/backup.mjs` produced `backups/bkp_2026-11-26T14-43-49-350Z_06a8b8.shallbak` (831,430 bytes) → `scripts/recovery-check.mjs` **RESTORATION TEST PASSED** (3 migrations; counts: projects 1, work_items 1, devices 3, models 4, knowledge_records 6, audit_events 6) → off-device copy pushed to NEW private repo **`mshall/shall-control-center-backups`** (remote size 831,430 verified; sha256 `6dd117b118e3778d…` matches in `SHA256SUMS`). Passphrase handed to owner in conversation, never stored on machine (§144). DELIVERY limitation #4 resolved; Acceptance Register Recovery row → ✅. Note: Google Drive folder `Shall Control Center Backups` exists (id `1XMH5VxkBsUuKJrHZ24dzf4YRNpzr_L86`) but binary upload via the Drive MCP is payload-size-limited; the private GitHub repo is the off-device store.
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -19,7 +23,7 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 11. `packages/shall-identity` — owner bootstrap, invite-only registration, sessions, RBAC (5/5 tests).
 12. `packages/shall-policy` — deterministic spending gate: A/B allowed, C–F waiting at $0, scoped expiring authorizations, quota-exhaustion → `waiting_for_authorized_execution_capacity` with audit trail (6/6 tests).
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
-14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
+14. `apps/local-runtime` — branded shell on :3985 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
 ## Newly completed (CP-016) — DELIVERY
 52. Delivery phase: README refreshed (operational status, verified capabilities), `DELIVERY.md` with full capability matrix, known-limitations register and handover path. Final verification: doctor 11 pass / 5 warn (optional providers + terraform only) / 0 fail; **78/78 tests, 13 suites.**

@@ -22,7 +22,7 @@
 | Engineering memory (§86–§88, self-applied) + guarded Kanban (§163) | ✅ operational |
 | Virtual engineering org (roles, hierarchy, assignments, §97) | ✅ operational |
 | Private remote access Mode B (tailnet-only, device-signed) | ✅ relay verified — Tailscale app install is a user step |
-| Encrypted backups + restoration test | ✅ local — off-device copy + owner-held key pending (§144 honest gap) |
+| Encrypted backups + restoration test | ✅ local + off-device (private GitHub repo `shall-control-center-backups`); owner-held passphrase handed over (§144) |
 | AWS relay (Mode C) | ⛔ gated — requires §31 free-tier assessment + explicit owner approval ($0 rules) |
 | Multi-cloud, pilots, advanced UI polish | ⬜ backlog |
 
@@ -31,7 +31,7 @@
 1. **Claude login expires 2026-12-24** (OAuth) — re-login will be needed; the shell checklist surfaces provider auth state.
 2. **Qwen3-Coder-Next (80B) is ineligible on this Mac** under the 16 GiB reserve policy; recorded in the eligibility audit.
 3. **Benchmark suite is Node.js-focused** (3 fixtures, 8 checks) per §70 priority; §71 broader catalog is backlog.
-4. **Hardware disaster recovery is incomplete** until an off-device encrypted backup destination (e.g., Google Drive) and owner-held passphrase are configured.
+4. **Hardware disaster recovery** — RESOLVED 2026-11-26: encrypted backup restored successfully in a clean-room test; off-device copy in private repo `mshall/shall-control-center-backups` (sha256-verified); recovery passphrase handed to the owner for password-manager storage (never stored on the machine, §144). Remaining: recurring backup cadence is manual (run `make backup`).
 5. Cezar cockpit rebrand deferred (vendored upstream app; the branded shell is the primary UI).
 
 ## Resume / handover

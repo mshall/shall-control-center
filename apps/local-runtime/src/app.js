@@ -68,7 +68,7 @@ export function createApp({ dbPath } = {}) {
       pendingApprovals: count("SELECT COUNT(*) c FROM approvals WHERE status='pending'"),
       executionPolicies: DEFAULT_EXECUTION_POLICIES,
       spendingPolicy: (() => { const p = policy.getPolicy('tenant', 'personal'); return { monthlyAdditionalBudgetCents: p.monthly_additional_budget_cents, categoriesEnabled: p.categoriesEnabled }; })(),
-      cockpit: process.env.SHALL_COCKPIT_URL || 'http://localhost:4321/p/cezar/',
+      cockpit: process.env.SHALL_COCKPIT_URL || 'http://localhost:5985/p/cezar/',
     });
   });
 

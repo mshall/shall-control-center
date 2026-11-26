@@ -8,7 +8,7 @@ Local-first, provider-agnostic, model-agnostic, $0-additional-spending by defaul
 
 **Operational (Mode A standalone local).** 78/78 tests green across 13 suites. Verified capabilities:
 
-- Branded shell + TipTap Command Center + PWA (`make dev` → http://localhost:3000)
+- Branded shell + TipTap Command Center + PWA (`make dev` → http://localhost:3985)
 - 3 local models benchmarked with executable Node.js fixtures (qwen3-coder:30b 83/100, qwen2.5-coder:7b 67/100, gpt-oss:20b 50/100)
 - Gated task dispatch to authenticated providers (codex + claude verified), classification + policy + eligibility gates in code
 - Guarded Kanban workflow, approvals with tamper protection, provider-independent engineering memory
@@ -26,7 +26,7 @@ See:
 ```bash
 make doctor   # environment diagnostics (read-only)
 make setup    # install dependencies (user-space, no admin)
-make dev      # start local app at http://localhost:3000
+make dev      # start local app at http://localhost:3985
 make test     # automated tests (all suites)
 make backup   # encrypted backup (set SHALL_BACKUP_PASSPHRASE first)
 ```
