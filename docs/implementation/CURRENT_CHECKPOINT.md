@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-009
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-010
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,11 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-009)
+## Newly completed (CP-010)
+38. `packages/shall-flow` — guarded Kanban workflow: 25 canonical stages, evidence mandatory for completion-claiming stages (spec §163), no silent jumps into the review pipeline, terminal stages reopen only via 'reopened', every transition audited. 5/5 tests.
+39. Runtime flow API (board / waiting / history / transition) — runtime at 12/12 tests; **all 11 suites green: 63 tests.**
+
+## Previously completed (CP-009)
 34. Provider eligibility (BLK-003 progress): **codex fully verified** — ChatGPT login confirmed + unattended execution probe passed (`codex exec` → READY) — eligible, category B. **claude login incomplete** (auth status loggedIn:false; probe: "Not logged in · Please run /login") — user must rerun `claude auth login`. Evidence in `providers.eligibility_json`; BLOCKERS.md updated.
 35. `packages/shall-knowledge` — provider-independent engineering memory: 10 §87 categories, lineage doc-versioning, idempotent upserts, evidence-required verification, portable export/import with package + record integrity hashing. 6/6 tests.
 36. Runtime knowledge API (categories, upsert, verify, coverage, export/import) — 11/11 runtime tests; **all 10 suites green: 58 tests.**

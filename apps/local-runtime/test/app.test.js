@@ -145,3 +145,20 @@ test('knowledge API: categories, upsert, verify, coverage, export/import', async
   assert.equal(imp.imported, 0); // identical content → idempotent
   assert.equal(imp.unchanged, 1);
 });
+
+test('workflow API: guarded transitions, board, history, waiting', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const created = await (await post('/api/v1/initiatives', { promptText: 'Add health dashboard' })).json();
+  const id = created.id;
+  const noEvidence = await post(`/api/v1/flow/${id}/transition`, { to: 'done' });
+  assert.equal(noEvidence.status, 400);
+  assert.match((await noEvidence.json()).error, /requires evidence/);
+  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'in_progress' })).status, 200);
+  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested' })).status, 200);
+  const board = await (await app.request('/api/v1/flow/board')).json();
+  assert.deepEqual(board.board, [{ stage: 'done', count: 1 }]);
+  const hist = await (await app.request(`/api/v1/flow/${id}/history`)).json();
+  assert.equal(hist.history.length, 2);
+  assert.equal((await (await app.request('/api/v1/flow/waiting')).json()).waiting.length, 0);
+});

@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-flow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Engineering workflow automation: guarded Kanban stage transitions with audit (spec §76–§79, §163)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

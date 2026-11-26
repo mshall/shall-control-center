@@ -7,6 +7,7 @@ import { IdentityService } from '@shall/shall-identity';
 import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shall/shall-policy';
 import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
 import { KnowledgeService, CONTEXT_CATEGORIES } from '@shall/shall-knowledge';
+import { WorkflowService } from '@shall/shall-flow';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
@@ -22,6 +23,7 @@ export function createApp({ dbPath } = {}) {
   const policy = new PolicyEngine(db);
   const approvals = new ApprovalService(db);
   const knowledge = new KnowledgeService(db);
+  const workflow = new WorkflowService(db);
   const devices = new DeviceService(db);
   const brand = loadBrand(DATA_DIR);
 
@@ -239,6 +241,28 @@ export function createApp({ dbPath } = {}) {
     const body = await c.req.json().catch(() => ({}));
     try {
       return c.json(knowledge.importPackage(personalProject().id, body));
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
+  // --- Engineering workflow (spec §76–§79): guarded Kanban transitions. ---
+  app.get('/api/v1/flow/board', (c) => c.json({ board: workflow.board(personalProject().id) }));
+
+  app.get('/api/v1/flow/waiting', (c) => c.json({ waiting: workflow.waiting(personalProject().id) }));
+
+  app.get('/api/v1/flow/:id/history', (c) => {
+    try {
+      return c.json({ history: workflow.history(c.req.param('id')) });
+    } catch (err) {
+      return c.json({ error: err.message }, 404);
+    }
+  });
+
+  app.post('/api/v1/flow/:id/transition', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(workflow.transition(c.req.param('id'), { to: body.to, evidence: body.evidence ?? null, actor: bootstrap.owner.email }));
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }

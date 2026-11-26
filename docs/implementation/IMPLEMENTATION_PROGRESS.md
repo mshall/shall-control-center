@@ -37,6 +37,7 @@
 | 2026-11-26 | Provider eligibility: codex verified (ChatGPT login + unattended exec probe → READY); claude login incomplete; recorded in providers table | `providers.eligibility_json`, BLOCKERS.md BLK-003 |
 | 2026-11-26 | shall-knowledge: §87 context packages, lineage versioning, verified-only evidence, portable export/import with integrity — 6/6 tests; runtime knowledge API — 11/11 runtime tests | `packages/shall-knowledge` |
 | 2026-11-26 | Shall Control Center's own context package seeded from real repo docs (6 categories verified) | `scripts/seed-knowledge.mjs` |
+| 2026-11-26 | shall-flow: guarded Kanban transitions (evidence gates, reopen rules, no silent jumps) + runtime flow API — 5/5 + 12/12 tests | `packages/shall-flow` |
 
 ## Phase status (spec §160)
 
@@ -50,4 +51,4 @@
 - **Phase 7 — Local Models:** ✅ three local models operational + benchmarked (verified); heavyweight Qwen3-Coder-Next evaluated and gated out by hardware policy; companion-model roles can be tuned later.
 - **Phase 13 — Model Discovery:** ✅ HF + Ollama registry sources, dedupe, provenance required (7/7 tests).
 - **Phase 14 — Benchmarks:** 🔄 Node.js suite operational with verified evidence; broader tech catalog (§71) pending.
-- **Phase 9 — Engineering Intelligence:** 🔄 provider-independent memory operational (knowledge service + API + own context seeded); Kanban automation and project onboarding pending.
+- **Phase 9 — Engineering Intelligence:** 🔄 memory + guarded Kanban workflow operational; project/repo onboarding UI pending.

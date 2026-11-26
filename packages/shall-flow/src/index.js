@@ -1,0 +1,106 @@
+// shall-flow — engineering workflow automation (spec §76–§79, §163).
+// Kanban stages are real and enforced: transitions are guarded, evidence is
+// mandatory where the stage claims completion, and every move is audited in
+// stage_transitions. A stage is never "just a label".
+
+import { randomUUID } from 'node:crypto';
+
+export const STAGES = Object.freeze([
+  'backlog', 'refinement', 'to_do', 'in_progress', 'code_review', 'security_review',
+  'testing', 'uat', 'ready_for_deployment', 'deployment_approval', 'deploying',
+  'post_deployment_verification', 'done', 'blocked', 'failed',
+  'waiting_for_dependency', 'waiting_for_agent', 'waiting_for_approval',
+  'waiting_for_provider_quota', 'waiting_for_device', 'waiting_for_resources',
+  'waiting_for_authorized_execution_capacity', 'reopened', 'rolling_back', 'rolled_back', 'cancelled',
+]);
+
+/** Transitions that require evidence — completion claims are never self-attested. */
+export const EVIDENCE_REQUIRED = Object.freeze({
+  code_review: 'review notes or PR link',
+  security_review: 'security review outcome',
+  testing: 'test run evidence',
+  uat: 'acceptance evidence',
+  ready_for_deployment: 'passing test + review evidence',
+  deployment_approval: 'approval id',
+  done: 'completion evidence',
+  post_deployment_verification: 'verification evidence',
+  blocked: 'blocker description',
+  failed: 'failure classification and evidence',
+});
+
+/** Forbidden shortcuts: no direct jump into done/deploying without the pipeline. */
+const FORWARD_ORDER = ['backlog', 'refinement', 'to_do', 'in_progress', 'code_review', 'security_review', 'testing', 'uat', 'ready_for_deployment', 'deployment_approval', 'deploying', 'post_deployment_verification', 'done'];
+const TERMINAL = ['done', 'cancelled', 'failed', 'rolled_back'];
+
+export class WorkflowService {
+  constructor(db) {
+    if (!db) throw new Error('WorkflowService requires a store handle');
+    this.db = db;
+  }
+
+  get(id) {
+    const row = this.db.prepare('SELECT * FROM work_items WHERE id = ?').get(id);
+    if (!row) throw new Error(`work item not found: ${id}`);
+    return row;
+  }
+
+  /**
+   * Move a work item. Rules:
+   * - stages must be valid; evidence is mandatory where required;
+   * - terminal stages reopen only through 'reopened';
+   * - forward pipeline jumps are allowed backward or to waiting states freely,
+   *   but forward skips beyond the immediate next stages need evidence too.
+   */
+  transition(id, { to, evidence = null, actor = 'system' }) {
+    if (!STAGES.includes(to)) throw new Error(`unknown stage: ${to}`);
+    const item = this.get(id);
+    const from = item.stage;
+    if (from === to) return { id, from, to, changed: false };
+
+    if (TERMINAL.includes(from) && to !== 'reopened') {
+      throw new Error(`work item is ${from} — reopen it before moving`);
+    }
+    const needsEvidence = EVIDENCE_REQUIRED[to];
+    if (needsEvidence && !evidence) {
+      throw new Error(`stage '${to}' requires evidence: ${needsEvidence} (spec §163)`);
+    }
+    // Forward skip guard: jumping into or past the review pipeline
+    // (code_review and beyond) from an early stage requires evidence.
+    const fi = FORWARD_ORDER.indexOf(from), ti = FORWARD_ORDER.indexOf(to);
+    const reviewGate = FORWARD_ORDER.indexOf('code_review');
+    if (fi >= 0 && fi < reviewGate && ti >= reviewGate && !evidence) {
+      throw new Error(`forward jump from '${from}' into the review pipeline ('${to}') requires evidence — no silent shortcuts`);
+    }
+    this.db.exec('BEGIN');
+    try {
+      this.db.prepare('UPDATE work_items SET stage = ? WHERE id = ?').run(to, id);
+      this.db.prepare(
+        `INSERT INTO stage_transitions (id, work_item_id, from_stage, to_stage, evidence_json, actor)
+         VALUES (?,?,?,?,?,?)`
+      ).run(`st_${randomUUID().slice(0, 8)}`, id, from, to, JSON.stringify({ evidence }), actor);
+      this.db.exec('COMMIT');
+    } catch (err) { this.db.exec('ROLLBACK'); throw err; }
+    return { id, from, to, changed: true };
+  }
+
+  /** Kanban board view: honest counts per stage for a project. */
+  board(projectId) {
+    const rows = this.db.prepare(
+      'SELECT stage, COUNT(*) c FROM work_items WHERE project_id = ? GROUP BY stage'
+    ).all(projectId);
+    const counts = Object.fromEntries(rows.map((r) => [r.stage, r.c]));
+    return STAGES.filter((s) => counts[s]).map((stage) => ({ stage, count: counts[stage] }));
+  }
+
+  /** Full transition history for a work item. */
+  history(id) {
+    return this.db.prepare('SELECT * FROM stage_transitions WHERE work_item_id = ? ORDER BY ts').all(id);
+  }
+
+  /** Items currently waiting on something (capacity, approval, dependency…). */
+  waiting(projectId) {
+    return this.db.prepare(
+      "SELECT id, title, stage, priority FROM work_items WHERE project_id = ? AND stage LIKE 'waiting_%' ORDER BY priority DESC"
+    ).all(projectId);
+  }
+}
