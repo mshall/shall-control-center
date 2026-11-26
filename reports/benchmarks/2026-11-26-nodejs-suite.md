@@ -27,3 +27,16 @@ make inference-start
 node scripts/run-benchmarks.mjs            # both models
 make inference-stop
 ```
+
+---
+
+## Expanded suite run — 2026-11-26 22:15 UTC (§71: + Python fixtures)
+
+Suite expanded from 3 Node.js fixtures (8 checks) to **6 fixtures (15 checks)** across Node.js and Python runtimes; catalog now registers all §71 language families with honest toolchain status (java: unusable x86 JDK; go/dotnet: missing).
+
+| Model | node-rest-api | node-async-streams | node-worker-threads | python-http-server | python-asyncio | python-sqlite | **Total** |
+|---|---|---|---|---|---|---|---|
+| qwen3-coder:30b | 100 | 50 | 100 | 100 | 100 | 50 | **83/100** (~94 tok/s) |
+| qwen2.5-coder:7b | 100 | 50 | 50 | 67 | 100 | 50 | **70/100** (~57 tok/s) |
+
+All scores are execution-verified (real child processes), recorded in `benchmark_runs`; model scores updated at verified level (§62).

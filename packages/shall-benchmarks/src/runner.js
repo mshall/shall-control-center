@@ -10,13 +10,17 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { extractCode } from './fixtures.js';
 
-export function runCheck({ code, entry, check, timeoutMs }) {
+export function runCheck({ code, entry, check, timeoutMs, runtime = 'node' }) {
   const dir = mkdtempSync(join(tmpdir(), 'shall-bench-'));
   const cleanup = () => rmSync(dir, { recursive: true, force: true });
   writeFileSync(join(dir, entry), code);
-  writeFileSync(join(dir, '__check.js'), check.run);
+  const isPy = runtime === 'python';
+  const checkFile = isPy ? '__check.py' : '__check.js';
+  writeFileSync(join(dir, checkFile), check.run);
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['__check.js'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = isPy
+      ? spawn('python3', [checkFile], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] })
+      : spawn(process.execPath, [checkFile], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     let done = false;
     const finish = (result) => { if (!done) { done = true; clearTimeout(timer); cleanup(); resolve(result); } };
@@ -33,7 +37,7 @@ export async function runFixture({ fixture, model, client, options = {} }) {
   const gen = await client.generate({ model, prompt: fixture.prompt, options: { num_predict: 2048, ...options } });
   const latencyMs = Date.now() - started;
   const response = gen.response ?? '';
-  const code = extractCode(response);
+  const code = extractCode(response, fixture.runtime ?? 'node');
   const perf = {
     latencyMs,
     promptTokens: gen.prompt_eval_count ?? null,
@@ -45,7 +49,7 @@ export async function runFixture({ fixture, model, client, options = {} }) {
   }
   const checks = [];
   for (const check of fixture.checks) {
-    checks.push(await runCheck({ code, entry: fixture.entry, check, timeoutMs: fixture.timeoutMs }));
+    checks.push(await runCheck({ code, entry: fixture.entry, check, timeoutMs: fixture.timeoutMs, runtime: fixture.runtime ?? 'node' }));
   }
   const passed = checks.filter((c) => c.pass).length;
   const score = Math.round((passed / fixture.checks.length) * 100);

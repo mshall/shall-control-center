@@ -1,0 +1,10 @@
+{
+  "name": "@shall/shall-cloud",
+  "version": "0.1.0",
+  "description": "Multi-cloud operations center core: six provider adapters, read-only by default, paid ops gated by scoped expiring authorizations (spec §119-§120, §158)",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": { "@shall/shall-store": "*" }
+}

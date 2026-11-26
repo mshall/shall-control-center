@@ -2,14 +2,13 @@
 
 Immediate, ordered. Cross-check IMPLEMENTATION_BACKLOG.md. All bootstrap items (1–7 from CP-001) are done — see CURRENT_CHECKPOINT.md.
 
-1. **Phase 7 remainder (in progress):** benchmark `qwen3-coder:30b` once pulled (`make inference-start && node scripts/run-benchmarks.mjs qwen3-coder:30b`), record verified scores. `qwen3-coder-next:q4` (52 GB) recorded as **ineligible** on this hardware under the §64 16 GiB reserve — do not pull unless the owner changes the policy.
-2. **Provider eligibility (BLK-003, needs the owner):** run interactive `claude` and `codex` logins (browser/MFA), then re-run Cezar provider discovery and record per-provider unattended-execution eligibility (spec §40). `cursor-agent` and kimi CLI still uninstalled.
-3. **Phase 3 completion:** data classification enforcement + approval workflow API/UI on the runtime.
-4. **Phase 6:** TipTap Command Center composer + PWA manifest in the shell.
-5. **Phase 9:** engineering intelligence (project/repo onboarding, Kanban automation on top of `work_items`).
-6. **Phase 10:** onboarding flow UI.
-7. **Phase 16:** private remote access (installable relay, device trust).
-8. **Phase 17:** AWS relay — only after the §31 free-tier assessment and explicit owner approval. $0 spending gate applies.
-9. **Phases 18/21/23/24/25:** multi-cloud, backup/DR, pilots, delivery, handover.
+1. **Provider logins (owner, interactive):** `claude` OAuth expires **2026-12-24** — re-login before then. `cursor-agent` (installed 2026.11.22) and Kimi Code CLI (installed 2.8.1) are registered but **not authenticated**; logins are interactive (`cursor-agent login`, `kimi` → `/login`) and need the owner.
+2. **Weekly backup cron** is live (Sundays 09:17 Asia/Dubai). When it reports a backup older than 7 days it will ask for the recovery passphrase (owner-held, §144) — supply it in that conversation to produce a fresh encrypted backup.
+3. **AWS relay (Phase 17):** §31 assessment COMPLETE (`reports/aws-cost-assessment-2026-11-26.md`) → verdict **do not deploy automatically** (shared account, free-tier eligibility unverifiable at $0, existing Multi-AZ RDS consumption). Budget alarm `shall-control-center-zero-spend` ($5, ACTUAL 80% + FORECASTED 50%) is deployed and free. Terraform at `infrastructure/aws/relay/` stays gated (`deploy=false`). Deploy requires: owner confirms free-tier eligibility in the billing console + explicit approval (ADR-004 scoped authorization).
+4. **Tailscale app install (owner step):** follow `docs/guides/PRIVATE_REMOTE_ACCESS.md` on each device, then verify relay reachability.
+5. **Pilots:** §153 multi-provider pilot scripted and run (`scripts/pilot-multi-provider.mjs`, report in `reports/pilots/`). Outstanding, recorded honestly: §154 real iPhone/Android test (browser simulation only so far), §153.18 real PR creation (synthetic repos have no remote), memory-pressure simulation, §155 multi-user pilot (needs a second invited user), §156 project-context import pilot (needs an owner-approved repo — external-project access is forbidden without it).
+6. **Multi-cloud:** `shall-cloud` delivered (6 adapters, contract tests, live AWS read-only). Azure/GCP/Huawei/Alibaba/OCI live verification awaits owner-connected accounts (§158: no live claims without successful operations).
+7. **Benchmarks:** suite at 6 fixtures / 15 checks (Node.js + Python). Java arm64 JDK, Go, .NET user-space installs would unlock the remaining §71 families (optional, free).
+8. **UX polish / advanced Command Center features:** backlog (Phases 9/10 remainder).
 
 Rules for any resuming agent: evidence before ✅, $0 spend, no external project access, stop dev servers before ending a session, update CURRENT_CHECKPOINT.md after each milestone.

@@ -77,3 +77,56 @@ test('suite results persist as verified evidence in the canonical store', async 
   recordSuiteResult(db, { suite: again, modelId: 'm1' });
   assert.equal(db.prepare('SELECT COUNT(*) c FROM benchmark_definitions').get().c, 2);
 });
+
+// --- §71 Python fixtures + catalog -----------------------------------------
+import { PYTHON_FIXTURES, BENCHMARK_CATALOG } from '../src/index.js';
+
+test('python fixtures follow the executable-check contract (§71)', () => {
+  assert.ok(PYTHON_FIXTURES.length >= 3);
+  for (const f of PYTHON_FIXTURES) {
+    assert.match(f.techCategory, /^python_/);
+    assert.equal(f.runtime, 'python');
+    assert.ok(f.prompt.includes('Python'));
+    assert.ok(f.checks.length >= 2);
+  }
+});
+
+test('catalog covers §71 categories with honest toolchain status', () => {
+  const runtimes = BENCHMARK_CATALOG.map((c) => c.runtime);
+  for (const rt of ['node', 'python', 'java', 'go', 'dotnet']) assert.ok(runtimes.includes(rt), rt);
+  for (const c of BENCHMARK_CATALOG) {
+    assert.ok(['runnable', 'toolchain_missing', 'toolchain_unusable'].includes(c.status));
+    assert.ok(c.evidence.length > 10);
+  }
+});
+
+test('extractCode handles python fences and bare python', () => {
+  assert.equal(extractCode('```python\nx = 1\n```', 'python'), 'x = 1;'.replace(';', ''));
+  assert.equal(extractCode('def f():\n    return 1', 'python'), 'def f():\n    return 1');
+  assert.equal(extractCode('no code here', 'python'), null);
+});
+
+test('runCheck executes python checks in a real python3 process', async () => {
+  const pass = await runCheck({ code: 'VALUE = 42', entry: 'solution.py', timeoutMs: 5000, runtime: 'python',
+    check: { id: 'p1', run: `import importlib.util as u\ns=u.spec_from_file_location('solution','solution.py'); m=u.module_from_spec(s); s.loader.exec_module(m)\nassert m.VALUE == 42` } });
+  assert.equal(pass.pass, true, pass.error);
+  const fail = await runCheck({ code: 'def broken(:', entry: 'solution.py', timeoutMs: 5000, runtime: 'python',
+    check: { id: 'p2', run: `import importlib.util as u\ns=u.spec_from_file_location('solution','solution.py'); m=u.module_from_spec(s); s.loader.exec_module(m)` } });
+  assert.equal(fail.pass, false);
+});
+
+test('runFixture scores a correct python answer end-to-end', async () => {
+  const correct = `
+import asyncio
+
+async def _sq(x):
+    return x * x
+
+async def square_all(items):
+    return list(await asyncio.gather(*(_sq(i) for i in items)))
+`;
+  const stub = { generate: async () => ({ response: '```python\n' + correct + '\n```', eval_count: 10, eval_duration: 1e9 }) };
+  const fx = PYTHON_FIXTURES.find((f) => f.name === 'python-asyncio');
+  const r = await runFixture({ fixture: fx, model: 'stub', client: stub });
+  assert.equal(r.score, 100, JSON.stringify(r.checks));
+});
