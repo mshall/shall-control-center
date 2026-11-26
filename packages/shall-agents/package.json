@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Virtual engineering organization: agent definitions, hierarchy, scoped assignments (spec §94–§96, PART XV)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

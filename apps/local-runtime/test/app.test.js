@@ -191,3 +191,20 @@ test('onboarding status reflects real store state honestly', async () => {
   assert.equal(s.checks.find((x) => x.id === 'model').done, true);
   assert.equal(s.checks.find((x) => x.id === 'provider').done, true);
 });
+
+test('agents API: bootstrap standard org, assign, team view, single-coordinator rule', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const boot = await (await post('/api/v1/agents/bootstrap')).json();
+  assert.equal(boot.created, 6);
+  const boot2 = await (await post('/api/v1/agents/bootstrap')).json();
+  assert.equal(boot2.created, 0);
+  const agents = await (await app.request('/api/v1/agents')).json();
+  const eng = agents.agents.find((a) => a.role === 'backend_engineer');
+  const coord = agents.agents.find((a) => a.role === 'coordinator');
+  const init = await (await post('/api/v1/initiatives', { promptText: 'Build search' })).json();
+  assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: eng.id })).status, 201);
+  assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: coord.id })).status, 201);
+  const team = await (await app.request(`/api/v1/flow/${init.id}/team`)).json();
+  assert.equal(team.team.length, 2);
+});

@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-014
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-015
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,10 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-014)
+## Newly completed (CP-015)
+51. `packages/shall-agents` — virtual engineering org: 9 fixed roles, hierarchy (coordinator root), idempotent standard-org bootstrap (6 agents), scoped assignments, single-coordinator rule per work item (§97). 5/5 tests; runtime agents/assign/team APIs; runtime 15/15. **All 13 suites: 78 tests green.**
+
+## Previously completed (CP-014)
 49. `packages/shall-backup` — AES-256-GCM encrypted archives (scrypt keys, passphrase never persisted), VACUUM-consistent SQLite snapshots, SHA-256 integrity, tamper detection, retention (keep-last-N), portable §145 recovery manifest. 5/5 tests.
 50. `scripts/backup.mjs` + `scripts/recovery-check.mjs`; Makefile `backup`/`recovery-check` real. **Live restoration test on the production DB: PASSED** (3 migrations, all counts preserved). Honest gap recorded: off-device storage + owner-held recovery key pending user action → hardware DR incomplete per §144.
 

@@ -9,6 +9,7 @@ import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall
 import { KnowledgeService, CONTEXT_CATEGORIES } from '@shall/shall-knowledge';
 import { WorkflowService } from '@shall/shall-flow';
 import { ExecutionService } from '@shall/shall-execute';
+import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
@@ -26,6 +27,7 @@ export function createApp({ dbPath } = {}) {
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
   const executor = new ExecutionService(db, policy);
+  const agentOrg = new AgentOrg(db);
   const devices = new DeviceService(db);
   const brand = loadBrand(DATA_DIR);
 
@@ -299,6 +301,24 @@ export function createApp({ dbPath } = {}) {
     return c.json({ complete: checks.every((x) => x.done), checks });
   });
 
+  // --- Virtual engineering org (spec §94–§97, PART XV) ---
+  const orgId = () => db.prepare('SELECT org_id FROM workspaces w JOIN projects p ON p.workspace_id = w.id WHERE p.id = ?').get(personalProject().id).org_id;
+
+  app.get('/api/v1/agents', (c) => c.json({ agents: agentOrg.list(orgId()) }));
+
+  app.post('/api/v1/agents/bootstrap', (c) => c.json(agentOrg.bootstrapStandardOrg(orgId()), 201));
+
+  app.get('/api/v1/flow/:id/team', (c) => c.json({ team: agentOrg.team(c.req.param('id')) }));
+
+  app.post('/api/v1/flow/:id/assign', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(agentOrg.assign({ agentId: body.agentId, taskRef: c.req.param('id') }), 201);
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/manifest.webmanifest', (c) => c.json({
     name: brand.appName,
@@ -328,5 +348,5 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match('/'))));
 });`, 200, { 'content-type': 'text/javascript' }));
 
-  return { app, db, identity, policy, approvals, devices, brand, bootstrap };
+  return { app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap };
 }
