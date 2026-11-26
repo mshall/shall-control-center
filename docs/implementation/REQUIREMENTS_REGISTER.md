@@ -44,4 +44,6 @@ Reconciled against evidence on 2026-11-27 (CP-023). Sources: IMPLEMENTATION_PROG
 | REQ-037 | §162 | Comprehensive documentation + screenshots | 24 | ✅ | guides + ADRs + checkpoint trail CP-001…CP-028 + reconciled registers |
 | REQ-038 | §163–164 | Acceptance register, final delivery report | 24,25 | ✅ | ACCEPTANCE_REGISTER reconciled; reports/DELIVERY_REPORT.md |
 
-Scoreboard: ✅ 25 · 🔄 13 · ⬜ 0 (remainder: owner-blocked pilot portions + optional enhancements)
+| REQ-039 | WORKFORCE_EXTENSION_SPEC | AI Engineering Workforce: 10 departments, 89-role versioned catalogue, team templates, role-decoupled routing with modes + weighted scoring, 22 structured collab events, maker-checker, Workforce UI (6 panes) | CP-029 | ✅ | migration 0009; shall-workforce + shall-collab + roleRouting; synthetic pilot 12/12; suite 185/185; browser-verified. Limitations: role agents execute via routing/decision layer (no autonomous daemons); org-chart editor read-only; Kanban cards not yet annotated with assigned role/provider |
+
+Scoreboard: ✅ 26 · 🔄 13 · ⬜ 0 (remainder: owner-blocked pilot portions + optional enhancements)

@@ -1,8 +1,9 @@
 # Next Actions
 
-All 25 phases are delivered (scoreboard: ✅ 25 · 🔄 13 · ⬜ 0 — see REQUIREMENTS_REGISTER.md). What remains is owner-blocked or optional polish:
+All 25 phases + the Workforce extension are delivered (scoreboard: ✅ 26 · 🔄 13 · ⬜ 0 — see REQUIREMENTS_REGISTER.md). What remains is owner-blocked or optional polish:
 
 1. ~~claude re-login~~ **DONE 2026-11-27** — browser OAuth re-login completed via the Control Center connect flow; new expiry 2026-12-25T01:40Z. Next refresh due ~late December.
+1a. **Workforce extension delivered (CP-029):** Workforce tab (6 panes) live; synthetic pilot 12/12. Optional follow-ups: annotate Kanban cards with assigned role/provider, org-chart drag editing, wiring role dispatch to live provider execution (currently routing/decision layer only).
 2. **Weekly backup cron** is live (Sundays 09:17 Asia/Dubai). When it reports a backup older than 7 days it will ask for the recovery passphrase (owner-held, §144) — supply it in that conversation to produce a fresh encrypted backup.
 3. **AWS relay (Phase 17):** §31 assessment COMPLETE (`reports/aws-cost-assessment-2026-11-26.md`) → verdict **do not deploy automatically** (shared account, free-tier eligibility unverifiable at $0, existing Multi-AZ RDS consumption). Budget alarm `shall-control-center-zero-spend` ($5, ACTUAL 80% + FORECASTED 50%) is deployed and free. Terraform at `infrastructure/aws/relay/` stays gated (`deploy=false`). Deploy requires: owner confirms free-tier eligibility in the billing console + explicit approval (ADR-004 scoped authorization).
 4. **Tailscale:** ✅ this Mac installed + connected 2026-11-27 (`shalls-macbook-pro`, 100.80.230.76). Remaining owner step: install Tailscale on your phone/tablet per `docs/guides/PRIVATE_REMOTE_ACCESS.md` (App Store / Play Store → sign in with the same account), then verify relay reachability.

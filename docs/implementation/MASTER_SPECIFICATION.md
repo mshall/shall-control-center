@@ -8511,3 +8511,8 @@ The final deliverable must be a functioning, tested, premium Shall Control Cente
 I will onboard my actual software products after the platform is operational.
 
 **BEGIN AUTONOMOUS IMPLEMENTATION NOW.**
+---
+
+## Addendum (2026-11-27): AI Engineering Workforce extension
+
+The Workforce extension is specified in `WORKFORCE_EXTENSION_SPEC.md` (attached by the owner 2026-11-27) and implemented at CP-029: migration 0009, `packages/shall-workforce` (10 departments / 89 versioned roles / 4 team templates / routing prefs / workload targets / settings), `packages/shall-collab` (22 structured event types with dedup, delegation-depth and volume guardrails), `packages/shall-router/src/roleRouting.js` (role-decoupled gated + weighted scoring, 6 modes), maker-checker independence as the 5th Definition-of-Done check in `shall-flow`, the Workforce API surface, and the Workforce UI tab (6 panes). Architecture rationale: ADR-005. Acceptance: REQ-039. Evidence: synthetic pilot `scripts/pilot-workforce.mjs` 12/12, suite 185/185, live browser verification of all panes.
