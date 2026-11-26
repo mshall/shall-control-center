@@ -486,6 +486,24 @@ async function openProject(id) {
   });
 }
 
+function routingCard(r, workItemId) {
+  const head = '<div class="title-row" style="display:flex;justify-content:space-between;align-items:center;"><div class="n" style="font-size:15px;">Routing decision</div>' +
+    '<button class="btn" data-action="route-wi" data-id="' + esc(workItemId) + '">' + (r ? 'Re-route' : 'Route this work') + '</button></div>';
+  if (!r) return '<div class="card">' + head + '<div class="l" style="margin-top:6px;">No decision yet — routing picks the best live capacity: local models first (free and private), then authenticated subscription tools, then a queued handoff. Paid APIs are never used.</div></div>';
+  const badge = r.decision === 'route_local_model' ? 'ok' : r.decision === 'route_provider_cli' ? 'info' : 'warn';
+  const cap = r.capacity?.type === 'local_model'
+    ? 'Local model <strong>' + esc(r.capacity.identifier) + '</strong>' + (r.capacity.score != null ? ' · score ' + Number(r.capacity.score).toFixed(1) + ' (' + esc(r.capacity.scoreLevel ?? '') + ')' : '')
+    : r.capacity?.kind ? 'Provider CLI <strong>' + esc(r.capacity.kind) + '</strong>' : 'No capacity assigned';
+  const why = (r.rationale ?? []).map((x) => '<li>' + esc(x) + '</li>').join('');
+  const alts = (r.alternatives ?? []).slice(0, 6).map((a) =>
+    '<span class="badge info" style="margin:2px 6px 2px 0;">' + esc(a.identifier ?? a.kind ?? '') + (a.score != null ? ' · ' + Number(a.score).toFixed(1) : '') + '</span>').join('');
+  return '<div class="card">' + head +
+    '<div style="margin-top:8px;"><span class="badge ' + badge + '">' + esc(r.decision.replaceAll('_', ' ')) + '</span> <span class="l">' + cap + '</span></div>' +
+    '<ul class="l" style="margin:8px 0 0 18px;">' + why + '</ul>' +
+    (alts ? '<div style="margin-top:8px;">' + alts + '</div>' : '') +
+    '<div class="l" style="margin-top:8px;opacity:.7;">decided ' + esc(String(r.createdAt ?? '').slice(0, 19).replace('T', ' ')) + ' · audit id ' + esc(r.id) + '</div></div>';
+}
+
 async function openWorkItem(id) {
   await openCustom('Work item ' + id, 'Full record, transition history, and assigned team.', async () => {
     const d = await fetch('/api/v1/flow/' + id).then(r => r.json());
@@ -514,6 +532,7 @@ async function openWorkItem(id) {
         ? '<button class="btn primary" data-action="restore-wi" data-id="' + esc(w.id) + '">Restore to board</button>'
         : '<button class="btn" data-action="delete-wi" data-id="' + esc(w.id) + '">Delete</button>') +
       '<button class="btn" data-goto="kanban">Back to Kanban</button></div></div>' +
+      routingCard(d.routing, w.id) +
       '<div class="card"><div class="n" style="font-size:15px;">Transition history</div>' +
       (hist ? '<table class="cmp"><thead><tr><th>When</th><th>Move</th><th>Actor</th><th>Evidence</th></tr></thead><tbody>' + hist + '</tbody></table>'
             : '<div class="l" style="margin-top:6px;">No transitions recorded yet.</div>') + '</div>';
@@ -571,6 +590,18 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
     }
     btn.disabled = false;
     btn.textContent = 'Decompose into backlog';
+  }
+  if (action === 'route-wi') {
+    btn.disabled = true;
+    btn.textContent = 'Routing…';
+    const res = await fetch('/api/v1/flow/' + id + '/route', { method: 'POST' }).then(r => r.json()).catch(() => null);
+    if (res && res.decision) {
+      openWorkItem(id);
+    } else {
+      showInfoModal('Routing failed', esc((res && res.error) || 'Unknown error.'));
+      btn.disabled = false;
+      btn.textContent = 'Route this work';
+    }
   }
   if (action === 'restore-wi') {
     await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST' }).catch(() => {});

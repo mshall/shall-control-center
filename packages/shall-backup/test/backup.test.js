@@ -24,11 +24,11 @@ test('backup → verify → restore roundtrip preserves data', () => {
   const b = createBackup({ dbPath, outDir, passphrase: PASS });
   const v = verifyBackup(b.path, PASS);
   assert.equal(v.ok, true);
-  assert.equal(v.manifest.schema.migrations.length, 4);
+  assert.equal(v.manifest.schema.migrations.length, 5);
   assert.equal(v.manifest.counts.projects, 0);
   const target = join(dir, 'restored');
   const r = restoreBackup(b.path, PASS, target);
-  assert.equal(r.migrations, 4);
+  assert.equal(r.migrations, 5);
   const db = openStore(r.restored);
   assert.equal(db.prepare("SELECT slug FROM tenants").get().slug, 'personal');
 });
@@ -63,7 +63,7 @@ test('recovery manifest reflects real versions and schema (§145)', () => {
   migrate(db);
   const m = buildRecoveryManifest({ db });
   assert.equal(m.foundation.cezar.sha.length, 40);
-  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete']);
+  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing']);
   assert.ok(m.runtimes.node.startsWith('v'));
   void dir;
 });

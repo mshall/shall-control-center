@@ -17,6 +17,7 @@ import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integration
 import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall/shall-model-discovery';
 import { assessHardwareFit } from '@shall/shall-inference';
 import { decompose } from '@shall/shall-backlog';
+import { route, latestDecision } from '@shall/shall-router';
 import { spawn } from 'node:child_process';
 import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
@@ -482,7 +483,23 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       item: { ...rest, acceptance: acceptance_json ? JSON.parse(acceptance_json) : null },
       history: workflow.history(item.id),
       team: agentOrg.team(item.id),
+      routing: latestDecision(db, item.id),
     });
+  });
+
+  // --- Intelligent routing (REQ-012/017/020): compute and durably record a
+  // provider/model/device decision from live eligibility. Never assumes. ---
+  app.post('/api/v1/flow/:id/route', (c) => {
+    try {
+      return c.json(route(db, c.req.param('id')), 201);
+    } catch (err) {
+      return c.json({ error: err.message }, /not found/.test(err.message) ? 404 : 400);
+    }
+  });
+  app.get('/api/v1/flow/:id/routing', (c) => {
+    const d = latestDecision(db, c.req.param('id'));
+    if (!d) return c.json({ error: 'no routing decision recorded yet' }, 404);
+    return c.json(d);
   });
 
   // --- Soft delete / restore. Deletion is owner-managed and reversible. ---

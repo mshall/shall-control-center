@@ -1,6 +1,9 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-019
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-020
+
+## Newly completed (CP-020) — intelligent routing (Phase 11)
+63. **`packages/shall-router` — provider/model/device routing (REQ-012/017/020, spec §44–§46):** candidates come only from live store state — local models (lifecycle qualified/active + canonical marketplace displayTotal, scored-categories-only weighted mean), authenticated provider CLIs (§40 unattended-eligibility gate), devices (state + 15-min heartbeat freshness). Preference: local-first → subscription CLI → durable queued handoff (never silent, never paid API); confidential+ classifications hard-restrict to local. Every decision persists in `routing_decisions` (migration 0005) with rationale + alternatives for audit. 9/9 tests. Endpoints `POST /api/v1/flow/:id/route`, `GET /api/v1/flow/:id/routing`; latest decision embedded in work-item detail. Live-verified: epic routed to qwen3-coder:30b (91.5) with qwen2.5-coder:7b (85) / gpt-oss:20b (75) as alternatives; browser-verified routing card + Re-route button. Full suite 143/143.
 
 ## Newly completed (CP-019) — backlog generation (Phase 12)
 62. **`packages/shall-backlog` — backlog generation from initiatives (spec §47–§50):** deterministic rule-template decomposition (initiative→epic→feature→story→task ladder, keyword work-stream hints derived only from the parent's own title/description/acceptance) + optional advisory local-LLM assist via the installed Ollama model ($0, falls back silently to rules, mode recorded as `rules` or `rules+llm`). Children persist with `parent_id` in `backlog` stage, inherit project/classification/priority, creation is transactional and idempotent (re-runs create nothing). Legacy non-array `acceptance_json` rows tolerated. 8/8 tests. Endpoint `POST /api/v1/flow/:id/decompose` (live-verified on `wi_2296a9a6`: 5 epics created, second run 0). Shell: work-item detail gains a **Decompose into backlog** button with a rich result modal (`showInfoModal`) listing created children. 134/134 total tests green.
