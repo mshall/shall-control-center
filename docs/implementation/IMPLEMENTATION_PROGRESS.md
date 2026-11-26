@@ -40,6 +40,7 @@
 | 2026-11-26 | shall-flow: guarded Kanban transitions (evidence gates, reopen rules, no silent jumps) + runtime flow API — 5/5 + 12/12 tests | `packages/shall-flow` |
 | 2026-11-26 | shall-execute: 3-gate dispatch (classification → provider eligibility → spending), durable checkpoints with output hash; real codex run executed in test — 6/6 + runtime 13/13 | `packages/shall-execute` |
 | 2026-11-26 | Onboarding status API + shell checklist (verified evidence per item) — live: complete=true | `apps/local-runtime` |
+| 2026-11-26 | claude fully verified: OAuth login + live probe READY; both major providers authenticated & unattended-eligible | `providers` table, BLK-003 |
 
 ## Phase status (spec §160)
 
