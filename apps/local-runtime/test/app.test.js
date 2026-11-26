@@ -13,7 +13,9 @@ test('shell renders with brand identity and no fabricated metrics', async () => 
   const html = await res.text();
   assert.match(html, /Shall Control Center/);
   assert.match(html, /api\/v1\/state\/summary/); // metrics loaded from verified state
-  assert.match(html, /prefers-color-scheme: dark/); // dark theme support
+  assert.match(html, /data-theme="dark"/); // dark is the default theme
+  assert.match(html, /stored \?\? 'dark'/); // stored choice wins, dark fallback
+  assert.match(html, /data-theme="navy"/); // theme catalog rendered
 });
 
 test('health and readiness endpoints', async () => {

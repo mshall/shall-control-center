@@ -1,6 +1,6 @@
 // Branded shell renderer — tabbed single-page experience (spec §17, §79, §127).
 // Themes: light / dark / dark navy / sand / forest, persisted in localStorage;
-// default follows prefers-color-scheme. No fabricated metrics: every number
+// default is dark. No fabricated metrics: every number
 // comes from the live API at runtime.
 
 const THEME_CSS = {
@@ -15,7 +15,7 @@ export function renderShell({ brand }) {
   const themeVars = Object.entries(THEME_CSS).map(([name, v]) =>
     `[data-theme="${name}"] { --bg:${v.bg}; --surface:${v.surface}; --text:${v.text}; --muted:${v.muted}; --accent:${v.accent}; --border:${v.border}; }`).join('\n');
   return /* html */ `<!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -82,11 +82,10 @@ export function renderShell({ brand }) {
   #editor { min-height: 120px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.6; outline: none; background: var(--bg); }
 </style>
 <script>
-// Theme init (before paint): stored choice wins; else follow the OS.
+// Theme init (before paint): stored choice wins; default is dark.
 (function () {
   const stored = localStorage.getItem('shall-theme');
-  const os = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  document.documentElement.dataset.theme = stored ?? os;
+  document.documentElement.dataset.theme = stored ?? 'dark';
 })();
 </script>
 </head>
@@ -452,7 +451,7 @@ document.getElementById('llm-providers').addEventListener('click', async (e) => 
 
 async function startConnect(kind) {
   const panel = document.getElementById('connect-' + kind);
-  panel.innerHTML = '<div class="l" style="font-size:12.5px;color:var(--muted);">Launching the provider\'s sign-in flow…</div>';
+  panel.innerHTML = '<div class="l" style="font-size:12.5px;color:var(--muted);">Launching the provider sign-in flow…</div>';
   const render = (s) => {
     if (!s || s.status === 'idle') { panel.innerHTML = ''; return; }
     if (s.status === 'waiting') {
