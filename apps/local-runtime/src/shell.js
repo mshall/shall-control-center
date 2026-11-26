@@ -1,130 +1,240 @@
-// Branded shell renderer — premium first-run experience (spec §17, §79, §127).
-// Light theme default; dark via prefers-color-scheme. No fabricated metrics:
-// numbers come from /api/v1/state/summary at runtime.
+// Branded shell renderer — tabbed single-page experience (spec §17, §79, §127).
+// Themes: light / dark / dark navy / sand / forest, persisted in localStorage;
+// default follows prefers-color-scheme. No fabricated metrics: every number
+// comes from the live API at runtime.
+
+const THEME_CSS = {
+  light:  { bg: '#f7f7f9', surface: '#ffffff', text: '#1a1d23', muted: '#5b6270', accent: '#2f5fe0', border: '#e3e5ea' },
+  dark:   { bg: '#101318', surface: '#181c23', text: '#e8eaf0', muted: '#9aa1b0', accent: '#5b83f0', border: '#2a2f3a' },
+  navy:   { bg: '#0a1628', surface: '#10203a', text: '#e3ecf7', muted: '#8fa5c2', accent: '#4da3ff', border: '#1e3452' },
+  sand:   { bg: '#f4f0e8', surface: '#fdfbf6', text: '#2c2620', muted: '#7a6f60', accent: '#9a6b1f', border: '#e0d8c8' },
+  forest: { bg: '#0f1a14', surface: '#16241c', text: '#e2efe6', muted: '#8fae9a', accent: '#3fbf7f', border: '#24402f' },
+};
+
 export function renderShell({ brand }) {
-  const c = brand.colors;
+  const themeVars = Object.entries(THEME_CSS).map(([name, v]) =>
+    `[data-theme="${name}"] { --bg:${v.bg}; --surface:${v.surface}; --text:${v.text}; --muted:${v.muted}; --accent:${v.accent}; --border:${v.border}; }`).join('\n');
   return /* html */ `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${brand.appName}</title>
 <meta name="description" content="${brand.tagline}" />
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="${c.light.accent}" />
+<meta name="theme-color" content="#2f5fe0" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <style>
-  :root {
-    --bg: ${c.light.background}; --surface: ${c.light.surface}; --text: ${c.light.text};
-    --muted: ${c.light.muted}; --accent: ${c.light.accent}; --border: ${c.light.border};
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: ${c.dark.background}; --surface: ${c.dark.surface}; --text: ${c.dark.text};
-      --muted: ${c.dark.muted}; --accent: ${c.dark.accent}; --border: ${c.dark.border};
-    }
-  }
+  ${themeVars}
   * { box-sizing: border-box; margin: 0; }
-  body { font-family: ${brand.typography.fontFamily}; background: var(--bg); color: var(--text); min-height: 100vh; }
-  header { display: flex; align-items: center; gap: 12px; padding: 20px 28px; border-bottom: 1px solid var(--border); }
-  header h1 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
-  header .tag { color: var(--muted); font-size: 13px; margin-left: auto; }
-  main { max-width: 1080px; margin: 0 auto; padding: 32px 28px 64px; }
-  .hero h2 { font-size: 30px; letter-spacing: -0.02em; margin-bottom: 6px; }
-  .hero p { color: var(--muted); font-size: 15px; max-width: 640px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 28px; }
+  body { font-family: ${brand.typography.fontFamily}; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  header .tag { color: var(--muted); font-size: 12.5px; }
+  header .spacer { margin-left: auto; }
+  select#theme { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  nav#tabs { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  nav#tabs button { background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 12px 16px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  nav#tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 28px 64px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 20px; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
   .card .n { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
   .card .l { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px;
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 10px;
          border: 1px solid var(--border); background: var(--surface); color: var(--text);
-         font-size: 14px; font-weight: 550; text-decoration: none; cursor: pointer; }
+         font-size: 13.5px; font-weight: 550; text-decoration: none; cursor: pointer; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .policy { margin-top: 30px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; line-height: 1.7; }
-  .policy code { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
-  #status { margin-top: 22px; font-size: 13px; color: var(--muted); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  h3 { font-size: 16px; margin-top: 28px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
   .badge { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
-  .badge.ok { color: #0a7d3b; border-color: #0a7d3b55; background: #0a7d3b14; }
-  .badge.warn { color: #b25e00; border-color: #b25e0055; background: #b25e0014; }
+  .badge.ok { color: #0a9d4b; border-color: #0a9d4b55; background: #0a9d4b14; }
+  .badge.warn { color: #c26a00; border-color: #c26a0055; background: #c26a0014; }
   .badge.info { color: var(--accent); }
+  .badge.err { color: #c2202f; border-color: #c2202f55; background: #c2202f14; }
   details.steps { margin-top: 8px; font-size: 13px; }
   details.steps summary { cursor: pointer; font-weight: 600; color: var(--accent); }
   details.steps ol { margin: 8px 0 0 18px; line-height: 1.8; }
-  .int-card code, details.steps code { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
+  code, .int-card code, details.steps code { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
   .int-card .vendor { color: var(--muted); font-size: 12px; }
   .int-card .title-row { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
   .int-card .n { font-size: 15.5px; font-weight: 650; }
   .int-card .l { margin-top: 6px; line-height: 1.6; }
-  .int-card .refresh { margin-top: 10px; padding: 5px 12px; font-size: 12.5px; }
-  .int-card a { color: var(--accent); }
+  .int-card .refresh { padding: 5px 12px; font-size: 12.5px; }
+  .int-card a, a { color: var(--accent); }
+  .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; overflow-x: auto; margin-top: 16px; padding-bottom: 12px; }
+  .kanban .col { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 120px; }
+  .kanban .col h4 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 8px; }
+  .kanban .wi { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 13px; }
+  .kanban .wi .meta { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+  .kanban .wi select { margin-top: 6px; width: 100%; font-size: 12px; padding: 3px 6px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+  table.cmp { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  table.cmp th, table.cmp td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.cmp th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  input[type=text], input[type=search] { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 14px; }
+  iframe#cockpit-frame { width: 100%; height: 72vh; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+  #status { margin-top: 18px; font-size: 13px; color: var(--muted); }
+  .policy { margin-top: 30px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; line-height: 1.7; }
+  #toolbar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  #editor { min-height: 120px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.6; outline: none; background: var(--bg); }
 </style>
+<script>
+// Theme init (before paint): stored choice wins; else follow the OS.
+(function () {
+  const stored = localStorage.getItem('shall-theme');
+  const os = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = stored ?? os;
+})();
+</script>
 </head>
 <body>
 <header>
   ${brand.logoSvg}
   <h1>${brand.appName}</h1>
   <span class="tag">${brand.tagline}</span>
+  <span class="spacer"></span>
+  <select id="theme" title="Theme">
+    <option value="light">☀️ Light</option>
+    <option value="dark">🌙 Dark</option>
+    <option value="navy">🌌 Dark Navy</option>
+    <option value="sand">🏜️ Sand</option>
+    <option value="forest">🌲 Forest</option>
+  </select>
 </header>
+<nav id="tabs">
+  <button data-tab="overview" class="active">Overview</button>
+  <button data-tab="cockpit">Cockpit</button>
+  <button data-tab="compose">Command Center</button>
+  <button data-tab="kanban">Kanban</button>
+  <button data-tab="models">Models</button>
+  <button data-tab="fleet">Agents & Devices</button>
+  <button data-tab="integrations">Integrations</button>
+</nav>
 <main>
-  <section class="hero">
-    <h2>Welcome back.</h2>
-    <p>Local-first engineering orchestration across your AI subscriptions, local models and connected devices. Zero additional spending by default.</p>
+  <!-- OVERVIEW -->
+  <section class="panel active" id="tab-overview">
+    <div class="grid" id="metrics"></div>
+    <div id="status">Loading verified platform state…</div>
+    <div class="card" id="onboarding" style="margin-top:22px;display:none;">
+      <div style="font-size:14px;font-weight:650;margin-bottom:8px;">Setup checklist</div>
+      <ul id="onboarding-list" style="list-style:none;padding:0;font-size:13.5px;line-height:2;"></ul>
+    </div>
+    <section class="policy" id="policy"></section>
   </section>
-  <div class="grid" id="metrics"></div>
-  <div class="actions">
-    <a class="btn primary" id="cockpit" href="#">Open Engineering Cockpit</a>
-    <a class="btn" href="/api/v1/state/summary" target="_blank" rel="noopener">Platform State (JSON)</a>
-    <a class="btn" href="/api/v1/readiness" target="_blank" rel="noopener">Readiness</a>
-  </div>
-  <div id="status">Loading verified platform state…</div>
-  <div class="card" id="onboarding" style="margin-top:22px;display:none;">
-    <div style="font-size:14px;font-weight:650;margin-bottom:8px;">Setup checklist</div>
-    <ul id="onboarding-list" style="list-style:none;padding:0;font-size:13.5px;line-height:2;"></ul>
-  </div>
-  <h3 style="margin-top:36px;font-size:16px;">Command Center</h3>
-  <div class="card" style="margin-top:14px;">
-    <div id="toolbar" style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-      <button class="btn" data-cmd="bold" style="padding:4px 10px;font-weight:700;">B</button>
-      <button class="btn" data-cmd="italic" style="padding:4px 10px;font-style:italic;">I</button>
-      <button class="btn" data-cmd="code" style="padding:4px 10px;font-family:monospace;">&lt;/&gt;</button>
-      <button class="btn" data-cmd="codeBlock" style="padding:4px 10px;">Code block</button>
-      <button class="btn" data-cmd="bulletList" style="padding:4px 10px;">• List</button>
-      <button class="btn" data-cmd="orderedList" style="padding:4px 10px;">1. List</button>
-      <button class="btn" data-cmd="blockquote" style="padding:4px 10px;">❝ Quote</button>
-      <select id="priority" class="btn" style="padding:4px 10px;">
-        <option value="low">low</option><option value="medium" selected>medium</option>
-        <option value="high">high</option><option value="critical">critical</option>
-      </select>
+
+  <!-- COCKPIT -->
+  <section class="panel" id="tab-cockpit">
+    <h3 style="margin-top:0;">Engineering Cockpit</h3>
+    <p class="sub">The Cezar orchestration cockpit, embedded here instead of a separate page. Start it on demand — nothing runs until you ask.</p>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:14px;">
+      <span id="cockpit-badge" class="badge warn">checking…</span>
+      <button class="btn primary" id="cockpit-start">Start cockpit</button>
+      <button class="btn" id="cockpit-stop">Stop</button>
     </div>
-    <div id="editor" style="min-height:120px;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:14px;line-height:1.6;outline:none;"></div>
-    <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
-      <button class="btn primary" id="submit-initiative">Submit as draft initiative</button>
-      <span id="composer-status" style="font-size:12.5px;color:var(--muted);"></span>
+    <div id="cockpit-wrap" style="margin-top:16px;display:none;"><iframe id="cockpit-frame" title="Engineering Cockpit"></iframe></div>
+  </section>
+
+  <!-- COMMAND CENTER -->
+  <section class="panel" id="tab-compose">
+    <h3 style="margin-top:0;">Command Center</h3>
+    <div class="card" style="margin-top:14px;">
+      <div id="toolbar">
+        <button class="btn" data-cmd="bold" style="padding:4px 10px;font-weight:700;">B</button>
+        <button class="btn" data-cmd="italic" style="padding:4px 10px;font-style:italic;">I</button>
+        <button class="btn" data-cmd="code" style="padding:4px 10px;font-family:monospace;">&lt;/&gt;</button>
+        <button class="btn" data-cmd="codeBlock" style="padding:4px 10px;">Code block</button>
+        <button class="btn" data-cmd="bulletList" style="padding:4px 10px;">• List</button>
+        <button class="btn" data-cmd="orderedList" style="padding:4px 10px;">1. List</button>
+        <button class="btn" data-cmd="blockquote" style="padding:4px 10px;">❝ Quote</button>
+        <select id="priority" class="btn" style="padding:4px 10px;">
+          <option value="low">low</option><option value="medium" selected>medium</option>
+          <option value="high">high</option><option value="critical">critical</option>
+        </select>
+      </div>
+      <div id="editor"></div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
+        <button class="btn primary" id="submit-initiative">Submit as draft initiative</button>
+        <span id="composer-status" style="font-size:12.5px;color:var(--muted);"></span>
+      </div>
     </div>
-  </div>
-  <div id="initiatives" style="margin-top:14px;"></div>
-  <h3 style="margin-top:36px;font-size:16px;">Local Models</h3>
-  <div class="grid" id="models" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));"></div>
+    <div id="initiatives" style="margin-top:14px;"></div>
+  </section>
 
-  <h3 style="margin-top:40px;font-size:16px;">Integrations — AI Providers</h3>
-  <p style="color:var(--muted);font-size:13px;margin-top:6px;">Connect your commercial LLM subscriptions. Status is live-checked against the actual CLIs — nothing is assumed.</p>
-  <div class="grid" id="llm-providers" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px;"></div>
+  <!-- KANBAN -->
+  <section class="panel" id="tab-kanban">
+    <h3 style="margin-top:0;">Kanban</h3>
+    <p class="sub">Guarded workflow — forward moves into review require evidence, enforced in code.</p>
+    <div class="kanban" id="kanban-board"></div>
+  </section>
 
-  <h3 style="margin-top:40px;font-size:16px;">Integrations — Cloud Providers</h3>
-  <div class="grid" id="cloud-providers" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px;"></div>
+  <!-- MODELS -->
+  <section class="panel" id="tab-models">
+    <h3 style="margin-top:0;">Local Models</h3>
+    <div class="grid" id="models" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));"></div>
+    <h3>Discover open-source LLMs</h3>
+    <p class="sub">Live HuggingFace search, compared against this machine's memory and the 11 eligibility gates. Fit is an estimate until benchmarked — benchmark scores are never estimated.</p>
+    <div style="display:flex;gap:10px;margin-top:12px;">
+      <input type="search" id="discover-q" placeholder="e.g. qwen3 coder, deepseek, llama…" style="flex:1;max-width:420px;" />
+      <button class="btn primary" id="discover-go">Search</button>
+    </div>
+    <div id="discover-status" class="sub" style="margin-top:8px;"></div>
+    <div id="discover-results"></div>
+  </section>
 
-  <h3 style="margin-top:40px;font-size:16px;">Remote Access</h3>
-  <div class="card int-card" id="remote-access" style="margin-top:14px;"></div>
+  <!-- AGENTS & DEVICES -->
+  <section class="panel" id="tab-fleet">
+    <h3 style="margin-top:0;">Agents</h3>
+    <p class="sub">Your virtual engineering org (9 fixed roles, single coordinator per work item).</p>
+    <div style="margin-top:12px;display:flex;gap:10px;"><button class="btn" id="agents-bootstrap">Bootstrap standard org</button><button class="btn" id="agents-reload">Reload</button></div>
+    <div class="grid" id="agents" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));"></div>
+    <h3>Devices</h3>
+    <p class="sub">Enrolled execution devices. Pairing codes are single-use and expire.</p>
+    <div style="margin-top:12px;display:flex;gap:10px;"><button class="btn" id="device-pair">New pairing code</button><span id="pair-out" style="font-size:13px;color:var(--muted);align-self:center;"></span></div>
+    <div class="grid" id="devices" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));"></div>
+  </section>
 
-  <h3 style="margin-top:40px;font-size:16px;">Storage Integrations</h3>
-  <div class="grid" id="storage" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px;"></div>
-
-  <section class="policy" id="policy"></section>
+  <!-- INTEGRATIONS -->
+  <section class="panel" id="tab-integrations">
+    <h3 style="margin-top:0;">Integrations — AI Providers</h3>
+    <p class="sub">Connect your commercial LLM subscriptions. Status is live-checked against the actual CLIs — nothing is assumed. Unconnected cards have a complete in-UI sign-in action.</p>
+    <div class="grid" id="llm-providers" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));"></div>
+    <h3>Integrations — Cloud Providers</h3>
+    <div class="grid" id="cloud-providers" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));"></div>
+    <h3>Remote Access</h3>
+    <div class="card int-card" id="remote-access" style="margin-top:14px;"></div>
+    <h3>Storage Integrations</h3>
+    <div class="grid" id="storage" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));"></div>
+  </section>
 </main>
+
 <script>
+// ---------- tabs ----------
+const tabs = document.querySelectorAll('nav#tabs button');
+const loaded = {};
+function showTab(name) {
+  tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations })[name]?.(); }
+  location.hash = name;
+}
+tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+if (location.hash) showTab(location.hash.slice(1));
+
+// ---------- theme ----------
+const themeSel = document.getElementById('theme');
+themeSel.value = document.documentElement.dataset.theme;
+themeSel.addEventListener('change', () => {
+  document.documentElement.dataset.theme = themeSel.value;
+  localStorage.setItem('shall-theme', themeSel.value);
+});
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+// ---------- overview ----------
 fetch('/api/v1/state/summary').then(r => r.json()).then(s => {
-  document.getElementById('cockpit').href = s.cockpit;
   const items = [
     ['Projects', s.projects], ['Devices', s.devices], ['Providers', s.providers],
     ['Models', s.models], ['Work items', s.workItems], ['Pending approvals', s.pendingApprovals],
@@ -143,21 +253,140 @@ fetch('/api/v1/state/summary').then(r => r.json()).then(s => {
     '</code> · paid API fallback <code>' + p.paidApiFallback + '</code> · cloud workers <code>' + p.cloudWorkers + '</code>';
 }).catch(() => { document.getElementById('status').textContent = 'Platform state unavailable.'; });
 
-fetch('/api/v1/models').then(r => r.json()).then(({ models }) => {
-  const el = document.getElementById('models');
-  if (!models.length) { el.innerHTML = '<div class="card"><div class="l">No models in the catalog yet. Discovery lands with Phase 13.</div></div>'; return; }
-  el.innerHTML = models.map(m => {
-    const inst = (m.installations || []).map(i => i.engine + ' on ' + i.device_id).join(', ');
-    const meta = [m.source, m.quantization, m.context_window ? (m.context_window / 1024) + 'k ctx' : null].filter(Boolean).join(' · ');
-    const score = m.latestScore && m.latestScore.total != null ? 'score ' + m.latestScore.total.toFixed(1) : 'not yet benchmarked';
-    return '<div class="card"><div class="n" style="font-size:17px;">' + m.identifier + '</div>' +
-      '<div class="l">' + meta + '</div>' +
-      '<div class="l" style="margin-top:6px;">lifecycle <strong>' + m.lifecycle + '</strong> · ' + score + (inst ? '<br>' + inst : '') + '</div></div>';
-  }).join('');
-}).catch(() => { document.getElementById('models').innerHTML = '<div class="card"><div class="l">Model catalog unavailable.</div></div>'; });
+fetch('/api/v1/onboarding/status').then(r => r.json()).then(({ complete, checks }) => {
+  if (complete) return;
+  const box = document.getElementById('onboarding');
+  box.style.display = 'block';
+  document.getElementById('onboarding-list').innerHTML = checks.map(x =>
+    '<li>' + (x.done ? '✅' : '⬜') + ' ' + x.label +
+    (x.done ? '' : ' <span style="color:var(--muted);">— ' + x.evidence + '</span>') + '</li>').join('');
+}).catch(() => {});
 
-// --- Integrations Center ---
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+// ---------- cockpit ----------
+async function loadCockpit() {
+  const badge = document.getElementById('cockpit-badge');
+  const wrap = document.getElementById('cockpit-wrap');
+  const s = await fetch('/api/v1/cockpit/status').then(r => r.json()).catch(() => null);
+  const running = s?.running;
+  badge.className = 'badge ' + (running ? 'ok' : 'warn');
+  badge.textContent = running ? '● running' : 'stopped';
+  wrap.style.display = running ? 'block' : 'none';
+  if (running && !document.getElementById('cockpit-frame').src) document.getElementById('cockpit-frame').src = s.url;
+}
+document.getElementById('cockpit-start').addEventListener('click', async (e) => {
+  e.target.disabled = true; e.target.textContent = 'Starting… (first build can take ~30s)';
+  await fetch('/api/v1/cockpit/start', { method: 'POST' }).catch(() => {});
+  e.target.disabled = false; e.target.textContent = 'Start cockpit';
+  loadCockpit();
+});
+document.getElementById('cockpit-stop').addEventListener('click', async () => {
+  await fetch('/api/v1/cockpit/stop', { method: 'POST' }).catch(() => {});
+  document.getElementById('cockpit-frame').src = 'about:blank';
+  loadCockpit();
+});
+
+// ---------- kanban ----------
+const STAGE_LABELS = ['backlog','to_do','in_progress','code_review','testing','done','blocked','waiting_for_authorized_execution_capacity'];
+async function loadKanban() {
+  const { stages } = await fetch('/api/v1/flow/board-full').then(r => r.json()).catch(() => ({ stages: {} }));
+  const cols = STAGE_LABELS.filter((s) => (stages[s] ?? []).length || ['backlog','to_do','in_progress','code_review','testing','done'].includes(s));
+  document.getElementById('kanban-board').innerHTML = cols.map((stage) =>
+    '<div class="col"><h4>' + esc(stage.replaceAll('_', ' ')) + ' · ' + (stages[stage] ?? []).length + '</h4>' +
+    (stages[stage] ?? []).map((w) =>
+      '<div class="wi"><div>' + esc(w.title) + '</div><div class="meta">' + esc(w.kind) + ' · ' + esc(w.priority) + '</div>' +
+      '<select data-wi="' + esc(w.id) + '"><option value="">move to…</option>' +
+      STAGE_LABELS.filter((x) => x !== stage).map((x) => '<option value="' + x + '">' + x.replaceAll('_', ' ') + '</option>').join('') +
+      '</select></div>').join('') + '</div>').join('');
+}
+document.getElementById('kanban-board').addEventListener('change', async (e) => {
+  const id = e.target.dataset?.wi, to = e.target.value;
+  if (!id || !to) return;
+  let evidence = null;
+  if (['code_review','testing','done'].includes(to)) {
+    evidence = prompt('Evidence is required to enter ' + to + ' (spec §163):');
+    if (!evidence) { loadKanban(); return; }
+  }
+  const res = await fetch('/api/v1/flow/' + id + '/transition', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to, evidence }) });
+  if (!res.ok) { const b = await res.json().catch(() => ({})); alert('Transition refused: ' + (b.error ?? res.status)); }
+  loadKanban();
+});
+
+// ---------- models ----------
+async function loadModels() {
+  fetch('/api/v1/models').then(r => r.json()).then(({ models }) => {
+    const el = document.getElementById('models');
+    const installed = models.filter((m) => m.source === 'ollama' || m.lifecycle !== 'discovered');
+    if (!installed.length) { el.innerHTML = '<div class="card"><div class="l">No models in the catalog yet — use discovery below.</div></div>'; return; }
+    el.innerHTML = installed.slice(0, 12).map(m => {
+      const inst = (m.installations || []).map(i => i.engine + ' on ' + i.device_id).join(', ');
+      const meta = [m.source, m.quantization, m.context_window ? (m.context_window / 1024) + 'k ctx' : null].filter(Boolean).join(' · ');
+      const score = m.latestScore && m.latestScore.total != null ? 'score ' + m.latestScore.total.toFixed(1) : 'not yet benchmarked';
+      return '<div class="card"><div class="n" style="font-size:17px;">' + esc(m.identifier) + '</div>' +
+        '<div class="l">' + esc(meta) + '</div>' +
+        '<div class="l" style="margin-top:6px;">lifecycle <strong>' + esc(m.lifecycle) + '</strong> · ' + esc(score) + (inst ? '<br>' + esc(inst) : '') + '</div></div>';
+    }).join('');
+  }).catch(() => { document.getElementById('models').innerHTML = '<div class="card"><div class="l">Model catalog unavailable.</div></div>'; });
+}
+document.getElementById('discover-go').addEventListener('click', async () => {
+  const q = document.getElementById('discover-q').value.trim();
+  if (!q) return;
+  const st = document.getElementById('discover-status');
+  const out = document.getElementById('discover-results');
+  st.textContent = 'Searching HuggingFace and evaluating against this machine…';
+  out.innerHTML = '';
+  const res = await fetch('/api/v1/models/discover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }) });
+  const body = await res.json();
+  if (!res.ok) { st.textContent = 'Search failed: ' + (body.error ?? res.status); return; }
+  st.textContent = body.comparison.length + ' candidates · ' + body.ingested.inserted + ' new ingested into the catalog · device memory ' + body.deviceGiB + ' GiB';
+  const fitBadge = (f) => {
+    const good = ['excellent_fit','suitable','suitable_with_optimized_quantization'].includes(f);
+    const mid = ['suitable_with_reduced_concurrency','heavyweight_exclusive_execution'].includes(f);
+    return '<span class="badge ' + (good ? 'ok' : mid ? 'warn' : 'err') + '">' + esc(f.replaceAll('_',' ')) + '</span>';
+  };
+  out.innerHTML = '<table class="cmp"><thead><tr><th>Model</th><th>License</th><th>Params</th><th>Fit on this Mac</th><th>Gates</th><th>Install</th></tr></thead><tbody>' +
+    body.comparison.map((m) => '<tr>' +
+      '<td><a href="' + m.officialUrl + '" target="_blank" rel="noopener">' + esc(m.identifier) + '</a><br><span style="color:var(--muted);font-size:12px;">' + esc(m.publisher ?? '') + '</span></td>' +
+      '<td>' + esc(m.license) + '</td>' +
+      '<td>' + (m.paramsBillions ? m.paramsBillions + 'B (~' + m.estimatedWeightsGiB + ' GiB q4, est.)' : '?') + '</td>' +
+      '<td>' + fitBadge(m.hardwareFit) + '<br><span style="color:var(--muted);font-size:11.5px;">' + esc(m.hardwareReason) + '</span></td>' +
+      '<td>' + m.gatesPassed + '/' + m.gatesTotal + (m.blockedBy.length ? '<br><span style="color:var(--muted);font-size:11.5px;">blocked: ' + esc(m.blockedBy.join(', ')) + '</span>' : '') + '</td>' +
+      '<td><code>ollama pull ' + esc(m.identifier.split('/').pop()) + '</code></td>' +
+      '</tr>').join('') + '</tbody></table>';
+});
+document.getElementById('discover-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('discover-go').click(); });
+
+// ---------- fleet ----------
+async function loadFleet() {
+  const { agents } = await fetch('/api/v1/agents').then(r => r.json()).catch(() => ({ agents: [] }));
+  document.getElementById('agents').innerHTML = agents.length
+    ? agents.map((a) => '<div class="card int-card"><div class="title-row"><div class="n">' + esc(a.name) + '</div><span class="badge info">' + esc(a.role) + '</span></div>' +
+        '<div class="l" style="font-size:12.5px;color:var(--muted);">' + esc(a.responsibilities ?? '') + '</div></div>').join('')
+    : '<div class="card"><div class="l">No agents yet — bootstrap the standard org.</div></div>';
+  const { devices } = await fetch('/api/v1/devices').then(r => r.json()).catch(() => ({ devices: [] }));
+  document.getElementById('devices').innerHTML = devices.length
+    ? devices.map((d) => '<div class="card int-card"><div class="title-row"><div class="n">' + esc(d.name) + '</div>' +
+        '<span class="badge ' + (d.state === 'online' ? 'ok' : 'warn') + '">' + esc(d.state) + '</span></div>' +
+        '<div class="l" style="font-size:12.5px;color:var(--muted);">' + esc([d.os, d.arch, d.agent_version].filter(Boolean).join(' · ')) + '</div>' +
+        '<button class="btn refresh" data-revoke="' + esc(d.id) + '">Revoke</button></div>').join('')
+    : '<div class="card"><div class="l">No devices enrolled — create a pairing code and run the device agent.</div></div>';
+}
+document.getElementById('agents-bootstrap').addEventListener('click', async () => {
+  await fetch('/api/v1/agents/bootstrap', { method: 'POST' }).catch(() => {});
+  loadFleet();
+});
+document.getElementById('agents-reload').addEventListener('click', loadFleet);
+document.getElementById('device-pair').addEventListener('click', async () => {
+  const r = await fetch('/api/v1/devices/pairing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.json());
+  document.getElementById('pair-out').innerHTML = 'code <code style="font-size:15px;font-weight:700;">' + esc(r.code) + '</code> — run: <code>node scripts/shall-device-agent.mjs ' + esc(r.code) + '</code>';
+});
+document.getElementById('devices').addEventListener('click', async (e) => {
+  const id = e.target.dataset?.revoke;
+  if (!id || !confirm('Revoke this device?')) return;
+  await fetch('/api/v1/devices/' + id + '/revoke', { method: 'POST' });
+  loadFleet();
+});
+
+// ---------- integrations ----------
 const llmBadge = (p) => p.status === 'connected'
   ? '<span class="badge ok">● ' + esc(p.connectedLabel ?? 'Connected') + '</span>'
   : p.status === 'not_installed'
@@ -169,9 +398,9 @@ function renderLlm(p) {
     '<div class="l" style="color:var(--muted);font-size:13px;">' + esc(p.blurb) + '</div>' +
     (p.connected
       ? '<div class="l" style="font-size:12.5px;">Unattended execution: <strong>' + (p.unattendedEligible ? 'eligible' : 'not verified') + '</strong></div>'
-      : '<details class="steps"><summary>How to connect</summary><ol>' + p.loginSteps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></details>') +
+      : '<details class="steps"><summary>Manual steps (or use the Connect button)</summary><ol>' + p.loginSteps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></details>') +
     (p.note ? '<div class="l" style="font-size:12px;color:var(--muted);margin-top:8px;">' + esc(p.note) + '</div>' : '') +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
     (p.connected ? '' : '<button class="btn primary refresh" data-connect="' + esc(p.kind) + '">Connect — sign in via browser</button>') +
     '<button class="btn refresh" data-kind="' + esc(p.kind) + '">Refresh status</button></div>' +
     '<div class="connect-panel" id="connect-' + esc(p.kind) + '" style="margin-top:10px;"></div></div>';
@@ -225,7 +454,7 @@ async function startConnect(kind) {
   const panel = document.getElementById('connect-' + kind);
   panel.innerHTML = '<div class="l" style="font-size:12.5px;color:var(--muted);">Launching the provider\'s sign-in flow…</div>';
   const render = (s) => {
-    if (s.status === 'idle' || !s.status) { panel.innerHTML = ''; return; }
+    if (!s || s.status === 'idle') { panel.innerHTML = ''; return; }
     if (s.status === 'waiting') {
       panel.innerHTML = '<div class="card" style="background:var(--bg);padding:12px 14px;">' +
         '<div style="font-size:13px;font-weight:600;">1. ' + (s.authUrl
@@ -234,9 +463,9 @@ async function startConnect(kind) {
         (s.deviceCode ? '<div style="font-size:13px;margin-top:6px;">2. Enter this device code: <code style="font-size:16px;font-weight:700;">' + esc(s.deviceCode) + '</code></div>' : '') +
         '<div class="l" style="font-size:12px;color:var(--muted);margin-top:6px;">' + esc(s.hint ?? '') + '</div></div>';
     } else if (s.status === 'done') {
-      panel.innerHTML = '<div class="l" style="font-size:13px;color:#0a7d3b;font-weight:600;">Sign-in completed — verifying…</div>';
+      panel.innerHTML = '<div class="l" style="font-size:13px;color:#0a9d4b;font-weight:600;">Sign-in completed — verifying…</div>';
     } else {
-      panel.innerHTML = '<div class="l" style="font-size:12.5px;color:#b25e00;">Sign-in flow ended without success. You can try again or use the manual steps above.' +
+      panel.innerHTML = '<div class="l" style="font-size:12.5px;color:#c26a00;">Sign-in flow ended without success. Try again or use the manual steps above.' +
         (s.tail ? '<br><code style="font-size:11px;">' + esc(s.tail.slice(-200)) + '</code>' : '') + '</div>';
     }
   };
@@ -252,20 +481,9 @@ async function startConnect(kind) {
     }
   }, 3000);
 }
-loadIntegrations();
 
 // PWA service worker (offline shell; API calls always live).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-
-// Onboarding checklist — hidden when everything is done.
-fetch('/api/v1/onboarding/status').then(r => r.json()).then(({ complete, checks }) => {
-  if (complete) return;
-  const box = document.getElementById('onboarding');
-  box.style.display = 'block';
-  document.getElementById('onboarding-list').innerHTML = checks.map(x =>
-    '<li>' + (x.done ? '✅' : '⬜') + ' ' + x.label +
-    (x.done ? '' : ' <span style="color:var(--muted);">— ' + x.evidence + '</span>') + '</li>').join('');
-}).catch(() => {});
 </script>
 <script type="module">
 // TipTap rich-text composer (spec §101 — no basic textarea as primary composer).
@@ -278,7 +496,6 @@ async function initEditor() {
     ]);
     editor = new Editor({ element: document.getElementById('editor'), extensions: [StarterKit], content: '<p></p>' });
   } catch {
-    // Offline first-run fallback: contenteditable plane, same submit path.
     const el = document.getElementById('editor'); el.contentEditable = 'true'; status('Rich editor unavailable offline — plain editing active.');
   }
 }
@@ -296,8 +513,8 @@ document.getElementById('toolbar').addEventListener('click', (e) => {
 async function loadInitiatives() {
   const { initiatives } = await fetch('/api/v1/initiatives').then(r => r.json());
   document.getElementById('initiatives').innerHTML = initiatives.length
-    ? initiatives.map(i => '<div class="card" style="margin-top:10px;"><div style="font-size:14px;font-weight:600;">' + i.title +
-      '</div><div class="l">stage <strong>' + i.stage + '</strong> · priority ' + i.priority + ' · ' + i.created_at + '</div></div>').join('')
+    ? initiatives.map(i => '<div class="card" style="margin-top:10px;"><div style="font-size:14px;font-weight:600;">' + esc(i.title) +
+      '</div><div class="l">stage <strong>' + esc(i.stage) + '</strong> · priority ' + esc(i.priority) + ' · ' + esc(i.created_at) + '</div></div>').join('')
     : '<div class="card"><div class="l">No initiatives yet — draft the first one above.</div></div>';
 }
 document.getElementById('submit-initiative').addEventListener('click', async () => {

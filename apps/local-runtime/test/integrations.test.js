@@ -183,3 +183,29 @@ test('API: connect endpoints start and report a login session', async () => {
   const bad = await app.request('/api/v1/integrations/providers/nope/connect', { method: 'POST' });
   assert.equal(bad.status, 404);
 });
+
+// --- Tabs/themes shell + new feature endpoints -------------------------------
+test('shell renders as tabbed SPA with theme switcher', async () => {
+  const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
+  const html = await (await app.request('/')).text();
+  for (const tab of ['Overview', 'Cockpit', 'Command Center', 'Kanban', 'Models', 'Agents & Devices', 'Integrations'])
+    assert.ok(html.includes(`data-tab="${tab.toLowerCase().replace(/ & .*/, '') === 'agents' ? 'fleet' : tab.toLowerCase()}"`) || html.includes(`>${tab}<`), tab);
+  assert.match(html, /Dark Navy/);
+  assert.match(html, /localStorage\.setItem\('shall-theme'/);
+  assert.match(html, /data-theme="navy"/);
+});
+
+test('cockpit status endpoint responds honestly when cockpit is down', async () => {
+  const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
+  const s = await (await app.request('/api/v1/cockpit/status')).json();
+  assert.equal(typeof s.running, 'boolean');
+  assert.match(s.url, /5985/);
+});
+
+test('kanban board-full returns stage-grouped work items', async () => {
+  const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
+  await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Kanban test item' }) });
+  const b = await (await app.request('/api/v1/flow/board-full')).json();
+  assert.ok(b.stages.backlog.length >= 1);
+  assert.equal(b.stages.backlog[0].title, 'Kanban test item');
+});

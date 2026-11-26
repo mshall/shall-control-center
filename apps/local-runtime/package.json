@@ -17,6 +17,8 @@
     "@shall/shall-flow": "*",
     "@shall/shall-identity": "*",
     "@shall/shall-knowledge": "*",
+    "@shall/shall-model-discovery": "*",
+    "@shall/shall-inference": "*",
     "@shall/shall-policy": "*",
     "@shall/shall-store": "*",
     "hono": "^4.6.0"

@@ -14,6 +14,11 @@ import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
 import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integrations.js';
+import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall/shall-model-discovery';
+import { assessHardwareFit } from '@shall/shall-inference';
+import { spawn } from 'node:child_process';
+import { totalmem } from 'node:os';
+import { statfsSync } from 'node:fs';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -359,6 +364,95 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   });
 
   app.get('/api/v1/integrations/providers/:kind/connect', (c) => c.json(logins.snapshot(c.req.param('kind'))));
+
+  // --- Cockpit manager (spec §15): start/stop the Cezar orchestration
+  // cockpit from the shell and embed it in a tab instead of a new page. ---
+  let cockpitProc = null;
+  const cockpitUrl = process.env.SHALL_COCKPIT_URL || 'http://localhost:5985/p/cezar/';
+  const cockpitUp = async () => {
+    try { const r = await fetch('http://localhost:5985/p/cezar/', { signal: AbortSignal.timeout(2500) }); return r.ok; }
+    catch { return false; }
+  };
+  app.get('/api/v1/cockpit/status', async (c) => c.json({ running: await cockpitUp(), url: cockpitUrl, managedPid: cockpitProc?.pid ?? null }));
+
+  app.post('/api/v1/cockpit/start', async (c) => {
+    if (await cockpitUp()) return c.json({ running: true, url: cockpitUrl, note: 'already running' });
+    if (!cockpitProc) {
+      cockpitProc = spawn('npm', ['run', 'dev'], {
+        cwd: join(process.cwd(), 'vendor', 'cezar'),
+        env: { ...process.env, CEZ_API_PORT: '5985' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+        detached: true, // own process group so Stop kills the whole vite tree, not just npm
+      });
+      cockpitProc.on('close', () => { cockpitProc = null; });
+      cockpitProc.on('error', () => { cockpitProc = null; });
+    }
+    for (let i = 0; i < 30 && !(await cockpitUp()); i++) await new Promise((r) => setTimeout(r, 1000));
+    const running = await cockpitUp();
+    return c.json({ running, url: cockpitUrl }, running ? 200 : 202);
+  });
+
+  app.post('/api/v1/cockpit/stop', async (c) => {
+    if (cockpitProc) {
+      try { process.kill(-cockpitProc.pid, 'SIGTERM'); } catch { /* group kill unavailable */ }
+      cockpitProc.kill?.();
+      // Fallback: grandchildren can escape the group (npm wrappers); the
+      // --port 5985 marker uniquely identifies what THIS shell started.
+      spawn('pkill', ['-TERM', '-f', 'vendor/cezar.*--port 5985'], { stdio: 'ignore' });
+      cockpitProc = null;
+    }
+    return c.json({ stopped: true, note: 'only the cockpit started from this shell is stopped; externally started instances are left alone' });
+  });
+
+  // --- Kanban board data (spec §76–§79): full item lists per stage. ---
+  app.get('/api/v1/flow/board-full', (c) => {
+    const rows = db.prepare(`SELECT id, title, kind, stage, priority, classification, created_at
+      FROM work_items WHERE project_id = ? ORDER BY created_at DESC LIMIT 200`).all(personalProject().id);
+    const stages = {};
+    for (const r of rows) (stages[r.stage] ??= []).push(r);
+    return c.json({ stages, total: rows.length });
+  });
+
+  // --- Open-source LLM discovery (spec §56–§67): live HuggingFace search with
+  // hardware-fit comparison against THIS machine, eligibility gates, and
+  // catalog ingest. Never estimates a benchmark score. ---
+  app.post('/api/v1/models/discover', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const query = (body.query ?? '').trim();
+    if (!query) return c.json({ error: 'query is required' }, 400);
+    const device = { totalMemBytes: totalmem(), freeDiskBytes: statfsSync('/').free };
+    let candidates;
+    try {
+      candidates = await searchHuggingFace({ query: `${query} gguf`, limit: Math.min(body.limit ?? 10, 25) });
+    } catch (err) {
+      return c.json({ error: `search failed: ${err.message}` }, 502);
+    }
+    const paramSize = (id) => {
+      const m = id.match(/(\d+(?:\.\d+)?)\s*[x×]?\s*([0-9]+)?\s*b(?:illion)?(?:-|_|$|[a-zA-Z])/i) ?? id.match(/(\d+(?:\.\d+)?)b/i);
+      return m ? parseFloat(m[1]) * (m[2] ? parseFloat(m[2]) : 1) : null;
+    };
+    const comparison = candidates.map((m) => {
+      const paramsB = paramSize(m.identifier);
+      // rough q4 weights estimate: ~0.56 bytes/param — fit is an estimate, labeled as such
+      const weightsBytes = paramsB ? paramsB * 1e9 * 0.56 : null;
+      const fit = weightsBytes ? assessHardwareFit({ weightsBytes, device }) : { fit: 'requires_benchmarking', reason: 'parameter size not detectable from the repo id' };
+      const evaln = evaluateEligibility({
+        provenanceUrl: m.officialUrl, license: m.license, commercialOk: m.license ? !/non.?commercial|cc-by-nc/i.test(m.license) : false,
+        distributionSource: 'huggingface.co', scannedForCode: m.tags.includes('gguf'), hasPickle: m.tags.includes('pickle'),
+        runtimeAvailable: true, hardwareFit: fit.fit, installAuthorized: false, budgetCents: 0,
+      });
+      return {
+        identifier: m.identifier, publisher: m.publisher, license: m.license ?? 'unknown',
+        officialUrl: m.officialUrl, paramsBillions: paramsB, estimatedWeightsGiB: weightsBytes ? Math.round(weightsBytes / 2 ** 30 * 10) / 10 : null,
+        hardwareFit: fit.fit, hardwareReason: fit.reason,
+        gatesPassed: evaln.gates.filter((g) => g.status === 'pass').length, gatesTotal: evaln.gates.length,
+        blockedBy: evaln.gates.filter((g) => g.status === 'fail').map((g) => g.gate),
+      };
+    });
+    const discovery = new DiscoveryService(db);
+    const ing = discovery.ingest(candidates);
+    return c.json({ comparison, ingested: ing, searchedAt: new Date().toISOString(), deviceGiB: Math.round(totalmem() / 2 ** 30) });
+  });
 
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/manifest.webmanifest', (c) => c.json({
