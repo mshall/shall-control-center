@@ -470,17 +470,22 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
 
   app.get('/icon.svg', (c) => c.text(brand.logoSvg.replace(/^<svg/, `<svg xmlns="http://www.w3.org/2000/svg"`), 200, { 'content-type': 'image/svg+xml' }));
 
-  app.get('/sw.js', (c) => c.text(`// Shall Control Center service worker — offline shell (cache-first for static shell assets).
-const CACHE = 'shall-shell-v1';
-const ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
+  app.get('/sw.js', (c) => c.text(`// Shall Control Center service worker — offline fallback, NETWORK-FIRST.
+// The shell must never serve a stale UI: pages always try the network first and
+// fall back to cache only when offline. Bump CACHE on every shell change.
+const CACHE = 'shall-shell-v2';
+const ASSETS = ['/manifest.webmanifest', '/icon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim()));
+});
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.pathname.startsWith('/api/')) return; // API calls always live — never serve stale state
-  e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request).then((res) => {
-    const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res;
-  }).catch(() => caches.match('/'))));
+  e.respondWith(fetch(e.request).then((res) => {
+    if (e.request.method === 'GET' && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+    return res;
+  }).catch(() => caches.match(e.request).then((hit) => hit ?? caches.match('/'))));
 });`, 200, { 'content-type': 'text/javascript' }));
 
   return { app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap };
