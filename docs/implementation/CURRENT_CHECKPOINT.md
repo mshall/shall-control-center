@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-012
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-013
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,14 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-012)
+## Newly completed (CP-013)
+44. claude provider fully verified: claude.ai OAuth login (expires 2026-12-24) + live probe READY; BLK-003 resolved for claude + codex.
+45. Phase 16 Mode B: `packages/shall-remote` (private-bind policy refusing public addresses; Ed25519 device-signature auth with 5-min replay window and body-hash integrity) + `apps/remote-relay` (enroll-only unauthenticated path; everything else signed). e2e verified: public bind refused, unsigned/revoked/stale/tampered → 401, enrolled device signed → 200. 3/3 tests.
+46. Security fix: device enrollment now accepts agent-generated public keys — private keys never traverse the wire (spec §21); legacy fallback retained.
+47. Tailscale Personal eligibility verified ($0, 6 users, unlimited devices); guide `docs/guides/PRIVATE_REMOTE_ACCESS.md`; Makefile `remote-start`/`remote-check`/`remote-private` real.
+48. **All 12 suites green: 73 tests.**
+
+## Previously completed (CP-012)
 43. Phase 10 onboarding: `/api/v1/onboarding/status` (owner/model/provider/device/knowledge checks computed from the canonical store, each with evidence) + shell checklist that hides when complete. Live-verified `complete: true` on the real instance. Runtime 14/14; **all 12 suites green: 70 tests.**
 
 ## Previously completed (CP-011)

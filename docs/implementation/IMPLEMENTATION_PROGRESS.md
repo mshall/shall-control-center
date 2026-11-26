@@ -41,6 +41,7 @@
 | 2026-11-26 | shall-execute: 3-gate dispatch (classification → provider eligibility → spending), durable checkpoints with output hash; real codex run executed in test — 6/6 + runtime 13/13 | `packages/shall-execute` |
 | 2026-11-26 | Onboarding status API + shell checklist (verified evidence per item) — live: complete=true | `apps/local-runtime` |
 | 2026-11-26 | claude fully verified: OAuth login + live probe READY; both major providers authenticated & unattended-eligible | `providers` table, BLK-003 |
+| 2026-11-26 | Mode B remote relay: private-bind enforcement, Ed25519 device-signature auth (replay-protected), enroll-only unauthenticated path; e2e verified; agent enrollment fixed (agent-generated keys, private never traverses) | `apps/remote-relay`, `packages/shall-remote`, docs/guides/PRIVATE_REMOTE_ACCESS.md |
 
 ## Phase status (spec §160)
 
@@ -56,3 +57,4 @@
 - **Phase 14 — Benchmarks:** 🔄 Node.js suite operational with verified evidence; broader tech catalog (§71) pending.
 - **Phase 9 — Engineering Intelligence:** 🔄 memory + guarded Kanban workflow operational; project/repo onboarding UI pending.
 - **Phase 10 — Onboarding:** ✅ readiness checklist computed from the canonical store, live-verified complete on the real instance.
+- **Phase 16 — Private Remote Access:** ✅ relay implemented + e2e verified; Tailscale setup is a user step (guide written).

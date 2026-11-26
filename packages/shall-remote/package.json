@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-remote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private remote access (Mode B, spec §18/§33): bind-address policy + enrolled-device signature auth",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

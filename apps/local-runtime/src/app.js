@@ -85,7 +85,7 @@ export function createApp({ dbPath } = {}) {
   app.post('/api/v1/devices/enroll', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      const result = devices.enroll({ code: body.code, name: body.name, os: body.os, arch: body.arch, agentVersion: body.agentVersion });
+      const result = devices.enroll({ code: body.code, name: body.name, os: body.os, arch: body.arch, agentVersion: body.agentVersion, publicKeyPem: body.publicKeyPem ?? null });
       return c.json(result, 201);
     } catch (err) {
       return c.json({ error: err.message }, 400);

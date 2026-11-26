@@ -31,14 +31,18 @@ export class DeviceService {
    * the PRIVATE key never leaves the device — only the public key is registered.
    * Replay-safe: a consumed or expired code can never enroll twice.
    */
-  enroll({ code, name, os, arch, agentVersion }) {
+  enroll({ code, name, os, arch, agentVersion, publicKeyPem = null }) {
     const pt = this.db.prepare('SELECT * FROM pairing_tokens WHERE token_hash = ?').get(hash(code));
     if (!pt) throw new Error('Invalid pairing code');
     if (pt.used_at) throw new Error('Pairing code already used');
     if (pt.expires_at < now()) throw new Error('Pairing code expired');
+    // Preferred: the agent generates its keypair on-device and sends only the
+    // public half — the private key never traverses the wire (spec §21).
+    // Fallback (legacy clients): the platform generates and returns it once.
     const { publicKey, privateKey } = generateKeyPairSync('ed25519');
     const deviceId = `d_${randomBytes(8).toString('hex')}`;
-    const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const pubPem = publicKeyPem ?? publicKey.export({ type: 'spki', format: 'pem' });
+    if (!pubPem.includes('BEGIN PUBLIC KEY')) throw new Error('publicKeyPem must be a PEM public key');
     this.db.exec('BEGIN');
     try {
       this.db.prepare(
@@ -51,8 +55,9 @@ export class DeviceService {
     } catch (err) { this.db.exec('ROLLBACK'); throw err; }
     return {
       deviceId,
-      // Returned once to the agent; the platform stores ONLY the public half.
-      privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+      // Only present in the legacy fallback where the platform generated the
+      // keypair; when the agent supplied its public key, nothing secret exists here.
+      ...(publicKeyPem ? {} : { privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }) }),
     };
   }
 

@@ -38,7 +38,7 @@ async function enroll(code) {
   };
   const res = await fetch(`${RUNTIME}/api/v1/devices/enroll`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ code, name: state.name, os: state.os, arch: state.arch, agentVersion: AGENT_VERSION }),
+    body: JSON.stringify({ code, name: state.name, os: state.os, arch: state.arch, agentVersion: AGENT_VERSION, publicKeyPem: state.publicKeyPem }),
   });
   const body = await res.json();
   if (!res.ok) throw new Error(`enrollment failed: ${body.error ?? res.status}`);

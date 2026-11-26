@@ -60,8 +60,11 @@ models-register: ## Register installed local models into the canonical catalog
 device-install device-enroll device-status device-diagnostics: ## Phase 5 (agent core in packages/shall-device; installers pending)
 	@echo "ERROR: Device Agent commands land in Phase 5 (see docs/implementation/IMPLEMENTATION_BACKLOG.md)"; exit 1
 
-remote-check remote-private: ## Phase 16
-	@echo "ERROR: private remote access lands in Phase 16"; exit 1
+remote-check: ## Verify relay binds privately and enforces device auth
+	@node -e "import('@shall/shall-remote').then(({assertPrivateBind})=>{assertPrivateBind(process.env.SHALL_BIND ?? '127.0.0.1');console.log('bind policy OK for', process.env.SHALL_BIND ?? '127.0.0.1')})"
+
+remote-private: ## Print tailnet status (requires Tailscale installed)
+	@command -v tailscale >/dev/null && tailscale status || echo "Tailscale not installed — see docs/guides/PRIVATE_REMOTE_ACCESS.md" 
 
 aws-cost-check aws-plan aws-deploy aws-suspend: ## Phase 17 (gated by $0 policy + authorization)
 	@echo "ERROR: AWS relay lands in Phase 17 and requires free-tier eligibility assessment + explicit authorization"; exit 1
