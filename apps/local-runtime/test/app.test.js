@@ -25,7 +25,7 @@ test('health and readiness endpoints', async () => {
   assert.equal(health.app, 'Shall Control Center');
   const readiness = await (await app.request('/api/v1/readiness')).json();
   assert.equal(readiness.ready, true);
-  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery']);
+  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete']);
 });
 
 test('state summary reflects real store counts and $0 policy', async () => {
@@ -146,6 +146,35 @@ test('knowledge API: categories, upsert, verify, coverage, export/import', async
   const imp = await (await post('/api/v1/knowledge/import', pkg)).json();
   assert.equal(imp.imported, 0); // identical content → idempotent
   assert.equal(imp.unchanged, 1);
+});
+
+test('work item soft delete: board excludes, deleted column lists, restore returns', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const { id } = await (await post('/api/v1/initiatives', { promptText: 'Build the audit exporter' })).json();
+
+  const detail = await (await app.request(`/api/v1/flow/${id}`)).json();
+  assert.equal(detail.item.id, id);
+  assert.equal(detail.item.title, 'Build the audit exporter');
+  assert.ok(Array.isArray(detail.history) && Array.isArray(detail.team));
+
+  const del = await (await post(`/api/v1/flow/${id}/delete`, { reason: 'duplicate' })).json();
+  assert.equal(del.deleted, true);
+  assert.equal((await post(`/api/v1/flow/${id}/delete`)).status, 409); // already deleted
+
+  let board = await (await app.request('/api/v1/flow/board-full')).json();
+  assert.equal(board.total, 0);
+  assert.equal(Object.values(board.stages).flat().length, 0);
+  assert.equal(board.deleted.length, 1);
+  assert.equal(board.deleted[0].id, id);
+  assert.equal(board.deleted[0].deleted_reason, 'duplicate');
+  assert.equal((await (await app.request('/api/v1/state/summary')).json()).workItems, 0);
+
+  const restored = await (await post(`/api/v1/flow/${id}/restore`)).json();
+  assert.equal(restored.restored, true);
+  board = await (await app.request('/api/v1/flow/board-full')).json();
+  assert.equal(board.deleted.length, 0);
+  assert.equal(board.stages.backlog.length, 1);
 });
 
 test('workflow API: guarded transitions, board, history, waiting', async () => {

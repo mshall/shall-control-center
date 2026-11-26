@@ -79,7 +79,7 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       devices: count('SELECT COUNT(*) c FROM devices'),
       providers: count('SELECT COUNT(*) c FROM providers'),
       models: count('SELECT COUNT(*) c FROM models'),
-      workItems: count('SELECT COUNT(*) c FROM work_items'),
+      workItems: count('SELECT COUNT(*) c FROM work_items WHERE deleted_at IS NULL'),
       pendingApprovals: count("SELECT COUNT(*) c FROM approvals WHERE status='pending'"),
       executionPolicies: DEFAULT_EXECUTION_POLICIES,
       spendingPolicy: (() => { const p = policy.getPolicy('tenant', 'personal'); return { monthlyAdditionalBudgetCents: p.monthly_additional_budget_cents, categoriesEnabled: p.categoriesEnabled }; })(),
@@ -414,13 +414,46 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     return c.json({ stopped: true, note: 'only the cockpit started from this shell is stopped; externally started instances are left alone' });
   });
 
-  // --- Kanban board data (spec §76–§79): full item lists per stage. ---
+  // --- Kanban board data (spec §76–§79): full item lists per stage, plus the
+  // soft-deleted column. Deleted rows keep their history for audit (§163). ---
   app.get('/api/v1/flow/board-full', (c) => {
     const rows = db.prepare(`SELECT id, title, kind, stage, priority, classification, created_at
-      FROM work_items WHERE project_id = ? ORDER BY created_at DESC LIMIT 200`).all(personalProject().id);
+      FROM work_items WHERE project_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`).all(personalProject().id);
     const stages = {};
     for (const r of rows) (stages[r.stage] ??= []).push(r);
-    return c.json({ stages, total: rows.length });
+    const deleted = db.prepare(`SELECT id, title, kind, stage, priority, deleted_at, deleted_reason
+      FROM work_items WHERE project_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 50`).all(personalProject().id);
+    return c.json({ stages, deleted, total: rows.length });
+  });
+
+  // --- Work item detail: full record + transition history + assigned team. ---
+  app.get('/api/v1/flow/:id', (c) => {
+    const item = db.prepare('SELECT * FROM work_items WHERE id = ?').get(c.req.param('id'));
+    if (!item) return c.json({ error: 'not found' }, 404);
+    const { acceptance_json, ...rest } = item;
+    return c.json({
+      item: { ...rest, acceptance: acceptance_json ? JSON.parse(acceptance_json) : null },
+      history: workflow.history(item.id),
+      team: agentOrg.team(item.id),
+    });
+  });
+
+  // --- Soft delete / restore. Deletion is owner-managed and reversible. ---
+  app.post('/api/v1/flow/:id/delete', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const item = db.prepare('SELECT id, deleted_at FROM work_items WHERE id = ?').get(c.req.param('id'));
+    if (!item) return c.json({ error: 'not found' }, 404);
+    if (item.deleted_at) return c.json({ error: 'already deleted' }, 409);
+    db.prepare("UPDATE work_items SET deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), deleted_reason = ? WHERE id = ?").run(body.reason ?? null, item.id);
+    return c.json({ deleted: true, id: item.id });
+  });
+
+  app.post('/api/v1/flow/:id/restore', (c) => {
+    const item = db.prepare('SELECT id, deleted_at FROM work_items WHERE id = ?').get(c.req.param('id'));
+    if (!item) return c.json({ error: 'not found' }, 404);
+    if (!item.deleted_at) return c.json({ error: 'not deleted' }, 409);
+    db.prepare('UPDATE work_items SET deleted_at = NULL, deleted_reason = NULL WHERE id = ?').run(item.id);
+    return c.json({ restored: true, id: item.id });
   });
 
   // --- Open-source LLM discovery (spec §56–§67): live HuggingFace search with

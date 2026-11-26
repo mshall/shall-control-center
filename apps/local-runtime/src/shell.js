@@ -138,11 +138,32 @@ export function renderShell({ brand }) {
   <!-- COCKPIT -->
   <section class="panel" id="tab-cockpit">
     <h3 style="margin-top:0;">Engineering Cockpit</h3>
-    <p class="sub">The Cezar orchestration cockpit, embedded here instead of a separate page. Start it on demand — nothing runs until you ask.</p>
-    <div style="display:flex;gap:10px;align-items:center;margin-top:14px;">
+    <p class="sub">The operations console of the Cezar orchestration engine — the single authoritative task scheduler for this platform — embedded here instead of a separate page.</p>
+
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));">
+      <div class="card">
+        <div class="n" style="font-size:15px;">What it is</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">Cezar is the orchestration engine underneath the Control Center: it owns the task queues, schedules, and run history for every agent execution. This cockpit is its native console — the place where you watch the engine think. The Kanban board shows <em>what</em> should happen; the cockpit shows <em>how it is actually running</em>.</div>
+      </div>
+      <div class="card">
+        <div class="n" style="font-size:15px;">What happens when you start it</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">1. The Control Center spawns the Cezar dev server from <code>vendor/cezar</code> on <code>localhost:5985</code>.<br>2. The first start builds the web console — expect roughly 30 seconds; later starts take a few seconds.<br>3. The badge flips to <span class="badge ok">● running</span> and the console embeds below.<br>4. Stop shuts the process down cleanly. Nothing runs in the background unless you started it here.</div>
+      </div>
+      <div class="card">
+        <div class="n" style="font-size:15px;">What you can do inside</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">· Inspect live task queues and what each agent is executing right now.<br>· See scheduled and recurring jobs with their next fire times.<br>· Open run history: every execution with its inputs, outputs, and duration.<br>· Trace a work item end-to-end once autonomous execution is enabled.</div>
+      </div>
+      <div class="card">
+        <div class="n" style="font-size:15px;">Safety &amp; structure</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">· Localhost-only (<code>127.0.0.1:5985</code>) — remote access goes through Tailscale, never a public port.<br>· One scheduler rule: Cezar is the only task store; the Control Center never creates a competing one.<br>· The pinned upstream lives in <code>vendor/cezar</code>; Shall changes land only via reviewed patches in <code>patches/</code>.<br>· $0 policy applies: starting the cockpit spawns no cloud resources.</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;margin-top:18px;">
       <span id="cockpit-badge" class="badge warn">checking…</span>
       <button class="btn primary" id="cockpit-start">Start cockpit</button>
       <button class="btn" id="cockpit-stop">Stop</button>
+      <span id="cockpit-meta" class="sub" style="margin:0;"></span>
     </div>
     <div id="cockpit-wrap" style="margin-top:16px;display:none;"><iframe id="cockpit-frame" title="Engineering Cockpit"></iframe></div>
   </section>
@@ -185,13 +206,17 @@ export function renderShell({ brand }) {
     <h3 style="margin-top:0;">Local Models</h3>
     <div class="grid" id="models" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));"></div>
     <h3>Discover open-source LLMs</h3>
-    <p class="sub">Live HuggingFace search, compared against this machine's memory and the 11 eligibility gates. Fit is an estimate until benchmarked — benchmark scores are never estimated.</p>
-    <div style="display:flex;gap:10px;margin-top:12px;">
-      <input type="search" id="discover-q" placeholder="e.g. qwen3 coder, deepseek, llama…" style="flex:1;max-width:420px;" />
-      <button class="btn primary" id="discover-go">Search</button>
+    <p class="sub">Live HuggingFace search, ranked for this machine — fit against your 64 GiB Mac, the 11 eligibility gates, license, and a plain-language "best for" recommendation per model. Fit is an estimate until benchmarked; benchmark scores are never estimated.</p>
+    <button class="btn primary" id="discover-toggle" style="margin-top:12px;">🔍 Discover open-source LLMs</button>
+    <div id="discover-panel" style="display:none;margin-top:14px;">
+      <div style="display:flex;gap:10px;">
+        <input type="search" id="discover-q" placeholder="Type a model or family — e.g. qwen3 coder, deepseek r1, llama…" style="flex:1;max-width:460px;" />
+        <button class="btn primary" id="discover-go">Search &amp; rank</button>
+      </div>
+      <div class="sub" style="margin-top:6px;">Quick picks: <a href="#" data-pick="qwen3 coder">qwen3 coder</a> · <a href="#" data-pick="deepseek r1">deepseek r1</a> · <a href="#" data-pick="llama 3.3">llama 3.3</a> · <a href="#" data-pick="mistral small">mistral small</a> · <a href="#" data-pick="phi-4">phi-4</a> · <a href="#" data-pick="gemma 3">gemma 3</a></div>
+      <div id="discover-status" class="sub" style="margin-top:8px;"></div>
+      <div id="discover-results" style="margin-top:10px;"></div>
     </div>
-    <div id="discover-status" class="sub" style="margin-top:8px;"></div>
-    <div id="discover-results"></div>
   </section>
 
   <!-- AGENTS & DEVICES -->
@@ -373,23 +398,56 @@ const DETAILS = {
 };
 
 let detailSeq = 0;
-async function openDetail(kind) {
-  const d = DETAILS[kind];
-  if (!d) return;
+async function openCustom(title, sub, loader) {
   document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
   tabs.forEach((b) => b.classList.remove('active'));
   document.getElementById('tab-detail').classList.add('active');
-  document.getElementById('detail-title').textContent = d.title;
-  document.getElementById('detail-sub').textContent = d.sub;
+  document.getElementById('detail-title').textContent = title;
+  document.getElementById('detail-sub').textContent = sub;
   const body = document.getElementById('detail-body');
   body.innerHTML = '<div class="card"><div class="l">Loading…</div></div>';
   const seq = ++detailSeq;
   try {
-    const html = await d.load();
+    const html = await loader();
     if (seq === detailSeq) body.innerHTML = html;
   } catch {
     if (seq === detailSeq) body.innerHTML = emptyCard('Details are unavailable right now.');
   }
+}
+async function openDetail(kind) {
+  const d = DETAILS[kind];
+  if (d) await openCustom(d.title, d.sub, d.load);
+}
+
+async function openWorkItem(id) {
+  await openCustom('Work item ' + id, 'Full record, transition history, and assigned team.', async () => {
+    const d = await fetch('/api/v1/flow/' + id).then(r => r.json());
+    if (!d.item) return emptyCard('Work item not found.');
+    const w = d.item;
+    const ev = (h) => { try { return JSON.parse(h.evidence_json).evidence ?? ''; } catch { return ''; } };
+    const hist = (d.history ?? []).map((h) =>
+      '<tr><td>' + esc(String(h.ts ?? '').slice(0, 19).replace('T', ' ')) + '</td><td>' +
+      esc((h.from_stage ?? '—').replaceAll('_', ' ')) + ' → ' + esc((h.to_stage ?? '').replaceAll('_', ' ')) + '</td><td>' +
+      esc(h.actor ?? '') + '</td><td>' + esc(ev(h)) + '</td></tr>').join('');
+    const team = (d.team ?? []).map((t) => '<span class="badge info" style="margin-right:6px;">' + esc(t.role ?? t.name ?? '') + '</span>').join('');
+    const deleted = Boolean(w.deleted_at);
+    return '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+      '<div class="n" style="font-size:17px;">' + esc(w.title) + '</div>' +
+      '<span class="badge ' + (deleted ? 'err' : 'info') + '">' + (deleted ? 'deleted' : esc(w.stage.replaceAll('_', ' '))) + '</span></div>' +
+      '<div class="l" style="margin-top:6px;">' + esc(w.kind) + ' · priority ' + esc(w.priority) + ' · classification ' + esc(w.classification ?? 'n/a') +
+      ' · created ' + esc(String(w.created_at ?? '').slice(0, 19).replace('T', ' ')) + '</div>' +
+      (w.description ? '<div class="l" style="margin-top:10px;color:var(--text);white-space:pre-wrap;">' + esc(w.description) + '</div>' : '') +
+      (deleted ? '<div class="l" style="margin-top:8px;">deleted ' + esc(String(w.deleted_at).slice(0, 19).replace('T', ' ')) + (w.deleted_reason ? ' · ' + esc(w.deleted_reason) : '') + '</div>' : '') +
+      (team ? '<div style="margin-top:10px;">' + team + '</div>' : '') +
+      '<div style="margin-top:12px;display:flex;gap:8px;">' +
+      (deleted
+        ? '<button class="btn primary" data-action="restore-wi" data-id="' + esc(w.id) + '">Restore to board</button>'
+        : '<button class="btn" data-action="delete-wi" data-id="' + esc(w.id) + '">Delete</button>') +
+      '<button class="btn" data-goto="kanban">Back to Kanban</button></div></div>' +
+      '<div class="card"><div class="n" style="font-size:15px;">Transition history</div>' +
+      (hist ? '<table class="cmp"><thead><tr><th>When</th><th>Move</th><th>Actor</th><th>Evidence</th></tr></thead><tbody>' + hist + '</tbody></table>'
+            : '<div class="l" style="margin-top:6px;">No transitions recorded yet.</div>') + '</div>';
+  });
 }
 document.getElementById('metrics').addEventListener('click', (e) => {
   const card = e.target.closest('[data-detail]');
@@ -425,6 +483,16 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
     await fetch('/api/v1/approvals/' + id + '/decide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision }) }).catch(() => {});
     openDetail('approvals');
   }
+  if (action === 'delete-wi') {
+    const reason = prompt('Delete this work item? It moves to the deleted column and can be restored. Reason (optional):');
+    if (reason === null) return;
+    await fetch('/api/v1/flow/' + id + '/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: reason || null }) }).catch(() => {});
+    showTab('kanban');
+  }
+  if (action === 'restore-wi') {
+    await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST' }).catch(() => {});
+    showTab('kanban');
+  }
 });
 
 // ---------- cockpit ----------
@@ -435,6 +503,9 @@ async function loadCockpit() {
   const running = s?.running;
   badge.className = 'badge ' + (running ? 'ok' : 'warn');
   badge.textContent = running ? '● running' : 'stopped';
+  document.getElementById('cockpit-meta').textContent = running
+    ? 'Serving ' + s.url + (s.managedPid ? ' · pid ' + s.managedPid : '') + ' · localhost only'
+    : 'Not running — start it when you want to watch the engine; nothing runs otherwise.';
   wrap.style.display = running ? 'block' : 'none';
   if (running && !document.getElementById('cockpit-frame').src) document.getElementById('cockpit-frame').src = s.url;
 }
@@ -453,16 +524,44 @@ document.getElementById('cockpit-stop').addEventListener('click', async () => {
 // ---------- kanban ----------
 const STAGE_LABELS = ['backlog','to_do','in_progress','code_review','testing','done','blocked','waiting_for_authorized_execution_capacity'];
 async function loadKanban() {
-  const { stages } = await fetch('/api/v1/flow/board-full').then(r => r.json()).catch(() => ({ stages: {} }));
+  const { stages, deleted } = await fetch('/api/v1/flow/board-full').then(r => r.json()).catch(() => ({ stages: {}, deleted: [] }));
   const cols = STAGE_LABELS.filter((s) => (stages[s] ?? []).length || ['backlog','to_do','in_progress','code_review','testing','done'].includes(s));
-  document.getElementById('kanban-board').innerHTML = cols.map((stage) =>
+  let html = cols.map((stage) =>
     '<div class="col"><h4>' + esc(stage.replaceAll('_', ' ')) + ' · ' + (stages[stage] ?? []).length + '</h4>' +
     (stages[stage] ?? []).map((w) =>
-      '<div class="wi"><div>' + esc(w.title) + '</div><div class="meta">' + esc(w.kind) + ' · ' + esc(w.priority) + '</div>' +
+      '<div class="wi" data-open="' + esc(w.id) + '" style="cursor:pointer;" title="Click for full details"><div>' + esc(w.title) + '</div><div class="meta">' + esc(w.kind) + ' · ' + esc(w.priority) + '</div>' +
       '<select data-wi="' + esc(w.id) + '"><option value="">move to…</option>' +
       STAGE_LABELS.filter((x) => x !== stage).map((x) => '<option value="' + x + '">' + x.replaceAll('_', ' ') + '</option>').join('') +
-      '</select></div>').join('') + '</div>').join('');
+      '</select><div style="margin-top:6px;text-align:right;"><button class="btn" data-del="' + esc(w.id) + '" style="padding:3px 9px;font-size:11.5px;">Delete</button></div></div>').join('') + '</div>').join('');
+  const del = deleted ?? [];
+  html += '<div class="col" style="opacity:.92;"><h4>deleted · ' + del.length + '</h4>' +
+    (del.length ? del.map((w) =>
+      '<div class="wi" data-open="' + esc(w.id) + '" style="cursor:pointer;" title="Click for full details"><div style="text-decoration:line-through;">' + esc(w.title) + '</div>' +
+      '<div class="meta">was in ' + esc((w.stage ?? '').replaceAll('_', ' ')) + (w.deleted_reason ? ' · ' + esc(w.deleted_reason) : '') + '</div>' +
+      '<div class="meta">' + esc(String(w.deleted_at ?? '').slice(0, 10)) + '</div>' +
+      '<div style="margin-top:6px;text-align:right;"><button class="btn" data-restore="' + esc(w.id) + '" style="padding:3px 9px;font-size:11.5px;">Restore</button></div></div>').join('')
+    : '<div class="meta" style="font-size:12px;color:var(--muted);">Nothing deleted.</div>') + '</div>';
+  document.getElementById('kanban-board').innerHTML = html;
 }
+document.getElementById('kanban-board').addEventListener('click', async (e) => {
+  if (e.target.closest('select')) return;
+  const delBtn = e.target.closest('[data-del]');
+  if (delBtn) {
+    const reason = prompt('Delete this work item? It moves to the deleted column and can be restored. Reason (optional):');
+    if (reason === null) return;
+    await fetch('/api/v1/flow/' + delBtn.dataset.del + '/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: reason || null }) }).catch(() => {});
+    loadKanban();
+    return;
+  }
+  const restoreBtn = e.target.closest('[data-restore]');
+  if (restoreBtn) {
+    await fetch('/api/v1/flow/' + restoreBtn.dataset.restore + '/restore', { method: 'POST' }).catch(() => {});
+    loadKanban();
+    return;
+  }
+  const card = e.target.closest('[data-open]');
+  if (card) openWorkItem(card.dataset.open);
+});
 document.getElementById('kanban-board').addEventListener('change', async (e) => {
   const id = e.target.dataset?.wi, to = e.target.value;
   if (!id || !to) return;
@@ -492,31 +591,65 @@ async function loadModels() {
     }).join('');
   }).catch(() => { document.getElementById('models').innerHTML = '<div class="card"><div class="l">Model catalog unavailable.</div></div>'; });
 }
+document.getElementById('discover-toggle').addEventListener('click', () => {
+  const p = document.getElementById('discover-panel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+  if (p.style.display === 'block') document.getElementById('discover-q').focus();
+});
+document.querySelectorAll('[data-pick]').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById('discover-q').value = a.dataset.pick;
+  document.getElementById('discover-go').click();
+}));
+const FIT_SCORE = { excellent_fit: 40, suitable: 34, suitable_with_optimized_quantization: 28, suitable_with_reduced_concurrency: 18, heavyweight_exclusive_execution: 8, requires_benchmarking: 5 };
+const fitBadge = (f) => {
+  const good = ['excellent_fit','suitable','suitable_with_optimized_quantization'].includes(f);
+  const mid = ['suitable_with_reduced_concurrency','heavyweight_exclusive_execution'].includes(f);
+  return '<span class="badge ' + (good ? 'ok' : mid ? 'warn' : 'err') + '">' + esc(f.replaceAll('_',' ')) + '</span>';
+};
+const bestFor = (m) => {
+  const id = m.identifier.toLowerCase();
+  const tags = [];
+  if (/coder|code|codestral|starcoder|deepseek-coder/.test(id)) tags.push('Coding & code review');
+  if (/r1|reason|think|qwq/.test(id)) tags.push('Deep reasoning & planning');
+  if (/vl|vision|pixtral/.test(id)) tags.push('Vision & screenshots');
+  if (/embed|bge|e5/.test(id)) tags.push('Embeddings & search');
+  if (!tags.length && /instruct|chat|it\b/.test(id)) tags.push('General chat & writing');
+  if (m.paramsBillions && m.paramsBillions <= 8) tags.push('Fast everyday use');
+  if (m.paramsBillions && m.paramsBillions >= 30 && ['excellent_fit','suitable'].includes(m.hardwareFit)) tags.push('Heavy local workhorse');
+  return tags.length ? tags.join(' · ') : 'General purpose';
+};
 document.getElementById('discover-go').addEventListener('click', async () => {
   const q = document.getElementById('discover-q').value.trim();
   if (!q) return;
   const st = document.getElementById('discover-status');
   const out = document.getElementById('discover-results');
-  st.textContent = 'Searching HuggingFace and evaluating against this machine…';
+  st.textContent = 'Searching HuggingFace and ranking against this machine…';
   out.innerHTML = '';
   const res = await fetch('/api/v1/models/discover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }) });
   const body = await res.json();
   if (!res.ok) { st.textContent = 'Search failed: ' + (body.error ?? res.status); return; }
-  st.textContent = body.comparison.length + ' candidates · ' + body.ingested.inserted + ' new ingested into the catalog · device memory ' + body.deviceGiB + ' GiB';
-  const fitBadge = (f) => {
-    const good = ['excellent_fit','suitable','suitable_with_optimized_quantization'].includes(f);
-    const mid = ['suitable_with_reduced_concurrency','heavyweight_exclusive_execution'].includes(f);
-    return '<span class="badge ' + (good ? 'ok' : mid ? 'warn' : 'err') + '">' + esc(f.replaceAll('_',' ')) + '</span>';
-  };
-  out.innerHTML = '<table class="cmp"><thead><tr><th>Model</th><th>License</th><th>Params</th><th>Fit on this Mac</th><th>Gates</th><th>Install</th></tr></thead><tbody>' +
-    body.comparison.map((m) => '<tr>' +
-      '<td><a href="' + m.officialUrl + '" target="_blank" rel="noopener">' + esc(m.identifier) + '</a><br><span style="color:var(--muted);font-size:12px;">' + esc(m.publisher ?? '') + '</span></td>' +
-      '<td>' + esc(m.license) + '</td>' +
-      '<td>' + (m.paramsBillions ? m.paramsBillions + 'B (~' + m.estimatedWeightsGiB + ' GiB q4, est.)' : '?') + '</td>' +
-      '<td>' + fitBadge(m.hardwareFit) + '<br><span style="color:var(--muted);font-size:11.5px;">' + esc(m.hardwareReason) + '</span></td>' +
-      '<td>' + m.gatesPassed + '/' + m.gatesTotal + (m.blockedBy.length ? '<br><span style="color:var(--muted);font-size:11.5px;">blocked: ' + esc(m.blockedBy.join(', ')) + '</span>' : '') + '</td>' +
-      '<td><code>ollama pull ' + esc(m.identifier.split('/').pop()) + '</code></td>' +
-      '</tr>').join('') + '</tbody></table>';
+  const ranked = body.comparison.map((m) => {
+    const gateScore = (m.gatesPassed / m.gatesTotal) * 60;
+    const fitScore = FIT_SCORE[m.hardwareFit] ?? 5;
+    return { ...m, rankScore: Math.round(gateScore + fitScore), bestFor: bestFor(m) };
+  }).sort((a, b) => b.rankScore - a.rankScore);
+  st.textContent = ranked.length + ' candidates · ranked by eligibility gates (60%) + hardware fit on your ' + body.deviceGiB + ' GiB Mac (40%) · ' + body.ingested.inserted + ' new ingested into the catalog';
+  const top = ranked.find((m) => ['excellent_fit','suitable','suitable_with_optimized_quantization'].includes(m.hardwareFit) && !m.blockedBy.length);
+  out.innerHTML =
+    (top ? '<div class="card" style="border-color:var(--accent);"><div class="n" style="font-size:15px;">🏆 Best overall for this machine: <a href="' + top.officialUrl + '" target="_blank" rel="noopener">' + esc(top.identifier) + '</a></div>' +
+      '<div class="l" style="margin-top:4px;">' + esc(top.bestFor) + ' · passes all ' + top.gatesTotal + ' gates · ' + esc(top.hardwareFit.replaceAll('_',' ')) +
+      (top.paramsBillions ? ' · ' + top.paramsBillions + 'B params (~' + top.estimatedWeightsGiB + ' GiB q4, est.)' : '') + '</div></div>' : '') +
+    ranked.map((m, i) =>
+      '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+      '<div class="n" style="font-size:15px;">#' + (i + 1) + ' <a href="' + m.officialUrl + '" target="_blank" rel="noopener">' + esc(m.identifier) + '</a> <span style="color:var(--muted);font-size:12px;font-weight:400;">rank ' + m.rankScore + '/100</span></div>' +
+      fitBadge(m.hardwareFit) + '</div>' +
+      '<div class="l" style="margin-top:4px;"><strong style="color:var(--text);">Best for:</strong> ' + esc(m.bestFor) + '</div>' +
+      '<div class="l" style="margin-top:4px;">' + esc(m.publisher ?? '') + ' · license ' + esc(m.license) +
+      (m.paramsBillions ? ' · ' + m.paramsBillions + 'B params (~' + m.estimatedWeightsGiB + ' GiB q4, est.)' : ' · size unknown') + '</div>' +
+      '<div class="l" style="margin-top:4px;">gates ' + m.gatesPassed + '/' + m.gatesTotal +
+      (m.blockedBy.length ? ' · blocked: ' + esc(m.blockedBy.join(', ')) : ' · all pass') + ' · ' + esc(m.hardwareReason) + '</div>' +
+      '<div class="l" style="margin-top:6px;">install: <code>ollama pull ' + esc(m.identifier.split('/').pop()) + '</code></div></div>').join('');
 });
 document.getElementById('discover-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('discover-go').click(); });
 
