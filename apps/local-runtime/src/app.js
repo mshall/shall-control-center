@@ -87,6 +87,16 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     });
   });
 
+  // --- Projects overview (spec §79 drill-down): real rows with live work-item counts. ---
+  app.get('/api/v1/projects', (c) => {
+    const rows = db.prepare(`
+      SELECT p.id, p.name, p.kind, p.created_at,
+             (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id) AS work_items,
+             (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id AND w.stage NOT IN ('done','blocked')) AS open_items
+      FROM projects p ORDER BY p.created_at DESC`).all();
+    return c.json({ projects: rows });
+  });
+
   // --- My Devices (spec §20–23). Local single-owner bootstrap: pairing codes are
   // issued to the bootstrapped owner; full auth middleware lands with Phase 3 UI. ---
   app.get('/api/v1/devices', (c) => {

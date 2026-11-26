@@ -43,6 +43,9 @@ export function renderShell({ brand }) {
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
   .card .n { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
   .card .l { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .card.clickable { cursor: pointer; transition: transform .12s, border-color .12s; }
+  .card.clickable:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card.clickable .go { color: var(--accent); font-size: 12px; margin-top: 8px; font-weight: 600; }
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 10px;
          border: 1px solid var(--border); background: var(--surface); color: var(--text);
          font-size: 13.5px; font-weight: 550; text-decoration: none; cursor: pointer; }
@@ -122,6 +125,14 @@ export function renderShell({ brand }) {
       <ul id="onboarding-list" style="list-style:none;padding:0;font-size:13.5px;line-height:2;"></ul>
     </div>
     <section class="policy" id="policy"></section>
+  </section>
+
+  <!-- DETAIL DRILL-DOWN (opened by clicking an Overview card) -->
+  <section class="panel" id="tab-detail">
+    <button class="btn" id="detail-back">← Overview</button>
+    <h3 id="detail-title" style="margin-top:16px;"></h3>
+    <div class="sub" id="detail-sub"></div>
+    <div id="detail-body" style="margin-top:16px;display:grid;gap:14px;"></div>
   </section>
 
   <!-- COCKPIT -->
@@ -235,11 +246,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '
 // ---------- overview ----------
 fetch('/api/v1/state/summary').then(r => r.json()).then(s => {
   const items = [
-    ['Projects', s.projects], ['Devices', s.devices], ['Providers', s.providers],
-    ['Models', s.models], ['Work items', s.workItems], ['Pending approvals', s.pendingApprovals],
+    ['Projects', s.projects, 'projects'], ['Devices', s.devices, 'devices'], ['Providers', s.providers, 'providers'],
+    ['Models', s.models, 'models'], ['Work items', s.workItems, 'workItems'], ['Pending approvals', s.pendingApprovals, 'approvals'],
   ];
-  document.getElementById('metrics').innerHTML = items.map(([l, n]) =>
-    '<div class="card"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>').join('');
+  document.getElementById('metrics').innerHTML = items.map(([l, n, k]) =>
+    '<div class="card clickable" data-detail="' + k + '" role="button" tabindex="0"><div class="n">' + n + '</div><div class="l">' + l + '</div><div class="go">View details →</div></div>').join('');
   document.getElementById('status').textContent =
     'Signed in as ' + s.owner.displayName + ' (' + s.owner.email + ') · role: ' + s.owner.role;
   const p = s.executionPolicies;
@@ -260,6 +271,161 @@ fetch('/api/v1/onboarding/status').then(r => r.json()).then(({ complete, checks 
     '<li>' + (x.done ? '✅' : '⬜') + ' ' + x.label +
     (x.done ? '' : ' <span style="color:var(--muted);">— ' + x.evidence + '</span>') + '</li>').join('');
 }).catch(() => {});
+
+// ---------- overview drill-down ----------
+const emptyCard = (msg) => '<div class="card"><div class="l">' + esc(msg) + '</div></div>';
+const DETAILS = {
+  projects: {
+    title: 'Projects', sub: 'Live rows from the project registry, with open work-item counts.',
+    load: async () => {
+      const { projects } = await fetch('/api/v1/projects').then(r => r.json());
+      if (!projects.length) return emptyCard('No projects yet — submit an initiative in the Command Center.');
+      return projects.map((p) =>
+        '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+        '<div class="n" style="font-size:16px;">' + esc(p.name) + '</div><span class="badge info">' + esc(p.kind) + '</span></div>' +
+        '<div class="l">id <code>' + esc(p.id) + '</code> · created ' + esc(String(p.created_at ?? '').slice(0, 10)) + '</div>' +
+        '<div class="l" style="margin-top:6px;"><strong>' + p.work_items + '</strong> work items · <strong>' + p.open_items + '</strong> open</div>' +
+        '<div style="margin-top:10px;display:flex;gap:8px;"><button class="btn" data-goto="kanban">Open Kanban</button><button class="btn" data-goto="compose">New initiative</button></div></div>').join('');
+    },
+  },
+  devices: {
+    title: 'Devices', sub: 'Enrolled devices with live heartbeat state — revocation takes effect immediately.',
+    load: async () => {
+      const { devices } = await fetch('/api/v1/devices').then(r => r.json());
+      if (!devices.length) return emptyCard('No devices enrolled yet.');
+      return devices.map((d) =>
+        '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+        '<div class="n" style="font-size:16px;">' + esc(d.name ?? d.id) + '</div>' +
+        '<span class="badge ' + (d.revoked_at ? 'err' : d.heartbeatStale ? 'warn' : 'ok') + '">' + (d.revoked_at ? 'revoked' : d.heartbeatStale ? 'stale heartbeat' : 'online') + '</span></div>' +
+        '<div class="l">id <code>' + esc(d.id) + '</code>' + (d.os ? ' · ' + esc(d.os) + (d.arch ? '/' + esc(d.arch) : '') : '') + (d.agent_version ? ' · agent ' + esc(d.agent_version) : '') + '</div>' +
+        '<div class="l" style="margin-top:6px;">enrolled ' + esc(String(d.enrolled_at ?? '').slice(0, 19).replace('T', ' ')) +
+        (d.last_heartbeat_at ? ' · last heartbeat ' + esc(String(d.last_heartbeat_at).slice(0, 19).replace('T', ' ')) : ' · no heartbeat yet') + '</div>' +
+        (d.revoked_at ? '' : '<div style="margin-top:10px;"><button class="btn" data-action="revoke-device" data-id="' + esc(d.id) + '">Revoke device</button></div>') +
+        '</div>').join('');
+    },
+  },
+  providers: {
+    title: 'AI Providers', sub: 'Commercial LLM subscriptions, live-checked against the installed CLIs.',
+    load: async () => {
+      const data = await fetch('/api/v1/integrations').then(r => r.json());
+      return data.llm.map((p) => {
+        const badge = p.status === 'connected' ? '<span class="badge ok">connected</span>'
+          : p.status === 'not_installed' ? '<span class="badge err">not installed</span>' : '<span class="badge warn">action required</span>';
+        return '<div class="card int-card"><div class="title-row"><div><div class="n">' + esc(p.name) + '</div><div class="vendor">' + esc(p.vendor) + '</div></div>' + badge + '</div>' +
+          '<div class="l">' + esc(p.blurb ?? '') + '</div>' +
+          '<div class="l" style="margin-top:6px;">' + (p.connectedLabel ? esc(p.connectedLabel) + ' · ' : '') +
+          'unattended ' + (p.unattendedEligible ? '<span class="badge ok">eligible</span>' : '<span class="badge warn">not eligible</span>') + '</div>' +
+          (p.liveEvidence ? '<div class="l" style="margin-top:6px;">evidence: ' + esc(p.liveEvidence) + '</div>' : '') +
+          '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<button class="btn" data-action="refresh-provider" data-kind="' + esc(p.kind) + '">Re-check</button>' +
+          (p.connected ? '' : '<button class="btn primary" data-action="connect-provider" data-kind="' + esc(p.kind) + '">Connect</button>') +
+          '<button class="btn" data-goto="integrations">Open Integrations</button></div></div>';
+      }).join('');
+    },
+  },
+  models: {
+    title: 'Models', sub: 'Full catalog — registry metadata plus the latest verified benchmark score per model.',
+    load: async () => {
+      const { models } = await fetch('/api/v1/models').then(r => r.json());
+      if (!models.length) return emptyCard('Model catalog is empty — run discovery from the Models tab.');
+      return models.map((m) => {
+        const meta = [m.source, m.publisher, m.family, m.params_total ? (m.params_total / 1e9).toFixed(1) + 'B params' : null,
+          m.quantization, m.context_window ? Math.round(m.context_window / 1024) + 'k ctx' : null, m.license].filter(Boolean).join(' · ');
+        const inst = (m.installations || []).map((i) => i.engine + ' on ' + i.device_id + ' (' + i.state + ')').join(', ');
+        const score = m.latestScore && m.latestScore.total != null ? 'score ' + m.latestScore.total.toFixed(1) : 'not yet benchmarked';
+        return '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+          '<div class="n" style="font-size:16px;">' + esc(m.identifier) + '</div><span class="badge info">' + esc(m.lifecycle) + '</span></div>' +
+          '<div class="l">' + esc(meta) + '</div>' +
+          '<div class="l" style="margin-top:6px;">' + esc(score) + (inst ? ' · ' + esc(inst) : '') + '</div></div>';
+      }).join('') + '<div><button class="btn" data-goto="models">Open Models tab</button></div>';
+    },
+  },
+  workItems: {
+    title: 'Work Items', sub: 'Everything on the guarded workflow board, grouped by stage.',
+    load: async () => {
+      const { stages } = await fetch('/api/v1/flow/board-full').then(r => r.json());
+      const names = Object.keys(stages).filter((k) => stages[k].length);
+      if (!names.length) return emptyCard('No work items yet — draft one in the Command Center.');
+      return names.map((stage) =>
+        '<div class="card"><div class="n" style="font-size:15px;">' + esc(stage.replaceAll('_', ' ')) + ' · ' + stages[stage].length + '</div>' +
+        stages[stage].map((w) =>
+          '<div class="l" style="margin-top:8px;"><strong style="color:var(--text);">' + esc(w.title) + '</strong><br>' +
+          esc(w.kind) + ' · ' + esc(w.priority) + ' · <code>' + esc(w.id) + '</code></div>').join('') + '</div>').join('') +
+        '<div><button class="btn" data-goto="kanban">Open Kanban</button></div>';
+    },
+  },
+  approvals: {
+    title: 'Pending Approvals', sub: 'Decisions are final once made and are enforced in code (spec §45–46).',
+    load: async () => {
+      const { approvals } = await fetch('/api/v1/approvals').then(r => r.json());
+      const pending = approvals.filter((a) => a.status === 'pending');
+      if (!pending.length) return emptyCard('Nothing is waiting for your decision.');
+      return pending.map((a) =>
+        '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+        '<div class="n" style="font-size:15px;">' + esc(a.kind) + '</div><span class="badge warn">pending</span></div>' +
+        '<div class="l">scope ' + esc(a.scope) + ' · <code>' + esc(a.scope_id) + '</code> · expires ' + esc(String(a.expires_at ?? '').slice(0, 19).replace('T', ' ')) + '</div>' +
+        (a.payload_json ? '<div class="l" style="margin-top:6px;">' + esc(String(a.payload_json).slice(0, 220)) + '</div>' : '') +
+        '<div style="margin-top:10px;display:flex;gap:8px;">' +
+        '<button class="btn primary" data-action="decide" data-id="' + esc(a.id) + '" data-decision="approved">Approve</button>' +
+        '<button class="btn" data-action="decide" data-id="' + esc(a.id) + '" data-decision="rejected">Reject</button></div></div>').join('');
+    },
+  },
+};
+
+let detailSeq = 0;
+async function openDetail(kind) {
+  const d = DETAILS[kind];
+  if (!d) return;
+  document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+  tabs.forEach((b) => b.classList.remove('active'));
+  document.getElementById('tab-detail').classList.add('active');
+  document.getElementById('detail-title').textContent = d.title;
+  document.getElementById('detail-sub').textContent = d.sub;
+  const body = document.getElementById('detail-body');
+  body.innerHTML = '<div class="card"><div class="l">Loading…</div></div>';
+  const seq = ++detailSeq;
+  try {
+    const html = await d.load();
+    if (seq === detailSeq) body.innerHTML = html;
+  } catch {
+    if (seq === detailSeq) body.innerHTML = emptyCard('Details are unavailable right now.');
+  }
+}
+document.getElementById('metrics').addEventListener('click', (e) => {
+  const card = e.target.closest('[data-detail]');
+  if (card) openDetail(card.dataset.detail);
+});
+document.getElementById('metrics').addEventListener('keydown', (e) => {
+  const card = e.target.closest('[data-detail]');
+  if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(card.dataset.detail); }
+});
+document.getElementById('detail-back').addEventListener('click', () => showTab('overview'));
+document.getElementById('detail-body').addEventListener('click', async (e) => {
+  const nav = e.target.closest('[data-goto]');
+  if (nav) { showTab(nav.dataset.goto); return; }
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, id, kind, decision } = btn.dataset;
+  if (action === 'revoke-device') {
+    if (!confirm('Revoke device ' + id + '? It loses access immediately.')) return;
+    await fetch('/api/v1/devices/' + id + '/revoke', { method: 'POST' }).catch(() => {});
+    openDetail('devices');
+  }
+  if (action === 'refresh-provider') {
+    btn.disabled = true; btn.textContent = 'Checking…';
+    await fetch('/api/v1/integrations/providers/' + kind + '/refresh', { method: 'POST' }).catch(() => {});
+    openDetail('providers');
+  }
+  if (action === 'connect-provider') {
+    showTab('integrations');
+    startConnect(kind);
+  }
+  if (action === 'decide') {
+    btn.disabled = true;
+    await fetch('/api/v1/approvals/' + id + '/decide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision }) }).catch(() => {});
+    openDetail('approvals');
+  }
+});
 
 // ---------- cockpit ----------
 async function loadCockpit() {
