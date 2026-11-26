@@ -29,6 +29,8 @@
 | 2026-11-26 | shall-benchmarks: Node.js-first executable fixtures + runner — 6/6 tests | `packages/shall-benchmarks` |
 | 2026-11-26 | Verified benchmark run v1.0.1: qwen2.5-coder:7b 67/100 (55 tok/s), gpt-oss:20b 50/100 (~60 tok/s) | `reports/benchmarks/2026-11-26-nodejs-suite.md` |
 | 2026-11-26 | Device agent e2e verified: pairing → enroll → heartbeat → device online; opt-in launchd installer | `scripts/shall-device-agent.mjs`, `scripts/install-device-agent.sh` |
+| 2026-11-26 | qwen3-coder:30b pulled (18 GB), registered (fit: suitable), benchmarked 83/100 @ ~87 tok/s — top verified local model | `reports/benchmarks/2026-11-26-nodejs-suite.md` |
+| 2026-11-26 | qwen3-coder-next:q4 (52 GB) verified identity, gated out by §64 hardware policy, audit recorded | `model_eligibility_audits` |
 
 ## Phase status (spec §160)
 
@@ -39,6 +41,6 @@
 - **Phase 4 — Local Runtime Vertical Slice:** 🔄 cockpit smoke-verified; branded shell live on :3000; task-execution slice awaits provider logins (BLK-003).
 - **Phase 6 — Premium Experience:** 🔄 shell v1 (brand tokens, themes, runtime brand override); TipTap Command Center + PWA pending.
 - **Phase 5 — Shall Device:** ✅ core + runtime API + opt-in launchd agent (e2e verified); remote-device relay UI lands with Phase 16.
-- **Phase 7 — Local Models:** 🔄 Ollama user-space operational; qwen2.5-coder:7b + gpt-oss:20b verified, cataloged and benchmarked (verified scores recorded); Qwen3 heavyweight evaluation pending.
+- **Phase 7 — Local Models:** ✅ three local models operational + benchmarked (verified); heavyweight Qwen3-Coder-Next evaluated and gated out by hardware policy; companion-model roles can be tuned later.
 - **Phase 13 — Model Discovery:** ✅ HF + Ollama registry sources, dedupe, provenance required (7/7 tests).
 - **Phase 14 — Benchmarks:** 🔄 Node.js suite operational with verified evidence; broader tech catalog (§71) pending.

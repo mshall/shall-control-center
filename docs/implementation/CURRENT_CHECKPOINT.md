@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-005
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-006
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,11 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-005)
+## Newly completed (CP-006)
+26. qwen3-coder:30b (30B-A3B MoE, 18 GB) pulled, registered (fit: suitable), benchmarked: **83/100 at ~87 tok/s — top verified local model**. Updated report `reports/benchmarks/2026-11-26-nodejs-suite.md`.
+27. Qwen3-Coder-Next heavyweight evaluation done with verified provenance (HF `Qwen/Qwen3-Coder-Next`, Apache-2.0, 80B/3A MoE): q4 = 52 GB exceeds the §64 48 GiB budget → recorded **ineligible** in `model_eligibility_audits` (hardware_compatibility gate). NOT pulled.
+
+## Previously completed (CP-005)
 20. Runtime `/api/v1/models` + Local Models shell section — 6/6 runtime tests, live curl verified (commit 6803b25).
 21. `packages/shall-model-discovery` — HF public API + Ollama registry sources (injected fetch, rate-limit friendly), 11 §60 eligibility gates, 9 §61 weight profiles with normalization, evidence coverage/confidence, preliminary never equated with verified (§62), append-only eligibility audit trail (migration 0003). 7/7 tests.
 22. `packages/shall-benchmarks` — Node.js-first executable fixtures (rest-api, async-streams, worker-threads) run in real child processes; perf metrics (latency, tok/s). 6/6 tests.

@@ -9,6 +9,11 @@
 |---|---|---|---|---|---|
 | qwen2.5-coder:7b | 100 (3/3) | 50 (streams used, logic wrong) | 50 (worker used, `parentPort` undefined) | **67/100** | ~55 tok/s |
 | gpt-oss:20b | 100 (3/3) | 0 (no real streams, logic wrong) | 50 (worker used, primes logic fails) | **50/100** | ~59–66 tok/s |
+| qwen3-coder:30b | 100 (3/3) | 50 (streams used, join logic wrong) | 100 (2/2) | **83/100** | ~85–90 tok/s |
+
+## Heavyweight evaluation (spec §64 gate)
+- `qwen3-coder-next:q4` (80B total / 3B active MoE, 52 GB download) verified on Hugging Face (Qwen/Qwen3-Coder-Next, Apache-2.0, 2026-01-30) and Ollama library, but recorded **INELIGIBLE**: 52 GB exceeds the 48 GiB hardware budget (64 GiB − 16 GiB reserve). Not pulled. Eligibility audit row in `model_eligibility_audits`.
+- `qwen3-coder:30b` (30B-A3B MoE, 18 GB) fits comfortably (fit: suitable) and is now the top-ranked verified local model at 83/100.
 
 ## Notes
 - v1.0.0 prompts were ambiguous about the export shape; both models scored 50 due to an export-mismatch, not capability. Prompts fixed in v1.0.1 ("exports … exactly like this: `module.exports = { fn };`"); v1.0.0 results superseded.
