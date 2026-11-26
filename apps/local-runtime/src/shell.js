@@ -231,7 +231,8 @@ export function renderShell({ brand }) {
     <p class="sub">Live HuggingFace search, ranked for this machine — fit against your 64 GiB Mac, the 11 eligibility gates, license, and a plain-language "best for" recommendation per model. Fit is an estimate until benchmarked; benchmark scores are never estimated.</p>
     <button class="btn primary" id="discover-toggle" style="margin-top:12px;">🔍 Discover open-source LLMs</button>
     <div id="discover-panel" style="display:none;margin-top:14px;">
-      <div style="display:flex;gap:10px;">
+      <div id="installed-strip"></div>
+      <div style="display:flex;gap:10px;margin-top:12px;">
         <input type="search" id="discover-q" placeholder="Type a model or family — e.g. qwen3 coder, deepseek r1, llama…" style="flex:1;max-width:460px;" />
         <button class="btn primary" id="discover-go">Search &amp; rank</button>
       </div>
@@ -266,6 +267,9 @@ export function renderShell({ brand }) {
     <div class="grid" id="storage" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));"></div>
   </section>
 </main>
+<div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;">
+  <div id="modal-box" class="card" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
+</div>
 
 <script>
 // ---------- tabs ----------
@@ -328,10 +332,11 @@ const DETAILS = {
       const { projects } = await fetch('/api/v1/projects').then(r => r.json());
       if (!projects.length) return emptyCard('No projects yet — submit an initiative in the Command Center.');
       return projects.map((p) =>
-        '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+        '<div class="card clickable" data-project="' + esc(p.id) + '"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
         '<div class="n" style="font-size:16px;">' + esc(p.name) + '</div><span class="badge info">' + esc(p.kind) + '</span></div>' +
         '<div class="l">id <code>' + esc(p.id) + '</code> · created ' + esc(String(p.created_at ?? '').slice(0, 10)) + '</div>' +
         '<div class="l" style="margin-top:6px;"><strong>' + p.work_items + '</strong> work items · <strong>' + p.open_items + '</strong> open</div>' +
+        '<div class="go">Open project workspace →</div>' +
         '<div style="margin-top:10px;display:flex;gap:8px;"><button class="btn" data-goto="kanban">Open Kanban</button><button class="btn" data-goto="compose">New initiative</button></div></div>').join('');
     },
   },
@@ -441,6 +446,41 @@ async function openDetail(kind) {
   if (d) await openCustom(d.title, d.sub, d.load);
 }
 
+async function openProject(id) {
+  await openCustom('Project workspace', 'Context, structure, and domain knowledge for this project.', async () => {
+    const d = await fetch('/api/v1/projects/' + id + '/context').then(r => r.json());
+    if (!d.project) return emptyCard('Project not found.');
+    const p = d.project;
+    const active = d.workItems.filter((w) => !w.deleted_at);
+    const byStage = {};
+    for (const w of active) byStage[w.stage] = (byStage[w.stage] ?? 0) + 1;
+    const stageLine = Object.entries(byStage).map(([s, n]) => esc(s.replaceAll('_', ' ')) + ' · ' + n).join('  |  ') || 'no active work items';
+    const cov = d.coverage.map((c) =>
+      '<div class="card" style="padding:12px 14px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">' +
+      '<div class="n" style="font-size:13px;">' + esc(c.category.replaceAll('_', ' ')) + '</div>' +
+      '<span class="badge ' + (c.status === 'verified' ? 'ok' : c.status === 'unverified' ? 'warn' : 'err') + '">' + c.status + '</span></div>' +
+      '<div class="l">' + c.records + ' records · ' + c.verified + ' verified</div></div>').join('');
+    const recs = d.records.map((r) =>
+      '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+      '<div class="n" style="font-size:14px;">' + esc(r.category.replaceAll('_', ' ')) + ' · v' + esc(r.docVersion) + '</div>' +
+      '<span class="badge ' + (r.verificationStatus === 'verified' ? 'ok' : 'warn') + '">' + esc(r.verificationStatus) + '</span></div>' +
+      '<div class="l" style="margin-top:4px;">classification ' + esc(r.classification) + ' · ' + esc(String(r.createdAt ?? '').slice(0, 10)) + '</div>' +
+      '<div class="l" style="margin-top:6px;color:var(--text);">' + esc(r.preview) + (r.preview.length >= 240 ? '…' : '') + '</div></div>').join('');
+    return '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+      '<div class="n" style="font-size:18px;">' + esc(p.name) + '</div><span class="badge info">' + esc(p.kind) + '</span></div>' +
+      '<div class="l" style="margin-top:4px;">id <code>' + esc(p.id) + '</code> · created ' + esc(String(p.created_at ?? '').slice(0, 10)) +
+      ' · ' + active.length + ' active work items · ' + (d.workItems.length - active.length) + ' deleted</div>' +
+      '<div class="l" style="margin-top:6px;">' + stageLine + '</div>' +
+      '<div style="margin-top:10px;display:flex;gap:8px;">' +
+      '<button class="btn" data-goto="kanban">Open Kanban</button>' +
+      '<button class="btn" data-action="export-context" data-id="' + esc(p.id) + '">Export context package</button></div></div>' +
+      '<h3 style="margin-top:6px;font-size:15px;">Context coverage — 10 categories</h3>' +
+      '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:0;">' + cov + '</div>' +
+      '<h3 style="margin-top:6px;font-size:15px;">Domain knowledge records</h3>' +
+      (recs || emptyCard('No knowledge records yet for this project.'));
+  });
+}
+
 async function openWorkItem(id) {
   await openCustom('Work item ' + id, 'Full record, transition history, and assigned team.', async () => {
     const d = await fetch('/api/v1/flow/' + id).then(r => r.json());
@@ -484,7 +524,7 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
   const nav = e.target.closest('[data-goto]');
   if (nav) { showTab(nav.dataset.goto); return; }
   const btn = e.target.closest('[data-action]');
-  if (!btn) return;
+  if (btn) {
   const { action, id, kind, decision } = btn.dataset;
   if (action === 'revoke-device') {
     if (!confirm('Revoke device ' + id + '? It loses access immediately.')) return;
@@ -515,6 +555,20 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
     await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST' }).catch(() => {});
     showTab('kanban');
   }
+  if (action === 'export-context') {
+    const pkg = await fetch('/api/v1/projects/' + id + '/context/export').then(r => r.json()).catch(() => null);
+    if (pkg) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' }));
+      a.download = 'context-' + id + '.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+  }
+  return;
+  }
+  const proj = e.target.closest('[data-project]');
+  if (proj) openProject(proj.dataset.project);
 });
 
 // ---------- cockpit ----------
@@ -683,8 +737,17 @@ async function loadModels() {
 document.getElementById('discover-toggle').addEventListener('click', () => {
   const p = document.getElementById('discover-panel');
   p.style.display = p.style.display === 'none' ? 'block' : 'none';
-  if (p.style.display === 'block') document.getElementById('discover-q').focus();
+  if (p.style.display === 'block') { document.getElementById('discover-q').focus(); loadInstalledStrip(); }
 });
+async function loadInstalledStrip() {
+  const d = await fetch('/api/v1/models/installed-local').then(r => r.json()).catch(() => null);
+  const el = document.getElementById('installed-strip');
+  if (!el) return;
+  el.innerHTML = d && d.installed.length
+    ? '<div class="card"><div class="n" style="font-size:13.5px;">Installed on this Mac · ' + d.installed.length + '</div>' +
+      '<div class="l" style="margin-top:4px;">' + d.installed.map((m) => '<code>' + esc(m.name) + '</code>' + (m.size ? ' ' + esc(m.size) : '')).join(' · ') + '</div></div>'
+    : '';
+}
 document.querySelectorAll('[data-pick]').forEach((a) => a.addEventListener('click', (e) => {
   e.preventDefault();
   document.getElementById('discover-q').value = a.dataset.pick;
@@ -715,31 +778,131 @@ document.getElementById('discover-go').addEventListener('click', async () => {
   const out = document.getElementById('discover-results');
   st.textContent = 'Searching HuggingFace and ranking against this machine…';
   out.innerHTML = '';
-  const res = await fetch('/api/v1/models/discover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }) });
+  const [res, installedData] = await Promise.all([
+    fetch('/api/v1/models/discover', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q }) }),
+    fetch('/api/v1/models/installed-local').then(r => r.json()).catch(() => ({ installed: [] })),
+  ]);
   const body = await res.json();
   if (!res.ok) { st.textContent = 'Search failed: ' + (body.error ?? res.status); return; }
+  const installedList = installedData.installed ?? [];
   const ranked = body.comparison.map((m) => {
     const gateScore = (m.gatesPassed / m.gatesTotal) * 60;
     const fitScore = FIT_SCORE[m.hardwareFit] ?? 5;
-    return { ...m, rankScore: Math.round(gateScore + fitScore), bestFor: bestFor(m) };
+    return { ...m, rankScore: Math.round(gateScore + fitScore), bestFor: bestFor(m), installed: installedMatch(m.identifier, installedList) };
   }).sort((a, b) => b.rankScore - a.rankScore);
+  lastRanked = ranked;
   st.textContent = ranked.length + ' candidates · ranked by eligibility gates (60%) + hardware fit on your ' + body.deviceGiB + ' GiB Mac (40%) · ' + body.ingested.inserted + ' new ingested into the catalog';
   const top = ranked.find((m) => ['excellent_fit','suitable','suitable_with_optimized_quantization'].includes(m.hardwareFit) && !m.blockedBy.length);
+  const rankCircle = (i, score) =>
+    '<div style="flex:none;width:44px;height:44px;border-radius:12px;background:var(--bg);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
+    '<div style="font-size:15px;font-weight:800;color:var(--text);">#' + (i + 1) + '</div><div style="font-size:9.5px;color:var(--muted);">' + score + '/100</div></div>';
+  const gatesBar = (m) => {
+    const pct = Math.round((m.gatesPassed / m.gatesTotal) * 100);
+    return '<div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:6px;border-radius:4px;background:var(--bg);border:1px solid var(--border);overflow:hidden;">' +
+      '<div style="width:' + pct + '%;height:100%;background:' + (pct === 100 ? '#0a9d4b' : pct >= 70 ? 'var(--accent)' : '#c26a00') + ';"></div></div>' +
+      '<span style="font-size:11px;color:var(--muted);white-space:nowrap;">gates ' + m.gatesPassed + '/' + m.gatesTotal + '</span></div>';
+  };
+  const installCell = (m) => m.installed
+    ? '<span class="badge ok">✓ installed on this Mac' + (m.installed.size ? ' · ' + esc(m.installed.size) : '') + '</span>'
+    : '<button class="btn primary" data-install="' + esc(m.identifier) + '">Add to Control Center</button>';
   out.innerHTML =
     (top ? '<div class="card" style="border-color:var(--accent);"><div class="n" style="font-size:15px;">🏆 Best overall for this machine: <a href="' + top.officialUrl + '" target="_blank" rel="noopener">' + esc(top.identifier) + '</a></div>' +
       '<div class="l" style="margin-top:4px;">' + esc(top.bestFor) + ' · passes all ' + top.gatesTotal + ' gates · ' + esc(top.hardwareFit.replaceAll('_',' ')) +
       (top.paramsBillions ? ' · ' + top.paramsBillions + 'B params (~' + top.estimatedWeightsGiB + ' GiB q4, est.)' : '') + '</div></div>' : '') +
     ranked.map((m, i) =>
-      '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
-      '<div class="n" style="font-size:15px;">#' + (i + 1) + ' <a href="' + m.officialUrl + '" target="_blank" rel="noopener">' + esc(m.identifier) + '</a> <span style="color:var(--muted);font-size:12px;font-weight:400;">rank ' + m.rankScore + '/100</span></div>' +
+      '<div class="card"><div style="display:flex;gap:14px;align-items:flex-start;">' + rankCircle(i, m.rankScore) +
+      '<div style="flex:1;min-width:0;">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">' +
+      '<div class="n" style="font-size:15px;word-break:break-all;"><a href="' + m.officialUrl + '" target="_blank" rel="noopener">' + esc(m.identifier) + '</a></div>' +
       fitBadge(m.hardwareFit) + '</div>' +
-      '<div class="l" style="margin-top:4px;"><strong style="color:var(--text);">Best for:</strong> ' + esc(m.bestFor) + '</div>' +
-      '<div class="l" style="margin-top:4px;">' + esc(m.publisher ?? '') + ' · license ' + esc(m.license) +
-      (m.paramsBillions ? ' · ' + m.paramsBillions + 'B params (~' + m.estimatedWeightsGiB + ' GiB q4, est.)' : ' · size unknown') + '</div>' +
-      '<div class="l" style="margin-top:4px;">gates ' + m.gatesPassed + '/' + m.gatesTotal +
-      (m.blockedBy.length ? ' · blocked: ' + esc(m.blockedBy.join(', ')) : ' · all pass') + ' · ' + esc(m.hardwareReason) + '</div>' +
-      '<div class="l" style="margin-top:6px;">install: <code>ollama pull ' + esc(m.identifier.split('/').pop()) + '</code></div></div>').join('');
+      '<div class="l" style="margin-top:3px;">' + esc(m.publisher ?? '') + ' · license ' + esc(m.license) +
+      (m.paramsBillions ? ' · ' + m.paramsBillions + 'B params · ~' + m.estimatedWeightsGiB + ' GiB q4 (est.)' : ' · size unknown') + '</div>' +
+      '<div class="l" style="margin-top:6px;"><strong style="color:var(--text);">Best for:</strong> ' + esc(m.bestFor) + '</div>' +
+      '<div style="margin-top:8px;">' + gatesBar(m) + '</div>' +
+      (m.blockedBy.length ? '<div class="l" style="margin-top:4px;">blocked: ' + esc(m.blockedBy.join(', ')) + '</div>' : '') +
+      '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' + installCell(m) +
+      '<span class="l" style="font-size:11.5px;">' + esc(m.hardwareReason) + '</span></div>' +
+      '</div></div></div>').join('');
 });
+const normName = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+function installedMatch(identifier, installed) {
+  const repo = normName(identifier.split('/').pop());
+  return installed.find((m) => {
+    const base = normName(m.name.split(':')[0]);
+    const tag = normName(m.name.split(':')[1] ?? 'latest');
+    return repo.includes(base) && (tag === 'latest' || repo.includes(tag));
+  }) ?? null;
+}
+let lastRanked = [];
+document.getElementById('discover-results').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-install]');
+  if (!b) return;
+  const m = lastRanked.find((x) => x.identifier === b.dataset.install);
+  if (m) confirmInstall(m);
+});
+function openModal(html) {
+  document.getElementById('modal-box').innerHTML = html;
+  document.getElementById('modal-overlay').style.display = 'flex';
+}
+function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') closeModal(); });
+function confirmInstall(m) {
+  openModal(
+    '<div class="n" style="font-size:17px;">Install this model on your Mac?</div>' +
+    '<div class="l" style="margin-top:6px;word-break:break-all;">' + esc(m.identifier) + ' · license ' + esc(m.license) + '</div>' +
+    '<div style="margin-top:12px;display:grid;gap:7px;font-size:13px;">' +
+    '<div><strong>Best for:</strong> ' + esc(m.bestFor) + '</div>' +
+    '<div style="display:flex;gap:8px;align-items:center;"><strong>Fit:</strong> ' + fitBadge(m.hardwareFit) + '<span style="color:var(--muted);">' + esc(m.hardwareReason) + '</span></div>' +
+    '<div><strong>Eligibility gates:</strong> ' + m.gatesPassed + '/' + m.gatesTotal + (m.blockedBy.length ? ' · blocked: ' + esc(m.blockedBy.join(', ')) : ' · all pass') + '</div>' +
+    '<div><strong>Download size:</strong> ' + (m.estimatedWeightsGiB ? 'about ' + m.estimatedWeightsGiB + ' GiB (q4 estimate)' : 'unknown until the pull starts') + '</div></div>' +
+    '<div class="card" style="margin-top:12px;background:var(--bg);"><div class="l">The Control Center will do this for you:</div>' +
+    '<code style="display:block;margin-top:6px;">ollama pull hf.co/' + esc(m.identifier) + '</code>' +
+    '<div class="l" style="margin-top:6px;">It runs on this machine with live progress shown here. No cloud spend, nothing leaves your Mac. You can keep working while it downloads.</div></div>' +
+    '<div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">' +
+    '<button class="btn" id="modal-cancel">Cancel</button>' +
+    '<button class="btn primary" id="modal-confirm-install">Confirm and install</button></div>');
+  document.getElementById('modal-cancel').onclick = closeModal;
+  document.getElementById('modal-confirm-install').onclick = () => startInstall(m);
+}
+async function startInstall(m) {
+  const res = await fetch('/api/v1/models/install', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: m.identifier }) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    openModal('<div class="n" style="font-size:16px;">Install not started</div><div class="l" style="margin-top:8px;">' + esc(body.error ?? res.status) + '</div>' +
+      '<div style="margin-top:14px;text-align:right;"><button class="btn primary" id="modal-cancel">Close</button></div>');
+    document.getElementById('modal-cancel').onclick = closeModal;
+    return;
+  }
+  const jobId = body.jobId;
+  const tick = async () => {
+    const j = await fetch('/api/v1/models/install/' + jobId).then(r => r.json()).catch(() => null);
+    if (!j) return;
+    renderInstallProgress(m, j);
+    if (j.status === 'running') setTimeout(tick, 2000);
+    if (j.status === 'done') {
+      loadInstalledStrip();
+      const btn = document.querySelector('[data-install="' + m.identifier + '"]');
+      if (btn) btn.outerHTML = '<span class="badge ok">✓ installed on this Mac</span>';
+      loadModels();
+    }
+  };
+  tick();
+}
+function renderInstallProgress(m, j) {
+  const pct = j.percent ?? 0;
+  openModal(
+    '<div class="n" style="font-size:16px;">' + (j.status === 'done' ? 'Installed and ready' : j.status === 'failed' ? 'Install failed' : 'Installing… ' + pct + '%') + '</div>' +
+    '<div class="l" style="margin-top:6px;word-break:break-all;">' + esc(m.identifier) + ' · <code>' + esc(j.command) + '</code></div>' +
+    (j.status === 'running'
+      ? '<div style="margin-top:14px;height:14px;border-radius:8px;background:var(--bg);border:1px solid var(--border);overflow:hidden;">' +
+        '<div style="width:' + pct + '%;height:100%;background:var(--accent);transition:width .4s;"></div></div>' +
+        '<div class="l" style="margin-top:8px;">Runs on this machine — you can close this and keep working.</div>'
+      : '') +
+    (j.tail ? '<div class="l" style="margin-top:10px;font-size:11px;word-break:break-all;">' + esc(j.tail.slice(-180)) + '</div>' : '') +
+    (j.status !== 'running' ? '<div style="margin-top:16px;text-align:right;"><button class="btn primary" id="modal-cancel">Close</button></div>' : ''));
+  const c = document.getElementById('modal-cancel');
+  if (c) c.onclick = closeModal;
+}
 document.getElementById('discover-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('discover-go').click(); });
 
 // ---------- fleet ----------

@@ -17,11 +17,20 @@ import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integration
 import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall/shall-model-discovery';
 import { assessHardwareFit } from '@shall/shall-inference';
 import { spawn } from 'node:child_process';
-import { totalmem } from 'node:os';
+import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+
+// Ollama resolution: user-space install preferred (same as Makefile), else PATH.
+const OLLAMA_DEFAULT = join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama/ollama');
+const OLLAMA_BIN = process.env.SHALL_OLLAMA_BIN ?? (existsSync(OLLAMA_DEFAULT) ? OLLAMA_DEFAULT : 'ollama');
+const OLLAMA_ENV = {
+  ...process.env,
+  OLLAMA_HOME: process.env.OLLAMA_HOME ?? join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama-home'),
+  OLLAMA_HOST: process.env.OLLAMA_HOST ?? '127.0.0.1:11434',
+};
 
 export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   mkdirSync(DATA_DIR, { recursive: true });
@@ -95,6 +104,29 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
              (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id AND w.stage NOT IN ('done','blocked')) AS open_items
       FROM projects p ORDER BY p.created_at DESC`).all();
     return c.json({ projects: rows });
+  });
+
+  // --- Project workspace: context, structure, and domain knowledge (spec §86–§88). ---
+  app.get('/api/v1/projects/:id/context', (c) => {
+    const p = db.prepare('SELECT * FROM projects WHERE id = ?').get(c.req.param('id'));
+    if (!p) return c.json({ error: 'not found' }, 404);
+    const items = db.prepare(`SELECT id, title, kind, stage, priority, classification, created_at, deleted_at
+      FROM work_items WHERE project_id = ? ORDER BY created_at DESC LIMIT 100`).all(p.id);
+    return c.json({
+      project: p,
+      workItems: items,
+      coverage: knowledge.coverage(p.id),
+      records: knowledge.list({ projectId: p.id }).map((r) => ({
+        id: r.id, category: r.category, docVersion: r.doc_version, verificationStatus: r.verification_status,
+        classification: r.classification, createdAt: r.created_at, preview: r.content.slice(0, 240),
+      })),
+    });
+  });
+
+  app.get('/api/v1/projects/:id/context/export', (c) => {
+    const p = db.prepare('SELECT id FROM projects WHERE id = ?').get(c.req.param('id'));
+    if (!p) return c.json({ error: 'not found' }, 404);
+    return c.json(knowledge.exportPackage(p.id));
   });
 
   // --- My Devices (spec §20–23). Local single-owner bootstrap: pairing codes are
@@ -495,6 +527,58 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     const discovery = new DiscoveryService(db);
     const ing = discovery.ingest(candidates);
     return c.json({ comparison, ingested: ing, searchedAt: new Date().toISOString(), deviceGiB: Math.round(totalmem() / 2 ** 30) });
+  });
+
+  // --- Local model installs (spec §63): owner-confirmed in the UI, executed on
+  // the owner behalf by the Control Center through the real ollama CLI. Jobs are
+  // in-memory; progress is parsed from actual CLI output, never simulated. ---
+  const installJobs = new Map();
+  app.get('/api/v1/models/installed-local', async (c) => {
+    const out = await new Promise((resolve) => {
+      let settled = false;
+      const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+      let p;
+      try { p = spawn(OLLAMA_BIN, ['list'], { stdio: ['ignore', 'pipe', 'pipe'], env: OLLAMA_ENV }); } catch { return done(null); }
+      let buf = '';
+      p.stdout.on('data', (d) => { buf += d; });
+      p.on('error', () => done(null));
+      p.on('close', (code) => done(code === 0 ? buf : null));
+      setTimeout(() => { try { p.kill(); } catch { /* already gone */ } done(null); }, 10_000);
+    });
+    if (out == null) return c.json({ installed: [], note: 'ollama CLI unavailable' });
+    const installed = out.trim().split('\n').slice(1).filter(Boolean).map((line) => {
+      const cols = line.split(/\s{2,}/);
+      return { name: cols[0], size: cols[2] ?? null, modified: cols.slice(3).join(' ') || null };
+    }).filter((m) => m.name);
+    return c.json({ installed });
+  });
+
+  app.post('/api/v1/models/install', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const identifier = String(body.identifier ?? '').trim();
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(identifier)) return c.json({ error: 'identifier must look like publisher/repo' }, 400);
+    for (const j of installJobs.values()) if (j.identifier === identifier && j.status === 'running') return c.json({ error: 'install already running for this model', jobId: j.id }, 409);
+    const id = `inst_${randomUUID().slice(0, 8)}`;
+    const job = { id, identifier, command: `ollama pull hf.co/${identifier}`, status: 'running', percent: 0, tail: '', startedAt: new Date().toISOString() };
+    installJobs.set(id, job);
+    const p = spawn(OLLAMA_BIN, ['pull', `hf.co/${identifier}`], { stdio: ['ignore', 'pipe', 'pipe'], env: OLLAMA_ENV });
+    const onData = (d) => {
+      const s = d.toString();
+      job.tail = (job.tail + s).slice(-400);
+      const m = [...s.matchAll(/(\d{1,3})%/g)].pop();
+      if (m) job.percent = Math.min(100, parseInt(m[1], 10));
+    };
+    p.stdout.on('data', onData);
+    p.stderr.on('data', onData);
+    p.on('error', (err) => { job.status = 'failed'; job.tail = String(err); job.finishedAt = new Date().toISOString(); });
+    p.on('close', (code) => { job.status = code === 0 ? 'done' : 'failed'; if (code === 0) job.percent = 100; job.finishedAt = new Date().toISOString(); });
+    return c.json({ jobId: id, command: job.command }, 202);
+  });
+
+  app.get('/api/v1/models/install/:jobId', (c) => {
+    const job = installJobs.get(c.req.param('jobId'));
+    if (!job) return c.json({ error: 'unknown job' }, 404);
+    return c.json(job);
   });
 
   // --- PWA (spec §127: installable, offline-capable shell) ---
