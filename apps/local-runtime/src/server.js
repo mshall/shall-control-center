@@ -29,4 +29,18 @@ const { app } = createApp();
 serve({ fetch: app.fetch, port }, (info) => {
   console.log(`${'Shall Control Center'} → http://localhost:${info.port}/`);
   if (info.port !== PREFERRED_PORT) console.log(`(port ${PREFERRED_PORT} was busy — using ${info.port} instead; nothing was terminated)`);
+
+  // Auto-start the Cezar cockpit with the shell (owner preference 2026-11-27):
+  // the cockpit is the underlying engine and should always be up while working.
+  // Opt out per launch with SHALL_COCKPIT_AUTOSTART=0.
+  if (process.env.SHALL_COCKPIT_AUTOSTART !== '0') {
+    const ensureCockpit = () => fetch(`http://localhost:${info.port}/api/v1/cockpit/start`, { method: 'POST' })
+      .then((r) => r.json())
+      .then((s) => console.log(`Cockpit ${s.running ? 'running' : 'starting'} → ${s.url}`))
+      .catch(() => { /* cockpit stays available via the Cockpit tab Start button */ });
+    ensureCockpit();
+    // Watchdog: if the cockpit dies while the shell is up (crash, external kill),
+    // the idempotent start endpoint brings it back. Cheap: one localhost probe/min.
+    setInterval(ensureCockpit, 60_000).unref();
+  }
 });
