@@ -72,8 +72,11 @@ aws-cost-check aws-plan aws-deploy aws-suspend: ## Phase 17 (gated by $0 policy 
 benchmark models-discover: ## Phases 13–14
 	@echo "ERROR: model discovery/benchmarking lands in Phases 13–14"; exit 1
 
-backup restore recovery-check: ## Phase 21
-	@echo "ERROR: backup/recovery lands in Phase 21"; exit 1
+backup: ## Encrypted backup (needs SHALL_BACKUP_PASSPHRASE)
+	node scripts/backup.mjs
+
+restore recovery-check: ## Restore newest backup into scratch dir and verify
+	node scripts/recovery-check.mjs
 
 context-export context-import context-rebuild context-validate: ## Phase 9
 	@echo "ERROR: context tooling lands in Phase 9"; exit 1

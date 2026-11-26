@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openStore, migrate } from '@shall/shall-store';
+import { createBackup, verifyBackup, restoreBackup, buildRecoveryManifest, listBackups, encrypt, decrypt } from '../src/index.js';
+
+const PASS = 'correct horse battery staple'; // test-only passphrase
+
+function makeDb() {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-bak-'));
+  const dbPath = join(dir, 'app.db');
+  const db = openStore(dbPath);
+  migrate(db);
+  db.prepare("INSERT INTO tenants (id, slug, name) VALUES ('t1','personal','Personal')").run();
+  db.close();
+  return { dir, dbPath };
+}
+
+test('backup → verify → restore roundtrip preserves data', () => {
+  const { dir, dbPath } = makeDb();
+  const outDir = join(dir, 'backups');
+  const b = createBackup({ dbPath, outDir, passphrase: PASS });
+  const v = verifyBackup(b.path, PASS);
+  assert.equal(v.ok, true);
+  assert.equal(v.manifest.schema.migrations.length, 3);
+  assert.equal(v.manifest.counts.projects, 0);
+  const target = join(dir, 'restored');
+  const r = restoreBackup(b.path, PASS, target);
+  assert.equal(r.migrations, 3);
+  const db = openStore(r.restored);
+  assert.equal(db.prepare("SELECT slug FROM tenants").get().slug, 'personal');
+});
+
+test('wrong passphrase and tampering are both detected', () => {
+  const { dir, dbPath } = makeDb();
+  const outDir = join(dir, 'backups');
+  const b = createBackup({ dbPath, outDir, passphrase: PASS });
+  assert.throws(() => verifyBackup(b.path, 'wrong passphrase!!'), /Unsupported state|auth|tag/i);
+  const bytes = readFileSync(b.path);
+  bytes[bytes.length - 10] ^= 0xff; // flip a payload bit
+  writeFileSync(b.path, bytes);
+  assert.throws(() => verifyBackup(b.path, PASS));
+});
+
+test('short passphrases are refused (key management policy §144)', () => {
+  const { dir, dbPath } = makeDb();
+  assert.throws(() => createBackup({ dbPath, outDir: join(dir, 'b'), passphrase: 'short' }), /at least 12 characters/);
+});
+
+test('retention keeps only the newest N archives', () => {
+  const { dir, dbPath } = makeDb();
+  const outDir = join(dir, 'backups');
+  for (let i = 0; i < 5; i++) createBackup({ dbPath, outDir, passphrase: PASS, keepLast: 3 });
+  assert.equal(readdirSync(outDir).filter((f) => f.endsWith('.shallbak')).length, 3);
+  assert.equal(listBackups(outDir).length, 3);
+});
+
+test('recovery manifest reflects real versions and schema (§145)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-mani-'));
+  const db = openStore(':memory:');
+  migrate(db);
+  const m = buildRecoveryManifest({ db });
+  assert.equal(m.foundation.cezar.sha.length, 40);
+  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery']);
+  assert.ok(m.runtimes.node.startsWith('v'));
+  void dir;
+});

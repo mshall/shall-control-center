@@ -42,6 +42,7 @@
 | 2026-11-26 | Onboarding status API + shell checklist (verified evidence per item) — live: complete=true | `apps/local-runtime` |
 | 2026-11-26 | claude fully verified: OAuth login + live probe READY; both major providers authenticated & unattended-eligible | `providers` table, BLK-003 |
 | 2026-11-26 | Mode B remote relay: private-bind enforcement, Ed25519 device-signature auth (replay-protected), enroll-only unauthenticated path; e2e verified; agent enrollment fixed (agent-generated keys, private never traverses) | `apps/remote-relay`, `packages/shall-remote`, docs/guides/PRIVATE_REMOTE_ACCESS.md |
+| 2026-11-26 | shall-backup: AES-256-GCM encrypted archives, VACUUM-consistent snapshots, integrity verification, retention, §145 recovery manifest — 5/5 tests; live restoration test PASSED | `packages/shall-backup`, scripts/backup.mjs, recovery-check.mjs |
 
 ## Phase status (spec §160)
 
@@ -58,3 +59,4 @@
 - **Phase 9 — Engineering Intelligence:** 🔄 memory + guarded Kanban workflow operational; project/repo onboarding UI pending.
 - **Phase 10 — Onboarding:** ✅ readiness checklist computed from the canonical store, live-verified complete on the real instance.
 - **Phase 16 — Private Remote Access:** ✅ relay implemented + e2e verified; Tailscale setup is a user step (guide written).
+- **Phase 21 — Backup/DR:** 🔄 encrypted local backups + verified restoration; off-device destination (Google Drive) and owner-held key pending user action — hardware DR explicitly incomplete until then (§144).

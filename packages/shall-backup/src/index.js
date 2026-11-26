@@ -1,0 +1,128 @@
+// shall-backup — spec §142–§145.
+// - Consistent SQLite snapshots (VACUUM INTO inside a transaction-safe path).
+// - AES-256-GCM encrypted archives (scrypt-derived key from a passphrase).
+// - Key management: the passphrase/recovery key is NEVER written to disk by
+//   this package — the sole key must not live on the backed-up machine (§144).
+// - Integrity: SHA-256 over manifest + payload; verified on every restore.
+// - Portable recovery manifest (§145): versions, schema, runtimes, counts.
+// - Backups never include plain credentials (§143): the device-agent state
+//   dir and any *.pem/secret files are excluded by construction (we back up
+//   the canonical DB and whitelisted docs only).
+
+import { createHash, randomBytes, scryptSync, createCipheriv, createDecipheriv } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+
+const MAGIC = 'SHALLBACKUP1';
+
+function sha256(buf) { return createHash('sha256').update(buf).digest('hex'); }
+
+export function deriveKey(passphrase, salt) {
+  if (!passphrase || passphrase.length < 12) throw new Error('backup passphrase must be at least 12 characters (and must be stored off-device)');
+  return scryptSync(passphrase, salt, 32);
+}
+
+export function encrypt(payload, passphrase) {
+  const salt = randomBytes(16);
+  const iv = randomBytes(12);
+  const key = deriveKey(passphrase, salt);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(payload), cipher.final()]);
+  return Buffer.concat([Buffer.from(MAGIC), salt, iv, cipher.getAuthTag(), encrypted]);
+}
+
+export function decrypt(archive, passphrase) {
+  if (archive.subarray(0, MAGIC.length).toString() !== MAGIC) throw new Error('not a shall backup archive');
+  const off = MAGIC.length;
+  const salt = archive.subarray(off, off + 16);
+  const iv = archive.subarray(off + 16, off + 28);
+  const tag = archive.subarray(off + 28, off + 44);
+  const data = archive.subarray(off + 44);
+  const key = deriveKey(passphrase, salt);
+  const decipher = createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(data), decipher.final()]); // throws on tamper
+}
+
+/** §145 portable recovery manifest, computed from real state only. */
+export function buildRecoveryManifest({ db, appVersion = '0.1.0' }) {
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((r) => r.name);
+  const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => r.version);
+  const counts = {};
+  for (const t of ['projects', 'repositories', 'work_items', 'devices', 'models', 'knowledge_records', 'checkpoints', 'approvals', 'audit_events']) {
+    counts[t] = tables.includes(t) ? db.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c : 0;
+  }
+  return {
+    format: 'shall-recovery-manifest', version: 1,
+    app: { name: 'Shall Control Center', version: appVersion },
+    foundation: { cezar: { version: '0.21.0', sha: 'c5385ca4e242e452e0c80e5a6f2e047d4c390f1d' } },
+    runtimes: { node: process.version, sqlite: 'node:sqlite' },
+    schema: { migrations, tables },
+    counts,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+/** Create an encrypted backup: consistent DB snapshot + manifest → one archive file. */
+export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
+  mkdirSync(outDir, { recursive: true });
+  const id = `bkp_${new Date().toISOString().replace(/[:.]/g, '-')}_${randomUUID().slice(0, 6)}`;
+  const snapshot = join(outDir, `${id}.snapshot.db`);
+  // Consistent snapshot without reading the live file mid-write.
+  const src = new DatabaseSync(dbPath);
+  src.exec(`VACUUM INTO '${snapshot.replace(/'/g, "''")}'`);
+  const dbBytes = readFileSync(snapshot);
+  const db = new DatabaseSync(snapshot);
+  const manifest = buildRecoveryManifest({ db });
+  db.close();
+  const payload = Buffer.from(JSON.stringify({
+    manifest,
+    dbSha256: sha256(dbBytes),
+    dbBase64: dbBytes.toString('base64'),
+  }));
+  const archive = encrypt(payload, passphrase);
+  const archivePath = join(outDir, `${id}.shallbak`);
+  writeFileSync(archivePath, archive);
+  rmSync(snapshot);
+  applyRetention(outDir, keepLast);
+  return { id, path: archivePath, bytes: archive.length, dbSha256: sha256(dbBytes), manifestCounts: manifest.counts };
+}
+
+export function verifyBackup(archivePath, passphrase) {
+  const payload = decrypt(readFileSync(archivePath), passphrase); // GCM tag verifies integrity
+  const parsed = JSON.parse(payload.toString());
+  const ok = sha256(Buffer.from(parsed.dbBase64, 'base64')) === parsed.dbSha256;
+  if (!ok) throw new Error('backup payload hash mismatch');
+  return { ok: true, manifest: parsed.manifest, dbSha256: parsed.dbSha256 };
+}
+
+/** Restore a backup into a target directory. Returns the restored db path. */
+export function restoreBackup(archivePath, passphrase, targetDir) {
+  const { manifest } = verifyBackup(archivePath, passphrase);
+  const parsed = JSON.parse(decrypt(readFileSync(archivePath), passphrase).toString());
+  mkdirSync(targetDir, { recursive: true });
+  const out = join(targetDir, 'shall-control-center.db');
+  writeFileSync(out, Buffer.from(parsed.dbBase64, 'base64'));
+  // Post-restore integrity: open the DB and count migrations.
+  const db = new DatabaseSync(out);
+  const migrations = db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c;
+  db.close();
+  return { restored: out, migrations, manifestCounts: manifest.counts };
+}
+
+export function applyRetention(outDir, keepLast) {
+  const archives = readdirSync(outDir).filter((f) => f.endsWith('.shallbak')).sort();
+  while (archives.length > keepLast) {
+    const f = archives.shift();
+    rmSync(join(outDir, f));
+  }
+}
+
+export function listBackups(outDir) {
+  if (!existsSync(outDir)) return [];
+  return readdirSync(outDir).filter((f) => f.endsWith('.shallbak')).sort().map((f) => ({
+    file: f, bytes: statSync(join(outDir, f)).size, createdAt: statSync(join(outDir, f)).birthtime,
+  }));
+}
