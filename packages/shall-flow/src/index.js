@@ -47,11 +47,26 @@ export function definitionOfDone(db, workItemId) {
     "SELECT COUNT(*) c FROM work_items WHERE parent_id = ? AND deleted_at IS NULL AND stage NOT IN ('done','cancelled')"
   ).get(workItemId).c;
   const reached = (stage) => history.some((t) => t.to_stage === stage);
+  // Maker-checker (WORKFORCE_EXTENSION_SPEC §11): when structured events exist,
+  // the approving reviewer must be a different role than the implementer.
+  // Enforced by role identity, not model naming. Legacy items without events pass.
+  let implementerRole = null, independentApproval = null;
+  try {
+    const impl = db.prepare(`SELECT actor_role_id FROM agent_events WHERE work_item_id = ? AND type = 'IMPLEMENTATION_COMPLETED' ORDER BY created_at DESC LIMIT 1`).get(workItemId);
+    implementerRole = impl?.actor_role_id ?? null;
+    if (implementerRole) {
+      independentApproval = db.prepare(`SELECT actor_role_id FROM agent_events WHERE work_item_id = ? AND type = 'REVIEW_APPROVED' AND actor_role_id IS NOT NULL AND actor_role_id != ? LIMIT 1`).get(workItemId, implementerRole) ?? null;
+    }
+  } catch { /* agent_events table absent on older schemas */ }
   const items = [
     { id: 'acceptance', label: 'Acceptance criteria defined', met: acceptance.length > 0, detail: acceptance.length ? `${acceptance.length} criteria` : 'acceptance_json is empty' },
     { id: 'review', label: 'Passed review (code or security)', met: reached('code_review') || reached('security_review') || reached('done'), detail: null },
     { id: 'tests', label: 'Testing stage reached with evidence', met: reached('testing'), detail: null },
     { id: 'children', label: 'No open child work items', met: openChildren === 0, detail: openChildren ? `${openChildren} still open` : null },
+    { id: 'independence', label: 'Independent review (maker ≠ checker)', met: !implementerRole || Boolean(independentApproval),
+      detail: implementerRole
+        ? (independentApproval ? 'approved by a different role than the implementer' : 'no REVIEW_APPROVED event from a role other than the implementer')
+        : 'no implementation events — legacy item' },
   ];
   return { workItemId, items, complete: items.every((i) => i.met) };
 }

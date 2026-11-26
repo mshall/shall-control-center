@@ -1,0 +1,7 @@
+{
+  "name": "@shall/shall-collab",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Structured cross-agent communication: durable events, dedup, guardrails (WORKFORCE_EXTENSION_SPEC §9)",
+  "exports": "./src/index.js"
+}

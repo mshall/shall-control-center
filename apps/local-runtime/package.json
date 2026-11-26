@@ -28,7 +28,8 @@
     "@shall/shall-policy": "*",
     "@shall/shall-store": "*",
     "hono": "^4.6.0",
-    "@shall/shall-workforce": "*"
+    "@shall/shall-workforce": "*",
+    "@shall/shall-collab": "*"
   },
   "scripts": {
     "start": "node src/server.js",
