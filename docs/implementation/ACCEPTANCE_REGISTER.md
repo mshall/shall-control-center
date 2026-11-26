@@ -14,4 +14,7 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | AI execution | Provider adapters | 🟡 | Cezar adapters verified present; CLIs installed; logins pending (BLK-003) |
 | Foundation | Upstream tests | ✅ | Cezar unit suite 53 pass / 0 fail / 1 skipped (2026-11-26); full vitest suite timed out at 900s — use bounded unit suite in CI |
 | Foundation | No external project accessed | ✅ | Bootstrap touched only workspace + public Cezar clone |
-| All other areas (AI execution, local models, model intelligence, benchmarks, remote access, multi-user, financial governance, multi-cloud, project intelligence, engineering management, rich-text, delivery, recovery, operations) | — | ⬜ | Phases 2–25 |
+| Device layer | Enrollment, heartbeats, leases, revocation | ✅ | packages/shall-device 6/6 tests + device lifecycle over HTTP (local-runtime 5/5) |
+| Local models | Ollama user-space operational, first models verified | 🟡 | Ollama 0.40.18 user-space; qwen2.5-coder:7b + gpt-oss:20b pulled, generation-verified, registered in catalog (fit: excellent_fit); Qwen3 heavyweight NOT yet evaluated |
+| Model intelligence | Catalog with provenance + hardware fit | 🟡 | packages/shall-inference 5/5 tests; discovery/scoring engine pending (Phase 13) |
+| All other areas (model intelligence scoring, benchmarks, remote access, multi-user, financial governance, multi-cloud, project intelligence, engineering management, rich-text, delivery, recovery, operations) | — | ⬜ | Phases 2–25 |

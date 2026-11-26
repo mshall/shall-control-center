@@ -19,6 +19,11 @@
 | 2026-11-26 | shall-policy: categories A–F, $0 default, scoped expiring authorizations, no paid fallback — 6/6 tests | `packages/shall-policy` |
 | 2026-11-26 | Cezar unit suite 53 pass / 0 fail / 1 skipped | `npm run test:unit` output |
 | 2026-11-26 | apps/local-runtime: branded shell on :3000, health/readiness/state APIs, port-conflict handling — 4/4 tests + live curl 200 | `apps/local-runtime` |
+| 2026-11-26 | shall-device: pairing, Ed25519 enrollment, heartbeats, durable leases w/ fencing + idempotent operation_id, revocation — 6/6 tests | `packages/shall-device` |
+| 2026-11-26 | local-runtime device API (pairing/enroll/heartbeat/revoke/list) — 5/5 tests incl. lifecycle over HTTP | `apps/local-runtime` |
+| 2026-11-26 | shall-inference: OllamaClient (localhost-only), ModelCatalog (provenance required, dedupe, 13 lifecycle states), hardware-fit (spec §64) — 5/5 tests | `packages/shall-inference` |
+| 2026-11-26 | Ollama 0.40.18 user-space; qwen2.5-coder:7b (4.7 GB) + gpt-oss:20b (13 GB) pulled & generation-verified; registered in catalog (excellent_fit) via scripts/register-models.mjs | `ollama list`, catalog `models` table |
+| 2026-11-26 | Makefile inference targets (inference-start/stop/status, models-register) | `Makefile` |
 
 ## Phase status (spec §160)
 
@@ -28,3 +33,5 @@
 - **Phase 3 — Security & Financial Governance:** 🔄 policy engine + RBAC done; classification enforcement + approval workflow UI next.
 - **Phase 4 — Local Runtime Vertical Slice:** 🔄 cockpit smoke-verified; branded shell live on :3000; task-execution slice awaits provider logins (BLK-003).
 - **Phase 6 — Premium Experience:** 🔄 shell v1 (brand tokens, themes, runtime brand override); TipTap Command Center + PWA pending.
+- **Phase 5 — Shall Device:** 🔄 shall-device core (enrollment, heartbeats, leases, revocation) + runtime device API done; installable agent + launchd plist pending.
+- **Phase 7 — Local Models:** 🔄 Ollama user-space operational; qwen2.5-coder:7b + gpt-oss:20b verified and cataloged; Qwen3 heavyweight evaluation + benchmarks pending.

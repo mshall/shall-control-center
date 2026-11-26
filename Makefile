@@ -1,7 +1,8 @@
 # Shall Control Center — operational commands (spec §161)
 SHELL := /bin/bash
 
-.PHONY: doctor setup dev start stop status test lint build \
+.PHONY: doctor setup dev start stop status test lint build cockpit \
+        inference-start inference-stop inference-status models-register \
         device-install device-enroll device-status device-diagnostics \
         remote-check remote-private aws-cost-check aws-plan aws-deploy aws-suspend \
         benchmark models-discover backup restore recovery-check \
@@ -39,8 +40,24 @@ lint: ## Lint
 build: ## Production build
 	cd vendor/cezar && npm run build
 
+# --- Local inference (Phase 7) ---
+OLLAMA := $(HOME)/Library/Application Support/shall-control-center/tools/ollama/ollama
+OLLAMA_ENV := OLLAMA_HOME=$(HOME)/Library/Application\ Support/shall-control-center/tools/ollama-home OLLAMA_HOST=127.0.0.1:11434
+
+inference-start: ## Start Ollama (localhost only, spec §51)
+	@$(OLLAMA_ENV) nohup "$(OLLAMA)" serve >/tmp/ollama-serve.log 2>&1 & sleep 2; curl -s http://127.0.0.1:11434/api/version
+
+inference-stop: ## Stop Ollama
+	@pkill -f "tools/ollama/ollama serve" && echo "ollama stopped" || echo "ollama not running"
+
+inference-status: ## Ollama status + installed models
+	@curl -s http://127.0.0.1:11434/api/version || echo "not running"; $(OLLAMA_ENV) "$(OLLAMA)" list 2>/dev/null || true
+
+models-register: ## Register installed local models into the canonical catalog
+	node scripts/register-models.mjs
+
 # --- Stubs: implemented in later phases; fail loudly until then (spec §161) ---
-device-install device-enroll device-status device-diagnostics: ## Phase 5
+device-install device-enroll device-status device-diagnostics: ## Phase 5 (agent core in packages/shall-device; installers pending)
 	@echo "ERROR: Device Agent commands land in Phase 5 (see docs/implementation/IMPLEMENTATION_BACKLOG.md)"; exit 1
 
 remote-check remote-private: ## Phase 16

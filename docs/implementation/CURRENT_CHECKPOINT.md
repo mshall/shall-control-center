@@ -1,9 +1,9 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-003
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-004
 
 ## Where we are
-Phase 1 complete. Phases 2 and 4 started and partially verified. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
+Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
 
 ## Completed
 1. Spec persisted verbatim (`docs/implementation/MASTER_SPECIFICATION.md`).
@@ -14,24 +14,33 @@ Phase 1 complete. Phases 2 and 4 started and partially verified. Private repo li
 6. Private GitHub repo created, `main` pushed (never force-push).
 7. User-space `gh` 2.106.0 installed at `~/Library/Application Support/shall-control-center/tools/bin/gh`, authenticated as `mshall` (scopes: gist, read:org, repo).
 8. Cezar `npm install` (537 packages) + `npm run build` ✅ (check:pack ok, 1817 files).
-9. Vertical-slice smoke test: `npm run dev` → cockpit HTTP 200 at http://localhost:4321/p/cezar/, health API live, provider auto-discovery executed (server stopped after verification per preview-lifecycle rules).
-10. Canonical SQLite store v1: `packages/shall-store` (migrations + runner + API), 6/6 tests passing — tenant isolation, FK enforcement, $0 spending defaults, C–F-only authorizations, Kanban stage model. Docs: `docs/architecture/DATABASE.md`.
-
-## In progress
-- Phase 3 classification enforcement + approval workflow UI; Phase 6 shell expansion.
-
-## Newly completed (CP-003)
+9. Vertical-slice smoke test: cockpit HTTP 200 at http://localhost:4321/p/cezar/ (server stopped after verification per preview-lifecycle rules).
+10. Canonical SQLite store v1: `packages/shall-store` (migrations + runner + API), 6/6 tests passing. Docs: `docs/architecture/DATABASE.md`.
 11. `packages/shall-identity` — owner bootstrap, invite-only registration, sessions, RBAC (5/5 tests).
 12. `packages/shall-policy` — deterministic spending gate: A/B allowed, C–F waiting at $0, scoped expiring authorizations, quota-exhaustion → `waiting_for_authorized_execution_capacity` with audit trail (6/6 tests).
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
-14. `apps/local-runtime` — branded Shall Control Center shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|state/summary`, port-conflict-safe start; 4/4 tests + live curl verified. Makefile updated (`make dev` = shell, `make cockpit` = Cezar).
+14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
+
+## Newly completed (CP-004)
+15. `packages/shall-device` — pairing codes (8-char, 15-min TTL), enrollment with Ed25519 keypair (platform stores only public key), device-local policy (scoped paths/providers), heartbeats + telemetry, offline reconciliation, durable task leases with fencing tokens + idempotent `operation_id` (same op rejoins lease, never duplicates), revocation / emergency stop. 6/6 tests.
+16. `packages/shall-inference` — OllamaClient (localhost-only enforced), ModelCatalog (provenance `officialUrl` required, dedupe by source+identifier, 13 lifecycle states), `assessHardwareFit` (spec §64: weights + context + overhead vs 64−16 GiB reserve). 5/5 tests.
+17. Ollama 0.40.18 user-space at `~/Library/Application Support/shall-control-center/tools/ollama/ollama` (universal arm64; server: `OLLAMA_HOME=…/tools/ollama-home`, `OLLAMA_HOST=127.0.0.1:11434`). Two models pulled and generation-verified:
+    - `qwen2.5-coder:7b` (4.7 GB — produced correct JS code in 3.9 s)
+    - `gpt-oss:20b` (13 GB — reasoning model; needs ≥64-token `num_predict` budget, replied "READY")
+18. Both models registered into the canonical catalog (`models` table) via `scripts/register-models.mjs` with hardware-fit assessment (`excellent_fit`); local host recorded as device `d_local` / `local-host`.
+19. Makefile inference targets: `make inference-start|inference-stop|inference-status`, `make models-register`.
+
+## In progress
+- Phase 3 classification enforcement + approval workflow UI; Phase 6 shell expansion (models page reading catalog); Phase 7 remainder (Qwen3 heavyweight evaluation + benchmarks).
 
 ## Next actions (order)
-1. `packages/shall-device` — Device Agent core: enrollment tokens, heartbeats, capability discovery, local policy enforcement (Phase 5).
-2. Data classification enforcement + approvals API on the runtime (Phase 3 completion).
-3. Provider login handoff: user runs `claude`/`codex` interactive login → then re-run Cezar provider discovery and record eligibility per provider (BLK-003; spec §40).
-4. Ollama user-space install + first routine coding model (Phase 7 kickoff, local-first default).
-5. TipTap-based Command Center composer in the shell (Phase 6).
+1. Runtime shell expansion: models page from catalog; honest "not yet implemented" states (Phase 6).
+2. `packages/shall-model-discovery` + `packages/shall-benchmarks` (Phases 13/14, spec §61/§70).
+3. Phase 7 remainder: verify Qwen3-Coder-Next identity/availability (never invent identifiers), pull Qwen3-Coder-30B-A3B if verified, benchmark qwen2.5-coder:7b vs gpt-oss:20b, record verified scores.
+4. Provider login handoff: user runs `claude`/`codex` interactive login → re-run Cezar provider discovery, record per-provider unattended-execution eligibility (BLK-003; spec §40).
+5. Shall Device Agent installable script + launchd user-agent plist (opt-in only; Phase 5 remainder).
+6. TipTap Command Center composer + PWA manifest (Phase 6).
+7. Later phases per `docs/implementation/IMPLEMENTATION_BACKLOG.md`. Never start AWS provisioning without the §31 assessment + explicit approval.
 
 ## How to resume (any agent)
-Read: this file → `NEXT_ACTIONS.md` → `ARCHITECTURE_DECISIONS.md` → `BLOCKERS.md`. Run `scripts/doctor.sh` first. Never touch external private projects. $0 additional spend (ADR-004). Evidence before ✅.
+Read: this file → `NEXT_ACTIONS.md` → `ARCHITECTURE_DECISIONS.md` → `BLOCKERS.md`. Run `scripts/doctor.sh` first. Never touch external private projects. $0 additional spend (ADR-004). Evidence before ✅. Stop dev servers before ending a session.
