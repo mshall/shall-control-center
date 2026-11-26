@@ -64,6 +64,10 @@ export function renderShell({ brand }) {
     <a class="btn" href="/api/v1/readiness" target="_blank" rel="noopener">Readiness</a>
   </div>
   <div id="status">Loading verified platform state…</div>
+  <div class="card" id="onboarding" style="margin-top:22px;display:none;">
+    <div style="font-size:14px;font-weight:650;margin-bottom:8px;">Setup checklist</div>
+    <ul id="onboarding-list" style="list-style:none;padding:0;font-size:13.5px;line-height:2;"></ul>
+  </div>
   <h3 style="margin-top:36px;font-size:16px;">Command Center</h3>
   <div class="card" style="margin-top:14px;">
     <div id="toolbar" style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
@@ -126,6 +130,16 @@ fetch('/api/v1/models').then(r => r.json()).then(({ models }) => {
 
 // PWA service worker (offline shell; API calls always live).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// Onboarding checklist — hidden when everything is done.
+fetch('/api/v1/onboarding/status').then(r => r.json()).then(({ complete, checks }) => {
+  if (complete) return;
+  const box = document.getElementById('onboarding');
+  box.style.display = 'block';
+  document.getElementById('onboarding-list').innerHTML = checks.map(x =>
+    '<li>' + (x.done ? '✅' : '⬜') + ' ' + x.label +
+    (x.done ? '' : ' <span style="color:var(--muted);">— ' + x.evidence + '</span>') + '</li>').join('');
+}).catch(() => {});
 </script>
 <script type="module">
 // TipTap rich-text composer (spec §101 — no basic textarea as primary composer).

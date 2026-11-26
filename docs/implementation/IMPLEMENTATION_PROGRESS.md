@@ -39,6 +39,7 @@
 | 2026-11-26 | Shall Control Center's own context package seeded from real repo docs (6 categories verified) | `scripts/seed-knowledge.mjs` |
 | 2026-11-26 | shall-flow: guarded Kanban transitions (evidence gates, reopen rules, no silent jumps) + runtime flow API — 5/5 + 12/12 tests | `packages/shall-flow` |
 | 2026-11-26 | shall-execute: 3-gate dispatch (classification → provider eligibility → spending), durable checkpoints with output hash; real codex run executed in test — 6/6 + runtime 13/13 | `packages/shall-execute` |
+| 2026-11-26 | Onboarding status API + shell checklist (verified evidence per item) — live: complete=true | `apps/local-runtime` |
 
 ## Phase status (spec §160)
 
@@ -53,3 +54,4 @@
 - **Phase 13 — Model Discovery:** ✅ HF + Ollama registry sources, dedupe, provenance required (7/7 tests).
 - **Phase 14 — Benchmarks:** 🔄 Node.js suite operational with verified evidence; broader tech catalog (§71) pending.
 - **Phase 9 — Engineering Intelligence:** 🔄 memory + guarded Kanban workflow operational; project/repo onboarding UI pending.
+- **Phase 10 — Onboarding:** ✅ readiness checklist computed from the canonical store, live-verified complete on the real instance.

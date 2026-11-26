@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-011
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-012
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,10 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-011)
+## Newly completed (CP-012)
+43. Phase 10 onboarding: `/api/v1/onboarding/status` (owner/model/provider/device/knowledge checks computed from the canonical store, each with evidence) + shell checklist that hides when complete. Live-verified `complete: true` on the real instance. Runtime 14/14; **all 12 suites green: 70 tests.**
+
+## Previously completed (CP-011)
 40. `packages/shall-execute` — task dispatch with all three gates enforced in code: classification (§135) → provider eligibility incl. §40 unattended proof → spending policy (§45–§46). Results captured as durable checkpoints with SHA-256 output hashes and audit events; blocked/failed executions are recorded, never hidden. 6/6 tests.
 41. **First real end-to-end engineering dispatch**: runtime execute API ran a genuine codex unattended execution through all gates (runtime suite 13/13, real provider call). Phase 4 vertical slice complete.
 42. **All 11 workspace suites green: 69 tests.**

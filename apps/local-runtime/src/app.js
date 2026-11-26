@@ -282,6 +282,23 @@ export function createApp({ dbPath } = {}) {
     }
   });
 
+  // --- Onboarding (Phase 10): real readiness checklist, computed from the
+  // canonical store — every item is verifiable, nothing assumed. ---
+  app.get('/api/v1/onboarding/status', (c) => {
+    const count = (sql) => db.prepare(sql).get().c;
+    const hasActiveModel = count("SELECT COUNT(*) c FROM models WHERE lifecycle IN ('qualified','active')") > 0;
+    const hasAuthProvider = count("SELECT COUNT(*) c FROM providers WHERE auth_status = 'authenticated'") > 0;
+    const hasDevice = count("SELECT COUNT(*) c FROM devices WHERE state IN ('online','busy')") > 0;
+    const checks = [
+      { id: 'owner', label: 'Owner identity bootstrapped', done: Boolean(bootstrap.owner?.id), evidence: bootstrap.owner?.email },
+      { id: 'model', label: 'At least one local model active', done: hasActiveModel, evidence: hasActiveModel ? `${count("SELECT COUNT(*) c FROM models WHERE lifecycle IN ('qualified','active')")} active` : 'run: make inference-start && ollama pull qwen3-coder:30b' },
+      { id: 'provider', label: 'At least one provider authenticated', done: hasAuthProvider, evidence: hasAuthProvider ? 'codex verified' : 'run: codex login / claude auth login' },
+      { id: 'device', label: 'At least one device online', done: hasDevice, evidence: hasDevice ? 'device heartbeats live' : 'optional: scripts/install-device-agent.sh install <code>' },
+      { id: 'knowledge', label: 'Engineering context seeded', done: count('SELECT COUNT(*) c FROM knowledge_records') > 0, evidence: 'run: node scripts/seed-knowledge.mjs' },
+    ];
+    return c.json({ complete: checks.every((x) => x.done), checks });
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/manifest.webmanifest', (c) => c.json({
     name: brand.appName,

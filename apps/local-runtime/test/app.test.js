@@ -178,3 +178,16 @@ test('execute API: gates enforced, blocked providers never invoked', async () =>
   assert.ok(['completed', 'failed'].includes(body.status));
   assert.ok(db.prepare('SELECT COUNT(*) c FROM checkpoints WHERE work_item_id=?').get(created.id).c === 1);
 }, { timeout: 120_000 });
+
+test('onboarding status reflects real store state honestly', async () => {
+  const { app, db, bootstrap } = setup();
+  let s = await (await app.request('/api/v1/onboarding/status')).json();
+  assert.equal(s.complete, false); // fresh install: no models/providers
+  assert.equal(s.checks.find((x) => x.id === 'owner').done, true);
+  assert.equal(s.checks.find((x) => x.id === 'model').done, false);
+  db.prepare("INSERT INTO models (id, source, identifier, lifecycle) VALUES ('m1','ollama','qwen3-coder:30b','active')").run();
+  db.prepare("INSERT INTO providers (id, user_id, kind, display_name, auth_status) VALUES ('p1', ?, 'codex', 'Codex', 'authenticated')").run(bootstrap.owner.id);
+  s = await (await app.request('/api/v1/onboarding/status')).json();
+  assert.equal(s.checks.find((x) => x.id === 'model').done, true);
+  assert.equal(s.checks.find((x) => x.id === 'provider').done, true);
+});
