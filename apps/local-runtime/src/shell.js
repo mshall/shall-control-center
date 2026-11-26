@@ -108,6 +108,7 @@ export function renderShell({ brand }) {
 </header>
 <nav id="tabs">
   <button data-tab="overview" class="active">Overview</button>
+  <button data-tab="structure">Structure</button>
   <button data-tab="cockpit">Cockpit</button>
   <button data-tab="compose">Command Center</button>
   <button data-tab="kanban">Kanban</button>
@@ -133,6 +134,27 @@ export function renderShell({ brand }) {
     <h3 id="detail-title" style="margin-top:16px;"></h3>
     <div class="sub" id="detail-sub"></div>
     <div id="detail-body" style="margin-top:16px;display:grid;gap:14px;"></div>
+  </section>
+
+  <!-- STRUCTURE -->
+  <section class="panel" id="tab-structure">
+    <h3 style="margin-top:0;">Control Center Structure</h3>
+    <p class="sub">How the whole platform is organized — every box below is real and named after the component that implements it. Nothing aspirational is drawn.</p>
+    <div id="structure-platform"></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:14px;">
+      <div class="card"><div class="n" style="font-size:14px;">Owner authority</div><div class="l" style="margin-top:4px;">The Founder sits above every layer: final approvals, the $0 spending rule (ADR-004), and scoped expiring authorizations. No layer below can spend, deploy, or publish alone.</div></div>
+      <div class="card"><div class="n" style="font-size:14px;">One scheduler</div><div class="l" style="margin-top:4px;">Cezar is the only task store and scheduler. The shell, agents, and providers never create competing queues — they read and submit through it.</div></div>
+      <div class="card"><div class="n" style="font-size:14px;">Honest capability</div><div class="l" style="margin-top:4px;">Provider status is live-checked against installed CLIs; model scores come only from verified benchmark runs; cloud adapters are read-only until authorized.</div></div>
+    </div>
+
+    <h3>Agent communication and workload distribution</h3>
+    <p class="sub">The path every initiative travels, and the rules that decide who works on what.</p>
+    <div id="structure-flow"></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:14px;">
+      <div class="card"><div class="n" style="font-size:14px;">Single coordinator rule</div><div class="l" style="margin-top:4px;">Exactly one coordinator owns each work item (spec §97): it builds the team, sequences dependencies, and collects results. Parallelism happens across independent work items, never by splitting one item between coordinators.</div></div>
+      <div class="card"><div class="n" style="font-size:14px;">Capacity honesty</div><div class="l" style="margin-top:4px;">If no device, provider, or budget authorization can execute an item, it moves to <code>waiting_for_authorized_execution_capacity</code> instead of pretending to progress. Assignment never implies execution capacity — every run passes the execution gates first.</div></div>
+      <div class="card"><div class="n" style="font-size:14px;">Review independence</div><div class="l" style="margin-top:4px;">The reviewer and security reviewer are never the author of the work (§42). Forward moves into code review, testing, and done require recorded evidence (§163) — enforced in code, not convention.</div></div>
+    </div>
   </section>
 
   <!-- COCKPIT -->
@@ -574,6 +596,73 @@ document.getElementById('kanban-board').addEventListener('change', async (e) => 
   if (!res.ok) { const b = await res.json().catch(() => ({})); alert('Transition refused: ' + (b.error ?? res.status)); }
   loadKanban();
 });
+
+// ---------- structure diagrams ----------
+(function renderStructure() {
+  const DEFS = '<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--muted)"/></marker></defs>';
+  const box = (x, y, w, h, title, lines, accent) =>
+    '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="var(--bg)" stroke="' + (accent ? 'var(--accent)' : 'var(--border)') + '" stroke-width="' + (accent ? 2 : 1) + '"/>' +
+    '<text x="' + (x + 12) + '" y="' + (y + 20) + '" fill="var(--text)" font-size="12.5" font-weight="700">' + title + '</text>' +
+    lines.map((l, i) => '<text x="' + (x + 12) + '" y="' + (y + 36 + i * 13.5) + '" fill="var(--muted)" font-size="10.5">' + l + '</text>').join('') + '</g>';
+  const arrow = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="var(--muted)" stroke-width="1.4" marker-end="url(#arr)"/>';
+  const layerLabel = (x, y, t) => '<text x="' + x + '" y="' + y + '" fill="var(--muted)" font-size="10" font-weight="700" letter-spacing="1">' + t + '</text>';
+  const svg = (h, inner) => '<svg viewBox="0 0 1160 ' + h + '" style="width:100%;height:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-top:14px;" role="img">' + DEFS + inner + '</svg>';
+
+  // --- platform structure ---
+  const p =
+    layerLabel(15, 14, 'AUTHORITY') +
+    box(420, 22, 320, 50, 'Owner / Founder', ['final approvals · $0 budget authority (ADR-004)'], true) +
+    arrow(580, 72, 580, 92) +
+    layerLabel(15, 96, 'INTERFACE') +
+    box(270, 104, 620, 50, 'Control Center shell — this UI', ['Overview · Structure · Cockpit · Command Center · Kanban · Models · Agents · Integrations']) +
+    arrow(580, 154, 580, 174) +
+    layerLabel(15, 178, 'GOVERNANCE AND INTAKE SERVICES') +
+    box(15, 186, 214, 66, 'Command Center', ['initiative intake', 'classification guard (§135)', 'secrets never leave the device']) +
+    box(244, 186, 214, 66, 'Guarded Workflow', ['Kanban stages', 'evidence-gated moves (§163)', 'soft delete with audit trail']) +
+    box(473, 186, 214, 66, 'Policy and Approvals', ['$0 default spending', 'final, recorded decisions', 'expiring authorizations']) +
+    box(702, 186, 214, 66, 'Model Registry', ['catalog + 11 eligibility gates', 'verified benchmarks only', 'hardware-fit estimates labeled']) +
+    box(931, 186, 214, 66, 'Knowledge', ['10 context categories', 'versioned and portable', 'verification status tracked']) +
+    arrow(580, 252, 580, 272) +
+    layerLabel(15, 276, 'ORCHESTRATION — ONE SCHEDULER') +
+    box(220, 284, 720, 52, 'Cezar orchestration engine', ['task queues · schedules · run history · execution traces — the single authoritative task store'], true) +
+    arrow(480, 336, 240, 372) + arrow(680, 336, 760, 372) +
+    layerLabel(15, 360, 'EXECUTION') +
+    box(15, 380, 370, 84, 'Virtual engineering org — 9 roles', ['coordinator (exactly one per work item)', 'architect · backend engineer · frontend engineer', 'reviewer · security reviewer · tester', 'docs writer · sre']) +
+    box(425, 380, 340, 84, 'Commercial LLMs — your subscriptions', ['Claude Code · Codex · Cursor', 'Kimi CLI · GitHub Copilot', 'connected via CLI, status live-checked']) +
+    box(805, 380, 340, 84, 'Local LLMs — Ollama on this Mac', ['qwen3-coder:30b (83/100 @ 94 tok/s)', 'qwen2.5-coder:7b (70/100 @ 57 tok/s)', 'local-first inference preference']) +
+    arrow(385, 422, 425, 422) + arrow(765, 422, 805, 422) +
+    layerLabel(15, 492, 'INFRASTRUCTURE') +
+    box(15, 500, 270, 64, 'Devices', ['3 enrolled execution devices', 'signed heartbeats', 'instant revocation']) +
+    box(305, 500, 270, 64, 'Canonical store', ['SQLite + migrations', 'encrypted weekly backups', 'off-device copy (private repo)']) +
+    box(595, 500, 270, 64, 'Cloud adapters', ['AWS connected read-only', 'Azure · GCP · others ready', '$5 zero-spend budget alarm']) +
+    box(885, 500, 260, 64, 'Remote access', ['Tailscale + relay :3100', 'owner-activated only', 'no public ports ever']);
+  document.getElementById('structure-platform').innerHTML = svg(580, p);
+
+  // --- agent communication flow ---
+  const f =
+    layerLabel(15, 14, 'THE LIFE OF AN INITIATIVE') +
+    box(15, 26, 160, 60, '1 · Initiative', ['drafted in', 'Command Center'], true) +
+    box(225, 26, 180, 60, '2 · Classification', ['guard labels data class', 'RESTRICTED is refused']) +
+    box(455, 26, 170, 60, '3 · Work item', ['backlog with label', 'and priority']) +
+    box(675, 26, 190, 60, '4 · Coordinator', ['single owner per item (§97)', 'builds team and plan']) +
+    box(915, 26, 230, 60, '5 · Capacity gate', ['device + provider + budget check', 'fail → waiting column, no fake work']) +
+    arrow(175, 56, 225, 56) + arrow(405, 56, 455, 56) + arrow(625, 56, 675, 56) + arrow(865, 56, 915, 56) +
+    arrow(1030, 86, 1030, 130) +
+    box(915, 130, 230, 60, '6 · Role agents execute', ['provider policy: subscription first', 'model policy: local first']) +
+    arrow(915, 160, 865, 160) +
+    box(675, 130, 190, 60, '7 · Independent review', ['reviewer + security reviewer', 'never the author (§42)']) +
+    arrow(675, 160, 625, 160) +
+    box(455, 130, 170, 60, '8 · Testing', ['evidence recorded', 'no evidence, no move']) +
+    arrow(455, 160, 405, 160) +
+    box(225, 130, 180, 60, '9 · Owner approval', ['only when policy requires', 'decisions are final']) +
+    arrow(225, 160, 175, 160) +
+    box(15, 130, 160, 60, '10 · Done', ['history and audit kept', 'restorable soft delete'], true) +
+    layerLabel(15, 224, 'WORKLOAD DISTRIBUTION') +
+    box(15, 234, 360, 64, 'Assignment', ['coordinator binds roles to the work item', 'agents act within scopes and budgets']) +
+    box(400, 234, 360, 64, 'Execution gates', ['every run re-checks policy, capacity,', 'and classification before starting']) +
+    box(785, 234, 360, 64, 'Overload path', ['no free capacity → waiting_for_authorized', '_execution_capacity — visible, never silent']);
+  document.getElementById('structure-flow').innerHTML = svg(314, f);
+})();
 
 // ---------- models ----------
 async function loadModels() {
