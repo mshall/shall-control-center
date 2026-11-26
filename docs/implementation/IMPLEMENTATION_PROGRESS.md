@@ -14,6 +14,7 @@
 | 2026-11-26 | Cezar deps installed (537 pkgs), `npm run build` ✅ (1817 files, web/dist present) | build log |
 | 2026-11-26 | Phase 4 smoke: dev server cockpit HTTP 200 at :4321, health API live, provider discovery ran | curl evidence (server stopped after verification) |
 | 2026-11-26 | Phase 2 canonical SQLite schema v1 + migration runner + 6 passing tests | `packages/shall-store`, `docs/architecture/DATABASE.md` |
+| 2026-11-26 | Coding CLIs installed user-space: claude 2.1.332, codex 0.172.0, opencode 1.19.6 | `--version` output; logins pending (BLK-003) |
 
 ## Phase status (spec §160)
 
