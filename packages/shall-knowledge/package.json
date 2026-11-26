@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-knowledge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider-independent engineering memory: standardized project context packages (spec §86–§88)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

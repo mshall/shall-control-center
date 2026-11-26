@@ -125,3 +125,23 @@ test('PWA: manifest, icon and service worker served; API never cached', async ()
   assert.match(html, /esm\.sh\/@tiptap/);
   assert.match(html, /serviceWorker/);
 });
+
+test('knowledge API: categories, upsert, verify, coverage, export/import', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const cats = await (await app.request('/api/v1/knowledge/categories')).json();
+  assert.equal(cats.categories.length, 10);
+  const bad = await post('/api/v1/knowledge', { category: 'vibes', content: 'x' });
+  assert.equal(bad.status, 400);
+  const created = await (await post('/api/v1/knowledge', { category: 'architecture', content: 'Cezar foundation, shall-* extensions' })).json();
+  assert.equal(created.docVersion, '1');
+  const ver = await (await post(`/api/v1/knowledge/${created.id}/verify`, { evidence: 'ADR-001' })).json();
+  assert.equal(ver.verificationStatus, 'verified');
+  const cov = await (await app.request('/api/v1/knowledge/coverage')).json();
+  assert.equal(cov.coverage.find((c) => c.category === 'architecture').status, 'verified');
+  const pkg = await (await app.request('/api/v1/knowledge/export')).json();
+  assert.equal(pkg.format, 'shall-context-package');
+  const imp = await (await post('/api/v1/knowledge/import', pkg)).json();
+  assert.equal(imp.imported, 0); // identical content → idempotent
+  assert.equal(imp.unchanged, 1);
+});

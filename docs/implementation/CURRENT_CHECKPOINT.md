@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-008
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-009
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,13 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-008)
+## Newly completed (CP-009)
+34. Provider eligibility (BLK-003 progress): **codex fully verified** — ChatGPT login confirmed + unattended execution probe passed (`codex exec` → READY) — eligible, category B. **claude login incomplete** (auth status loggedIn:false; probe: "Not logged in · Please run /login") — user must rerun `claude auth login`. Evidence in `providers.eligibility_json`; BLOCKERS.md updated.
+35. `packages/shall-knowledge` — provider-independent engineering memory: 10 §87 categories, lineage doc-versioning, idempotent upserts, evidence-required verification, portable export/import with package + record integrity hashing. 6/6 tests.
+36. Runtime knowledge API (categories, upsert, verify, coverage, export/import) — 11/11 runtime tests; **all 10 suites green: 58 tests.**
+37. Shall Control Center's own §87 context package seeded from real repo docs — 6 categories verified (spec §86 self-application).
+
+## Previously completed (CP-008)
 32. Command Center v1 (spec §100/§101): TipTap rich-text composer (CDN ESM, offline contenteditable fallback) with toolbar (bold/italic/code/code block/lists/quote) and priority select. Every submission passes the classification guard before storage; RESTRICTED content is blocked with 422. Initiatives stored as `work_items` (kind=initiative, classification column set, stage backlog) under an auto-created Personal Engineering project.
 33. PWA shell: `/manifest.webmanifest`, `/icon.svg`, `/sw.js` (cache-first shell, `/api/*` always live). Live curl verified. Runtime at 10/10 tests; **all 9 suites green — 51 tests.**
 

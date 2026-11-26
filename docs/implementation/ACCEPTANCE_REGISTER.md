@@ -12,7 +12,6 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | Foundation | App runs locally | ✅ | local-runtime shell HTTP 200 at :3000; Cezar cockpit HTTP 200 at :4321 (smoke) |
 | Foundation | Branding applied | ✅ | Shell branded (name/logo/themes, runtime brand.json), PWA manifest + service worker + icon live-verified; cockpit rebrand deferred (upstream vendor app) |
 | Command Center | Rich-text composer + draft initiatives | 🟡 | TipTap composer in shell (bold/italic/code/lists/quotes/priority), classification guard before storage, initiatives API verified; §101 advanced blocks (tables, highlights) and multi-turn/agent routing pending |
-| AI execution | Provider adapters | 🟡 | Cezar adapters verified present; CLIs installed; logins pending (BLK-003) |
 | Foundation | Upstream tests | ✅ | Cezar unit suite 53 pass / 0 fail / 1 skipped (2026-11-26); full vitest suite timed out at 900s — use bounded unit suite in CI |
 | Foundation | No external project accessed | ✅ | Bootstrap touched only workspace + public Cezar clone |
 | Device layer | Enrollment, heartbeats, leases, revocation | ✅ | packages/shall-device 6/6 tests + device lifecycle over HTTP (local-runtime 6/6) |
@@ -23,4 +22,6 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | Benchmarks | Node.js-first executable benchmark suite | ✅ | packages/shall-benchmarks 6/6 tests; verified: qwen3-coder:30b 83/100, qwen2.5-coder:7b 67/100, gpt-oss:20b 50/100 → reports/benchmarks/2026-11-26-nodejs-suite.md |
 | Financial governance | Approvals workflow + audit trail | ✅ | ApprovalService (4/4 tests): request→decide, tamper hash protection, expiry sweep; HTTP API verified |
 | Security | Data classification flow enforcement | ✅ | packages/shall-classification 7/7 tests; §135 matrix enforced in code; RESTRICTED denied to all AI channels; runtime guard API verified |
+| Engineering memory | Provider-independent knowledge, versioning, portability | ✅ | packages/shall-knowledge 6/6 tests; export/import integrity-validated; own context package seeded (6 §87 categories verified) |
+| AI execution | Provider adapters | 🟡 | codex fully verified (login + unattended exec probe) — eligible; claude login incomplete (BLK-003); opencode/cursor/kimi pending |
 | All other areas (remote access, multi-user, financial governance, multi-cloud, project intelligence, engineering management, rich-text, delivery, recovery, operations) | — | ⬜ | Phases 2–25 |

@@ -6,6 +6,7 @@ import { openStore, migrate } from '@shall/shall-store';
 import { IdentityService } from '@shall/shall-identity';
 import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shall/shall-policy';
 import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
+import { KnowledgeService, CONTEXT_CATEGORIES } from '@shall/shall-knowledge';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
@@ -20,6 +21,7 @@ export function createApp({ dbPath } = {}) {
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
   const approvals = new ApprovalService(db);
+  const knowledge = new KnowledgeService(db);
   const devices = new DeviceService(db);
   const brand = loadBrand(DATA_DIR);
 
@@ -197,6 +199,49 @@ export function createApp({ dbPath } = {}) {
   app.get('/api/v1/initiatives', (c) => {
     const rows = db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' ORDER BY created_at DESC LIMIT 50`).all();
     return c.json({ initiatives: rows });
+  });
+
+  // --- Engineering knowledge (spec §86–§88): provider-independent, versioned,
+  // portable project context. Applies to Shall Control Center itself. ---
+  app.get('/api/v1/knowledge/categories', (c) => c.json({ categories: CONTEXT_CATEGORIES }));
+
+  app.get('/api/v1/knowledge/coverage', (c) => c.json({ coverage: knowledge.coverage(personalProject().id) }));
+
+  app.get('/api/v1/knowledge', (c) => {
+    const category = c.req.query('category') ?? null;
+    return c.json({ records: knowledge.list({ projectId: personalProject().id, category }) });
+  });
+
+  app.post('/api/v1/knowledge', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(knowledge.upsert({
+        projectId: personalProject().id, category: body.category, content: body.content,
+        sourceUri: body.sourceUri ?? null, classification: body.classification ?? 'internal',
+      }), 201);
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
+  app.post('/api/v1/knowledge/:id/verify', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(knowledge.verify(c.req.param('id'), { evidence: body.evidence }));
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
+  app.get('/api/v1/knowledge/export', (c) => c.json(knowledge.exportPackage(personalProject().id)));
+
+  app.post('/api/v1/knowledge/import', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(knowledge.importPackage(personalProject().id, body));
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
   });
 
   // --- PWA (spec §127: installable, offline-capable shell) ---

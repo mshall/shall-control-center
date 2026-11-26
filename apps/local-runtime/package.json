@@ -13,6 +13,7 @@
     "@shall/shall-classification": "*",
     "@shall/shall-device": "*",
     "@shall/shall-identity": "*",
+    "@shall/shall-knowledge": "*",
     "@shall/shall-policy": "*",
     "@shall/shall-store": "*",
     "hono": "^4.6.0"

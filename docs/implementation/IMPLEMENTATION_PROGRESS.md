@@ -34,6 +34,9 @@
 | 2026-11-26 | shall-classification: §135 5-class × 5-channel matrix enforced in code, secret detector → RESTRICTED — 7/7 tests | `packages/shall-classification` |
 | 2026-11-26 | ApprovalService: payload-hash tamper protection, expiry sweep, audit events — 4/4 tests; runtime approvals + classification APIs — 8/8 runtime tests | `packages/shall-policy`, `apps/local-runtime` |
 | 2026-11-26 | Command Center v1: TipTap composer, classification-guarded initiative submission, PWA (manifest + service worker + icon) — live curl verified | `apps/local-runtime` |
+| 2026-11-26 | Provider eligibility: codex verified (ChatGPT login + unattended exec probe → READY); claude login incomplete; recorded in providers table | `providers.eligibility_json`, BLOCKERS.md BLK-003 |
+| 2026-11-26 | shall-knowledge: §87 context packages, lineage versioning, verified-only evidence, portable export/import with integrity — 6/6 tests; runtime knowledge API — 11/11 runtime tests | `packages/shall-knowledge` |
+| 2026-11-26 | Shall Control Center's own context package seeded from real repo docs (6 categories verified) | `scripts/seed-knowledge.mjs` |
 
 ## Phase status (spec §160)
 
@@ -47,3 +50,4 @@
 - **Phase 7 — Local Models:** ✅ three local models operational + benchmarked (verified); heavyweight Qwen3-Coder-Next evaluated and gated out by hardware policy; companion-model roles can be tuned later.
 - **Phase 13 — Model Discovery:** ✅ HF + Ollama registry sources, dedupe, provenance required (7/7 tests).
 - **Phase 14 — Benchmarks:** 🔄 Node.js suite operational with verified evidence; broader tech catalog (§71) pending.
+- **Phase 9 — Engineering Intelligence:** 🔄 provider-independent memory operational (knowledge service + API + own context seeded); Kanban automation and project onboarding pending.
