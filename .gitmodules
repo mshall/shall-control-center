@@ -1,0 +1,3 @@
+[submodule "vendor/cezar"]
+	path = vendor/cezar
+	url = https://github.com/open-mercato/cezar
