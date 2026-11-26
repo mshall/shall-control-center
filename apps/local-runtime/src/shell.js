@@ -171,7 +171,10 @@ function renderLlm(p) {
       ? '<div class="l" style="font-size:12.5px;">Unattended execution: <strong>' + (p.unattendedEligible ? 'eligible' : 'not verified') + '</strong></div>'
       : '<details class="steps"><summary>How to connect</summary><ol>' + p.loginSteps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></details>') +
     (p.note ? '<div class="l" style="font-size:12px;color:var(--muted);margin-top:8px;">' + esc(p.note) + '</div>' : '') +
-    '<button class="btn refresh" data-kind="' + esc(p.kind) + '">Refresh status</button></div>';
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+    (p.connected ? '' : '<button class="btn primary refresh" data-connect="' + esc(p.kind) + '">Connect — sign in via browser</button>') +
+    '<button class="btn refresh" data-kind="' + esc(p.kind) + '">Refresh status</button></div>' +
+    '<div class="connect-panel" id="connect-' + esc(p.kind) + '" style="margin-top:10px;"></div></div>';
 }
 async function loadIntegrations() {
   try {
@@ -208,11 +211,47 @@ async function loadIntegrations() {
 }
 document.getElementById('llm-providers').addEventListener('click', async (e) => {
   const kind = e.target.dataset?.kind;
-  if (!kind) return;
-  e.target.disabled = true; e.target.textContent = 'Checking…';
-  await fetch('/api/v1/integrations/providers/' + kind + '/refresh', { method: 'POST' }).catch(() => {});
-  loadIntegrations();
+  if (kind) {
+    e.target.disabled = true; e.target.textContent = 'Checking…';
+    await fetch('/api/v1/integrations/providers/' + kind + '/refresh', { method: 'POST' }).catch(() => {});
+    loadIntegrations();
+    return;
+  }
+  const connectKind = e.target.dataset?.connect;
+  if (connectKind) startConnect(connectKind);
 });
+
+async function startConnect(kind) {
+  const panel = document.getElementById('connect-' + kind);
+  panel.innerHTML = '<div class="l" style="font-size:12.5px;color:var(--muted);">Launching the provider\'s sign-in flow…</div>';
+  const render = (s) => {
+    if (s.status === 'idle' || !s.status) { panel.innerHTML = ''; return; }
+    if (s.status === 'waiting') {
+      panel.innerHTML = '<div class="card" style="background:var(--bg);padding:12px 14px;">' +
+        '<div style="font-size:13px;font-weight:600;">1. ' + (s.authUrl
+          ? 'Open the sign-in page: <a href="' + esc(s.authUrl) + '" target="_blank" rel="noopener">' + esc(s.authUrl.slice(0, 70)) + '…</a>'
+          : 'Waiting for the provider to print its sign-in link…') + '</div>' +
+        (s.deviceCode ? '<div style="font-size:13px;margin-top:6px;">2. Enter this device code: <code style="font-size:16px;font-weight:700;">' + esc(s.deviceCode) + '</code></div>' : '') +
+        '<div class="l" style="font-size:12px;color:var(--muted);margin-top:6px;">' + esc(s.hint ?? '') + '</div></div>';
+    } else if (s.status === 'done') {
+      panel.innerHTML = '<div class="l" style="font-size:13px;color:#0a7d3b;font-weight:600;">Sign-in completed — verifying…</div>';
+    } else {
+      panel.innerHTML = '<div class="l" style="font-size:12.5px;color:#b25e00;">Sign-in flow ended without success. You can try again or use the manual steps above.' +
+        (s.tail ? '<br><code style="font-size:11px;">' + esc(s.tail.slice(-200)) + '</code>' : '') + '</div>';
+    }
+  };
+  const initial = await fetch('/api/v1/integrations/providers/' + kind + '/connect', { method: 'POST' }).then((r) => r.json());
+  render(initial);
+  const timer = setInterval(async () => {
+    const s = await fetch('/api/v1/integrations/providers/' + kind + '/connect').then((r) => r.json()).catch(() => null);
+    if (!s) return;
+    render(s);
+    if (s.status === 'done' || s.status === 'failed') {
+      clearInterval(timer);
+      setTimeout(loadIntegrations, 1200);
+    }
+  }, 3000);
+}
 loadIntegrations();
 
 // PWA service worker (offline shell; API calls always live).

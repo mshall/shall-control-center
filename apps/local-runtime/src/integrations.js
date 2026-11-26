@@ -3,7 +3,7 @@
 // Every status shown in the UI comes from a LIVE check or a recorded,
 // evidenced state in the canonical store — never assumed (§163).
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -82,6 +82,75 @@ export const LLM_PROVIDERS = [
     note: 'gh is authenticated as mshall; Copilot usage additionally requires an active Copilot subscription on the account.',
   },
 ];
+
+// ---------------------------------------------------------------------------
+// Browser sign-in orchestration — the Control Center launches each provider's
+// own CLI login flow, captures the auth URL / device code, shows it in the UI,
+// and detects completion. The CLI remains the credential holder: no tokens
+// ever pass through this app (spec §40, §135).
+// ---------------------------------------------------------------------------
+
+const LOGIN_COMMANDS = {
+  'cursor-agent': { cmd: 'cursor-agent', args: ['login'], env: { NO_OPEN_BROWSER: '1' }, hint: 'Open the URL, sign in to Cursor, and approve — this card flips to Connected on its own.' },
+  'kimi-cli': { cmd: 'kimi', args: ['login', '--region', 'global'], env: {}, hint: 'Open the URL and enter the device code shown below, then approve — this card flips to Connected on its own.' },
+  'claude': { cmd: 'claude', args: ['auth', 'login'], env: { NO_OPEN_BROWSER: '1' }, hint: 'Open the URL, sign in to claude.ai, and approve.' },
+  'codex': { cmd: 'codex', args: ['login'], env: { NO_OPEN_BROWSER: '1' }, hint: 'Open the URL and sign in with your ChatGPT account.' },
+  'copilot': { cmd: 'gh', args: ['copilot'], env: {}, hint: 'First run downloads the Copilot CLI and walks through subscription authorization in the terminal; complete it, then press Refresh.' },
+};
+
+export function extractAuthUrl(text) {
+  const m = String(text ?? '').match(/https?:\/\/[^\s"')\]]+/);
+  return m ? m[0] : null;
+}
+
+/** Extract a device/user code (e.g. "ABCD-1234" or "enter code: X8K2P9"). */
+export function extractDeviceCode(text) {
+  const m = String(text ?? '').match(/(?:code[:=\s]+)([A-Z0-9]{4,}(?:-[A-Z0-9]{2,})?)/i);
+  return m ? m[1] : null;
+}
+
+export class LoginSessions {
+  constructor({ spawner = spawn, onSettled = null } = {}) {
+    this.spawn = spawner;
+    this.onSettled = onSettled; // async (kind) => {} — re-probe provider status
+    this.sessions = new Map();
+  }
+
+  /** Start (or return the running) login session for a provider kind. */
+  start(kind) {
+    const running = this.sessions.get(kind);
+    if (running && running.status === 'waiting') return this.snapshot(kind);
+    const def = LOGIN_COMMANDS[kind];
+    if (!def) throw new Error(`no login flow is known for '${kind}'`);
+    const child = this.spawn(def.cmd, def.args, {
+      env: { ...process.env, ...def.env, PATH: `${homedir()}/.local/bin:${homedir()}/.kimi-code/bin:${homedir()}/Library/Application Support/shall-control-center/tools/bin:${process.env.PATH}` },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const session = { kind, pid: child.pid, status: 'waiting', output: '', authUrl: null, deviceCode: null, hint: def.hint, startedAt: new Date().toISOString() };
+    this.sessions.set(kind, session);
+    const ingest = (chunk) => {
+      session.output = (session.output + chunk).slice(-4000);
+      session.authUrl = session.authUrl ?? extractAuthUrl(session.output);
+      session.deviceCode = session.deviceCode ?? extractDeviceCode(session.output);
+    };
+    child.stdout?.on('data', (d) => ingest(d.toString()));
+    child.stderr?.on('data', (d) => ingest(d.toString()));
+    child.on('close', async (code) => {
+      session.status = code === 0 ? 'done' : 'failed';
+      session.exitCode = code;
+      session.finishedAt = new Date().toISOString();
+      try { await this.onSettled?.(kind); } catch { /* re-probe is best-effort */ }
+    });
+    child.on('error', (err) => { session.status = 'failed'; session.output += `\n${err.message}`; });
+    return this.snapshot(kind);
+  }
+
+  snapshot(kind) {
+    const s = this.sessions.get(kind);
+    if (!s) return { kind, status: 'idle' };
+    return { kind: s.kind, status: s.status, authUrl: s.authUrl, deviceCode: s.deviceCode, hint: s.hint, pid: s.pid, startedAt: s.startedAt, finishedAt: s.finishedAt ?? null, tail: s.output.slice(-400) };
+  }
+}
 
 export class IntegrationsService {
   /**

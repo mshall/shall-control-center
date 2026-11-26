@@ -13,12 +13,12 @@ import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
-import { IntegrationsService, LLM_PROVIDERS } from './integrations.js';
+import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integrations.js';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
-export function createApp({ dbPath, integrationsRunner } = {}) {
+export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   mkdirSync(DATA_DIR, { recursive: true });
   const db = openStore(dbPath ?? join(DATA_DIR, 'shall-control-center.db'));
   migrate(db);
@@ -338,6 +338,27 @@ export function createApp({ dbPath, integrationsRunner } = {}) {
     if (!def) return c.json({ error: 'unknown provider kind' }, 404);
     return c.json(await integrations.providerStatus(def));
   });
+
+  // Browser sign-in orchestration: the shell launches each provider's own CLI
+  // login flow and surfaces the auth URL / device code in the UI. Credentials
+  // stay inside the provider CLI — they never pass through this app.
+  const logins = new LoginSessions({
+    spawner: loginSpawner ?? undefined,
+    onSettled: async (kind) => {
+      const def = LLM_PROVIDERS.find((d) => d.kind === kind);
+      if (def) await integrations.providerStatus(def);
+    },
+  });
+
+  app.post('/api/v1/integrations/providers/:kind/connect', (c) => {
+    try {
+      return c.json(logins.start(c.req.param('kind')), 202);
+    } catch (err) {
+      return c.json({ error: err.message }, 404);
+    }
+  });
+
+  app.get('/api/v1/integrations/providers/:kind/connect', (c) => c.json(logins.snapshot(c.req.param('kind'))));
 
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/manifest.webmanifest', (c) => c.json({

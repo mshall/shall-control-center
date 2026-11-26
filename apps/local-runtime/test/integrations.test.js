@@ -127,3 +127,59 @@ test('shell HTML contains the Integrations Center sections', async () => {
   assert.match(html, /Storage Integrations/);
   assert.match(html, /api\/v1\/integrations/);
 });
+
+// --- Browser sign-in orchestration ------------------------------------------
+import { LoginSessions, extractAuthUrl, extractDeviceCode } from '../src/integrations.js';
+import { EventEmitter } from 'node:events';
+
+const fakeChild = () => {
+  const c = new EventEmitter();
+  c.stdout = new EventEmitter(); c.stderr = new EventEmitter(); c.pid = 1234;
+  return c;
+};
+
+test('extractAuthUrl / extractDeviceCode parse provider CLI output', () => {
+  assert.equal(extractAuthUrl('Open https://cursor.com/login?code=abc to continue'), 'https://cursor.com/login?code=abc');
+  assert.equal(extractAuthUrl('no url here'), null);
+  assert.equal(extractDeviceCode('Go to https://kimi.ai/device and enter code: ABCD-1234'), 'ABCD-1234');
+  assert.equal(extractDeviceCode('nothing'), null);
+});
+
+test('LoginSessions: start captures URL/code, close settles, re-probe fires', async () => {
+  const child = fakeChild();
+  let settled = null;
+  const sessions = new LoginSessions({ spawner: () => child, onSettled: async (k) => { settled = k; } });
+  const s0 = sessions.start('cursor-agent');
+  assert.equal(s0.status, 'waiting');
+  child.stdout.emit('data', 'Please visit https://cursor.com/auth?session=xyz and sign in\n');
+  const s1 = sessions.snapshot('cursor-agent');
+  assert.equal(s1.authUrl, 'https://cursor.com/auth?session=xyz');
+  // starting again while waiting returns the same session (no double spawn)
+  assert.equal(sessions.start('cursor-agent').pid, 1234);
+  child.emit('close', 0);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(sessions.snapshot('cursor-agent').status, 'done');
+  assert.equal(settled, 'cursor-agent');
+});
+
+test('LoginSessions: unknown kind and failed flows are honest', () => {
+  const child = fakeChild();
+  const sessions = new LoginSessions({ spawner: () => child });
+  assert.throws(() => sessions.start('nope'), /no login flow/);
+  sessions.start('kimi-cli');
+  child.emit('close', 1);
+  assert.equal(sessions.snapshot('kimi-cli').status, 'failed');
+});
+
+test('API: connect endpoints start and report a login session', async () => {
+  const child = fakeChild();
+  const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) , loginSpawner: () => child });
+  const started = await (await app.request('/api/v1/integrations/providers/kimi-cli/connect', { method: 'POST' })).json();
+  assert.equal(started.status, 'waiting');
+  child.stdout.emit('data', 'Open https://kimi.ai/device and enter code: WXYZ-9876');
+  const snap = await (await app.request('/api/v1/integrations/providers/kimi-cli/connect')).json();
+  assert.equal(snap.authUrl, 'https://kimi.ai/device');
+  assert.equal(snap.deviceCode, 'WXYZ-9876');
+  const bad = await app.request('/api/v1/integrations/providers/nope/connect', { method: 'POST' });
+  assert.equal(bad.status, 404);
+});
