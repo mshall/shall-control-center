@@ -129,3 +129,6 @@ Read: this file → `NEXT_ACTIONS.md` → `ARCHITECTURE_DECISIONS.md` → `BLOCK
 69. **Model discovery UI:** live HuggingFace GGUF search (`POST /api/v1/models/discover`) with per-candidate params/estimated-q4-weights, **hardware fit on this Mac**, 11-gate eligibility breakdown (blocked gates listed), catalog ingest — verified live ("qwen3 coder" → 3 candidates incl. unsloth/Qwen3-Coder-30B-A3B excellent_fit, 3 ingested).
 70. **Agents & Devices tab:** org bootstrap/reload, role cards; device list with states, pairing-code generation with the exact agent command, revoke with confirm.
 71. Runtime suite 30/30 (125 total green). All servers stopped after verification.
+
+## Newly completed (CP-022) — all five commercial providers connected
+72. **Cursor Agent CLI authenticated** (mohamed.s.elshall2011@gmail.com, browser loginDeepControl flow) and **unattended-eligible** (`cursor-agent -p --trust` probe → READY, recorded with evidence). **Kimi Code CLI authenticated** earlier tonight (device-code, managed:kimi-code) and unattended-eligible. Providers table now: claude ✅ (unattended), codex ✅ (unattended), kimi-cli ✅ (unattended), cursor-agent ✅ (unattended), copilot ✅ GitHub-connected (Copilot subscription unverified — honest label), opencode not authenticated.
