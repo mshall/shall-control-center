@@ -175,19 +175,33 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     const rows = db.prepare(`
       SELECT m.id, m.source, m.identifier, m.publisher, m.family, m.params_total, m.params_active,
              m.quantization, m.context_window, m.license, m.lifecycle, m.verified_at,
-             (SELECT json(ms.categories_json) FROM model_scores ms
+             (SELECT json_object('total', ms.total, 'level', ms.level, 'coverage', ms.evidence_coverage,
+                                 'confidence', ms.confidence, 'categories', json(ms.categories_json))
+              FROM model_scores ms
               WHERE ms.model_id = m.id ORDER BY ms.scored_at DESC LIMIT 1) AS latest_score_json,
-             (SELECT ms.total FROM model_scores ms
-              WHERE ms.model_id = m.id ORDER BY ms.scored_at DESC LIMIT 1) AS latest_score_total,
              (SELECT json_group_array(json_object('device_id', mi.device_id, 'engine', mi.engine, 'state', mi.state))
               FROM model_installations mi WHERE mi.model_id = m.id) AS installations_json
       FROM models m ORDER BY m.discovered_at DESC`).all();
+    const shapeScore = (raw) => {
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      const categories = typeof s.categories === 'string' ? JSON.parse(s.categories) : (s.categories ?? {});
+      // displayTotal: recorded total when present; otherwise the honest weighted
+      // mean over the categories that were actually scored (never fabricated).
+      let displayTotal = s.total;
+      if (displayTotal == null) {
+        const scored = Object.values(categories).filter((c) => c?.status === 'scored' && c?.value != null);
+        const wsum = scored.reduce((a, c) => a + (c.weight ?? 1), 0);
+        if (scored.length && wsum > 0) displayTotal = Math.round(scored.reduce((a, c) => a + c.value * (c.weight ?? 1), 0) / wsum * 10) / 10;
+      }
+      return { total: s.total, displayTotal, level: s.level, coverage: s.coverage, confidence: s.confidence, categories };
+    };
     return c.json({
       models: rows.map((r) => ({
         ...r,
         latest_score_json: undefined,
         installations_json: undefined,
-        latestScore: r.latest_score_json ? { total: r.latest_score_total, categories: JSON.parse(r.latest_score_json) } : null,
+        latestScore: shapeScore(r.latest_score_json),
         installations: JSON.parse(r.installations_json ?? '[]'),
       })),
       note: 'Catalog data only. Benchmark scores appear here once Phase 14 verification runs.',

@@ -236,7 +236,8 @@ export function renderShell({ brand }) {
     <button class="btn primary" id="discover-toggle" style="margin-top:12px;">🔍 Discover open-source LLMs</button>
     <div id="discover-panel" style="display:none;margin-top:14px;">
       <div id="installed-strip"></div>
-      <div style="display:flex;gap:10px;margin-top:12px;">
+      <div id="marketplace"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;">
         <input type="search" id="discover-q" placeholder="Type a model or family — e.g. qwen3 coder, deepseek r1, llama…" style="flex:1;max-width:460px;" />
         <button class="btn primary" id="discover-go">Search &amp; rank</button>
       </div>
@@ -388,7 +389,7 @@ const DETAILS = {
         const meta = [m.source, m.publisher, m.family, m.params_total ? (m.params_total / 1e9).toFixed(1) + 'B params' : null,
           m.quantization, m.context_window ? Math.round(m.context_window / 1024) + 'k ctx' : null, m.license].filter(Boolean).join(' · ');
         const inst = (m.installations || []).map((i) => i.engine + ' on ' + i.device_id + ' (' + i.state + ')').join(', ');
-        const score = m.latestScore && m.latestScore.total != null ? 'score ' + m.latestScore.total.toFixed(1) : 'not yet benchmarked';
+        const score = m.latestScore && m.latestScore.displayTotal != null ? 'score ' + m.latestScore.displayTotal.toFixed(1) : 'not yet benchmarked';
         return '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
           '<div class="n" style="font-size:16px;">' + esc(m.identifier) + '</div><span class="badge info">' + esc(m.lifecycle) + '</span></div>' +
           '<div class="l">' + esc(meta) + '</div>' +
@@ -772,7 +773,7 @@ async function loadModels() {
     el.innerHTML = installed.slice(0, 12).map(m => {
       const inst = (m.installations || []).map(i => i.engine + ' on ' + i.device_id).join(', ');
       const meta = [m.source, m.quantization, m.context_window ? (m.context_window / 1024) + 'k ctx' : null].filter(Boolean).join(' · ');
-      const score = m.latestScore && m.latestScore.total != null ? 'score ' + m.latestScore.total.toFixed(1) : 'not yet benchmarked';
+      const score = m.latestScore && m.latestScore.displayTotal != null ? 'score ' + m.latestScore.displayTotal.toFixed(1) : 'not yet benchmarked';
       return '<div class="card"><div class="n" style="font-size:17px;">' + esc(m.identifier) + '</div>' +
         '<div class="l">' + esc(meta) + '</div>' +
         '<div class="l" style="margin-top:6px;">lifecycle <strong>' + esc(m.lifecycle) + '</strong> · ' + esc(score) + (inst ? '<br>' + esc(inst) : '') + '</div></div>';
@@ -782,7 +783,59 @@ async function loadModels() {
 document.getElementById('discover-toggle').addEventListener('click', () => {
   const p = document.getElementById('discover-panel');
   p.style.display = p.style.display === 'none' ? 'block' : 'none';
-  if (p.style.display === 'block') { document.getElementById('discover-q').focus(); loadInstalledStrip(); }
+  if (p.style.display === 'block') { document.getElementById('discover-q').focus(); loadInstalledStrip(); loadMarketplace(); }
+});
+let lastMarketplace = {};
+async function loadMarketplace() {
+  const el = document.getElementById('marketplace');
+  if (!el) return;
+  const [cat, inst] = await Promise.all([
+    fetch('/api/v1/models').then(r => r.json()).catch(() => ({ models: [] })),
+    fetch('/api/v1/models/installed-local').then(r => r.json()).catch(() => ({ installed: [] })),
+  ]);
+  const installedList = inst.installed ?? [];
+  const models = (cat.models ?? []).map((m) => ({ ...m, installed: installedMatch(m.identifier, installedList) }));
+  lastMarketplace = Object.fromEntries(models.map((m) => [m.id, m]));
+  const scored = models.filter((m) => m.latestScore?.displayTotal != null);
+  const installedUnscored = models.filter((m) => m.latestScore?.displayTotal == null && m.installed);
+  const discovered = models.filter((m) => m.latestScore?.displayTotal == null && !m.installed).slice(0, 9);
+  const card = (m) => {
+    const ls = m.latestScore;
+    const scoreBadge = ls?.displayTotal != null
+      ? '<span class="badge ok">' + esc(ls.level ?? 'verified') + ' benchmark ' + ls.displayTotal.toFixed(1) + '/100</span>' +
+        (ls.coverage != null && ls.coverage < 100 ? '<span class="badge info" style="margin-left:4px;">coverage ' + Math.round(ls.coverage) + '%</span>' : '')
+      : '<span class="badge info">not yet benchmarked</span>';
+    const cats = ls?.categories
+      ? Object.entries(ls.categories).filter(([, v]) => v?.status === 'scored' && v?.value != null).slice(0, 4).map(([k, v]) =>
+          '<span class="badge" style="margin-right:4px;">' + esc(k.replaceAll('_', ' ')) + ' ' + esc(String(v.value)) + '</span>').join('')
+      : '';
+    return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;">' +
+      '<div class="n" style="font-size:14px;word-break:break-all;">' + esc(m.identifier) + '</div>' + scoreBadge + '</div>' +
+      '<div class="l" style="margin-top:3px;">' + esc([m.source, m.quantization, m.context_window ? Math.round(m.context_window / 1024) + 'k ctx' : null, m.lifecycle].filter(Boolean).join(' · ')) + '</div>' +
+      (cats ? '<div style="margin-top:6px;">' + cats + '</div>' : '') +
+      '<div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+      (m.installed
+        ? '<span class="badge ok">✓ installed on this Mac' + (m.installed.size ? ' · ' + esc(m.installed.size) : '') + '</span>'
+        : '<button class="btn primary" data-madd="' + esc(m.id) + '" style="padding:6px 12px;font-size:12.5px;">Add to Control Center</button>') +
+      '</div></div>';
+  };
+  el.innerHTML = '<h4 style="margin:16px 0 2px;font-size:14px;">Model marketplace — your catalog</h4>' +
+    '<div class="sub" style="margin:0;">Verified benchmark scores only where a real benchmark run exists; everything else is honestly labeled.</div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:10px;">' +
+    (models.length ? [...scored, ...installedUnscored, ...discovered].map(card).join('')
+      : '<div class="card"><div class="l">Catalog empty — search below to discover models.</div></div>') + '</div>';
+}
+document.getElementById('marketplace').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-madd]');
+  if (!b) return;
+  const m = lastMarketplace[b.dataset.madd];
+  if (!m) return;
+  confirmInstall({
+    identifier: m.identifier, license: m.license ?? 'unknown',
+    bestFor: bestFor({ identifier: m.identifier, paramsBillions: m.params_total ? m.params_total / 1e9 : null, hardwareFit: 'suitable' }),
+    hardwareFit: 'requires_benchmarking', hardwareReason: 'fit is confirmed after install and a verified benchmark run',
+    gatesPassed: null, gatesTotal: null, blockedBy: [], estimatedWeightsGiB: null,
+  });
 });
 async function loadInstalledStrip() {
   const d = await fetch('/api/v1/models/installed-local').then(r => r.json()).catch(() => null);
@@ -898,7 +951,9 @@ function confirmInstall(m) {
     '<div style="margin-top:12px;display:grid;gap:7px;font-size:13px;">' +
     '<div><strong>Best for:</strong> ' + esc(m.bestFor) + '</div>' +
     '<div style="display:flex;gap:8px;align-items:center;"><strong>Fit:</strong> ' + fitBadge(m.hardwareFit) + '<span style="color:var(--muted);">' + esc(m.hardwareReason) + '</span></div>' +
-    '<div><strong>Eligibility gates:</strong> ' + m.gatesPassed + '/' + m.gatesTotal + (m.blockedBy.length ? ' · blocked: ' + esc(m.blockedBy.join(', ')) : ' · all pass') + '</div>' +
+    (m.gatesPassed == null
+      ? '<div><strong>Eligibility gates:</strong> re-evaluated during install</div>'
+      : '<div><strong>Eligibility gates:</strong> ' + m.gatesPassed + '/' + m.gatesTotal + (m.blockedBy.length ? ' · blocked: ' + esc(m.blockedBy.join(', ')) : ' · all pass') + '</div>') +
     '<div><strong>Download size:</strong> ' + (m.estimatedWeightsGiB ? 'about ' + m.estimatedWeightsGiB + ' GiB (q4 estimate)' : 'unknown until the pull starts') + '</div></div>' +
     '<div class="card" style="margin-top:12px;background:var(--bg);"><div class="l">The Control Center will do this for you:</div>' +
     '<code style="display:block;margin-top:6px;">ollama pull hf.co/' + esc(m.identifier) + '</code>' +
@@ -929,6 +984,7 @@ async function startInstall(m) {
       const btn = document.querySelector('[data-install="' + m.identifier + '"]');
       if (btn) btn.outerHTML = '<span class="badge ok">✓ installed on this Mac</span>';
       loadModels();
+      loadMarketplace();
     }
   };
   tick();
