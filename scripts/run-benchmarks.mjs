@@ -3,9 +3,9 @@
 // Usage: node scripts/run-benchmarks.mjs [model ...]
 import { openStore, migrate } from '@shall/shall-store';
 import { OllamaClient } from '@shall/shall-inference';
-import { NODEJS_FIXTURES, PYTHON_FIXTURES, runSuite, recordSuiteResult } from '@shall/shall-benchmarks';
+import { NODEJS_FIXTURES, PYTHON_FIXTURES, GO_FIXTURES, runSuite, recordSuiteResult } from '@shall/shall-benchmarks';
 
-const ALL_FIXTURES = [...NODEJS_FIXTURES, ...PYTHON_FIXTURES];
+const ALL_FIXTURES = [...NODEJS_FIXTURES, ...PYTHON_FIXTURES, ...GO_FIXTURES];
 import { DiscoveryService } from '@shall/shall-model-discovery';
 import { join } from 'node:path';
 
@@ -35,7 +35,7 @@ for (const model of models) {
   discovery.recordScore(row.id, {
     level: 'verified',
     evidence: {
-      software_engineering: { value: suite.total, level: 'verified', source: `shall-benchmarks nodejs+python suite ${ALL_FIXTURES.length} fixtures` },
+      software_engineering: { value: suite.total, level: 'verified', source: `shall-benchmarks nodejs+python+go suite ${ALL_FIXTURES.length} fixtures` },
       inference_performance: { value: Math.min(100, Math.round((tps / 30) * 100)), level: 'verified', source: `measured ${tps} tok/s on local-host` },
       hardware_compatibility: { value: 100, level: 'verified', source: 'executed on local-host arm64 64GiB (excellent_fit)' },
     },

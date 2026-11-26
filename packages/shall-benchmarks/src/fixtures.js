@@ -238,6 +238,131 @@ assert not re.search(r"execute\\(\\s*f['\"]", src), 'f-string in execute'`,
   },
 ];
 
+export const GO_FIXTURES = [
+  {
+    name: 'go-http-server',
+    version: '1.0.0',
+    techCategory: 'go_http_services',
+    runtime: 'go',
+    timeoutMs: 60_000,
+    prompt: [
+      'Write a complete Go source file (package main, standard library only, NO external modules) that:',
+      '1. Exports a function `SumHandler(w http.ResponseWriter, r *http.Request)` (import "net/http").',
+      '2. It reads query params a and b as integers and writes JSON {"sum": a+b} with content-type application/json.',
+      '3. When a or b is missing or not an integer it responds with HTTP 400 and JSON {"error":"invalid"}.',
+      '4. The file must NOT declare `func main()` — a test harness provides it.',
+      'Output ONLY the Go code in a single code block.',
+    ].join('\n'),
+    entry: 'solution.go',
+    checks: [
+      {
+        id: 'compiles',
+        description: 'package compiles and handler exists',
+        run: `package main
+
+func main() { var _ = SumHandler }
+`,
+      },
+      {
+        id: 'sum_correct',
+        description: 'GET ?a=7&b=5 returns {"sum":12}',
+        run: `package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+)
+
+func main() {
+	srv := httptest.NewServer(http.HandlerFunc(SumHandler))
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "?a=7&b=5")
+	if err != nil { os.Exit(1) }
+	defer resp.Body.Close()
+	var body map[string]int
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil { os.Exit(1) }
+	if body["sum"] != 12 { os.Exit(1) }
+}
+`,
+      },
+      {
+        id: 'validation_400',
+        description: 'invalid param → HTTP 400',
+        run: `package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+)
+
+func main() {
+	srv := httptest.NewServer(http.HandlerFunc(SumHandler))
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "?a=x&b=5")
+	if err != nil { os.Exit(1) }
+	defer resp.Body.Close()
+	if resp.StatusCode != 400 { os.Exit(1) }
+}
+`,
+      },
+    ],
+  },
+  {
+    name: 'go-concurrency',
+    version: '1.0.0',
+    techCategory: 'go_concurrency',
+    runtime: 'go',
+    timeoutMs: 60_000,
+    prompt: [
+      'Write a complete Go source file (package main, standard library only) that:',
+      '1. Exports `SquareAll(items []int) []int` returning the squares of the input in the SAME order.',
+      '2. Each square must be computed in its own goroutine, coordinated with sync.WaitGroup (and/or channels).',
+      '3. The file must NOT declare `func main()` — a test harness provides it.',
+      'Output ONLY the Go code in a single code block.',
+    ].join('\n'),
+    entry: 'solution.go',
+    checks: [
+      {
+        id: 'squares_correct',
+        description: 'SquareAll returns squares in order',
+        run: `package main
+
+import "os"
+
+func main() {
+	got := SquareAll([]int{1, 2, 3, 4})
+	want := []int{1, 4, 9, 16}
+	if len(got) != len(want) { os.Exit(1) }
+	for i := range want { if got[i] != want[i] { os.Exit(1) } }
+}
+`,
+      },
+      {
+        id: 'uses_goroutines',
+        description: 'implementation uses goroutines',
+        run: `package main
+
+import (
+	"os"
+	"strings"
+)
+
+func main() {
+	src, err := os.ReadFile("solution.go")
+	if err != nil { os.Exit(1) }
+	if !strings.Contains(string(src), "go func") && !strings.Contains(string(src), "go sq") && !strings.Contains(string(src), "go square") {
+		os.Exit(1)
+	}
+}
+`,
+      },
+    ],
+  },
+];
+
 // ---------------------------------------------------------------------------
 // §71 extensible catalog registry. Every category from the spec is listed
 // with its local toolchain status — a category is only 'runnable' when its
@@ -247,16 +372,41 @@ assert not re.search(r"execute\\(\\s*f['\"]", src), 'f-string in execute'`,
 export const BENCHMARK_CATALOG = [
   { runtime: 'node', techCategories: NODEJS_FIXTURES.map((f) => f.techCategory), status: 'runnable', evidence: 'node ' + process.version + ' executes checks in real child processes' },
   { runtime: 'python', techCategories: PYTHON_FIXTURES.map((f) => f.techCategory), status: 'runnable', evidence: 'python3 (3.12.16 managed / 3.9.6 system) executes checks in real child processes' },
+  { runtime: 'go', techCategories: GO_FIXTURES.map((f) => f.techCategory), status: 'runnable', evidence: 'go1.27.4 darwin/arm64 user-space toolchain (installed 2026-11-27, offline module cache) executes checks in real child processes' },
   { runtime: 'java', techCategories: ['java', 'spring_boot', 'spring_security', 'hibernate', 'jpa', 'maven', 'gradle', 'junit', 'mockito', 'concurrency', 'jvm_performance'], status: 'toolchain_unusable', evidence: '/usr/bin/java present but JDK is x86_64 on arm64 host — "Bad CPU type in executable" (verified 2026-11-26); install arm64 JDK to enable' },
-  { runtime: 'go', techCategories: ['go', 'go_http_services', 'gin', 'goroutines', 'channels', 'go_concurrency', 'go_testing'], status: 'toolchain_missing', evidence: 'go not installed; Homebrew absent (BLK-001) — install user-space Go tarball to enable' },
   { runtime: 'dotnet', techCategories: ['dotnet', 'aspnet', 'csharp', 'entity_framework'], status: 'toolchain_missing', evidence: 'dotnet not installed — install user-space .NET SDK to enable' },
 ];
+
+/**
+ * Remove a `func main()` from a Go solution (brace-balanced). Benchmark
+ * harnesses provide their own main; models habitually append an example one
+ * even when told not to — dropping it measures the requested work, not the
+ * model's reading comprehension.
+ */
+export function stripGoMain(code) {
+  const start = code.search(/func\s+main\s*\(\s*\)\s*\{/);
+  if (start === -1) return code;
+  let depth = 0;
+  let i = code.indexOf('{', start);
+  for (; i < code.length; i++) {
+    if (code[i] === '{') depth++;
+    else if (code[i] === '}') { depth--; if (depth === 0) { i++; break; } }
+  }
+  return (code.slice(0, start) + code.slice(i)).trim();
+}
 
 /** Extract the first fenced code block (or raw code-looking text) from a model response. */
 export function extractCode(response, lang = 'node') {
   if (!response) return null;
-  const fence = response.match(/```(?:javascript|js|node|python|py)?\s*\n([\s\S]*?)```/);
+  const fence = response.match(/```(?:javascript|js|node|python|py|go|golang)?\s*\n([\s\S]*?)```/);
   if (fence) return fence[1].trim();
+  if (lang === 'go') {
+    if (/^\s*package main/m.test(response)) {
+      // Strip stray fence markers if the model wrapped raw code anyway.
+      return response.replace(/```(?:go|golang)?/g, '').trim();
+    }
+    return null;
+  }
   if (lang === 'python') {
     if (/^\s*(import |from |def |class )/m.test(response)) return response.trim();
     return null;

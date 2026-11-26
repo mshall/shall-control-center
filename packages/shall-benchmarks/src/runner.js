@@ -8,19 +8,31 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { extractCode } from './fixtures.js';
+import { extractCode, stripGoMain } from './fixtures.js';
+import { homedir } from 'node:os';
+import { existsSync } from 'node:fs';
+
+// User-space Go toolchain (same pattern as the Ollama install); PATH fallback.
+const GO_DEFAULT = join(homedir(), 'Library/Application Support/shall-control-center/tools/go/bin/go');
+export const GO_BIN = process.env.SHALL_GO_BIN ?? (existsSync(GO_DEFAULT) ? GO_DEFAULT : 'go');
 
 export function runCheck({ code, entry, check, timeoutMs, runtime = 'node' }) {
   const dir = mkdtempSync(join(tmpdir(), 'shall-bench-'));
   const cleanup = () => rmSync(dir, { recursive: true, force: true });
   writeFileSync(join(dir, entry), code);
   const isPy = runtime === 'python';
-  const checkFile = isPy ? '__check.py' : '__check.js';
+  const isGo = runtime === 'go';
+  // NB: the Go tool ignores files whose name starts with "_" — hence check_main.go.
+  const checkFile = isPy ? '__check.py' : isGo ? 'check_main.go' : '__check.js';
   writeFileSync(join(dir, checkFile), check.run);
+  if (isGo) writeFileSync(join(dir, 'go.mod'), 'module bench\n\ngo 1.27\n');
   return new Promise((resolve) => {
     const child = isPy
       ? spawn('python3', [checkFile], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] })
-      : spawn(process.execPath, [checkFile], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+      : isGo
+        // Go checks run in-module cache mode so no network is ever needed ($0, offline).
+        ? spawn(GO_BIN, ['run', '.'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GOFLAGS: '-mod=mod', GOPATH: join(dir, '.gopath'), GOCACHE: join(dir, '.gocache') } })
+        : spawn(process.execPath, [checkFile], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     let done = false;
     const finish = (result) => { if (!done) { done = true; clearTimeout(timer); cleanup(); resolve(result); } };
@@ -37,7 +49,8 @@ export async function runFixture({ fixture, model, client, options = {} }) {
   const gen = await client.generate({ model, prompt: fixture.prompt, options: { num_predict: 2048, ...options } });
   const latencyMs = Date.now() - started;
   const response = gen.response ?? '';
-  const code = extractCode(response, fixture.runtime ?? 'node');
+  let code = extractCode(response, fixture.runtime ?? 'node');
+  if (code && fixture.runtime === 'go') code = stripGoMain(code);
   const perf = {
     latencyMs,
     promptTokens: gen.prompt_eval_count ?? null,

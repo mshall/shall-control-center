@@ -20,6 +20,7 @@ import { decompose } from '@shall/shall-backlog';
 import { route, latestDecision } from '@shall/shall-router';
 import { PROVIDER_ADAPTERS, evaluateAdapter } from '@shall/shall-providers';
 import { importRepo } from '@shall/shall-onboard';
+import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
 import { spawn } from 'node:child_process';
 import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
@@ -146,6 +147,20 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       return c.json({ error: err.message }, 400);
     }
   });
+
+  // --- Outcomes (REQ-029/031): DORA-style flow metrics + completed-work
+  // report, all computed from real transition history. In-app notifications. ---
+  const notifications = new NotificationCenter(db);
+  app.get('/api/v1/outcomes', (c) => {
+    const pid = c.req.query('project') || null; // null → whole-platform view
+    return c.json({ scope: pid ?? 'all-projects', dora: doraMetrics(db, pid), report: outcomesReport(db, pid) });
+  });
+  app.get('/api/v1/notifications', (c) => c.json({
+    notifications: notifications.list({ unreadOnly: c.req.query('unread') === '1' }),
+    unread: notifications.unreadCount(),
+  }));
+  app.post('/api/v1/notifications/:id/read', (c) => c.json(notifications.markRead(c.req.param('id'))));
+  app.post('/api/v1/notifications/read-all', (c) => c.json(notifications.markAllRead()));
 
   // --- My Devices (spec §20–23). Local single-owner bootstrap: pairing codes are
   // issued to the bootstrapped owner; full auth middleware lands with Phase 3 UI. ---

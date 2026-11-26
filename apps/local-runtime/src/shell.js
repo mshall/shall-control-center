@@ -119,6 +119,7 @@ export function renderShell({ brand }) {
   <button data-tab="models">Models</button>
   <button data-tab="fleet">Agents & Devices</button>
   <button data-tab="integrations">Integrations</button>
+  <button data-tab="outcomes">Outcomes</button>
 </nav>
 <main>
   <!-- OVERVIEW -->
@@ -271,6 +272,23 @@ export function renderShell({ brand }) {
     <h3>Storage Integrations</h3>
     <div class="grid" id="storage" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));"></div>
   </section>
+
+  <!-- OUTCOMES -->
+  <section class="panel" id="tab-outcomes">
+    <h3 style="margin-top:0;">Outcomes — delivery metrics</h3>
+    <p class="sub">Whole-platform view across all projects, computed live from real transition history. A metric with insufficient history says so — it never reports an assumed zero.</p>
+    <div class="grid" id="dora-cards" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));"></div>
+    <h3>Completed work — last 30 days</h3>
+    <div id="outcomes-report"></div>
+    <h3>Notifications</h3>
+    <div class="card" style="padding:14px 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="l" id="notif-count">…</div>
+        <button class="btn" id="notif-read-all">Mark all read</button>
+      </div>
+      <div id="notif-list" style="margin-top:10px;display:grid;gap:8px;"></div>
+    </div>
+  </section>
 </main>
 <div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;">
   <div id="modal-box" class="card" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
@@ -283,7 +301,7 @@ const loaded = {};
 function showTab(name) {
   tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
-  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations })[name]?.(); }
+  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations, outcomes: loadOutcomes })[name]?.(); }
   location.hash = name;
 }
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -868,6 +886,48 @@ function showInfoModal(title, html) {
     '<div style="margin-top:16px;display:flex;justify-content:flex-end;"><button class="btn primary" id="modal-info-ok">OK</button></div>');
   document.getElementById('modal-info-ok').onclick = closeModal;
 }
+
+// ---------- outcomes ----------
+async function loadOutcomes() {
+  const d = await fetch('/api/v1/outcomes').then(r => r.json()).catch(() => null);
+  if (!d) { document.getElementById('dora-cards').innerHTML = emptyCard('Outcomes unavailable.'); return; }
+  const m = d.dora;
+  const fmt = (v, unit) => v == null ? '<span class="badge warn">insufficient history</span>' : '<strong style="font-size:22px;">' + esc(v) + '</strong> <span class="l">' + unit + '</span>';
+  const card = (title, value, note) => '<div class="card"><div class="n" style="font-size:13.5px;">' + title + '</div><div style="margin-top:8px;">' + value + '</div><div class="l" style="margin-top:6px;font-size:12px;">' + note + '</div></div>';
+  document.getElementById('dora-cards').innerHTML =
+    card('Delivery frequency', fmt(m.deploymentFrequency, 'completions / day'), m.completedInWindow + ' items completed in the last ' + m.windowDays + ' days. Completing work is the delivery event on this platform.') +
+    card('Lead time', fmt(m.leadTimeHours.mean, 'hours (mean)'), (m.leadTimeHours.samples ?? 0) + ' completed items measured, created → first done.') +
+    card('Change fail rate', fmt(m.changeFailRate, '%'), (m.changeFailSamples ?? 0) + ' completed items checked for reopen/failure after done.') +
+    card('Time to recover', fmt(m.mttrHours.mean, 'hours (mean)'), m.mttrHours.samples ? m.mttrHours.samples + ' recovered failure(s) measured.' : esc(m.mttrHours.reason ?? 'no data'));
+  const rep = d.report;
+  document.getElementById('outcomes-report').innerHTML = rep.doneItems.length
+    ? '<table class="cmp"><thead><tr><th>Work item</th><th>Kind</th><th>Priority</th><th>Completed</th></tr></thead><tbody>' +
+      rep.doneItems.map((w) => '<tr><td>' + esc(w.title) + '</td><td>' + esc(w.kind) + '</td><td>' + esc(w.priority) + '</td><td>' + esc(String(w.done_at).slice(0, 16)) + '</td></tr>').join('') + '</tbody></table>'
+    : emptyCard('No work items completed in the window yet — the first real completion appears here automatically.');
+  loadNotifications();
+}
+async function loadNotifications() {
+  const d = await fetch('/api/v1/notifications').then(r => r.json()).catch(() => ({ notifications: [], unread: 0 }));
+  document.getElementById('notif-count').innerHTML = '<strong>' + d.unread + '</strong> unread · ' + d.notifications.length + ' total';
+  document.getElementById('notif-list').innerHTML = d.notifications.length ? d.notifications.map((n) =>
+    '<div class="card" style="padding:10px 14px;background:var(--bg);' + (n.read_at ? 'opacity:.65;' : '') + '">' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">' +
+    '<div class="n" style="font-size:13.5px;"><span class="badge ' + (n.severity === 'critical' ? 'err' : n.severity === 'warning' ? 'warn' : 'info') + '">' + esc(n.severity) + '</span> ' + esc(n.title) + '</div>' +
+    (n.read_at ? '' : '<button class="btn" data-notif-read="' + esc(n.id) + '" style="padding:4px 10px;font-size:12px;">Mark read</button>') + '</div>' +
+    (n.body ? '<div class="l" style="margin-top:4px;">' + esc(n.body) + '</div>' : '') +
+    '<div class="l" style="margin-top:4px;font-size:11.5px;">' + esc(n.type) + ' · ' + esc(String(n.created_at).slice(0, 16)) + '</div></div>').join('')
+    : '<div class="l">No notifications yet — platform events (benchmarks, budgets, approvals) appear here in-app. Nothing is ever emailed or pushed without your consent.</div>';
+}
+document.getElementById('notif-read-all').addEventListener('click', async () => {
+  await fetch('/api/v1/notifications/read-all', { method: 'POST' });
+  loadNotifications();
+});
+document.getElementById('tab-outcomes').addEventListener('click', async (e) => {
+  const id = e.target.dataset?.notifRead;
+  if (!id) return;
+  await fetch('/api/v1/notifications/' + id + '/read', { method: 'POST' });
+  loadNotifications();
+});
 
 // ---------- models ----------
 async function loadModels() {
