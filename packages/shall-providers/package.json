@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-providers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Formal provider adapter contract: capabilities, §40 compliance evaluation, and honest status for commercial LLM CLIs and local inference (REQ-015, spec §38-§46)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

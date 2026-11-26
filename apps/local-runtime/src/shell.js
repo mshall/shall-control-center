@@ -1122,10 +1122,28 @@ const llmBadge = (p) => p.status === 'connected'
   : p.status === 'not_installed'
     ? '<span class="badge warn">Not installed</span>'
     : '<span class="badge warn">Action required</span>';
+let adapterMap = {};
+const ADAPTER_BADGE = {
+  ready: '<span class="badge ok">§40 ready</span>',
+  handoff: '<span class="badge warn">queued handoff</span>',
+  unauthenticated: '<span class="badge warn">login needed</span>',
+  unregistered: '<span class="badge warn">not registered</span>',
+};
 function renderLlm(p) {
+  const a = adapterMap[p.kind];
+  const caps = a ? ['unattendedExec', 'interactive', 'codeExecution', 'modelSelection', 'streaming']
+    .filter((k) => a.capabilities[k]).map((k) => k.replace(/([A-Z])/g, ' $1').toLowerCase()).join(' · ') : '';
   return '<div class="card int-card"><div class="title-row"><div><div class="n">' + esc(p.name) + '</div>' +
     '<div class="vendor">' + esc(p.vendor) + '</div></div>' + llmBadge(p) + '</div>' +
     '<div class="l" style="color:var(--muted);font-size:13px;">' + esc(p.blurb) + '</div>' +
+    (a ? '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + (ADAPTER_BADGE[a.live.status] ?? '') +
+      '<span class="badge info">' + esc(a.costClass) + '</span>' +
+      (caps ? '<span class="l" style="font-size:12px;color:var(--muted);">' + esc(caps) + '</span>' : '') + '</div>' +
+      '<details class="steps"><summary>Compliance contract (§40)</summary><div class="l" style="font-size:12.5px;margin-top:6px;">' +
+      'Rate limits: ' + esc(a.compliance.rateLimitRespect) + '<br>' +
+      'Unattended execution: <strong>' + esc(a.compliance.unattended) + '</strong><br>' +
+      esc(a.compliance.tosNotes) +
+      (a.live.reasons?.length ? '<br><em>' + esc(a.live.reasons.join(' ')) + '</em>' : '') + '</div></details>' : '') +
     (p.connected
       ? '<div class="l" style="font-size:12.5px;">Unattended execution: <strong>' + (p.unattendedEligible ? 'eligible' : 'not verified') + '</strong></div>'
       : '<details class="steps"><summary>Manual steps (or use the Connect button)</summary><ol>' + p.loginSteps.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></details>') +
@@ -1138,6 +1156,8 @@ function renderLlm(p) {
 async function loadIntegrations() {
   try {
     const data = await fetch('/api/v1/integrations').then((r) => r.json());
+    const ad = await fetch('/api/v1/integrations/adapters').then((r) => r.json()).catch(() => ({ adapters: [] }));
+    adapterMap = Object.fromEntries((ad.adapters ?? []).map((x) => [x.kind, x]));
     document.getElementById('llm-providers').innerHTML = data.llm.map(renderLlm).join('');
     document.getElementById('cloud-providers').innerHTML = data.cloud.providers.map((p) =>
       '<div class="card int-card"><div class="title-row"><div class="n">' + esc(p.name) + '</div>' +

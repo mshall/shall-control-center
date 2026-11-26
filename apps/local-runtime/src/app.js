@@ -18,6 +18,7 @@ import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall
 import { assessHardwareFit } from '@shall/shall-inference';
 import { decompose } from '@shall/shall-backlog';
 import { route, latestDecision } from '@shall/shall-router';
+import { PROVIDER_ADAPTERS, evaluateAdapter } from '@shall/shall-providers';
 import { spawn } from 'node:child_process';
 import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
@@ -395,6 +396,15 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   // --- Integrations Center (spec §40, §119, §154): commercial LLM providers,
   // cloud providers, remote access and storage — live-checked, never assumed. ---
   app.get('/api/v1/integrations', async (c) => c.json(await integrations.full()));
+
+  // --- Provider adapter contract (REQ-015, spec §40): formal capabilities +
+  // compliance evaluated against the LIVE providers table. ---
+  app.get('/api/v1/integrations/adapters', (c) => {
+    const rows = Object.fromEntries(db.prepare('SELECT kind, auth_status, eligibility_json FROM providers').all().map((r) => [r.kind, r]));
+    return c.json({
+      adapters: PROVIDER_ADAPTERS.map((a) => ({ ...a, live: evaluateAdapter(a, rows[a.kind] ?? null) })),
+    });
+  });
 
   app.post('/api/v1/integrations/providers/:kind/refresh', async (c) => {
     const def = LLM_PROVIDERS.find((d) => d.kind === c.req.param('kind'));
