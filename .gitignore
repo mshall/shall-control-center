@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Builds
+dist/
+**/dist/
+*.tsbuildinfo
+
+# Secrets & credentials — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+**/secrets/
+
+# Runtime data (databases, logs, caches) — never commit
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+data/
+logs/
+*.log
+.cache/
+
+# Backups & artifacts
+backups/
+artifacts/
+
+# OS
+.DS_Store
+
+# Editor
+.idea/
+.vscode/
+*.swp
+
+# Tool binaries (user-space, re-installable)
+tools/bin/

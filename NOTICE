@@ -1,0 +1,14 @@
+# Third-Party Notices
+
+## Cezar
+
+Shall Control Center vendors and extends Cezar, an open-source AI coding-agent orchestration platform.
+
+- Repository: https://github.com/open-mercato/cezar
+- Version: 0.21.0
+- Pinned commit: c5385ca4e242e452e0c80e5a6f2e047d4c390f1d (2026-11-25)
+- License: MIT — Copyright (c) 2026 Patryk Lewczuk
+- Location: `vendor/cezar` (upstream remote preserved as `upstream`)
+- Full license text: `vendor/cezar/LICENSE`
+
+Upstream tracking strategy: see `docs/implementation/ARCHITECTURE_DECISIONS.md` (ADR-001) and `docs/implementation/FEATURE_GAP_ANALYSIS.md`. Upstream updates are reviewed, regression-tested and merged deliberately — never auto-applied to the running application.
