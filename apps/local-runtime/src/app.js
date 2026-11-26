@@ -148,6 +148,36 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     }
   });
 
+  // --- GitHub integration (Phase 15): live git/gh status for a linked repo.
+  // Read-only: status, branch tracking, recent commits. Never mutates. ---
+  app.get('/api/v1/projects/:id/github', async (c) => {
+    const p = db.prepare('SELECT id, name, repo_url, repo_path FROM projects WHERE id = ?').get(c.req.param('id'));
+    if (!p) return c.json({ error: 'not found' }, 404);
+    if (!p.repo_path) return c.json({ linked: false, repoUrl: p.repo_url ?? null });
+    const { execFile } = await import('node:child_process');
+    const run = (cmd, args) => new Promise((resolve) => {
+      execFile(cmd, args, { cwd: p.repo_path, encoding: 'utf8', timeout: 10_000 }, (err, stdout) => resolve(err ? null : stdout.trim()));
+    });
+    const [branch, status, log, porcelain] = await Promise.all([
+      run('git', ['rev-parse', '--abbrev-ref', 'HEAD']),
+      run('git', ['status', '-sb']),
+      run('git', ['log', '-5', '--format=%h%x09%ci%x09%s']),
+      run('git', ['status', '--porcelain']),
+    ]);
+    const trackLine = (status ?? '').split('\n')[0] ?? '';
+    const ahead = /ahead (\d+)/.exec(trackLine)?.[1] ?? '0';
+    const behind = /behind (\d+)/.exec(trackLine)?.[1] ?? '0';
+    const commits = (log ?? '').split('\n').filter(Boolean).map((l) => {
+      const [hash, date, ...msg] = l.split('\t');
+      return { hash, date: (date ?? '').slice(0, 16), message: msg.join('\t') };
+    });
+    const dirty = porcelain != null ? porcelain.split('\n').filter(Boolean).length : null;
+    return c.json({
+      linked: true, repoUrl: p.repo_url, repoPath: p.repo_path, branch,
+      ahead: Number(ahead), behind: Number(behind), uncommittedFiles: dirty, commits,
+    });
+  });
+
   // --- Outcomes (REQ-029/031): DORA-style flow metrics + completed-work
   // report, all computed from real transition history. In-app notifications. ---
   const notifications = new NotificationCenter(db);

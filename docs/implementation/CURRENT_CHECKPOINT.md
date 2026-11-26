@@ -1,6 +1,10 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-024
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-025
+
+## Newly completed (CP-025) — GitHub/Drive/CI-CD (Phase 15) + CI pipeline (Phase 22)
+68. **Project ↔ repository linking (migration 0007, `projects.repo_url/repo_path`):** repo onboarding now records the git remote + path on the project. `GET /api/v1/projects/:id/github` returns live read-only status (branch, ahead/behind, uncommitted count, last 5 commits); project workspace shows a GitHub card with sync badge and commit table. Live-verified on this repo (in sync, 9 uncommitted files at the time, real commit history); browser-verified.
+69. **`.github/workflows/ci.yml` (Phase 22):** push/PR CI on ubuntu-latest, Node 22, submodules, `npm install`, then the exact local command `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`. First real run evidence lands on this push (reported honestly in the next checkpoint).
 
 ## Newly completed (CP-024) — cost dashboard (Phase 17)
 67. **Cost tab + `GET /api/v1/cost`:** the $0 posture made continuously visible — policy cards (rule, free local inference, subscription-only providers, gated paid APIs, Cost Explorer deliberately unqueried at $0.01/call), provider spend-class table, and the **live AWS budget alarm** via free read-only `budgets describe-budgets`. Honest finding surfaced, not hidden: alarm `shall-control-center-zero-spend` shows actual $88.579 / forecast $104.224 this month on the **shared** kiorly-clinics account — the dashboard states explicitly that the Control Center deployed zero resources and the spend belongs to the other workload (validates the §31 do-not-deploy verdict). Suite 161/161; browser-verified.

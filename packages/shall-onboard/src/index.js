@@ -123,5 +123,9 @@ export function importRepo(db, knowledge, { projectId, repoPath, classification 
       note: 'owner-authorized import via Control Center UI (spec §5)',
     }));
 
+  // Link the project to its repository (Phase 15) — path enables live git status.
+  db.prepare('UPDATE projects SET repo_url = ?, repo_path = ? WHERE id = ?')
+    .run(scan.git.remote, scan.root, projectId);
+
   return { scan: { ...scan, readmeExcerpt: scan.readmeExcerpt ? `${scan.readmeExcerpt.length} chars captured` : null }, seeded };
 }

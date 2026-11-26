@@ -484,6 +484,7 @@ async function openDetail(kind) {
 async function openProject(id) {
   await openCustom('Project workspace', 'Context, structure, and domain knowledge for this project.', async () => {
     const d = await fetch('/api/v1/projects/' + id + '/context').then(r => r.json());
+    const gh = await fetch('/api/v1/projects/' + id + '/github').then(r => r.json()).catch(() => null);
     if (!d.project) return emptyCard('Project not found.');
     const p = d.project;
     const active = d.workItems.filter((w) => !w.deleted_at);
@@ -515,6 +516,13 @@ async function openProject(id) {
       '<input type="text" id="import-path" placeholder="/Users/you/projects/my-repo" style="flex:1;" />' +
       '<button class="btn primary" data-action="import-repo" data-id="' + esc(p.id) + '">Scan and import</button></div>' +
       '<div id="import-result" style="margin-top:8px;"></div></div>' +
+      (gh && gh.linked
+        ? '<div class="card"><div class="title-row" style="display:flex;justify-content:space-between;align-items:center;"><div class="n" style="font-size:15px;">GitHub</div>' +
+          '<span class="badge ' + (gh.ahead === 0 && gh.behind === 0 ? 'ok' : 'warn') + '">' + (gh.ahead === 0 && gh.behind === 0 ? 'in sync' : 'ahead ' + gh.ahead + ' · behind ' + gh.behind) + '</span></div>' +
+          '<div class="l" style="margin-top:6px;">branch <code>' + esc(gh.branch ?? '?') + '</code> · ' + esc(gh.repoUrl ?? 'no remote') + (gh.uncommittedFiles != null ? ' · ' + gh.uncommittedFiles + ' uncommitted file(s)' : '') + '</div>' +
+          (gh.commits?.length ? '<table class="cmp" style="margin-top:8px;"><thead><tr><th>Commit</th><th>When</th><th>Message</th></tr></thead><tbody>' +
+            gh.commits.map((cm) => '<tr><td><code>' + esc(cm.hash) + '</code></td><td>' + esc(cm.date) + '</td><td>' + esc(cm.message.slice(0, 80)) + '</td></tr>').join('') + '</tbody></table>' : '') + '</div>'
+        : '') +
       '<h3 style="margin-top:6px;font-size:15px;">Context coverage — 10 categories</h3>' +
       '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:0;">' + cov + '</div>' +
       '<h3 style="margin-top:6px;font-size:15px;">Domain knowledge records</h3>' +

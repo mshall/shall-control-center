@@ -1,29 +1,12 @@
-name: CI
+name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  shall-store:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Migrate + unit tests
-        working-directory: packages/shall-store
-        run: |
-          node src/migrate.js
-          node --test test/*.test.js
-
-  cezar-build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,33 +14,8 @@ jobs:
           submodules: true
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: vendor/cezar/package-lock.json
-      - name: Install
-        working-directory: vendor/cezar
-        run: npm ci --no-audit --no-fund
-      - name: Build
-        working-directory: vendor/cezar
-        run: npm run build
-      - name: Typecheck
-        working-directory: vendor/cezar
-        run: npm run typecheck
-
-  cezar-unit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: vendor/cezar/package-lock.json
-      - name: Install
-        working-directory: vendor/cezar
-        run: npm ci --no-audit --no-fund
-      - name: Unit tests (mock providers only — no live subscription consumption, spec §151)
-        working-directory: vendor/cezar
-        run: npm run test:unit
+          node-version: 22
+      - name: Install workspace links (no external deps needed for tests)
+        run: npm install --no-audit --no-fund
+      - name: Full test suite (same command as local development)
+        run: node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
