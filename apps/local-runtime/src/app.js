@@ -18,6 +18,9 @@ import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall
 import { assessHardwareFit } from '@shall/shall-inference';
 import { decompose } from '@shall/shall-backlog';
 import { route, latestDecision } from '@shall/shall-router';
+import { routeForRole } from '@shall/shall-router/roleRouting';
+import { WorkforceService } from '@shall/shall-workforce';
+import { CollabService } from '@shall/shall-collab';
 import { PROVIDER_ADAPTERS, evaluateAdapter } from '@shall/shall-providers';
 import { importRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
@@ -50,6 +53,9 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   const agentOrg = new AgentOrg(db);
   const devices = new DeviceService(db);
   const integrations = new IntegrationsService(db, integrationsRunner ? { runner: integrationsRunner } : {});
+  const workforce = new WorkforceService(db);
+  const collab = new CollabService(db);
+  const workforceSeed = workforce.seed(); // idempotent default org catalogue (§3)
   const brand = loadBrand(DATA_DIR);
 
   // First-run: bootstrap the owner from environment or leave for the setup UI.
@@ -440,6 +446,90 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       headers: { 'content-type': row.mime, 'content-disposition': `inline; filename="${row.filename.replace(/"/g, '')}"` },
     });
   });
+
+  // --- AI Engineering Workforce (WORKFORCE_EXTENSION_SPEC): org structure,
+  // role catalogue, routing matrix, workload targets, collaboration feed. ---
+  app.get('/api/v1/workforce', (c) => {
+    const providerRows = db.prepare('SELECT kind, auth_status, eligibility_json FROM providers').all();
+    const providerStatus = {};
+    for (const p of providerRows) providerStatus[p.kind] = p.auth_status === 'authenticated' ? 'connected' : 'not_authenticated';
+    const allocation = workforce.actualAllocation();
+    return c.json({
+      stats: workforceSeed.departments ? workforce.stats() : workforce.stats(),
+      org: workforce.orgChart(),
+      targets: workforce.listTargets(),
+      actual: allocation,
+      providerStatus,
+      settings: { concurrency: workforce.getSetting('concurrency'), automation: workforce.getSetting('automation') },
+    });
+  });
+
+  app.get('/api/v1/workforce/roles', (c) => c.json({ roles: workforce.listRoles({ department: c.req.query('department'), includeArchived: c.req.query('archived') === '1' }) }));
+  app.post('/api/v1/workforce/roles', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    try { return c.json(workforce.createRole(b), 201); } catch (e) { return c.json({ error: e.message }, 400); }
+  });
+  app.get('/api/v1/workforce/roles/:slug', (c) => {
+    try {
+      const role = workforce.getRole(c.req.param('slug'));
+      return c.json({ role, versions: workforce.roleVersions(role.id), routingPref: workforce.getRoutingPref(role.id) });
+    } catch (e) { return c.json({ error: e.message }, 404); }
+  });
+  app.patch('/api/v1/workforce/roles/:slug', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    try { return c.json(workforce.updateRole(c.req.param('slug'), b)); } catch (e) { return c.json({ error: e.message }, 400); }
+  });
+  app.post('/api/v1/workforce/roles/:slug/clone', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    try { return c.json(workforce.cloneRole(c.req.param('slug'), b), 201); } catch (e) { return c.json({ error: e.message }, 400); }
+  });
+  app.post('/api/v1/workforce/roles/:slug/archive', (c) => {
+    try { return c.json(workforce.archiveRole(c.req.param('slug'))); } catch (e) { return c.json({ error: e.message }, 404); }
+  });
+  app.post('/api/v1/workforce/roles/:slug/restore/:version', (c) => {
+    try { return c.json(workforce.restoreRoleVersion(c.req.param('slug'), Number(c.req.param('version')))); } catch (e) { return c.json({ error: e.message }, 400); }
+  });
+
+  app.get('/api/v1/workforce/matrix', (c) => {
+    const providerRows = db.prepare('SELECT kind, auth_status FROM providers').all();
+    const providerStatus = {};
+    for (const p of providerRows) providerStatus[p.kind] = p.auth_status === 'authenticated' ? 'connected' : 'not_authenticated';
+    return c.json({ matrix: workforce.assignmentMatrix(providerStatus) });
+  });
+  app.post('/api/v1/workforce/matrix/:slug', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    try { return c.json(workforce.setRoutingPref(c.req.param('slug'), b)); } catch (e) { return c.json({ error: e.message }, 400); }
+  });
+  app.post('/api/v1/workforce/matrix/restore-defaults', (c) => c.json(workforce.restoreRecommendedRouting()));
+
+  app.get('/api/v1/workforce/targets', (c) => c.json({ targets: workforce.listTargets(), actual: workforce.actualAllocation() }));
+  app.post('/api/v1/workforce/targets', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    try { return c.json({ targets: workforce.setTarget(b) }); } catch (e) { return c.json({ error: e.message }, 400); }
+  });
+
+  app.get('/api/v1/workforce/templates', (c) => c.json({ templates: workforce.listTemplates() }));
+  app.post('/api/v1/projects/:id/team', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    try { return c.json(workforce.applyTemplate(c.req.param('id'), b.template ?? 'standard')); } catch (e) { return c.json({ error: e.message }, 400); }
+  });
+  app.get('/api/v1/projects/:id/team', (c) => c.json({ team: workforce.projectTeam(c.req.param('id')) }));
+
+  // Role-aware routing: pick capacity for a work item through a role lens.
+  app.post('/api/v1/flow/:id/route-role', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (!b.role) return c.json({ error: 'role is required' }, 400);
+    try { return c.json(routeForRole(db, c.req.param('id'), b.role, { mode: b.mode })); }
+    catch (e) { return c.json({ error: e.message }, 400); }
+  });
+
+  // Collaboration: publish events, item timeline, org-wide feed.
+  app.post('/api/v1/collab/events', async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    try { return c.json(collab.publish(b), 201); } catch (e) { return c.json({ error: e.message, reason: e.reason }, 400); }
+  });
+  app.get('/api/v1/collab/feed', (c) => c.json(collab.feed({ projectId: c.req.query('project') })));
+  app.get('/api/v1/flow/:id/timeline', (c) => c.json({ timeline: collab.timeline(c.req.param('id')) }));
 
   // --- Engineering knowledge (spec §86–§88): provider-independent, versioned,
   // portable project context. Applies to Shall Control Center itself. ---

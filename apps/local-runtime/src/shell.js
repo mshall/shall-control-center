@@ -93,6 +93,18 @@ export function renderShell({ brand }) {
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; background: var(--bg); }
   .chip button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0; }
   .chip a { color: inherit; text-decoration: none; }
+  .wf-subnav { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .wf-pane { margin-top: 14px; }
+  .bar { height: 10px; border-radius: 5px; background: var(--border); overflow: hidden; display: flex; }
+  .bar > span { display: block; height: 100%; }
+  .role-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; }
+  .role-row .grow { flex: 1; min-width: 0; }
+  .org-dep { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .org-dep h4 { margin: 0 0 4px; }
+  select.inline, input.inline { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 12.5px; }
+  .ev { border-left: 3px solid var(--border); padding: 6px 10px; margin-top: 6px; font-size: 13px; }
+  .ev.blocker { border-left-color: #e5534b; }
+  .ev.review { border-left-color: #d29922; }
 </style>
 <script>
 // Theme init (before paint): stored choice wins; default is dark.
@@ -123,6 +135,7 @@ export function renderShell({ brand }) {
   <button data-tab="compose">Command Center</button>
   <button data-tab="kanban">Kanban</button>
   <button data-tab="models">Models</button>
+  <button data-tab="workforce">Workforce</button>
   <button data-tab="fleet">Agents & Devices</button>
   <button data-tab="integrations">Integrations</button>
   <button data-tab="outcomes">Outcomes</button>
@@ -259,6 +272,26 @@ export function renderShell({ brand }) {
   </section>
 
   <!-- AGENTS & DEVICES -->
+  <!-- WORKFORCE -->
+  <section class="panel" id="tab-workforce">
+    <h3 style="margin-top:0;">Agent Workforce</h3>
+    <p class="sub">Your configurable AI engineering organization — departments, roles, routing preferences and collaboration. Roles never bind permanently to a provider; every change is versioned.</p>
+    <div class="wf-subnav" id="wf-subnav">
+      <button class="btn active" data-wf="overview">Overview</button>
+      <button class="btn" data-wf="org">Organization</button>
+      <button class="btn" data-wf="catalogue">Role Catalogue</button>
+      <button class="btn" data-wf="matrix">LLM Assignment Matrix</button>
+      <button class="btn" data-wf="distribution">Workload Distribution</button>
+      <button class="btn" data-wf="collab">Collaboration Center</button>
+    </div>
+    <div id="wf-overview" class="wf-pane"></div>
+    <div id="wf-org" class="wf-pane" style="display:none;"></div>
+    <div id="wf-catalogue" class="wf-pane" style="display:none;"></div>
+    <div id="wf-matrix" class="wf-pane" style="display:none;"></div>
+    <div id="wf-distribution" class="wf-pane" style="display:none;"></div>
+    <div id="wf-collab" class="wf-pane" style="display:none;"></div>
+  </section>
+
   <section class="panel" id="tab-fleet">
     <h3 style="margin-top:0;">Agents</h3>
     <p class="sub">Your virtual engineering org (9 fixed roles, single coordinator per work item).</p>
@@ -322,7 +355,7 @@ const loaded = {};
 function showTab(name) {
   tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
-  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations, outcomes: loadOutcomes, cost: loadCost })[name]?.(); }
+  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations, outcomes: loadOutcomes, cost: loadCost, workforce: loadWorkforce })[name]?.(); }
   location.hash = name;
 }
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -1390,6 +1423,191 @@ async function startConnect(kind) {
 
 // PWA service worker (offline shell; API calls always live).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// ---------- Workforce (AI Engineering Organization) ----------
+const PROVIDER_COLORS = { 'ollama-local': '#3fb950', 'kimi-cli': '#a371f7', claude: '#d29922', 'cursor-agent': '#58a6ff', codex: '#f778ba' };
+const PROVIDER_OPTIONS = ['ollama-local', 'kimi-cli', 'claude', 'cursor-agent', 'codex'];
+function loadWorkforce() {
+  document.getElementById('wf-subnav').addEventListener('click', (e) => {
+    const k = e.target.dataset?.wf;
+    if (!k) return;
+    document.querySelectorAll('#wf-subnav .btn').forEach((b) => b.classList.toggle('active', b.dataset.wf === k));
+    document.querySelectorAll('.wf-pane').forEach((p) => { p.style.display = p.id === 'wf-' + k ? '' : 'none'; });
+    ({ overview: wfOverview, org: wfOrg, catalogue: wfCatalogue, matrix: wfMatrix, distribution: wfDistribution, collab: wfCollab })[k]();
+  });
+  wfOverview();
+}
+async function wfOverview() {
+  const w = await fetch('/api/v1/workforce').then((r) => r.json());
+  const s = w.stats;
+  const auto = w.settings.automation ?? {};
+  const conc = w.settings.concurrency ?? {};
+  document.getElementById('wf-overview').innerHTML =
+    '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr));">' +
+    [['Departments', s.departments], ['Engineering roles', s.roles], ['Enabled', s.rolesEnabled], ['Team templates', s.templates], ['Routing prefs', s.routingPrefs]].map(([l, v]) =>
+      '<div class="card"><div style="font-size:26px;font-weight:700;">' + v + '</div><div class="l">' + l + '</div></div>').join('') + '</div>' +
+    '<div class="card" style="margin-top:12px;"><div class="n">Operating defaults</div><div class="l" style="line-height:1.8;margin-top:6px;">' +
+    'Concurrency: initial ' + (conc.initial ?? '?') + ' · target ' + (conc.normalTarget ?? '?') + ' · ceiling ' + (conc.ceiling ?? '?') + '<br>' +
+    'Local LLM preference: ' + (auto.localLlmPreference ? 'on' : 'off') + ' · Independent code review: ' + (auto.independentCodeReview ? 'on' : 'off') +
+    ' · Paid API fallback: <strong>off</strong> · Production deployment: approval required<br>' +
+    'Agent creation: on demand — no agent process runs merely because its role exists.</div></div>' +
+    '<div class="card" style="margin-top:12px;"><div class="n">Provider pool status</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">' +
+    Object.entries(w.providerStatus).map(([k, v]) => '<span class="chip"><span style="width:8px;height:8px;border-radius:4px;background:' + (PROVIDER_COLORS[k] ?? '#888') + ';display:inline-block;"></span> ' + esc(k) + ' · ' + (v === 'connected' ? 'connected' : 'not connected') + '</span>').join('') +
+    '</div></div>';
+}
+async function wfOrg() {
+  const w = await fetch('/api/v1/workforce').then((r) => r.json());
+  const o = w.org;
+  document.getElementById('wf-org').innerHTML =
+    '<div class="card"><div class="n">👤 ' + esc(o.owner.name) + ' — ' + esc(o.owner.note) + '</div>' +
+    '<div class="l" style="margin-top:4px;">↓</div>' +
+    '<div class="n" style="margin-top:4px;">' + esc(o.orchestrator?.icon ?? '') + ' ' + esc(o.orchestrator?.name ?? 'Chief Orchestration Agent') + '</div>' +
+    '<div class="l">Virtual CTO — coordinates engineering across all authorized projects. Deterministic policy engine holds the authority; no LLM has unrestricted control.</div></div>' +
+    o.departments.map((d) =>
+      '<div class="org-dep"><h4>' + esc(d.name) + ' <span class="badge info">' + d.roles.length + ' roles</span></h4>' +
+      '<div class="l">' + esc(d.mission) + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+      d.roles.map((r) => '<span class="chip" title="' + esc(r.summary) + '">' + esc(r.icon) + ' ' + esc(r.name) + '</span>').join('') +
+      '</div></div>').join('');
+}
+async function wfCatalogue(department) {
+  const data = await fetch('/api/v1/workforce/roles' + (department ? '?department=' + department : '')).then((r) => r.json());
+  const w = await fetch('/api/v1/workforce').then((r) => r.json());
+  const deps = w.org.departments;
+  document.getElementById('wf-catalogue').innerHTML =
+    '<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">' +
+    '<select class="inline" id="wf-dep-filter"><option value="">All departments</option>' +
+    deps.map((d) => '<option value="' + esc(d.slug) + '"' + (department === d.slug ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select>' +
+    '<button class="btn" id="wf-new-role">+ New role</button>' +
+    '<span class="l">' + data.roles.length + ' roles</span></div>' +
+    data.roles.map((r) =>
+      '<div class="role-row"><span style="font-size:20px;">' + esc(r.icon) + '</span>' +
+      '<div class="grow"><div style="font-weight:600;font-size:13.5px;">' + esc(r.name) + ' <span class="l">v' + r.version + (r.enabled ? '' : ' · disabled') + '</span></div>' +
+      '<div class="l">' + esc(r.summary) + '</div></div>' +
+      '<button class="btn" data-edit="' + esc(r.slug) + '">Edit</button>' +
+      '<button class="btn" data-clone="' + esc(r.slug) + '">Clone</button>' +
+      '<button class="btn" data-toggle="' + esc(r.slug) + '" data-enabled="' + r.enabled + '">' + (r.enabled ? 'Disable' : 'Enable') + '</button></div>').join('');
+  document.getElementById('wf-dep-filter').addEventListener('change', (e) => wfCatalogue(e.target.value || null));
+  document.getElementById('wf-new-role').addEventListener('click', () => wfRoleEdit(null, deps));
+  document.getElementById('wf-catalogue').onclick = async (e) => {
+    const slug = e.target.dataset?.edit ?? e.target.dataset?.clone ?? e.target.dataset?.toggle;
+    if (!slug) return;
+    if (e.target.dataset.edit) {
+      const { role, versions } = await fetch('/api/v1/workforce/roles/' + slug).then((r) => r.json());
+      wfRoleEdit(role, deps, versions);
+    } else if (e.target.dataset.clone) {
+      const news = prompt('Slug for the cloned role (lowercase-kebab):', slug + '-copy');
+      if (!news) return;
+      await fetch('/api/v1/workforce/roles/' + slug + '/clone', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug: news }) });
+      wfCatalogue(department);
+    } else {
+      const enable = e.target.dataset.enabled !== '1';
+      await fetch('/api/v1/workforce/roles/' + slug, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ enabled: enable }) });
+      wfCatalogue(department);
+    }
+  };
+}
+function wfRoleEdit(role, deps, versions) {
+  const isNew = !role;
+  openModal(
+    '<div class="n" style="font-size:17px;">' + (isNew ? 'Create role' : 'Edit ' + esc(role.name)) + '</div>' +
+    '<div style="display:grid;gap:8px;margin-top:12px;">' +
+    (isNew ? '<label class="l">Department<select class="inline" id="wr-dep" style="width:100%;">' + deps.map((d) => '<option value="' + esc(d.slug) + '">' + esc(d.name) + '</option>').join('') + '</select></label>' +
+      '<label class="l">Slug<input class="inline" id="wr-slug" style="width:100%;" placeholder="my-role"></label>' : '') +
+    '<label class="l">Icon<input class="inline" id="wr-icon" style="width:70px;" value="' + esc(role?.icon ?? '🤖') + '"></label>' +
+    '<label class="l">Name<input class="inline" id="wr-name" style="width:100%;" value="' + esc(role?.name ?? '') + '"></label>' +
+    '<label class="l">Summary<input class="inline" id="wr-summary" style="width:100%;" value="' + esc(role?.summary ?? '') + '"></label>' +
+    '<label class="l">Skills (comma-separated)<input class="inline" id="wr-skills" style="width:100%;" value="' + esc((role?.skills ?? []).join(', ')) + '"></label>' +
+    '<label class="l">Role instructions (prompt template)<textarea class="inline" id="wr-prompt" rows="4" style="width:100%;">' + esc(role?.prompt_template ?? '') + '</textarea></label>' +
+    (versions && versions.length ? '<div class="l">History: ' + versions.map((v) => '<a href="#" data-restore="' + v.version + '" style="color:#58a6ff;">v' + v.version + '</a>').join(' · ') + ' (click to restore)</div>' : '') +
+    '</div><div style="display:flex;gap:10px;margin-top:14px;">' +
+    '<button class="btn primary" id="wr-save">' + (isNew ? 'Create' : 'Save (new version)') + '</button>' +
+    '<button class="btn" id="wr-cancel">Cancel</button></div>');
+  document.getElementById('wr-cancel').onclick = closeModal;
+  document.getElementById('modal-box').onclick = async (e) => {
+    const v = e.target.dataset?.restore;
+    if (v && role) {
+      await fetch('/api/v1/workforce/roles/' + role.slug + '/restore/' + v, { method: 'POST' });
+      closeModal(); wfCatalogue();
+    }
+  };
+  document.getElementById('wr-save').onclick = async () => {
+    const payload = {
+      name: document.getElementById('wr-name').value, icon: document.getElementById('wr-icon').value,
+      summary: document.getElementById('wr-summary').value,
+      skills: document.getElementById('wr-skills').value.split(',').map((s) => s.trim()).filter(Boolean),
+      promptTemplate: document.getElementById('wr-prompt').value,
+    };
+    if (isNew) {
+      payload.departmentSlug = document.getElementById('wr-dep').value;
+      payload.slug = document.getElementById('wr-slug').value;
+      await fetch('/api/v1/workforce/roles', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    } else {
+      await fetch('/api/v1/workforce/roles/' + role.slug, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    }
+    closeModal(); wfCatalogue();
+  };
+}
+async function wfMatrix() {
+  const { matrix } = await fetch('/api/v1/workforce/matrix').then((r) => r.json());
+  const opt = (cur) => '<option value="">— auto —</option>' + PROVIDER_OPTIONS.map((p) => '<option value="' + p + '"' + (cur === p ? ' selected' : '') + '>' + p + '</option>').join('');
+  document.getElementById('wf-matrix').innerHTML =
+    '<div style="display:flex;gap:10px;margin-bottom:10px;"><button class="btn" id="wf-restore-defaults">Restore recommended defaults</button>' +
+    '<span class="l" style="align-self:center;">' + matrix.length + ' enabled roles · preferences are soft — hard gates (privacy, $0, eligibility) always win.</span></div>' +
+    matrix.map((m) =>
+      '<div class="role-row"><span style="font-size:18px;">' + esc(m.role.icon) + '</span>' +
+      '<div class="grow"><div style="font-weight:600;font-size:13px;">' + esc(m.role.name) + '</div>' +
+      '<div class="l">' + esc(m.role.department) + (m.pref?.alternatives?.length ? ' · alts: ' + m.pref.alternatives.map(esc).join(', ') : '') + '</div></div>' +
+      '<select class="inline" data-pref="' + esc(m.role.slug) + '">' + opt(m.pref?.preferred ?? null) + '</select>' +
+      '<label class="l" style="white-space:nowrap;"><input type="checkbox" data-localonly="' + esc(m.role.slug) + '"' + (m.pref?.localOnly ? ' checked' : '') + '> local only</label>' +
+      '<select class="inline" data-mode="' + esc(m.role.slug) + '">' +
+      ['automatic', 'balanced', 'max_quality', 'fast', 'cost', 'local_only'].map((mo) => '<option value="' + mo + '"' + (m.pref?.routingMode === mo ? ' selected' : '') + '>' + mo + '</option>').join('') + '</select></div>').join('');
+  document.getElementById('wf-restore-defaults').onclick = async () => {
+    await fetch('/api/v1/workforce/matrix/restore-defaults', { method: 'POST' });
+    wfMatrix();
+  };
+  document.getElementById('wf-matrix').onchange = async (e) => {
+    const el = e.target;
+    const slug = el.dataset?.pref ?? el.dataset?.localonly ?? el.dataset?.mode;
+    if (!slug) return;
+    const body = {};
+    if (el.dataset.pref !== undefined) body.preferred = el.value || null;
+    if (el.dataset.localonly !== undefined) body.localOnly = el.checked;
+    if (el.dataset.mode !== undefined) body.routingMode = el.value;
+    await fetch('/api/v1/workforce/matrix/' + slug, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  };
+}
+async function wfDistribution() {
+  const { targets, actual } = await fetch('/api/v1/workforce/targets').then((r) => r.json());
+  const global = targets.filter((t) => t.scope === 'global');
+  const actualPct = {};
+  for (const a of actual.byProvider) actualPct[a.provider] = a.pct;
+  document.getElementById('wf-distribution').innerHTML =
+    '<div class="card"><div class="n">Global targets vs actual dispatch history</div>' +
+    '<div class="l" style="margin-top:4px;">Actuals come from recorded routing decisions only (' + actual.total + ' routed items) — never estimated.</div>' +
+    global.map((t) => {
+      const a = actualPct[t.provider] ?? 0;
+      return '<div style="margin-top:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;"><span><span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:' + (PROVIDER_COLORS[t.provider] ?? '#888') + ';"></span> ' + esc(t.provider) + '</span>' +
+        '<span>target <input class="inline" style="width:56px;" data-target="' + esc(t.provider) + '" value="' + t.pct + '"> % · actual ' + a + '%</span></div>' +
+        '<div class="bar" style="margin-top:4px;"><span style="width:' + Math.min(100, t.pct) + '%;background:' + (PROVIDER_COLORS[t.provider] ?? '#888') + ';opacity:.45;"></span><span style="width:' + Math.min(100, a) + '%;background:' + (PROVIDER_COLORS[t.provider] ?? '#888') + ';"></span></div></div>';
+    }).join('') +
+    '<div class="l" style="margin-top:10px;">Bars: dim = target, solid = actual. Edit a target and press Enter to save. Hard gates always override targets.</div></div>';
+  document.getElementById('wf-distribution').onchange = async (e) => {
+    const p = e.target.dataset?.target;
+    if (!p) return;
+    await fetch('/api/v1/workforce/targets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ provider: p, pct: Number(e.target.value) }) });
+    wfDistribution();
+  };
+}
+async function wfCollab() {
+  const feed = await fetch('/api/v1/collab/feed').then((r) => r.json());
+  const icon = (t) => ({ AGENT_BLOCKED: '🚧', SECURITY_ISSUE_FOUND: '🛡️', REVIEW_REQUESTED: '🔍', REVIEW_APPROVED: '✅', REVIEW_FAILED: '❌', TEST_FAILED: '🧪', CONTRACT_PUBLISHED: '📜', HANDOVER_CREATED: '🤝' })[t] ?? '•';
+  document.getElementById('wf-collab').innerHTML =
+    '<div class="card"><div class="n">Blockers & escalations</div>' +
+    (feed.blockers.length ? feed.blockers.map((b) => '<div class="ev blocker">' + icon(b.type) + ' <strong>' + esc(b.type) + '</strong> · ' + esc(b.work_item_title ?? b.work_item_id ?? '') + ' · ' + esc(b.actor_name) + ' · ' + esc(String(b.created_at).slice(0, 16).replace('T', ' ')) + '</div>').join('') : '<div class="l" style="margin-top:6px;">None — no blocked agents, failed reviews or security issues.</div>') + '</div>' +
+    '<div class="card" style="margin-top:12px;"><div class="n">Activity timeline</div>' +
+    (feed.events.length ? feed.events.map((e) => '<div class="ev' + (e.type === 'REVIEW_REQUESTED' ? ' review' : '') + '">' + esc(e.actor_icon) + ' <strong>' + esc(e.type) + '</strong> · ' + esc(e.work_item_title ?? '—') + ' · ' + esc(e.actor_name) + ' · depth ' + e.delegation_depth + ' · ' + esc(String(e.created_at).slice(0, 16).replace('T', ' ')) + '</div>').join('') : '<div class="l" style="margin-top:6px;">No events yet — they appear as agents work.</div>') + '</div>';
+}
+
 </script>
 <script type="module">
 // TipTap rich-text composer (spec §101 — no basic textarea as primary composer).
@@ -1473,6 +1691,7 @@ document.getElementById('submit-initiative').addEventListener('click', async () 
   if (editor) editor.commands.clearContent(true); else document.getElementById('editor').innerText = '';
   loadInitiatives();
 });
+
 loadInitiatives();
 </script>
 </body>

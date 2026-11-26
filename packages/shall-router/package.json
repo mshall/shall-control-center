@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "description": "Intelligent work routing: pick provider/model/device per work item from live eligibility, subscription-first + local-first + $0 (REQ-012/017/020, spec \u00a744-\u00a746)",
-  "main": "src/index.js",
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "@shall/shall-store": "*",
     "@shall/shall-workforce": "*"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./roleRouting": "./src/roleRouting.js"
   }
 }

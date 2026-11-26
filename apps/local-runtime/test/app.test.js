@@ -268,3 +268,53 @@ test('agents API: bootstrap standard org, assign, team view, single-coordinator 
   const team = await (await app.request(`/api/v1/flow/${init.id}/team`)).json();
   assert.equal(team.team.length, 2);
 });
+
+test('workforce API: seeded org, role CRUD, matrix, collab events, timeline', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const get = async (path) => (await app.request(path)).json();
+
+  // seeded org: 10 departments, 89 roles
+  const wf = await get('/api/v1/workforce');
+  assert.equal(wf.org.departments.length, 10);
+  const roleCount = wf.org.departments.reduce((n, d) => n + d.roles.length, 0);
+  assert.equal(roleCount, 89);
+  assert.equal(wf.targets.length, 5);
+
+  // role create + patch + version history
+  const created = await (await post('/api/v1/workforce/roles', {
+    slug: 'qa-tester-x', name: 'QA Tester X', departmentSlug: 'quality', summary: 'custom role',
+  })).json();
+  assert.equal(created.slug, 'qa-tester-x');
+  const patched = await (await app.request('/api/v1/workforce/roles/qa-tester-x', {
+    method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'QA Tester X2', changeSummary: 'rename' }),
+  })).json();
+  assert.equal(patched.name, 'QA Tester X2');
+  assert.equal(patched.version, 2);
+
+  // assignment matrix includes the new role's routing prefs
+  const matrix = await get('/api/v1/workforce/matrix');
+  assert.ok(matrix.matrix.find((r) => r.role.slug === 'qa-tester-x'));
+
+  // collab events with dedup + feed
+  const init = await (await post('/api/v1/initiatives', { promptText: 'Workforce smoke' })).json();
+  const ev = (await (await post('/api/v1/collab/events', {
+    type: 'AGENT_BLOCKED', actorRoleId: created.id, actorKind: 'agent', workItemId: init.id,
+    payload: { summary: 'blocked on API key', severity: 'high' }, dedupKey: 'k1',
+  })).json()).event;
+  assert.equal(ev.type, 'AGENT_BLOCKED');
+  const dup = await (await post('/api/v1/collab/events', {
+    type: 'AGENT_BLOCKED', actorRoleId: created.id, actorKind: 'agent', workItemId: init.id, payload: { summary: 'dup' }, dedupKey: 'k1',
+  })).json();
+  assert.equal(dup.event.id, ev.id); // deduped
+  assert.equal(dup.duplicated, true);
+  const feed = await get('/api/v1/collab/feed');
+  assert.ok(feed.blockers.find((b) => b.id === ev.id));
+  const timeline = await get(`/api/v1/flow/${init.id}/timeline`);
+  assert.ok(timeline.timeline.find((e) => e.id === ev.id));
+
+  // route-role decision is persisted and explainable
+  const decision = await (await post(`/api/v1/flow/${init.id}/route-role`, { role: 'qa-tester-x' })).json();
+  assert.ok(['waiting', 'route_local_model', 'route_provider_cli'].includes(decision.decision));
+  assert.ok(Array.isArray(decision.rationale));
+});
