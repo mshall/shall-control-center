@@ -972,6 +972,15 @@ async function loadCost() {
   document.getElementById('cost-providers').innerHTML = '<table class="cmp"><thead><tr><th>Provider</th><th>Status</th><th>Spend class</th></tr></thead><tbody>' +
     d.providers.map((p) => '<tr><td>' + esc(p.kind) + '</td><td>' + esc(p.auth_status ?? 'unknown') + '</td><td>' + (p.kind === 'ollama-local' ? 'free — local' : 'existing subscription — $0 incremental') + '</td></tr>').join('') + '</tbody></table>' +
     '<div class="l" style="margin-top:10px;font-size:12px;color:var(--muted);">Generated ' + esc(d.generatedAt.slice(0, 19).replace('T', ' ')) + ' · connections on record: ' + d.aws.connections.length + '</div>';
+  const inv = await fetch('/api/v1/cloud/inventory').then(r => r.json()).catch(() => null);
+  const invEl = document.getElementById('cost-aws');
+  if (inv && inv.resources) {
+    invEl.innerHTML += '<div class="card"><div class="n" style="font-size:14px;">AWS inventory — live read-only (' + inv.count + ' resources)</div>' +
+      '<div class="l" style="margin-top:4px;font-size:12px;">' + esc(inv.gate) + '</div>' +
+      '<table class="cmp" style="margin-top:8px;"><thead><tr><th>Type</th><th>ID</th><th>State</th><th>Detail</th></tr></thead><tbody>' +
+      inv.resources.map((r) => '<tr><td>' + esc(r.type) + '</td><td><code>' + esc(r.id) + '</code></td><td>' + esc(r.state ?? '') + '</td><td>' + esc(Object.entries(r.raw ?? {}).map(([k, v]) => k + '=' + v).join(' · ')) + '</td></tr>').join('') +
+      '</tbody></table><div class="l" style="margin-top:6px;font-size:11.5px;">fetched ' + esc(inv.fetchedAt.slice(0, 19).replace('T', ' ')) + ' — none of these belong to the Control Center</div></div>';
+  }
 }
 
 // ---------- models ----------

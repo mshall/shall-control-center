@@ -1,6 +1,9 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-025
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-026
+
+## Newly completed (CP-026) — multi-cloud operations surface (Phase 18)
+70. **`GET /api/v1/cloud/inventory` + Cost-tab inventory card:** live read-only AWS inventory through the allowlisted adapter (7 resources: 1 RDS + 6 Lambda — all kiorly-clinics, zero belonging to the Control Center, stated in the UI). Gate line rendered with the data: read-only until a scoped expiring authorization (§158); connection ≠ provisioning; paid ops rejected inside the adapter. Azure/GCP/Huawei/Alibaba/OCI remain CLI-detect adapters shown in Integrations (live verification awaits owner-connected accounts — not claimed). Suite 161/161; browser-verified.
 
 ## Newly completed (CP-025) — GitHub/Drive/CI-CD (Phase 15) + CI pipeline (Phase 22)
 68. **Project ↔ repository linking (migration 0007, `projects.repo_url/repo_path`):** repo onboarding now records the git remote + path on the project. `GET /api/v1/projects/:id/github` returns live read-only status (branch, ahead/behind, uncommitted count, last 5 commits); project workspace shows a GitHub card with sync badge and commit table. Live-verified on this repo (in sync, 9 uncommitted files at the time, real commit history); browser-verified.

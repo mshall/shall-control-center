@@ -178,6 +178,25 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     });
   });
 
+  // --- Multi-cloud operations (Phase 18, §119/§158): live read-only AWS
+  // inventory through the allowlisted adapter. Read-only is a hard gate —
+  // provisioning/paid operations are rejected in the adapter itself. ---
+  app.get('/api/v1/cloud/inventory', async (c) => {
+    try {
+      const { createCloudAdapters } = await import('@shall/shall-cloud');
+      const aws = createCloudAdapters().aws;
+      const [resources, caps] = [await aws.listResources(), aws.capabilities()];
+      return c.json({
+        provider: 'aws', readOnly: true, capabilities: caps,
+        resources, count: resources.length,
+        gate: 'read-only until a scoped, expiring owner authorization exists (§158); connection ≠ provisioning',
+        fetchedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      return c.json({ error: err.message, gate: 'inventory unavailable — credentials or CLI missing' }, 502);
+    }
+  });
+
   // --- Outcomes (REQ-029/031): DORA-style flow metrics + completed-work
   // report, all computed from real transition history. In-app notifications. ---
   const notifications = new NotificationCenter(db);
