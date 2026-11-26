@@ -39,3 +39,4 @@ artifacts/
 
 # Tool binaries (user-space, re-installable)
 tools/bin/
+data/

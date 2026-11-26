@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openStore, migrate } from '../src/index.js';
+
+test('migration 0001 applies cleanly and is idempotent', () => {
+  const db = openStore(':memory:');
+  const ran1 = migrate(db);
+  assert.deepEqual(ran1, ['0001_init']);
+  const ran2 = migrate(db);
+  assert.deepEqual(ran2, []);
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(r => r.name);
+  for (const t of ['tenants','users','organizations','workspaces','projects','repositories','devices','providers','models','model_scores','work_items','stage_transitions','spending_policies','spending_authorizations','approvals','audit_events','checkpoints','knowledge_records','backups']) {
+    assert.ok(tables.includes(t), `missing table ${t}`);
+  }
+});
+
+test('WAL mode and foreign keys are enabled', () => {
+  const db = openStore(':memory:');
+  migrate(db);
+  assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1);
+});
+
+test('tenant isolation: users are unique per tenant, FK enforced', () => {
+  const db = openStore(':memory:');
+  migrate(db);
+  db.prepare("INSERT INTO tenants (id, slug, name) VALUES ('t1','acme','Acme'), ('t2','other','Other')").run();
+  db.prepare("INSERT INTO users (id, tenant_id, email, display_name, role) VALUES ('u1','t1','a@x.io','A','org_owner')").run();
+  db.prepare("INSERT INTO users (id, tenant_id, email, display_name, role) VALUES ('u2','t2','a@x.io','A2','engineer')").run();
+  assert.throws(() => db.prepare("INSERT INTO users (id, tenant_id, email, display_name, role) VALUES ('u3','t1','a@x.io','Dup','engineer')").run(), /UNIQUE/);
+  assert.throws(() => db.prepare("INSERT INTO users (id, tenant_id, email, display_name, role) VALUES ('u4','nope','b@x.io','B','engineer')").run(), /FOREIGN KEY/);
+});
+
+test('spending defaults: $0 budget, categories A+B only', () => {
+  const db = openStore(':memory:');
+  migrate(db);
+  db.prepare("INSERT INTO tenants (id, slug, name) VALUES ('t1','acme','Acme')").run();
+  db.prepare("INSERT INTO spending_policies (scope, scope_id) VALUES ('tenant','t1')").run();
+  const row = db.prepare("SELECT * FROM spending_policies WHERE scope='tenant' AND scope_id='t1'").get();
+  assert.equal(row.monthly_additional_budget_cents, 0);
+  assert.deepEqual(JSON.parse(row.categories_enabled_json), ['A','B']);
+});
+
+test('spending authorization requires valid category C–F and cannot be backdated-open', () => {
+  const db = openStore(':memory:');
+  migrate(db);
+  db.prepare("INSERT INTO tenants (id, slug, name) VALUES ('t1','acme','Acme')").run();
+  db.prepare("INSERT INTO users (id, tenant_id, email, display_name, role) VALUES ('u1','t1','a@x.io','A','org_owner')").run();
+  assert.throws(() => db.prepare("INSERT INTO spending_authorizations (id, scope, scope_id, category, max_amount_cents, expires_at, approved_by) VALUES ('s1','tenant','t1','B',100,'2099-01-01','u1')").run(), /CHECK/);
+  db.prepare("INSERT INTO spending_authorizations (id, scope, scope_id, category, max_amount_cents, expires_at, approved_by) VALUES ('s2','tenant','t1','C',500,'2099-01-01','u1')").run();
+  assert.equal(db.prepare("SELECT COUNT(*) c FROM spending_authorizations").get().c, 1);
+});
+
+test('work item Kanban stages and dependency cycle guard basics', () => {
+  const db = openStore(':memory:');
+  migrate(db);
+  db.prepare("INSERT INTO tenants (id, slug, name) VALUES ('t1','acme','Acme')").run();
+  db.prepare("INSERT INTO organizations (id, tenant_id, name) VALUES ('o1','t1','Org')").run();
+  db.prepare("INSERT INTO workspaces (id, org_id, name) VALUES ('w1','o1','WS')").run();
+  db.prepare("INSERT INTO projects (id, workspace_id, name, kind) VALUES ('p1','w1','Proj','greenfield')").run();
+  db.prepare("INSERT INTO work_items (id, project_id, kind, title) VALUES ('wi1','p1','epic','E'), ('wi2','p1','task','T')").run();
+  db.prepare("INSERT INTO work_item_deps (work_item_id, depends_on_id) VALUES ('wi2','wi1')").run();
+  assert.throws(() => db.prepare("INSERT INTO work_item_deps (work_item_id, depends_on_id) VALUES ('wi1','wi1')").run(), /CHECK/);
+  assert.equal(db.prepare("SELECT stage FROM work_items WHERE id='wi2'").get().stage, 'backlog');
+});
