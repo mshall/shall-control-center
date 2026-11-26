@@ -1,6 +1,9 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-026
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-027
+
+## Newly completed (CP-027) — Definition of Done automation (Phase 19)
+71. **DoD gate in shall-flow:** `definitionOfDone(db, id)` computes 4 checks from real rows — acceptance criteria defined, review passed (code/security), testing reached with evidence, no open child items. `transition` to `done` is REFUSED while any check fails, listing the unmet checks; an explicit `dodOverride {by, reason}` passes and is written to `audit_events` as `flow.dod_override`. Gate order: evidence requirement first, then DoD. API: override accepted as `dodOverride: true` (+`dodOverrideReason`) on the transition endpoint; `GET /api/v1/flow/:id/dod`; DoD embedded in the work-item detail response. Shell: DoD checklist card (✅/⬜ per check, unmet details). Live-verified on `wi_2296a9a6` (refused: acceptance/review/tests/5 open children; error message enumerates them) and browser-verified. Tests: flow 6/6 incl. dedicated gate+override+audit test; app-level gate test updated to assert the refusal AND the audited override. Suite 162/162.
 
 ## Newly completed (CP-026) — multi-cloud operations surface (Phase 18)
 70. **`GET /api/v1/cloud/inventory` + Cost-tab inventory card:** live read-only AWS inventory through the allowlisted adapter (7 resources: 1 RDS + 6 Lambda — all kiorly-clinics, zero belonging to the Control Center, stated in the UI). Gate line rendered with the data: read-only until a scoped expiring authorization (§158); connection ≠ provisioning; paid ops rejected inside the adapter. Azure/GCP/Huawei/Alibaba/OCI remain CLI-detect adapters shown in Integrations (live verification awaits owner-connected accounts — not claimed). Suite 161/161; browser-verified.

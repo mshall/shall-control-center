@@ -7,7 +7,7 @@ import { IdentityService } from '@shall/shall-identity';
 import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shall/shall-policy';
 import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
 import { KnowledgeService, CONTEXT_CATEGORIES } from '@shall/shall-knowledge';
-import { WorkflowService } from '@shall/shall-flow';
+import { WorkflowService, definitionOfDone } from '@shall/shall-flow';
 import { ExecutionService } from '@shall/shall-execute';
 import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
@@ -459,7 +459,10 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   app.post('/api/v1/flow/:id/transition', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      return c.json(workflow.transition(c.req.param('id'), { to: body.to, evidence: body.evidence ?? null, actor: bootstrap.owner.email }));
+      return c.json(workflow.transition(c.req.param('id'), {
+        to: body.to, evidence: body.evidence ?? null, actor: bootstrap.owner.email,
+        dodOverride: body.dodOverride?.by ? body.dodOverride : (body.dodOverride === true ? { by: 'owner', reason: body.dodOverrideReason ?? null } : null),
+      }));
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
@@ -613,7 +616,13 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       history: workflow.history(item.id),
       team: agentOrg.team(item.id),
       routing: latestDecision(db, item.id),
+      dod: definitionOfDone(db, item.id),
     });
+  });
+
+  app.get('/api/v1/flow/:id/dod', (c) => {
+    try { return c.json(definitionOfDone(db, c.req.param('id'))); }
+    catch (err) { return c.json({ error: err.message }, 404); }
   });
 
   // --- Intelligent routing (REQ-012/017/020): compute and durably record a

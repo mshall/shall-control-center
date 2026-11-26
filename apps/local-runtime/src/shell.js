@@ -577,6 +577,13 @@ async function openWorkItem(id) {
         : '<button class="btn" data-action="delete-wi" data-id="' + esc(w.id) + '">Delete</button>') +
       '<button class="btn" data-goto="kanban">Back to Kanban</button></div></div>' +
       routingCard(d.routing, w.id) +
+      (d.dod
+        ? '<div class="card"><div class="n" style="font-size:15px;">Definition of Done ' +
+          (d.dod.complete ? '<span class="badge ok">complete</span>' : '<span class="badge warn">' + d.dod.items.filter((i) => !i.met).length + ' check(s) open</span>') + '</div>' +
+          '<div class="l" style="margin-top:4px;font-size:12px;">Moving this item to done is refused while a check fails — an owner override is possible and is written to the audit trail.</div>' +
+          '<ul style="list-style:none;padding:0;margin:10px 0 0;">' + d.dod.items.map((i) =>
+            '<li class="l" style="margin:6px 0;color:var(--text);">' + (i.met ? '✅' : '⬜') + ' ' + esc(i.label) + (i.detail ? ' <span style="opacity:.7;">(' + esc(i.detail) + ')</span>' : '') + '</li>').join('') + '</ul></div>'
+        : '') +
       '<div class="card"><div class="n" style="font-size:15px;">Transition history</div>' +
       (hist ? '<table class="cmp"><thead><tr><th>When</th><th>Move</th><th>Actor</th><th>Evidence</th></tr></thead><tbody>' + hist + '</tbody></table>'
             : '<div class="l" style="margin-top:6px;">No transitions recorded yet.</div>') + '</div>';

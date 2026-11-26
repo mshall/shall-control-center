@@ -186,7 +186,12 @@ test('workflow API: guarded transitions, board, history, waiting', async () => {
   assert.equal(noEvidence.status, 400);
   assert.match((await noEvidence.json()).error, /requires evidence/);
   assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'in_progress' })).status, 200);
-  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested' })).status, 200);
+  // DoD gate: done without review/testing/acceptance is refused with specifics…
+  const dodBlocked = await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested' });
+  assert.equal(dodBlocked.status, 400);
+  assert.match((await dodBlocked.json()).error, /Definition of Done not met/);
+  // …and a recorded owner override passes.
+  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested', dodOverride: true, dodOverrideReason: 'owner accepted in test' })).status, 200);
   const board = await (await app.request('/api/v1/flow/board')).json();
   assert.deepEqual(board.board, [{ stage: 'done', count: 1 }]);
   const hist = await (await app.request(`/api/v1/flow/${id}/history`)).json();

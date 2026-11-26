@@ -10,7 +10,7 @@ function setup() {
   db.prepare("INSERT INTO organizations (id, tenant_id, name) VALUES ('o1','t1','Org')").run();
   db.prepare("INSERT INTO workspaces (id, org_id, name) VALUES ('w1','o1','WS')").run();
   db.prepare("INSERT INTO projects (id, workspace_id, name, kind) VALUES ('p1','w1','Proj','greenfield')").run();
-  db.prepare("INSERT INTO work_items (id, project_id, kind, title) VALUES ('wi1','p1','task','Task 1')").run();
+  db.prepare("INSERT INTO work_items (id, project_id, kind, title, acceptance_json) VALUES ('wi1','p1','task','Task 1','[\"it works\"]')").run();
   db.prepare("INSERT INTO work_items (id, project_id, kind, title) VALUES ('wi2','p1','task','Task 2')").run();
   return new WorkflowService(db);
 }
@@ -62,4 +62,26 @@ test('board and waiting views reflect real store state', () => {
   assert.deepEqual(board, [{ stage: 'in_progress', count: 1 }, { stage: 'waiting_for_dependency', count: 1 }]);
   assert.equal(svc.waiting('p1').length, 1);
   assert.equal(svc.waiting('p1')[0].id, 'wi2');
+});
+
+test('definition of done gates completion; owner override is audited', async () => {
+  const { definitionOfDone } = await import('../src/index.js');
+  const db = openStore(':memory:');
+  migrate(db);
+  db.prepare("INSERT INTO tenants (id, slug, name) VALUES ('t1','personal','Personal')").run();
+  db.prepare("INSERT INTO organizations (id, tenant_id, name) VALUES ('o1','t1','Org')").run();
+  db.prepare("INSERT INTO workspaces (id, org_id, name) VALUES ('w1','o1','WS')").run();
+  db.prepare("INSERT INTO projects (id, workspace_id, name, kind) VALUES ('p1','w1','Proj','greenfield')").run();
+  db.prepare("INSERT INTO work_items (id, project_id, kind, title) VALUES ('w9','p1','feature','No acceptance')").run();
+  db.prepare("INSERT INTO work_items (id, project_id, parent_id, kind, title) VALUES ('w9c','p1','w9','task','Child')").run();
+  const svc = new WorkflowService(db);
+  // wi without review/testing/acceptance/children-done → refused with specifics
+  assert.throws(() => svc.transition('w9', { to: 'done', evidence: 'x' }), /Definition of Done not met/);
+  const dod = definitionOfDone(db, 'w9');
+  assert.equal(dod.complete, false);
+  assert.ok(dod.items.filter((i) => !i.met).length >= 3);
+  // owner override passes and is audit-logged
+  svc.transition('w9', { to: 'done', evidence: 'x', dodOverride: { by: 'owner', reason: 'hotfix accepted verbally' } });
+  const audit = db.prepare("SELECT payload_json FROM audit_events WHERE action = 'flow.dod_override'").get();
+  assert.ok(audit.payload_json.includes('hotfix accepted verbally'));
 });
