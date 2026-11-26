@@ -97,7 +97,7 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       pendingApprovals: count("SELECT COUNT(*) c FROM approvals WHERE status='pending'"),
       executionPolicies: DEFAULT_EXECUTION_POLICIES,
       spendingPolicy: (() => { const p = policy.getPolicy('tenant', 'personal'); return { monthlyAdditionalBudgetCents: p.monthly_additional_budget_cents, categoriesEnabled: p.categoriesEnabled }; })(),
-      cockpit: process.env.SHALL_COCKPIT_URL || 'http://localhost:5985/p/cezar/',
+      cockpit: process.env.SHALL_COCKPIT_URL || 'http://localhost:5467/p/cezar/',
     });
   });
 
@@ -558,9 +558,9 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   // --- Cockpit manager (spec §15): start/stop the Cezar orchestration
   // cockpit from the shell and embed it in a tab instead of a new page. ---
   let cockpitProc = null;
-  const cockpitUrl = process.env.SHALL_COCKPIT_URL || 'http://localhost:5985/p/cezar/';
+  const cockpitUrl = process.env.SHALL_COCKPIT_URL || 'http://localhost:5467/p/cezar/';
   const cockpitUp = async () => {
-    try { const r = await fetch('http://localhost:5985/p/cezar/', { signal: AbortSignal.timeout(2500) }); return r.ok; }
+    try { const r = await fetch('http://localhost:5467/p/cezar/', { signal: AbortSignal.timeout(2500) }); return r.ok; }
     catch { return false; }
   };
   app.get('/api/v1/cockpit/status', async (c) => c.json({ running: await cockpitUp(), url: cockpitUrl, managedPid: cockpitProc?.pid ?? null }));
@@ -570,7 +570,7 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     if (!cockpitProc) {
       cockpitProc = spawn('npm', ['run', 'dev'], {
         cwd: join(process.cwd(), 'vendor', 'cezar'),
-        env: { ...process.env, CEZ_API_PORT: '5985' },
+        env: { ...process.env, CEZ_API_PORT: '5467' },
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true, // own process group so Stop kills the whole vite tree, not just npm
       });
@@ -587,8 +587,8 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       try { process.kill(-cockpitProc.pid, 'SIGTERM'); } catch { /* group kill unavailable */ }
       cockpitProc.kill?.();
       // Fallback: grandchildren can escape the group (npm wrappers); the
-      // --port 5985 marker uniquely identifies what THIS shell started.
-      spawn('pkill', ['-TERM', '-f', 'vendor/cezar.*--port 5985'], { stdio: 'ignore' });
+      // --port 5467 marker uniquely identifies what THIS shell started.
+      spawn('pkill', ['-TERM', '-f', 'vendor/cezar.*--port 5467'], { stdio: 'ignore' });
       cockpitProc = null;
     }
     return c.json({ stopped: true, note: 'only the cockpit started from this shell is stopped; externally started instances are left alone' });

@@ -199,7 +199,7 @@ test('cockpit status endpoint responds honestly when cockpit is down', async () 
   const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
   const s = await (await app.request('/api/v1/cockpit/status')).json();
   assert.equal(typeof s.running, 'boolean');
-  assert.match(s.url, /5985/);
+  assert.match(s.url, /5467/);
 });
 
 test('kanban board-full returns stage-grouped work items', async () => {

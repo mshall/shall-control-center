@@ -21,8 +21,8 @@ dev: ## Start Shall Control Center shell (http://localhost:3985)
 
 start: dev
 
-cockpit: ## Start the Cezar engineering cockpit (http://localhost:5985/p/cezar/)
-	cd vendor/cezar && CEZ_API_PORT=5985 npm run dev
+cockpit: ## Start the Cezar engineering cockpit (http://localhost:5467/p/cezar/)
+	cd vendor/cezar && CEZ_API_PORT=5467 npm run dev
 
 stop: ## Stop local services
 	@pkill -f "apps/local-runtime/src/server.js" 2>/dev/null && echo "shell stopped" || echo "shell not running"

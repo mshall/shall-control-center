@@ -175,7 +175,7 @@ export function renderShell({ brand }) {
       </div>
       <div class="card">
         <div class="n" style="font-size:15px;">What happens when you start it</div>
-        <div class="l" style="line-height:1.7;margin-top:6px;">1. The Control Center spawns the Cezar dev server from <code>vendor/cezar</code> on <code>localhost:5985</code>.<br>2. The first start builds the web console — expect roughly 30 seconds; later starts take a few seconds.<br>3. The badge flips to <span class="badge ok">● running</span> and the console embeds below.<br>4. Stop shuts the process down cleanly. Nothing runs in the background unless you started it here.</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">1. The Control Center spawns the Cezar dev server from <code>vendor/cezar</code> on <code>localhost:5467</code>.<br>2. The first start builds the web console — expect roughly 30 seconds; later starts take a few seconds.<br>3. The badge flips to <span class="badge ok">● running</span> and the console embeds below.<br>4. Stop shuts the process down cleanly. Nothing runs in the background unless you started it here.</div>
       </div>
       <div class="card">
         <div class="n" style="font-size:15px;">What you can do inside</div>
@@ -183,7 +183,7 @@ export function renderShell({ brand }) {
       </div>
       <div class="card">
         <div class="n" style="font-size:15px;">Safety &amp; structure</div>
-        <div class="l" style="line-height:1.7;margin-top:6px;">· Localhost-only (<code>127.0.0.1:5985</code>) — remote access goes through Tailscale, never a public port.<br>· One scheduler rule: Cezar is the only task store; the Control Center never creates a competing one.<br>· The pinned upstream lives in <code>vendor/cezar</code>; Shall changes land only via reviewed patches in <code>patches/</code>.<br>· $0 policy applies: starting the cockpit spawns no cloud resources.</div>
+        <div class="l" style="line-height:1.7;margin-top:6px;">· Localhost-only (<code>127.0.0.1:5467</code>) — remote access goes through Tailscale, never a public port.<br>· One scheduler rule: Cezar is the only task store; the Control Center never creates a competing one.<br>· The pinned upstream lives in <code>vendor/cezar</code>; Shall changes land only via reviewed patches in <code>patches/</code>.<br>· $0 policy applies: starting the cockpit spawns no cloud resources.</div>
       </div>
     </div>
 
