@@ -5,7 +5,7 @@ import { openStore, migrate } from '../src/index.js';
 test('migrations apply cleanly and are idempotent', () => {
   const db = openStore(':memory:');
   const ran1 = migrate(db);
-  assert.deepEqual(ran1, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo']);
+  assert.deepEqual(ran1, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments']);
   const ran2 = migrate(db);
   assert.deepEqual(ran2, []);
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(r => r.name);

@@ -24,9 +24,9 @@ import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-ou
 import { spawn } from 'node:child_process';
 import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 
 // Ollama resolution: user-space install preferred (same as Makefile), else PATH.
 const OLLAMA_DEFAULT = join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama/ollama');
@@ -392,12 +392,53 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
       JSON.stringify({ promptDoc: body.promptDoc ?? null, dataClass: guard.dataClass, flowDecision: guard.decision }),
       ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium',
       guard.dataClass.toLowerCase());
+    // Link any pre-uploaded attachments to the new initiative (§103).
+    if (Array.isArray(body.attachmentIds)) {
+      const link = db.prepare('UPDATE attachments SET initiative_id = ? WHERE id = ? AND project_id = ?');
+      for (const aid of body.attachmentIds) if (typeof aid === 'string') link.run(id, aid, project.id);
+    }
     return c.json({ id, stage: 'backlog', dataClass: guard.dataClass, projectId: project.id }, 201);
   });
 
   app.get('/api/v1/initiatives', (c) => {
     const rows = db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' ORDER BY created_at DESC LIMIT 50`).all();
-    return c.json({ initiatives: rows });
+    const att = db.prepare('SELECT id, filename, mime, size_bytes FROM attachments WHERE initiative_id = ? ORDER BY created_at');
+    return c.json({ initiatives: rows.map((r) => ({ ...r, attachments: att.all(r.id) })) });
+  });
+
+  // --- Prompt attachments (spec §103): any file type. Bytes on disk under
+  // data/attachments/, indexed with sha256 in the canonical store. ---
+  const ATTACH_DIR = join(DATA_DIR, 'attachments');
+  mkdirSync(ATTACH_DIR, { recursive: true });
+  const MAX_ATTACHMENT = 25 * 1024 * 1024; // 25 MiB per file
+
+  app.post('/api/v1/attachments', async (c) => {
+    const form = await c.req.parseBody().catch(() => null);
+    const file = form?.file;
+    if (!file || typeof file.arrayBuffer !== 'function') return c.json({ error: 'a file field named "file" is required' }, 400);
+    const buf = Buffer.from(await file.arrayBuffer());
+    if (buf.length === 0) return c.json({ error: 'empty file' }, 400);
+    if (buf.length > MAX_ATTACHMENT) return c.json({ error: 'file exceeds the 25 MiB limit' }, 413);
+    const project = personalProject();
+    const id = `at_${randomUUID().slice(0, 8)}`;
+    const safeName = String(file.name ?? 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 120) || 'file';
+    const sha256 = createHash('sha256').update(buf).digest('hex');
+    const relPath = join('attachments', `${id}_${safeName}`);
+    writeFileSync(join(DATA_DIR, relPath), buf);
+    const mime = typeof file.type === 'string' && file.type ? file.type : 'application/octet-stream';
+    db.prepare(`INSERT INTO attachments (id, project_id, initiative_id, filename, mime, size_bytes, sha256, path)
+                VALUES (?,?,NULL,?,?,?,?,?)`).run(id, project.id, safeName, mime, buf.length, sha256, relPath);
+    return c.json({ id, filename: safeName, mime, sizeBytes: buf.length, sha256 }, 201);
+  });
+
+  app.get('/api/v1/attachments/:id/file', (c) => {
+    const row = db.prepare('SELECT * FROM attachments WHERE id = ?').get(c.req.param('id'));
+    if (!row) return c.json({ error: 'attachment not found' }, 404);
+    const abs = join(DATA_DIR, row.path);
+    if (!existsSync(abs)) return c.json({ error: 'file bytes missing on disk' }, 410);
+    return new Response(readFileSync(abs), {
+      headers: { 'content-type': row.mime, 'content-disposition': `inline; filename="${row.filename.replace(/"/g, '')}"` },
+    });
   });
 
   // --- Engineering knowledge (spec §86–§88): provider-independent, versioned,

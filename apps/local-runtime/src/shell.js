@@ -87,6 +87,12 @@ export function renderShell({ brand }) {
   .policy { margin-top: 30px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; line-height: 1.7; }
   #toolbar { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
   #editor { min-height: 120px; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.6; outline: none; background: var(--bg); }
+  #editor:focus-within { border-color: var(--border); box-shadow: none; }
+  #editor .ProseMirror { outline: none; }
+  #editor .ProseMirror:focus, #editor .ProseMirror:focus-visible, #editor[contenteditable]:focus { outline: none; box-shadow: none; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; background: var(--bg); }
+  .chip button { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0; }
+  .chip a { color: inherit; text-decoration: none; }
 </style>
 <script>
 // Theme init (before paint): stored choice wins; default is dark.
@@ -214,8 +220,11 @@ export function renderShell({ brand }) {
         </select>
       </div>
       <div id="editor"></div>
+      <div id="attach-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
       <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
         <button class="btn primary" id="submit-initiative">Submit as draft initiative</button>
+        <button class="btn" id="attach-btn" title="Attach files — prompt files, pictures, PDFs, anything (max 25 MB each)">📎 Attach files</button>
+        <input type="file" id="attach-input" multiple style="display:none;">
         <span id="composer-status" style="font-size:12.5px;color:var(--muted);"></span>
       </div>
     </div>
@@ -1407,22 +1416,60 @@ document.getElementById('toolbar').addEventListener('click', (e) => {
      codeBlock: () => chain.toggleCodeBlock().run(), bulletList: () => chain.toggleBulletList().run(),
      orderedList: () => chain.toggleOrderedList().run(), blockquote: () => chain.toggleBlockquote().run() })[cmd]?.();
 });
+// File attachments (§103): any type, staged as chips, uploaded at submit time.
+const pendingFiles = [];
+const fmtSize = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+function renderChips() {
+  document.getElementById('attach-chips').innerHTML = pendingFiles.map((f, i) =>
+    '<span class="chip">📄 ' + esc(f.name) + ' <span style="color:var(--muted);">' + fmtSize(f.size) + '</span>' +
+    '<button data-rm="' + i + '" title="Remove">✕</button></span>').join('');
+}
+document.getElementById('attach-btn').addEventListener('click', () => document.getElementById('attach-input').click());
+document.getElementById('attach-input').addEventListener('change', (e) => {
+  for (const f of e.target.files) {
+    if (f.size > 25 * 1024 * 1024) { status(f.name + ' exceeds the 25 MB limit — skipped.'); continue; }
+    pendingFiles.push(f);
+  }
+  e.target.value = '';
+  renderChips();
+});
+document.getElementById('attach-chips').addEventListener('click', (e) => {
+  const i = e.target.dataset?.rm;
+  if (i !== undefined) { pendingFiles.splice(Number(i), 1); renderChips(); }
+});
 async function loadInitiatives() {
   const { initiatives } = await fetch('/api/v1/initiatives').then(r => r.json());
   document.getElementById('initiatives').innerHTML = initiatives.length
     ? initiatives.map(i => '<div class="card" style="margin-top:10px;"><div style="font-size:14px;font-weight:600;">' + esc(i.title) +
-      '</div><div class="l">stage <strong>' + esc(i.stage) + '</strong> · priority ' + esc(i.priority) + ' · ' + esc(i.created_at) + '</div></div>').join('')
+      '</div><div class="l">stage <strong>' + esc(i.stage) + '</strong> · priority ' + esc(i.priority) + ' · ' + esc(i.created_at) + '</div>' +
+      ((i.attachments && i.attachments.length) ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+        i.attachments.map(a => '<span class="chip"><a href="/api/v1/attachments/' + esc(a.id) + '/file" target="_blank">📄 ' + esc(a.filename) + '</a> <span style="color:var(--muted);">' + fmtSize(a.size_bytes) + '</span></span>').join('') + '</div>' : '') +
+      '</div>').join('')
     : '<div class="card"><div class="l">No initiatives yet — draft the first one above.</div></div>';
 }
 document.getElementById('submit-initiative').addEventListener('click', async () => {
   const promptText = editorText().trim();
   if (!promptText) { status('Write a requirement first.'); return; }
+  const attachmentIds = [];
+  if (pendingFiles.length) {
+    status('Uploading ' + pendingFiles.length + ' attachment(s)…');
+    for (const f of pendingFiles) {
+      const fd = new FormData();
+      fd.append('file', f, f.name);
+      const up = await fetch('/api/v1/attachments', { method: 'POST', body: fd });
+      const ub = await up.json();
+      if (!up.ok) { status('Attachment failed: ' + (ub.error ?? up.status)); return; }
+      attachmentIds.push(ub.id);
+    }
+  }
   status('Classifying and storing…');
   const res = await fetch('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ promptText, promptDoc: editorDoc(), priority: document.getElementById('priority').value }) });
+    body: JSON.stringify({ promptText, promptDoc: editorDoc(), priority: document.getElementById('priority').value, attachmentIds }) });
   const body = await res.json();
   if (!res.ok) { status('Blocked: ' + (body.error ?? res.status)); return; }
-  status('Draft initiative stored · classification: ' + body.dataClass);
+  status('Draft initiative stored · classification: ' + body.dataClass + (attachmentIds.length ? ' · ' + attachmentIds.length + ' attachment(s)' : ''));
+  pendingFiles.length = 0;
+  renderChips();
   if (editor) editor.commands.clearContent(true); else document.getElementById('editor').innerText = '';
   loadInitiatives();
 });

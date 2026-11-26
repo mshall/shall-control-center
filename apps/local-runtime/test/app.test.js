@@ -25,7 +25,7 @@ test('health and readiness endpoints', async () => {
   assert.equal(health.app, 'Shall Control Center');
   const readiness = await (await app.request('/api/v1/readiness')).json();
   assert.equal(readiness.ready, true);
-  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo']);
+  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments']);
 });
 
 test('state summary reflects real store counts and $0 policy', async () => {
@@ -110,6 +110,30 @@ test('initiatives: classification guard blocks RESTRICTED, stores drafts', async
   assert.equal(list.initiatives.length, 1);
   assert.equal(list.initiatives[0].priority, 'high');
   assert.equal((await (await app.request('/api/v1/state/summary')).json()).workItems, 1);
+});
+
+test('attachments: upload any file, link to initiative, serve bytes back (§103)', async () => {
+  const { app } = setup();
+  const fd = new FormData();
+  fd.append('file', new Blob(['prompt: build the exporter\n'], { type: 'text/plain' }), 'brief.txt');
+  const up = await app.request('/api/v1/attachments', { method: 'POST', body: fd });
+  assert.equal(up.status, 201);
+  const att = await up.json();
+  assert.equal(att.filename, 'brief.txt');
+  assert.equal(att.sizeBytes, 27);
+  assert.match(att.sha256, /^[0-9a-f]{64}$/);
+
+  const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ promptText: 'Build the exporter from the attached brief', attachmentIds: [att.id] }) })).json();
+  const list = await (await app.request('/api/v1/initiatives')).json();
+  const ini = list.initiatives.find((i) => i.id === created.id);
+  assert.equal(ini.attachments.length, 1);
+  assert.equal(ini.attachments[0].filename, 'brief.txt');
+
+  const file = await app.request(`/api/v1/attachments/${att.id}/file`);
+  assert.equal(file.status, 200);
+  assert.equal(await file.text(), 'prompt: build the exporter\n');
+  assert.equal((await app.request('/api/v1/attachments/at_missing/file')).status, 404);
 });
 
 test('PWA: manifest, icon and service worker served; API never cached', async () => {
