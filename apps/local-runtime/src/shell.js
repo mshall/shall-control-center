@@ -551,10 +551,8 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
     openDetail('approvals');
   }
   if (action === 'delete-wi') {
-    const reason = prompt('Delete this work item? It moves to the deleted column and can be restored. Reason (optional):');
-    if (reason === null) return;
-    await fetch('/api/v1/flow/' + id + '/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: reason || null }) }).catch(() => {});
-    showTab('kanban');
+    const title = document.querySelector('#detail-body .card .n')?.textContent ?? '';
+    confirmDeleteWi(id, title, () => showTab('kanban'));
   }
   if (action === 'restore-wi') {
     await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST' }).catch(() => {});
@@ -628,10 +626,8 @@ document.getElementById('kanban-board').addEventListener('click', async (e) => {
   if (e.target.closest('select')) return;
   const delBtn = e.target.closest('[data-del]');
   if (delBtn) {
-    const reason = prompt('Delete this work item? It moves to the deleted column and can be restored. Reason (optional):');
-    if (reason === null) return;
-    await fetch('/api/v1/flow/' + delBtn.dataset.del + '/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: reason || null }) }).catch(() => {});
-    loadKanban();
+    const card = delBtn.closest('.wi');
+    confirmDeleteWi(delBtn.dataset.del, card?.querySelector('div')?.textContent ?? '', () => loadKanban());
     return;
   }
   const restoreBtn = e.target.closest('[data-restore]');
@@ -763,6 +759,30 @@ document.getElementById('kanban-board').addEventListener('drop', (e) => {
     box(785, 234, 360, 64, 'Overload path', ['no free capacity → waiting_for_authorized', '_execution_capacity — visible, never silent']);
   document.getElementById('structure-flow').innerHTML = svg(314, f);
 })();
+
+function confirmDeleteWi(id, title, onDone) {
+  openModal(
+    '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+    '<div style="flex:none;width:40px;height:40px;border-radius:12px;background:#c2202f14;border:1px solid #c2202f55;display:flex;align-items:center;justify-content:center;font-size:18px;">🗑</div>' +
+    '<div style="min-width:0;"><div class="n" style="font-size:16px;">Delete this work item?</div>' +
+    '<div class="l" style="margin-top:4px;word-break:break-word;">' + esc(title) + '</div></div></div>' +
+    '<div class="card" style="margin-top:12px;background:var(--bg);"><div class="l">Nothing is destroyed — the card moves to the <strong>deleted</strong> column with its full history kept, and you can restore it anytime.</div></div>' +
+    '<div style="margin-top:12px;"><label class="l" for="delete-reason">Reason (optional — recorded in the audit trail)</label>' +
+    '<input type="text" id="delete-reason" placeholder="e.g. duplicate, superseded, out of scope…" style="width:100%;margin-top:6px;" /></div>' +
+    '<div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">' +
+    '<button class="btn" id="modal-cancel">Cancel</button>' +
+    '<button class="btn" id="modal-confirm-delete" style="background:#c2202f;border-color:#c2202f;color:#fff;">Delete card</button></div>');
+  document.getElementById('modal-cancel').onclick = closeModal;
+  const input = document.getElementById('delete-reason');
+  input.focus();
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') document.getElementById('modal-confirm-delete').click(); });
+  document.getElementById('modal-confirm-delete').onclick = async (ev) => {
+    ev.target.disabled = true; ev.target.textContent = 'Deleting…';
+    await fetch('/api/v1/flow/' + id + '/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: input.value.trim() || null }) }).catch(() => {});
+    closeModal();
+    onDone?.();
+  };
+}
 
 // ---------- models ----------
 async function loadModels() {
