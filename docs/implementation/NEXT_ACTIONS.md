@@ -2,7 +2,7 @@
 
 All 25 phases are delivered (scoreboard: ✅ 25 · 🔄 13 · ⬜ 0 — see REQUIREMENTS_REGISTER.md). What remains is owner-blocked or optional polish:
 
-1. **claude re-login before 2026-12-24** (OAuth expiry) — `claude auth login`, or the Connect button on the Integrations tab.
+1. ~~claude re-login~~ **DONE 2026-11-27** — browser OAuth re-login completed via the Control Center connect flow; new expiry 2026-12-25T01:40Z. Next refresh due ~late December.
 2. **Weekly backup cron** is live (Sundays 09:17 Asia/Dubai). When it reports a backup older than 7 days it will ask for the recovery passphrase (owner-held, §144) — supply it in that conversation to produce a fresh encrypted backup.
 3. **AWS relay (Phase 17):** §31 assessment COMPLETE (`reports/aws-cost-assessment-2026-11-26.md`) → verdict **do not deploy automatically** (shared account, free-tier eligibility unverifiable at $0, existing Multi-AZ RDS consumption). Budget alarm `shall-control-center-zero-spend` ($5, ACTUAL 80% + FORECASTED 50%) is deployed and free. Terraform at `infrastructure/aws/relay/` stays gated (`deploy=false`). Deploy requires: owner confirms free-tier eligibility in the billing console + explicit approval (ADR-004 scoped authorization).
 4. **Tailscale app install (owner step):** follow `docs/guides/PRIVATE_REMOTE_ACCESS.md` on each device, then verify relay reachability.
