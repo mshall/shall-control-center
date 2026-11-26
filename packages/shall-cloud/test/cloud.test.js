@@ -14,7 +14,10 @@ test('registry exposes exactly the six §119 providers', () => {
 
 test('contract: every adapter implements the common interface', async () => {
   for (const kind of SIX) {
-    const a = createCloudAdapters()[kind];
+    // Deterministic: never touch real CLIs/credentials (CI runners have aws but no creds).
+    const a = kind === 'aws'
+      ? new AwsAdapter({ exec: async () => ({ stdout: '{}' }) })
+      : createCloudAdapters()[kind];
     for (const m of ['authenticate', 'listResources', 'capabilities', 'paidOperation']) assert.equal(typeof a[m], 'function', `${kind}.${m}`);
     const caps = a.capabilities();
     assert.equal(caps.readOnly, true, `${kind} must be read-only`);

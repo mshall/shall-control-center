@@ -1,6 +1,10 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-027
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-028
+
+## Newly completed (CP-028) — extended pilots (Phase 23) + CI hardening (Phase 22)
+72. **Extended pilot suite `scripts/pilot-extended.mjs` — 4/4 PASS** (report `reports/pilots/2026-11-27-extended.md`): §154.sim device enroll + replayed-approval refusal, §mem.sim routing honesty under resource-constrained inputs, §155.sim second-user tenant isolation, §156 context-import idempotency. Owner-blocked items recorded honestly, not simulated: real physical devices, a real second human, real PR creation.
+73. **CI hardened against runner environments:** two real CI failures fixed — (a) `shall-execute` defaultRunner crashed with uncaught `spawn codex ENOENT` on runners without the CLI and left the suite hanging until the 600s timeout (now resolves exit 127 deterministically, guarded against double-settle); (b) `shall-cloud` contract test invoked the real `aws` CLI (present but credential-less on GitHub runners) — now uses the injectable mock exec like every other test. Suite 162/162 locally; run evidence on this push.
 
 ## Newly completed (CP-027) — Definition of Done automation (Phase 19)
 71. **DoD gate in shall-flow:** `definitionOfDone(db, id)` computes 4 checks from real rows — acceptance criteria defined, review passed (code/security), testing reached with evidence, no open child items. `transition` to `done` is REFUSED while any check fails, listing the unmet checks; an explicit `dodOverride {by, reason}` passes and is written to `audit_events` as `flow.dod_override`. Gate order: evidence requirement first, then DoD. API: override accepted as `dodOverride: true` (+`dodOverrideReason`) on the transition endpoint; `GET /api/v1/flow/:id/dod`; DoD embedded in the work-item detail response. Shell: DoD checklist card (✅/⬜ per check, unmet details). Live-verified on `wi_2296a9a6` (refused: acceptance/review/tests/5 open children; error message enumerates them) and browser-verified. Tests: flow 6/6 incl. dedicated gate+override+audit test; app-level gate test updated to assert the refusal AND the audited override. Suite 162/162.

@@ -99,13 +99,15 @@ export function defaultRunner({ provider, prompt, cwd, timeoutMs }) {
     const started = Date.now();
     const args = provider === 'codex' ? ['exec', '--skip-git-repo-check', prompt] : ['-p', prompt];
     const child = spawn(provider, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-    let out = '', err = '';
-    const timer = setTimeout(() => { child.kill('SIGKILL'); resolve({ output: out + err, exitCode: 124, durationMs: Date.now() - started }); }, timeoutMs);
+    let out = '', err = '', settled = false;
+    const done = (r) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} done({ output: out + err, exitCode: 124, durationMs: Date.now() - started }); }, timeoutMs);
+    // Binary missing (ENOENT) or spawn failure must resolve, never throw uncaught (CI runners lack CLIs).
+    child.on('error', (e) => done({ output: `spawn failed: ${e.message}`, exitCode: 127, durationMs: Date.now() - started }));
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
     child.on('close', (code) => {
-      clearTimeout(timer);
-      resolve({ output: (out || err).slice(0, 100_000), exitCode: code ?? 1, durationMs: Date.now() - started });
+      done({ output: (out || err).slice(0, 100_000), exitCode: code ?? 1, durationMs: Date.now() - started });
     });
   });
 }
