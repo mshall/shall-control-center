@@ -19,6 +19,7 @@
     "@shall/shall-knowledge": "*",
     "@shall/shall-model-discovery": "*",
     "@shall/shall-inference": "*",
+    "@shall/shall-backlog": "*",
     "@shall/shall-policy": "*",
     "@shall/shall-store": "*",
     "hono": "^4.6.0"

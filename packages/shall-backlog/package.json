@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-backlog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Backlog generation: decompose initiatives into epics/features/stories with rule templates and optional local-LLM assistance (spec §47-§50)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

@@ -16,6 +16,7 @@ import { renderShell } from './shell.js';
 import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integrations.js';
 import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall/shall-model-discovery';
 import { assessHardwareFit } from '@shall/shall-inference';
+import { decompose } from '@shall/shall-backlog';
 import { spawn } from 'node:child_process';
 import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
@@ -500,6 +501,45 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     if (!item.deleted_at) return c.json({ error: 'not deleted' }, 409);
     db.prepare('UPDATE work_items SET deleted_at = NULL, deleted_reason = NULL WHERE id = ?').run(item.id);
     return c.json({ restored: true, id: item.id });
+  });
+
+  // --- Backlog generation (spec §47–§50): decompose an initiative/epic/feature
+  // into child backlog items. Deterministic rule templates are the baseline;
+  // when a local model is installed, a free local-LLM pass suggests extra
+  // items. Assistance is advisory and runs entirely on this machine ($0). ---
+  const localAssist = async (prompt) => {
+    const list = await new Promise((resolve) => {
+      let p;
+      try { p = spawn(OLLAMA_BIN, ['list'], { stdio: ['ignore', 'pipe', 'pipe'], env: OLLAMA_ENV }); } catch { return resolve(null); }
+      let buf = '';
+      p.stdout.on('data', (d) => { buf += d; });
+      p.on('error', () => resolve(null));
+      p.on('close', (code) => resolve(code === 0 ? buf : null));
+      setTimeout(() => { try { p.kill(); } catch { /* gone */ } resolve(null); }, 8_000);
+    });
+    const model = list?.trim().split('\n').slice(1).filter(Boolean).map(l => l.split(/\s+/)[0])
+      .find(n => n && !/^embed/i.test(n));
+    if (!model) throw new Error('no local model installed');
+    return await new Promise((resolve, reject) => {
+      const p = spawn(OLLAMA_BIN, ['run', model, prompt], { stdio: ['ignore', 'pipe', 'pipe'], env: OLLAMA_ENV });
+      let buf = '';
+      p.stdout.on('data', (d) => { buf += d; });
+      p.on('error', reject);
+      p.on('close', (code) => (code === 0 ? resolve(buf) : reject(new Error(`ollama exited ${code}`))));
+      setTimeout(() => { try { p.kill(); } catch { /* gone */ } reject(new Error('assist timed out')); }, 60_000);
+    });
+  };
+  app.post('/api/v1/flow/:id/decompose', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const result = await decompose(db, c.req.param('id'), {
+        assist: body.assist === false ? undefined : localAssist,
+        maxChildren: body.maxChildren,
+      });
+      return c.json(result, result.skipped ? 200 : 201);
+    } catch (err) {
+      return c.json({ error: err.message }, /not found/.test(err.message) ? 404 : 400);
+    }
   });
 
   // --- Open-source LLM discovery (spec §56–§67): live HuggingFace search with

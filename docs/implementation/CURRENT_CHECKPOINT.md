@@ -1,6 +1,9 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-018
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-019
+
+## Newly completed (CP-019) — backlog generation (Phase 12)
+62. **`packages/shall-backlog` — backlog generation from initiatives (spec §47–§50):** deterministic rule-template decomposition (initiative→epic→feature→story→task ladder, keyword work-stream hints derived only from the parent's own title/description/acceptance) + optional advisory local-LLM assist via the installed Ollama model ($0, falls back silently to rules, mode recorded as `rules` or `rules+llm`). Children persist with `parent_id` in `backlog` stage, inherit project/classification/priority, creation is transactional and idempotent (re-runs create nothing). Legacy non-array `acceptance_json` rows tolerated. 8/8 tests. Endpoint `POST /api/v1/flow/:id/decompose` (live-verified on `wi_2296a9a6`: 5 epics created, second run 0). Shell: work-item detail gains a **Decompose into backlog** button with a rich result modal (`showInfoModal`) listing created children. 134/134 total tests green.
 
 ## Newly completed (CP-018) — backlog closure night
 56. **Weekly backup cron enabled** (Kimi Work automation, Sundays 09:17 Asia/Dubai): verifies backup freshness, syncs unsynced `.shallbak` archives to the private off-device repo with sha256 verification, runs store+runtime tests, asks the owner for the passphrase only when a new encrypted backup is due (§144 honored — passphrase never on the machine).

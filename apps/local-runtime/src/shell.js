@@ -506,7 +506,10 @@ async function openWorkItem(id) {
       (w.description ? '<div class="l" style="margin-top:10px;color:var(--text);white-space:pre-wrap;">' + esc(w.description) + '</div>' : '') +
       (deleted ? '<div class="l" style="margin-top:8px;">deleted ' + esc(String(w.deleted_at).slice(0, 19).replace('T', ' ')) + (w.deleted_reason ? ' · ' + esc(w.deleted_reason) : '') + '</div>' : '') +
       (team ? '<div style="margin-top:10px;">' + team + '</div>' : '') +
-      '<div style="margin-top:12px;display:flex;gap:8px;">' +
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">' +
+      (!deleted && ['initiative', 'epic', 'feature'].includes(w.kind)
+        ? '<button class="btn primary" data-action="decompose-wi" data-id="' + esc(w.id) + '">Decompose into backlog</button>'
+        : '') +
       (deleted
         ? '<button class="btn primary" data-action="restore-wi" data-id="' + esc(w.id) + '">Restore to board</button>'
         : '<button class="btn" data-action="delete-wi" data-id="' + esc(w.id) + '">Delete</button>') +
@@ -553,6 +556,21 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
   if (action === 'delete-wi') {
     const title = document.querySelector('#detail-body .card .n')?.textContent ?? '';
     confirmDeleteWi(id, title, () => showTab('kanban'));
+  }
+  if (action === 'decompose-wi') {
+    btn.disabled = true;
+    btn.textContent = 'Decomposing…';
+    const res = await fetch('/api/v1/flow/' + id + '/decompose', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.json()).catch(() => null);
+    if (res && res.children) {
+      showInfoModal('Backlog generated', res.children.length
+        ? 'Created ' + res.children.length + ' child items in the backlog (' + (res.mode === 'rules+llm' ? 'rule templates + local model assist' : 'rule templates') + '):<ul style="margin:10px 0 0 18px;">' + res.children.map((ch) => '<li>' + esc(ch.title) + ' <span class="badge info">' + esc(ch.kind) + '</span></li>').join('') + '</ul>'
+        : (res.reason || 'Nothing new to add — children already exist for every proposed work stream.'));
+      if (res.children.length) loadKanban();
+    } else {
+      showInfoModal('Decomposition failed', esc((res && res.error) || 'Unknown error.'));
+    }
+    btn.disabled = false;
+    btn.textContent = 'Decompose into backlog';
   }
   if (action === 'restore-wi') {
     await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST' }).catch(() => {});
@@ -782,6 +800,16 @@ function confirmDeleteWi(id, title, onDone) {
     closeModal();
     onDone?.();
   };
+}
+
+function showInfoModal(title, html) {
+  openModal(
+    '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+    '<div style="flex:none;width:40px;height:40px;border-radius:12px;background:#2f7d4f14;border:1px solid #2f7d4f55;display:flex;align-items:center;justify-content:center;font-size:18px;">✓</div>' +
+    '<div style="min-width:0;"><div class="n" style="font-size:16px;">' + esc(title) + '</div></div></div>' +
+    '<div class="card" style="margin-top:12px;background:var(--bg);"><div class="l" style="color:var(--text);">' + html + '</div></div>' +
+    '<div style="margin-top:16px;display:flex;justify-content:flex-end;"><button class="btn primary" id="modal-info-ok">OK</button></div>');
+  document.getElementById('modal-info-ok').onclick = closeModal;
 }
 
 // ---------- models ----------
