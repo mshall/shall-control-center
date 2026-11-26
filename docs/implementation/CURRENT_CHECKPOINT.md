@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-004
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-005
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,15 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-004)
+## Newly completed (CP-005)
+20. Runtime `/api/v1/models` + Local Models shell section — 6/6 runtime tests, live curl verified (commit 6803b25).
+21. `packages/shall-model-discovery` — HF public API + Ollama registry sources (injected fetch, rate-limit friendly), 11 §60 eligibility gates, 9 §61 weight profiles with normalization, evidence coverage/confidence, preliminary never equated with verified (§62), append-only eligibility audit trail (migration 0003). 7/7 tests.
+22. `packages/shall-benchmarks` — Node.js-first executable fixtures (rest-api, async-streams, worker-threads) run in real child processes; perf metrics (latency, tok/s). 6/6 tests.
+23. Verified benchmark run v1.0.1 on local-host: **qwen2.5-coder:7b 67/100 (~55 tok/s)**, **gpt-oss:20b 50/100 (~60 tok/s)** — report `reports/benchmarks/2026-11-26-nodejs-suite.md`; evidence in `benchmark_runs` + `model_scores` (level verified). v1.0.0 ambiguity fixed (export shape now explicit).
+24. Shall Device Agent: `scripts/shall-device-agent.mjs` (Ed25519 enrollment, signed heartbeats, 0600 state) + opt-in `scripts/install-device-agent.sh` (user-space launchd); e2e verified (pairing → enroll → heartbeat → device online). Not installed by default.
+25. Full suite: 8 workspaces, 41 tests green (commit b2b4471).
+
+## Previously completed (CP-004)
 15. `packages/shall-device` — pairing codes (8-char, 15-min TTL), enrollment with Ed25519 keypair (platform stores only public key), device-local policy (scoped paths/providers), heartbeats + telemetry, offline reconciliation, durable task leases with fencing tokens + idempotent `operation_id` (same op rejoins lease, never duplicates), revocation / emergency stop. 6/6 tests.
 16. `packages/shall-inference` — OllamaClient (localhost-only enforced), ModelCatalog (provenance `officialUrl` required, dedupe by source+identifier, 13 lifecycle states), `assessHardwareFit` (spec §64: weights + context + overhead vs 64−16 GiB reserve). 5/5 tests.
 17. Ollama 0.40.18 user-space at `~/Library/Application Support/shall-control-center/tools/ollama/ollama` (universal arm64; server: `OLLAMA_HOME=…/tools/ollama-home`, `OLLAMA_HOST=127.0.0.1:11434`). Two models pulled and generation-verified:
