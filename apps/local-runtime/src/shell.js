@@ -68,10 +68,14 @@ export function renderShell({ brand }) {
   .int-card .l { margin-top: 6px; line-height: 1.6; }
   .int-card .refresh { padding: 5px 12px; font-size: 12.5px; }
   .int-card a, a { color: var(--accent); }
-  .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; overflow-x: auto; margin-top: 16px; padding-bottom: 12px; }
-  .kanban .col { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 120px; }
-  .kanban .col h4 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 8px; }
-  .kanban .wi { background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 13px; }
+  .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 12px; overflow-x: auto; margin-top: 16px; padding-bottom: 12px; align-items: start; }
+  .kanban .col { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 120px; transition: border-color .12s, box-shadow .12s; }
+  .kanban .col h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .kanban .col h4 .count { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; font-size: 11px; }
+  .kanban .col.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .kanban .wi { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; margin-bottom: 8px; font-size: 13px; box-shadow: 0 1px 2px rgba(0,0,0,.18); cursor: grab; transition: box-shadow .12s, transform .12s; }
+  .kanban .wi:hover { box-shadow: 0 3px 8px rgba(0,0,0,.22); transform: translateY(-1px); }
+  .kanban .wi.dragging { opacity: .45; cursor: grabbing; }
   .kanban .wi .meta { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
   .kanban .wi select { margin-top: 6px; width: 100%; font-size: 12px; padding: 3px 6px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
   table.cmp { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
@@ -219,7 +223,7 @@ export function renderShell({ brand }) {
   <!-- KANBAN -->
   <section class="panel" id="tab-kanban">
     <h3 style="margin-top:0;">Kanban</h3>
-    <p class="sub">Guarded workflow — forward moves into review require evidence, enforced in code.</p>
+    <p class="sub">Guarded workflow — drag cards between columns Trello-style, or use the move menu. Forward moves into review require evidence, enforced in code. Click a card for full details.</p>
     <div class="kanban" id="kanban-board"></div>
   </section>
 
@@ -603,14 +607,14 @@ async function loadKanban() {
   const { stages, deleted } = await fetch('/api/v1/flow/board-full').then(r => r.json()).catch(() => ({ stages: {}, deleted: [] }));
   const cols = STAGE_LABELS.filter((s) => (stages[s] ?? []).length || ['backlog','to_do','in_progress','code_review','testing','done'].includes(s));
   let html = cols.map((stage) =>
-    '<div class="col"><h4>' + esc(stage.replaceAll('_', ' ')) + ' · ' + (stages[stage] ?? []).length + '</h4>' +
+    '<div class="col" data-stage="' + esc(stage) + '"><h4><span>' + esc(stage.replaceAll('_', ' ')) + '</span><span class="count">' + (stages[stage] ?? []).length + '</span></h4>' +
     (stages[stage] ?? []).map((w) =>
-      '<div class="wi" data-open="' + esc(w.id) + '" style="cursor:pointer;" title="Click for full details"><div>' + esc(w.title) + '</div><div class="meta">' + esc(w.kind) + ' · ' + esc(w.priority) + '</div>' +
+      '<div class="wi" data-open="' + esc(w.id) + '" draggable="true" title="Drag to a column to move, click for full details"><div>' + esc(w.title) + '</div><div class="meta">' + esc(w.kind) + ' · ' + esc(w.priority) + '</div>' +
       '<select data-wi="' + esc(w.id) + '"><option value="">move to…</option>' +
       STAGE_LABELS.filter((x) => x !== stage).map((x) => '<option value="' + x + '">' + x.replaceAll('_', ' ') + '</option>').join('') +
       '</select><div style="margin-top:6px;text-align:right;"><button class="btn" data-del="' + esc(w.id) + '" style="padding:3px 9px;font-size:11.5px;">Delete</button></div></div>').join('') + '</div>').join('');
   const del = deleted ?? [];
-  html += '<div class="col" style="opacity:.92;"><h4>deleted · ' + del.length + '</h4>' +
+  html += '<div class="col" style="opacity:.92;"><h4><span>deleted</span><span class="count">' + del.length + '</span></h4>' +
     (del.length ? del.map((w) =>
       '<div class="wi" data-open="' + esc(w.id) + '" style="cursor:pointer;" title="Click for full details"><div style="text-decoration:line-through;">' + esc(w.title) + '</div>' +
       '<div class="meta">was in ' + esc((w.stage ?? '').replaceAll('_', ' ')) + (w.deleted_reason ? ' · ' + esc(w.deleted_reason) : '') + '</div>' +
@@ -638,8 +642,7 @@ document.getElementById('kanban-board').addEventListener('click', async (e) => {
   const card = e.target.closest('[data-open]');
   if (card) openWorkItem(card.dataset.open);
 });
-document.getElementById('kanban-board').addEventListener('change', async (e) => {
-  const id = e.target.dataset?.wi, to = e.target.value;
+async function moveWorkItem(id, to) {
   if (!id || !to) return;
   let evidence = null;
   if (['code_review','testing','done'].includes(to)) {
@@ -649,6 +652,48 @@ document.getElementById('kanban-board').addEventListener('change', async (e) => 
   const res = await fetch('/api/v1/flow/' + id + '/transition', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to, evidence }) });
   if (!res.ok) { const b = await res.json().catch(() => ({})); alert('Transition refused: ' + (b.error ?? res.status)); }
   loadKanban();
+}
+document.getElementById('kanban-board').addEventListener('change', (e) => {
+  const id = e.target.dataset?.wi, to = e.target.value;
+  if (id && to) moveWorkItem(id, to);
+});
+
+// Drag and drop — Trello-style card moves. Guarded stages still demand evidence.
+let dragWi = null;
+document.getElementById('kanban-board').addEventListener('dragstart', (e) => {
+  const card = e.target.closest('.wi[data-open][draggable]');
+  if (!card || e.target.closest('select,button')) { e.preventDefault(); return; }
+  dragWi = card.dataset.open;
+  card.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragWi);
+});
+document.getElementById('kanban-board').addEventListener('dragend', () => {
+  dragWi = null;
+  document.querySelectorAll('#kanban-board .wi.dragging').forEach((c) => c.classList.remove('dragging'));
+  document.querySelectorAll('#kanban-board .col.drag-over').forEach((c) => c.classList.remove('drag-over'));
+});
+document.getElementById('kanban-board').addEventListener('dragover', (e) => {
+  const col = e.target.closest('.col[data-stage]');
+  if (!col || !dragWi) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('#kanban-board .col.drag-over').forEach((c) => { if (c !== col) c.classList.remove('drag-over'); });
+  col.classList.add('drag-over');
+});
+document.getElementById('kanban-board').addEventListener('dragleave', (e) => {
+  const col = e.target.closest('.col[data-stage]');
+  if (col && !col.contains(e.relatedTarget)) col.classList.remove('drag-over');
+});
+document.getElementById('kanban-board').addEventListener('drop', (e) => {
+  const col = e.target.closest('.col[data-stage]');
+  if (!col) return;
+  e.preventDefault();
+  col.classList.remove('drag-over');
+  const id = e.dataTransfer.getData('text/plain') || dragWi;
+  const fromStage = document.querySelector('#kanban-board .wi[data-open="' + id + '"]')?.closest('.col')?.dataset.stage;
+  const to = col.dataset.stage;
+  if (id && to && fromStage !== to) moveWorkItem(id, to);
 });
 
 // ---------- structure diagrams ----------
