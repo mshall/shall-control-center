@@ -1,6 +1,6 @@
 // Shall Control Center — deterministic policy engine (ADR-004, spec §42–47).
 // Financial controls are enforced HERE, in code — never by LLM prompts.
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 
 // Execution/inference categories (spec §45). A/B free-or-subscription; C–F paid → disabled by default.
 export const CATEGORIES = {
@@ -128,5 +128,82 @@ export class PolicyEngine {
     this.db.prepare('INSERT INTO cost_records (id, ts, source, category, amount_cents, kind, note) VALUES (?,?,?,?,?,?,?)')
       .run(id, now(), source, category, amountCents, kind, note);
     return id;
+  }
+}
+
+/**
+ * Approval workflow (spec §45–§46, §135): any gated action becomes an
+ * auditable approval request with a payload hash; only a human decision
+ * (approved, unexpired) unlocks it. Decisions are never fabricated and
+ * expired approvals never authorize anything.
+ */
+export class ApprovalService {
+  constructor(db) {
+    if (!db) throw new Error('ApprovalService requires a store handle');
+    this.db = db;
+  }
+
+  request({ kind, scope, scopeId, payload, requestedBy = null, ttlMs = 24 * 3600 * 1000 }) {
+    const payloadJson = JSON.stringify(payload ?? {});
+    const hash = createHash('sha256').update(payloadJson).digest('hex');
+    const id = `ap_${randomBytes(8).toString('hex')}`;
+    this.db.prepare(
+      `INSERT INTO approvals (id, kind, scope, scope_id, payload_hash, requested_by, expires_at)
+       VALUES (?,?,?,?,?,?,?)`
+    ).run(id, kind, scope, scopeId, hash, requestedBy, new Date(Date.now() + ttlMs).toISOString());
+    this.#audit('approval.requested', { id, kind, scope, scopeId, payloadHash: hash });
+    return { id, payloadHash: hash };
+  }
+
+  decide(id, { decision, decidedBy, payload }) {
+    if (!['approved', 'rejected'].includes(decision)) throw new Error("decision must be 'approved' or 'rejected'");
+    const row = this.db.prepare('SELECT * FROM approvals WHERE id = ?').get(id);
+    if (!row) throw new Error(`approval not found: ${id}`);
+    if (row.status !== 'pending') throw new Error(`approval ${id} is ${row.status} — decisions are final`);
+    if (row.expires_at <= now()) {
+      this.db.prepare("UPDATE approvals SET status = 'expired' WHERE id = ?").run(id);
+      throw new Error(`approval ${id} has expired`);
+    }
+    // Payload tamper check: if the caller re-presents the payload, it must match the request hash.
+    if (payload !== undefined) {
+      const hash = createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+      if (hash !== row.payload_hash) {
+        this.db.prepare("UPDATE approvals SET status = 'invalidated' WHERE id = ?").run(id);
+        this.#audit('approval.invalidated', { id, reason: 'payload hash mismatch' });
+        throw new Error(`payload hash mismatch — approval ${id} invalidated (tamper protection)`);
+      }
+    }
+    this.db.prepare('UPDATE approvals SET status = ?, decided_by = ?, decided_at = ? WHERE id = ?')
+      .run(decision, decidedBy, now(), id);
+    this.#audit(`approval.${decision}`, { id, decidedBy });
+    return { id, status: decision };
+  }
+
+  /** Is there a live, approved approval for this action? Expired rows are swept lazily. */
+  isApproved({ kind, scope, scopeId, payloadHash }) {
+    this.sweepExpired();
+    const row = this.db.prepare(
+      `SELECT id FROM approvals
+       WHERE kind = ? AND scope = ? AND scope_id = ? AND payload_hash = ?
+         AND status = 'approved' AND expires_at > ?
+       ORDER BY decided_at DESC LIMIT 1`
+    ).get(kind, scope, scopeId, payloadHash, now());
+    return row ? row.id : null;
+  }
+
+  list({ status = null } = {}) {
+    this.sweepExpired();
+    return status
+      ? this.db.prepare('SELECT * FROM approvals WHERE status = ? ORDER BY expires_at DESC').all(status)
+      : this.db.prepare('SELECT * FROM approvals ORDER BY expires_at DESC').all();
+  }
+
+  sweepExpired() {
+    this.db.prepare("UPDATE approvals SET status = 'expired' WHERE status = 'pending' AND expires_at <= ?").run(now());
+  }
+
+  #audit(action, payload) {
+    this.db.prepare('INSERT INTO audit_events (id, action, payload_json) VALUES (?,?,?)')
+      .run(`ae_${randomBytes(8).toString('hex')}`, action, JSON.stringify(payload));
   }
 }

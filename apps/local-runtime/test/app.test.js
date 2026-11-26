@@ -62,3 +62,33 @@ test('models API returns catalog entries with honest empty state', async () => {
   assert.equal(res.models[0].latestScore, null);
   assert.deepEqual(res.models[0].installations, [{ device_id: 'd1', engine: 'ollama', state: 'installed' }]);
 });
+
+test('classification flow enforcement (spec §135)', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const deny = await (await post('/api/v1/classification/check-flow', { dataClass: 'RESTRICTED', channel: 'subscription_provider' })).json();
+  assert.equal(deny.decision, 'deny');
+  const guarded = await (await post('/api/v1/classification/guard', { payload: 'key AKIA1234567890ABCDEF here', channel: 'local_model' })).json();
+  assert.equal(guarded.dataClass, 'RESTRICTED');
+  assert.equal(guarded.decision, 'deny');
+  const unclassified = await (await post('/api/v1/classification/guard', { payload: 'hello', channel: 'local_model' })).json();
+  assert.equal(unclassified.dataClass, 'INTERNAL'); // classifier always assigns a class
+  assert.equal(unclassified.decision, 'allow');
+  const ok = await (await post('/api/v1/classification/check-flow', { dataClass: 'PUBLIC', channel: 'local_model' })).json();
+  assert.equal(ok.decision, 'allow');
+});
+
+test('approval workflow over HTTP: request → approve → tamper protection', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const created = await (await post('/api/v1/approvals', { kind: 'export', scope: 'project', scopeId: 'p1', payload: { file: 'a.zip' } })).json();
+  assert.ok(created.id.startsWith('ap_'));
+  let res = await post(`/api/v1/approvals/${created.id}/decide`, { decision: 'approved', payload: { file: 'a.zip' } });
+  assert.equal((await res.json()).status, 'approved');
+  const listed = await (await app.request('/api/v1/approvals?status=approved')).json();
+  assert.equal(listed.approvals.length, 1);
+  const t = await (await post('/api/v1/approvals', { kind: 'paid_api', scope: 'tenant', scopeId: 'personal', payload: { x: 1 } })).json();
+  const bad = await post(`/api/v1/approvals/${t.id}/decide`, { decision: 'approved', payload: { x: 2 } });
+  assert.equal(bad.status, 400);
+  assert.match((await bad.json()).error, /tamper/);
+});

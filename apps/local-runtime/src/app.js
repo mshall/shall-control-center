@@ -4,7 +4,8 @@
 import { Hono } from 'hono';
 import { openStore, migrate } from '@shall/shall-store';
 import { IdentityService } from '@shall/shall-identity';
-import { PolicyEngine, DEFAULT_EXECUTION_POLICIES } from '@shall/shall-policy';
+import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shall/shall-policy';
+import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
@@ -17,6 +18,7 @@ export function createApp({ dbPath } = {}) {
   migrate(db);
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
+  const approvals = new ApprovalService(db);
   const devices = new DeviceService(db);
   const brand = loadBrand(DATA_DIR);
 
@@ -126,5 +128,37 @@ export function createApp({ dbPath } = {}) {
     });
   });
 
-  return { app, db, identity, policy, devices, brand, bootstrap };
+  // --- Data classification enforcement (spec §135) — decisions made in code. ---
+  app.post('/api/v1/classification/check-flow', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    return c.json(checkFlow({ dataClass: body.dataClass, channel: body.channel }));
+  });
+
+  app.post('/api/v1/classification/guard', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    return c.json(guardAiRequest({ payload: body.payload, dataClass: body.dataClass, channel: body.channel, contentClassifier: classifyContent }));
+  });
+
+  app.get('/api/v1/classification/classes', (c) => c.json({ dataClasses: DATA_CLASSES }));
+
+  // --- Approval workflow (spec §45–§46). Pending items surface on the shell. ---
+  app.get('/api/v1/approvals', (c) => c.json({ approvals: approvals.list({ status: c.req.query('status') ?? null }) }));
+
+  app.post('/api/v1/approvals', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.kind || !body.scope || !body.scopeId) return c.json({ error: 'kind, scope and scopeId are required' }, 400);
+    const r = approvals.request({ kind: body.kind, scope: body.scope, scopeId: body.scopeId, payload: body.payload, requestedBy: bootstrap.owner.id, ttlMs: body.ttlMs });
+    return c.json(r, 201);
+  });
+
+  app.post('/api/v1/approvals/:id/decide', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(approvals.decide(c.req.param('id'), { decision: body.decision, decidedBy: bootstrap.owner.id, payload: body.payload }));
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
+  return { app, db, identity, policy, approvals, devices, brand, bootstrap };
 }

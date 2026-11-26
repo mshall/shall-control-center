@@ -31,13 +31,15 @@
 | 2026-11-26 | Device agent e2e verified: pairing → enroll → heartbeat → device online; opt-in launchd installer | `scripts/shall-device-agent.mjs`, `scripts/install-device-agent.sh` |
 | 2026-11-26 | qwen3-coder:30b pulled (18 GB), registered (fit: suitable), benchmarked 83/100 @ ~87 tok/s — top verified local model | `reports/benchmarks/2026-11-26-nodejs-suite.md` |
 | 2026-11-26 | qwen3-coder-next:q4 (52 GB) verified identity, gated out by §64 hardware policy, audit recorded | `model_eligibility_audits` |
+| 2026-11-26 | shall-classification: §135 5-class × 5-channel matrix enforced in code, secret detector → RESTRICTED — 7/7 tests | `packages/shall-classification` |
+| 2026-11-26 | ApprovalService: payload-hash tamper protection, expiry sweep, audit events — 4/4 tests; runtime approvals + classification APIs — 8/8 runtime tests | `packages/shall-policy`, `apps/local-runtime` |
 
 ## Phase status (spec §160)
 
 - **Phase 0 — Open-Source Evaluation:** ✅ core Cezar evaluation done; secondary projects noted (deferred, inspiration-only).
 - **Phase 1 — Environment and Repository:** ✅ env discovery, doctor, vendored submodule, private repo live, CI workflow added.
 - **Phase 2 — Foundational Architecture:** ✅ canonical store v1 (6/6) + identity (5/5) + policy engine (6/6); device/provider identity hooks land with Phases 5/8.
-- **Phase 3 — Security & Financial Governance:** 🔄 policy engine + RBAC done; classification enforcement + approval workflow UI next.
+- **Phase 3 — Security & Financial Governance:** ✅ policy engine, RBAC, classification enforcement, approval workflow + audit trail (all API-verified); approval/decision UI polish can ride with Phase 6.
 - **Phase 4 — Local Runtime Vertical Slice:** 🔄 cockpit smoke-verified; branded shell live on :3000; task-execution slice awaits provider logins (BLK-003).
 - **Phase 6 — Premium Experience:** 🔄 shell v1 (brand tokens, themes, runtime brand override); TipTap Command Center + PWA pending.
 - **Phase 5 — Shall Device:** ✅ core + runtime API + opt-in launchd agent (e2e verified); remote-device relay UI lands with Phase 16.

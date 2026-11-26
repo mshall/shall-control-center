@@ -1,0 +1,11 @@
+{
+  "name": "@shall/shall-classification",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Data classification and flow enforcement (spec §135–§136)",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-006
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-007
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,13 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-006)
+## Newly completed (CP-007)
+28. `packages/shall-classification` — §135 five data classes × five flow channels enforced in code (RESTRICTED denied to every AI channel; HIGHLY_CONFIDENTIAL local-only; CONFIDENTIAL no paid APIs), deterministic secret detector classifies credentials/keys/tokens as RESTRICTED. 7/7 tests.
+29. `ApprovalService` (shall-policy) — request/decide with SHA-256 payload-hash tamper protection (mismatch invalidates), expiry sweep, append-only audit events. 4/4 tests.
+30. Runtime APIs: `/api/v1/classification/check-flow|guard|classes`, `/api/v1/approvals` (+decide) — verified over HTTP; runtime now 8/8 tests. **All 9 workspace suites green: 49 tests.**
+31. Phase 3 (Security & Financial Governance) complete at the enforcement layer.
+
+## Previously completed (CP-006)
 26. qwen3-coder:30b (30B-A3B MoE, 18 GB) pulled, registered (fit: suitable), benchmarked: **83/100 at ~87 tok/s — top verified local model**. Updated report `reports/benchmarks/2026-11-26-nodejs-suite.md`.
 27. Qwen3-Coder-Next heavyweight evaluation done with verified provenance (HF `Qwen/Qwen3-Coder-Next`, Apache-2.0, 80B/3A MoE): q4 = 52 GB exceeds the §64 48 GiB budget → recorded **ineligible** in `model_eligibility_audits` (hardware_compatibility gate). NOT pulled.
 
@@ -43,16 +49,15 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 19. Makefile inference targets: `make inference-start|inference-stop|inference-status`, `make models-register`.
 
 ## In progress
-- Phase 3 classification enforcement + approval workflow UI; Phase 6 shell expansion (models page reading catalog); Phase 7 remainder (Qwen3 heavyweight evaluation + benchmarks).
+- Phase 6 shell polish (TipTap composer, PWA, approvals UI); Phase 9 engineering intelligence.
 
 ## Next actions (order)
-1. Runtime shell expansion: models page from catalog; honest "not yet implemented" states (Phase 6).
-2. `packages/shall-model-discovery` + `packages/shall-benchmarks` (Phases 13/14, spec §61/§70).
-3. Phase 7 remainder: verify Qwen3-Coder-Next identity/availability (never invent identifiers), pull Qwen3-Coder-30B-A3B if verified, benchmark qwen2.5-coder:7b vs gpt-oss:20b, record verified scores.
-4. Provider login handoff: user runs `claude`/`codex` interactive login → re-run Cezar provider discovery, record per-provider unattended-execution eligibility (BLK-003; spec §40).
-5. Shall Device Agent installable script + launchd user-agent plist (opt-in only; Phase 5 remainder).
-6. TipTap Command Center composer + PWA manifest (Phase 6).
-7. Later phases per `docs/implementation/IMPLEMENTATION_BACKLOG.md`. Never start AWS provisioning without the §31 assessment + explicit approval.
+1. Provider login handoff: user runs `claude`/`codex` interactive login → re-run Cezar provider discovery, record per-provider unattended-execution eligibility (BLK-003; spec §40).
+2. TipTap Command Center composer + PWA manifest + approvals UI polish (Phase 6).
+3. Phase 9: engineering intelligence on top of `work_items` (project/repo onboarding, Kanban automation).
+4. Phase 16: private remote access (installable relay, device trust).
+5. Phase 17: AWS relay — only after the §31 free-tier assessment and explicit owner approval ($0 gate).
+6. Later phases per `docs/implementation/IMPLEMENTATION_BACKLOG.md` (18 multi-cloud → 21 backup/DR → 23 pilots → 24 delivery → 25 handover).
 
 ## How to resume (any agent)
 Read: this file → `NEXT_ACTIONS.md` → `ARCHITECTURE_DECISIONS.md` → `BLOCKERS.md`. Run `scripts/doctor.sh` first. Never touch external private projects. $0 additional spend (ADR-004). Evidence before ✅. Stop dev servers before ending a session.

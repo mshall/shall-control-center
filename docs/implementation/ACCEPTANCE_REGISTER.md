@@ -20,4 +20,6 @@ Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending
 | Model intelligence | Catalog with provenance + hardware fit | ✅ | packages/shall-inference 5/5 tests; catalog rows for both local models |
 | Model intelligence | Discovery sources, eligibility gates, weighted scoring | ✅ | packages/shall-model-discovery 7/7 tests; 11 §60 gates; 9 §61 profiles; migration 0003 audit trail |
 | Benchmarks | Node.js-first executable benchmark suite | ✅ | packages/shall-benchmarks 6/6 tests; verified: qwen3-coder:30b 83/100, qwen2.5-coder:7b 67/100, gpt-oss:20b 50/100 → reports/benchmarks/2026-11-26-nodejs-suite.md |
+| Financial governance | Approvals workflow + audit trail | ✅ | ApprovalService (4/4 tests): request→decide, tamper hash protection, expiry sweep; HTTP API verified |
+| Security | Data classification flow enforcement | ✅ | packages/shall-classification 7/7 tests; §135 matrix enforced in code; RESTRICTED denied to all AI channels; runtime guard API verified |
 | All other areas (remote access, multi-user, financial governance, multi-cloud, project intelligence, engineering management, rich-text, delivery, recovery, operations) | — | ⬜ | Phases 2–25 |
