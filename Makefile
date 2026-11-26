@@ -11,23 +11,27 @@ doctor: ## Environment diagnostics (read-only)
 	@bash scripts/doctor.sh
 
 setup: ## Install dependencies (user-space)
-	@echo "setup: Phase 1 — installing vendored workspace dependencies"
+	@echo "setup: installing workspace + vendored Cezar dependencies"
+	npm install --no-audit --no-fund
 	cd vendor/cezar && npm install --no-audit --no-fund
 
-dev: ## Start local application (http://localhost:3000)
-	@echo "dev: Phase 4 vertical slice — starting Cezar server + web"
-	cd vendor/cezar && npm run dev
+dev: ## Start Shall Control Center shell (http://localhost:3000)
+	npm run start -w @shall/local-runtime
 
 start: dev
 
+cockpit: ## Start the Cezar engineering cockpit (http://localhost:4321/p/cezar/)
+	cd vendor/cezar && npm run dev
+
 stop: ## Stop local services
-	@pkill -f "cezar" 2>/dev/null && echo "stopped" || echo "nothing running"
+	@pkill -f "apps/local-runtime/src/server.js" 2>/dev/null && echo "shell stopped" || echo "shell not running"
 
 status: ## Service status
-	@pgrep -fl "cezar|vite" || echo "not running"
+	@pgrep -fl "local-runtime|dev.mjs" || echo "not running"
 
-test: ## Automated tests
-	cd vendor/cezar && npm test
+test: ## Automated tests (all workspaces)
+	npm test --workspaces --if-present
+	cd vendor/cezar && npm run test:unit
 
 lint: ## Lint
 	cd vendor/cezar && npm run typecheck

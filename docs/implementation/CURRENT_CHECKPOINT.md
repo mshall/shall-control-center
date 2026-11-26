@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-002
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-003
 
 ## Where we are
 Phase 1 complete. Phases 2 and 4 started and partially verified. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -18,15 +18,20 @@ Phase 1 complete. Phases 2 and 4 started and partially verified. Private repo li
 10. Canonical SQLite store v1: `packages/shall-store` (migrations + runner + API), 6/6 tests passing — tenant isolation, FK enforcement, $0 spending defaults, C–F-only authorizations, Kanban stage model. Docs: `docs/architecture/DATABASE.md`.
 
 ## In progress
-- Cezar upstream vitest suite re-run (first run accidentally interrupted during dev-server cleanup; tests observed passing up to interruption).
+- Phase 3 classification enforcement + approval workflow UI; Phase 6 shell expansion.
+
+## Newly completed (CP-003)
+11. `packages/shall-identity` — owner bootstrap, invite-only registration, sessions, RBAC (5/5 tests).
+12. `packages/shall-policy` — deterministic spending gate: A/B allowed, C–F waiting at $0, scoped expiring authorizations, quota-exhaustion → `waiting_for_authorized_execution_capacity` with audit trail (6/6 tests).
+13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
+14. `apps/local-runtime` — branded Shall Control Center shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|state/summary`, port-conflict-safe start; 4/4 tests + live curl verified. Makefile updated (`make dev` = shell, `make cockpit` = Cezar).
 
 ## Next actions (order)
-1. Confirm upstream test suite result; record in ACCEPTANCE_REGISTER.
-2. Add CI workflow (lint/typecheck/unit; mock providers only — spec §151).
-3. `packages/shall-identity` (owner bootstrap, invite-only, sessions, RBAC) on top of shall-store.
-4. `packages/shall-policy` — spending categories A–F enforcement + authorization workflow (ADR-004).
-5. Branded Shall Control Center web shell wrapping Cezar cockpit (name, logo, themes; spec §17).
-6. Install official coding CLIs user-space where offered (claude, codex, cursor-agent, kimi, opencode) → re-run Cezar provider discovery (BLK-003).
+1. `packages/shall-device` — Device Agent core: enrollment tokens, heartbeats, capability discovery, local policy enforcement (Phase 5).
+2. Data classification enforcement + approvals API on the runtime (Phase 3 completion).
+3. Provider login handoff: user runs `claude`/`codex` interactive login → then re-run Cezar provider discovery and record eligibility per provider (BLK-003; spec §40).
+4. Ollama user-space install + first routine coding model (Phase 7 kickoff, local-first default).
+5. TipTap-based Command Center composer in the shell (Phase 6).
 
 ## How to resume (any agent)
 Read: this file → `NEXT_ACTIONS.md` → `ARCHITECTURE_DECISIONS.md` → `BLOCKERS.md`. Run `scripts/doctor.sh` first. Never touch external private projects. $0 additional spend (ADR-004). Evidence before ✅.

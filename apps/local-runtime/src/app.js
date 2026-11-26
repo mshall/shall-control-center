@@ -1,0 +1,63 @@
+// Shall Control Center — local runtime app (Hono).
+// Serves the branded shell, brand config, health/readiness, and exposes
+// verified platform state (never fabricated) from the canonical store.
+import { Hono } from 'hono';
+import { openStore, migrate } from '@shall/shall-store';
+import { IdentityService } from '@shall/shall-identity';
+import { PolicyEngine, DEFAULT_EXECUTION_POLICIES } from '@shall/shall-policy';
+import { loadBrand, DATA_DIR } from './brand.js';
+import { renderShell } from './shell.js';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function createApp({ dbPath } = {}) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  const db = openStore(dbPath ?? join(DATA_DIR, 'shall-control-center.db'));
+  migrate(db);
+  const identity = new IdentityService(db);
+  const policy = new PolicyEngine(db);
+  const brand = loadBrand(DATA_DIR);
+
+  // First-run: bootstrap the owner from environment or leave for the setup UI.
+  const ownerEmail = process.env.SHALL_OWNER_EMAIL || 'owner@shall.local';
+  const ownerName = process.env.SHALL_OWNER_NAME || 'Shall';
+  const bootstrap = identity.bootstrapOwner({ email: ownerEmail, displayName: ownerName, orgName: brand.organizationName });
+
+  const app = new Hono();
+
+  app.get('/', (c) => c.html(renderShell({ brand, bootstrap })));
+
+  app.get('/api/v1/brand', (c) => c.json(brand));
+
+  app.get('/api/v1/health', (c) => c.json({
+    status: 'ok',
+    app: brand.appName,
+    version: '0.1.0',
+    time: new Date().toISOString(),
+  }));
+
+  app.get('/api/v1/readiness', (c) => {
+    const tables = db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='table'").get().c;
+    const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version);
+    return c.json({ ready: tables > 0, migrations });
+  });
+
+  // Verified platform state only — counts derived from the canonical store, never invented.
+  app.get('/api/v1/state/summary', (c) => {
+    const count = (sql) => db.prepare(sql).get().c;
+    return c.json({
+      owner: { email: bootstrap.owner.email, displayName: bootstrap.owner.display_name, role: bootstrap.owner.role, bootstrapped: bootstrap.created },
+      projects: count('SELECT COUNT(*) c FROM projects'),
+      devices: count('SELECT COUNT(*) c FROM devices'),
+      providers: count('SELECT COUNT(*) c FROM providers'),
+      models: count('SELECT COUNT(*) c FROM models'),
+      workItems: count('SELECT COUNT(*) c FROM work_items'),
+      pendingApprovals: count("SELECT COUNT(*) c FROM approvals WHERE status='pending'"),
+      executionPolicies: DEFAULT_EXECUTION_POLICIES,
+      spendingPolicy: (() => { const p = policy.getPolicy('tenant', 'personal'); return { monthlyAdditionalBudgetCents: p.monthly_additional_budget_cents, categoriesEnabled: p.categoriesEnabled }; })(),
+      cockpit: process.env.SHALL_COCKPIT_URL || 'http://localhost:4321/p/cezar/',
+    });
+  });
+
+  return { app, db, identity, policy, brand, bootstrap };
+}

@@ -15,10 +15,16 @@
 | 2026-11-26 | Phase 4 smoke: dev server cockpit HTTP 200 at :4321, health API live, provider discovery ran | curl evidence (server stopped after verification) |
 | 2026-11-26 | Phase 2 canonical SQLite schema v1 + migration runner + 6 passing tests | `packages/shall-store`, `docs/architecture/DATABASE.md` |
 | 2026-11-26 | Coding CLIs installed user-space: claude 2.1.332, codex 0.172.0, opencode 1.19.6 | `--version` output; logins pending (BLK-003) |
+| 2026-11-26 | shall-identity: owner bootstrap, invite-only, sessions, RBAC — 5/5 tests | `packages/shall-identity` |
+| 2026-11-26 | shall-policy: categories A–F, $0 default, scoped expiring authorizations, no paid fallback — 6/6 tests | `packages/shall-policy` |
+| 2026-11-26 | Cezar unit suite 53 pass / 0 fail / 1 skipped | `npm run test:unit` output |
+| 2026-11-26 | apps/local-runtime: branded shell on :3000, health/readiness/state APIs, port-conflict handling — 4/4 tests + live curl 200 | `apps/local-runtime` |
 
 ## Phase status (spec §160)
 
 - **Phase 0 — Open-Source Evaluation:** ✅ core Cezar evaluation done; secondary projects noted (deferred, inspiration-only).
-- **Phase 1 — Environment and Repository:** ✅ env discovery, doctor, vendored submodule, private repo live, CI skeleton pending.
-- **Phase 2 — Foundational Architecture:** 🔄 canonical store schema v1 migrated + tested (6/6); identity/policy services next.
-- **Phase 4 — Local Runtime Vertical Slice:** 🔄 smoke-verified (cockpit 200, health API); branding + branded shell next.
+- **Phase 1 — Environment and Repository:** ✅ env discovery, doctor, vendored submodule, private repo live, CI workflow added.
+- **Phase 2 — Foundational Architecture:** ✅ canonical store v1 (6/6) + identity (5/5) + policy engine (6/6); device/provider identity hooks land with Phases 5/8.
+- **Phase 3 — Security & Financial Governance:** 🔄 policy engine + RBAC done; classification enforcement + approval workflow UI next.
+- **Phase 4 — Local Runtime Vertical Slice:** 🔄 cockpit smoke-verified; branded shell live on :3000; task-execution slice awaits provider logins (BLK-003).
+- **Phase 6 — Premium Experience:** 🔄 shell v1 (brand tokens, themes, runtime brand override); TipTap Command Center + PWA pending.

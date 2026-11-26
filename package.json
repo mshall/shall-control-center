@@ -6,7 +6,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "doctor": "bash scripts/doctor.sh",

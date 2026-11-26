@@ -1,0 +1,21 @@
+{
+  "name": "@shall/local-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shall Control Center local runtime — branded shell, health/readiness, canonical store wiring, gateway to the Cezar orchestration cockpit (spec §15 L1/L2, §161).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "dependencies": {
+    "@shall/shall-store": "*",
+    "@shall/shall-identity": "*",
+    "@shall/shall-policy": "*",
+    "@hono/node-server": "^2.1.3",
+    "hono": "^4.6.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=22.5" }
+}

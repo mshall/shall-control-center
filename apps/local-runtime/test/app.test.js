@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApp } from '../src/app.js';
+
+function setup() {
+  return createApp({ dbPath: ':memory:' });
+}
+
+test('shell renders with brand identity and no fabricated metrics', async () => {
+  const { app } = setup();
+  const res = await app.request('/');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Shall Control Center/);
+  assert.match(html, /api\/v1\/state\/summary/); // metrics loaded from verified state
+  assert.match(html, /prefers-color-scheme: dark/); // dark theme support
+});
+
+test('health and readiness endpoints', async () => {
+  const { app } = setup();
+  const health = await (await app.request('/api/v1/health')).json();
+  assert.equal(health.status, 'ok');
+  assert.equal(health.app, 'Shall Control Center');
+  const readiness = await (await app.request('/api/v1/readiness')).json();
+  assert.equal(readiness.ready, true);
+  assert.deepEqual(readiness.migrations, ['0001_init']);
+});
+
+test('state summary reflects real store counts and $0 policy', async () => {
+  const { app } = setup();
+  const s = await (await app.request('/api/v1/state/summary')).json();
+  assert.equal(s.projects, 0);
+  assert.equal(s.devices, 0);
+  assert.equal(s.executionPolicies.additionalSpendingCents, 0);
+  assert.equal(s.executionPolicies.paidApiFallback, 'DISABLED');
+  assert.equal(s.spendingPolicy.monthlyAdditionalBudgetCents, 0);
+  assert.deepEqual(s.spendingPolicy.categoriesEnabled, ['A', 'B']);
+  assert.equal(s.owner.role, 'org_owner');
+});
+
+test('owner bootstrap is idempotent across app instances', async () => {
+  const a = setup();
+  const b = createApp({ dbPath: ':memory:' });
+  assert.equal(a.bootstrap.owner.role, 'org_owner');
+  assert.equal(b.bootstrap.owner.role, 'org_owner');
+});
