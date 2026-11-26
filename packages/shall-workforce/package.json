@@ -1,0 +1,7 @@
+{
+  "name": "@shall/shall-workforce",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "AI Engineering Workforce: departments, versioned role catalogue, team templates (WORKFORCE_EXTENSION_SPEC §2–§3, §8)",
+  "exports": "./src/index.js"
+}
