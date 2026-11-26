@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { openStore, migrate } from '@shall/shall-store';
 import { IdentityService } from '@shall/shall-identity';
 import { PolicyEngine, DEFAULT_EXECUTION_POLICIES } from '@shall/shall-policy';
+import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
 import { mkdirSync } from 'node:fs';
@@ -16,6 +17,7 @@ export function createApp({ dbPath } = {}) {
   migrate(db);
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
+  const devices = new DeviceService(db);
   const brand = loadBrand(DATA_DIR);
 
   // First-run: bootstrap the owner from environment or leave for the setup UI.
@@ -59,5 +61,45 @@ export function createApp({ dbPath } = {}) {
     });
   });
 
-  return { app, db, identity, policy, brand, bootstrap };
+  // --- My Devices (spec §20–23). Local single-owner bootstrap: pairing codes are
+  // issued to the bootstrapped owner; full auth middleware lands with Phase 3 UI. ---
+  app.get('/api/v1/devices', (c) => {
+    devices.reconcileOffline();
+    return c.json({ devices: devices.listForUser(bootstrap.owner.id).map((d) => ({ ...d, public_key: undefined })) });
+  });
+
+  app.post('/api/v1/devices/pairing', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    return c.json(devices.createPairingToken({ userId: bootstrap.owner.id, label: body.label ?? null }), 201);
+  });
+
+  app.post('/api/v1/devices/enroll', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const result = devices.enroll({ code: body.code, name: body.name, os: body.os, arch: body.arch, agentVersion: body.agentVersion });
+      return c.json(result, 201);
+    } catch (err) {
+      return c.json({ error: err.message }, 400);
+    }
+  });
+
+  app.post('/api/v1/devices/:id/heartbeat', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(devices.heartbeat({ deviceId: c.req.param('id'), state: body.state, telemetry: body.telemetry }));
+    } catch (err) {
+      return c.json({ error: err.message }, 403);
+    }
+  });
+
+  app.post('/api/v1/devices/:id/revoke', (c) => {
+    try {
+      devices.revoke(c.req.param('id'));
+      return c.json({ revoked: true });
+    } catch (err) {
+      return c.json({ error: err.message }, 404);
+    }
+  });
+
+  return { app, db, identity, policy, devices, brand, bootstrap };
 }

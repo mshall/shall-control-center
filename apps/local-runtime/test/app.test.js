@@ -23,7 +23,7 @@ test('health and readiness endpoints', async () => {
   assert.equal(health.app, 'Shall Control Center');
   const readiness = await (await app.request('/api/v1/readiness')).json();
   assert.equal(readiness.ready, true);
-  assert.deepEqual(readiness.migrations, ['0001_init']);
+  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device']);
 });
 
 test('state summary reflects real store counts and $0 policy', async () => {
