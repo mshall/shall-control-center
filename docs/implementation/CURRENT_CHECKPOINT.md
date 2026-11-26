@@ -1,6 +1,6 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-015
+**Updated:** 2026-11-26 · **Checkpoint ID:** CP-2026-11-26-016
 
 ## Where we are
 Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) kicked off: Ollama running user-space with two generation-verified local models registered in the canonical catalog. Private repo live: **https://github.com/mshall/shall-control-center** (branch `main`).
@@ -21,7 +21,11 @@ Phase 1 complete. Phases 2, 4, 5 partially verified. Phase 7 (local inference) k
 13. Cezar upstream unit suite: 53 pass / 0 fail / 1 skipped (bounded `test:unit`; full vitest suite exceeds 900s — CI uses unit suite).
 14. `apps/local-runtime` — branded shell on :3000 (brand tokens + runtime `data/brand.json` override), `/api/v1/health|readiness|brand|state/summary` + device API (pairing/enroll/heartbeat/revoke/list); 5/5 tests incl. device-lifecycle-over-HTTP; live curl 200 verified (stopped after).
 
-## Newly completed (CP-015)
+## Newly completed (CP-016) — DELIVERY
+52. Delivery phase: README refreshed (operational status, verified capabilities), `DELIVERY.md` with full capability matrix, known-limitations register and handover path. Final verification: doctor 11 pass / 5 warn (optional providers + terraform only) / 0 fail; **78/78 tests, 13 suites.**
+53. Remaining gated/deferred: AWS relay (Mode C — §31 assessment + explicit approval required), multi-cloud, pilots, advanced UI polish, §71 broader benchmark catalog. All recorded in NEXT_ACTIONS.md.
+
+## Previously completed (CP-015)
 51. `packages/shall-agents` — virtual engineering org: 9 fixed roles, hierarchy (coordinator root), idempotent standard-org bootstrap (6 agents), scoped assignments, single-coordinator rule per work item (§97). 5/5 tests; runtime agents/assign/team APIs; runtime 15/15. **All 13 suites: 78 tests green.**
 
 ## Previously completed (CP-014)
