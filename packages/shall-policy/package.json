@@ -1,0 +1,12 @@
+{
+  "name": "@shall/shall-policy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic financial and execution policy engine — categories A–F, $0 default, scoped expiring authorizations, no automatic paid fallback (spec §28, §42–47; ADR-004).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "dependencies": { "@shall/shall-store": "*" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=22.5" }
+}

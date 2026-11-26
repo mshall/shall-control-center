@@ -1,0 +1,19 @@
+{
+  "name": "shall-control-center",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal AI Engineering Operating System — local-first, provider-agnostic, zero-additional-spend by default.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "doctor": "bash scripts/doctor.sh",
+    "test": "npm test --workspaces --if-present",
+    "migrate": "node packages/shall-store/src/migrate.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
