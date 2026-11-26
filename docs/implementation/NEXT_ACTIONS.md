@@ -1,13 +1,15 @@
 # Next Actions
 
-Immediate, ordered. Cross-check IMPLEMENTATION_BACKLOG.md.
+Immediate, ordered. Cross-check IMPLEMENTATION_BACKLOG.md. All bootstrap items (1–7 from CP-001) are done — see CURRENT_CHECKPOINT.md.
 
-1. Replace shallow eval clone with full pinned vendor: `git clone https://github.com/open-mercato/cezar vendor/cezar`, checkout `c5385ca4e242e452e0c80e5a6f2e047d4c390f1d`, keep remote name `upstream`.
-2. Write root files: README.md, NOTICE (Cezar attribution), AGENTS.md, .gitignore (secrets, *.db, node_modules, .env*), Makefile (doctor/setup/dev/start/stop/status/test/lint/build + device/aws/backup stubs that fail loudly until implemented).
-3. `git init`, repo-local `user.name`/`user.email` (no global change), initial commit `chore: bootstrap Shall Control Center (spec, evaluation, ADRs, records)`.
-4. Create private repo via GitHub (user-space gh binary install to `tools/bin` if needed; else document manual step as blocker), push `main`. Verify with `git ls-remote`.
-5. npm install of vendor/cezar; build; run `scripts/doctor.sh` again; fix node-pty native build if it fails on macOS 27 arm64.
-6. Phase 2: design `packages/shall-store` SQLite schema v1 + migrations runner; commit `docs/architecture/DATABASE.md`.
-7. Phase 4 slice: run Cezar dev server on :3000, capture first-run screenshot, register findings in PROGRESS + ACCEPTANCE registers.
+1. **Phase 7 remainder (in progress):** benchmark `qwen3-coder:30b` once pulled (`make inference-start && node scripts/run-benchmarks.mjs qwen3-coder:30b`), record verified scores. `qwen3-coder-next:q4` (52 GB) recorded as **ineligible** on this hardware under the §64 16 GiB reserve — do not pull unless the owner changes the policy.
+2. **Provider eligibility (BLK-003, needs the owner):** run interactive `claude` and `codex` logins (browser/MFA), then re-run Cezar provider discovery and record per-provider unattended-execution eligibility (spec §40). `cursor-agent` and kimi CLI still uninstalled.
+3. **Phase 3 completion:** data classification enforcement + approval workflow API/UI on the runtime.
+4. **Phase 6:** TipTap Command Center composer + PWA manifest in the shell.
+5. **Phase 9:** engineering intelligence (project/repo onboarding, Kanban automation on top of `work_items`).
+6. **Phase 10:** onboarding flow UI.
+7. **Phase 16:** private remote access (installable relay, device trust).
+8. **Phase 17:** AWS relay — only after the §31 free-tier assessment and explicit owner approval. $0 spending gate applies.
+9. **Phases 18/21/23/24/25:** multi-cloud, backup/DR, pilots, delivery, handover.
 
-Rules for any resuming agent: evidence before ✅, $0 spend, no external project access, update CURRENT_CHECKPOINT.md after each milestone.
+Rules for any resuming agent: evidence before ✅, $0 spend, no external project access, stop dev servers before ending a session, update CURRENT_CHECKPOINT.md after each milestone.
