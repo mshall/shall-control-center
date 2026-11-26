@@ -101,5 +101,30 @@ export function createApp({ dbPath } = {}) {
     }
   });
 
+  // --- Local Models (spec §49–67). Catalog entries from the canonical store only;
+  // scores are the latest recorded per model (never estimated here). ---
+  app.get('/api/v1/models', (c) => {
+    const rows = db.prepare(`
+      SELECT m.id, m.source, m.identifier, m.publisher, m.family, m.params_total, m.params_active,
+             m.quantization, m.context_window, m.license, m.lifecycle, m.verified_at,
+             (SELECT json(ms.categories_json) FROM model_scores ms
+              WHERE ms.model_id = m.id ORDER BY ms.scored_at DESC LIMIT 1) AS latest_score_json,
+             (SELECT ms.total FROM model_scores ms
+              WHERE ms.model_id = m.id ORDER BY ms.scored_at DESC LIMIT 1) AS latest_score_total,
+             (SELECT json_group_array(json_object('device_id', mi.device_id, 'engine', mi.engine, 'state', mi.state))
+              FROM model_installations mi WHERE mi.model_id = m.id) AS installations_json
+      FROM models m ORDER BY m.discovered_at DESC`).all();
+    return c.json({
+      models: rows.map((r) => ({
+        ...r,
+        latest_score_json: undefined,
+        installations_json: undefined,
+        latestScore: r.latest_score_json ? { total: r.latest_score_total, categories: JSON.parse(r.latest_score_json) } : null,
+        installations: JSON.parse(r.installations_json ?? '[]'),
+      })),
+      note: 'Catalog data only. Benchmark scores appear here once Phase 14 verification runs.',
+    });
+  });
+
   return { app, db, identity, policy, devices, brand, bootstrap };
 }

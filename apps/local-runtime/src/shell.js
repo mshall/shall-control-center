@@ -61,6 +61,8 @@ export function renderShell({ brand }) {
     <a class="btn" href="/api/v1/readiness" target="_blank" rel="noopener">Readiness</a>
   </div>
   <div id="status">Loading verified platform state…</div>
+  <h3 style="margin-top:36px;font-size:16px;">Local Models</h3>
+  <div class="grid" id="models" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));"></div>
   <section class="policy" id="policy"></section>
 </main>
 <script>
@@ -83,6 +85,19 @@ fetch('/api/v1/state/summary').then(r => r.json()).then(s => {
     '</code> · enabled categories <code>' + s.spendingPolicy.categoriesEnabled.join(', ') +
     '</code> · paid API fallback <code>' + p.paidApiFallback + '</code> · cloud workers <code>' + p.cloudWorkers + '</code>';
 }).catch(() => { document.getElementById('status').textContent = 'Platform state unavailable.'; });
+
+fetch('/api/v1/models').then(r => r.json()).then(({ models }) => {
+  const el = document.getElementById('models');
+  if (!models.length) { el.innerHTML = '<div class="card"><div class="l">No models in the catalog yet. Discovery lands with Phase 13.</div></div>'; return; }
+  el.innerHTML = models.map(m => {
+    const inst = (m.installations || []).map(i => i.engine + ' on ' + i.device_id).join(', ');
+    const meta = [m.source, m.quantization, m.context_window ? (m.context_window / 1024) + 'k ctx' : null].filter(Boolean).join(' · ');
+    const score = m.latestScore && m.latestScore.total != null ? 'score ' + m.latestScore.total.toFixed(1) : 'not yet benchmarked';
+    return '<div class="card"><div class="n" style="font-size:17px;">' + m.identifier + '</div>' +
+      '<div class="l">' + meta + '</div>' +
+      '<div class="l" style="margin-top:6px;">lifecycle <strong>' + m.lifecycle + '</strong> · ' + score + (inst ? '<br>' + inst : '') + '</div></div>';
+  }).join('');
+}).catch(() => { document.getElementById('models').innerHTML = '<div class="card"><div class="l">Model catalog unavailable.</div></div>'; });
 </script>
 </body>
 </html>`;

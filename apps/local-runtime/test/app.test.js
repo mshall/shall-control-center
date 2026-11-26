@@ -44,3 +44,21 @@ test('owner bootstrap is idempotent across app instances', async () => {
   assert.equal(a.bootstrap.owner.role, 'org_owner');
   assert.equal(b.bootstrap.owner.role, 'org_owner');
 });
+
+test('models API returns catalog entries with honest empty state', async () => {
+  const { app, db, bootstrap } = setup();
+  let res = await (await app.request('/api/v1/models')).json();
+  assert.deepEqual(res.models, []);
+  assert.match(res.note, /Benchmark scores appear/);
+  db.prepare(`INSERT INTO models (id, source, identifier, publisher, quantization, lifecycle, verified_at)
+              VALUES ('m1', 'ollama', 'qwen2.5-coder:7b', 'Qwen', 'q4_K_M', 'active', '2026-11-26T00:00:00Z')`).run();
+  db.prepare(`INSERT INTO devices (id, user_id, name, os, arch, public_key, state)
+              VALUES ('d1', ?, 'local-host', 'macos', 'arm64', 'pk', 'online')`).run(bootstrap.owner.id);
+  db.prepare(`INSERT INTO model_installations (model_id, device_id, engine) VALUES ('m1', 'd1', 'ollama')`).run();
+  res = await (await app.request('/api/v1/models')).json();
+  assert.equal(res.models.length, 1);
+  assert.equal(res.models[0].identifier, 'qwen2.5-coder:7b');
+  assert.equal(res.models[0].lifecycle, 'active');
+  assert.equal(res.models[0].latestScore, null);
+  assert.deepEqual(res.models[0].installations, [{ device_id: 'd1', engine: 'ollama', state: 'installed' }]);
+});
