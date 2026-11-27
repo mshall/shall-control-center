@@ -240,21 +240,28 @@ export function renderShell({ brand }) {
   <!-- COMMAND CENTER -->
   <section class="panel" id="tab-compose">
     <h3 style="margin-top:0;">Command Center</h3>
-    <p class="sub">Prompt your workspace. Every run shows exactly what the platform did — classification, routing, dispatch — with the output printed below, chat-style.</p>
-    <div id="thread" style="margin-top:14px;display:flex;flex-direction:column;gap:14px;"></div>
-    <div class="card" id="composer" style="margin-top:14px;padding:12px 14px;">
-      <div id="attach-chips" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
-      <div style="display:flex;align-items:flex-end;gap:10px;">
-        <button class="btn" id="attach-btn" title="Attach files — prompt files, pictures, PDFs, anything (max 25 MB each)" style="padding:8px 12px;font-size:16px;line-height:1;">+</button>
-        <input type="file" id="attach-input" multiple style="display:none;">
-        <div id="editor" style="flex:1;"></div>
-        <select id="priority" class="btn" style="padding:6px 8px;" title="Priority">
-          <option value="low">low</option><option value="medium" selected>medium</option>
-          <option value="high">high</option><option value="critical">critical</option>
-        </select>
-        <button class="btn primary" id="submit-initiative" title="Send (queued if a run is active)" style="padding:8px 14px;font-size:16px;line-height:1;">➤</button>
+    <p class="sub">Prompt your workspace — runs queue and execute in order, with every step shown.</p>
+    <div id="thread" style="margin-top:16px;display:flex;flex-direction:column;gap:18px;"></div>
+    <div id="composer-wrap" style="position:sticky;bottom:14px;margin-top:16px;">
+      <div id="attach-menu" style="display:none;position:absolute;bottom:60px;left:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:20;min-width:190px;">
+        <button class="attach-opt" data-kind="file" style="display:flex;gap:10px;align-items:center;width:100%;background:none;border:none;color:var(--text);padding:9px 11px;border-radius:8px;cursor:pointer;font-size:13.5px;text-align:left;">📄 <span>Upload file<div style="color:var(--muted);font-size:11.5px;">Prompt files, pictures, PDFs — max 25 MB</div></span></button>
+        <button class="attach-opt" data-kind="image" style="display:flex;gap:10px;align-items:center;width:100%;background:none;border:none;color:var(--text);padding:9px 11px;border-radius:8px;cursor:pointer;font-size:13.5px;text-align:left;">🖼️ <span>Upload image<div style="color:var(--muted);font-size:11.5px;">PNG, JPG, GIF, SVG</div></span></button>
       </div>
-      <div id="composer-status" style="font-size:12.5px;color:var(--muted);margin-top:8px;"></div>
+      <div class="card" id="composer" style="padding:10px 12px;border-radius:18px;">
+        <div id="attach-chips" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button class="btn" id="attach-btn" title="Attach" style="padding:7px 11px;font-size:17px;line-height:1;border-radius:10px;">+</button>
+          <input type="file" id="attach-input" multiple style="display:none;">
+          <input type="file" id="attach-image" accept="image/*" multiple style="display:none;">
+          <div id="editor" style="flex:1;"></div>
+          <select id="priority" class="btn" style="padding:6px 8px;border-radius:10px;" title="Priority">
+            <option value="low">low</option><option value="medium" selected>medium</option>
+            <option value="high">high</option><option value="critical">critical</option>
+          </select>
+          <button class="btn primary" id="submit-initiative" title="Send (Enter)" style="width:36px;height:36px;padding:0;border-radius:50%;font-size:16px;display:inline-flex;align-items:center;justify-content:center;">↑</button>
+        </div>
+        <div id="composer-status" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+      </div>
     </div>
     <div id="initiatives" style="display:none;"></div>
   </section>
@@ -1742,15 +1749,26 @@ function renderChips() {
     '<span class="chip">\ud83d\udcc4 ' + esc(f.name) + ' <span style="color:var(--muted);">' + fmtSize(f.size) + '</span>' +
     '<button data-rm="' + i + '" title="Remove">\u2715</button></span>').join('');
 }
-document.getElementById('attach-btn').addEventListener('click', () => document.getElementById('attach-input').click());
-document.getElementById('attach-input').addEventListener('change', (e) => {
-  for (const f of e.target.files) {
+// "+" opens an upload-options popup (IDE-style); outside click closes it.
+const attachMenu = document.getElementById('attach-menu');
+document.getElementById('attach-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  attachMenu.style.display = attachMenu.style.display === 'none' ? 'block' : 'none';
+});
+document.addEventListener('click', (e) => { if (!attachMenu.contains(e.target)) attachMenu.style.display = 'none'; });
+attachMenu.querySelectorAll('.attach-opt').forEach((b) => b.addEventListener('click', () => {
+  attachMenu.style.display = 'none';
+  document.getElementById(b.dataset.kind === 'image' ? 'attach-image' : 'attach-input').click();
+}));
+const stageFiles = (files) => {
+  for (const f of files) {
     if (f.size > 25 * 1024 * 1024) { status(f.name + ' exceeds the 25 MB limit — skipped.'); continue; }
     pendingFiles.push(f);
   }
-  e.target.value = '';
   renderChips();
-});
+};
+document.getElementById('attach-input').addEventListener('change', (e) => { stageFiles(e.target.files); e.target.value = ''; });
+document.getElementById('attach-image').addEventListener('change', (e) => { stageFiles(e.target.files); e.target.value = ''; });
 document.getElementById('attach-chips').addEventListener('click', (e) => {
   const i = e.target.dataset?.rm;
   if (i !== undefined) { pendingFiles.splice(Number(i), 1); renderChips(); }
@@ -1765,29 +1783,67 @@ function stepIcon(label) {
   return ({ 'Prompt received': '\u25cf', Classification: '\u25cb', 'Work item created': '\u25a3', Routing: '\u21c4',
     Dispatch: '\u25b8', Completed: '\u2713', 'Dispatch ended': '\u25b8', Error: '\u2717' })[label] ?? '\u00b7';
 }
+// Minimal markdown → HTML for the assistant reply (ChatGPT-style output):
+// code fences, inline code, bold, headings, bullet lines. Input is escaped first.
+function renderMarkdown(md) {
+  const esc0 = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const blocks = [];
+  let inCode = false, code = [];
+  const FENCE = String.fromCharCode(96, 96, 96); // triple backtick, literal-safe in this template
+  for (const line of String(md).split('\\n')) {
+    if (line.trimStart().startsWith(FENCE)) {
+      if (inCode) { blocks.push('<pre style="background:#0d1117;color:#e6edf3;padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.5;margin:10px 0;"><code>' + code.join('\\n') + '</code></pre>'); code = []; inCode = false; }
+      else inCode = true;
+      continue;
+    }
+    if (inCode) { code.push(esc0(line)); continue; }
+    let h = esc0(line);
+    if (/^###\\s/.test(line)) { blocks.push('<div style="font-weight:650;font-size:14px;margin:12px 0 4px;">' + esc0(line.slice(4)) + '</div>'); continue; }
+    if (/^##\\s/.test(line)) { blocks.push('<div style="font-weight:700;font-size:15px;margin:14px 0 4px;">' + esc0(line.slice(3)) + '</div>'); continue; }
+    if (/^#\\s/.test(line)) { blocks.push('<div style="font-weight:700;font-size:16px;margin:14px 0 6px;">' + esc0(line.slice(2)) + '</div>'); continue; }
+    if (/^\\s*[-*]\\s+/.test(line)) { blocks.push('<div style="padding-left:16px;margin:2px 0;">• ' + inlineMd(h.replace(/^\\s*[-*]\\s+/, '')) + '</div>'); continue; }
+    if (line.trim() === '') { blocks.push('<div style="height:8px;"></div>'); continue; }
+    blocks.push('<div style="margin:2px 0;">' + inlineMd(h) + '</div>');
+  }
+  if (inCode) blocks.push('<pre style="background:#0d1117;color:#e6edf3;padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.5;margin:10px 0;"><code>' + code.join('\\n') + '</code></pre>');
+  return blocks.join('');
+  function inlineMd(h) {
+    const BT = String.fromCharCode(96), STAR = String.fromCharCode(92) + String.fromCharCode(42);
+    return h.replace(new RegExp(BT + '([^' + BT + ']+)' + BT, 'g'), '<code style="background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12.5px;">$1</code>')
+            .replace(new RegExp(STAR + STAR + '([^*]+)' + STAR + STAR, 'g'), '<strong>$1</strong>');
+  }
+}
 function renderRun(r) {
   const [label, cls] = STATUS_STYLE[r.status] ?? [r.status, 'info'];
   const steps = (r.steps ?? []).map((s) =>
-    '<div style="display:flex;gap:9px;font-size:13px;padding:3px 0;color:var(--muted);">' +
+    '<div style="display:flex;gap:9px;font-size:12.5px;padding:2px 0;color:var(--muted);">' +
     '<span style="flex:0 0 14px;text-align:center;">' + stepIcon(s.label) + '</span>' +
     '<span><strong style="color:var(--text);font-weight:600;">' + esc(s.label) + '</strong>' +
     (s.detail ? ' — ' + esc(s.detail) : '') + '</span></div>').join('');
-  const output = r.output_text
-    ? '<div style="margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;">' + esc(r.output_text) + '</div>'
-    : '';
-  const err = r.error && !r.output_text
-    ? '<div style="margin-top:10px;font-size:13px;color:#c26a00;">' + esc(r.error) + '</div>'
-    : '';
   const via = r.provider ? ' · via ' + esc(r.provider) : r.model ? ' · local ' + esc(r.model) : '';
-  return '<div class="card" style="padding:14px 16px;">' +
-    '<div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;">' + esc(r.prompt_text) + '</div>' +
-    '<div style="margin-top:6px;display:flex;gap:8px;align-items:center;">' +
+  // User bubble (right-aligned, like ChatGPT)
+  const userBubble =
+    '<div style="display:flex;justify-content:flex-end;">' +
+    '<div style="max-width:78%;background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 4px 16px;padding:10px 15px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;">' +
+    esc(r.prompt_text) + '</div></div>';
+  // Assistant reply (left, plain typography like ChatGPT output)
+  let reply = '';
+  if (r.output_text) {
+    reply = '<div style="font-size:14.5px;line-height:1.65;word-break:break-word;">' + renderMarkdown(r.output_text) + '</div>';
+  } else if (r.error) {
+    reply = '<div style="font-size:13.5px;color:#c26a00;">' + esc(r.error) + '</div>';
+  } else if (r.status === 'running' || r.status === 'queued') {
+    reply = '<div style="font-size:13.5px;color:var(--muted);">Working…</div>';
+  }
+  return '<div style="display:flex;flex-direction:column;gap:8px;">' + userBubble +
+    '<div style="max-width:92%;">' +
+    '<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;">' +
     '<span class="badge ' + cls + '">' + label + '</span>' +
     '<span style="color:var(--muted);font-size:11.5px;">' + esc(String(r.created_at).slice(11, 19)) + via + '</span>' +
-    (r.status === 'queued' ? '<button class="btn" data-cancel="' + esc(r.id) + '" style="padding:2px 10px;font-size:11.5px;margin-left:auto;">Cancel</button>' : '') +
-    '</div>' +
-    (steps ? '<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">' + steps + '</div>' : '') +
-    output + err + '</div>';
+    (r.status === 'queued' ? '<button class="btn" data-cancel="' + esc(r.id) + '" style="padding:2px 10px;font-size:11.5px;">Cancel</button>' : '') +
+    '</div>' + reply +
+    (steps ? '<details style="margin-top:6px;"><summary style="font-size:12px;color:var(--muted);cursor:pointer;">Action log (' + r.steps.length + ' steps)</summary><div style="margin-top:6px;border-left:2px solid var(--border);padding-left:10px;">' + steps + '</div></details>' : '') +
+    '</div></div>';
 }
 async function loadThread() {
   const data = await fetch('/api/v1/prompts').then((r) => r.json());
