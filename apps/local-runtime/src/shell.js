@@ -385,6 +385,35 @@ function showTab(name) {
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 if (location.hash) showTab(location.hash.slice(1));
 
+// ---------- composer watchdog (classic script) -------------------------------
+// If the module script (TipTap CDN, thread logic) ever fails to boot, the user
+// must still be able to type and send. After 3s, if the editor is dead, fall
+// back to a plain contentEditable + a direct send path.
+setTimeout(() => {
+  const ed = document.getElementById('editor');
+  if (!ed) return;
+  const alive = ed.querySelector('.ProseMirror') || ed.isContentEditable;
+  if (!alive) {
+    ed.contentEditable = 'true';
+    ed.style.cssText = 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;';
+    const btn = document.getElementById('submit-initiative');
+    if (btn && !btn.__fallbackBound) {
+      btn.__fallbackBound = true;
+      btn.addEventListener('click', async () => {
+        const text = ed.innerText.trim();
+        if (!text) return;
+        await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ promptText: text, priority: 'medium' }) });
+        ed.innerText = '';
+        location.reload(); // simplest honest refresh of the thread
+      });
+      ed.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btn.click(); } });
+    }
+    const st = document.getElementById('composer-status');
+    if (st) st.textContent = 'Plain composer active (rich editor unavailable).';
+  }
+}, 3000);
+
 // ---------- theme ----------
 const themeSel = document.getElementById('theme');
 themeSel.value = document.documentElement.dataset.theme;
