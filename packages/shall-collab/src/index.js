@@ -89,7 +89,7 @@ export class CollabService {
   timeline(workItemId) {
     const rows = this.db.prepare(`SELECT e.*, r.name actor_name, r.icon actor_icon FROM agent_events e
       LEFT JOIN agent_roles r ON r.id = e.actor_role_id
-      WHERE e.work_item_id = ? ORDER BY e.created_at, e.id`).all(workItemId);
+      WHERE e.work_item_id = ? ORDER BY e.created_at, e.rowid`).all(workItemId);
     return rows.map((r) => ({ ...this.#shape(r), actor_name: r.actor_name ?? r.actor_kind, actor_icon: r.actor_icon ?? '⚙️' }));
   }
 
