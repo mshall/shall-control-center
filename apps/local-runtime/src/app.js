@@ -27,7 +27,7 @@ import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-ou
 import { spawn } from 'node:child_process';
 import { totalmem, homedir } from 'node:os';
 import { statfsSync } from 'node:fs';
-import { mkdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 
@@ -473,6 +473,188 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     return new Response(readFileSync(abs), {
       headers: { 'content-type': row.mime, 'content-disposition': `inline; filename="${row.filename.replace(/"/g, '')}"` },
     });
+  });
+
+  // --- Prompt Center: queued prompt runs with a visible action stream. ------
+  // One prompt = one durable run row. A single in-process worker drains the
+  // queue sequentially; every step is appended to steps_json so the UI can
+  // show exactly what happened (Claude Code-style), never a black box.
+  const promptQueue = [];
+  let promptWorker = null;
+
+  const runSteps = {
+    get: (id) => JSON.parse(db.prepare('SELECT steps_json FROM prompt_runs WHERE id = ?').get(id)?.steps_json ?? '[]'),
+    push(id, label, detail = '') {
+      const steps = runSteps.get(id);
+      steps.push({ ts: new Date().toISOString(), label, detail });
+      db.prepare('UPDATE prompt_runs SET steps_json = ? WHERE id = ?').run(JSON.stringify(steps), id);
+    },
+  };
+
+  async function processPromptRun(runId) {
+    const run = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(runId);
+    if (!run || run.status !== 'queued') return;
+    db.prepare("UPDATE prompt_runs SET status='running', started_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").run(runId);
+    const finish = (status, patch = {}) => {
+      db.prepare("UPDATE prompt_runs SET status=?, output_text=?, provider=?, model=?, error=?, completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
+        .run(status, patch.output ?? null, patch.provider ?? null, patch.model ?? null, patch.error ?? null, runId);
+    };
+    try {
+      runSteps.push(runId, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority}`);
+
+      // Step 1: classification gate (§135) — decide where this may run.
+      const guard = guardAiRequest({ payload: run.prompt_text, channel: 'local_model', contentClassifier: classifyContent });
+      runSteps.push(runId, 'Classification', `${guard.dataClass} · ${guard.decision === 'deny' ? 'blocked: ' + guard.reason : 'allowed'}`);
+      if (guard.decision === 'deny') return finish('blocked', { error: guard.reason });
+
+      // Step 2: durable work item under the run's project.
+      const wiId = `wi_${randomUUID().slice(0, 8)}`;
+      db.prepare(`INSERT INTO work_items (id, project_id, kind, title, description, acceptance_json, priority, stage, classification)
+                  VALUES (?,?,?,?,?,?,'medium','backlog',?)`)
+        .run(wiId, run.project_id, 'initiative', run.prompt_text.slice(0, 80), run.prompt_text,
+          JSON.stringify({ dataClass: guard.dataClass }), guard.dataClass.toLowerCase());
+      db.prepare('UPDATE prompt_runs SET work_item_id = ? WHERE id = ?').run(wiId, runId);
+      db.prepare("UPDATE work_items SET stage='in_progress' WHERE id=?").run(wiId);
+      collab.publish({ type: 'TASK_CREATED', projectId: run.project_id, workItemId: wiId, actorKind: 'human', payload: { title: run.prompt_text.slice(0, 80) } });
+      runSteps.push(runId, 'Work item created', wiId);
+
+      // Step 3: route through the workforce router (gates + weighted scoring).
+      const decision = routeForRole(db, wiId, 'backend-engineer', {});
+      for (const line of decision.rationale) runSteps.push(runId, 'Routing', line);
+      if (decision.decision === 'waiting') {
+        collab.publish({ type: 'AGENT_BLOCKED', projectId: run.project_id, workItemId: wiId, actorKind: 'system', payload: { reason: 'no eligible capacity' } });
+        db.prepare("UPDATE work_items SET stage='waiting_for_authorized_execution_capacity' WHERE id=?").run(wiId);
+        return finish('waiting', { error: 'No eligible execution capacity — connect a provider (Integrations tab) or start a local model (Models tab).' });
+      }
+
+      // Step 4: execute — provider CLI via ExecutionService, local via Ollama.
+      if (decision.capacity.type === 'provider_cli') {
+        const kind = decision.capacity.kind;
+        runSteps.push(runId, 'Dispatch', `provider CLI "${kind}" (subscription, unattended-eligible)`);
+        collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind } });
+        const result = await executor.dispatch({ workItemId: wiId, provider: kind, category: 'B' });
+        if (result.status === 'completed') {
+          runSteps.push(runId, 'Completed', `exit 0 in ${(result.durationMs / 1000).toFixed(1)}s · sha256 ${result.outputHash.slice(0, 12)}…`);
+          db.prepare("UPDATE work_items SET stage='done' WHERE id=?").run(wiId);
+          collab.publish({ type: 'TASK_COMPLETED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind } });
+          return finish('completed', { output: result.outputExcerpt, provider: kind });
+        }
+        runSteps.push(runId, 'Dispatch ended', `${result.status}${result.reason ? ': ' + result.reason : ''}`);
+        if (result.status === 'blocked' || result.status.startsWith('waiting')) {
+          db.prepare("UPDATE work_items SET stage='waiting_for_authorized_execution_capacity' WHERE id=?").run(wiId);
+          return finish(result.status === 'blocked' ? 'blocked' : 'waiting', { error: result.reason, provider: kind });
+        }
+        db.prepare("UPDATE work_items SET stage='failed' WHERE id=?").run(wiId);
+        return finish('failed', { output: result.outputExcerpt, error: `exit ${result.exitCode}`, provider: kind });
+      }
+
+      // local model path
+      const modelId = decision.capacity.identifier;
+      runSteps.push(runId, 'Dispatch', `local model "${modelId}" via Ollama (on-device, private)`);
+      collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId } });
+      const started = Date.now();
+      const res = await fetch('http://127.0.0.1:11434/api/generate', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: modelId, prompt: run.prompt_text, stream: false }),
+      });
+      if (!res.ok) throw new Error(`ollama generate → HTTP ${res.status}`);
+      const out = (await res.json()).response ?? '';
+      runSteps.push(runId, 'Completed', `${(Date.now() - started) / 1000}s · ${out.length} chars`);
+      db.prepare("UPDATE work_items SET stage='done' WHERE id=?").run(wiId);
+      collab.publish({ type: 'TASK_COMPLETED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId } });
+      return finish('completed', { output: out.slice(0, 20000), model: modelId });
+    } catch (err) {
+      runSteps.push(runId, 'Error', err.message);
+      return finish('failed', { error: err.message });
+    }
+  }
+
+  async function drainPromptQueue() {
+    if (promptWorker) return;
+    promptWorker = (async () => {
+      while (promptQueue.length) {
+        const next = promptQueue.shift();
+        db.prepare('UPDATE prompt_runs SET position = ? WHERE id = ?').run(0, next);
+        await processPromptRun(next);
+      }
+      promptWorker = null;
+    })();
+    await promptWorker;
+  }
+
+  app.post('/api/v1/prompts', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
+    const project = personalProject();
+    const id = `pr_${randomUUID().slice(0, 8)}`;
+    db.prepare('INSERT INTO prompt_runs (id, project_id, prompt_text, priority, position) VALUES (?,?,?,?,?)')
+      .run(id, project.id, body.promptText, ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium', promptQueue.length + 1);
+    promptQueue.push(id);
+    drainPromptQueue(); // fire-and-forget; worker guards re-entry
+    return c.json({ id, position: promptQueue.length, projectId: project.id }, 201);
+  });
+
+  app.get('/api/v1/prompts', (c) => {
+    const project = personalProject();
+    const rows = db.prepare('SELECT * FROM prompt_runs WHERE project_id = ? ORDER BY created_at ASC LIMIT 200').all(project.id);
+    return c.json({
+      runs: rows.map((r) => ({ ...r, steps: JSON.parse(r.steps_json) })),
+      queued: promptQueue.length,
+    });
+  });
+
+  app.post('/api/v1/prompts/:id/cancel', (c) => {
+    const run = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(c.req.param('id'));
+    if (!run) return c.json({ error: 'not found' }, 404);
+    if (run.status !== 'queued') return c.json({ error: `cannot cancel a run in status ${run.status}` }, 409);
+    const i = promptQueue.indexOf(run.id);
+    if (i >= 0) promptQueue.splice(i, 1);
+    db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").run(run.id);
+    return c.json({ cancelled: run.id });
+  });
+
+  // --- Project deletion: unlink (records only) or delete (records + files).
+  // Linked repos are read-only imports and are NEVER touched on disk. ---
+  app.delete('/api/v1/projects/:id', (c) => {
+    const p = db.prepare('SELECT * FROM projects WHERE id = ?').get(c.req.param('id'));
+    if (!p) return c.json({ error: 'not found' }, 404);
+    const mode = c.req.query('mode') === 'files' ? 'files' : 'unlink';
+    const itemIds = db.prepare('SELECT id FROM work_items WHERE project_id = ?').all(p.id).map((r) => r.id);
+    let filesRemoved = 0;
+    if (mode === 'files') {
+      for (const a of db.prepare('SELECT path FROM attachments WHERE project_id = ?').all(p.id)) {
+        const abs = join(DATA_DIR, a.path);
+        try { if (existsSync(abs)) { rmSync(abs); filesRemoved++; } } catch { /* count honestly */ }
+      }
+    }
+    const del = (sql, ...args) => db.prepare(sql).run(...args);
+    // FK-deferred cascade: this project's rows only, checks re-enabled after.
+    db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      for (const id of itemIds) {
+        del('DELETE FROM stage_transitions WHERE work_item_id = ?', id);
+        del('DELETE FROM work_item_deps WHERE work_item_id = ? OR depends_on_id = ?', id, id);
+        del('DELETE FROM checkpoints WHERE work_item_id = ?', id);
+        del('DELETE FROM routing_decisions WHERE work_item_id = ?', id);
+        del('DELETE FROM agent_events WHERE work_item_id = ?', id);
+        del('DELETE FROM approvals WHERE scope_id = ?', id);
+        del('DELETE FROM audit_events WHERE work_item_id = ?', id);
+        del('DELETE FROM notifications WHERE ref_id = ?', id);
+      }
+      del('DELETE FROM attachments WHERE project_id = ?', p.id);
+      del('DELETE FROM prompt_runs WHERE project_id = ?', p.id);
+      del('DELETE FROM work_items WHERE project_id = ?', p.id);
+      del('DELETE FROM knowledge_records WHERE project_id = ?', p.id);
+      del('DELETE FROM project_teams WHERE project_id = ?', p.id);
+      del('DELETE FROM agent_events WHERE project_id = ?', p.id);
+      del('DELETE FROM repositories WHERE project_id = ?', p.id);
+      del('DELETE FROM projects WHERE id = ?', p.id);
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
+    const active = workforce.getSetting('active_project');
+    if (active?.id === p.id) workforce.setSetting('active_project', { id: null });
+    return c.json({ deleted: p.id, mode, workItemsRemoved: itemIds.length, filesRemoved });
   });
 
   // --- AI Engineering Workforce (WORKFORCE_EXTENSION_SPEC): org structure,

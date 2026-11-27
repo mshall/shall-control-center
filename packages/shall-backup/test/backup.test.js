@@ -24,11 +24,11 @@ test('backup → verify → restore roundtrip preserves data', () => {
   const b = createBackup({ dbPath, outDir, passphrase: PASS });
   const v = verifyBackup(b.path, PASS);
   assert.equal(v.ok, true);
-  assert.equal(v.manifest.schema.migrations.length, 9);
+  assert.equal(v.manifest.schema.migrations.length, 10);
   assert.equal(v.manifest.counts.projects, 0);
   const target = join(dir, 'restored');
   const r = restoreBackup(b.path, PASS, target);
-  assert.equal(r.migrations, 9);
+  assert.equal(r.migrations, 10);
   const db = openStore(r.restored);
   assert.equal(db.prepare("SELECT slug FROM tenants").get().slug, 'personal');
 });
@@ -63,7 +63,7 @@ test('recovery manifest reflects real versions and schema (§145)', () => {
   migrate(db);
   const m = buildRecoveryManifest({ db });
   assert.equal(m.foundation.cezar.sha.length, 40);
-  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce']);
+  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs']);
   assert.ok(m.runtimes.node.startsWith('v'));
   void dir;
 });

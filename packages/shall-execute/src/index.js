@@ -93,12 +93,18 @@ export class ExecutionService {
   }
 }
 
-/** Real provider invocation — codex CLI in unattended exec mode (verified eligible). */
+/** Real provider invocation — provider CLIs in unattended exec mode (verified eligible).
+ * Binary names differ from provider kinds (kimi-cli → kimi); PATH includes the
+ * user-space install locations so the runner works outside an interactive shell. */
+const PROVIDER_BIN = { 'kimi-cli': 'kimi', 'cursor-agent': 'cursor-agent', claude: 'claude', codex: 'codex' };
+const EXTRA_PATH = `${process.env.HOME}/.local/bin:${process.env.HOME}/.kimi-code/bin:${process.env.HOME}/Library/Application Support/shall-control-center/tools/bin`;
+
 export function defaultRunner({ provider, prompt, cwd, timeoutMs }) {
   return new Promise((resolve) => {
     const started = Date.now();
+    const bin = PROVIDER_BIN[provider] ?? provider;
     const args = provider === 'codex' ? ['exec', '--skip-git-repo-check', prompt] : ['-p', prompt];
-    const child = spawn(provider, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(bin, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PATH: `${EXTRA_PATH}:${process.env.PATH}` } });
     let out = '', err = '', settled = false;
     const done = (r) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
     const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} done({ output: out + err, exitCode: 124, durationMs: Date.now() - started }); }, timeoutMs);

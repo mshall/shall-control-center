@@ -240,30 +240,23 @@ export function renderShell({ brand }) {
   <!-- COMMAND CENTER -->
   <section class="panel" id="tab-compose">
     <h3 style="margin-top:0;">Command Center</h3>
-    <div class="card" style="margin-top:14px;">
-      <div id="toolbar">
-        <button class="btn" data-cmd="bold" style="padding:4px 10px;font-weight:700;">B</button>
-        <button class="btn" data-cmd="italic" style="padding:4px 10px;font-style:italic;">I</button>
-        <button class="btn" data-cmd="code" style="padding:4px 10px;font-family:monospace;">&lt;/&gt;</button>
-        <button class="btn" data-cmd="codeBlock" style="padding:4px 10px;">Code block</button>
-        <button class="btn" data-cmd="bulletList" style="padding:4px 10px;">• List</button>
-        <button class="btn" data-cmd="orderedList" style="padding:4px 10px;">1. List</button>
-        <button class="btn" data-cmd="blockquote" style="padding:4px 10px;">❝ Quote</button>
-        <select id="priority" class="btn" style="padding:4px 10px;">
+    <p class="sub">Prompt your workspace. Every run shows exactly what the platform did — classification, routing, dispatch — with the output printed below, chat-style.</p>
+    <div id="thread" style="margin-top:14px;display:flex;flex-direction:column;gap:14px;"></div>
+    <div class="card" id="composer" style="margin-top:14px;padding:12px 14px;">
+      <div id="attach-chips" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      <div style="display:flex;align-items:flex-end;gap:10px;">
+        <button class="btn" id="attach-btn" title="Attach files — prompt files, pictures, PDFs, anything (max 25 MB each)" style="padding:8px 12px;font-size:16px;line-height:1;">+</button>
+        <input type="file" id="attach-input" multiple style="display:none;">
+        <div id="editor" style="flex:1;"></div>
+        <select id="priority" class="btn" style="padding:6px 8px;" title="Priority">
           <option value="low">low</option><option value="medium" selected>medium</option>
           <option value="high">high</option><option value="critical">critical</option>
         </select>
+        <button class="btn primary" id="submit-initiative" title="Send (queued if a run is active)" style="padding:8px 14px;font-size:16px;line-height:1;">➤</button>
       </div>
-      <div id="editor"></div>
-      <div id="attach-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
-      <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
-        <button class="btn primary" id="submit-initiative">Submit as draft initiative</button>
-        <button class="btn" id="attach-btn" title="Attach files — prompt files, pictures, PDFs, anything (max 25 MB each)">📎 Attach files</button>
-        <input type="file" id="attach-input" multiple style="display:none;">
-        <span id="composer-status" style="font-size:12.5px;color:var(--muted);"></span>
-      </div>
+      <div id="composer-status" style="font-size:12.5px;color:var(--muted);margin-top:8px;"></div>
     </div>
-    <div id="initiatives" style="margin-top:14px;"></div>
+    <div id="initiatives" style="display:none;"></div>
   </section>
 
   <!-- KANBAN -->
@@ -400,9 +393,14 @@ async function loadProjects() {
   el.innerHTML = projects.length
     ? projects.map((p) =>
         '<div class="proj' + (p.active ? ' active' : '') + '" data-pid="' + esc(p.id) + '" title="' + esc(p.name) + '">' +
-        '<span class="dot"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(p.name) + '</span>' +
-        '<span class="cnt">' + p.open_items + '</span></div>').join('')
+        '<span class="dot"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">' + esc(p.name) + '</span>' +
+        '<span class="cnt">' + p.open_items + '</span>' +
+        '<button class="proj-del" data-del="' + esc(p.id) + '" data-name="' + esc(p.name) + '" title="Delete project" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 2px;">🗑</button></div>').join('')
     : '<div class="l" style="padding:4px 10px;">No projects yet — create one above.</div>';
+  el.querySelectorAll('.proj-del').forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    deleteProjectModal(b.dataset.del, b.dataset.name);
+  }));
   el.querySelectorAll('.proj').forEach((d) => d.addEventListener('click', async () => {
     await fetch('/api/v1/projects/' + d.dataset.pid + '/activate', { method: 'POST' });
     Object.keys(loaded).forEach((k) => delete loaded[k]); // force tab reloads under the new project
@@ -410,6 +408,32 @@ async function loadProjects() {
     loadInitiatives();
     showTab(document.querySelector('nav#tabs button.active')?.dataset.tab ?? 'overview');
   }));
+}
+
+function deleteProjectModal(id, name) {
+  openModal(
+    '<div class="n" style="font-size:17px;">Delete project "' + esc(name) + '"?</div>' +
+    '<div class="l" style="margin-top:6px;">Choose what happens to its data. This cannot be undone.</div>' +
+    '<div style="margin-top:14px;display:grid;gap:10px;">' +
+    '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;"><input type="radio" name="del-mode" value="unlink" checked style="margin-top:3px;">' +
+    '<span><strong>Unlink only</strong><br><span class="l">Remove the project and its records from the Control Center. Attached files stay on disk.</span></span></label>' +
+    '<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;"><input type="radio" name="del-mode" value="files" style="margin-top:3px;">' +
+    '<span><strong>Delete including files</strong><br><span class="l">Also delete this project&#39;s uploaded attachment files from disk. Linked repositories are never touched — imports are read-only.</span></span></label>' +
+    '</div>' +
+    '<div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">' +
+    '<button class="btn" id="modal-cancel">Cancel</button>' +
+    '<button class="btn" id="pd-confirm" style="background:#c2202f;border-color:#c2202f;color:#fff;">Delete project</button></div>');
+  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+  document.getElementById('pd-confirm').addEventListener('click', async () => {
+    const mode = document.querySelector('input[name="del-mode"]:checked').value;
+    const res = await fetch('/api/v1/projects/' + id + '?mode=' + mode, { method: 'DELETE' });
+    if (!res.ok) { return; }
+    closeModal();
+    Object.keys(loaded).forEach((k) => delete loaded[k]);
+    await loadProjects();
+    loadInitiatives();
+    showTab('overview');
+  });
 }
 
 function newProjectModal() {
@@ -1683,7 +1707,7 @@ async function wfCollab() {
 
 </script>
 <script type="module">
-// TipTap rich-text composer (spec §101 — no basic textarea as primary composer).
+// Prompt Center — chat-style composer + run thread with a visible action stream.
 let editor = null;
 const status = (msg) => { document.getElementById('composer-status').textContent = msg; };
 async function initEditor() {
@@ -1691,29 +1715,32 @@ async function initEditor() {
     const [{ Editor }, { default: StarterKit }] = await Promise.all([
       import('https://esm.sh/@tiptap/core@2'), import('https://esm.sh/@tiptap/starter-kit@2'),
     ]);
-    editor = new Editor({ element: document.getElementById('editor'), extensions: [StarterKit], content: '<p></p>' });
+    editor = new Editor({ element: document.getElementById('editor'), extensions: [StarterKit], content: '<p></p>',
+      editorProps: { attributes: { style: 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;' } } });
+    // Enter sends, Shift+Enter newline — agent-tool convention.
+    editor.setOptions({ editorProps: { attributes: { style: 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;' },
+      handleKeyDown: (view, event) => {
+        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendPrompt(); return true; }
+        return false;
+      } } });
   } catch {
-    const el = document.getElementById('editor'); el.contentEditable = 'true'; status('Rich editor unavailable offline — plain editing active.');
+    const el = document.getElementById('editor');
+    el.contentEditable = 'true';
+    el.style.cssText = 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;';
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrompt(); } });
   }
 }
 initEditor();
 const editorText = () => editor ? editor.getText() : document.getElementById('editor').innerText;
-const editorDoc = () => editor ? editor.getJSON() : null;
-document.getElementById('toolbar').addEventListener('click', (e) => {
-  const cmd = e.target.dataset?.cmd;
-  if (!cmd || !editor) return;
-  const chain = editor.chain().focus();
-  ({ bold: () => chain.toggleBold().run(), italic: () => chain.toggleItalic().run(), code: () => chain.toggleCode().run(),
-     codeBlock: () => chain.toggleCodeBlock().run(), bulletList: () => chain.toggleBulletList().run(),
-     orderedList: () => chain.toggleOrderedList().run(), blockquote: () => chain.toggleBlockquote().run() })[cmd]?.();
-});
-// File attachments (§103): any type, staged as chips, uploaded at submit time.
+const clearEditor = () => { if (editor) editor.commands.clearContent(true); else document.getElementById('editor').innerText = ''; };
+
+// File attachments: staged as chips, uploaded at send time, linked to the run.
 const pendingFiles = [];
 const fmtSize = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
 function renderChips() {
   document.getElementById('attach-chips').innerHTML = pendingFiles.map((f, i) =>
-    '<span class="chip">📄 ' + esc(f.name) + ' <span style="color:var(--muted);">' + fmtSize(f.size) + '</span>' +
-    '<button data-rm="' + i + '" title="Remove">✕</button></span>').join('');
+    '<span class="chip">\ud83d\udcc4 ' + esc(f.name) + ' <span style="color:var(--muted);">' + fmtSize(f.size) + '</span>' +
+    '<button data-rm="' + i + '" title="Remove">\u2715</button></span>').join('');
 }
 document.getElementById('attach-btn').addEventListener('click', () => document.getElementById('attach-input').click());
 document.getElementById('attach-input').addEventListener('change', (e) => {
@@ -1728,21 +1755,64 @@ document.getElementById('attach-chips').addEventListener('click', (e) => {
   const i = e.target.dataset?.rm;
   if (i !== undefined) { pendingFiles.splice(Number(i), 1); renderChips(); }
 });
-async function loadInitiatives() {
-  const { initiatives } = await fetch('/api/v1/initiatives').then(r => r.json());  document.getElementById('initiatives').innerHTML = initiatives.length
-    ? initiatives.map(i => '<div class="card" style="margin-top:10px;"><div style="font-size:14px;font-weight:600;">' + esc(i.title) +
-      '</div><div class="l">stage <strong>' + esc(i.stage) + '</strong> · priority ' + esc(i.priority) + ' · ' + esc(i.created_at) + '</div>' +
-      ((i.attachments && i.attachments.length) ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
-        i.attachments.map(a => '<span class="chip"><a href="/api/v1/attachments/' + esc(a.id) + '/file" target="_blank">📄 ' + esc(a.filename) + '</a> <span style="color:var(--muted);">' + fmtSize(a.size_bytes) + '</span></span>').join('') + '</div>' : '') +
-      '</div>').join('')
-    : '<div class="card"><div class="l">No initiatives yet — draft the first one above.</div></div>';
+
+// ---- Run thread -------------------------------------------------------------
+const STATUS_STYLE = {
+  queued: ['queued', 'info'], running: ['running…', 'info'], completed: ['completed', 'ok'],
+  failed: ['failed', 'err'], blocked: ['blocked', 'err'], waiting: ['waiting for capacity', 'warn'], cancelled: ['cancelled', 'warn'],
+};
+function stepIcon(label) {
+  return ({ 'Prompt received': '\u25cf', Classification: '\u25cb', 'Work item created': '\u25a3', Routing: '\u21c4',
+    Dispatch: '\u25b8', Completed: '\u2713', 'Dispatch ended': '\u25b8', Error: '\u2717' })[label] ?? '\u00b7';
 }
-document.getElementById('submit-initiative').addEventListener('click', async () => {
+function renderRun(r) {
+  const [label, cls] = STATUS_STYLE[r.status] ?? [r.status, 'info'];
+  const steps = (r.steps ?? []).map((s) =>
+    '<div style="display:flex;gap:9px;font-size:13px;padding:3px 0;color:var(--muted);">' +
+    '<span style="flex:0 0 14px;text-align:center;">' + stepIcon(s.label) + '</span>' +
+    '<span><strong style="color:var(--text);font-weight:600;">' + esc(s.label) + '</strong>' +
+    (s.detail ? ' — ' + esc(s.detail) : '') + '</span></div>').join('');
+  const output = r.output_text
+    ? '<div style="margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;">' + esc(r.output_text) + '</div>'
+    : '';
+  const err = r.error && !r.output_text
+    ? '<div style="margin-top:10px;font-size:13px;color:#c26a00;">' + esc(r.error) + '</div>'
+    : '';
+  const via = r.provider ? ' · via ' + esc(r.provider) : r.model ? ' · local ' + esc(r.model) : '';
+  return '<div class="card" style="padding:14px 16px;">' +
+    '<div style="font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;">' + esc(r.prompt_text) + '</div>' +
+    '<div style="margin-top:6px;display:flex;gap:8px;align-items:center;">' +
+    '<span class="badge ' + cls + '">' + label + '</span>' +
+    '<span style="color:var(--muted);font-size:11.5px;">' + esc(String(r.created_at).slice(11, 19)) + via + '</span>' +
+    (r.status === 'queued' ? '<button class="btn" data-cancel="' + esc(r.id) + '" style="padding:2px 10px;font-size:11.5px;margin-left:auto;">Cancel</button>' : '') +
+    '</div>' +
+    (steps ? '<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">' + steps + '</div>' : '') +
+    output + err + '</div>';
+}
+async function loadThread() {
+  const data = await fetch('/api/v1/prompts').then((r) => r.json());
+  const el = document.getElementById('thread');
+  const wasBottom = Math.abs(el.scrollHeight - el.scrollTop - el.clientHeight) < 60;
+  el.innerHTML = data.runs.length
+    ? data.runs.slice().reverse().map(renderRun).join('')
+    : '<div class="card"><div class="l">No prompts yet in this project. Write one below — runs queue and execute in order.</div></div>';
+  el.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', async () => {
+    await fetch('/api/v1/prompts/' + b.dataset.cancel + '/cancel', { method: 'POST' });
+    loadThread();
+  }));
+  const active = data.queued > 0 || data.runs.some((r) => r.status === 'running' || r.status === 'queued');
+  status(active ? (data.queued ? data.queued + ' in queue' : 'Running…') : '');
+  clearTimeout(loadThread._t);
+  loadThread._t = setTimeout(loadThread, active ? 1200 : 6000);
+}
+loadThread._t = null;
+
+async function sendPrompt() {
   const promptText = editorText().trim();
-  if (!promptText) { status('Write a requirement first.'); return; }
+  if (!promptText) { status('Write a prompt first.'); return; }
   const attachmentIds = [];
   if (pendingFiles.length) {
-    status('Uploading ' + pendingFiles.length + ' attachment(s)…');
+    status('Uploading ' + pendingFiles.length + ' attachment(s)\u2026');
     for (const f of pendingFiles) {
       const fd = new FormData();
       fd.append('file', f, f.name);
@@ -1752,20 +1822,20 @@ document.getElementById('submit-initiative').addEventListener('click', async () 
       attachmentIds.push(ub.id);
     }
   }
-  status('Classifying and storing…');
-  const res = await fetch('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ promptText, promptDoc: editorDoc(), priority: document.getElementById('priority').value, attachmentIds }) });
+  const res = await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ promptText, priority: document.getElementById('priority').value, attachmentIds }) });
   const body = await res.json();
   if (!res.ok) { status('Blocked: ' + (body.error ?? res.status)); return; }
-  status('Draft initiative stored · classification: ' + body.dataClass + (attachmentIds.length ? ' · ' + attachmentIds.length + ' attachment(s)' : ''));
   pendingFiles.length = 0;
   renderChips();
-  if (editor) editor.commands.clearContent(true); else document.getElementById('editor').innerText = '';
-  loadInitiatives();
-});
+  clearEditor();
+  status(body.position > 1 ? 'Queued at position ' + body.position : 'Sent');
+  loadThread();
+}
+document.getElementById('submit-initiative').addEventListener('click', sendPrompt);
 
-window.loadInitiatives = loadInitiatives; // project sidebar (classic script) reloads the list on project switch
-loadInitiatives();
+window.loadInitiatives = loadThread; // project sidebar (classic script) reloads on project switch
+loadThread();
 </script>
 </body>
 </html>`;

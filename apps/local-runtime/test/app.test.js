@@ -25,7 +25,7 @@ test('health and readiness endpoints', async () => {
   assert.equal(health.app, 'Shall Control Center');
   const readiness = await (await app.request('/api/v1/readiness')).json();
   assert.equal(readiness.ready, true);
-  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce']);
+  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs']);
 });
 
 test('state summary reflects real store counts and $0 policy', async () => {
@@ -338,4 +338,40 @@ test('projects: create, activate, and initiatives land under the active project'
   // name required, kind validated
   assert.equal((await post('/api/v1/projects', {})).status, 400);
   assert.equal((await post('/api/v1/projects', { name: 'X', kind: 'bogus' })).status, 400);
+});
+
+test('prompt center: queue, action stream, cancel, and project delete modes', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  // two prompts queue and drain in order
+  const p1 = await (await post('/api/v1/prompts', { promptText: 'Write hello world in Python' })).json();
+  const p2 = await (await post('/api/v1/prompts', { promptText: 'Explain a mutex' })).json();
+  for (let i = 0; i < 100; i++) {
+    const t = await (await app.request('/api/v1/prompts')).json();
+    if (t.queued === 0 && t.runs.every((r) => !['queued', 'running'].includes(r.status))) break;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  const t = await (await app.request('/api/v1/prompts')).json();
+  assert.equal(t.runs.length, 2);
+  // no providers authenticated in tests → honest waiting state with full action stream
+  for (const run of t.runs) {
+    assert.equal(run.status, 'waiting');
+    const labels = run.steps.map((s) => s.label);
+    assert.ok(labels.includes('Classification') && labels.includes('Routing'));
+    assert.match(run.error, /capacity|provider/i);
+  }
+  // work items were created under the project
+  assert.ok(t.runs.every((r) => r.work_item_id));
+  // cancel only works on queued runs
+  const done = await post(`/api/v1/prompts/${p1.id}/cancel`);
+  assert.equal(done.status, 409);
+  // project delete: unlink removes records, reports honestly
+  const proj = (await (await post('/api/v1/projects', { name: 'Disposable' })).json()).project;
+  await post('/api/v1/prompts', { promptText: 'anything' });
+  const del = await (await app.request(`/api/v1/projects/${proj.id}?mode=unlink`, { method: 'DELETE' })).json();
+  assert.equal(del.deleted, proj.id);
+  assert.ok(del.workItemsRemoved >= 1);
+  const after = await (await app.request('/api/v1/projects')).json();
+  assert.ok(!after.projects.find((p) => p.id === proj.id));
+  assert.equal((await app.request(`/api/v1/projects/${proj.id}`, { method: 'DELETE' })).status, 404);
 });
