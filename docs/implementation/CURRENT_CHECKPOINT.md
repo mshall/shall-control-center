@@ -1,6 +1,11 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-029
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-030
+
+## Newly completed (CP-030) — project-centric workspace + agent-style sidebar
+76. **Projects are first-class:** `POST /api/v1/projects` (name/kind/description, new project auto-activates), `POST /api/v1/projects/:id/activate`, list with open-item counts. `personalProject()` resolves through the `active_project` setting — every Command Center initiative lands under the active project. Verified: create → auto-active, switch → scoping follows, validation (name required, kind enum).
+77. **Shell redesigned to an agent-tool layout:** left sidebar (brand, "+ New project" rich modal, live project list with one-click switching, vertical workspace nav, theme select in footer); top header removed. Project switch invalidates tab caches and reloads initiatives. Live browser-verified: 4→5 projects via modal, new project active immediately.
+78. **Collab timeline determinism fix:** same-millisecond events previously ordered by random UUID — now by rowid (insertion order). Suite 186/186, collab 6/6 ×3 runs.
 
 ## Newly completed (CP-029) — AI Engineering Workforce extension (WORKFORCE_EXTENSION_SPEC)
 73. **Workforce domain (migration 0009 + `shall-workforce` + `shall-collab` + `shall-router/roleRouting`):** 10 departments, 89-role versioned catalogue (CRUD with immutable version snapshots + restore, clone, archive), 4 team templates (idempotent apply), 22 §4 routing prefs, 5 workload targets, §7/§17 settings seed. Role-decoupled routing: mandatory gates (§135 local-only classes, pref local_only, classification ceiling, min-benchmark-with-unknown-excluded), 6 routing modes with distinct weight profiles, historical-success evidence from checkpoints (null <3 samples), weighted scoring renormalized over known criteria + preference boost, every decision persisted with full rationale. Collaboration layer: 22 structured event types, dedup by dedup_key, delegation-depth cap (default 4) inherited through causation chains, per-item volume cap (200), timeline + org-wide feed. Maker-checker: DoD 5th check `independence` — REVIEW_APPROVED must come from a different role than the IMPLEMENTATION_COMPLETED actor; legacy items pass honestly.
