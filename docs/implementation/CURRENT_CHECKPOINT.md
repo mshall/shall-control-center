@@ -1,6 +1,11 @@
 # Current Checkpoint
 
-**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-030
+**Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-031
+
+## Newly completed (CP-031) — Prompt Center chat + e2e hardening
+79. **Prompt Center (chat-style command surface):** migration `0010_prompt_runs` + `POST/GET /api/v1/prompts` + `POST /api/v1/prompts/:id/cancel`; sequential in-process worker records a visible action stream per run (received → classification → work item → routing with rationale → dispatch → completed/error) and publishes collab events. Chat UI: user bubble (right) + assistant reply (left) with minimal markdown rendering (code fences, inline code, bold, headings, bullets), collapsible action log, `+` attach popup (file/image, 25 MB cap, staged chips, uploaded at send), round ↑ send, Enter sends / Shift+Enter newline, live queue position. Project delete from sidebar with rich modal (unlink vs delete-files). Executor fixed to resolve provider CLIs by real binary name + extended PATH — live runs complete via kimi-cli.
+80. **Composer watchdog (af52fb1):** if the TipTap module ever fails to boot, 3s after load the composer falls back to a plain contentEditable with direct send — typing can never dead-end again. Served-script extraction + `node --check` on both scripts; verified in-browser the watchdog does not misfire on a healthy editor.
+81. **Full e2e sweep live-verified in the browser:** typing, Enter-send, editor clear, queue + cancel (pr_798dfd8c cancelled while pr_583fe272 ran), attachment upload API, Kanban drag-and-drop (live backlog→to_do move, restored), Models marketplace + Search & Rank (10 ranked candidates, gates+fit scoring, "Add to Control Center" rich confirm dialog), Workforce 6 panes, 5 themes (dark default, persisted), attach popup, thread rendering. Synthetic e2e runs cleaned from the live DB. Suite **187/187 green**.
 
 ## Newly completed (CP-030) — project-centric workspace + agent-style sidebar
 76. **Projects are first-class:** `POST /api/v1/projects` (name/kind/description, new project auto-activates), `POST /api/v1/projects/:id/activate`, list with open-item counts. `personalProject()` resolves through the `active_project` setting — every Command Center initiative lands under the active project. Verified: create → auto-active, switch → scoping follows, validation (name required, kind enum).
