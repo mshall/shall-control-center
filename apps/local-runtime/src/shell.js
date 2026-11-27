@@ -28,15 +28,29 @@ export function renderShell({ brand }) {
   ${themeVars}
   * { box-sizing: border-box; margin: 0; }
   body { font-family: ${brand.typography.fontFamily}; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; }
-  header { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--border); }
-  header h1 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
-  header .tag { color: var(--muted); font-size: 12.5px; }
-  header .spacer { margin-left: auto; }
-  select#theme { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
-  nav#tabs { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--border); overflow-x: auto; }
-  nav#tabs button { background: none; border: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 12px 16px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
-  nav#tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
-  main { max-width: 1180px; margin: 0 auto; padding: 28px 28px 64px; }
+  #app { display: flex; min-height: 100vh; }
+  aside#sidebar { width: 252px; flex: 0 0 252px; border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px; gap: 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 10px; border-bottom: 1px solid var(--border); }
+  .side-brand svg { width: 26px; height: 26px; }
+  .side-brand .nm { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .side-brand .tg { color: var(--muted); font-size: 11px; }
+  #new-project-btn { width: 100%; justify-content: center; font-weight: 650; }
+  .side-label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px 0; }
+  #project-list { display: flex; flex-direction: column; gap: 2px; max-height: 34vh; overflow-y: auto; }
+  .proj { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; cursor: pointer; font-size: 13.5px; border: 1px solid transparent; }
+  .proj:hover { background: var(--surface); }
+  .proj.active { background: var(--surface); border-color: var(--accent); font-weight: 650; }
+  .proj .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); flex: 0 0 7px; }
+  .proj.active .dot { background: var(--accent); }
+  .proj .cnt { margin-left: auto; color: var(--muted); font-size: 11.5px; }
+  nav#tabs { display: flex; flex-direction: column; gap: 1px; border: none; padding: 0; overflow: visible; }
+  nav#tabs button { background: none; border: none; color: var(--muted); font-size: 13.5px; font-weight: 600; padding: 8px 10px; cursor: pointer; border-radius: 9px; white-space: nowrap; text-align: left; }
+  nav#tabs button:hover { background: var(--surface); color: var(--text); }
+  nav#tabs button.active { color: var(--accent); background: var(--surface); border-left: 3px solid var(--accent); padding-left: 7px; }
+  .side-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+  #maincol { flex: 1; min-width: 0; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 64px; }
+  select#theme { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 13px; width: 100%; }
   .panel { display: none; }
   .panel.active { display: block; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 20px; }
@@ -115,32 +129,40 @@ export function renderShell({ brand }) {
 </script>
 </head>
 <body>
-<header>
-  ${brand.logoSvg}
-  <h1>${brand.appName}</h1>
-  <span class="tag">${brand.tagline}</span>
-  <span class="spacer"></span>
-  <select id="theme" title="Theme">
-    <option value="light">☀️ Light</option>
-    <option value="dark">🌙 Dark</option>
-    <option value="navy">🌌 Dark Navy</option>
-    <option value="sand">🏜️ Sand</option>
-    <option value="forest">🌲 Forest</option>
-  </select>
-</header>
-<nav id="tabs">
-  <button data-tab="overview" class="active">Overview</button>
-  <button data-tab="structure">Structure</button>
-  <button data-tab="cockpit">Cockpit</button>
-  <button data-tab="compose">Command Center</button>
-  <button data-tab="kanban">Kanban</button>
-  <button data-tab="models">Models</button>
-  <button data-tab="workforce">Workforce</button>
-  <button data-tab="fleet">Agents & Devices</button>
-  <button data-tab="integrations">Integrations</button>
-  <button data-tab="outcomes">Outcomes</button>
-  <button data-tab="cost">Cost</button>
-</nav>
+<div id="app">
+<aside id="sidebar">
+  <div class="side-brand">
+    ${brand.logoSvg}
+    <div><div class="nm">${brand.appName}</div><div class="tg">${brand.tagline}</div></div>
+  </div>
+  <button class="btn primary" id="new-project-btn">+ New project</button>
+  <div class="side-label">Projects</div>
+  <div id="project-list"></div>
+  <div class="side-label">Workspace</div>
+  <nav id="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="structure">Structure</button>
+    <button data-tab="cockpit">Cockpit</button>
+    <button data-tab="compose">Command Center</button>
+    <button data-tab="kanban">Kanban</button>
+    <button data-tab="models">Models</button>
+    <button data-tab="workforce">Workforce</button>
+    <button data-tab="fleet">Agents & Devices</button>
+    <button data-tab="integrations">Integrations</button>
+    <button data-tab="outcomes">Outcomes</button>
+    <button data-tab="cost">Cost</button>
+  </nav>
+  <div class="side-foot">
+    <select id="theme" title="Theme">
+      <option value="light">☀️ Light</option>
+      <option value="dark">🌙 Dark</option>
+      <option value="navy">🌌 Dark Navy</option>
+      <option value="sand">🏜️ Sand</option>
+      <option value="forest">🌲 Forest</option>
+    </select>
+  </div>
+</aside>
+<div id="maincol">
 <main>
   <!-- OVERVIEW -->
   <section class="panel active" id="tab-overview">
@@ -344,6 +366,8 @@ export function renderShell({ brand }) {
     <div id="cost-providers"></div>
   </section>
 </main>
+</div><!-- /maincol -->
+</div><!-- /app -->
 <div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;">
   <div id="modal-box" class="card" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
 </div>
@@ -368,6 +392,55 @@ themeSel.addEventListener('change', () => {
   document.documentElement.dataset.theme = themeSel.value;
   localStorage.setItem('shall-theme', themeSel.value);
 });
+
+// ---------- projects sidebar ----------
+async function loadProjects() {
+  const { projects } = await fetch('/api/v1/projects').then((r) => r.json());
+  const el = document.getElementById('project-list');
+  el.innerHTML = projects.length
+    ? projects.map((p) =>
+        '<div class="proj' + (p.active ? ' active' : '') + '" data-pid="' + esc(p.id) + '" title="' + esc(p.name) + '">' +
+        '<span class="dot"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(p.name) + '</span>' +
+        '<span class="cnt">' + p.open_items + '</span></div>').join('')
+    : '<div class="l" style="padding:4px 10px;">No projects yet — create one above.</div>';
+  el.querySelectorAll('.proj').forEach((d) => d.addEventListener('click', async () => {
+    await fetch('/api/v1/projects/' + d.dataset.pid + '/activate', { method: 'POST' });
+    Object.keys(loaded).forEach((k) => delete loaded[k]); // force tab reloads under the new project
+    await loadProjects();
+    loadInitiatives();
+    showTab(document.querySelector('nav#tabs button.active')?.dataset.tab ?? 'overview');
+  }));
+}
+
+function newProjectModal() {
+  openModal(
+    '<div class="n" style="font-size:17px;">Create a new project</div>' +
+    '<div class="l" style="margin-top:6px;">Everything you run in the Command Center lands under the active project.</div>' +
+    '<div style="margin-top:14px;display:grid;gap:10px;">' +
+    '<input id="np-name" placeholder="Project name" style="padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;" />' +
+    '<input id="np-desc" placeholder="Description (optional)" style="padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;" />' +
+    '<select id="np-kind" class="inline"><option value="greenfield">Greenfield — start from scratch</option><option value="existing">Existing — has a codebase</option></select>' +
+    '</div>' +
+    '<div id="np-err" style="color:#c2202f;font-size:12.5px;margin-top:8px;display:none;"></div>' +
+    '<div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">' +
+    '<button class="btn" id="modal-cancel">Cancel</button>' +
+    '<button class="btn primary" id="np-create">Create project</button></div>');
+  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+  document.getElementById('np-name').focus();
+  document.getElementById('np-create').addEventListener('click', async () => {
+    const name = document.getElementById('np-name').value.trim();
+    if (!name) { const e = document.getElementById('np-err'); e.textContent = 'A project name is required.'; e.style.display = 'block'; return; }
+    const res = await fetch('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name, description: document.getElementById('np-desc').value, kind: document.getElementById('np-kind').value }) });
+    if (!res.ok) { const e = document.getElementById('np-err'); e.textContent = (await res.json()).error ?? 'failed'; e.style.display = 'block'; return; }
+    closeModal();
+    Object.keys(loaded).forEach((k) => delete loaded[k]);
+    await loadProjects();
+    loadInitiatives();
+  });
+}
+document.getElementById('new-project-btn').addEventListener('click', newProjectModal);
+loadProjects();
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -1656,8 +1729,7 @@ document.getElementById('attach-chips').addEventListener('click', (e) => {
   if (i !== undefined) { pendingFiles.splice(Number(i), 1); renderChips(); }
 });
 async function loadInitiatives() {
-  const { initiatives } = await fetch('/api/v1/initiatives').then(r => r.json());
-  document.getElementById('initiatives').innerHTML = initiatives.length
+  const { initiatives } = await fetch('/api/v1/initiatives').then(r => r.json());  document.getElementById('initiatives').innerHTML = initiatives.length
     ? initiatives.map(i => '<div class="card" style="margin-top:10px;"><div style="font-size:14px;font-weight:600;">' + esc(i.title) +
       '</div><div class="l">stage <strong>' + esc(i.stage) + '</strong> · priority ' + esc(i.priority) + ' · ' + esc(i.created_at) + '</div>' +
       ((i.attachments && i.attachments.length) ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
@@ -1692,6 +1764,7 @@ document.getElementById('submit-initiative').addEventListener('click', async () 
   loadInitiatives();
 });
 
+window.loadInitiatives = loadInitiatives; // project sidebar (classic script) reloads the list on project switch
 loadInitiatives();
 </script>
 </body>

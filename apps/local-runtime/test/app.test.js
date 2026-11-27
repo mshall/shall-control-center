@@ -318,3 +318,24 @@ test('workforce API: seeded org, role CRUD, matrix, collab events, timeline', as
   assert.ok(['waiting', 'route_local_model', 'route_provider_cli'].includes(decision.decision));
   assert.ok(Array.isArray(decision.rationale));
 });
+
+test('projects: create, activate, and initiatives land under the active project', async () => {
+  const { app } = setup();
+  const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const alpha = (await (await post('/api/v1/projects', { name: 'Alpha App', kind: 'greenfield' })).json()).project;
+  assert.equal(alpha.name, 'Alpha App');
+  const beta = (await (await post('/api/v1/projects', { name: 'Beta Tool', kind: 'existing' })).json()).project;
+  // most recently created project is active
+  const i1 = await (await post('/api/v1/initiatives', { promptText: 'task for beta' })).json();
+  assert.equal(i1.projectId, beta.id);
+  // explicit activation switches scoping
+  await post(`/api/v1/projects/${alpha.id}/activate`);
+  const i2 = await (await post('/api/v1/initiatives', { promptText: 'task for alpha' })).json();
+  assert.equal(i2.projectId, alpha.id);
+  const list = await (await app.request('/api/v1/projects')).json();
+  assert.equal(list.projects.find((p) => p.id === alpha.id).active, true);
+  assert.equal(list.projects.find((p) => p.id === beta.id).active, false);
+  // name required, kind validated
+  assert.equal((await post('/api/v1/projects', {})).status, 400);
+  assert.equal((await post('/api/v1/projects', { name: 'X', kind: 'bogus' })).status, 400);
+});

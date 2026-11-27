@@ -109,12 +109,35 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
 
   // --- Projects overview (spec §79 drill-down): real rows with live work-item counts. ---
   app.get('/api/v1/projects', (c) => {
+    const activeId = workforce.getSetting('active_project')?.id ?? null;
     const rows = db.prepare(`
-      SELECT p.id, p.name, p.kind, p.created_at,
+      SELECT p.id, p.name, p.kind, p.description, p.created_at,
              (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id) AS work_items,
              (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id AND w.stage NOT IN ('done','blocked')) AS open_items
       FROM projects p ORDER BY p.created_at DESC`).all();
-    return c.json({ projects: rows });
+    return c.json({ projects: rows.map((r) => ({ ...r, active: r.id === activeId })) });
+  });
+
+  // --- Project creation + activation (project-centric workspace). ----------
+  // Commands/initiatives always land under the ACTIVE project — personalProject()
+  // resolves through the active_project setting first.
+  app.post('/api/v1/projects', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.name?.trim()) return c.json({ error: 'a project name is required' }, 400);
+    if (!['greenfield', 'existing'].includes(body.kind ?? 'greenfield')) return c.json({ error: 'kind must be greenfield or existing' }, 400);
+    const ws = db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
+    const id = `p_${randomUUID().slice(0, 8)}`;
+    db.prepare('INSERT INTO projects (id, workspace_id, name, kind, description) VALUES (?,?,?,?,?)')
+      .run(id, ws, body.name.trim(), body.kind ?? 'greenfield', body.description?.trim() || null);
+    workforce.setSetting('active_project', { id }); // new projects become active immediately
+    return c.json({ project: db.prepare('SELECT * FROM projects WHERE id = ?').get(id) }, 201);
+  });
+
+  app.post('/api/v1/projects/:id/activate', (c) => {
+    const p = db.prepare('SELECT id FROM projects WHERE id = ?').get(c.req.param('id'));
+    if (!p) return c.json({ error: 'not found' }, 404);
+    workforce.setSetting('active_project', { id: p.id });
+    return c.json({ active: p.id });
   });
 
   // --- Project workspace: context, structure, and domain knowledge (spec §86–§88). ---
@@ -371,6 +394,11 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   // --- Command Center initiatives (spec §100). Every submission passes the
   // classification guard BEFORE anything is stored (§135). ---
   const personalProject = () => {
+    const activeId = workforce.getSetting('active_project')?.id;
+    if (activeId) {
+      const ap = db.prepare('SELECT * FROM projects WHERE id = ?').get(activeId);
+      if (ap) return ap;
+    }
     const ws = bootstrap.workspaceId
       ?? db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
     let p = db.prepare('SELECT * FROM projects WHERE workspace_id = ? LIMIT 1').get(ws);
