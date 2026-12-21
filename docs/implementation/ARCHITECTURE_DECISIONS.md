@@ -104,3 +104,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-017 — Readiness is explicit boolean + reasons, not a fabricated score
 
 **Status:** Accepted · **Decision.** `VerificationService.readiness()` returns `ready`, named blocking reasons and raw metrics (runs completed, findings open/awaiting verification/verified/accepted-risk, acceptance-criteria counts). A completed independent verification run with an explicit independence confirmation is required, and no finding may remain open or awaiting verification. No weighted readiness percentage or invented confidence is computed. A future UI may summarize these raw facts but must not replace them with an arbitrary score.
+
+## ADR-018 — Adaptive experience modes are presentation preferences, not permissions
+
+**Status:** Accepted · **Decision.** The V3 workspace exposes `simple`, `professional` and `command` modes. Mode is persisted locally and filters visible navigation/panels only; all modes share the same runtime, project, conversation, queue, scheduler and authorization. Changing mode never grants permission or cancels work. Simple is the default and shows Home, Chat, Backlog, Progress, Action Required and Settings; Professional adds engineering/agent surfaces; Command Center adds objectives, verification and traceability governance views. Keyboard shortcuts and the command palette switch modes through the same function.

@@ -1,0 +1,81 @@
+{
+  "simple": {
+    "mode": "simple",
+    "labels": [
+      "⌂\nHome",
+      "◌\nChat",
+      "☰\nBacklog",
+      "◔\nProgress",
+      "◉\nAction Required",
+      "⚙\nSettings"
+    ],
+    "project": "p_b72ec23e",
+    "overflow": 0
+  },
+  "professional": {
+    "mode": "professional",
+    "labels": [
+      "⌂\nHome",
+      "◌\nChat",
+      "☰\nBacklog",
+      "◔\nProgress",
+      "◉\nAction Required",
+      "◇\nAgents",
+      "⬡\nPlugins",
+      "▣\nArtifacts",
+      "◷\nAutomations",
+      "⌁\nRemote Control",
+      "⚙\nSettings"
+    ],
+    "project": "p_b72ec23e"
+  },
+  "command": {
+    "mode": "command",
+    "labels": [
+      "⌂\nHome",
+      "◌\nChat",
+      "☰\nBacklog",
+      "◔\nProgress",
+      "◉\nAction Required",
+      "◎\nObjectives",
+      "✓\nVerify Everything",
+      "⇢\nTraceability",
+      "◇\nAgents",
+      "⬡\nPlugins",
+      "▣\nArtifacts",
+      "◷\nAutomations",
+      "⌁\nRemote Control",
+      "⚙\nSettings"
+    ],
+    "project": "p_b72ec23e"
+  },
+  "objectives": {
+    "hasObjective": true,
+    "hasExclusion": true,
+    "project": "p_b72ec23e"
+  },
+  "verify": {
+    "hasRun": true,
+    "hasReadiness": true,
+    "project": "p_b72ec23e"
+  },
+  "trace": {
+    "rows": 2,
+    "hasRequirement": true,
+    "project": "p_b72ec23e"
+  },
+  "simpleAgain": {
+    "mode": "simple",
+    "title": "Chat",
+    "project": "p_b72ec23e",
+    "labels": [
+      "⌂\nHome",
+      "◌\nChat",
+      "☰\nBacklog",
+      "◔\nProgress",
+      "◉\nAction Required",
+      "⚙\nSettings"
+    ]
+  },
+  "consoleErrors": []
+}

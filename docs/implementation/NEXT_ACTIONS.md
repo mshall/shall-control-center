@@ -1,5 +1,18 @@
 # Next Actions
 
+## 2026-12-21 — V5.0 adaptive experience slice
+
+Delivered: Simple default / Professional / Command Center mode selector with state preservation; Command Center exposes V4 Objectives, Verify Everything and Traceability views; browser audit and screenshots.
+
+Next V5 waves (see `V5_ADDENDUM_TRACEABILITY.md` for full gap list):
+1. V5 visual QA across dark/warm/midnight/system/high-contrast, density modes, Arabic RTL, 8 viewport sizes, keyboard and accessibility.
+2. Mission lifecycle + replanning/history over objectives; Proactive Intelligence scanner/response policies; Engineering Reality maturity matrix; Prompt Autopilot.
+3. Computer Use/live preview/visual annotation; Variants; Smart Spec Builder; Context Graph; handoff package; Night Shift; automatic failover cutover.
+4. Model evolution/benchmarks, startup templates, Challenger, Product Intelligence, Design Studio, synthetic personas, cost-per-outcome, personal memory, commercial-edition architecture.
+5. Real-world 14-day qualification tracker and actual device/provider evidence; never substitute synthetic time for qualification.
+
+---
+
 ## 2026-12-21 — V4.0 addendum (in progress)
 
 Completed slice: `/` now serves the conversation workspace with `/classic` compatibility; Unified Inbox; prompt requirement traceability API; strategic objectives/milestones; independent verification runs/findings + boolean readiness; migration 0017; 504 tests (503 pass + 1 skipped).

@@ -16,6 +16,9 @@ test('V4 default shell: / is Claude-inspired workspace, /classic keeps legacy da
     assert.equal(root.status, 200);
     const rootHtml = await root.text();
     assert.match(rootHtml, /\/v3\/client\.js/); assert.match(rootHtml, /class="v3-app"/);
+    assert.match(rootHtml, /id="v3-mode-select"/);
+    const client = await (await runtime.app.request('/v3/client.js')).text();
+    assert.match(client, /MODE_VISIBLE/); assert.match(client, /changeMode/);
     const legacy = await runtime.app.request('/classic');
     assert.equal(legacy.status, 200);
     const legacyHtml = await legacy.text();

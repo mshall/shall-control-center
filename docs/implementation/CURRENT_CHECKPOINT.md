@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-037 — V5.0 adaptive experience slice
+
+**Status: private development branch; 504 tests (503 pass, 1 skipped vendor submodule); V5.0 partially delivered — see `V5_ADDENDUM_TRACEABILITY.md` and `UNIFIED_REQUIREMENTS_TRACEABILITY.md`.**
+
+- Adapted the existing V3 shell into three modes: **Simple** (default), **Professional**, **Command Center**; mode persisted, palette commands, ⌘/Ctrl+Alt+1/2/3 shortcuts; mode switching preserves project, conversation and task state; modes do not change authorization.
+- Command Center exposes V4 governance views: **Objectives** create/list, **Verify Everything** readiness/runs/findings with create-run UI, **Traceability** requirement matrix with coverage counts. Backed by the existing V4 APIs; no duplicate stores.
+- Headless Chrome synthetic audit: default simple nav six items; professional/command nav expands correctly; project preserved across all three modes; objective created through UI; verification run created through UI; traceability shows 2 rows; zero console errors; 1440×1000 zero overflow. Evidence `reports/evidence/v5-adaptive-visual-2026-12-21.json`, screenshots `reports/screenshots/v5-*-light.png`.
+- V4 foundation (root `/` conversation shell, `/classic` legacy, Universal Inbox, traceability/objective/verification APIs, migration 0017) remains in place; live runtime has migration 17 + integrity `ok` and a pre-V4 backup.
+- **Not V5 complete:** autonomous missions/proactive autopilot, Engineering Reality maturity matrix, Computer Use, live previews/annotation, variants, Smart Spec, Context Graph, portability, compute network, model evolution, templates, Challenger, Product Intelligence, Design Studio, synthetic personas, outcome economics, personal memory, commercial editions and full V5 acceptance/visual matrix remain pending.
+
 ## CP-2026-12-21-036 — V4.0 P0 governance slice on the V3 foundation
 
 **Status: private development branch; 504 tests (503 pass, 1 skipped vendor submodule); V4.0 partially delivered — see `V4_ADDENDUM_TRACEABILITY.md`.**

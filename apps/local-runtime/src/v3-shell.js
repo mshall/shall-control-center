@@ -52,6 +52,12 @@ export function renderV3Shell({ brand } = {}) {
         <div id="v3-view-subtitle" class="subtitle">Think, delegate and verify in one calm workspace</div>
       </div>
       <div class="topbar-controls">
+        <label class="sr-only" for="v3-mode-select">Experience mode</label>
+        <select id="v3-mode-select" class="soft-select mode-select" title="Experience mode">
+          <option value="simple">Simple</option>
+          <option value="professional">Professional</option>
+          <option value="command">Command Center</option>
+        </select>
         <label class="sr-only" for="v3-project-select">Project</label>
         <select id="v3-project-select" class="soft-select" title="Project"></select>
         <label class="sr-only" for="v3-agent-select">Agent</label>

@@ -318,6 +318,7 @@ a { color: inherit; }
   .topbar h1 { font-size: 17px; }
   .subtitle { display: none; }
   .topbar-controls .soft-select { max-width: 116px; font-size: 11px; padding: 5px 6px; }
+  #v3-mode-select { display: none; }
   #v3-agent-select, #v3-panel-toggle { display: none; }
   .view { padding: 0 12px 88px; }
   .view-title-row { padding-top: 16px; flex-wrap: wrap; }

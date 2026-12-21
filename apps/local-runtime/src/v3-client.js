@@ -16,6 +16,9 @@ const VIEW_META = {
   backlog: ['Backlog', 'Every prompt has a home, an owner and a next state'],
   progress: ['Progress', 'Evidence-based completion across every execution prompt'],
   actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
+  objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
+  verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
+  traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
   agents: ['Agents', 'Configured agents and their live availability'],
   plugins: ['Plugins', 'Extend Shall without editing the core application'],
   artifacts: ['Artifacts', 'Reports, files and outputs created by your agents'],
@@ -29,6 +32,9 @@ const NAV = [
   { id: 'backlog', label: 'Backlog', icon: '☰' },
   { id: 'progress', label: 'Progress', icon: '◔' },
   { id: 'actions', label: 'Action Required', icon: '◉', badge: 'actions' },
+  { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
+  { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
+  { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
   { id: 'agents', label: 'Agents', icon: '◇' },
   { id: 'plugins', label: 'Plugins', icon: '⬡' },
   { id: 'artifacts', label: 'Artifacts', icon: '▣' },
@@ -36,6 +42,16 @@ const NAV = [
   { id: 'remote', label: 'Remote Control', icon: '⌁' },
   { id: 'settings', label: 'Settings', icon: '⚙' },
 ];
+const MODE_META = {
+  simple: { label: 'Simple', description: 'Calm conversational workspace. Advanced tools stay out of the way.' },
+  professional: { label: 'Professional', description: 'Engineering panels and agent tools alongside the same conversation.' },
+  command: { label: 'Command Center', description: 'Executive view with objectives, verification and traceability.' },
+};
+const MODE_VISIBLE = {
+  simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'agents', 'plugins', 'artifacts', 'automations', 'remote', 'settings']),
+  command: new Set(NAV.map((item) => item.id)),
+};
 const MODE_HELP = {
   ask: 'Answers only. Does not change files or run tools.',
   think: 'Reasons through a question without side effects.',
@@ -48,6 +64,7 @@ const MODE_HELP = {
 };
 const state = {
   view: (location.hash.slice(1) || 'chat'),
+  mode: ['simple', 'professional', 'command'].includes(localStorage.getItem('shall.v3.mode')) ? localStorage.getItem('shall.v3.mode') : 'simple',
   projects: [], projectId: localStorage.getItem('shall.v3.project') || null,
   roles: [],
   conversations: [], conversationId: null, messages: [], chatTimer: null,
@@ -61,6 +78,8 @@ const state = {
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
 };
 if (!VIEW_META[state.view]) state.view = 'chat';
+if (!MODE_VISIBLE[state.mode]) state.mode = 'simple';
+if (!MODE_VISIBLE[state.mode].has(state.view)) state.view = 'chat';
 let modalReturnFocus = null;
 let lastViewForBack = 'chat';
 
@@ -155,9 +174,11 @@ function renderHeader() {
   $('#v3-view-title').textContent = meta[0];
   $('#v3-view-subtitle').textContent = meta[1];
   $('#v3-project-select').value = state.projectId || '';
+  const modeSelect = $('#v3-mode-select'); if (modeSelect) modeSelect.value = state.mode;
 }
 function renderNav() {
-  $('#v3-nav').innerHTML = NAV.map((item) => {
+  const visible = MODE_VISIBLE[state.mode] ?? MODE_VISIBLE.simple;
+  $('#v3-nav').innerHTML = NAV.filter((item) => visible.has(item.id)).map((item) => {
     const badge = item.badge === 'actions' && state.actionCounts > 0 ? `<span class="badge orange">${state.actionCounts}</span>` : '';
     return `<button class="${state.view === item.id ? 'active' : ''}" data-view="${item.id}" aria-current="${state.view === item.id ? 'page' : 'false'}"><span aria-hidden="true">${item.icon}</span><span>${esc(item.label)}</span>${badge}</button>`;
   }).join('');
@@ -167,6 +188,15 @@ function renderNav() {
     b.classList.toggle('active', active);
   });
   const dot = $('#v3-bottom-action-dot'); if (dot) dot.hidden = state.actionCounts === 0;
+}
+async function changeMode(mode) {
+  if (!MODE_META[mode]) return;
+  state.mode = mode;
+  localStorage.setItem('shall.v3.mode', mode);
+  renderHeader(); renderNav();
+  if (!MODE_VISIBLE[mode].has(state.view)) await setView('chat');
+  else if (state.view === 'settings') renderSettings();
+  toast('Experience mode: ' + MODE_META[mode].label + '. Conversation, project and tasks are unchanged.');
 }
 function renderConversationList() {
   const el = $('#v3-conversations');
@@ -221,6 +251,9 @@ async function loadCurrentView() {
     else if (state.view === 'automations') await loadAutomations();
     else if (state.view === 'remote') await loadRemote();
     else if (state.view === 'settings') renderSettings();
+    else if (state.view === 'objectives') await loadObjectives();
+    else if (state.view === 'verify') await loadVerify();
+    else if (state.view === 'traceability') await loadTraceability();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -749,6 +782,90 @@ async function renderPairQr(url) {
 }
 
 // ---------------------------------------------------------------------------
+// V4 governance views: objectives, verification and traceability
+// ---------------------------------------------------------------------------
+async function loadObjectives() {
+  const data = await api('/api/v1/objectives' + projectQuery());
+  const items = data.objectives || [];
+  const cards = items.length ? items.map((o) => `<div class="card setting-card">
+      <div class="row"><span class="status st-${o.status === 'completed' ? 'done' : o.status === 'blocked' ? 'blocked' : o.status === 'active' ? 'in_progress' : 'pending'}">${esc(o.status)}</span><strong>${esc(o.title)}</strong></div>
+      <p style="margin-top:8px;">${esc(o.businessJustification || 'No business justification recorded')}</p>
+      <div class="muted small"><strong>Scope:</strong> ${esc(o.scope || 'Not specified')}</div>
+      <div class="muted small"><strong>Exclusions:</strong> ${esc(o.exclusions || 'None recorded')}</div>
+      <div class="muted small" style="margin-top:5px;"><strong>Success criteria:</strong> ${(o.successCriteria || []).map((x) => `<span class="badge neutral">${esc(x)}</span>`).join(' ') || 'None recorded'}</div>
+      <div class="muted small" style="margin-top:6px;">${o.milestones.length ? o.milestones.map((m) => `<span class="badge ${m.status === 'done' ? 'green' : m.status === 'blocked' ? 'red' : 'neutral'}">${esc(m.title)} · ${esc(m.status)}</span>`).join(' ') : 'No milestones yet'}</div>
+      ${o.deadline || o.budget ? `<div class="muted small" style="margin-top:6px;">${o.deadline ? `Deadline ${esc(o.deadline)}` : ''}${o.budget ? ` · Budget ${esc(o.budget)}` : ''}</div>` : ''}
+    </div>`).join('') : '<div class="empty"><h3>No strategic objectives yet</h3><p>Create a measurable objective with explicit scope, exclusions and success criteria. Autonomous decomposition is not claimed yet; this register is the foundation.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Objectives</h2><p>Strategic objectives with explicit scope, exclusions, success criteria and evidence-gated milestones.</p></div><button class="btn primary" data-objective-new>＋ New objective</button></div><div class="setting-grid">${cards}</div></div>`;
+}
+function openObjectiveModal() {
+  openModal(`<h2 id="v3-modal-title">New strategic objective</h2><p>State the outcome and boundaries explicitly. AI suggestions are not silently added to scope.</p>
+    <div class="form-row"><label for="obj-title">Objective</label><input class="input" id="obj-title" placeholder="Commercial launch readiness" maxlength="240" /></div>
+    <div class="form-row"><label for="obj-just">Business justification</label><input class="input" id="obj-just" placeholder="Why this matters" /></div>
+    <div class="form-row"><label for="obj-scope">Scope</label><input class="input" id="obj-scope" placeholder="Authorized scope" /></div>
+    <div class="form-row"><label for="obj-exclusions">Explicit exclusions</label><input class="input" id="obj-exclusions" placeholder="Out of scope" /></div>
+    <div class="form-row"><label for="obj-criteria">Success criteria (one per line)</label><textarea class="input" id="obj-criteria" rows="3"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="obj-budget">Budget</label><input class="input" id="obj-budget" placeholder="$0 additional" /></div><div class="form-row" style="flex:1;"><label for="obj-deadline">Deadline</label><input class="input" id="obj-deadline" type="date" /></div></div>
+    <div class="form-actions"><button class="btn" id="obj-cancel">Cancel</button><button class="btn primary" id="obj-save">Create objective</button></div>`);
+  $('#obj-cancel').onclick = closeModal;
+  $('#obj-save').onclick = async () => {
+    if (!state.projectId) { toast('Select an explicit project first.'); return; }
+    const body = {
+      projectId: state.projectId, title: $('#obj-title').value.trim(), businessJustification: $('#obj-just').value.trim() || null,
+      scope: $('#obj-scope').value.trim() || null, exclusions: $('#obj-exclusions').value.trim() || null,
+      successCriteria: $('#obj-criteria').value.split('\n').map((s) => s.trim()).filter(Boolean),
+      budget: $('#obj-budget').value.trim() || null, deadline: $('#obj-deadline').value || null,
+    };
+    try { await post('/api/v1/objectives', body); closeModal(); await loadObjectives(); toast('Objective created in draft.'); }
+    catch (error) { toast(error.message); }
+  };
+  $('#obj-title').focus();
+}
+async function loadVerify() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Verification readiness is always project-scoped.</p></div></div>'; return; }
+  const [readiness, runsData] = await Promise.all([
+    api('/api/v1/verification/readiness?projectId=' + encodeURIComponent(state.projectId)),
+    api('/api/v1/verification/runs?projectId=' + encodeURIComponent(state.projectId)),
+  ]);
+  const m = readiness.metrics;
+  const runs = (runsData.runs || []).map((r) => `<div class="card" style="margin-bottom:8px;"><div class="row"><span class="status st-${r.status === 'completed' ? 'done' : 'pending'}">${esc(r.status)}</span><strong>${esc(r.title)}</strong><span class="growth muted small">reviewer ${esc(r.reviewer || 'not assigned')} · independence ${r.independenceConfirmed ? 'confirmed' : 'not confirmed'}</span></div>${r.findings.map((f) => `<div class="criterion" style="margin-top:7px;"><div class="criterion-main"><div class="criterion-title">${esc(f.title)}</div><div class="criterion-evidence">${esc(f.reproducibleEvidence)}</div></div><span class="badge ${f.status === 'verified' ? 'green' : f.status === 'fixed' ? 'blue' : 'orange'}">${esc(f.status)}</span></div>`).join('') || '<div class="muted small" style="margin-top:6px;">No findings recorded.</div>'}</div>`).join('');
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Verify Everything</h2><p>Boolean readiness from named evidence — no arbitrary percentage score.</p></div><button class="btn primary" data-verify-new>＋ New verification run</button></div>
+    <div class="setting-grid">
+      <div class="card"><div class="row"><span class="status st-${readiness.ready ? 'done' : 'blocked'}">${readiness.ready ? 'Ready by recorded facts' : 'Not ready'}</span></div><div class="muted small" style="margin-top:8px;">${readiness.reasons.length ? readiness.reasons.map((x) => `<div>• ${esc(x)}</div>`).join('') : 'No blocking reasons recorded.'}</div></div>
+      <div class="card"><div class="muted small">Verification runs</div><strong style="font-size:20px;">${m.runsCompleted} / ${m.runsTotal} completed</strong><div class="muted small">Findings: ${m.findingsVerified} verified · ${m.findingsOpen} open · ${m.findingsAwaitingVerification} awaiting verification</div></div>
+      <div class="card"><div class="muted small">Acceptance criteria</div><strong style="font-size:20px;">${m.acceptanceCriteria.verified ?? 0} verified</strong><div class="muted small">pending ${m.acceptanceCriteria.pending ?? 0} · failed ${m.acceptanceCriteria.failed ?? 0} · blocked ${m.acceptanceCriteria.blocked ?? 0}</div></div>
+    </div>
+    <div style="margin-top:12px;"><div class="section-heading muted small" style="margin:0 0 7px;">Verification runs</div>${runs || '<div class="empty"><h3>No verification runs yet</h3><p>Start an independent verification run for this project. Completion requires a reviewer, explicit independence and all findings verified or accepted risk.</p></div>'}</div>
+    <div class="muted small" style="margin-top:9px;">${esc(readiness.evidencePolicy)}</div></div>`;
+}
+function openVerificationModal() {
+  openModal(`<h2 id="v3-modal-title">New verification run</h2><p>Record the reviewer and independence decision. An implementation agent cannot certify its own critical work as independently verified.</p>
+    <div class="form-row"><label for="verify-title">Verification title</label><input class="input" id="verify-title" placeholder="Independent QA of release candidate" maxlength="240" /></div>
+    <div class="form-row"><label for="verify-reviewer">Reviewer</label><input class="input" id="verify-reviewer" placeholder="independent-reviewer" maxlength="160" /></div>
+    <div class="form-row"><label for="verify-scope">Scope</label><input class="input" id="verify-scope" placeholder="What will be independently checked?" /></div>
+    <div class="form-actions"><button class="btn" id="verify-cancel">Cancel</button><button class="btn primary" id="verify-save">Create run</button></div>`);
+  $('#verify-cancel').onclick = closeModal;
+  $('#verify-save').onclick = async () => {
+    if (!state.projectId) { toast('Select a project first.'); return; }
+    const body = { projectId: state.projectId, title: $('#verify-title').value.trim(), reviewer: $('#verify-reviewer').value.trim() || null, scope: $('#verify-scope').value.trim() || null };
+    try { await post('/api/v1/verification/runs', body); closeModal(); await loadVerify(); toast('Verification run opened.'); } catch (error) { toast(error.message); }
+  };
+  $('#verify-title').focus();
+}
+async function loadTraceability() {
+  const data = await api('/api/v1/traceability' + projectQuery());
+  const rows = (data.rows || []).map((r) => `<tr><td><code>${esc(r.requirementKey)}</code></td><td>${esc(r.promptTitle || r.promptId)}</td><td>${esc(r.wording)}</td><td><span class="badge ${r.status === 'verified' ? 'green' : r.status === 'implemented' ? 'blue' : r.status === 'blocked' ? 'red' : 'neutral'}">${esc(r.status)}</span></td><td>${esc(r.assignedAgent || '—')}</td><td>${(r.tests || []).length}</td><td>${esc(r.verifiedBy || '—')}</td></tr>`).join('');
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Traceability</h2><p>Original prompt requirements linked to implementation tests, files and evidence.</p></div></div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));">
+      <div class="card"><div class="muted small">Requirements</div><strong style="font-size:20px;">${data.counts.total}</strong></div>
+      <div class="card"><div class="muted small">Verified</div><strong style="font-size:20px;">${data.counts.verified}</strong></div>
+      <div class="card"><div class="muted small">Unverified</div><strong style="font-size:20px;">${data.unverified.length}</strong></div>
+      <div class="card"><div class="muted small">Missing tests</div><strong style="font-size:20px;">${data.missingTests.length}</strong></div>
+    </div>
+    ${rows ? `<div class="card" style="margin-top:10px;overflow-x:auto;"><table class="cmp"><thead><tr><th>Key</th><th>Prompt</th><th>Requirement</th><th>Status</th><th>Agent</th><th>Tests</th><th>Verified by</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty"><h3>No traced requirements yet</h3><p>Attach an explicit requirements list when submitting a prompt to start the matrix.</p></div>'}</div>`;
+}
+
+// ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
 function renderSettings() {
@@ -756,6 +873,7 @@ function renderSettings() {
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="setting-grid">
       <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button></div></div>
+      <div class="card setting-card"><h3>Experience mode</h3><p>${esc(MODE_META[state.mode].description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key, value]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(value.label)}</button>`).join('')}</div></div>
       <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
       <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
       <div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
@@ -796,6 +914,7 @@ function buildPaletteItems() {
   for (const n of NAV) items.push({ label: `Go to ${n.label}`, kind: 'view', run: () => setView(n.id) });
   items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
+  for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
   items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
   items.push({ label: 'Show items waiting for my decision', kind: 'filter', run: () => setView('actions') });
   items.push({ label: 'Connect a phone (Remote Control)', kind: 'action', run: () => setView('remote') });
@@ -897,8 +1016,18 @@ function handleViewClick(e) {
     if (t.dataset.artifactOpen) { openArtifactModal(t.dataset.artifactOpen); return; }
     return;
   }
+  if (state.view === 'objectives') {
+    if (t.hasAttribute('data-objective-new')) { openObjectiveModal(); return; }
+    return;
+  }
+  if (state.view === 'verify') {
+    if (t.hasAttribute('data-verify-new')) { openVerificationModal(); return; }
+    return;
+  }
+  if (state.view === 'traceability') return;
   if (state.view === 'settings') {
     if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
+    if (t.dataset.modeSet) { changeMode(t.dataset.modeSet); return; }
     if (t.id === 'v3-reload') { location.reload(); return; }
   }
 }
@@ -1035,6 +1164,7 @@ function bindStatic() {
   $('#v3-scrim').addEventListener('click', closeSidebar);
   $('#v3-theme-toggle').addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); });
   $('#v3-project-select').addEventListener('change', (e) => selectProject(e.target.value));
+  $('#v3-mode-select').addEventListener('change', (e) => changeMode(e.target.value));
   $('#v3-agent-select').addEventListener('change', () => {});
   $('#v3-panel-toggle').addEventListener('click', togglePanel);
   $('#v3-panel-close').addEventListener('click', togglePanel);
@@ -1082,6 +1212,9 @@ function bindStatic() {
     if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#v3-palette').hidden) openPalette(); else closePalette(); return; }
     if (meta && e.key.toLowerCase() === 'b') { e.preventDefault(); $('#v3-collapse').click(); return; }
     if (meta && e.key.toLowerCase() === 'n') { e.preventDefault(); newChat(); return; }
+    if (meta && e.altKey && ['1', '2', '3'].includes(e.key)) {
+      e.preventDefault(); changeMode(e.key === '1' ? 'simple' : e.key === '2' ? 'professional' : 'command'); return;
+    }
     if (e.key === 'Escape') {
       if (!$('#v3-palette').hidden) { closePalette(); return; }
       if (!$('#v3-modal').hidden) { closeModal(); return; }
