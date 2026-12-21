@@ -1,0 +1,91 @@
+{
+  "runtime": {
+    "health": {
+      "ok": true,
+      "version": "0.40.25",
+      "runtimeStatus": "running",
+      "modelsCount": 4,
+      "checkedAt": "2026-12-21T11:38:54.708Z"
+    },
+    "installedModels": [
+      "qwen2.5:0.5b",
+      "qwen3-coder:30b",
+      "gpt-oss:20b",
+      "qwen2.5-coder:7b"
+    ],
+    "running": []
+  },
+  "modelRow": {
+    "id": "m_real_qwen",
+    "identifier": "qwen2.5:0.5b",
+    "lifecycle": "qualified"
+  },
+  "explicit": {
+    "requestedModelId": "m_real_qwen",
+    "status": "completed",
+    "outputText": "REAL_LOCAL_MODEL_OK",
+    "error": null,
+    "steps": [
+      {
+        "label": "Queued",
+        "detail": "explicit project p_11d2b95f · mode ask · permission auto · model explicit · priority medium"
+      },
+      {
+        "label": "Prompt received",
+        "detail": "66 chars · priority medium · mode ask · permission auto"
+      },
+      {
+        "label": "Context",
+        "detail": "project p_11d2b95f · repository none · execution ex_b4a6905d-f00a-4e98-8cae-9e7eaaa14184"
+      },
+      {
+        "label": "Classification",
+        "detail": "INTERNAL · allowed"
+      },
+      {
+        "label": "Dispatch",
+        "detail": "local conversational model \"qwen2.5:0.5b\" via Ollama chat (read-only)"
+      },
+      {
+        "label": "Answered",
+        "detail": "0.89s · 19 chars · no work item created"
+      }
+    ]
+  },
+  "auto": {
+    "requestedModelId": null,
+    "status": "completed",
+    "outputText": "4",
+    "error": null,
+    "steps": [
+      {
+        "label": "Queued",
+        "detail": "explicit project p_11d2b95f · mode ask · permission auto · model AUTO · priority medium"
+      },
+      {
+        "label": "Prompt received",
+        "detail": "43 chars · priority medium · mode ask · permission auto"
+      },
+      {
+        "label": "Context",
+        "detail": "project p_11d2b95f · repository none · execution ex_1ab799c2-6e2d-41d0-a78f-3e45a252f376"
+      },
+      {
+        "label": "Classification",
+        "detail": "INTERNAL · allowed"
+      },
+      {
+        "label": "Dispatch",
+        "detail": "local conversational model \"qwen2.5:0.5b\" via Ollama chat (read-only)"
+      },
+      {
+        "label": "Answered",
+        "detail": "0.033s · 1 chars · no work item created"
+      }
+    ]
+  },
+  "serverLogTail": [
+    "Shall Control Center → http://localhost:3963/ (bound 127.0.0.1)",
+    ""
+  ]
+}

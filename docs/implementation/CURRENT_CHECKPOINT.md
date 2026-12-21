@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-124 — V6 real Ollama local model execution: explicit active live-catalog model + AUTO return real answers
+
+**Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**
+
+- Installed Ollama 0.40.25 locally (Homebrew cask `ollama-app`) and started loopback server; `GET /api/v1/runtime/ollama/health` ok (version 0.40.25, 4 models). Pulled real `qwen2.5:0.5b` (397 MB). No product code change; pure real-runtime QA. Ollama server stopped after QA.
+- Isolated temp server QA (evidence `reports/evidence/v6-real-ollama-qa-2026-12-21.json`): manually qualified `qwen2.5:0.5b` row in temp DB; explicit `mode:ask modelId:m_real_qwen` prompt → completed `REAL_LOCAL_MODEL_OK`, steps Dispatch `qwen2.5:0.5b via Ollama chat (read-only)`, Answered 0.89s; AUTO ask "What is 2 + 2? Reply with only the integer." → completed `4`, AUTO selected same model, Answered 0.033s. No stubbed `codingModelCall`.
+- Copied-live-DB QA (evidence `reports/evidence/v6-real-ollama-live-model-qa-2026-12-21.json`): sqlite backup copy of live DB, **no manual model rows**; active local models were qwen3-coder:30b, qwen2.5-coder:7b, gpt-oss:20b. Explicit modelId `m_792e2627` / `qwen2.5-coder:7b`, prompt "Reply with exactly the token REAL_LOCAL_MODEL_OK..." → `completed`, output `REAL_LOCAL_MODEL_OK`, Answer 9.07s, no error, read-only ask.
+- Acceptance rows updated: **09 Pass (real Ollama invocation)**, **10 Pass (real AUTO run)**, **12 Pass (stubbed failure + real explicit success)**; row 11 real multi-model exhaustion not induced; **07 remains Partial** (real model exists but full-admin code-editing run not exercised). V6-04/05, roadmap V6.4/V6.1 updated. Tests remain 607.
+- Limits: real local ask/AUTO paths verified; **no real full-admin code-edit/autonomous work-item, provider CLI, paid API or device execution**; real multi-model exhaustion fallback not induced; small model responses are simple, not quality evaluation. Ollama and models are local machine tools.
+
 ## CP-2026-12-21-123 — V6 exported Godot web build accepts real ArrowRight input; state marker emitted; selftest still passes
 
 **Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**

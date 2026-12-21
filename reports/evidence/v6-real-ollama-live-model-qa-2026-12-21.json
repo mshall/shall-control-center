@@ -1,0 +1,43 @@
+{
+  "dataSource": "sqlite backup copy of live DB, no manual model rows inserted",
+  "chosenModel": {
+    "id": "m_792e2627",
+    "identifier": "qwen2.5-coder:7b",
+    "lifecycle": "active"
+  },
+  "allActiveLocalModels": [
+    "qwen3-coder:30b",
+    "qwen2.5-coder:7b",
+    "gpt-oss:20b"
+  ],
+  "requestedModelId": "m_792e2627",
+  "status": "completed",
+  "outputText": "REAL_LOCAL_MODEL_OK",
+  "error": null,
+  "steps": [
+    {
+      "label": "Queued",
+      "detail": "explicit project p_f5c1447b · mode ask · permission auto · model explicit · priority medium"
+    },
+    {
+      "label": "Prompt received",
+      "detail": "66 chars · priority medium · mode ask · permission auto"
+    },
+    {
+      "label": "Context",
+      "detail": "project p_f5c1447b · repository none · execution ex_e8711e63-a648-4b5c-b5cd-e6806c6e2134"
+    },
+    {
+      "label": "Classification",
+      "detail": "INTERNAL · allowed"
+    },
+    {
+      "label": "Dispatch",
+      "detail": "local conversational model \"qwen2.5-coder:7b\" via Ollama chat (read-only)"
+    },
+    {
+      "label": "Answered",
+      "detail": "9.07s · 19 chars · no work item created"
+    }
+  ]
+}
