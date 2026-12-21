@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-244 — Live two-account sharing E2E + shared write/execute authorization merged; 1561 tests
+
+**Status: goal round 46; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w97 (`5ca4941`): live Chromium two-account loopback IdP + temp runtime: owner UI shared workspace read+expiry to B; audit create/revoke; B sees only shared workspace/project/prompt read; write 404; owner UI revoke with reason → B loses access next request/name gone; 5 screenshots; fixed audit response events vs entries mismatch. Opt-in SHALL_V64_SHARES_E2E=1 1/1 pass in main.
+- Merged w98 (`4e1d160`): conversation shared routes; share action delegation requires requester holds each action; 5 tests matrix read/write/execute/send-now claim/revoke/expiry/cross-tenant/legacy; no execute HTTP route; legacy shared writes attribute owner-only. Full suite **1561 tests, 1550 pass, 0 fail, 11 skipped**. No active workers.
+
 ## CP-2026-12-22-243 — Resource share HTTP API + shareProvider wiring merged from w95; 1555 tests
 
 **Status: goal round 45; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
