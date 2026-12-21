@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-206 — Google OIDC/auth core merged from w42; 1016 tests
+
+**Status: goal active; V6.4 active; real Google login NOT verified; pinned-Dock click manual pending.**
+
+- Merged w42 (`6fc592f`/`adaa2af`) as `a7506f7`: pure `authIdentity.js`: PKCE S256, state/nonce/attempt single-use binding, Google authorization URL (openid email profile only), callback parsing, ID-token claim/signature framework (injected verifier; issuer/aud/azp/exp/nbf/nonce/sub checks), verified-email profile update, stable subject key, hash-only session store (rotation/reuse revocation/idle+absolute TTL/lock/reauth/signout everywhere/channels), test-only loopback IdP helpers gated by SHALL_TEST_ONLY_IDP. 14 tests pass.
+- Limits: no runtime routes/cookies/UI/DB wiring (w46 auth runtime, w47 account UI active); no live JWKS fetch/real Google config/account test; test IdP never auto-enabled. Full suite **1016 tests, 1015 pass, 0 fail, 1 skipped**. Active w44 DMG packaging too.
+
 ## CP-2026-12-21-205 — Local update workflow merged + live diagnostics ownership fix; 1002 tests
 
 **Status: goal active; V6.4/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
