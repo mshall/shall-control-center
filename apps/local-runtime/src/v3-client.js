@@ -19,6 +19,7 @@ const VIEW_META = {
   intelligence: ['Proactive', 'Detected findings with evidence, deduplication and explicit response policy'],
   missions: ['Missions', 'Long-running strategic objectives with lifecycle, bounded autonomy and immutable history'],
   reality: ['Engineering Reality', 'Capability evidence across requirements, implementation, integration, runtime, journey, business and operations'],
+  autopilot: ['Prompt Autopilot', 'Evidence-based gap detection and bounded corrective planning'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -38,6 +39,7 @@ const NAV = [
   { id: 'intelligence', label: 'Proactive', icon: '◈', secondary: true },
   { id: 'missions', label: 'Missions', icon: '▷', secondary: true },
   { id: 'reality', label: 'Reality', icon: '◆', secondary: true },
+  { id: 'autopilot', label: 'Autopilot', icon: '⟳', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -263,6 +265,7 @@ async function loadCurrentView() {
     else if (state.view === 'intelligence') await loadIntelligence();
     else if (state.view === 'missions') await loadMissions();
     else if (state.view === 'reality') await loadReality();
+    else if (state.view === 'autopilot') await loadAutopilot();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1037,6 +1040,22 @@ async function realityPost(path, body, message) {
   try { await post(path, body); await loadReality(); toast(message); } catch (error) { toast(error.message); }
 }
 
+async function loadAutopilot() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Prompt Autopilot analyses canonical prompt requirements and acceptance criteria inside one explicit project.</p></div></div>'; return; }
+  const data = await api('/api/v1/autopilot/runs?projectId=' + encodeURIComponent(state.projectId));
+  const runs = data.runs || [];
+  const cards = runs.length ? runs.map((r) => `<div class="card" style="margin-bottom:10px;">
+      <div class="row"><span class="status st-${r.status === 'verified' ? 'done' : r.status === 'stopped' ? 'blocked' : 'in_progress'}">${esc(r.status)}</span><strong>${esc(r.scope)} scope</strong><span class="growth muted small">cycle ${r.cycle} · gaps ${r.gapCount} · open ${r.openGapCount} · max cycles ${r.config.maxCorrectionCycles} · max ${r.config.maxDurationMinutes}min · max spend $${r.config.maxSpendUsd}</span></div>
+      <div class="muted small" style="margin-top:5px;">${r.stoppedReason ? `Stopped: ${esc(r.stoppedReason)}` : `Required improvement ${r.config.requiredImprovementPercent}% · repeated failure threshold ${r.config.repeatedFailureThreshold}`}</div>
+      ${r.gaps.map((g) => `<div class="criterion" style="margin-top:7px;"><div class="criterion-main"><div class="criterion-title">${esc(g.description)}</div><div class="criterion-evidence">${esc(g.sourceType)} · ${esc(g.requirementKey || g.sourceId)} · ${esc(g.gapType)} · ${esc(g.status)}${g.evidence ? ' · evidence: ' + esc(g.evidence) : ''}</div></div><span class="badge ${['failed','blocked','high','critical'].includes(g.severity) ? 'red' : 'orange'}">${esc(g.severity)}</span><div class="row" style="margin-top:5px;">${['verified','dismissed'].includes(g.status) || r.status === 'stopped' ? '' : `<button class="btn small" data-autopilot-gap-verify="${esc(g.id)}">Verify…</button><button class="btn small ghost" data-autopilot-gap-dismiss="${esc(g.id)}">Dismiss</button>`}</div></div>`).join('') || '<div class="muted small" style="margin-top:6px;">No gaps detected in this analysis.</div>'}
+      ${r.status === 'stopped' ? '' : `<div class="row" style="margin-top:8px;"><button class="btn small ghost" data-autopilot-plan="${esc(r.id)}">View bounded plan</button><button class="btn small ghost" data-autopilot-stop="${esc(r.id)}">Stop run…</button></div>`}
+    </div>`).join('') : '<div class="empty"><h3>No gap analyses yet</h3><p>Analyze the project to compare original prompt requirements and acceptance criteria with recorded evidence. Autopilot flags gaps and prepares a bounded plan; it does not silently execute corrections in this slice.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Prompt Autopilot</h2><p>Evidence-based gap detection and bounded corrective planning. No additional spending; execution is plan-only until approved.</p></div><button class="btn primary" data-autopilot-analyze>Analyze project</button></div>${cards}</div>`;
+}
+async function autopilotGap(id, body, msg) {
+  try { await patch('/api/v1/autopilot/gaps/' + encodeURIComponent(id), body); await loadAutopilot(); toast(msg); } catch (error) { toast(error.message); }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1191,6 +1210,23 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'autopilot') {
+    if (t.hasAttribute('data-autopilot-analyze')) {
+      post('/api/v1/autopilot/analyze', { projectId: state.projectId }).then((r) => { toast(`Analysis complete: ${r.gapCount} gap(s) found.`); return loadAutopilot(); }).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.autopilotGapVerify) {
+      const ev = prompt('Evidence that this gap is resolved (required):'); if (ev && ev.trim()) autopilotGap(t.dataset.autopilotGapVerify, { status: 'verified', evidence: ev.trim() }, 'Gap independently verified.'); return;
+    }
+    if (t.dataset.autopilotGapDismiss) { autopilotGap(t.dataset.autopilotGapDismiss, { status: 'dismissed' }, 'Gap dismissed.'); return; }
+    if (t.dataset.autopilotStop) {
+      const why = prompt('Reason for stopping this autopilot run (required):'); if (!why || !why.trim()) return;
+      post(`/api/v1/autopilot/runs/${encodeURIComponent(t.dataset.autopilotStop)}/stop`, { reason: why.trim() }).then(() => loadAutopilot()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.autopilotPlan) {
+      api(`/api/v1/autopilot/runs/${encodeURIComponent(t.dataset.autopilotPlan)}/plan`).then((p) => { openModal(`<h2 id="v3-modal-title">Bounded corrective plan</h2><p>Plan only — not executed. No additional spending; independent verification required.</p><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:55vh;overflow:auto;">${esc(JSON.stringify(p.correctivePlan, null, 2))}</pre><div class="form-actions"><button class="btn primary" id="plan-close">Close</button></div>`); $('#plan-close').onclick = closeModal; }).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'reality') {

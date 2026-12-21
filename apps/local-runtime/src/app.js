@@ -47,6 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
+  AutopilotService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -110,6 +111,7 @@ export function createApp({
   const proactive = new ProactiveService(db);
   const missions = new MissionService(db);
   const reality = new RealityService(db);
+  const autopilot = new AutopilotService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2842,6 +2844,32 @@ export function createApp({
     try { return c.json(reality.readiness({ projectId })); } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 Prompt Autopilot (gap analysis and bounded corrective plans) -----
+  app.post('/api/v1/autopilot/analyze', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(autopilot.analyze({ projectId: body.projectId ?? null, promptId: body.promptId ?? null, config: body.config ?? {} }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/autopilot/runs', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ runs: autopilot.list({ projectId, promptId: c.req.query('promptId') ?? null, status: c.req.query('status') ?? null }) });
+  });
+  app.get('/api/v1/autopilot/runs/:id', (c) => { const r = autopilot.getRun(c.req.param('id')); return r ? c.json(r) : c.json({ error: 'autopilot run not found' }, 404); });
+  app.get('/api/v1/autopilot/runs/:id/plan', (c) => { try { return c.json(autopilot.plan(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.patch('/api/v1/autopilot/gaps/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(autopilot.updateGap(c.req.param('id'), body)); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/autopilot/runs/:id/stop', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(autopilot.stopRun(c.req.param('id'), { reason: body.reason })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/autopilot/summary', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json(autopilot.summary({ projectId }));
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2888,5 +2916,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
+    autopilot,
   };
 }

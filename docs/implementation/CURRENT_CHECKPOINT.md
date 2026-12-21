@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-041 — V5.0 Prompt Autopilot gap analysis foundation
+
+**Status: private development branch; 521 tests (520 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0021_prompt_autopilot` (`autopilot_runs`, `autopilot_gaps`), `AutopilotService.analyze` comparing prompt status/acceptance criteria/requirements and identifying exact gaps (pending/failed/blocked criteria, criteria/requirements verified without evidence, pending/blocked requirements, missing tests, unverified requirements, missing acceptance definition). Config bounds: max correction cycles, max duration, $0 additional spend, required improvement, repeated-failure threshold; non-zero spend rejected.
+- Evidence-gated gap transitions (`corrected` requires corrective prompt id in same project; `verified` requires evidence), run status recomputation, stop with reason, plan-only bounded corrective plan marked `plan_only_not_executed`.
+- HTTP `/api/v1/autopilot/analyze`, `/runs`, `/runs/:id/plan`, `/gaps/:id`, `/runs/:id/stop`, `/summary`; Command Center **Autopilot** UI: analyze project, gap severity/evidence/config, Verify with evidence, Dismiss, Stop, bounded plan modal.
+- Tests: **521 tests, 520 pass, 0 fail, 1 skip**. Browser synthetic audit: pending criterion gap detected, bounded plan modal showed plan-only/$0, gap verified with evidence, zero console errors, 1440×1000 zero overflow; evidence `reports/evidence/v5-autopilot-visual-2026-12-21.json`, `reports/screenshots/v5-autopilot-light.png`.
+- **Not done:** automatic corrective prompt creation/agent assignment/cycle execution, source diff regression detection, automatic verification; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, spec builder, context graph, handoff, compute network, model evolution, templates, Challenger, Product Intelligence, Design Studio, personas, economics, memory, commercial editions, full QA).
+
 ## CP-2026-12-21-040 — V5.0 Engineering Reality Engine foundation
 
 **Status: private development branch; 518 tests (517 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

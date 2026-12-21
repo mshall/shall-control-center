@@ -696,6 +696,17 @@ export function seedFullApplicationState(db, { dataDir }) {
     source_revision: 'synthetic-rev-1', environment: 'synthetic', confidence: 0.9,
     freshness_ttl_seconds: 31536000, verified_by: 'u_owner', created_at: T0,
   });
+  insert('autopilot_runs', {
+    id: 'au_syn_1', project_id: 'p_alpha', prompt_id: 'pr_syn_1', scope: 'prompt', status: 'open', cycle: 1,
+    config_json: '{"maxCorrectionCycles":2,"maxDurationMinutes":60,"maxSpendUsd":0,"requiredImprovementPercent":10,"repeatedFailureThreshold":2}',
+    gap_count: 1, created_at: T0, updated_at: T0,
+  });
+  insert('autopilot_gaps', {
+    id: 'ag_syn_1', run_id: 'au_syn_1', prompt_id: 'pr_syn_1', project_id: 'p_alpha',
+    source_type: 'prompt_requirement', source_id: 'req_syn_1', requirement_key: 'R1',
+    gap_type: 'unverified_requirement', severity: 'medium', description: 'Synthetic autopilot gap',
+    evidence: 'Synthetic evidence ✓', status: 'open', created_at: T0, updated_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {

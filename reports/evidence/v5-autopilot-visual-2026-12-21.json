@@ -1,0 +1,17 @@
+{
+  "analyzed": {
+    "hasGap": true,
+    "hasOpen": true,
+    "hasPlan": true,
+    "overflow": 0
+  },
+  "plan": {
+    "planOnly": true,
+    "noSpend": true
+  },
+  "after": {
+    "hasVerified": true,
+    "project": "p_8df642f7"
+  },
+  "consoleErrors": []
+}

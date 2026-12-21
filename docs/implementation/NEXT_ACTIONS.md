@@ -23,6 +23,10 @@ Implemented migration 0019 extending objectives in place; validated 13-status li
 
 Implemented migration 0020, evidence-based capability state across 7 dimensions, TTL/revision/environment staleness, requirement blockers, claim vs verified state, SHOW ME PROOF, incident override, boolean readiness, HTTP and Command Center Reality UI (518 tests, 517 pass, 1 skip; browser audit and screenshot). Next: automated evidence collection from test/browser/runtime runs, background freshness watcher tied to git/environment changes, capability↔requirement links in UI, proof redaction policy, and dark/mobile/Arabic QA.
 
+### Prompt Autopilot update (CP-041)
+
+Implemented migration 0021, gap analysis over canonical prompts/criteria/requirements, exact gap typing/severity/evidence, bounded config with $0 spend rejection, evidence-gated corrected/verified transitions, stop/plan-only output, HTTP and Command Center Autopilot UI (521 tests, 520 pass, 1 skip; browser audit and screenshot). Next: approved corrective-prompt creation and agent assignment, enforced cycle/time/improvement limits, source diffs/regression detection, automatic re-analysis and independent verification, and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
