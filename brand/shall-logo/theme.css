@@ -1,0 +1,92 @@
+/*
+ * Shall base theme tokens.
+ *
+ * System preference is the default. An explicit data-theme attribute on <html>
+ * wins in both directions:
+ *   <html data-theme="light">  (light tokens even on a dark OS)
+ *   <html data-theme="dark">   (dark tokens even on a light OS)
+ *   no data-theme              (follows prefers-color-scheme)
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FFF8F3;
+  --surface: #FFE2CF;
+  --text: #2B1208;
+  --text-muted: #7A4A36;
+  --primary: #C2410C;
+  --on-primary: #FFFFFF;
+  --accent: #FF6B35;
+  --border: #F3C9B2;
+  --logo-pill-top: #FF6B35;
+  --logo-pill-bottom: #C2410C;
+  --logo-hall: #C2410C;
+  --logo-pupil: #FF6B35;
+  --logo-a-pupil: #C2410C;
+  --logo-eye: #FFFFFF;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1A0D07;
+    --surface: #2B160C;
+    --text: #FFEDE2;
+    --text-muted: #D9A58C;
+    --primary: #FF6B35;
+    --on-primary: #1A0D07;
+    --accent: #C2410C;
+    --border: #4A2413;
+    --logo-pill-top: #FF6B35;
+    --logo-pill-bottom: #C2410C;
+    --logo-hall: #FF6B35;
+    --logo-pupil: #FF6B35;
+    --logo-a-pupil: #FF6B35;
+    --logo-eye: #FFFFFF;
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1A0D07;
+  --surface: #2B160C;
+  --text: #FFEDE2;
+  --text-muted: #D9A58C;
+  --primary: #FF6B35;
+  --on-primary: #1A0D07;
+  --accent: #C2410C;
+  --border: #4A2413;
+  --logo-pill-top: #FF6B35;
+  --logo-pill-bottom: #C2410C;
+  --logo-hall: #FF6B35;
+  --logo-pupil: #FF6B35;
+  --logo-a-pupil: #FF6B35;
+  --logo-eye: #FFFFFF;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Inter, Roboto, Helvetica, Arial, sans-serif;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html,
+  body {
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+}

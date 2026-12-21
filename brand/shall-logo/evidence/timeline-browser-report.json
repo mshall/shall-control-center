@@ -1,0 +1,81 @@
+{
+  "tree": {
+    "text": "TIMELINE\n\nTask tree & time report\n\nTask trees and recorded times from the delivery session. Durations and totals are calculated from start/finish timestamps.\n\nTask tree\nTime report\nTRACKED TIME\n19m 15s\nTASKS COMPLETE\n6 / 6\nCOMPLETION\n100%\nREPORT WINDOW\nDec 21, 2026\n08:38:00 – 08:57:15\nExpand all\nCollapse all\n▾\nShall animated logo & base theme\nOriginal SVG geometry reused; light/dark theme tokens, motion and demo delivered.\n✓\nDone\n19m 15s\nTheme tokens, system preference & 200ms cross-fade\ntheme.css verified on light, dark and explicit data-theme overrides.\n✓\nDone\n3m 00s\nExact geometry audit & self-contained component\nAll element IDs and original viewBoxes kept; colour comes from --logo-* tokens.\n✓\nDone\n3m 00s\nIntro, idle loop & blinks\n~1.4s intro with overshoot, draws and glance; 6s breathing/gaze/blink loop.\n✓\nDone\n4m 30s\nPointer tracking, eye limits & idle pause/resume\nPupil centres measured within 2.80 (mascot) and 3.30 (a-pupil) units; idle resumes after 2s.\n✓\nDone\n3m 00s\nDemo page, motion toggle & responsive layout\nFull and mark variants, light/dark/system controls and pause/replay control.\n✓\nDone\n2m 30s\nBuild, reduced-motion & headless Chrome verification\nVite build passed; browser checks found zero console errors and expected animation timing.\n✓\nDone\n3m 15s",
+    "treeitems": 7,
+    "leaves": 6,
+    "stats": [
+      "19m 15s",
+      "6 / 6",
+      "100%",
+      "Dec 21, 2026\n08:38:00 – 08:57:15"
+    ],
+    "scrollWidth": 0,
+    "textSample": "TIMELINE\n\nTask tree & time report\n\nTask trees and recorded times from the delivery session. Durations and totals are calculated from start/finish timestamps.\n\nTask tree\nTime report\nTRACKED TIME\n19m 15s\nTASKS COMPLETE\n6 / 6\nCOMPLETION\n100%\nREPORT WINDOW\nDec 21, 2026\n08:38:00 – 08:57:15\nExpand all\nCollapse all\n▾\nShall animated logo & base theme\nOriginal SVG geometry reused; light/dark theme tokens, "
+  },
+  "collapsed": {
+    "treeitems": 1,
+    "groupExpanded": "false"
+  },
+  "expanded": 7,
+  "report": {
+    "rows": [
+      [
+        "Theme tokens, system preference & 200ms cross-fade\nDone",
+        "Dec 21, 2026",
+        "08:38:00",
+        "08:41:00",
+        "3m 00s",
+        "16%"
+      ],
+      [
+        "Exact geometry audit & self-contained component\nDone",
+        "Dec 21, 2026",
+        "08:41:00",
+        "08:44:00",
+        "3m 00s",
+        "16%"
+      ],
+      [
+        "Intro, idle loop & blinks\nDone",
+        "Dec 21, 2026",
+        "08:44:00",
+        "08:48:30",
+        "4m 30s",
+        "23%"
+      ],
+      [
+        "Pointer tracking, eye limits & idle pause/resume\nDone",
+        "Dec 21, 2026",
+        "08:48:30",
+        "08:51:30",
+        "3m 00s",
+        "16%"
+      ],
+      [
+        "Demo page, motion toggle & responsive layout\nDone",
+        "Dec 21, 2026",
+        "08:51:30",
+        "08:54:00",
+        "2m 30s",
+        "13%"
+      ],
+      [
+        "Build, reduced-motion & headless Chrome verification\nDone",
+        "Dec 21, 2026",
+        "08:54:00",
+        "08:57:15",
+        "3m 15s",
+        "17%"
+      ]
+    ],
+    "foot": "Total recorded time\t19m 15s\t100%",
+    "note": "Daily report: Dec 21, 2026 — 19m 15s. Times are sample delivery records; totals include only recorded leaf tasks.",
+    "selectedTab": "Time report"
+  },
+  "reportRows": 6,
+  "darkStatus": {
+    "bg": "rgb(13, 42, 27)",
+    "fg": "rgb(184, 244, 205)"
+  },
+  "consoleErrors": []
+}

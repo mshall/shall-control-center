@@ -23,6 +23,7 @@ See:
 - `docs/implementation/REQUIREMENTS_TRACEABILITY.md` — reconciled evidence/status for this mission
 - `docs/implementation/TEST_EVIDENCE.md` — automated/live/simulated evidence
 - `docs/guides/PRIVATE_REMOTE_ACCESS.md` — phone/tablet access setup
+- `brand/shall-logo/` — animated Shall logo, base theme tokens, task-tree/time-report Timeline and demo
 - `DELIVERY.md` — delivery record and known limitations
 
 ## Quick start

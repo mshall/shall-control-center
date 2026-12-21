@@ -1,0 +1,312 @@
+{
+  "initial": {
+    "logos": 3,
+    "svgRole": "img",
+    "svgLabel": "Shall",
+    "fullViewBox": "-8 -6 238 76",
+    "markViewBox": "-8 -6 88 76",
+    "fullIds": [
+      [
+        "mascot-s",
+        true
+      ],
+      [
+        "pill-top",
+        true
+      ],
+      [
+        "pill-bottom",
+        true
+      ],
+      [
+        "eyes",
+        true
+      ],
+      [
+        "eye-left",
+        true
+      ],
+      [
+        "eye-right",
+        true
+      ],
+      [
+        "pupil-left",
+        true
+      ],
+      [
+        "pupil-right",
+        true
+      ],
+      [
+        "hall",
+        true
+      ],
+      [
+        "letter-h",
+        true
+      ],
+      [
+        "letter-a",
+        true
+      ],
+      [
+        "a-stem",
+        true
+      ],
+      [
+        "a-eye",
+        true
+      ],
+      [
+        "a-pupil",
+        true
+      ],
+      [
+        "letter-l1",
+        true
+      ],
+      [
+        "letter-l2",
+        true
+      ]
+    ],
+    "markHasHall": false,
+    "fills": {
+      "top": "rgb(255, 107, 53)",
+      "bottom": "rgb(194, 65, 12)",
+      "hall": "rgb(194, 65, 12)",
+      "pupil": "rgb(255, 107, 53)",
+      "aPupil": "rgb(194, 65, 12)",
+      "eye": "rgb(255, 255, 255)"
+    },
+    "transition": {
+      "property": "fill, stroke",
+      "duration": "0.2s, 0.2s"
+    },
+    "tokens": {
+      "--bg": "#FFF8F3",
+      "--surface": "#FFE2CF",
+      "--text": "#2B1208",
+      "--text-muted": "#7A4A36",
+      "--primary": "#C2410C",
+      "--on-primary": "#FFFFFF",
+      "--accent": "#FF6B35",
+      "--border": "#F3C9B2",
+      "--logo-pill-top": "#FF6B35",
+      "--logo-pill-bottom": "#C2410C",
+      "--logo-hall": "#C2410C",
+      "--logo-pupil": "#FF6B35",
+      "--logo-a-pupil": "#C2410C",
+      "--logo-eye": "#FFFFFF"
+    },
+    "animations": [
+      {
+        "name": "shall-pill-top-in",
+        "duration": 480,
+        "delay": 0,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-bob",
+        "duration": 6000,
+        "delay": 1400,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-pill-bottom-in",
+        "duration": 480,
+        "delay": 0,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-eyes-pop",
+        "duration": 240,
+        "delay": 380,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-blink",
+        "duration": 6000,
+        "delay": 1400,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-blink",
+        "duration": 6000,
+        "delay": 1400,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-glance-mascot",
+        "duration": 160,
+        "delay": 1240,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-idle-mascot",
+        "duration": 6000,
+        "delay": 1400,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-blink",
+        "duration": 6000,
+        "delay": 1400,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-blink",
+        "duration": 6000,
+        "delay": 1400,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-draw",
+        "duration": 320,
+        "delay": 600,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-draw",
+        "duration": 320,
+        "delay": 690,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-draw-eye",
+        "duration": 320,
+        "delay": 780,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-glance-a",
+        "duration": 160,
+        "delay": 1240,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-idle-a",
+        "duration": 6000,
+        "delay": 1550,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-apupil-pop",
+        "duration": 220,
+        "delay": 1080,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-blink",
+        "duration": 6000,
+        "delay": 1600,
+        "iterations": null,
+        "state": "running"
+      },
+      {
+        "name": "shall-draw",
+        "duration": 320,
+        "delay": 870,
+        "iterations": 1,
+        "state": "running"
+      },
+      {
+        "name": "shall-draw",
+        "duration": 320,
+        "delay": 960,
+        "iterations": 1,
+        "state": "running"
+      }
+    ],
+    "rootTheme": "light",
+    "bodyBg": "rgb(255, 248, 243)"
+  },
+  "dark": {
+    "theme": "dark",
+    "tokens": {
+      "--bg": "#1A0D07",
+      "--surface": "#2B160C",
+      "--text": "#FFEDE2",
+      "--text-muted": "#D9A58C",
+      "--primary": "#FF6B35",
+      "--on-primary": "#1A0D07",
+      "--accent": "#C2410C",
+      "--border": "#4A2413",
+      "--logo-pill-top": "#FF6B35",
+      "--logo-pill-bottom": "#C2410C",
+      "--logo-hall": "#FF6B35",
+      "--logo-pupil": "#FF6B35",
+      "--logo-a-pupil": "#FF6B35",
+      "--logo-eye": "#FFFFFF"
+    },
+    "fills": {
+      "top": "rgb(255, 107, 53)",
+      "hall": "rgb(255, 107, 53)",
+      "pupil": "rgb(255, 107, 53)",
+      "aPupil": "rgb(255, 107, 53)",
+      "eye": "rgb(255, 255, 255)"
+    },
+    "bodyBg": "rgb(26, 13, 7)"
+  },
+  "systemWithDarkUA": {
+    "bg": "#1A0D07",
+    "colorScheme": "dark"
+  },
+  "darkExplicitOnDarkUA": {
+    "bg": "#1A0D07"
+  },
+  "lightOverrideOnDarkUA": {
+    "bg": "#FFF8F3",
+    "colorScheme": "light"
+  },
+  "still": {
+    "animatedClass": false,
+    "animations": [],
+    "aEyeFillOpacity": "1",
+    "strokeDasharray": "none"
+  },
+  "tracking": {
+    "tracking": true,
+    "gazePlay": "paused",
+    "pointerM": "matrix(1, 0, 0, 1, 1.681, -0.038)",
+    "pointerA": "matrix(1, 0, 0, 1, 4.974, -0.411)",
+    "pupilDistancesInUserUnits": {
+      "left": 2.7995464220602497,
+      "right": 2.799546422060243,
+      "a": 3.299696480148335
+    }
+  },
+  "resumed": {
+    "tracking": false,
+    "gazePlay": "running",
+    "pointerM": "",
+    "pointerA": ""
+  },
+  "reduced": {
+    "animations": 0,
+    "aEyeFillOpacity": "1",
+    "strokeDasharray": "none",
+    "opacityTop": "1",
+    "transformTop": "none"
+  },
+  "reducedPointerTracking": false,
+  "consoleErrors": [],
+  "reducedConsoleErrors": []
+}
