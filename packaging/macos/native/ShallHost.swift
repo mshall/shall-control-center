@@ -1,6 +1,7 @@
 import AppKit
 import WebKit
 import Carbon
+import UserNotifications
 
 // Shall Control Center — native macOS host.
 //
@@ -85,6 +86,15 @@ struct RuntimeConfig {
         guard path.hasPrefix("/api/v1/"), !path.contains("?"), !path.contains("#"),
               !path.contains("..") else { return nil }
         return Self.loopbackURL(port: port, path: path)
+    }
+
+    /// Same validated /api/v1/ loopback path with locally constructed query
+    /// items (for example a verified project scope and the unread flag).
+    func loopbackAPIURL(path: String, queryItems: [URLQueryItem]) -> URL? {
+        guard let base = loopbackAPIURL(path: path) else { return nil }
+        var components = URLComponents(url: base, resolvingAgainstBaseURL: false)
+        components?.queryItems = queryItems
+        return components?.url
     }
 
     private static func loopbackURL(port: Int, path: String) -> URL {
@@ -588,8 +598,36 @@ private final class QuickChatInputTextView: NSTextView {
     }
 }
 
+/// Read-only mirror of UNAuthorizationStatus for the host. `.unknown` only
+/// means the non-prompting settings read has not completed yet.
+private enum NativeNotificationAuthorization: Equatable {
+    case unknown
+    case notDetermined
+    case denied
+    case authorized
+    case provisional
+
+    init(_ status: UNAuthorizationStatus) {
+        switch status {
+        case .notDetermined: self = .notDetermined
+        case .denied: self = .denied
+        case .authorized: self = .authorized
+        case .provisional: self = .provisional
+        @unknown default: self = .unknown
+        }
+    }
+
+    var allowsDelivery: Bool {
+        switch self {
+        case .authorized, .provisional: return true
+        case .unknown, .notDetermined, .denied: return false
+        }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
-    WKNavigationDelegate, WKUIDelegate, NSMenuDelegate, WKHTTPCookieStoreObserver {
+    WKNavigationDelegate, WKUIDelegate, NSMenuDelegate, WKHTTPCookieStoreObserver,
+    UNUserNotificationCenterDelegate {
 
     private enum Phase {
         case idle
@@ -636,6 +674,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private var statusHostLogItem: NSMenuItem?
     private var statusRuntimeLogItem: NSMenuItem?
     private var statusQuitItem: NSMenuItem?
+    private var statusNotificationsItem: NSMenuItem?
+    private var statusTestNotificationItem: NSMenuItem?
     private var menuBarHealth: MenuBarHealth = .unknown {
         didSet { refreshMenuBarPresentation() }
     }
@@ -708,6 +748,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         createWindow()
         installQuickChatObservers()
         applyQuickChatHotKeyPreference()
+        configureNativeNotifications()
         showMainWindow()
         beginEnsure(reloadConfiguration: true)
     }
@@ -989,6 +1030,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         )
         restartItem.target = self
         menu.addItem(restartItem)
+
+        let notificationsItem = NSMenuItem(
+            title: "Enable Native Notifications…",
+            action: #selector(nativeNotificationsMenuAction(_:)),
+            keyEquivalent: ""
+        )
+        notificationsItem.target = self
+        menu.addItem(notificationsItem)
+
+        let testNotificationItem = NSMenuItem(
+            title: "Send Test Notification",
+            action: #selector(sendTestNativeNotification(_:)),
+            keyEquivalent: ""
+        )
+        testNotificationItem.target = self
+        menu.addItem(testNotificationItem)
         menu.addItem(.separator())
 
         let hostLogItem = NSMenuItem(
@@ -1042,6 +1099,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         statusHostLogItem = hostLogItem
         statusRuntimeLogItem = runtimeLogItem
         statusQuitItem = quitItem
+        statusNotificationsItem = notificationsItem
+        statusTestNotificationItem = testNotificationItem
         statusItem = item
         refreshMenuBarPresentation()
     }
@@ -1056,8 +1115,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         menuBarRefreshTimer = timer
     }
 
-    /// The periodic refresh only reads the existing strict health endpoint
-    /// through the same probeHealth + URLSession path as startup and stop. It
+    /// The periodic refresh reads the existing strict health endpoint through
+    /// the same probeHealth + URLSession path as startup and stop, and reuses
+    /// the same tick for the opt-in, read-only unread-notification check. It
     /// never runs the CLI, never changes phase and never starts a runtime.
     private func refreshMenuBarHealthFromProbe() {
         guard didFinishLaunching, !allowTermination, !isStopping,
@@ -1068,6 +1128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         probeHealth(config, timeout: 1.0) { [weak self] _ in
             self?.menuBarProbeInFlight = false
         }
+        pollNativeNotificationsIfNeeded()
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -1075,6 +1136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         refreshMenuBarPresentation()
         refreshMenuBarHealthFromProbe()
         refreshQuickChatContext()
+        refreshNativeNotificationPermissionStatus()
     }
 
     private func currentRuntimeReadout() -> RuntimeReadout {
@@ -1115,6 +1177,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         statusHostLogItem?.isEnabled = !allowTermination
         statusRuntimeLogItem?.isEnabled = config != nil && !allowTermination
         statusQuitItem?.isEnabled = !allowTermination
+        statusNotificationsItem?.title = nativeNotificationMenuTitle()
+        statusNotificationsItem?.state = nativeNotificationsOptIn
+            && nativeNotificationAuthorization.allowsDelivery ? .on : .off
+        statusNotificationsItem?.isEnabled = didFinishLaunching && !allowTermination
+            && !pendingTermination && !isStopping
+        statusTestNotificationItem?.isEnabled = didFinishLaunching && !allowTermination
+            && !pendingTermination && !isStopping && nativeNotificationsOptIn
+            && nativeNotificationAuthorization.allowsDelivery
     }
 
     // MARK: - Menu bar actions
@@ -2129,6 +2199,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let hotKeyItem = NSMenuItem(title: "Quick Chat Hotkey", action: nil, keyEquivalent: "")
         hotKeyItem.submenu = buildDockQuickChatHotKeyMenu()
         menu.addItem(hotKeyItem)
+
+        let notificationsItem = NSMenuItem(
+            title: nativeNotificationMenuTitle(),
+            action: #selector(nativeNotificationsMenuAction(_:)),
+            keyEquivalent: ""
+        )
+        notificationsItem.target = self
+        notificationsItem.isEnabled = didFinishLaunching && !allowTermination && !isStopping
+            && !pendingTermination && !alertIsVisible
+        menu.addItem(notificationsItem)
+
+        let testNotificationItem = NSMenuItem(
+            title: "Send Test Notification",
+            action: #selector(sendTestNativeNotification(_:)),
+            keyEquivalent: ""
+        )
+        testNotificationItem.target = self
+        testNotificationItem.isEnabled = didFinishLaunching && !allowTermination && !isStopping
+            && !pendingTermination && !alertIsVisible && nativeNotificationsOptIn
+            && nativeNotificationAuthorization.allowsDelivery
+        menu.addItem(testNotificationItem)
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
@@ -2585,6 +2676,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         quickChatTarget = nil
         quickChatContextNote = nil
         quickChatBusy = false
+        resetNativeNotificationsForAccountChange()
         refreshQuickChatPanel()
         HostLog.shared.write("quick chat context reset: the cookie store changed")
         refreshQuickChatContext()
@@ -3191,6 +3283,342 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             delegateQueue: nil
         )
     }()
+
+    // MARK: - V6.4 native notifications (opt-in, generic title-only)
+
+    // One fixed generic notification kind. Nothing from an in-app notification
+    // (title, body, reference, project name or path) is copied into the OS
+    // payload, the click URL or the host log. The single existing UI timer
+    // performs the read-only unread check, and only once the owner opted in
+    // and the OS authorization already allows delivery.
+    private static let nativeNotificationsOptInDefaultsKey = "shall.nativeNotifications.optIn"
+    private static let nativeNotificationTitle = "New activity in Shall"
+    private static let nativeNotificationGenericKind = "generic"
+
+    /// Runs at launch: loads the stored opt-in, installs the delegate and does
+    /// a read-only settings query. It never asks the OS for permission.
+    private func configureNativeNotifications() {
+        nativeNotificationsOptIn = UserDefaults.standard.bool(forKey: Self.nativeNotificationsOptInDefaultsKey)
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        refreshNativeNotificationPermissionStatus()
+    }
+
+    private func nativeNotificationMenuTitle() -> String {
+        if nativeNotificationAuthorization == .denied {
+            return "Native Notifications: Open System Settings…"
+        }
+        if nativeNotificationsOptIn && nativeNotificationAuthorization.allowsDelivery {
+            return "Disable Native Notifications"
+        }
+        return "Enable Native Notifications…"
+    }
+
+    /// The single opt-in / opt-out control used by the status bar menu and the
+    /// Dock application menu. This is the only path that can ask the OS for
+    /// notification permission.
+    @objc private func nativeNotificationsMenuAction(_ sender: Any?) {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination else { return }
+        if nativeNotificationAuthorization == .denied {
+            // Denied stays denied until the owner changes it in System
+            // Settings. This branch never asks the OS for permission again.
+            presentNativeNotificationDeniedAlert()
+            return
+        }
+        if nativeNotificationsOptIn && nativeNotificationAuthorization.allowsDelivery {
+            disableNativeNotifications()
+            return
+        }
+        enableNativeNotificationsOnExplicitAction()
+    }
+
+    /// Reachable only from the explicit menu action above. Never from launch,
+    /// activation, the periodic refresh, a web navigation or a click.
+    private func enableNativeNotificationsOnExplicitAction() {
+        guard !nativeNotificationRequestInFlight else { return }
+        nativeNotificationsOptIn = true
+        UserDefaults.standard.set(true, forKey: Self.nativeNotificationsOptInDefaultsKey)
+        refreshMenuBarPresentation()
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { [weak self] settings in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.applyNativeNotificationSettings(settings)
+                guard settings.authorizationStatus == .notDetermined else {
+                    if settings.authorizationStatus == .denied {
+                        self.presentNativeNotificationDeniedAlert()
+                    }
+                    return
+                }
+                self.requestNativeNotificationAuthorization(center: center)
+            }
+        }
+    }
+
+    private func requestNativeNotificationAuthorization(center: UNUserNotificationCenter) {
+        guard !nativeNotificationRequestInFlight else { return }
+        nativeNotificationRequestInFlight = true
+        HostLog.shared.write("native notification permission requested by explicit owner action")
+        center.requestAuthorization(options: [.alert]) { [weak self] granted, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.nativeNotificationRequestInFlight = false
+                HostLog.shared.write("native notification permission request completed granted=\(granted ? "yes" : "no")")
+                if !granted {
+                    self.nativeNotificationsOptIn = false
+                    UserDefaults.standard.set(false, forKey: Self.nativeNotificationsOptInDefaultsKey)
+                }
+                self.refreshNativeNotificationPermissionStatus()
+            }
+        }
+    }
+
+    private func refreshNativeNotificationPermissionStatus() {
+        guard didFinishLaunching else { return }
+        UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
+            DispatchQueue.main.async {
+                self?.applyNativeNotificationSettings(settings)
+            }
+        }
+    }
+
+    private func applyNativeNotificationSettings(_ settings: UNNotificationSettings) {
+        nativeNotificationAuthorization = NativeNotificationAuthorization(settings.authorizationStatus)
+        refreshMenuBarPresentation()
+    }
+
+    private func presentNativeNotificationDeniedAlert() {
+        let alert = NSAlert()
+        alert.alertStyle = .informational
+        alert.messageText = "Native notifications are turned off"
+        alert.informativeText = "Turn on notifications for Shall Control Center in System Settings. Shall will not ask again automatically."
+        alert.addButton(withTitle: "Open System Settings…")
+        alert.addButton(withTitle: "Not Now")
+        if alert.runModal() == .alertFirstButtonReturn {
+            openNativeNotificationSettings()
+        }
+    }
+
+    private func openNativeNotificationSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") else { return }
+        HostLog.shared.write("opening System Settings for native notifications")
+        _ = NSWorkspace.shared.open(url)
+    }
+
+    private func disableNativeNotifications() {
+        nativeNotificationsOptIn = false
+        UserDefaults.standard.set(false, forKey: Self.nativeNotificationsOptInDefaultsKey)
+        resetNativeNotificationDeliveryState()
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
+        HostLog.shared.write("native notifications disabled by explicit owner action")
+        refreshMenuBarPresentation()
+    }
+
+    @objc private func sendTestNativeNotification(_ sender: Any?) {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              nativeNotificationsOptIn, nativeNotificationAuthorization.allowsDelivery else { return }
+        deliverGenericNativeNotification(identifier: "shall.generic.test.\(UUID().uuidString)")
+    }
+
+    private func resetNativeNotificationDeliveryState() {
+        nativeNotificationPollSerial += 1
+        nativeNotificationPollInFlight = false
+        nativeNotificationSeenIds.removeAll()
+        nativeNotificationPrimed = false
+        nativeNotificationProjectId = nil
+    }
+
+    private func resetNativeNotificationsForAccountChange() {
+        resetNativeNotificationDeliveryState()
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
+    }
+
+    /// The delivered payload is fixed, generic and title-only: no body, sound,
+    /// attachments, resource ids or names. Passive interruption keeps it silent
+    /// and off the lock-screen wake path.
+    private func deliverGenericNativeNotification(identifier: String) {
+        guard nativeNotificationsOptIn, nativeNotificationAuthorization.allowsDelivery else { return }
+        let content = UNMutableNotificationContent()
+        content.title = Self.nativeNotificationTitle
+        content.body = ""
+        content.subtitle = ""
+        content.sound = nil
+        content.userInfo = ["kind": Self.nativeNotificationGenericKind]
+        if #available(macOS 12.0, *) {
+            content.interruptionLevel = .passive
+        }
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                HostLog.shared.write("native notification delivery failed code=\((error as NSError).code)")
+            }
+        }
+    }
+
+    /// Reuses the single 5-second UI timer callback. This is one authenticated
+    /// loopback read and stays completely silent unless the owner opted in and
+    /// the OS already allows delivery.
+    private func pollNativeNotificationsIfNeeded() {
+        guard didFinishLaunching, phase == .ready, hasLoadedWorkspace,
+              !isStopping, !pendingTermination, !allowTermination, !alertIsVisible,
+              nativeNotificationsOptIn, nativeNotificationAuthorization.allowsDelivery,
+              !nativeNotificationPollInFlight,
+              let config, let target = quickChatTarget else { return }
+        if nativeNotificationProjectId != target.id {
+            nativeNotificationProjectId = target.id
+            nativeNotificationPollSerial += 1
+            nativeNotificationSeenIds.removeAll()
+            nativeNotificationPrimed = false
+        }
+        guard let url = config.loopbackAPIURL(
+            path: "/api/v1/notifications",
+            queryItems: [
+                URLQueryItem(name: "projectId", value: target.id),
+                URLQueryItem(name: "unread", value: "1"),
+            ]
+        ) else { return }
+        nativeNotificationPollInFlight = true
+        let serial = nativeNotificationPollSerial
+        quickChatCookieHeader(forPath: "/api/v1/notifications") { [weak self] cookieHeader in
+            guard let self, self.nativeNotificationPollSerial == serial else { return }
+            var request = URLRequest(
+                url: url,
+                cachePolicy: .reloadIgnoringLocalCacheData,
+                timeoutInterval: 4
+            )
+            request.httpMethod = "GET"
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+            if let cookieHeader {
+                request.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
+            }
+            self.quickChatSession.dataTask(with: request) { [weak self] data, response, error in
+                let finish: (Result<(Int, Data), Error>) -> Void = { result in
+                    DispatchQueue.main.async {
+                        self?.completeNativeNotificationPoll(serial: serial, result: result)
+                    }
+                }
+                if error != nil {
+                    finish(.failure(HostFailure("The loopback notification check failed.")))
+                    return
+                }
+                guard let http = response as? HTTPURLResponse, http.url == url,
+                      let payload = data, payload.count <= 256 * 1024 else {
+                    finish(.failure(HostFailure("The loopback notification check returned an unexpected response.")))
+                    return
+                }
+                finish(.success((http.statusCode, payload)))
+            }.resume()
+        }
+    }
+
+    private func completeNativeNotificationPoll(serial: Int, result: Result<(Int, Data), Error>) {
+        guard nativeNotificationPollSerial == serial else { return }
+        nativeNotificationPollInFlight = false
+        guard phase == .ready, hasLoadedWorkspace, !isStopping, !pendingTermination,
+              !allowTermination, !alertIsVisible else { return }
+        switch result {
+        case .failure:
+            HostLog.shared.write("native notification check failed")
+        case .success(let (status, data)):
+            guard status == 200 else {
+                HostLog.shared.write("native notification check returned status=\(status)")
+                return
+            }
+            guard let object = try? JSONSerialization.jsonObject(with: data),
+                  let json = object as? [String: Any],
+                  let rows = json["notifications"] as? [[String: Any]] else {
+                HostLog.shared.write("native notification check returned an unexpected payload")
+                return
+            }
+            // Only the opaque id is ever read from a row. Title, body, ref_id,
+            // severity, type and timestamps are deliberately ignored.
+            var ids: [String] = []
+            for row in rows {
+                if ids.count >= 50 { break }
+                guard let raw = row["id"] as? String,
+                      raw.count <= 128,
+                      raw.range(of: "^[A-Za-z0-9][A-Za-z0-9._:-]*$", options: .regularExpression) != nil
+                else { continue }
+                ids.append(raw)
+            }
+            guard nativeNotificationPrimed else {
+                nativeNotificationPrimed = true
+                nativeNotificationSeenIds = Set(ids)
+                return
+            }
+            let fresh = ids.filter { !nativeNotificationSeenIds.contains($0) }
+            nativeNotificationSeenIds.formUnion(ids)
+            if nativeNotificationSeenIds.count > 500 {
+                nativeNotificationSeenIds = Set(ids)
+            }
+            guard !fresh.isEmpty else { return }
+            guard nativeNotificationsOptIn, nativeNotificationAuthorization.allowsDelivery else { return }
+            HostLog.shared.write("native notification delivered count=\(fresh.count)")
+            deliverGenericNativeNotification(identifier: "shall.generic.\(fresh[0])")
+        }
+    }
+
+    // MARK: - UNUserNotificationCenterDelegate (same main window, generic route)
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        // No sound: the notification also stays silent while the app is frontmost.
+        completionHandler([.banner, .list])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let kind = response.notification.request.content.userInfo["kind"] as? String
+        let isDefaultClick = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+        DispatchQueue.main.async { [weak self] in
+            if isDefaultClick, kind == Self.nativeNotificationGenericKind {
+                self?.openMainRouteFromGenericNotification()
+            }
+        }
+        completionHandler()
+    }
+
+    /// Every native click uses the one existing window and its main /v3 route.
+    /// No notification id, project id or other private value is put in the URL.
+    private func openMainRouteFromGenericNotification() {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              !alertIsVisible else { return }
+        HostLog.shared.write("native notification clicked; opening the main window")
+        showMainWindow()
+        guard phase == .ready, hasLoadedWorkspace, let config, let webView else {
+            guard !alertIsVisible, phase != .ensuring else { return }
+            beginEnsure(reloadConfiguration: false)
+            return
+        }
+        guard isAllowedWorkspaceURL(config.workspaceURL) else { return }
+        webView.load(URLRequest(
+            url: config.workspaceURL,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 30
+        ))
+    }
+
+    // MARK: - V6.4 native notification state
+
+    private var nativeNotificationsOptIn = false
+    private var nativeNotificationAuthorization: NativeNotificationAuthorization = .unknown
+    private var nativeNotificationRequestInFlight = false
+    private var nativeNotificationPollInFlight = false
+    private var nativeNotificationPollSerial = 0
+    private var nativeNotificationPrimed = false
+    private var nativeNotificationSeenIds: Set<String> = []
+    private var nativeNotificationProjectId: String?
 }
 
 // --check-config is a pure configuration/validation entry point used for
