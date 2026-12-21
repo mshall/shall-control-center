@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-176 — Live browser smoke: desktop notification modal; 758 tests
+
+**Status: goal active round 24; #35/BR-09 still Partial.**
+
+- Live Chromium against temp runtime with injected `proactiveOsSender`: finding card **Notify desktop…** dry-run preview sent zero; after unchecking dry-run and confirming, exactly one payload was received by the sender and UI result showed delivered; zero console errors; screenshot `reports/screenshots/v5-proactive-os-notify-ui.png`.
+- Evidence `reports/evidence/v5-os-notify-ui-live-smoke-2026-12-21.json`: `ok=true`, `sentCount=1`, `dryRunNoSend=true`, `consoleErrors=[]`.
+- Limits: sender injected for test; real osascript/desktop notification display not exercised in this smoke.
+
 ## CP-2026-12-21-175 — Proactive desktop notification UI modal; 758 tests
 
 **Status: goal active round 23; #35/BR-09 still Partial.**

@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "projectId": "p_36c84d5f",
+  "sentCount": 1,
+  "dryRunNoSend": true,
+  "deliveredUI": true,
+  "sentPayload": {
+    "title": "Shall proactive finding: Desktop UI fixture",
+    "body": "HIGH · test · Live notification fixture summary"
+  },
+  "consoleErrors": [],
+  "limits": [
+    "Live Chromium smoke against temporary runtime; OS sender replaced by an in-process test sender so no real desktop notification was displayed.",
+    "UI dry-run/confirm/result verified; actual osascript transport is covered by the production default, not exercised here."
+  ]
+}

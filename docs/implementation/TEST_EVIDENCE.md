@@ -607,3 +607,7 @@ Added `ProactiveOsNotifier` (`packages/shall-product/src/proactiveOsNotify.js`) 
 ### CP-175 — Proactive desktop notification UI modal
 
 Added **Notify desktop…** button on active Proactive finding cards and `openProactiveOsNotifyModal`: dry-run preview checked by default, explicit confirmation before real send, JSON result preview; states local macOS osascript/no network/no external provider/notification-only/no remediation. Extended `v5-proactive-os-notify.test.js` with static UI assertions; tests 2/2 pass. Full suite **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: static UI test only (no live browser click; osascript delivery tested via injectable sender, not actual user notification display).
+
+### CP-176 — Live Chromium smoke: desktop notification UI with injected sender
+
+Temp runtime with `proactiveOsSender` writing payloads to a log; real Chromium: Proactive finding **Notify desktop…** dry-run preview sent 0; unchecking dry-run + confirming sent exactly 1 payload; UI result showed delivered; 0 console errors. Evidence `reports/evidence/v5-os-notify-ui-live-smoke-2026-12-21.json` (`ok=true`, `sentCount=1`, `dryRunNoSend=true`); screenshot `reports/screenshots/v5-proactive-os-notify-ui.png`. Full suite unchanged **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: OS sender replaced with in-process test sender; real osascript/desktop notification display not exercised.
