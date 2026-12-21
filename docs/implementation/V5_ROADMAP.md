@@ -27,7 +27,7 @@
 | Managed Preview / Computer Use | Partial | Scoped sessions (domains/app/profile/ops), owner takeover/instruction/handover, append-only events | **No live browser/desktop stream, UI automation, screenshot interpretation or real manual takeover** |
 | Compute Network | Partial | Authorized worker nodes, specs/capabilities, heartbeats, expiring TTL leases, expiry recovery | No worker install/auth, LAN discovery, repo/artifact transfer, task execution or auto-scheduling |
 | Commercial Readiness | Partial | Five templates, tenant editions, plan assignment, overrides/expiry, 22 feature checks, append-only events | **No payments/checkout/invoices/tax, license keys, seats/invites or global endpoint gating** |
-| Cross-view QA | Partial | All 33 views empty-project smoke in Command light/dark desktop + dark mobile; mode nav checks; one overflow fix; axe-core WCAG 2A/AA tags zero violations across 99 view-states (light/dark desktop, dark mobile) | No populated all-view acceptance, open-modal/populated axe audit, manual keyboard/screen-reader audit, Arabic/RTL, touch/tablet or cross-browser QA |
+| Cross-view QA | Partial | All 33 views empty-project smoke in Command light/dark desktop + dark mobile; mode nav checks; one overflow fix; axe-core WCAG 2A/AA tags zero violations across 99 view-states (light/dark desktop, dark mobile) and 20 open modal forms | No populated all-view acceptance, validation/toast/dropdown axe states, manual keyboard/screen-reader audit, Arabic/RTL, touch/tablet or cross-browser QA |
 
 ## Delivery phases
 

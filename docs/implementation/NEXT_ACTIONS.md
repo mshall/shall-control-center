@@ -107,6 +107,10 @@ Updated the unified traceability index and legacy register headers to current V5
 
 axe-core audit across all 33 views in light desktop, dark desktop and dark mobile 390×844 (99 view-states). Fixed 87 serious nodes (brand/palette accessible-name mismatch, conversation list focusability) in `v3-shell.js`; re-audit zero violations. Evidence + `V5_QA_REPORT.md` updated. Next: populated-data axe audit including open modals/palettes, manual keyboard/screen-reader checks and Arabic/RTL localization.
 
+### Open-modal accessibility QA update (CP-062)
+
+axe-core audit of 20 open V5 modal forms (seeded synthetic data where needed): zero violations. Evidence `v5-qa-axe-modals-2026-12-21.json`. Next: validation-error/toast/dropdown states, manual keyboard focus-trap/screen-reader checks, populated data acceptance and Arabic/RTL localization.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

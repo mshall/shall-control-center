@@ -1,0 +1,82 @@
+{
+  "missions-new": {
+    "title": "New mission",
+    "violations": []
+  },
+  "reality-new": {
+    "title": "New capability",
+    "violations": []
+  },
+  "memory-new": {
+    "title": "New memory",
+    "violations": []
+  },
+  "specs-new": {
+    "title": "New specification",
+    "violations": []
+  },
+  "variants-new": {
+    "title": "New variant group",
+    "violations": []
+  },
+  "synthetic-persona": {
+    "title": "New synthetic persona",
+    "violations": []
+  },
+  "synthetic-run": {
+    "title": "New synthetic journey run",
+    "violations": []
+  },
+  "outcome-new": {
+    "title": "Record verified outcome",
+    "violations": []
+  },
+  "outcome-usage": {
+    "title": "Record resource usage",
+    "violations": []
+  },
+  "market-source": {
+    "title": "Record market source",
+    "violations": []
+  },
+  "market-observation": {
+    "title": "Record observation",
+    "violations": []
+  },
+  "market-opportunity": {
+    "title": "Propose opportunity",
+    "violations": []
+  },
+  "design-new": {
+    "title": "New design system",
+    "violations": []
+  },
+  "previews-new": {
+    "title": "New managed preview session",
+    "violations": []
+  },
+  "compute-node": {
+    "title": "Register compute node",
+    "violations": []
+  },
+  "compute-lease": {
+    "title": "Acquire work lease",
+    "violations": []
+  },
+  "commercial-edition": {
+    "title": "Create edition",
+    "violations": []
+  },
+  "commercial-plan": {
+    "title": "Assign plan",
+    "violations": []
+  },
+  "commercial-override": {
+    "title": "Set feature override",
+    "violations": []
+  },
+  "plugins-create": {
+    "title": "Create a plugin manifest",
+    "violations": []
+  }
+}

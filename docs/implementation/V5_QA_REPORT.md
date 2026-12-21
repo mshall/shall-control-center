@@ -38,6 +38,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-responsive-2026-12-21.json`
 - `reports/evidence/v5-qa-modes-2026-12-21.json`
 - `reports/evidence/v5-qa-axe-2026-12-21.json`
+- `reports/evidence/v5-qa-axe-modals-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -67,6 +68,16 @@ Added an axe-core audit of every registered view in **three states**: Command mo
 **Re-audit:** **0 violation nodes / 0 violation types in all 99 view-states**. Evidence: `reports/evidence/v5-qa-axe-2026-12-21.json`.
 
 **Limits of axe audit:** automated checks only, with an empty project and without open modals/palettes/forms; they do not prove WCAG conformance, screen-reader usability, full keyboard interaction paths, meaningful focus order, or dynamic-state accessibility. Contrast was checked by axe on visible empty states only.
+
+## Open-modal axe audit (20 modal forms)
+
+Audited open modal states with axe-core using the same WCAG 2A/AA 2.1 tags, in Command light desktop. A small synthetic project was seeded through APIs so data-dependent modals could open.
+
+**Audited modals (20):** missions-new, reality-new, memory-new, specs-new, variants-new, synthetic-persona, synthetic-run, outcome-new, outcome-usage, market-source, market-observation, market-opportunity, design-new, previews-new, compute-node, compute-lease, commercial-edition, commercial-plan, commercial-override, plugins-create.
+
+**Result:** 0 violation nodes / 0 violation types in all 20 open modal states. Each modal title was present via the shared `role="dialog"` container, and Escape closed the modal during the audit.
+
+**Limits:** empty form defaults only (no validation error states, populated form controls, dropdown-open states, toast/error states or confirmation dialogs); light desktop only; no manual keyboard focus-trap test or screen-reader check. Evidence: `reports/evidence/v5-qa-axe-modals-2026-12-21.json`.
 
 ## Remaining V5 gaps after this QA
 

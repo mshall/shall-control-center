@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-062 — V5 open-modal axe audit (20 modal forms)
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- axe-core WCAG 2A/AA 2.1 tags audit of **20 open V5 modal forms** in Command light desktop with a small seeded project: missions, reality, memory, specs, variants, synthetic persona/run, outcome/usage, market source/observation/opportunity, design system, previews, compute node/lease, commercial edition/plan/override, plugin create.
+- Result: **0 violation nodes/types**; modal title present, Escape closes during audit. Evidence `reports/evidence/v5-qa-axe-modals-2026-12-21.json`, `V5_QA_REPORT.md` updated. No code change this round.
+- Limits: empty form defaults, light desktop only; not validation errors, dropdown-open states, toast/error states, keyboard focus trap or screen-reader QA.
+
 ## CP-2026-12-21-061 — V5 automated WCAG/accessibility audit and shell fixes
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
