@@ -268,7 +268,7 @@ START_OUTPUT=""
 START_STATUS=0
 START_OUTPUT="$("$CONFIG_NODE" scripts/shall.mjs start --profile-config "$CONFIG" --timeout 30000 --json 2>> "$LOG_FILE")" || START_STATUS=$?
 printf '%s\n' "$START_OUTPUT" >> "$LOG_FILE"
-if [ "$START_STATUS" -ne 0 ]; then
+if [ "$START_STATUS" -ne 0 ] && [ "$START_STATUS" -ne 3 ]; then
   fail "The local runtime could not be started (exit $START_STATUS). See log: $LOG_FILE"
 fi
 if ! PORT_VALUE="$(printf '%s' "$START_OUTPUT" | "$CONFIG_NODE" -e '
@@ -278,8 +278,8 @@ process.stdin.on("data", (chunk) => { s += chunk; });
 process.stdin.on("end", () => {
   let result;
   try { result = JSON.parse(s); } catch (error) { process.exit(2); }
-  if (!result || result.ok !== true) process.exit(3);
-  const port = Number(result.port);
+  if (!result || !(result.ok === true || (result.alreadyRunning === true && result.state === "running"))) process.exit(3);
+  const port = Number(result.actualPort ?? result.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) process.exit(4);
   process.stdout.write(String(port));
 });

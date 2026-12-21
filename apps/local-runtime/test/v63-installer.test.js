@@ -59,9 +59,13 @@ function writeFakeRepo(base) {
   cpSync(INSTALLER, join(repo, 'scripts/install-macos-app.sh'));
   cpSync(TEMPLATE, join(repo, 'packaging/macos/Shall Control Center.app'), { recursive: true });
   writeFileSync(join(repo, 'scripts/shall.mjs'), [
-    "import { appendFileSync } from 'node:fs';",
+    "import { appendFileSync, writeSync } from 'node:fs';",
     'const args = process.argv.slice(2);',
     "appendFileSync(process.env.FAKE_SHALL_LOG, JSON.stringify({ argv: args, cwd: process.cwd() }) + '\\n');",
+    'if (process.env.FAKE_SHALL_ALREADY) {',
+    "  writeSync(1, JSON.stringify({ ok: false, code: 3, state: 'running', alreadyRunning: true, reused: true, requestedPort: Number(process.env.FAKE_SHALL_PORT) + 1, actualPort: Number(process.env.FAKE_SHALL_PORT) }) + '\\n');",
+    '  process.exit(3);',
+    '}',
     'if (process.env.FAKE_SHALL_FAIL) {',
     "  process.stderr.write('fake runtime stderr: startup refused\\n');",
     "  process.stdout.write(JSON.stringify({ ok: false, command: 'start', code: 7, error: 'fake startup failure' }) + '\\n');",
@@ -286,6 +290,22 @@ test('launcher starts the canonical profile-config command, checks loopback heal
   const logText = readFileSync(join(home, LAUNCHER_LOG_REL), 'utf8');
   assert.match(logText, new RegExp(`Opened http://127\\.0\\.0\\.1:${health.port}/v3`));
   assert.match(logText, /Runtime start succeeded/);
+});
+
+test('launcher treats canonical CLI exit 3 alreadyRunning as reuse, reads actualPort and still checks health', { skip: MAC_ONLY }, async (t) => {
+  const { base, work, home } = makeSandbox(t);
+  const repo = writeFakeRepo(work);
+  const app = installOk(repo, home);
+  const opener = makeOpener(base);
+  const shallLog = join(base, 'shall-calls.jsonl');
+  const health = await startHealthServer(t);
+  const env = launcherEnv(home, { opener, shallLog, port: health.port, extra: { FAKE_SHALL_ALREADY: '1' } });
+  const result = await runLauncherAsync(app, work, env);
+  assert.equal(result.status, 0, `launcher failed reuse:\n${result.stdout}\n${result.stderr}\nLOG:\n${readFileSync(join(home, LAUNCHER_LOG_REL), 'utf8')}`);
+  assert.equal(readShallCalls(shallLog).length, 1);
+  assert.equal(readFileSync(opener.log, 'utf8').trim(), `http://127.0.0.1:${health.port}/v3`);
+  assert.ok(health.requests.includes('/api/v1/health'));
+  assert.match(readFileSync(join(home, LAUNCHER_LOG_REL), 'utf8'), /Runtime start succeeded/);
 });
 
 test('launcher ignores a stray legacy ~/Applications/Contents runtime-config and never executes it', { skip: MAC_ONLY }, async (t) => {
