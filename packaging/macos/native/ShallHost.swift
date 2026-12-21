@@ -1,0 +1,1628 @@
+import AppKit
+import WebKit
+
+// Shall Control Center — native macOS host.
+//
+// This process owns one AppKit window with one WKWebView. It never starts the
+// runtime server directly: every lifecycle transition goes through the
+// canonical operations CLI (scripts/shall.mjs), using the profile in the app's
+// Contents/Resources/runtime-config (or an explicit --config path).
+// There is no JavaScript bridge and no shell command construction.
+
+struct HostFailure: LocalizedError {
+    let message: String
+
+    init(_ message: String) {
+        self.message = message
+    }
+
+    var errorDescription: String? { message }
+}
+
+private let hostTimestampFormatter: ISO8601DateFormatter = {
+    let formatter = ISO8601DateFormatter()
+    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return formatter
+}()
+
+final class HostLog {
+    static let shared = HostLog()
+
+    let fileURL: URL
+
+    private init() {
+        let directory = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Logs/Shall Control Center", isDirectory: true)
+        fileURL = directory.appendingPathComponent("native-host.log", isDirectory: false)
+        do {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700]
+            )
+        } catch {
+            // Logging must never prevent the host from launching. The alert
+            // still reports the path so the owner can inspect permissions.
+        }
+    }
+
+    func write(_ message: String) {
+        let line = "\(hostTimestampFormatter.string(from: Date())) \(message)\n"
+        guard let data = line.data(using: .utf8) else { return }
+        let manager = FileManager.default
+        if !manager.fileExists(atPath: fileURL.path) {
+            manager.createFile(
+                atPath: fileURL.path,
+                contents: data,
+                attributes: [.posixPermissions: 0o600]
+            )
+        } else if let handle = try? FileHandle(forWritingTo: fileURL) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+        }
+    }
+}
+
+struct RuntimeConfig {
+    static let requiredKeys = ["SHALL_ROOT", "SHALL_NODE_BIN", "SHALL_PORT"]
+    static let stateKeys = ["SHALL_DATA_DIR", "SHALL_STATE_DIR", "SHALL_RUN_DIR", "SHALL_LOG_DIR"]
+    static let maximumConfigBytes = 128 * 1024
+
+    let rootURL: URL
+    let nodeURL: URL
+    let port: Int
+    let sourceURL: URL
+    let stateEnvironment: [String: String]
+
+    var healthURL: URL { Self.loopbackURL(port: port, path: "/api/v1/health") }
+    var workspaceURL: URL { Self.loopbackURL(port: port, path: "/v3") }
+
+    private static func loopbackURL(port: Int, path: String) -> URL {
+        var components = URLComponents()
+        components.scheme = "http"
+        components.host = "127.0.0.1"
+        components.port = port
+        components.path = path
+        guard let url = components.url else {
+            fatalError("validated loopback URL could not be constructed")
+        }
+        return url
+    }
+
+    /// Resolve the profile path. Precedence is explicit --config/--profile-config
+    /// argument, SHALL_HOST_CONFIG, then the bundle's Resources/runtime-config.
+    static func resolveConfigURL(
+        arguments: [String] = CommandLine.arguments,
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        bundle: Bundle = .main
+    ) throws -> URL {
+        var overridePath: String?
+        let args = Array(arguments.dropFirst())
+        var index = 0
+        while index < args.count {
+            let argument = args[index]
+            if argument == "--check-config" {
+                index += 1
+                continue
+            }
+            if argument == "--config" || argument == "--profile-config" {
+                guard index + 1 < args.count else {
+                    throw HostFailure("\(argument) requires a path to a runtime-config file.")
+                }
+                overridePath = args[index + 1]
+                index += 2
+                continue
+            }
+            if argument.hasPrefix("--config=") {
+                overridePath = String(argument.dropFirst("--config=".count))
+                index += 1
+                continue
+            }
+            if argument.hasPrefix("--profile-config=") {
+                overridePath = String(argument.dropFirst("--profile-config=".count))
+                index += 1
+                continue
+            }
+            if argument.hasPrefix("-psn_") {
+                // LaunchServices can add this legacy process serial number.
+                index += 1
+                continue
+            }
+            throw HostFailure(
+                "Unsupported launch argument: \(argument). Use --config <runtime-config path> or --check-config."
+            )
+        }
+
+        if overridePath == nil, let configured = environment["SHALL_HOST_CONFIG"], !configured.isEmpty {
+            overridePath = configured
+        }
+
+        let url: URL
+        if let overridePath {
+            guard !overridePath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw HostFailure("The provided runtime-config path is empty.")
+            }
+            if overridePath.hasPrefix("/") {
+                url = URL(fileURLWithPath: overridePath, isDirectory: false)
+            } else {
+                let base = URL(
+                    fileURLWithPath: FileManager.default.currentDirectoryPath,
+                    isDirectory: true
+                )
+                url = URL(fileURLWithPath: overridePath, relativeTo: base)
+            }
+        } else {
+            guard let resources = bundle.resourceURL else {
+                throw HostFailure("This app bundle has no Resources directory.")
+            }
+            url = resources.appendingPathComponent("runtime-config", isDirectory: false)
+        }
+        return url.standardizedFileURL
+    }
+
+    static func load(
+        from url: URL,
+        homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) throws -> RuntimeConfig {
+        let manager = FileManager.default
+        var isDirectory: ObjCBool = false
+        guard manager.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+            throw HostFailure(
+                "Runtime configuration was not found at \(url.path). Re-run the macOS installer or pass --config <path>."
+            )
+        }
+        guard manager.isReadableFile(atPath: url.path) else {
+            throw HostFailure("Runtime configuration is not readable at \(url.path).")
+        }
+        if let attributes = try? manager.attributesOfItem(atPath: url.path),
+           let size = attributes[.size] as? NSNumber,
+           size.intValue > maximumConfigBytes {
+            throw HostFailure("Runtime configuration at \(url.path) is larger than 128 KiB.")
+        }
+
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            throw HostFailure("Runtime configuration could not be read at \(url.path): \(error.localizedDescription)")
+        }
+        guard data.count <= maximumConfigBytes else {
+            throw HostFailure("Runtime configuration at \(url.path) is larger than 128 KiB.")
+        }
+        guard var text = String(data: data, encoding: .utf8) else {
+            throw HostFailure("Runtime configuration at \(url.path) is not valid UTF-8.")
+        }
+        if text.hasPrefix("\u{FEFF}") {
+            text.removeFirst()
+        }
+
+        let values = try parse(text, sourceURL: url)
+        let allowed = Set(requiredKeys + stateKeys)
+        for key in values.keys.sorted() where !allowed.contains(key) {
+            throw HostFailure(
+                "Runtime configuration at \(url.path) contains unsupported key \(key). " +
+                "Supported keys: \(allowed.sorted().joined(separator: ", "))."
+            )
+        }
+        for key in requiredKeys where values[key] == nil {
+            throw HostFailure("Runtime configuration at \(url.path) is missing required \(key).")
+        }
+
+        let rawRoot = values["SHALL_ROOT"] ?? ""
+        guard rawRoot.hasPrefix("/") else {
+            throw HostFailure("SHALL_ROOT must be an absolute path.")
+        }
+        let rootCandidate = URL(fileURLWithPath: rawRoot, isDirectory: true).standardizedFileURL
+        var rootIsDirectory: ObjCBool = false
+        guard manager.fileExists(atPath: rootCandidate.path, isDirectory: &rootIsDirectory), rootIsDirectory.boolValue else {
+            throw HostFailure("SHALL_ROOT does not exist or is not a directory: \(rawRoot)")
+        }
+        let root = rootCandidate.resolvingSymlinksInPath()
+        let cliURL = root.appendingPathComponent("scripts/shall.mjs", isDirectory: false)
+        let runtimeEntry = root.appendingPathComponent("apps/local-runtime/src/server.js", isDirectory: false)
+        guard manager.fileExists(atPath: cliURL.path), manager.fileExists(atPath: runtimeEntry.path) else {
+            throw HostFailure(
+                "SHALL_ROOT does not look like a Shall Control Center checkout: \(root.path). " +
+                "Expected scripts/shall.mjs and apps/local-runtime/src/server.js."
+            )
+        }
+
+        let rawNode = values["SHALL_NODE_BIN"] ?? ""
+        guard rawNode.hasPrefix("/") else {
+            throw HostFailure("SHALL_NODE_BIN must be an absolute path.")
+        }
+        let node = URL(fileURLWithPath: rawNode, isDirectory: false).standardizedFileURL
+        var nodeIsDirectory: ObjCBool = false
+        guard manager.fileExists(atPath: node.path, isDirectory: &nodeIsDirectory),
+              !nodeIsDirectory.boolValue,
+              manager.isExecutableFile(atPath: node.path) else {
+            throw HostFailure("SHALL_NODE_BIN is missing or is not executable: \(rawNode)")
+        }
+
+        let rawPort = values["SHALL_PORT"] ?? ""
+        guard rawPort.range(of: "^[0-9]{1,5}$", options: .regularExpression) != nil,
+              let port = Int(rawPort),
+              (1...65535).contains(port) else {
+            throw HostFailure("SHALL_PORT must be an integer from 1 to 65535.")
+        }
+
+        var stateEnvironment: [String: String] = [:]
+        for key in stateKeys {
+            guard let raw = values[key] else { continue }
+            guard raw.hasPrefix("/"), !raw.isEmpty else {
+                throw HostFailure("\(key) must be an absolute path when present.")
+            }
+            stateEnvironment[key] = URL(fileURLWithPath: raw, isDirectory: true).standardizedFileURL.path
+        }
+
+        return RuntimeConfig(
+            rootURL: root,
+            nodeURL: node,
+            port: port,
+            sourceURL: url,
+            stateEnvironment: stateEnvironment
+        )
+    }
+
+    /// Parse the installer's shell-style KEY=VALUE file without ever invoking a
+    /// shell. Quotes, backslash escapes, comments, blank lines and an optional
+    /// leading `export` are accepted. Shell expansion is rejected rather than
+    /// guessed. Duplicate and unknown keys are rejected by the caller.
+    private static func parse(_ text: String, sourceURL: URL) throws -> [String: String] {
+        var result: [String: String] = [:]
+        let lines = text.components(separatedBy: .newlines)
+        for (lineIndex, rawLine) in lines.enumerated() {
+            let lineNumber = lineIndex + 1
+            let characters = Array(rawLine)
+            var index = 0
+
+            func skipSpaces() {
+                while index < characters.count && (characters[index] == " " || characters[index] == "\t") {
+                    index += 1
+                }
+            }
+
+            func fail(_ detail: String) -> HostFailure {
+                HostFailure("Runtime configuration line \(lineNumber) in \(sourceURL.path): \(detail)")
+            }
+
+            skipSpaces()
+            if index >= characters.count || characters[index] == "#" {
+                continue
+            }
+
+            if index + 6 < characters.count {
+                let word = String(characters[index..<(index + 6)])
+                let following = characters[index + 6]
+                if word == "export" && (following == " " || following == "\t") {
+                    index += 6
+                    skipSpaces()
+                }
+            }
+
+            let keyStart = index
+            while index < characters.count && characters[index] != "=" && characters[index] != " " && characters[index] != "\t" {
+                index += 1
+            }
+            let key = String(characters[keyStart..<index])
+            guard index < characters.count, characters[index] == "=" else {
+                throw fail("expected KEY=VALUE")
+            }
+            guard key.range(of: "^[A-Z][A-Z0-9_]*$", options: .regularExpression) != nil else {
+                throw fail("invalid key name")
+            }
+            index += 1
+
+            var value = ""
+            while index < characters.count {
+                let character = characters[index]
+                if character == " " || character == "\t" {
+                    break
+                }
+                if character == "'" {
+                    index += 1
+                    var closed = false
+                    while index < characters.count {
+                        if characters[index] == "'" {
+                            index += 1
+                            closed = true
+                            break
+                        }
+                        value.append(characters[index])
+                        index += 1
+                    }
+                    guard closed else { throw fail("unterminated single quote") }
+                } else if character == "\"" {
+                    index += 1
+                    var closed = false
+                    while index < characters.count {
+                        let inner = characters[index]
+                        if inner == "\"" {
+                            index += 1
+                            closed = true
+                            break
+                        }
+                        if inner == "\\" {
+                            index += 1
+                            guard index < characters.count else { throw fail("trailing backslash") }
+                            let escaped = characters[index]
+                            if escaped == "\"" || escaped == "\\" || escaped == "$" || escaped == "`" {
+                                value.append(escaped)
+                            } else {
+                                value.append("\\")
+                                value.append(escaped)
+                            }
+                            index += 1
+                        } else if inner == "$" || inner == "`" {
+                            throw fail("shell expansion is not supported; quote or escape the value")
+                        } else {
+                            value.append(inner)
+                            index += 1
+                        }
+                    }
+                    guard closed else { throw fail("unterminated double quote") }
+                } else if character == "\\" {
+                    index += 1
+                    guard index < characters.count else { throw fail("trailing backslash") }
+                    value.append(characters[index])
+                    index += 1
+                } else if character == "$" || character == "`" {
+                    throw fail("shell expansion is not supported; quote or escape the value")
+                } else {
+                    value.append(character)
+                    index += 1
+                }
+            }
+
+            skipSpaces()
+            if index < characters.count {
+                guard characters[index] == "#" else {
+                    throw fail("unexpected text after the value")
+                }
+            }
+            guard !value.contains("\0") else {
+                throw fail("NUL bytes are not allowed in values")
+            }
+            guard result[key] == nil else {
+                throw fail("duplicate key \(key)")
+            }
+            result[key] = value
+        }
+        return result
+    }
+
+    /// Mirrors resolvePaths() in scripts/shall.mjs for the canonical runtime log.
+    func runtimeLogURL(homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
+        if let logDirectory = stateEnvironment["SHALL_LOG_DIR"] {
+            return URL(fileURLWithPath: logDirectory, isDirectory: true)
+                .appendingPathComponent("local-runtime.log", isDirectory: false)
+        }
+        var stateRoot = homeDirectory.appendingPathComponent(
+            "Library/Application Support/shall-control-center",
+            isDirectory: true
+        )
+        if let stateDirectory = stateEnvironment["SHALL_STATE_DIR"] {
+            stateRoot = URL(fileURLWithPath: stateDirectory, isDirectory: true)
+        } else if let dataDirectory = stateEnvironment["SHALL_DATA_DIR"] {
+            stateRoot = URL(fileURLWithPath: dataDirectory, isDirectory: true)
+        }
+        return stateRoot
+            .appendingPathComponent("logs", isDirectory: true)
+            .appendingPathComponent("local-runtime.log", isDirectory: false)
+    }
+
+    /// Explicitly replace only the profile's state selectors in the inherited
+    /// environment. Ambient SHALL_* / PORT values can never redirect the
+    /// canonical CLI to a different runtime than the one this host displays.
+    func childEnvironment(base: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        var environment = base
+        let profileKeys = [
+            "PORT", "SHALL_HOST", "SHALL_ROOT", "SHALL_NODE_BIN", "SHALL_PORT",
+            "SHALL_DATA_DIR", "SHALL_STATE_DIR", "SHALL_RUN_DIR", "SHALL_LOG_DIR",
+            "SHALL_COCKPIT_AUTOSTART",
+        ]
+        for key in profileKeys {
+            environment.removeValue(forKey: key)
+        }
+        environment["SHALL_ROOT"] = rootURL.path
+        environment["SHALL_NODE_BIN"] = nodeURL.path
+        environment["SHALL_PORT"] = String(port)
+        for (key, value) in stateEnvironment {
+            environment[key] = value
+        }
+        return environment
+    }
+}
+
+struct CLIResult {
+    let exitCode: Int32?
+    let signal: Int32?
+    let timedOut: Bool
+    let launchError: String?
+    let output: String
+
+    var summary: String {
+        if let launchError {
+            return "could not launch canonical CLI: \(launchError)"
+        }
+        if timedOut {
+            return "canonical CLI timed out and its helper process was terminated"
+        }
+        if let signal {
+            return "canonical CLI was terminated by signal \(signal)"
+        }
+        return "canonical CLI exited with code \(exitCode ?? -1)"
+    }
+}
+
+final class CLIRun {
+    let process = Process()
+    let pipe = Pipe()
+    var completion: ((CLIResult) -> Void)?
+    var watchdog: DispatchWorkItem?
+    var timedOut = false
+    var finished = false
+}
+
+enum HealthResult {
+    case healthy(version: String)
+    case unhealthy(reason: String)
+}
+
+final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        // A health probe is valid only at the exact loopback health URL. Never
+        // follow a redirect away from it.
+        completionHandler(nil)
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
+    WKNavigationDelegate, WKUIDelegate {
+
+    private enum Phase {
+        case idle
+        case ensuring
+        case ready
+        case failed
+        case stopping
+    }
+
+    private var window: NSWindow?
+    private var webView: WKWebView?
+    private var overlay: NSView?
+    private var statusLabel: NSTextField?
+    private var spinner: NSProgressIndicator?
+
+    private var config: RuntimeConfig?
+    private var phase: Phase = .idle
+    private var operationToken: UUID?
+    private var activeCLI: CLIRun?
+    private var pendingTermination = false
+    private var isStopping = false
+    private var allowTermination = false
+    private var alertIsVisible = false
+    private var activeAlertToken: UUID?
+    private var lastStartupFailureMessage: String?
+    private var lastStopFailureMessage: String?
+    private var hasLoadedWorkspace = false
+    private var didFinishLaunching = false
+
+    private let healthProbeDelegate = NoRedirectDelegate()
+    private lazy var healthSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 2.0
+        configuration.timeoutIntervalForResource = 3.0
+        configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.connectionProxyDictionary = [:]
+        configuration.waitsForConnectivity = false
+        return URLSession(
+            configuration: configuration,
+            delegate: healthProbeDelegate,
+            delegateQueue: nil
+        )
+    }()
+
+    // MARK: - Application lifecycle
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        didFinishLaunching = true
+        HostLog.shared.write("native host launched pid=\(ProcessInfo.processInfo.processIdentifier)")
+        if let iconURL = Bundle.main.url(forResource: "Shall", withExtension: "icns"),
+           let icon = NSImage(contentsOf: iconURL) {
+            NSApp.applicationIconImage = icon
+        }
+        buildMainMenu()
+        createWindow()
+        showMainWindow()
+        beginEnsure(reloadConfiguration: true)
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination else { return }
+        showMainWindow()
+        guard !alertIsVisible, phase != .ensuring else { return }
+        beginEnsure(reloadConfiguration: false)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard didFinishLaunching else { return true }
+        showMainWindow()
+        if !alertIsVisible, phase != .ensuring, !isStopping, !pendingTermination, !allowTermination {
+            beginEnsure(reloadConfiguration: false)
+        }
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Cmd+W closes only the native window. The detached managed runtime and
+        // the app's Dock presence remain until a deliberate Cmd+Q.
+        false
+    }
+
+    func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
+        true
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        // Closing the window must never signal the runtime.
+        HostLog.shared.write("native window closed; close handler did not signal the runtime")
+    }
+
+    private func activateApplication() {
+        if #available(macOS 14.0, *) {
+            NSApp.activate()
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
+    private func showMainWindow() {
+        guard let window else { return }
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        activateApplication()
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: - Window, WKWebView and menus
+
+    private func createWindow() {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = true
+        // New-window requests are intercepted below and opened outside the
+        // single host window; no second WKWebView is ever created.
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = false
+
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 1280, height: 820))
+        content.addSubview(webView)
+
+        let overlay = NSVisualEffectView()
+        overlay.material = .windowBackground
+        overlay.blendingMode = .behindWindow
+        overlay.state = .active
+        overlay.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(overlay)
+
+        let spinner = NSProgressIndicator()
+        spinner.style = .spinning
+        spinner.controlSize = .regular
+        spinner.isIndeterminate = true
+        spinner.isDisplayedWhenStopped = false
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+
+        let statusLabel = NSTextField(labelWithString: "Starting Shall Control Center…")
+        statusLabel.font = NSFont.systemFont(ofSize: 15, weight: .medium)
+        statusLabel.textColor = .secondaryLabelColor
+        statusLabel.alignment = .center
+        statusLabel.lineBreakMode = .byWordWrapping
+        statusLabel.maximumNumberOfLines = 0
+        statusLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let stack = NSStackView(views: [spinner, statusLabel])
+        stack.orientation = .vertical
+        stack.alignment = .centerX
+        stack.spacing = 14
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        overlay.addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: content.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            overlay.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            overlay.topAnchor.constraint(equalTo: content.topAnchor),
+            overlay.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            stack.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: overlay.centerYAnchor),
+            statusLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 560),
+        ])
+        spinner.startAnimation(nil)
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Shall Control Center"
+        window.minSize = NSSize(width: 860, height: 560)
+        window.contentView = content
+        window.delegate = self
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.tabbingMode = .disallowed
+        window.center()
+        _ = window.setFrameAutosaveName("ShallControlCenterNativeHostWindow")
+
+        self.window = window
+        self.webView = webView
+        self.overlay = overlay
+        self.spinner = spinner
+        self.statusLabel = statusLabel
+    }
+
+    private func buildMainMenu() {
+        let mainMenu = NSMenu()
+
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu(title: "Shall Control Center")
+        appItem.submenu = appMenu
+        appMenu.addItem(
+            withTitle: "About Shall Control Center",
+            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+            keyEquivalent: ""
+        )
+        appMenu.addItem(.separator())
+        appMenu.addItem(
+            withTitle: "Hide Shall Control Center",
+            action: #selector(NSApplication.hide(_:)),
+            keyEquivalent: "h"
+        )
+        let hideOthers = appMenu.addItem(
+            withTitle: "Hide Others",
+            action: #selector(NSApplication.hideOtherApplications(_:)),
+            keyEquivalent: "h"
+        )
+        hideOthers.keyEquivalentModifierMask = [.command, .option]
+        appMenu.addItem(
+            withTitle: "Show All",
+            action: #selector(NSApplication.unhideAllApplications(_:)),
+            keyEquivalent: ""
+        )
+        appMenu.addItem(.separator())
+        let servicesItem = NSMenuItem(title: "Services", action: nil, keyEquivalent: "")
+        let servicesMenu = NSMenu(title: "Services")
+        servicesItem.submenu = servicesMenu
+        appMenu.addItem(servicesItem)
+        NSApp.servicesMenu = servicesMenu
+        appMenu.addItem(.separator())
+        let quit = appMenu.addItem(
+            withTitle: "Quit Shall Control Center",
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
+        quit.keyEquivalentModifierMask = [.command]
+
+        let fileItem = NSMenuItem()
+        mainMenu.addItem(fileItem)
+        let fileMenu = NSMenu(title: "File")
+        fileItem.submenu = fileMenu
+        let close = fileMenu.addItem(
+            withTitle: "Close Window",
+            action: #selector(NSWindow.performClose(_:)),
+            keyEquivalent: "w"
+        )
+        close.keyEquivalentModifierMask = [.command]
+
+        let editItem = NSMenuItem()
+        mainMenu.addItem(editItem)
+        let editMenu = NSMenu(title: "Edit")
+        editItem.submenu = editMenu
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(
+            withTitle: "Redo",
+            action: Selector(("redo:")),
+            keyEquivalent: "z"
+        )
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(
+            withTitle: "Select All",
+            action: #selector(NSText.selectAll(_:)),
+            keyEquivalent: "a"
+        )
+
+        let windowItem = NSMenuItem()
+        mainMenu.addItem(windowItem)
+        let windowMenu = NSMenu(title: "Window")
+        windowItem.submenu = windowMenu
+        windowMenu.addItem(
+            withTitle: "Minimize",
+            action: #selector(NSWindow.performMiniaturize(_:)),
+            keyEquivalent: "m"
+        )
+        windowMenu.addItem(
+            withTitle: "Zoom",
+            action: #selector(NSWindow.performZoom(_:)),
+            keyEquivalent: ""
+        )
+        windowMenu.addItem(.separator())
+        windowMenu.addItem(
+            withTitle: "Bring All to Front",
+            action: #selector(NSApplication.arrangeInFront(_:)),
+            keyEquivalent: ""
+        )
+        NSApp.windowsMenu = windowMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    private func showOverlay(_ text: String, busy: Bool = true) {
+        guard let overlay, let statusLabel, let spinner else { return }
+        overlay.isHidden = false
+        statusLabel.stringValue = text
+        if busy {
+            spinner.startAnimation(nil)
+        } else {
+            spinner.stopAnimation(nil)
+        }
+    }
+
+    private func hideOverlay() {
+        spinner?.stopAnimation(nil)
+        overlay?.isHidden = true
+    }
+
+    // MARK: - Canonical CLI runner
+
+    private func clipped(_ text: String, limit: Int = 1600) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.count <= limit { return trimmed }
+        return String(trimmed.prefix(limit)) + "…"
+    }
+
+    private func runCLI(
+        arguments: [String],
+        config: RuntimeConfig,
+        timeout: TimeInterval,
+        completion: @escaping (CLIResult) -> Void
+    ) {
+        let run = CLIRun()
+        run.completion = completion
+        run.process.executableURL = config.nodeURL
+        run.process.arguments = arguments
+        run.process.currentDirectoryURL = config.rootURL
+        run.process.environment = config.childEnvironment()
+        run.process.standardOutput = run.pipe
+        run.process.standardError = run.pipe
+        run.process.standardInput = FileHandle.nullDevice
+        run.process.terminationHandler = { [weak self, weak run] process in
+            guard let run else { return }
+            let data = run.pipe.fileHandleForReading.readDataToEndOfFile()
+            let output = String(data: data, encoding: .utf8) ?? ""
+            let result: CLIResult
+            if process.terminationReason == .uncaughtSignal {
+                result = CLIResult(
+                    exitCode: nil,
+                    signal: process.terminationStatus,
+                    timedOut: run.timedOut,
+                    launchError: nil,
+                    output: output
+                )
+            } else {
+                result = CLIResult(
+                    exitCode: process.terminationStatus,
+                    signal: nil,
+                    timedOut: run.timedOut,
+                    launchError: nil,
+                    output: output
+                )
+            }
+            DispatchQueue.main.async {
+                self?.cliDidFinish(run, result: result)
+            }
+        }
+
+        do {
+            try run.process.run()
+        } catch {
+            completion(CLIResult(
+                exitCode: nil,
+                signal: nil,
+                timedOut: false,
+                launchError: error.localizedDescription,
+                output: ""
+            ))
+            return
+        }
+
+        activeCLI = run
+        let work = DispatchWorkItem { [weak self, weak run] in
+            guard let self, let run, self.activeCLI === run, !run.finished else { return }
+            run.timedOut = true
+            HostLog.shared.write("CLI helper exceeded its \(Int(timeout))s bound; terminating pid \(run.process.processIdentifier)")
+            if run.process.isRunning {
+                run.process.terminate()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self, weak run] in
+                guard let self, let run, self.activeCLI === run, !run.finished,
+                      run.process.isRunning else { return }
+                kill(run.process.processIdentifier, SIGKILL)
+            }
+        }
+        run.watchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + timeout, execute: work)
+    }
+
+    private func cliDidFinish(_ run: CLIRun, result: CLIResult) {
+        guard activeCLI === run, !run.finished else { return }
+        run.finished = true
+        run.watchdog?.cancel()
+        activeCLI = nil
+        let completion = run.completion
+        run.completion = nil
+        completion?(result)
+    }
+
+    // MARK: - Health verification
+
+    private func probeHealth(
+        _ config: RuntimeConfig,
+        timeout: TimeInterval,
+        completion: @escaping (HealthResult) -> Void
+    ) {
+        var request = URLRequest(
+            url: config.healthURL,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: timeout
+        )
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+        let task = healthSession.dataTask(with: request) { [weak self] data, response, error in
+            let result: HealthResult
+            if let error {
+                let nsError = error as NSError
+                if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorTimedOut {
+                    result = .unhealthy(reason: "health request timed out")
+                } else {
+                    result = .unhealthy(reason: "health request failed (NSURLError \(nsError.code))")
+                }
+            } else if let http = response as? HTTPURLResponse {
+                result = self?.validateHealth(data: data, http: http, config: config)
+                    ?? .unhealthy(reason: "health probe was released")
+            } else {
+                result = .unhealthy(reason: "no HTTP response from the loopback health endpoint")
+            }
+            DispatchQueue.main.async {
+                completion(result)
+            }
+        }
+        task.resume()
+    }
+
+    private func validateHealth(data: Data?, http: HTTPURLResponse, config: RuntimeConfig) -> HealthResult {
+        guard http.statusCode == 200 else {
+            return .unhealthy(reason: "health endpoint returned HTTP \(http.statusCode)")
+        }
+        guard let finalURL = http.url,
+              let components = URLComponents(url: finalURL, resolvingAgainstBaseURL: false),
+              components.scheme == "http",
+              components.host == "127.0.0.1",
+              components.port == config.port,
+              components.path == "/api/v1/health",
+              components.user == nil,
+              components.password == nil else {
+            return .unhealthy(reason: "health response did not come from the verified loopback URL")
+        }
+        guard let data, data.count <= 64 * 1024 else {
+            return .unhealthy(reason: "health payload was missing or too large")
+        }
+        guard let object = try? JSONSerialization.jsonObject(with: data),
+              let dictionary = object as? [String: Any] else {
+            return .unhealthy(reason: "health payload was not JSON")
+        }
+        guard dictionary["status"] as? String == "ok" else {
+            return .unhealthy(reason: "health payload did not report status ok")
+        }
+        guard dictionary["app"] as? String == "Shall Control Center" else {
+            return .unhealthy(reason: "health payload did not identify Shall Control Center")
+        }
+        guard let version = dictionary["version"] as? String, !version.isEmpty else {
+            return .unhealthy(reason: "health payload did not include an app version")
+        }
+        return .healthy(version: version)
+    }
+
+    // MARK: - Ensure runtime and load /v3
+
+    private func beginEnsure(reloadConfiguration: Bool) {
+        guard !allowTermination, !isStopping, !pendingTermination else { return }
+        guard phase != .ensuring, !alertIsVisible else { return }
+
+        if reloadConfiguration {
+            config = nil
+            hasLoadedWorkspace = false
+            lastStartupFailureMessage = nil
+        }
+        if config == nil {
+            do {
+                let url = try RuntimeConfig.resolveConfigURL()
+                let loaded = try RuntimeConfig.load(from: url)
+                config = loaded
+                HostLog.shared.write(
+                    "configuration loaded from \(url.path): port=\(loaded.port) root=\(loaded.rootURL.path)"
+                )
+            } catch {
+                phase = .failed
+                HostLog.shared.write("configuration failure: \(error.localizedDescription)")
+                presentStartupFailure(
+                    "The runtime configuration could not be loaded.\n\(error.localizedDescription)"
+                )
+                return
+            }
+        }
+        guard let config else { return }
+
+        phase = .ensuring
+        let token = UUID()
+        operationToken = token
+        if !hasLoadedWorkspace {
+            showOverlay("Checking the local runtime…")
+        }
+        HostLog.shared.write("health check start port=\(config.port)")
+        probeHealth(config, timeout: 1.5) { [weak self] result in
+            guard let self, self.operationToken == token, self.phase == .ensuring,
+                  !self.allowTermination else { return }
+            if self.pendingTermination {
+                self.beginStopAfterEnsure(token: token)
+                return
+            }
+            switch result {
+            case .healthy(let version):
+                HostLog.shared.write("health verified version=\(version); loopbackOrigin=http://127.0.0.1:\(config.port)")
+                self.finishEnsureReady(token: token, reloadWorkspace: !self.hasLoadedWorkspace)
+            case .unhealthy(let reason):
+                HostLog.shared.write("health unavailable (\(reason)); invoking canonical start")
+                self.startRuntime(token: token, config: config)
+            }
+        }
+    }
+
+    private func startRuntime(token: UUID, config: RuntimeConfig) {
+        guard operationToken == token, phase == .ensuring else { return }
+        hasLoadedWorkspace = false
+        showOverlay("Starting the local runtime…")
+        let arguments = [
+            "scripts/shall.mjs", "start",
+            "--port", String(config.port),
+            "--timeout", "30000",
+        ]
+        HostLog.shared.write(
+            "canonical start: \(config.nodeURL.path) scripts/shall.mjs start --port \(config.port) --timeout 30000 (cwd=\(config.rootURL.path))"
+        )
+        runCLI(arguments: arguments, config: config, timeout: 40.0) { [weak self] result in
+            guard let self, self.operationToken == token, self.phase == .ensuring else { return }
+            HostLog.shared.write("canonical start finished: \(result.summary); output=\(self.clipped(result.output))")
+            if self.pendingTermination {
+                self.operationToken = nil
+                self.pendingTermination = false
+                self.beginStop(config: config)
+                return
+            }
+            if let launchError = result.launchError {
+                self.failEnsure("The canonical runtime starter could not be launched: \(launchError)")
+                return
+            }
+            if result.timedOut {
+                self.failEnsure(
+                    "The canonical runtime starter did not finish within 40 seconds. " +
+                    "It was terminated; the app did not launch a second runtime."
+                )
+                return
+            }
+            self.retryHealthAfterStart(
+                token: token,
+                attempt: 0,
+                cliResult: result,
+                config: config,
+                lastReason: "not checked yet"
+            )
+        }
+    }
+
+    /// Bounded post-start verification: at most 10 probes, each with a 1 second
+    /// timeout and a 350 ms pause. No unbounded poll loop exists.
+    private func retryHealthAfterStart(
+        token: UUID,
+        attempt: Int,
+        cliResult: CLIResult,
+        config: RuntimeConfig,
+        lastReason: String
+    ) {
+        guard operationToken == token, phase == .ensuring else { return }
+        if attempt >= 10 {
+            failEnsure(startupFailureMessage(
+                cliResult: cliResult,
+                lastHealthReason: lastReason,
+                config: config
+            ))
+            return
+        }
+        let delay = attempt == 0 ? 0.0 : 0.35
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, self.operationToken == token, self.phase == .ensuring else { return }
+            if self.pendingTermination {
+                self.operationToken = nil
+                self.pendingTermination = false
+                self.beginStop(config: config)
+                return
+            }
+            self.probeHealth(config, timeout: 1.0) { [weak self] result in
+                guard let self, self.operationToken == token, self.phase == .ensuring else { return }
+                if self.pendingTermination {
+                    self.beginStopAfterEnsure(token: token)
+                    return
+                }
+                switch result {
+                case .healthy(let version):
+                    HostLog.shared.write("post-start health verified version=\(version) after \(attempt + 1) probe(s)")
+                    self.finishEnsureReady(token: token, reloadWorkspace: true)
+                case .unhealthy(let reason):
+                    HostLog.shared.write("post-start health still unavailable: \(reason)")
+                    self.retryHealthAfterStart(
+                        token: token,
+                        attempt: attempt + 1,
+                        cliResult: cliResult,
+                        config: config,
+                        lastReason: reason
+                    )
+                }
+            }
+        }
+    }
+
+    private func startupFailureMessage(
+        cliResult: CLIResult,
+        lastHealthReason: String,
+        config: RuntimeConfig
+    ) -> String {
+        let output = clipped(cliResult.output)
+        var message =
+            "Shall Control Center could not start or verify its local runtime at " +
+            "http://127.0.0.1:\(config.port).\n\(cliResult.summary).\n" +
+            "Last health check: \(lastHealthReason)."
+        if !output.isEmpty {
+            message += "\n\n\(output)"
+        }
+        return message
+    }
+
+    private func finishEnsureReady(token: UUID, reloadWorkspace: Bool) {
+        guard operationToken == token, phase == .ensuring else { return }
+        if pendingTermination {
+            operationToken = nil
+            pendingTermination = false
+            if let config {
+                beginStop(config: config)
+            } else {
+                allowTermination = true
+                NSApp.reply(toApplicationShouldTerminate: true)
+            }
+            return
+        }
+        operationToken = nil
+        lastStartupFailureMessage = nil
+        if reloadWorkspace || !hasLoadedWorkspace {
+            loadWorkspace()
+        } else {
+            phase = .ready
+            hideOverlay()
+            HostLog.shared.write("health reverified; existing workspace kept")
+        }
+    }
+
+    private func loadWorkspace() {
+        guard let config, let webView, phase == .ensuring else { return }
+        hasLoadedWorkspace = false
+        showOverlay("Loading the workspace…")
+        HostLog.shared.write("loading verified loopback workspace path=/v3 port=\(config.port)")
+        webView.load(URLRequest(
+            url: config.workspaceURL,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 30
+        ))
+    }
+
+    private func failEnsure(_ message: String) {
+        if pendingTermination, let config {
+            operationToken = nil
+            pendingTermination = false
+            beginStop(config: config)
+            return
+        }
+        operationToken = nil
+        phase = .failed
+        HostLog.shared.write("ensure failure: \(clipped(message, limit: 800))")
+        presentStartupFailure(message)
+    }
+
+    // MARK: - Deliberate shutdown
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if allowTermination {
+            return .terminateNow
+        }
+        guard didFinishLaunching else {
+            allowTermination = true
+            return .terminateNow
+        }
+        HostLog.shared.write("termination requested")
+        if isStopping {
+            return .terminateLater
+        }
+
+        dismissActiveAlertForTermination()
+
+        guard let config else {
+            // There is no verified profile target to stop.
+            allowTermination = true
+            HostLog.shared.write("termination allowed: no usable runtime profile was loaded")
+            return .terminateNow
+        }
+
+        if operationToken != nil || activeCLI != nil {
+            pendingTermination = true
+            showOverlay("Finishing the startup request, then stopping…")
+            HostLog.shared.write("termination deferred until the in-flight ensure operation settles")
+            return .terminateLater
+        }
+
+        pendingTermination = false
+        beginStop(config: config)
+        return .terminateLater
+    }
+
+    private func beginStopAfterEnsure(token: UUID) {
+        guard operationToken == token, phase == .ensuring else { return }
+        operationToken = nil
+        pendingTermination = false
+        if let config {
+            beginStop(config: config)
+        } else {
+            allowTermination = true
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+    }
+
+    private func beginStop(config: RuntimeConfig) {
+        guard !isStopping else { return }
+        isStopping = true
+        phase = .stopping
+        operationToken = nil
+        showOverlay("Stopping the local runtime…")
+        let arguments = [
+            "scripts/shall.mjs", "stop",
+            "--timeout", "10000",
+            "--json",
+        ]
+        HostLog.shared.write(
+            "canonical stop: \(config.nodeURL.path) scripts/shall.mjs stop --timeout 10000 --json (cwd=\(config.rootURL.path))"
+        )
+        runCLI(arguments: arguments, config: config, timeout: 15.0) { [weak self] result in
+            guard let self, self.isStopping else { return }
+            HostLog.shared.write("canonical stop finished: \(result.summary); output=\(self.clipped(result.output))")
+            if let launchError = result.launchError {
+                self.finishStopFailure("The canonical runtime stopper could not be launched: \(launchError)")
+                return
+            }
+            if result.timedOut {
+                self.finishStopFailure(
+                    "The canonical runtime stopper did not finish within 15 seconds and was terminated. " +
+                    "Shutdown could not be confirmed."
+                )
+                return
+            }
+            if let signal = result.signal {
+                self.finishStopFailure(
+                    "The canonical runtime stopper was terminated by signal \(signal). Shutdown could not be confirmed."
+                )
+                return
+            }
+            guard result.exitCode == 0 else {
+                var detail = "The canonical runtime stopper exited with code \(result.exitCode ?? -1)."
+                let output = self.clipped(result.output)
+                if !output.isEmpty {
+                    detail += "\n\n\(output)"
+                }
+                self.finishStopFailure(detail)
+                return
+            }
+            self.confirmRuntimeStopped(config: config, attempt: 0)
+        }
+    }
+
+    private func confirmRuntimeStopped(config: RuntimeConfig, attempt: Int) {
+        guard isStopping else { return }
+        probeHealth(config, timeout: 0.75) { [weak self] result in
+            guard let self, self.isStopping else { return }
+            switch result {
+            case .unhealthy:
+                HostLog.shared.write("stop confirmed: health endpoint is no longer healthy")
+                self.isStopping = false
+                self.allowTermination = true
+                NSApp.reply(toApplicationShouldTerminate: true)
+            case .healthy(let version):
+                if attempt + 1 < 6 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                        self?.confirmRuntimeStopped(config: config, attempt: attempt + 1)
+                    }
+                } else {
+                    self.finishStopFailure(
+                        "The canonical stop command exited 0, but " +
+                        "http://127.0.0.1:\(config.port)/api/v1/health still reports " +
+                        "Shall Control Center \(version). Another process may own the port. " +
+                        "The app will stay open and will not signal an unverified process."
+                    )
+                }
+            }
+        }
+    }
+
+    private func finishStopFailure(_ message: String) {
+        guard isStopping else { return }
+        isStopping = false
+        if hasLoadedWorkspace {
+            phase = .ready
+            hideOverlay()
+        } else {
+            phase = .failed
+            showOverlay("The local runtime is still running.", busy: false)
+        }
+        HostLog.shared.write("stop failure: \(clipped(message, limit: 800))")
+        // Cancel this termination request before presenting a new sheet. The
+        // app stays open; a later Retry Stop starts from a fresh terminate.
+        NSApp.reply(toApplicationShouldTerminate: false)
+        presentStopFailure(message)
+    }
+
+    // MARK: - Failure alerts (Retry / Show Logs / Quit or Keep Open)
+
+    private func dismissActiveAlertForTermination() {
+        guard alertIsVisible else { return }
+        activeAlertToken = nil
+        alertIsVisible = false
+        if let sheet = window?.attachedSheet {
+            window?.endSheet(sheet, returnCode: .cancel)
+        }
+    }
+
+    private func logPathsForAlert() -> String {
+        var text = ""
+        if let runtimeLog = config?.runtimeLogURL() {
+            text += "Runtime log: \(runtimeLog.path)\n"
+        }
+        text += "Host log: \(HostLog.shared.fileURL.path)"
+        return text
+    }
+
+    private func openLogs() {
+        var urls: [URL] = [HostLog.shared.fileURL]
+        if let runtimeLog = config?.runtimeLogURL(),
+           FileManager.default.fileExists(atPath: runtimeLog.path) {
+            urls.insert(runtimeLog, at: 0)
+        }
+        NSWorkspace.shared.activateFileViewerSelecting(urls)
+    }
+
+    private func presentStartupFailure(_ message: String) {
+        guard !alertIsVisible, let window else { return }
+        lastStartupFailureMessage = message
+        alertIsVisible = true
+        let token = UUID()
+        activeAlertToken = token
+        showMainWindow()
+
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = "Shall Control Center could not start"
+        alert.informativeText = message + "\n\n" + logPathsForAlert()
+        alert.addButton(withTitle: "Retry")
+        alert.addButton(withTitle: "Show Logs")
+        alert.addButton(withTitle: "Quit")
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, self.activeAlertToken == token else { return }
+            self.activeAlertToken = nil
+            self.alertIsVisible = false
+            switch response {
+            case .alertFirstButtonReturn:
+                HostLog.shared.write("startup retry requested")
+                self.config = nil
+                self.operationToken = nil
+                self.hasLoadedWorkspace = false
+                self.phase = .idle
+                self.showMainWindow()
+                self.beginEnsure(reloadConfiguration: true)
+            case .alertSecondButtonReturn:
+                self.openLogs()
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.phase == .failed, !self.isStopping,
+                          !self.pendingTermination, !self.alertIsVisible else { return }
+                    self.presentStartupFailure(self.lastStartupFailureMessage ?? message)
+                }
+            case .alertThirdButtonReturn:
+                self.lastStartupFailureMessage = nil
+                NSApp.terminate(nil)
+            default:
+                self.phase = .failed
+            }
+        }
+    }
+
+    private func presentStopFailure(_ message: String) {
+        guard !alertIsVisible, let window else { return }
+        lastStopFailureMessage = message
+        alertIsVisible = true
+        let token = UUID()
+        activeAlertToken = token
+        showMainWindow()
+
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = "Could not stop the local runtime"
+        alert.informativeText =
+            message + "\n\nThe app is still open because shutdown was not confirmed.\n\n" +
+            logPathsForAlert()
+        alert.addButton(withTitle: "Retry Stop")
+        alert.addButton(withTitle: "Show Logs")
+        alert.addButton(withTitle: "Keep Open")
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, self.activeAlertToken == token else { return }
+            self.activeAlertToken = nil
+            self.alertIsVisible = false
+            switch response {
+            case .alertFirstButtonReturn:
+                HostLog.shared.write("stop retry requested")
+                NSApp.terminate(nil)
+            case .alertSecondButtonReturn:
+                self.openLogs()
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, !self.isStopping, !self.pendingTermination,
+                          !self.alertIsVisible, !self.allowTermination else { return }
+                    self.presentStopFailure(self.lastStopFailureMessage ?? message)
+                }
+            case .alertThirdButtonReturn:
+                self.lastStopFailureMessage = nil
+                HostLog.shared.write("stop failure acknowledged; app kept open")
+            default:
+                break
+            }
+        }
+    }
+
+    // MARK: - WKNavigationDelegate
+
+    private func isAllowedWorkspaceURL(_ url: URL) -> Bool {
+        guard let config,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return false
+        }
+        return components.scheme == "http"
+            && components.host == "127.0.0.1"
+            && components.port == config.port
+            && components.user == nil
+            && components.password == nil
+    }
+
+    private func isExternalWebURL(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            return false
+        }
+        return URLComponents(url: url, resolvingAgainstBaseURL: false)?.host != nil
+    }
+
+    private func openOutside(_ url: URL) {
+        guard isExternalWebURL(url) else {
+            HostLog.shared.write("blocked non-web navigation away from the verified loopback origin")
+            return
+        }
+        HostLog.shared.write("opening external web URL outside the host, scheme=\(url.scheme ?? "") host=\(url.host ?? "")")
+        if !NSWorkspace.shared.open(url) {
+            HostLog.shared.write("macOS declined to open an external web URL")
+        }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        guard let url = navigationAction.request.url else {
+            decisionHandler(.cancel)
+            return
+        }
+
+        if let targetFrame = navigationAction.targetFrame {
+            if isAllowedWorkspaceURL(url) {
+                decisionHandler(.allow)
+            } else if targetFrame.isMainFrame {
+                // A link or redirect leaving the verified origin is never
+                // loaded in this web content process.
+                openOutside(url)
+                decisionHandler(.cancel)
+            } else {
+                // Third-party subframes are blocked; they never get the native
+                // window or an external-browser launch from a subframe.
+                decisionHandler(.cancel)
+            }
+            return
+        }
+
+        // targetFrame == nil is a new-window request (target=_blank/window.open).
+        // Keep the single-host invariant: web destinations open outside.
+        openOutside(url)
+        decisionHandler(.cancel)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        // Fallback for WebKit paths that reach the UI delegate directly. No
+        // second WKWebView is ever returned. Normal new-window requests are
+        // cancelled and opened outside in decidePolicyFor above.
+        if let url = navigationAction.request.url, isAllowedWorkspaceURL(url) || isExternalWebURL(url) {
+            HostLog.shared.write("blocked a second webview request")
+        }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation?) {
+        guard let url = webView.url, isAllowedWorkspaceURL(url) else {
+            HostLog.shared.write("ignored didFinish for a URL outside the verified loopback origin")
+            return
+        }
+        hasLoadedWorkspace = true
+        if phase == .ensuring || phase == .ready {
+            phase = .ready
+            hideOverlay()
+            HostLog.shared.write("workspace loaded path=\(url.path)")
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {
+        handleNavigationFailure(error)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation?,
+        withError error: Error
+    ) {
+        handleNavigationFailure(error)
+    }
+
+    private func handleNavigationFailure(_ error: Error) {
+        let nsError = error as NSError
+        if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
+            return
+        }
+        HostLog.shared.write("workspace navigation failed: \(nsError.domain) \(nsError.code)")
+        guard phase != .stopping, !pendingTermination, !allowTermination else { return }
+        if phase == .ensuring {
+            failEnsure("The verified workspace page could not be loaded.\n\(error.localizedDescription)")
+        }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        HostLog.shared.write("workspace web content process terminated")
+        guard phase != .stopping, !pendingTermination, !allowTermination, !alertIsVisible else { return }
+        if phase == .ensuring {
+            failEnsure("The workspace web content process terminated while loading.")
+            return
+        }
+        hasLoadedWorkspace = false
+        beginEnsure(reloadConfiguration: false)
+    }
+
+    // MARK: - Standard JavaScript dialogs (no script bridge)
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = "Shall Control Center"
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+        completionHandler()
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = "Shall Control Center"
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptTextInputPanelWithPrompt prompt: String,
+        defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (String?) -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = "Shall Control Center"
+        alert.informativeText = prompt
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
+        input.stringValue = defaultText ?? ""
+        alert.accessoryView = input
+        alert.window.initialFirstResponder = input
+        let response = alert.runModal()
+        completionHandler(response == .alertFirstButtonReturn ? input.stringValue : nil)
+    }
+}
+
+// --check-config is a pure configuration/validation entry point used for
+// diagnostics and tests. It never opens a window or starts the runtime.
+if CommandLine.arguments.contains("--check-config") {
+    do {
+        let url = try RuntimeConfig.resolveConfigURL()
+        let config = try RuntimeConfig.load(from: url)
+        print("configuration ok")
+        print("port=\(config.port)")
+        print("root=\(config.rootURL.path)")
+        print("log=\(config.runtimeLogURL().path)")
+        exit(0)
+    } catch {
+        let line = "ShallHost configuration error: \(error.localizedDescription)\n"
+        FileHandle.standardError.write(Data(line.utf8))
+        exit(2)
+    }
+}
+
+let application = NSApplication.shared
+let delegate = AppDelegate()
+application.delegate = delegate
+application.setActivationPolicy(.regular)
+application.run()
