@@ -361,3 +361,12 @@ Migration `0046_compute_worker_tokens` adds `worker_token_hash` + `worker_token_
 - Actual worker installation/auth, repository/artifact transfer, task execution and automatic scheduling for the compute network.
 - Payment/license/key/seat enforcement and automatic endpoint gating for commercial editions.
 - Populated-data acceptance for every V5/V4 workflow, Arabic/RTL and fuller accessibility/responsive QA.
+
+
+## V6 game modal accessibility audit (CP-117)
+
+Axe-core WCAG 2 A/AA 2.1 audit of five newer V6 game modals — **Budget & cost, Creative Studios, Monetization sandbox, Builds, Workforce** — in three states: Command warm light desktop 1440×1000, Command dark desktop 1440×1000 and Command dark mobile 390×844 (15 modal-states total).
+
+- **Initial result:** Workforce modal had **12 `select-name` violations** — the per-role AgentOrg dropdowns had no accessible name. Fixed in `v3-client.js` by adding `aria-label="AgentOrg agent for <role name>"` to every agent select.
+- **Re-audit:** **0 violation nodes / 0 violation types in all 15 modal-states**; zero console errors. Evidence: `reports/evidence/v6-qa-axe-modals-light-desktop-2026-12-21.json`, `...dark-desktop...json`, `...dark-mobile...json`.
+- **Limits:** automated axe checks only on those five modals; no screen-reader, dynamic validation/error states, full keyboard/trap testing for these new modals, or other V6 states. Existing V5 audit limits still apply.

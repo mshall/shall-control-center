@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-117 — V6 new game modals axe accessibility audit: 12 label violations fixed; 0/15 states
+
+**Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
+
+- Axe-core WCAG 2 A/AA 2.1 audit of five new V6 game modals (Budget & cost, Creative Studios, Monetization sandbox, Builds, Workforce) in three states: Command warm light desktop 1440×1000, Command dark desktop 1440×1000, Command dark mobile 390×844 (15 modal-states). Seeded project with game + character/world/animation/audio/cinematic assets; zero console errors.
+- Initial result: Workforce modal 12 `select-name` violations — per-role AgentOrg dropdowns lacked accessible names. Fixed in `v3-client.js`: `aria-label="AgentOrg agent for <role name>"` on each select.
+- Re-audit: 0 violation nodes / 0 violation types in all 15 modal-states; evidence `reports/evidence/v6-qa-axe-modals-light-desktop-2026-12-21.json`, `...dark-desktop...json`, `...dark-mobile...json`. V5_QA_REPORT and V6 roadmap updated.
+- Limits: automated axe checks only on these five modals; no screen-reader, dynamic validation/error/toast states, full keyboard focus-trap for these new modals, other V6 states, or WCAG conformance claim.
+
 ## CP-2026-12-21-116 — V6 Android debug APK launched offline on API 35 arm64 emulator; touch movement verified
 
 **Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
