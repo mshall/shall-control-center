@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import Carbon
 
 // Shall Control Center — native macOS host.
 //
@@ -77,6 +78,14 @@ struct RuntimeConfig {
 
     var healthURL: URL { Self.loopbackURL(port: port, path: "/api/v1/health") }
     var workspaceURL: URL { Self.loopbackURL(port: port, path: "/v3") }
+
+    /// Exact loopback URL for a runtime API path used by native Quick Chat.
+    /// Only absolute /api/v1/ paths without query or traversal are accepted.
+    func loopbackAPIURL(path: String) -> URL? {
+        guard path.hasPrefix("/api/v1/"), !path.contains("?"), !path.contains("#"),
+              !path.contains("..") else { return nil }
+        return Self.loopbackURL(port: port, path: path)
+    }
 
     private static func loopbackURL(port: Int, path: String) -> URL {
         var components = URLComponents()
@@ -484,8 +493,103 @@ final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate {
     }
 }
 
+/// Opt-in app-wide Quick Chat shortcuts persisted in UserDefaults. "off" is
+/// the default, so no shortcut is registered until the owner chooses one.
+private enum QuickChatHotKeyChoice: String, CaseIterable {
+    case off
+    case optionSpace = "option-space"
+    case controlOptionSpace = "control-option-space"
+    case commandShiftSpace = "command-shift-space"
+
+    var title: String {
+        switch self {
+        case .off: return "Off"
+        case .optionSpace: return "⌥ Space"
+        case .controlOptionSpace: return "⌃⌥ Space"
+        case .commandShiftSpace: return "⌘⇧ Space"
+        }
+    }
+
+    /// Carbon modifier mask for RegisterEventHotKey (0 means no shortcut).
+    var carbonModifiers: UInt32 {
+        switch self {
+        case .off: return 0
+        case .optionSpace: return UInt32(optionKey)
+        case .controlOptionSpace: return UInt32(controlKey | optionKey)
+        case .commandShiftSpace: return UInt32(cmdKey | shiftKey)
+        }
+    }
+}
+
+private struct QuickChatTargetProject {
+    let id: String
+    let name: String
+    let workspaceId: String
+    let workspaceName: String
+    let isActive: Bool
+}
+
+private struct QuickChatHTTPResponse {
+    let status: Int
+    let data: Data
+}
+
+/// Native Quick Chat is fail-closed: only a verified signed-in session may
+/// show an account, target or project name. Everything else is neutral.
+private enum QuickChatAccountState {
+    case checking
+    case signedOut
+    case unavailable
+    case signedIn(name: String, email: String?)
+}
+
+private struct DockDestination {
+    let label: String
+    let experience: String
+    let view: String
+}
+
+/// Lightweight floating panel above the current app. Keyboard input is
+/// accepted without activating the regular host window; Escape is routed to
+/// the same close path as the window close control.
+private final class QuickChatPanel: NSPanel {
+    var onEscape: (() -> Void)?
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    override func cancelOperation(_ sender: Any?) {
+        onEscape?()
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, event.keyCode == 53 {
+            onEscape?()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
+/// Escape from inside the prompt editor closes the panel as well.
+private final class QuickChatInputTextView: NSTextView {
+    var onEscape: (() -> Void)?
+
+    override func cancelOperation(_ sender: Any?) {
+        onEscape?()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 {
+            onEscape?()
+            return
+        }
+        super.keyDown(with: event)
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
-    WKNavigationDelegate, WKUIDelegate, NSMenuDelegate {
+    WKNavigationDelegate, WKUIDelegate, NSMenuDelegate, WKHTTPCookieStoreObserver {
 
     private enum Phase {
         case idle
@@ -602,6 +706,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         buildStatusItem()
         startMenuBarHealthRefreshTimer()
         createWindow()
+        installQuickChatObservers()
+        applyQuickChatHotKeyPreference()
         showMainWindow()
         beginEnsure(reloadConfiguration: true)
     }
@@ -609,11 +715,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     func applicationWillTerminate(_ notification: Notification) {
         menuBarRefreshTimer?.invalidate()
         menuBarRefreshTimer = nil
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+        WKWebsiteDataStore.default().httpCookieStore.remove(self)
+        unregisterQuickChatHotKey()
+        quickChatPanel?.orderOut(nil)
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
         guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination else { return }
         showMainWindow()
+        refreshQuickChatContext()
         guard !alertIsVisible, phase != .ensuring else { return }
         beginEnsure(reloadConfiguration: false)
     }
@@ -963,6 +1074,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard menu === statusMenu else { return }
         refreshMenuBarPresentation()
         refreshMenuBarHealthFromProbe()
+        refreshQuickChatContext()
     }
 
     private func currentRuntimeReadout() -> RuntimeReadout {
@@ -1060,6 +1172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard canRestartRuntime, !isStopping, !pendingTermination,
               !allowTermination, !alertIsVisible, operationToken == nil else { return }
         HostLog.shared.write("menu bar restart requested")
+        resetQuickChatContextReads()
         menuBarHealthEpoch += 1
         phase = .ensuring
         let token = UUID()
@@ -1311,6 +1424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private func beginEnsure(reloadConfiguration: Bool) {
         guard !allowTermination, !isStopping, !pendingTermination else { return }
         guard phase != .ensuring, !alertIsVisible else { return }
+        resetQuickChatContextReads()
 
         if reloadConfiguration {
             config = nil
@@ -1531,6 +1645,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             return .terminateNow
         }
         HostLog.shared.write("termination requested")
+        closeQuickChatPanel(restoreFocus: false)
         if isStopping {
             return .terminateLater
         }
@@ -1570,6 +1685,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     private func beginStop(config: RuntimeConfig) {
         guard !isStopping else { return }
+        resetQuickChatContextReads()
         menuBarHealthEpoch += 1
         isStopping = true
         phase = .stopping
@@ -1863,6 +1979,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             phase = .ready
             hideOverlay()
             HostLog.shared.write("workspace loaded path=\(url.path)")
+            refreshQuickChatContext()
         }
     }
 
@@ -1950,6 +2067,1130 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let response = alert.runModal()
         completionHandler(response == .alertFirstButtonReturn ? input.stringValue : nil)
     }
+
+    // MARK: - V6.5 Dock application menu (same window, same loopback routes)
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        // Read-only refresh for the next Dock-menu open. The menu below is built
+        // synchronously from the last verified auth/workspace answer only.
+        refreshQuickChatContext()
+        return buildDockMenu()
+    }
+
+    private func buildDockMenu() -> NSMenu {
+        let menu = NSMenu(title: "Shall Control Center")
+        menu.autoenablesItems = false
+        let navigationReady = didFinishLaunching && !allowTermination && !isStopping
+            && !pendingTermination && !alertIsVisible && phase == .ready && hasLoadedWorkspace
+
+        func addDestination(_ title: String, _ selector: Selector) {
+            let item = NSMenuItem(title: title, action: selector, keyEquivalent: "")
+            item.target = self
+            item.isEnabled = navigationReady
+            menu.addItem(item)
+        }
+
+        addDestination("New Chat", #selector(dockNewChat(_:)))
+        addDestination("New Coding Session", #selector(dockNewCodingSession(_:)))
+        addDestination("New Game", #selector(dockNewGame(_:)))
+        menu.addItem(.separator())
+
+        let recentItem = NSMenuItem(title: "Recent Projects", action: nil, keyEquivalent: "")
+        recentItem.submenu = buildDockRecentProjectsMenu(navigationReady: navigationReady)
+        menu.addItem(recentItem)
+
+        menu.addItem(.separator())
+        addDestination("Show Progress", #selector(dockShowProgress(_:)))
+        addDestination("Action Required", #selector(dockActionRequired(_:)))
+        // The canonical CLI (scripts/shall.mjs) has only start/stop/restart/
+        // status/doctor/logs/help. There is no pause or resume verb, so this
+        // entry stays visibly disabled rather than pretending to pause work.
+        let pauseItem = NSMenuItem(
+            title: "Pause/Resume Work (unavailable: canonical CLI has no pause command)",
+            action: nil,
+            keyEquivalent: ""
+        )
+        pauseItem.isEnabled = false
+        menu.addItem(pauseItem)
+        addDestination("Remote Control", #selector(dockRemoteControl(_:)))
+        addDestination("Settings…", #selector(dockSettings(_:)))
+        menu.addItem(.separator())
+
+        let quickChatItem = NSMenuItem(
+            title: "Quick Chat…",
+            action: #selector(openQuickChatFromDockMenu(_:)),
+            keyEquivalent: ""
+        )
+        quickChatItem.target = self
+        quickChatItem.isEnabled = didFinishLaunching && !allowTermination && !isStopping
+            && !pendingTermination && !alertIsVisible
+        menu.addItem(quickChatItem)
+
+        let hotKeyItem = NSMenuItem(title: "Quick Chat Hotkey", action: nil, keyEquivalent: "")
+        hotKeyItem.submenu = buildDockQuickChatHotKeyMenu()
+        menu.addItem(hotKeyItem)
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(
+            title: "Quit Shall Control Center",
+            action: #selector(dockQuitShall(_:)),
+            keyEquivalent: ""
+        )
+        quitItem.target = self
+        quitItem.isEnabled = !allowTermination
+        menu.addItem(quitItem)
+        return menu
+    }
+
+    private func buildDockRecentProjectsMenu(navigationReady: Bool) -> NSMenu {
+        let menu = NSMenu(title: "Recent Projects")
+        menu.autoenablesItems = false
+        switch quickChatAccount {
+        case .checking:
+            menu.addItem(disabledDockItem("Checking account…"))
+        case .signedOut:
+            menu.addItem(disabledDockItem("Sign in to Shall to see recent projects"))
+        case .unavailable:
+            menu.addItem(disabledDockItem("Account status unavailable"))
+        case .signedIn:
+            if quickChatProjects.isEmpty {
+                menu.addItem(disabledDockItem(quickChatContextNote ?? "No recent projects"))
+            } else {
+                for project in quickChatProjects {
+                    let item = NSMenuItem(
+                        title: String(project.name.prefix(80)),
+                        action: #selector(dockOpenRecentProject(_:)),
+                        keyEquivalent: ""
+                    )
+                    item.target = self
+                    item.representedObject = project.id
+                    item.isEnabled = navigationReady
+                    menu.addItem(item)
+                }
+            }
+        }
+        return menu
+    }
+
+    private func disabledDockItem(_ title: String) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        return item
+    }
+
+    private func buildDockQuickChatHotKeyMenu() -> NSMenu {
+        let menu = NSMenu(title: "Quick Chat Hotkey")
+        menu.autoenablesItems = false
+        for choice in QuickChatHotKeyChoice.allCases {
+            let item = NSMenuItem(
+                title: choice.title,
+                action: #selector(quickChatHotKeyChoiceSelected(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = choice.rawValue
+            item.state = choice == quickChatHotKeyChoice ? .on : .off
+            item.isEnabled = !allowTermination
+            menu.addItem(item)
+        }
+        if let failure = quickChatHotKeyFailure {
+            menu.addItem(.separator())
+            menu.addItem(disabledDockItem(failure))
+        }
+        menu.addItem(.separator())
+        menu.addItem(disabledDockItem("Off by default · registered with Carbon RegisterEventHotKey"))
+        return menu
+    }
+
+    @objc private func dockNewChat(_ sender: Any?) {
+        openDockDestination(label: "New Chat", experience: "chat", view: "chat")
+    }
+
+    @objc private func dockNewCodingSession(_ sender: Any?) {
+        openDockDestination(label: "New Coding Session", experience: "code", view: "code")
+    }
+
+    @objc private func dockNewGame(_ sender: Any?) {
+        openDockDestination(label: "New Game", experience: "game", view: "game")
+    }
+
+    @objc private func dockShowProgress(_ sender: Any?) {
+        openDockDestination(label: "Show Progress", experience: "chat", view: "progress")
+    }
+
+    @objc private func dockActionRequired(_ sender: Any?) {
+        openDockDestination(label: "Action Required", experience: "chat", view: "actions")
+    }
+
+    @objc private func dockRemoteControl(_ sender: Any?) {
+        openDockDestination(label: "Remote Control", experience: "chat", view: "remote")
+    }
+
+    @objc private func dockSettings(_ sender: Any?) {
+        openDockDestination(label: "Settings", experience: "chat", view: "settings")
+    }
+
+    @objc private func dockOpenRecentProject(_ sender: Any?) {
+        guard let projectId = (sender as? NSMenuItem)?.representedObject as? String,
+              let project = quickChatProjects.first(where: { $0.id == projectId }) else { return }
+        openDockDestination(label: "Recent Project", experience: "chat", view: "chat", target: project)
+    }
+
+    @objc private func openQuickChatFromDockMenu(_ sender: Any?) {
+        showQuickChatPanel(origin: "dock menu")
+    }
+
+    @objc private func dockQuitShall(_ sender: Any?) {
+        HostLog.shared.write("dock menu Quit Shall Control Center requested")
+        // Same deliberate termination path as Cmd+Q: applicationShouldTerminate
+        // performs the canonical stop and the bounded confirmation.
+        NSApp.terminate(nil)
+    }
+
+    /// Navigate the one existing WKWebView to an allow-listed loopback route.
+    /// Nothing is loaded unless the URL still passes the host's origin check.
+    private func openDockDestination(
+        label: String,
+        experience: String,
+        view: String,
+        target: QuickChatTargetProject? = nil
+    ) {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              !alertIsVisible else { return }
+        guard phase == .ready, hasLoadedWorkspace, let config, let webView else {
+            HostLog.shared.write("dock navigation skipped label=\(label): the workspace is not ready")
+            return
+        }
+        guard let resolved = target ?? quickChatTarget else {
+            switch quickChatAccount {
+            case .checking:
+                pendingDockDestination = DockDestination(label: label, experience: experience, view: view)
+                refreshQuickChatContext()
+            case .signedIn:
+                HostLog.shared.write("dock navigation label=\(label): no project target loaded; showing the main window")
+                showMainWindow()
+            case .signedOut, .unavailable:
+                HostLog.shared.write("dock navigation label=\(label): no signed-in target; showing the main window")
+                showMainWindow()
+            }
+            return
+        }
+        guard var components = URLComponents(url: config.workspaceURL, resolvingAgainstBaseURL: false) else { return }
+        components.queryItems = [
+            URLQueryItem(name: "workspaceId", value: resolved.workspaceId),
+            URLQueryItem(name: "experience", value: experience),
+            URLQueryItem(name: "view", value: view),
+            URLQueryItem(name: "projectId", value: resolved.id),
+        ]
+        guard let url = components.url, isAllowedWorkspaceURL(url) else {
+            HostLog.shared.write("dock navigation refused: route URL was outside the verified loopback workspace")
+            return
+        }
+        HostLog.shared.write("dock navigation label=\(label) experience=\(experience) view=\(view)")
+        showMainWindow()
+        webView.load(URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 30
+        ))
+    }
+
+    private func performDockNavigation(_ destination: DockDestination, target: QuickChatTargetProject) {
+        openDockDestination(
+            label: destination.label,
+            experience: destination.experience,
+            view: destination.view,
+            target: target
+        )
+    }
+
+    // MARK: - Quick Chat account/target context (fail-closed, never logged)
+
+    /// Any lifecycle transition abandons in-flight Quick Chat reads. Serial
+    /// numbers make stale completions harmless; this also releases the gate.
+    private func resetQuickChatContextReads() {
+        quickChatContextSerial += 1
+        quickChatContextInFlight = false
+        quickChatBusy = false
+        pendingDockDestination = nil
+    }
+
+    private func quickChatContextIsCurrent(_ serial: Int) -> Bool {
+        guard quickChatContextSerial == serial else { return false }
+        guard phase == .ready else {
+            quickChatContextInFlight = false
+            return false
+        }
+        return true
+    }
+
+    private func refreshQuickChatContext() {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              !alertIsVisible else { return }
+        guard phase == .ready, config != nil else { return }
+        guard !quickChatContextInFlight else { return }
+        quickChatContextInFlight = true
+        quickChatContextSerial += 1
+        let serial = quickChatContextSerial
+        quickChatAPI(method: "GET", path: "/api/v1/auth/status") { [weak self] result in
+            guard let self else { return }
+            guard self.quickChatContextIsCurrent(serial) else { return }
+            switch result {
+            case .failure:
+                self.finishQuickChatContext(account: .unavailable, projects: [], note: "Account status unavailable")
+            case .success(let response):
+                guard response.status == 200,
+                      let json = self.quickChatJSON(response.data),
+                      let signedIn = self.quickChatJSONFlag(json["signedIn"]) else {
+                    self.finishQuickChatContext(account: .unavailable, projects: [], note: "Account status unavailable")
+                    return
+                }
+                guard signedIn else {
+                    self.finishQuickChatContext(
+                        account: .signedOut,
+                        projects: [],
+                        note: "Sign in through Shall to use Quick Chat"
+                    )
+                    return
+                }
+                self.quickChatAPI(method: "GET", path: "/api/v1/auth/me") { [weak self] meResult in
+                    guard let self else { return }
+                    guard self.quickChatContextIsCurrent(serial) else { return }
+                    guard case .success(let meResponse) = meResult, meResponse.status == 200,
+                          let me = self.quickChatJSON(meResponse.data),
+                          let principal = me["principal"] as? [String: Any] else {
+                        self.finishQuickChatContext(
+                            account: .unavailable,
+                            projects: [],
+                            note: "Account status unavailable"
+                        )
+                        return
+                    }
+                    let rawName = (principal["displayName"] as? String)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    let rawEmail = (principal["email"] as? String)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    let name = rawName.isEmpty ? (rawEmail.isEmpty ? "Signed in" : rawEmail) : rawName
+                    let email: String? = rawEmail.isEmpty ? nil : rawEmail
+                    self.fetchQuickChatProjects(serial: serial, account: .signedIn(name: name, email: email))
+                }
+            }
+        }
+    }
+
+    private func fetchQuickChatProjects(serial: Int, account: QuickChatAccountState) {
+        quickChatAPI(method: "GET", path: "/api/v1/workspaces") { [weak self] result in
+            guard let self else { return }
+            guard self.quickChatContextIsCurrent(serial) else { return }
+            guard case .success(let response) = result, response.status == 200,
+                  let json = self.quickChatJSON(response.data),
+                  let rows = json["workspaces"] as? [[String: Any]] else {
+                self.finishQuickChatContext(account: account, projects: [], note: "Recent projects unavailable")
+                return
+            }
+            var workspaceNames: [String: String] = [:]
+            for row in rows {
+                guard let id = row["id"] as? String, !id.isEmpty else { continue }
+                let name = (row["name"] as? String)?
+                    .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                workspaceNames[id] = name.isEmpty ? id : name
+            }
+            self.quickChatAPI(method: "GET", path: "/api/v1/projects") { [weak self] projectResult in
+                guard let self else { return }
+                guard self.quickChatContextIsCurrent(serial) else { return }
+                guard case .success(let projectResponse) = projectResult, projectResponse.status == 200,
+                      let projectJSON = self.quickChatJSON(projectResponse.data),
+                      let projectRows = projectJSON["projects"] as? [[String: Any]] else {
+                    self.finishQuickChatContext(account: account, projects: [], note: "Recent projects unavailable")
+                    return
+                }
+                var projects: [QuickChatTargetProject] = []
+                for row in projectRows {
+                    guard projects.count < 5 else { break }
+                    guard let id = row["id"] as? String, !id.isEmpty,
+                          let workspaceId = row["workspaceId"] as? String,
+                          let workspaceName = workspaceNames[workspaceId] else { continue }
+                    let rawName = (row["name"] as? String)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    projects.append(QuickChatTargetProject(
+                        id: id,
+                        name: rawName.isEmpty ? id : rawName,
+                        workspaceId: workspaceId,
+                        workspaceName: workspaceName,
+                        isActive: self.quickChatJSONFlag(row["active"]) == true
+                    ))
+                }
+                self.finishQuickChatContext(
+                    account: account,
+                    projects: projects,
+                    note: projects.isEmpty ? "No recent projects" : nil
+                )
+            }
+        }
+    }
+
+    private func finishQuickChatContext(
+        account: QuickChatAccountState,
+        projects: [QuickChatTargetProject],
+        note: String?
+    ) {
+        quickChatContextInFlight = false
+        quickChatAccount = account
+        quickChatProjects = projects
+        quickChatContextNote = note
+        switch account {
+        case .signedIn:
+            if let current = quickChatTarget, let same = projects.first(where: { $0.id == current.id }) {
+                quickChatTarget = same
+            } else {
+                quickChatTarget = projects.first(where: { $0.isActive }) ?? projects.first
+            }
+        case .checking, .signedOut, .unavailable:
+            quickChatTarget = nil
+        }
+        refreshQuickChatPanel()
+        guard let pending = pendingDockDestination else { return }
+        if case .signedIn = account, let target = quickChatTarget {
+            pendingDockDestination = nil
+            performDockNavigation(pending, target: target)
+        } else {
+            pendingDockDestination = nil
+            HostLog.shared.write("dock navigation deferred: no authorized workspace is loaded; showing the main window")
+            if phase == .ready {
+                showMainWindow()
+            }
+        }
+    }
+
+    private func quickChatJSON(_ data: Data) -> [String: Any]? {
+        guard data.count <= 256 * 1024, let object = try? JSONSerialization.jsonObject(with: data) else {
+            return nil
+        }
+        return object as? [String: Any]
+    }
+
+    private func quickChatJSONFlag(_ value: Any?) -> Bool? {
+        if let flag = value as? Bool { return flag }
+        if let number = value as? NSNumber { return number.boolValue }
+        return nil
+    }
+
+    /// Only the auth session cookies for the exact loopback host and request
+    /// path are copied onto a manual header. They are never logged or stored.
+    private func quickChatCookieHeader(forPath path: String, completion: @escaping (String?) -> Void) {
+        WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+            let now = Date()
+            let pairs: [String] = cookies.compactMap { cookie in
+                let domain = cookie.domain.lowercased()
+                guard domain == "127.0.0.1" || domain == ".127.0.0.1" else { return nil }
+                if let expires = cookie.expiresDate, expires <= now { return nil }
+                let cookiePath = cookie.path.isEmpty ? "/" : cookie.path
+                if cookiePath != "/" {
+                    let prefix = cookiePath.hasSuffix("/") ? cookiePath : cookiePath + "/"
+                    guard path == cookiePath || path.hasPrefix(prefix) else { return nil }
+                }
+                return "\(cookie.name)=\(cookie.value)"
+            }
+            let header = pairs.isEmpty ? nil : pairs.joined(separator: "; ")
+            // Continue on the main thread: request construction and all Quick
+            // Chat state changes stay on the host's main queue.
+            DispatchQueue.main.async {
+                completion(header)
+            }
+        }
+    }
+
+    private func quickChatAPI(
+        method: String,
+        path: String,
+        body: [String: Any]? = nil,
+        completion: @escaping (Result<QuickChatHTTPResponse, Error>) -> Void
+    ) {
+        guard let config, let url = config.loopbackAPIURL(path: path) else {
+            completion(.failure(HostFailure("The local runtime is not available.")))
+            return
+        }
+        quickChatCookieHeader(forPath: path) { [weak self] cookieHeader in
+            guard let self else { return }
+            var request = URLRequest(
+                url: url,
+                cachePolicy: .reloadIgnoringLocalCacheData,
+                timeoutInterval: 4
+            )
+            request.httpMethod = method
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+            if let cookieHeader {
+                request.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
+            }
+            if let body {
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                guard let encoded = try? JSONSerialization.data(withJSONObject: body) else {
+                    DispatchQueue.main.async {
+                        completion(.failure(HostFailure("The request could not be encoded.")))
+                    }
+                    return
+                }
+                request.httpBody = encoded
+            }
+            self.quickChatSession.dataTask(with: request) { data, response, error in
+                let finish: (Result<QuickChatHTTPResponse, Error>) -> Void = { result in
+                    DispatchQueue.main.async { completion(result) }
+                }
+                if let error {
+                    finish(.failure(error))
+                    return
+                }
+                guard let http = response as? HTTPURLResponse, http.url == url else {
+                    finish(.failure(HostFailure("The loopback API returned an unexpected response.")))
+                    return
+                }
+                let payload = data ?? Data()
+                guard payload.count <= 256 * 1024 else {
+                    finish(.failure(HostFailure("The loopback API response was too large.")))
+                    return
+                }
+                finish(.success(QuickChatHTTPResponse(status: http.statusCode, data: payload)))
+            }.resume()
+        }
+    }
+
+    // MARK: - Opt-in app-wide Quick Chat hotkey (Carbon RegisterEventHotKey)
+
+    private func installQuickChatObservers() {
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [
+            NSWorkspace.sessionDidResignActiveNotification,
+            NSWorkspace.screensDidSleepNotification,
+            NSWorkspace.willSleepNotification,
+        ] {
+            center.addObserver(
+                self,
+                selector: #selector(workspaceSessionWillSleepOrLock(_:)),
+                name: name,
+                object: nil
+            )
+        }
+        WKWebsiteDataStore.default().httpCookieStore.add(self)
+    }
+
+    /// A sign-in or sign-out changes the shared WebKit cookie jar. Drop every
+    /// cached account/project name immediately and re-ask the runtime.
+    func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
+        guard didFinishLaunching else { return }
+        quickChatContextSerial += 1
+        quickChatContextInFlight = false
+        quickChatAccount = .checking
+        quickChatProjects = []
+        quickChatTarget = nil
+        quickChatContextNote = nil
+        quickChatBusy = false
+        refreshQuickChatPanel()
+        HostLog.shared.write("quick chat context reset: the cookie store changed")
+        refreshQuickChatContext()
+    }
+
+    @objc private func workspaceSessionWillSleepOrLock(_ notification: Notification) {
+        guard quickChatPanel?.isVisible == true else { return }
+        closeQuickChatPanel(restoreFocus: false)
+        HostLog.shared.write("quick chat panel closed: the session became inactive")
+    }
+
+    private func loadQuickChatHotKeyPreference() -> QuickChatHotKeyChoice {
+        let raw = UserDefaults.standard.string(forKey: Self.quickChatHotKeyDefaultsKey) ?? ""
+        return QuickChatHotKeyChoice(rawValue: raw) ?? .off
+    }
+
+    private func applyQuickChatHotKeyPreference() {
+        let choice = loadQuickChatHotKeyPreference()
+        quickChatHotKeyChoice = choice
+        unregisterQuickChatHotKey()
+        quickChatHotKeyFailure = nil
+        guard choice != .off else {
+            HostLog.shared.write("quick chat hotkey off (opt-in, not registered)")
+            return
+        }
+        installQuickChatEventHandler()
+        var hotKeyRef: EventHotKeyRef?
+        let identifier = EventHotKeyID(signature: 0x5143_4854, id: 1)
+        let status = RegisterEventHotKey(
+            UInt32(kVK_Space),
+            choice.carbonModifiers,
+            identifier,
+            GetApplicationEventTarget(),
+            0,
+            &hotKeyRef
+        )
+        guard status == noErr, let hotKeyRef else {
+            quickChatHotKeyFailure = "Shortcut unavailable — another app may own it (Carbon \(status))"
+            HostLog.shared.write("quick chat hotkey registration failed status=\(status) choice=\(choice.rawValue)")
+            return
+        }
+        quickChatHotKeyRef = hotKeyRef
+        HostLog.shared.write("quick chat hotkey registered choice=\(choice.rawValue) (opt-in)")
+    }
+
+    private func unregisterQuickChatHotKey() {
+        if let ref = quickChatHotKeyRef {
+            _ = UnregisterEventHotKey(ref)
+            quickChatHotKeyRef = nil
+        }
+    }
+
+    private func installQuickChatEventHandler() {
+        guard quickChatEventHandlerRef == nil else { return }
+        var eventType = EventTypeSpec(
+            eventClass: OSType(kEventClassKeyboard),
+            eventKind: UInt32(kEventHotKeyPressed)
+        )
+        let userData = Unmanaged.passUnretained(self).toOpaque()
+        let status = InstallEventHandler(
+            GetApplicationEventTarget(),
+            { (_ callRef: EventHandlerCallRef?, _ event: EventRef?, _ rawUserData: UnsafeMutableRawPointer?) -> OSStatus in
+                guard let event = event, let rawUserData = rawUserData else {
+                    return OSStatus(eventNotHandledErr)
+                }
+                var hotKeyID = EventHotKeyID()
+                let readStatus = GetEventParameter(
+                    event,
+                    EventParamName(kEventParamDirectObject),
+                    EventParamType(typeEventHotKeyID),
+                    nil,
+                    MemoryLayout<EventHotKeyID>.size,
+                    nil,
+                    &hotKeyID
+                )
+                guard readStatus == noErr, hotKeyID.signature == 0x5143_4854, hotKeyID.id == 1 else {
+                    return OSStatus(eventNotHandledErr)
+                }
+                let delegate = Unmanaged<AppDelegate>.fromOpaque(rawUserData).takeUnretainedValue()
+                DispatchQueue.main.async {
+                    delegate.quickChatHotKeyPressed()
+                }
+                return noErr
+            },
+            1,
+            &eventType,
+            userData,
+            &quickChatEventHandlerRef
+        )
+        if status != noErr {
+            HostLog.shared.write("quick chat hotkey handler installation failed status=\(status)")
+        }
+    }
+
+    private func quickChatHotKeyPressed() {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              !alertIsVisible else { return }
+        if quickChatPanel?.isVisible == true {
+            closeQuickChatPanel(restoreFocus: true)
+        } else {
+            showQuickChatPanel(origin: "hotkey")
+        }
+    }
+
+    @objc private func quickChatHotKeyChoiceSelected(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let choice = QuickChatHotKeyChoice(rawValue: raw) else { return }
+        UserDefaults.standard.set(choice.rawValue, forKey: Self.quickChatHotKeyDefaultsKey)
+        applyQuickChatHotKeyPreference()
+        HostLog.shared.write("quick chat hotkey preference saved choice=\(choice.rawValue)")
+        if let failure = quickChatHotKeyFailure {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "Quick Chat hotkey unavailable"
+            alert.informativeText = "\(failure). Choose another shortcut or keep it off. Nothing was registered."
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+        }
+    }
+
+    // MARK: - Quick Chat panel (NSPanel only; no additional WKWebView)
+
+    private func systemSessionIsLocked() -> Bool {
+        guard let raw = CGSessionCopyCurrentDictionary() else { return false }
+        let dictionary = raw as NSDictionary
+        guard let locked = dictionary["CGSSessionScreenIsLocked"] as? NSNumber else { return false }
+        return locked.boolValue
+    }
+
+    private func showQuickChatPanel(origin: String) {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              !alertIsVisible else { return }
+        if systemSessionIsLocked() {
+            HostLog.shared.write("quick chat panel skipped origin=\(origin): the screen is locked")
+            return
+        }
+        if let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier != "com.apple.dock" {
+            quickChatPreviousApplication = front.processIdentifier == ProcessInfo.processInfo.processIdentifier
+                ? nil
+                : front
+        }
+        let panel = ensureQuickChatPanel()
+        refreshQuickChatPanel()
+        if phase == .ready {
+            refreshQuickChatContext()
+        }
+        if !panel.isVisible {
+            positionQuickChatPanel(panel)
+        }
+        // The nonactivating panel can take key input without activating the
+        // regular host window over the app the owner was using.
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        if let input = quickChatInput {
+            _ = panel.makeFirstResponder(input)
+        }
+        HostLog.shared.write("quick chat panel shown origin=\(origin)")
+    }
+
+    private func positionQuickChatPanel(_ panel: NSPanel) {
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
+        guard let visible = screen?.visibleFrame else {
+            panel.center()
+            return
+        }
+        let size = panel.frame.size
+        panel.setFrameOrigin(NSPoint(
+            x: visible.maxX - size.width - 24,
+            y: visible.maxY - size.height - 24
+        ))
+    }
+
+    private func closeQuickChatPanel(restoreFocus: Bool) {
+        guard let panel = quickChatPanel, panel.isVisible else { return }
+        panel.orderOut(nil)
+        HostLog.shared.write("quick chat panel closed")
+        let previous = quickChatPreviousApplication
+        quickChatPreviousApplication = nil
+        guard restoreFocus else { return }
+        if let previous, !previous.isTerminated,
+           previous.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+           previous.activate(options: []) {
+            return
+        }
+        if NSApp.isActive, let window {
+            window.deminiaturize(nil)
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    private func ensureQuickChatPanel() -> QuickChatPanel {
+        if let quickChatPanel { return quickChatPanel }
+        let panel = QuickChatPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 448, height: 360),
+            styleMask: [.titled, .closable, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.title = "Quick Chat"
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.isMovableByWindowBackground = true
+        panel.becomesKeyOnlyIfNeeded = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        panel.onEscape = { [weak self] in self?.closeQuickChatPanel(restoreFocus: true) }
+
+        let content = NSView()
+        panel.contentView = content
+
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 8
+        stack.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: content.topAnchor),
+        ])
+
+        let heading = NSTextField(labelWithString: "Quick Chat")
+        heading.font = NSFont.systemFont(ofSize: 17, weight: .semibold)
+        stack.addArrangedSubview(heading)
+
+        let accountLabel = NSTextField(labelWithString: "Account: Checking…")
+        accountLabel.font = NSFont.systemFont(ofSize: 12)
+        accountLabel.textColor = .labelColor
+        accountLabel.lineBreakMode = .byTruncatingTail
+        accountLabel.maximumNumberOfLines = 1
+        accountLabel.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        stack.addArrangedSubview(accountLabel)
+
+        let targetLabel = NSTextField(labelWithString: "Target: —")
+        targetLabel.font = NSFont.systemFont(ofSize: 12)
+        targetLabel.textColor = .secondaryLabelColor
+        targetLabel.lineBreakMode = .byTruncatingTail
+        targetLabel.maximumNumberOfLines = 1
+        targetLabel.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        stack.addArrangedSubview(targetLabel)
+
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.borderType = .bezelBorder
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        scroll.heightAnchor.constraint(equalToConstant: 96).isActive = true
+        let input = QuickChatInputTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 96))
+        input.minSize = NSSize(width: 0, height: 96)
+        input.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        input.isVerticallyResizable = true
+        input.isHorizontallyResizable = false
+        input.autoresizingMask = [.width]
+        input.textContainer?.containerSize = NSSize(width: 400, height: CGFloat.greatestFiniteMagnitude)
+        input.textContainer?.widthTracksTextView = true
+        input.isRichText = false
+        input.allowsUndo = true
+        input.font = NSFont.systemFont(ofSize: 13)
+        input.textColor = .labelColor
+        input.backgroundColor = .textBackgroundColor
+        input.drawsBackground = true
+        input.textContainerInset = NSSize(width: 6, height: 6)
+        input.isAutomaticQuoteSubstitutionEnabled = false
+        input.isAutomaticDashSubstitutionEnabled = false
+        input.isAutomaticTextReplacementEnabled = false
+        input.isAutomaticSpellingCorrectionEnabled = false
+        input.isContinuousSpellCheckingEnabled = false
+        input.isGrammarCheckingEnabled = false
+        input.setAccessibilityLabel("Question for Shall")
+        input.setAccessibilityHelp("Type a new question for the selected project. Nothing is sent until you choose Queue Next.")
+        input.onEscape = { [weak self] in self?.closeQuickChatPanel(restoreFocus: true) }
+        scroll.documentView = input
+        stack.addArrangedSubview(scroll)
+
+        let primaryRow = NSStackView()
+        primaryRow.orientation = .horizontal
+        primaryRow.spacing = 6
+        let queueButton = NSButton(title: "Queue Next", target: self, action: #selector(queueQuickChatPrompt(_:)))
+        queueButton.bezelStyle = .rounded
+        queueButton.keyEquivalent = "\r"
+        queueButton.keyEquivalentModifierMask = [.command]
+        let newButton = NSButton(title: "New", target: self, action: #selector(newQuickChatQuestion(_:)))
+        let pasteButton = NSButton(title: "Paste", target: self, action: #selector(pasteIntoQuickChat(_:)))
+        primaryRow.addArrangedSubview(queueButton)
+        primaryRow.addArrangedSubview(newButton)
+        primaryRow.addArrangedSubview(pasteButton)
+        stack.addArrangedSubview(primaryRow)
+
+        let secondaryRow = NSStackView()
+        secondaryRow.orientation = .horizontal
+        secondaryRow.spacing = 6
+        let statusButton = NSButton(title: "Status", target: self, action: #selector(refreshQuickChatPromptStatus(_:)))
+        let pauseButton = NSButton(title: "Pause", target: self, action: #selector(pauseQuickChatPrompt(_:)))
+        let openButton = NSButton(title: "Open in Shall", target: self, action: #selector(openQuickChatTargetInShall(_:)))
+        secondaryRow.addArrangedSubview(statusButton)
+        secondaryRow.addArrangedSubview(pauseButton)
+        secondaryRow.addArrangedSubview(openButton)
+        stack.addArrangedSubview(secondaryRow)
+
+        let hintLabel = NSTextField(labelWithString: "⌘↩ Queue Next · Esc closes and restores focus")
+        hintLabel.font = NSFont.systemFont(ofSize: 11)
+        hintLabel.textColor = .tertiaryLabelColor
+        stack.addArrangedSubview(hintLabel)
+
+        let statusLabel = NSTextField(labelWithString: quickChatStatusMessage)
+        statusLabel.font = NSFont.systemFont(ofSize: 12)
+        statusLabel.textColor = .secondaryLabelColor
+        statusLabel.lineBreakMode = .byWordWrapping
+        statusLabel.maximumNumberOfLines = 0
+        statusLabel.widthAnchor.constraint(equalToConstant: 400).isActive = true
+        stack.addArrangedSubview(statusLabel)
+
+        quickChatPanel = panel
+        quickChatInput = input
+        quickChatAccountLabel = accountLabel
+        quickChatTargetLabel = targetLabel
+        quickChatStatusLabel = statusLabel
+        quickChatHintLabel = hintLabel
+        quickChatQueueButton = queueButton
+        quickChatPauseButton = pauseButton
+        quickChatStatusButton = statusButton
+        refreshQuickChatPanel()
+        return panel
+    }
+
+    private func refreshQuickChatPanel() {
+        guard quickChatPanel != nil else { return }
+        let accountText: String
+        switch quickChatAccount {
+        case .checking:
+            accountText = "Account: Checking…"
+        case .signedOut:
+            accountText = "Account: Not signed in"
+        case .unavailable:
+            accountText = "Account: Status unavailable"
+        case .signedIn(let name, let email):
+            if let email, !email.isEmpty, email != name {
+                accountText = "Account: \(name) · \(email)"
+            } else {
+                accountText = "Account: \(name)"
+            }
+        }
+        quickChatAccountLabel?.stringValue = accountText
+        if let target = quickChatTarget {
+            quickChatTargetLabel?.stringValue = "Target: \(target.name) · \(target.workspaceName)"
+        } else {
+            quickChatTargetLabel?.stringValue = "Target: —"
+        }
+        let readout = currentRuntimeReadout()
+        quickChatHintLabel?.stringValue = "\(readout.statusText) · ⌘↩ Queue Next · Esc closes and restores focus"
+        quickChatStatusLabel?.stringValue = quickChatStatusMessage
+
+        let signedIn: Bool
+        if case .signedIn = quickChatAccount { signedIn = true } else { signedIn = false }
+        let live = didFinishLaunching && !allowTermination && !isStopping && !pendingTermination
+        quickChatQueueButton?.isEnabled = live && signedIn && phase == .ready
+            && quickChatTarget != nil && !quickChatBusy
+        quickChatPauseButton?.isEnabled = live && signedIn && !quickChatBusy
+            && quickChatLastPromptId != nil && quickChatLastPromptStatus == "queued"
+        quickChatStatusButton?.isEnabled = live && signedIn && !quickChatBusy
+            && quickChatLastPromptId != nil
+        quickChatInput?.isEditable = live && signedIn
+    }
+
+    // MARK: - Quick Chat panel actions (explicit, owner-initiated only)
+
+    @objc private func newQuickChatQuestion(_ sender: Any?) {
+        quickChatInput?.string = ""
+        quickChatStatusMessage = "New question. Nothing is sent until you choose Queue Next."
+        refreshQuickChatPanel()
+        if let input = quickChatInput {
+            _ = quickChatPanel?.makeFirstResponder(input)
+        }
+    }
+
+    /// Clipboard access happens only in this explicit button action. There is
+    /// no background pasteboard read and no screen capture anywhere in the host.
+    @objc private func pasteIntoQuickChat(_ sender: Any?) {
+        guard !quickChatBusy else { return }
+        HostLog.shared.write("quick chat paste requested by the owner")
+        guard let clip = NSPasteboard.general.string(forType: .string), !clip.isEmpty else {
+            quickChatStatusMessage = "The clipboard has no text."
+            refreshQuickChatPanel()
+            return
+        }
+        let current = quickChatInput?.string ?? ""
+        let combined = current.isEmpty ? clip : current + clip
+        quickChatInput?.string = String(combined.prefix(Self.quickChatPromptCharacterLimit))
+        quickChatStatusMessage = combined.count > Self.quickChatPromptCharacterLimit
+            ? "Pasted text was cut to \(Self.quickChatPromptCharacterLimit) characters."
+            : "Pasted from the clipboard (only on your click)."
+        refreshQuickChatPanel()
+    }
+
+    @objc private func queueQuickChatPrompt(_ sender: Any?) {
+        guard didFinishLaunching, phase == .ready, !quickChatBusy, !isStopping,
+              !pendingTermination, !allowTermination else { return }
+        guard case .signedIn = quickChatAccount else {
+            quickChatStatusMessage = "Sign in through Shall before queueing a question."
+            refreshQuickChatPanel()
+            return
+        }
+        guard let target = quickChatTarget else {
+            quickChatStatusMessage = "No authorized project is loaded. Open Shall to choose one."
+            refreshQuickChatPanel()
+            return
+        }
+        let text = (quickChatInput?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            quickChatStatusMessage = "Type a question first."
+            refreshQuickChatPanel()
+            return
+        }
+        guard text.count <= Self.quickChatPromptCharacterLimit else {
+            quickChatStatusMessage = "Question is too long (limit \(Self.quickChatPromptCharacterLimit) characters)."
+            refreshQuickChatPanel()
+            return
+        }
+        quickChatBusy = true
+        quickChatStatusMessage = "Queueing…"
+        refreshQuickChatPanel()
+        let firstLine = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: true)
+            .first.map(String.init) ?? "Quick question"
+        let payload: [String: Any] = [
+            "projectId": target.id,
+            "promptText": text,
+            "title": String(firstLine.prefix(100)),
+            "mode": "ask",
+            "priority": "medium",
+            "permissionMode": "auto",
+            "queueOnly": false,
+            "commandId": UUID().uuidString,
+        ]
+        quickChatAPI(method: "POST", path: "/api/v1/prompts", body: payload) { [weak self] result in
+            guard let self else { return }
+            self.quickChatBusy = false
+            guard self.phase == .ready, !self.isStopping, !self.allowTermination else { return }
+            switch result {
+            case .failure(let error):
+                self.quickChatStatusMessage = "Queue request failed: \(error.localizedDescription)"
+            case .success(let response):
+                if response.status == 201 || response.status == 200,
+                   let json = self.quickChatJSON(response.data),
+                   let id = json["id"] as? String {
+                    let status = (json["status"] as? String) ?? "queued"
+                    let position = self.quickChatJSONInt(json["queuePosition"])
+                    self.quickChatLastPromptId = id
+                    self.quickChatLastPromptStatus = status
+                    self.quickChatLastPromptProjectId = target.id
+                    self.quickChatStatusMessage = "Queued \(id)"
+                        + (position.map { " · queue position \($0)" } ?? "")
+                        + " · \(status)"
+                    self.quickChatInput?.string = ""
+                    HostLog.shared.write("quick chat prompt queued id=\(id) status=\(status)")
+                } else {
+                    let message = (self.quickChatJSON(response.data)?["error"] as? String)
+                    self.quickChatStatusMessage = "Could not queue: "
+                        + (message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "HTTP \(response.status)")
+                }
+            }
+            self.refreshQuickChatPanel()
+        }
+    }
+
+    private func quickChatJSONInt(_ value: Any?) -> Int? {
+        if let number = value as? NSNumber { return number.intValue }
+        if let int = value as? Int { return int }
+        return nil
+    }
+
+    @objc private func refreshQuickChatPromptStatus(_ sender: Any?) {
+        guard !quickChatBusy, case .signedIn = quickChatAccount else { return }
+        guard let id = quickChatLastPromptId else {
+            quickChatStatusMessage = "No question has been queued from Quick Chat yet."
+            refreshQuickChatPanel()
+            return
+        }
+        quickChatBusy = true
+        quickChatStatusMessage = "Checking \(id)…"
+        refreshQuickChatPanel()
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        quickChatAPI(method: "GET", path: "/api/v1/prompts/\(encoded)") { [weak self] result in
+            guard let self else { return }
+            self.quickChatBusy = false
+            guard self.phase == .ready, !self.isStopping, !self.allowTermination else { return }
+            switch result {
+            case .failure(let error):
+                self.quickChatStatusMessage = "Status request failed: \(error.localizedDescription)"
+            case .success(let response):
+                guard response.status == 200, let json = self.quickChatJSON(response.data),
+                      let status = json["status"] as? String else {
+                    let message = self.quickChatJSON(response.data)?["error"] as? String
+                    self.quickChatStatusMessage = "Status unavailable: "
+                        + (message ?? "HTTP \(response.status)")
+                    self.refreshQuickChatPanel()
+                    return
+                }
+                self.quickChatLastPromptStatus = status
+                let position = self.quickChatJSONInt(json["queuePosition"])
+                self.quickChatStatusMessage = "\(id) · \(status)"
+                    + (position.map { " · queue position \($0)" } ?? "")
+            }
+            self.refreshQuickChatPanel()
+        }
+    }
+
+    @objc private func pauseQuickChatPrompt(_ sender: Any?) {
+        guard !quickChatBusy, case .signedIn = quickChatAccount,
+              let id = quickChatLastPromptId,
+              let projectId = quickChatLastPromptProjectId ?? quickChatTarget?.id,
+              quickChatLastPromptStatus == "queued" else { return }
+        quickChatBusy = true
+        quickChatStatusMessage = "Pausing \(id)…"
+        refreshQuickChatPanel()
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        quickChatAPI(method: "POST", path: "/api/v1/prompts/\(encoded)/pause", body: ["projectId": projectId]) { [weak self] result in
+            guard let self else { return }
+            self.quickChatBusy = false
+            guard self.phase == .ready, !self.isStopping, !self.allowTermination else { return }
+            switch result {
+            case .failure(let error):
+                self.quickChatStatusMessage = "Pause request failed: \(error.localizedDescription)"
+            case .success(let response):
+                if response.status == 200, let json = self.quickChatJSON(response.data) {
+                    let status = (json["status"] as? String) ?? "waiting"
+                    self.quickChatLastPromptStatus = status
+                    self.quickChatStatusMessage = "Paused \(id) · \(status). Resume it in Shall when ready."
+                    HostLog.shared.write("quick chat prompt paused id=\(id) status=\(status)")
+                } else {
+                    let message = self.quickChatJSON(response.data)?["error"] as? String
+                    self.quickChatStatusMessage = "Could not pause: "
+                        + (message?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "HTTP \(response.status)")
+                }
+            }
+            self.refreshQuickChatPanel()
+        }
+    }
+
+    @objc private func openQuickChatTargetInShall(_ sender: Any?) {
+        closeQuickChatPanel(restoreFocus: false)
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination else { return }
+        if phase == .ready, let target = quickChatTarget {
+            openDockDestination(label: "Quick Chat target", experience: "chat", view: "chat", target: target)
+        } else {
+            showMainWindow()
+            guard !alertIsVisible, phase != .ensuring else { return }
+            beginEnsure(reloadConfiguration: false)
+        }
+    }
+
+    // MARK: - V6.5 Quick Chat state
+
+    private static let quickChatHotKeyDefaultsKey = "shall.quickChat.hotkey"
+    private static let quickChatPromptCharacterLimit = 4000
+
+    private var quickChatPanel: QuickChatPanel?
+    private var quickChatInput: QuickChatInputTextView?
+    private var quickChatAccountLabel: NSTextField?
+    private var quickChatTargetLabel: NSTextField?
+    private var quickChatStatusLabel: NSTextField?
+    private var quickChatHintLabel: NSTextField?
+    private var quickChatQueueButton: NSButton?
+    private var quickChatPauseButton: NSButton?
+    private var quickChatStatusButton: NSButton?
+    private var quickChatPreviousApplication: NSRunningApplication?
+    private var quickChatAccount: QuickChatAccountState = .checking
+    private var quickChatProjects: [QuickChatTargetProject] = []
+    private var quickChatTarget: QuickChatTargetProject?
+    private var quickChatContextNote: String?
+    private var quickChatContextSerial = 0
+    private var quickChatContextInFlight = false
+    private var quickChatStatusMessage =
+        "Type a new question. Nothing is sent until you choose Queue Next."
+    private var quickChatLastPromptId: String?
+    private var quickChatLastPromptStatus: String?
+    private var quickChatLastPromptProjectId: String?
+    private var quickChatBusy = false
+    private var quickChatHotKeyChoice: QuickChatHotKeyChoice = .off
+    private var quickChatHotKeyRef: EventHotKeyRef?
+    private var quickChatEventHandlerRef: EventHandlerRef?
+    private var quickChatHotKeyFailure: String?
+    private var pendingDockDestination: DockDestination?
+    private let quickChatDelegate = NoRedirectDelegate()
+    private lazy var quickChatSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 4.0
+        configuration.timeoutIntervalForResource = 8.0
+        configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.connectionProxyDictionary = [:]
+        configuration.waitsForConnectivity = false
+        return URLSession(
+            configuration: configuration,
+            delegate: quickChatDelegate,
+            delegateQueue: nil
+        )
+    }()
 }
 
 // --check-config is a pure configuration/validation entry point used for
