@@ -97,7 +97,7 @@ test('0013 upgrades a populated 0012 database additively and creates the governa
   assert.equal(svc.exportPackage('p1').records.length, 1);
 
   const ran = migrate(db);
-  assert.deepEqual(ran, ['0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance', '0018_proactive_intelligence', '0019_missions', '0020_reality_engine', '0021_prompt_autopilot', '0022_session_handoff', '0023_personal_memory']);
+  assert.deepEqual(ran, ['0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance', '0018_proactive_intelligence', '0019_missions', '0020_reality_engine', '0021_prompt_autopilot', '0022_session_handoff', '0023_personal_memory', '0024_smart_specs']);
 
   const row = db.prepare('SELECT * FROM knowledge_records WHERE id = ?').get(legacy.id);
   assert.equal(row.content, 'legacy design');

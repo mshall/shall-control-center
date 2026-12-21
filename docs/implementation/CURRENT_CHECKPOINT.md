@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-044 — V5.0 Smart Spec Builder foundation
+
+**Status: private development branch; 530 tests (529 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0024_smart_specs` (`specifications`, `spec_requirements`, append-only `spec_versions` with triggers). `SpecService`: 26 structured sections, six explicit requirement classifications, immutable versions, workflow DRAFT→REVIEW→REFINE→APPROVE→PLAN→EXECUTE→VERIFY; approval requires owner actor, an owner_requested requirement and zero unresolved_decision entries; edits blocked after approval.
+- Mission conversion (`createMission`): promotes only owner_requested requirements + scope sections/acceptance criteria, records derived dependencies, carries out_of_scope exclusions, links mission; suggestions/assumptions/unresolved are not promoted. HTTP `/api/v1/specs` + Command Center/Professional Spec Builder UI.
+- Tests: **530 tests, 529 pass, 0 fail, 1 skip**. Browser synthetic audit: created classified spec, REVIEW→APPROVE, created linked mission with owner requirement in scope, suggestion excluded from scope and out-of-scope exclusion carried; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-specs-visual-2026-12-21.json`, `reports/screenshots/v5-specs-light.png`.
+- **Not done:** AI-assisted spec drafting/classification, export/comments, derived dependency UI field, backlog prompt conversion; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, context graph, compute network, model evolution, templates, Challenger, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-043 — V5.0 Personal AI Memory foundation
 
 **Status: private development branch; 527 tests (526 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

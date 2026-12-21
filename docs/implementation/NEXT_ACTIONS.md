@@ -35,6 +35,10 @@ Implemented migration 0022, versioned SHA-256 context packages, explicit exclusi
 
 Implemented migration 0023, scoped memory entries/versions, explicit/inferred approval rules, expiry/pinning/soft delete, project resolution isolation, HTTP and Memory UI (527 tests, 526 pass, 1 skip; browser audit and screenshot). Next: wire approved scoped memory into agent/provider context assembly, add semantic search/conflict workflow, workspace/organization/role/agent inheritance rules, redaction enforcement and dark/mobile/Arabic QA.
 
+### Smart Spec Builder update (CP-044)
+
+Implemented migration 0024, 26 sections, six requirement classifications, review workflow, owner-only approval gate, immutable versions, mission conversion restricted to owner_requested scope + exclusions, HTTP and Spec Builder UI (530 tests, 529 pass, 1 skip; browser audit and screenshot). Next: AI-assisted draft/classification with explicit provenance, export, collaborative comments, derived dependency UI field, prompt/backlog conversion and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

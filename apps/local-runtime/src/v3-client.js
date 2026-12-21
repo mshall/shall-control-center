@@ -22,6 +22,7 @@ const VIEW_META = {
   autopilot: ['Prompt Autopilot', 'Evidence-based gap detection and bounded corrective planning'],
   handoffs: ['Context Handoff', 'Versioned portable context packages for continuing work with another qualified agent'],
   memory: ['Memory', 'Owner-controlled preferences with scope, provenance, approval and immutable versions'],
+  specs: ['Smart Spec Builder', 'Structured, classified specifications with review workflow and mission conversion'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -44,6 +45,7 @@ const NAV = [
   { id: 'autopilot', label: 'Autopilot', icon: '⟳', secondary: true },
   { id: 'handoffs', label: 'Handoff', icon: '⇄', secondary: true },
   { id: 'memory', label: 'Memory', icon: '▤', secondary: true },
+  { id: 'specs', label: 'Spec Builder', icon: '✎', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -61,7 +63,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -272,6 +274,7 @@ async function loadCurrentView() {
     else if (state.view === 'autopilot') await loadAutopilot();
     else if (state.view === 'handoffs') await loadHandoffs();
     else if (state.view === 'memory') await loadMemory();
+    else if (state.view === 'specs') await loadSpecs();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1136,6 +1139,51 @@ function openMemoryModal() {
   $('#mem-title').focus();
 }
 
+const SPEC_STATUSES = ['DRAFT','REVIEW','REFINE','APPROVE','PLAN','EXECUTE','VERIFY'];
+const SPEC_CLASSES = ['owner_requested','derived_technical_dependency','suggested_improvement','assumption','unresolved_decision','out_of_scope'];
+async function loadSpecs() {
+  const data = await api('/api/v1/specs' + projectQuery());
+  const items = await Promise.all((data.specs || []).map(async (sp) => { try { return await api('/api/v1/specs/' + encodeURIComponent(sp.id)); } catch { return sp; } }));
+  state.specs = items;
+  const cards = items.length ? items.map((sp) => `<div class="card" style="margin-bottom:10px;">
+      <div class="row"><span class="status st-${sp.status === 'VERIFY' ? 'done' : sp.approvedBy ? 'in_progress' : 'pending'}">${esc(sp.status)}</span><strong style="flex:1;">${esc(sp.title)}</strong><span class="muted small">v${sp.version} · ${esc(fmtTime(sp.updatedAt))}</span>${sp.missionId ? '<span class="badge green">mission linked</span>' : ''}</div>
+      <p style="margin:7px 0 5px;color:var(--muted);font-size:12.5px;">${esc(sp.idea)}</p>
+      ${Object.entries(sp.sections || {}).filter(([, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => `<div class="muted small"><strong>${esc(k)}:</strong> ${esc(Array.isArray(v) ? v.join(' · ') : String(v))}</div>`).join('')}
+      <div class="row" style="margin-top:7px;">${SPEC_CLASSES.map((c) => `<span class="badge ${c === 'owner_requested' ? 'green' : c === 'unresolved_decision' ? 'orange' : c === 'out_of_scope' ? 'neutral' : 'blue'}">${esc(c)} ${sp.classificationCounts?.[c] ?? 0}</span>`).join('')}</div>
+      ${(sp.requirements || []).length ? `<details style="margin-top:7px;"><summary class="small muted">Requirements (${sp.requirements.length})</summary>${sp.requirements.map((r) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(r.key)} · ${esc(r.wording)}</div><div class="criterion-evidence">${esc(r.classification)}${r.section ? ' · ' + esc(r.section) : ''}</div></div></div>`).join('')}</details>` : '<div class="muted small">No requirements recorded.</div>'}
+      <details style="margin-top:6px;"><summary class="small muted">Version history (${sp.versions?.length ?? 0})</summary>${(sp.versions || []).map((v) => `<div class="muted small" style="margin-top:4px;"><strong>v${v.version} · ${esc(v.status)}</strong> · ${esc(v.changedBy)}${v.changeReason ? ' — ' + esc(v.changeReason) : ''} · ${esc(fmtTime(v.createdAt))}</div>`).join('')}</details>
+      <div class="row" style="margin-top:9px;"><select class="plain-select" data-spec-to="${esc(sp.id)}">${SPEC_STATUSES.map((st) => `<option value="${st}" ${st === sp.status ? 'selected' : ''}>${st}</option>`).join('')}</select><button class="btn small" data-spec-transition="${esc(sp.id)}">Apply transition</button>${sp.missionId ? '' : `<button class="btn small primary" data-spec-mission="${esc(sp.id)}">Create mission</button>`}</div>
+    </div>`).join('') : '<div class="empty"><h3>No specifications yet</h3><p>Describe an idea, classify every requirement explicitly and guide it through DRAFT → REVIEW → REFINE → APPROVE → PLAN → EXECUTE → VERIFY. Only approved owner_requested scope is promoted into a mission.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Smart Spec Builder</h2><p>Structured product specifications. Suggestions, assumptions, unresolved decisions and out-of-scope items stay clearly separate from owner-requested scope.</p></div><button class="btn primary" data-spec-new>＋ New specification</button></div>${cards}</div>`;
+}
+function openSpecModal() {
+  openModal(`<h2 id="v3-modal-title">New specification</h2><p>Write the idea and explicitly classify requirements. Only owner_requested items can enter the mission scope.</p>
+    <div class="form-row"><label for="spec-title">Title</label><input class="input" id="spec-title" placeholder="Provider subscriptions" maxlength="240" /></div>
+    <div class="form-row"><label for="spec-idea">Idea / brief</label><textarea class="input" id="spec-idea" rows="2" placeholder="I want monthly and yearly subscriptions for healthcare providers."></textarea></div>
+    <div class="form-row"><label for="spec-objective">Objective</label><input class="input" id="spec-objective" placeholder="Subscription billing" /></div>
+    <div class="form-row"><label for="spec-justification">Business justification</label><input class="input" id="spec-justification" placeholder="Recurring revenue" /></div>
+    <div class="form-row"><label for="spec-functional">Functional requirements (section text)</label><textarea class="input" id="spec-functional" rows="2"></textarea></div>
+    <div class="form-row"><label for="spec-acceptance">Acceptance criteria (one per line)</label><textarea class="input" id="spec-acceptance" rows="2"></textarea></div>
+    <div class="form-row"><label for="spec-owner">Owner-requested requirements (one per line)</label><textarea class="input" id="spec-owner" rows="2" placeholder="Monthly and yearly subscriptions"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="spec-suggested">Suggested improvements (one per line)</label><textarea class="input" id="spec-suggested" rows="2"></textarea></div><div class="form-row" style="flex:1;"><label for="spec-assumptions">Assumptions (one per line)</label><textarea class="input" id="spec-assumptions" rows="2"></textarea></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="spec-unresolved">Unresolved decisions (one per line)</label><textarea class="input" id="spec-unresolved" rows="2"></textarea></div><div class="form-row" style="flex:1;"><label for="spec-out">Out of scope (one per line)</label><textarea class="input" id="spec-out" rows="2"></textarea></div></div>
+    <div class="muted small">Derived technical dependencies can be added through the API with explicit classification; UI capture covers owner_requested, suggested_improvement, assumption, unresolved_decision and out_of_scope.</div>
+    <div class="form-actions"><button class="btn" id="spec-cancel">Cancel</button><button class="btn primary" id="spec-save">Create draft</button></div>`);
+  $('#spec-cancel').onclick = closeModal;
+  $('#spec-save').onclick = async () => {
+    if (!state.projectId) { toast('Select an explicit project first.'); return; }
+    const lines = (id) => document.getElementById(id).value.split('\n').map((x) => x.trim()).filter(Boolean);
+    let n = 0; const requirements = [];
+    for (const [id, classification] of [['spec-owner','owner_requested'],['spec-suggested','suggested_improvement'],['spec-assumptions','assumption'],['spec-unresolved','unresolved_decision'],['spec-out','out_of_scope']]) for (const wording of lines(id)) requirements.push({ key: `R${++n}`, wording, classification });
+    const sections = { objective: $('#spec-objective').value.trim(), businessJustification: $('#spec-justification').value.trim(), functionalRequirements: $('#spec-functional').value.trim(), acceptanceCriteria: lines('spec-acceptance') };
+    try {
+      await post('/api/v1/specs', { projectId: state.projectId, title: $('#spec-title').value.trim(), idea: $('#spec-idea').value.trim(), sections, requirements });
+      closeModal(); await loadSpecs(); toast('Specification created in DRAFT.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#spec-title').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1290,6 +1338,20 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'specs') {
+    if (t.hasAttribute('data-spec-new')) { openSpecModal(); return; }
+    if (t.dataset.specTransition) {
+      const id = t.dataset.specTransition; const to = document.querySelector(`[data-spec-to="${id}"]`)?.value; if (!to) return;
+      const body = { to, projectId: state.projectId };
+      if (to === 'VERIFY') { const ev = prompt('Evidence for verifying this specification (required):'); if (!ev || !ev.trim()) return; body.evidence = ev.trim(); }
+      post(`/api/v1/specs/${encodeURIComponent(id)}/transition`, body).then(() => loadSpecs()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.specMission) {
+      if (!confirm('Create a draft mission from only the approved owner_requested scope? Suggestions, assumptions and unresolved decisions are not promoted.')) return;
+      post(`/api/v1/specs/${encodeURIComponent(t.dataset.specMission)}/mission`, { projectId: state.projectId, actor: 'owner' }).then((r) => { toast('Mission created: ' + r.mission.id); return loadSpecs(); }).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'memory') {

@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -114,6 +114,7 @@ export function createApp({
   const autopilot = new AutopilotService(db);
   const sessionHandoffs = new SessionHandoffService(db);
   const memory = new MemoryService(db);
+  const specs = new SpecService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2947,6 +2948,52 @@ export function createApp({
   });
   app.get('/api/v1/memory/:id/versions', (c) => { try { return c.json({ memoryId: c.req.param('id'), versions: memory.versions(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
 
+  // --- V5.0 Smart Spec Builder ------------------------------------------------
+  app.get('/api/v1/specs', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ specs: specs.list({ projectId, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/specs', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(specs.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/specs/:id', (c) => {
+    const spec = specs.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!spec || (projectId && spec.projectId !== projectId)) return c.json({ error: 'spec not found in the explicit project' }, 404);
+    return c.json(spec);
+  });
+  app.patch('/api/v1/specs/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const spec = specs.get(c.req.param('id')); if (!spec) return c.json({ error: 'spec not found' }, 404);
+      if (body.projectId && body.projectId !== spec.projectId) return c.json({ error: 'spec not found in the explicit project' }, 404);
+      const patch = { ...body }; delete patch.projectId;
+      return c.json(specs.update(spec.id, patch));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/specs/:id/transition', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const spec = specs.get(c.req.param('id')); if (!spec) return c.json({ error: 'spec not found' }, 404);
+      if (body.projectId && body.projectId !== spec.projectId) return c.json({ error: 'spec not found in the explicit project' }, 404);
+      return c.json(specs.transition(spec.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/specs/:id/versions', (c) => {
+    const spec = specs.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!spec || (projectId && spec.projectId !== projectId)) return c.json({ error: 'spec not found in the explicit project' }, 404);
+    return c.json({ specId: spec.id, versions: specs.versions(spec.id) });
+  });
+  app.post('/api/v1/specs/:id/mission', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const spec = specs.get(c.req.param('id')); if (!spec) return c.json({ error: 'spec not found' }, 404);
+      if (body.projectId && body.projectId !== spec.projectId) return c.json({ error: 'spec not found in the explicit project' }, 404);
+      return c.json(specs.createMission(spec.id, { actor: body.actor ?? 'owner' }), 201);
+    } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2993,6 +3040,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory,
+    autopilot, sessionHandoffs, memory, specs,
   };
 }

@@ -730,6 +730,24 @@ export function seedFullApplicationState(db, { dataDir }) {
     content: 'Prefer reusable synthetic components.', kind: 'approved_preference', status: 'approved', pinned: 1,
     changed_by: 'u_owner', change_reason: 'created', created_at: T0,
   });
+  insert('specifications', {
+    id: 'spec_syn_1', project_id: 'p_alpha', title: 'Synthetic specification',
+    idea: 'Synthetic product idea', status: 'APPROVE', version: 1,
+    sections_json: '{"objective":"Synthetic objective","acceptanceCriteria":["Synthetic criterion"]}',
+    created_by: 'u_owner', approved_by: 'u_owner', approved_at: T0, created_at: T0, updated_at: T0,
+  });
+  insert('spec_requirements', {
+    id: 'spec_req_syn_1', spec_id: 'spec_syn_1', project_id: 'p_alpha',
+    requirement_key: 'R1', wording: 'Synthetic owner requirement', classification: 'owner_requested',
+    section: 'functionalRequirements', created_at: T0, updated_at: T0,
+  });
+  insert('spec_versions', {
+    id: 'spec_ver_syn_1', spec_id: 'spec_syn_1', version: 1, title: 'Synthetic specification',
+    idea: 'Synthetic product idea', status: 'APPROVE',
+    sections_json: '{"objective":"Synthetic objective"}',
+    requirements_json: '[{"key":"R1","wording":"Synthetic owner requirement","classification":"owner_requested"}]',
+    changed_by: 'u_owner', change_reason: 'created', created_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {

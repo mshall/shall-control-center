@@ -11,6 +11,7 @@ export * from './reality.js';
 export * from './autopilot.js';
 export * from './handoff.js';
 export * from './memory.js';
+export * from './specs.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',
