@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -122,6 +122,7 @@ export function createApp({
   const health = new HealthService(db);
   const variants = new VariantService(db);
   const syntheticUsers = new SyntheticUserService(db);
+  const outcomeEconomics = new OutcomeEconomicsService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3249,6 +3250,13 @@ export function createApp({
     try { return c.json(syntheticUsers.summary({ projectId })); } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 Engineering Cost per Outcome ---------------------------------------
+  app.get('/api/v1/outcome-economics/outcomes', (c) => { try { return c.json({ projectId: c.req.query('projectId') ?? null, outcomes: outcomeEconomics.listOutcomes({ projectId: c.req.query('projectId') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null }) }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/outcome-economics/outcomes', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(outcomeEconomics.recordOutcome(body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/outcome-economics/usage', (c) => { try { return c.json({ projectId: c.req.query('projectId') ?? null, usage: outcomeEconomics.listUsage({ projectId: c.req.query('projectId') ?? null, costClass: c.req.query('costClass') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null }) }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/outcome-economics/usage', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(outcomeEconomics.recordUsage(body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/outcome-economics/analytics', (c) => { const projectId = c.req.query('projectId'); if (!projectId) return c.json({ error: 'projectId is required' }, 400); try { return c.json(outcomeEconomics.analytics({ projectId, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null })); } catch (error) { return productError(c, error); } });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3295,6 +3303,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics,
   };
 }

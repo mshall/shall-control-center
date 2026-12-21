@@ -846,6 +846,18 @@ export function seedFullApplicationState(db, { dataDir }) {
     recorded_by: 'u_owner', recorded_at: T0, created_at: T0, updated_at: T0,
   });
 
+  insert('outcome_events', {
+    id: 'oe_syn_1', project_id: 'p_alpha', prompt_id: 'pr_syn_1', outcome_type: 'verified_feature',
+    agent: 'synthetic-agent', provider: 'local', model: 'synthetic-model', role: 'engineer', task_type: 'implementation',
+    evidence: 'Synthetic verified outcome evidence ✓', verified_by: 'independent-reviewer', occurred_at: T0, created_by: 'u_owner', created_at: T0,
+  });
+  insert('resource_usage', {
+    id: 'ru_syn_1', project_id: 'p_alpha', prompt_id: 'pr_syn_1', agent: 'synthetic-agent', provider: 'local',
+    model: 'synthetic-model', role: 'engineer', task_type: 'implementation', cost_class: 'local_estimated',
+    amount_usd: 0.02, tokens_input: 1000, tokens_output: 500, duration_ms: 1234, retry_count: 1,
+    evidence: 'Synthetic usage measurement ✓', recorded_at: T0, created_by: 'u_owner', created_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

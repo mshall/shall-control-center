@@ -168,3 +168,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-033 — Synthetic persona results are explicit synthetic evidence, manually recorded and never human research
 
 **Status:** Accepted · **Decision.** Migration `0030_synthetic_personas` stores project-scoped personas and journey runs. Results can be recorded only for planned runs with evidence; every run exposes `evidenceType: synthetic_persona_result` and `notHumanResearch: true`. Summary rates report numerator/denominator and completed-run sample size. This slice does not execute browsers or computer use; results are manually/API-recorded synthetic evidence, not genuine customer feedback or human usability research.
+
+## ADR-034 — Outcome cost classes stay separate; paid cost per verified outcome uses only paid incremental spend
+
+**Status:** Accepted · **Decision.** Migration `0031_outcome_economics` stores verified outcome events and classed resource usage. Only `actual_billed` + `incremental_spend` are divided by verified outcomes in `paidCostPerVerifiedOutcome`; existing subscription fees, explicitly allocated subscription estimates and local estimates are reported separately and never labelled incremental spend. Unavailable cost data is recorded without an amount and is never fabricated. Evidence and verifiedBy are required for outcomes; evidence and cost-class rules (allocation method, amount availability) are enforced for usage. Automatic token/invoice capture and additional efficiency joins are not implemented.

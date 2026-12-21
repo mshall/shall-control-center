@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-053 — V5.0 Engineering Cost per Outcome foundation
+
+**Status: private development branch; 555 tests (554 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0031_outcome_economics` (`outcome_events`, `resource_usage`). `OutcomeEconomicsService`: evidence + verifiedBy outcome events with role/agent/provider/model/task/prompt attribution; classed usage records with cost class, explicit allocationMethod gate, token/duration/retry facts; analytics separates actual billed/incremental spend from existing/allocated subscription and local estimates; paid cost per verified outcome uses actual_billed + incremental_spend only; unavailable data never fabricated.
+- HTTP `/api/v1/outcome-economics` outcomes/usage/analytics; Command Center/Professional **Outcome Economics** UI: outcome/usage modals, verified count, paid cost per verified outcome, per-class cost table, cost basis/data-limitation notes and recent facts.
+- Tests: **555 tests, 554 pass, 0 fail, 1 skip**. Browser synthetic audit: recorded verified requirement + actual billed usage $1.5 with tokens/duration/retry; UI showed $1.5 cost per verified outcome, actual_billed class, cost basis/limitations; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-outcomes-visual-2026-12-21.json`, `reports/screenshots/v5-outcomes-light.png`.
+- **Not done:** automatic token/invoice capture, provider cost ingestion, cost per defect/PR/journey, rework/first-pass/handoff/abandonment efficiency metrics, allocation methods beyond manual input, non-USD conversion; plus remaining V5 capabilities (Computer Use/previews/annotation, compute network, Product Intelligence, Design Studio, commercial editions, full QA).
+
 ## CP-2026-12-21-052 — V5.0 Synthetic Personas & Journey Testing foundation
 
 **Status: private development branch; 552 tests (551 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

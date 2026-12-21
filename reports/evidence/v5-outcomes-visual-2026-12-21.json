@@ -1,0 +1,11 @@
+{
+  "result": {
+    "hasOutcome": true,
+    "hasCostPerOutcome": true,
+    "hasCostClass": true,
+    "hasBasis": true,
+    "hasLimitations": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

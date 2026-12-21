@@ -29,6 +29,7 @@ const VIEW_META = {
   modelevolution: ['Model Evolution', 'Champion vs Challenger qualification with measured comparisons, promotion and rollback'],
   variants: ['Variants', 'Compare parallel implementation candidates side by side without automatic merging'],
   synthetic: ['Synthetic Journeys', 'Synthetic personas and evidence-bearing journey results, explicitly not human research'],
+  outcomes: ['Outcome Economics', 'Verified outcomes, classed usage costs and no fabricated cost-per-outcome'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -58,6 +59,7 @@ const NAV = [
   { id: 'modelevolution', label: 'Model Evolution', icon: '△', secondary: true },
   { id: 'variants', label: 'Variants', icon: '⑂', secondary: true },
   { id: 'synthetic', label: 'Synthetic Journeys', icon: '☺', secondary: true },
+  { id: 'outcomes', label: 'Outcomes', icon: '◫', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -75,7 +77,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -293,6 +295,7 @@ async function loadCurrentView() {
     else if (state.view === 'modelevolution') await loadModelEvolution();
     else if (state.view === 'variants') await loadVariants();
     else if (state.view === 'synthetic') await loadSynthetic();
+    else if (state.view === 'outcomes') await loadOutcomes();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1488,6 +1491,50 @@ function openSyntheticResultModal(runId) {
   $('#sj-inter').focus();
 }
 
+const OUTCOME_TYPES = ['verified_feature','corrected_defect','successful_pull_request','completed_user_journey','verified_requirement'];
+const COST_CLASSES = ['actual_billed','existing_subscription','allocated_subscription','incremental_spend','local_estimated','unavailable'];
+async function loadOutcomes() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Outcome economics is computed per explicit project.</p></div></div>'; return; }
+  const q = projectQuery();
+  const [a, oData, uData] = await Promise.all([api('/api/v1/outcome-economics/analytics' + q), api('/api/v1/outcome-economics/outcomes' + q), api('/api/v1/outcome-economics/usage' + q)]);
+  const costRows = Object.entries(a.usage.byCostClass).map(([cls, v]) => `<div class="row" style="margin-top:4px;"><span class="badge ${['actual_billed','incremental_spend'].includes(cls) ? 'green' : cls === 'unavailable' ? 'neutral' : 'blue'}">${esc(cls)}</span><span class="growth muted small">${v.count} record(s) · ${v.amountUsd == null ? 'amount unavailable' : '$' + v.amountUsd}</span></div>`).join('');
+  const outcomeCards = (oData.outcomes || []).slice(0, 30).map((o) => `<div class="card" style="margin-bottom:6px;"><div class="row"><span class="badge green">${esc(o.outcomeType)}</span><strong style="flex:1;">${esc(o.agent || 'unattributed')}</strong><span class="muted small">${esc(fmtTime(o.occurredAt))}</span></div><div class="muted small">verified by ${esc(o.verifiedBy)} · evidence: ${esc(o.evidence)}</div></div>`).join('') || '<div class="muted small">No verified outcomes recorded.</div>';
+  const usageCards = (uData.usage || []).slice(0, 30).map((u) => `<div class="card" style="margin-bottom:6px;"><div class="row"><span class="badge neutral">${esc(u.costClass)}</span><strong style="flex:1;">${esc(u.agent || 'unattributed')}${u.model ? ' · ' + esc(u.model) : ''}</strong><span class="muted small">${u.amountUsd == null ? 'unavailable' : '$' + esc(u.amountUsd)}</span></div><div class="muted small">tokens ${esc(u.tokensInput ?? '—')} in / ${esc(u.tokensOutput ?? '—')} out · duration ${esc(u.durationMs ?? '—')} ms · retries ${esc(u.retryCount)}${u.allocationMethod ? ' · method: ' + esc(u.allocationMethod) : ''} · evidence: ${esc(u.evidence)}</div></div>`).join('') || '<div class="muted small">No usage records yet.</div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Outcome Economics</h2><p>Only verified outcomes count. Actual billed and incremental spend are divided by verified outcomes; subscription/local estimates remain separate. No fabricated costs.</p></div><div class="row"><button class="btn" data-outcome-usage-new>＋ Record usage</button><button class="btn primary" data-outcome-new>＋ Record verified outcome</button></div></div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));"><div class="card"><div class="muted small">Verified outcomes</div><strong style="font-size:22px;">${a.outcomes.totalVerified}</strong></div><div class="card"><div class="muted small">Paid cost / verified outcome</div><strong style="font-size:22px;">${a.paidCostPerVerifiedOutcome == null ? '—' : '$' + a.paidCostPerVerifiedOutcome}</strong></div><div class="card"><div class="muted small">Usage records</div><strong style="font-size:22px;">${a.usage.records}</strong></div><div class="card"><div class="muted small">Total retries</div><strong style="font-size:22px;">${a.usage.totalRetries}</strong></div></div>
+    <div class="card" style="margin-top:9px;"><strong>Cost basis:</strong> ${esc(a.paidCostBasis)}</div>
+    <div class="card" style="margin-top:8px;"><strong>Cost classes</strong>${costRows}<div class="muted small" style="margin-top:6px;">Tokens: ${esc(a.usage.tokensInput)} in · ${esc(a.usage.tokensOutput)} out · records without token counts: ${esc(a.usage.recordsWithoutTokenCounts)}</div><div class="muted small">${esc(a.dataLimitations.note)}</div></div>
+    <div class="setting-grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Verified outcome events</div>${outcomeCards}</div><div><div class="section-heading muted small">Resource usage facts</div>${usageCards}</div></div></div>`;
+}
+function openOutcomeModal() {
+  openModal(`<h2 id="v3-modal-title">Record verified outcome</h2><p>Only record outcomes that have verification evidence. These events are the denominator for paid cost per verified outcome.</p>
+    <div class="form-row"><label for="oe-type">Outcome type</label><select class="select" id="oe-type">${OUTCOME_TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="oe-agent">Agent</label><input class="input" id="oe-agent" placeholder="agent-a" /></div><div class="form-row" style="flex:1;"><label for="oe-provider">Provider</label><input class="input" id="oe-provider" placeholder="local / subscription" /></div><div class="form-row" style="flex:1;"><label for="oe-model">Model</label><input class="input" id="oe-model" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="oe-role">Role</label><input class="input" id="oe-role" /></div><div class="form-row" style="flex:1;"><label for="oe-task">Task type</label><input class="input" id="oe-task" /></div></div>
+    <div class="form-row"><label for="oe-evidence">Evidence (required)</label><textarea class="input" id="oe-evidence" rows="2" placeholder="Verified test/browser evidence reference"></textarea></div>
+    <div class="form-row"><label for="oe-verifier">Verified by (required)</label><input class="input" id="oe-verifier" placeholder="independent-reviewer" /></div>
+    <div class="form-actions"><button class="btn" id="oe-cancel">Cancel</button><button class="btn primary" id="oe-save">Save verified outcome</button></div>`);
+  $('#oe-cancel').onclick = closeModal;
+  $('#oe-save').onclick = async () => { try { await post('/api/v1/outcome-economics/outcomes', { projectId: state.projectId, outcomeType: $('#oe-type').value, agent: $('#oe-agent').value.trim() || null, provider: $('#oe-provider').value.trim() || null, model: $('#oe-model').value.trim() || null, role: $('#oe-role').value.trim() || null, taskType: $('#oe-task').value.trim() || null, evidence: $('#oe-evidence').value.trim(), verifiedBy: $('#oe-verifier').value.trim() }); closeModal(); await loadOutcomes(); toast('Verified outcome recorded.'); } catch (error) { toast(error.message); } };
+  $('#oe-agent').focus();
+}
+function openUsageModal() {
+  openModal(`<h2 id="v3-modal-title">Record resource usage</h2><p>Cost class matters: actual billed/incremental spend are real paid cost; subscription and local estimates stay separate; unavailable is never fabricated.</p>
+    <div class="form-row"><label for="ru-class">Cost class</label><select class="select" id="ru-class">${COST_CLASSES.map((c) => `<option value="${c}">${c}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="ru-amount">Amount USD (blank for unavailable)</label><input class="input" id="ru-amount" type="number" step="any" min="0" /></div><div class="form-row" style="flex:1;"><label for="ru-method">Allocation method (required for allocated_subscription)</label><input class="input" id="ru-method" placeholder="documented method" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="ru-agent">Agent</label><input class="input" id="ru-agent" /></div><div class="form-row" style="flex:1;"><label for="ru-model">Model</label><input class="input" id="ru-model" /></div><div class="form-row" style="flex:1;"><label for="ru-provider">Provider</label><input class="input" id="ru-provider" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="ru-in">Tokens input</label><input class="input" id="ru-in" type="number" min="0" /></div><div class="form-row" style="flex:1;"><label for="ru-out">Tokens output</label><input class="input" id="ru-out" type="number" min="0" /></div><div class="form-row" style="flex:1;"><label for="ru-dur">Duration ms</label><input class="input" id="ru-dur" type="number" min="0" /></div><div class="form-row" style="flex:1;"><label for="ru-retry">Retries</label><input class="input" id="ru-retry" type="number" min="0" value="0" /></div></div>
+    <div class="form-row"><label for="ru-evidence">Evidence (required)</label><textarea class="input" id="ru-evidence" rows="2" placeholder="Invoice/usage record or measurement source"></textarea></div>
+    <div class="form-actions"><button class="btn" id="ru-cancel">Cancel</button><button class="btn primary" id="ru-save">Save usage record</button></div>`);
+  $('#ru-cancel').onclick = closeModal;
+  $('#ru-save').onclick = async () => {
+    const amountRaw = $('#ru-amount').value.trim();
+    const body = { projectId: state.projectId, costClass: $('#ru-class').value, amountUsd: amountRaw === '' ? undefined : Number(amountRaw), allocationMethod: $('#ru-method').value.trim() || null, agent: $('#ru-agent').value.trim() || null, provider: $('#ru-provider').value.trim() || null, model: $('#ru-model').value.trim() || null, tokensInput: $('#ru-in').value === '' ? null : Number($('#ru-in').value), tokensOutput: $('#ru-out').value === '' ? null : Number($('#ru-out').value), durationMs: $('#ru-dur').value === '' ? null : Number($('#ru-dur').value), retryCount: Number($('#ru-retry').value || 0), evidence: $('#ru-evidence').value.trim() };
+    try { await post('/api/v1/outcome-economics/usage', body); closeModal(); await loadOutcomes(); toast('Usage record saved.'); } catch (error) { toast(error.message); }
+  };
+  $('#ru-amount').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1644,6 +1691,11 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'outcomes') {
+    if (t.hasAttribute('data-outcome-new')) { openOutcomeModal(); return; }
+    if (t.hasAttribute('data-outcome-usage-new')) { openUsageModal(); return; }
     return;
   }
   if (state.view === 'synthetic') {
