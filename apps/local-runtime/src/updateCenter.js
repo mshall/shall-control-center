@@ -774,7 +774,11 @@ function statusUnavailableError(result, at, action = 'refresh') {
 export function updateCenterReducer(state, event) {
   const s = isPlainObject(state) ? state : createUpdateCenterState();
   const e = asObject(event) ?? {};
-  const at = firstString(e.at);
+  // Hosts and the controller pass `at` as epoch ms (now()); reducer timestamps
+  // are stored as ISO strings so formatTimestamp can render them. Unknown or
+  // non-time values stay null and render as "unknown time".
+  const atMs = toTimeMs(e.at);
+  const at = Number.isFinite(atMs) ? new Date(atMs).toISOString() : (firstString(e.at) ?? null);
   switch (e.type) {
     case 'reset':
       return createUpdateCenterState();
@@ -1068,6 +1072,21 @@ export function selectUpdateCenter(state, options = {}) {
   const previewStatus = !preview ? 'idle' : (previewOk ? (deferred ? 'deferred' : (consentUsable ? 'ready' : 'expired')) : 'blocked');
   const confirm = s.confirm === 'install' || s.confirm === 'rollback' ? s.confirm : null;
 
+  // The preview response's activeTasks gate is a snapshot from preview time.
+  // When a newer server-derived count is known (the controller re-reads it when
+  // the owner presses Install update now), show that gate from the current
+  // count so the gate list cannot say "verified 0" next to a blocked
+  // confirmation. Only a ready preview is re-labelled: a blocked preview keeps
+  // the gates that explain why that preview attempt was refused.
+  let previewGates = preview ? preview.gates : [];
+  if (previewOk && preview.gates.some((gate) => gate.id === 'activeTasks')) {
+    const activeOk = activeTasks === 0;
+    const activeCode = activeOk ? null : (activeTasks === null ? 'active_tasks_unknown' : 'active_tasks_running');
+    previewGates = preview.gates.map((gate) => (gate.id === 'activeTasks'
+      ? describeGate({ id: 'activeTasks', ok: activeOk, ...(activeCode ? { code: activeCode } : {}), detail: { activeTasks } })
+      : gate));
+  }
+
   let installBlock = null;
   if (!busy && previewOk && confirm === 'install' && !deferred) {
     if (!consentPresent) installBlock = { code: 'consent_required', kind: 'consent', message: 'Preview again to issue a fresh one-time consent token.' };
@@ -1113,7 +1132,7 @@ export function selectUpdateCenter(state, options = {}) {
     } : null,
     preview: preview ? {
       ...preview,
-      gates: preview.gates,
+      gates: previewGates,
       blockers: preview.blockers,
       consent: { present: consentPresent, expiresAt: consentExpiresAt, expired: consentExpired, hidden: true },
     } : null,
@@ -1443,9 +1462,14 @@ function renderPreviewBlock(ctx) {
     : `One-time consent token issued and held in memory. It is not shown here and is not written into this markup. It expires at ${formatTimestamp(preview.consent?.expiresAt)}.`;
   const gatesHtml = gates ? `<h5>Preview gates</h5>${gates}` : `<p class="muted small">The runtime did not report individual gates.</p>`;
   const estimateHtml = estimateRows ? `<h5>Size estimate</h5><dl class="update-center__facts" data-update-estimate>${estimateRows}</dl>` : '';
+  const activeTasksBlocked = view.install.ready && !view.activeTasks.idle;
   const readyHeader = s.deferred === true
     ? 'Update deferred — install later'
-    : consentBroken ? (consentPresent ? 'Preview consent expired' : 'Preview consent missing') : 'Ready to install';
+    : consentBroken
+      ? (consentPresent ? 'Preview consent expired' : 'Preview consent missing')
+      : activeTasksBlocked
+        ? (view.activeTasks.known ? 'Install blocked — active tasks are running' : 'Install blocked — active-task count not verified')
+        : 'Ready to install';
 
   let actionHtml = '';
   const candidateId = preview.candidateId ?? view.check.candidate?.candidateId ?? '';
@@ -1462,8 +1486,16 @@ function renderPreviewBlock(ctx) {
     </div>`;
   } else if (view.confirm === 'install' && view.install.confirmationOpen) {
     const blocked = view.install.blocked;
+    // The idle-state paragraph above already carries the full active-task
+    // sentence (and the data-update-idle-state hook). Keep this alert's copy
+    // distinct instead of rendering the same busy sentence twice.
+    const blockedMessage = blocked && blocked.kind === 'active-task'
+      ? (blocked.code === 'active_tasks_unknown'
+        ? 'The install control stays disabled until the active-task count is verified.'
+        : 'The install control stays disabled until every active task has finished.')
+      : blocked?.message;
     const blockedHtml = blocked
-      ? `<p class="update-center__warning" role="alert" data-update-install-blocked="${attr(blocked.kind)}" data-update-install-blocked-code="${attr(blocked.code)}">${txt(blocked.message)}</p>`
+      ? `<p class="update-center__warning" role="alert" data-update-install-blocked="${attr(blocked.kind)}" data-update-install-blocked-code="${attr(blocked.code)}">${txt(blockedMessage)}</p>`
       : `<p class="muted small" data-update-install-blocked="none">No active tasks (verified 0) and the consent is valid.</p>`;
     actionHtml = `<div class="update-center__panel" role="group" aria-labelledby="${id}-confirm-title" data-update-confirm="install">
       <h4 id="${id}-confirm-title">Confirm update to ${txt(preview.toVersion ?? 'the available version')}</h4>
