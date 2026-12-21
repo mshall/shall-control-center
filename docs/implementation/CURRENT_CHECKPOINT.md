@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-236 — Denied/error provider callback return outcome code merged from w84 follow-up
+
+**Status: goal round 41; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w84 follow-up (`a2bdfce`): failed callback HTML return link carries allow-listed pluginConnectionCode only; success unchanged; real Chromium denied shows denied banner authorization_denied + Try again (not retry); replay attempt_replayed/wrong-state state_mismatch; 0 leaks/18 secrets; opt-in live E2E 1/1 pass; full suite **1457 tests, 1449 pass, 0 fail, 8 skipped**.
+
 ## CP-2026-12-22-235 — Real browser Updates apply/rollback + Connections lifecycle E2E merged; 1457 tests
 
 **Status: goal round 41; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
