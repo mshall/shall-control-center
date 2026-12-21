@@ -140,3 +140,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-026 — Context Graph stores observed and inferred relationships in SQLite with explicit provenance
 
 **Status:** Accepted · **Decision.** Migration `0025_context_graph` uses SQLite `context_nodes`/`context_edges` (no new graph database; measured need not established). Indexing is project-scoped and on-demand, deriving observed relationships from canonical project records. Inferred links require explicit creation with evidence and are never presented as observed. Impact analysis traverses non-stale edges with provenance/confidence and labels its result as graph reachability, not proven runtime/business dependency. Re-index marks departed observed records stale without deleting inferred links. Semantic queries/graph visualization are not claimed.
+
+## ADR-027 — Challenger records structured critique and an explicit owner decision; it does not fabricate independent AI reviews
+
+**Status:** Accepted · **Decision.** Migration `0026_challenger` stores review decisions/context and 14 structured point types with fact classes, evidence and confidence. The independence gate requires a reviewer different from the author/createdBy plus an explicit independence statement; it is a recorded assertion, not cryptographic proof or actual model independence. Decided reviews become immutable. No AI reviewer execution, AI Council integration, automatic ADR writing or validation-experiment execution is claimed in this slice.

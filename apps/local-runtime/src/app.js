@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -116,6 +116,7 @@ export function createApp({
   const memory = new MemoryService(db);
   const specs = new SpecService(db);
   const contextGraph = new ContextGraphService(db);
+  const challenger = new ChallengerService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3021,6 +3022,48 @@ export function createApp({
     try { return c.json(contextGraph.impact({ projectId: c.req.query('projectId'), nodeId: c.req.query('nodeId'), depth: c.req.query('depth') ?? 2 })); } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 AI Challenger -----------------------------------------------------
+  app.get('/api/v1/challenger/reviews', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ reviews: challenger.list({ projectId, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/challenger/reviews', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(challenger.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/challenger/reviews/:id', (c) => {
+    const r = challenger.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!r || (projectId && r.projectId !== projectId)) return c.json({ error: 'challenge review not found in the explicit project' }, 404);
+    return c.json(r);
+  });
+  app.patch('/api/v1/challenger/reviews/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const r = challenger.get(c.req.param('id')); if (!r) return c.json({ error: 'challenge review not found' }, 404);
+      if (body.projectId && body.projectId !== r.projectId) return c.json({ error: 'challenge review not found in the explicit project' }, 404);
+      const patch = { ...body }; delete patch.projectId;
+      return c.json(challenger.update(r.id, patch));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/challenger/reviews/:id/points', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(challenger.addPoint(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/challenger/reviews/:id/submit', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(challenger.submit(c.req.param('id'), body)); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/challenger/reviews/:id/decide', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(challenger.decide(c.req.param('id'), body)); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/challenger/summary', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json(challenger.summary({ projectId }));
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3067,6 +3110,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger,
   };
 }

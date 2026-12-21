@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-046 — V5.0 AI Challenger foundation
+
+**Status: private development branch; 536 tests (535 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0026_challenger` (`challenger_reviews`, `challenger_points`). `ChallengerService` records 14 structured point types with factClass/evidence/confidence and decision/context; lifecycle draft → review → decided (adopt/reject/revise/defer + conditions/decidedBy). Reviewer must differ from createdBy and supply independence statement; decided reviews reject edit/points. HTTP + Command Center Challenger UI: create, add points, submit independent review, record owner decision.
+- Tests: **536 tests, 535 pass, 0 fail, 1 skip**. Browser synthetic audit: created launch challenge, added assumption (opinion + evidence), submitted independent review, decided `revise` with pricing-validation condition; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-challenger-visual-2026-12-21.json`, `reports/screenshots/v5-challenger-light.png`.
+- **Not done:** actual AI/model-generated independent assessments, cryptographic independence proof, AI Council integration, automatic ADR recording, validation-experiment execution, agreement/disagreement synthesis; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, compute network, model evolution, templates, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-045 — V5.0 Universal Context Graph foundation
 
 **Status: private development branch; 533 tests (532 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

@@ -24,11 +24,11 @@ test('backup → verify → restore roundtrip preserves data', () => {
   const b = createBackup({ dbPath, outDir, passphrase: PASS });
   const v = verifyBackup(b.path, PASS);
   assert.equal(v.ok, true);
-  assert.equal(v.manifest.schema.migrations.length, 25);
+  assert.equal(v.manifest.schema.migrations.length, 26);
   assert.equal(v.manifest.counts.projects, 0);
   const target = join(dir, 'restored');
   const r = restoreBackup(b.path, PASS, target);
-  assert.equal(r.migrations, 25);
+  assert.equal(r.migrations, 26);
   const db = openStore(r.restored);
   assert.equal(db.prepare("SELECT slug FROM tenants").get().slug, 'personal');
 });
@@ -91,7 +91,7 @@ test('recovery manifest reflects real versions and schema (§145)', () => {
   migrate(db);
   const m = buildRecoveryManifest({ db });
   assert.equal(m.foundation.cezar.sha.length, 40);
-  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff', '0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance', '0018_proactive_intelligence', '0019_missions', '0020_reality_engine', '0021_prompt_autopilot', '0022_session_handoff', '0023_personal_memory', '0024_smart_specs', '0025_context_graph']);
+  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff', '0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance', '0018_proactive_intelligence', '0019_missions', '0020_reality_engine', '0021_prompt_autopilot', '0022_session_handoff', '0023_personal_memory', '0024_smart_specs', '0025_context_graph', '0026_challenger']);
   assert.ok(m.runtimes.node.startsWith('v'));
   void dir;
 });

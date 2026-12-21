@@ -13,6 +13,7 @@ export * from './handoff.js';
 export * from './memory.js';
 export * from './specs.js';
 export * from './contextGraph.js';
+export * from './challenger.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',

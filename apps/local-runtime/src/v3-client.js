@@ -24,6 +24,7 @@ const VIEW_META = {
   memory: ['Memory', 'Owner-controlled preferences with scope, provenance, approval and immutable versions'],
   specs: ['Smart Spec Builder', 'Structured, classified specifications with review workflow and mission conversion'],
   graph: ['Context Graph', 'Project-scoped observed and inferred relationships with evidence, provenance and impact analysis'],
+  challenger: ['Challenger', 'Independent critical review of decisions, assumptions and completion claims'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -48,6 +49,7 @@ const NAV = [
   { id: 'memory', label: 'Memory', icon: '▤', secondary: true },
   { id: 'specs', label: 'Spec Builder', icon: '✎', secondary: true },
   { id: 'graph', label: 'Context Graph', icon: '⊞', secondary: true },
+  { id: 'challenger', label: 'Challenger', icon: '⚔', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -278,6 +280,7 @@ async function loadCurrentView() {
     else if (state.view === 'memory') await loadMemory();
     else if (state.view === 'specs') await loadSpecs();
     else if (state.view === 'graph') await loadGraph();
+    else if (state.view === 'challenger') await loadChallenges();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1210,6 +1213,49 @@ async function loadGraph() {
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Nodes</div>${nodeCards}</div><div><div class="section-heading muted small">Relationships (${edges.length})</div><div class="card">${edgeRows}</div></div></div></div>`;
 }
 
+const CHALLENGE_TYPES = ['assumption','supporting_evidence','contradictory_evidence','missing_information','alternative_explanation','failure_scenario','cost_implication','operational_risk','benefit','reversibility','safer_alternative','validation_experiment','condition_change','recommendation'];
+const CHALLENGE_FACTS = ['fact','estimate','opinion','unknown'];
+async function loadChallenges() {
+  const data = await api('/api/v1/challenger/reviews' + projectQuery());
+  const items = data.reviews || [];
+  const cards = items.length ? items.map((r) => `<div class="card" style="margin-bottom:10px;">
+      <div class="row"><span class="status st-${r.status === 'decided' ? 'done' : r.status === 'review' ? 'in_progress' : 'pending'}">${esc(r.status)}</span><strong style="flex:1;">${esc(r.title)}</strong>${r.outcome ? `<span class="badge ${r.outcome === 'adopt' ? 'green' : r.outcome === 'reject' ? 'red' : 'orange'}">${esc(r.outcome)}</span>` : ''}</div>
+      <p style="margin:7px 0 5px;font-size:13px;"><strong>Decision under review:</strong> ${esc(r.decision)}</p>
+      ${r.context ? `<div class="muted small">${esc(r.context)}</div>` : ''}
+      <div class="muted small" style="margin-top:5px;">Reviewer: ${esc(r.reviewer || 'not submitted')} · independence: ${r.independent ? 'confirmed' : 'not yet confirmed'}${r.independenceStatement ? ' — ' + esc(r.independenceStatement) : ''}${r.decisionConditions ? ' · conditions: ' + esc(r.decisionConditions) : ''}</div>
+      <div class="row" style="margin-top:7px;">${CHALLENGE_TYPES.filter((t) => r.typeCounts?.[t]).map((t) => `<span class="badge neutral">${esc(t)} ${r.typeCounts[t]}</span>`).join('') || '<span class="muted small">No challenge points yet.</span>'}</div>
+      ${(r.points || []).length ? `<details style="margin-top:7px;"><summary class="small muted">Structured challenge points (${r.points.length})</summary>${r.points.map((p) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(p.type)} · ${esc(p.statement)}</div><div class="criterion-evidence">${esc(p.factClass)} · confidence ${esc(p.confidence)}${p.evidence ? ' · ' + esc(p.evidence) : ''}</div></div></div>`).join('')}</details>` : ''}
+      <div class="row" style="margin-top:9px;">${r.status === 'draft' || r.status === 'review' ? `<button class="btn small primary" data-challenge-point="${esc(r.id)}">＋ Add point</button>` : ''}${r.status === 'draft' ? `<button class="btn small" data-challenge-submit="${esc(r.id)}">Submit for independent review</button>` : ''}${r.status === 'review' ? `<button class="btn small primary" data-challenge-decide="${esc(r.id)}">Owner decision…</button>` : ''}</div>
+    </div>`).join('') : '<div class="empty"><h3>No decision challenges yet</h3><p>Submit a decision, strategy or completion claim for independent critical review. Record assumptions, contradictory evidence, missing information, failure scenarios and validation experiments with explicit fact classes.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Challenger</h2><p>Independent critical review. Facts, estimates, opinions and unknowns are explicitly classified; the author cannot self-certify independence or decide without a submitted review.</p></div><button class="btn primary" data-challenge-new>＋ New challenge</button></div>${cards}</div>`;
+}
+function openChallengeModal() {
+  openModal(`<h2 id="v3-modal-title">New decision challenge</h2><p>Describe the decision and context; add structured points next. A different reviewer must submit the review before the owner decides.</p>
+    <div class="form-row"><label for="challenge-title">Title</label><input class="input" id="challenge-title" placeholder="Challenge launch readiness" maxlength="240" /></div>
+    <div class="form-row"><label for="challenge-decision">Decision under review</label><textarea class="input" id="challenge-decision" rows="3" placeholder="Launch in Egypt next month with current pricing."></textarea></div>
+    <div class="form-row"><label for="challenge-context">Context (optional)</label><textarea class="input" id="challenge-context" rows="2"></textarea></div>
+    <div class="form-actions"><button class="btn" id="challenge-cancel">Cancel</button><button class="btn primary" id="challenge-save">Create draft</button></div>`);
+  $('#challenge-cancel').onclick = closeModal;
+  $('#challenge-save').onclick = async () => {
+    if (!state.projectId) { toast('Select an explicit project first.'); return; }
+    try { await post('/api/v1/challenger/reviews', { projectId: state.projectId, title: $('#challenge-title').value.trim(), decision: $('#challenge-decision').value.trim(), context: $('#challenge-context').value.trim() || null }); closeModal(); await loadChallenges(); toast('Challenge created in draft.'); } catch (error) { toast(error.message); }
+  };
+  $('#challenge-title').focus();
+}
+function openChallengePointModal(reviewId) {
+  openModal(`<h2 id="v3-modal-title">Add challenge point</h2><p>Classify the statement as fact, estimate, opinion or unknown and point to evidence where available.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="point-type">Type</label><select class="select" id="point-type">${CHALLENGE_TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="point-fact">Fact class</label><select class="select" id="point-fact">${CHALLENGE_FACTS.map((f) => `<option value="${f}" ${f === 'unknown' ? 'selected' : ''}>${f}</option>`).join('')}</select></div></div>
+    <div class="form-row"><label for="point-statement">Statement</label><textarea class="input" id="point-statement" rows="2" placeholder="At least 100 clinics will pay monthly."></textarea></div>
+    <div class="form-row"><label for="point-evidence">Evidence (optional)</label><input class="input" id="point-evidence" placeholder="Pilot notes, test output, source URL…" /></div>
+    <div class="form-row"><label for="point-confidence">Confidence (0–1)</label><input class="input" id="point-confidence" type="number" min="0" max="1" step="0.05" value="0.5" /></div>
+    <div class="form-actions"><button class="btn" id="point-cancel">Cancel</button><button class="btn primary" id="point-save">Add point</button></div>`);
+  $('#point-cancel').onclick = closeModal;
+  $('#point-save').onclick = async () => {
+    try { await post(`/api/v1/challenger/reviews/${encodeURIComponent(reviewId)}/points`, { type: $('#point-type').value, factClass: $('#point-fact').value, statement: $('#point-statement').value.trim(), evidence: $('#point-evidence').value.trim() || null, confidence: Number($('#point-confidence').value) }); closeModal(); await loadChallenges(); toast('Challenge point recorded.'); } catch (error) { toast(error.message); }
+  };
+  $('#point-statement').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1364,6 +1410,21 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'challenger') {
+    if (t.hasAttribute('data-challenge-new')) { openChallengeModal(); return; }
+    if (t.dataset.challengePoint) { openChallengePointModal(t.dataset.challengePoint); return; }
+    if (t.dataset.challengeSubmit) {
+      const reviewer = prompt('Independent reviewer name:', 'independent-reviewer'); if (!reviewer || !reviewer.trim()) return;
+      const independence = prompt('Independence statement (why the reviewer has no authoring role):'); if (!independence || !independence.trim()) return;
+      post(`/api/v1/challenger/reviews/${encodeURIComponent(t.dataset.challengeSubmit)}/submit`, { reviewer: reviewer.trim(), independenceStatement: independence.trim() }).then(() => loadChallenges()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.challengeDecide) {
+      const outcome = prompt('Owner decision: adopt, reject, revise or defer', 'revise'); if (!outcome || !['adopt','reject','revise','defer'].includes(outcome.trim())) { toast('Outcome must be adopt, reject, revise or defer.'); return; }
+      const conditions = prompt('Conditions / known risks for this decision (optional):', '');
+      post(`/api/v1/challenger/reviews/${encodeURIComponent(t.dataset.challengeDecide)}/decide`, { outcome: outcome.trim(), decidedBy: 'owner', conditions: conditions && conditions.trim() ? conditions.trim() : null }).then(() => loadChallenges()).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'graph') {

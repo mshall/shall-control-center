@@ -43,6 +43,10 @@ Implemented migration 0024, 26 sections, six requirement classifications, review
 
 Implemented migration 0025, on-demand project indexing from canonical records, observed/inferred provenance/evidence, explicit links, stale flags, impact BFS and literal search, HTTP and Context Graph UI (533 tests, 532 pass, 1 skip; browser audit and screenshot). Next: event-driven incremental indexing, interactive visual canvas/filters, semantic query interpretation, conversation/memory/handoff/plugin nodes, saved views and dark/mobile/Arabic QA.
 
+### Challenger update (CP-046)
+
+Implemented migration 0026, 14 structured critique types, fact classes/evidence/confidence, independent-reviewer identity gate, owner decision with conditions, immutable decided reviews, HTTP and Challenger UI (536 tests, 535 pass, 1 skip; browser audit and screenshot). Next: real model-generated independent assessments, AI Council integration, automatic ADR capture, validation experiment execution, disagreement synthesis and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

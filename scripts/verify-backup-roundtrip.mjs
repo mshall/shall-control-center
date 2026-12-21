@@ -768,6 +768,19 @@ export function seedFullApplicationState(db, { dataDir }) {
     first_seen_at: T0, last_seen_at: T0,
   });
 
+  insert('challenger_reviews', {
+    id: 'ch_syn_1', project_id: 'p_alpha', title: 'Synthetic challenge', decision: 'Adopt synthetic plan',
+    context: 'Fixture coverage', status: 'decided', reviewer: 'synthetic-independent-reviewer',
+    independence_statement: 'Independent reviewer with no authoring role', independent: 1,
+    outcome: 'revise', decision_conditions: 'Revise after validation experiment',
+    decided_by: 'u_owner', decided_at: T0, created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('challenger_points', {
+    id: 'cp_syn_1', review_id: 'ch_syn_1', project_id: 'p_alpha', type: 'assumption',
+    statement: 'Synthetic assumption is unverified', fact_class: 'opinion',
+    evidence: 'Synthetic challenge evidence ✓', confidence: 0.6, created_at: T0, updated_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',
