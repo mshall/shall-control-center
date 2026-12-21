@@ -38,3 +38,7 @@ listed in `NEXT_ACTIONS.md` and `V5_QA_REPORT.md`.
 ## V6.2 addendum (merged 2026-12-21, baseline 57cd51b)
 
 V6.2 Workspaces, navigation, rich writing, live durable prompt queues, configurable shortcuts, centralized Settings, QR mobile pairing, relay/Travel Mode is now active and prioritized ahead of lower-priority advanced features. See `V6_2_ROADMAP.md` and `V6_2_ACCEPTANCE_REGISTER.md`. Preserve all V2–V6.1 rows and evidence below.
+
+## V6.3 addendum (merged 2026-12-21, integration 0046b9b)
+
+macOS Dock launch, native AppKit host, single-runtime profile precedence, background/Cmd+Q lifecycle, bounded recovery, menu bar/diagnostics, safe staged installer and Dock migration are now active and prioritized ahead of lower-priority advanced features. See `V6_3_ROADMAP.md` and `V6_3_ACCEPTANCE_REGISTER.md`. Preserve V2–V6.2 rows/evidence.

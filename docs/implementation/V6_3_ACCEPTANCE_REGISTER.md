@@ -1,0 +1,28 @@
+# Shall Control Center V6.3 — Acceptance Register (18 scenarios)
+
+Baseline: `maturation/safety-foundation-2026-12-21`, integration `0046b9b`; no V6.3 scenario Passed yet.
+
+| ID | Scenario | Status | Evidence / remaining |
+|---|---|---|---|
+| 01 | Reproduce original bundle-root error; fixed path in source + installed bundle incl. spaces/Unicode | In progress | Defect confirmed in baseline (3 parents). w34 fixes shell/installer; w33 native bundle must resolve resources. |
+| 02 | Cold launch with no runtime: one Dock click starts one service, one working window | Pending | Requires installed native host + isolated profile test then actual Dock observation |
+| 03 | Rapid repeated clicks + simultaneous CLI launch: one service/scheduler | Pending | w32 lifecycle/CLI + w33 single-instance/window |
+| 04 | Warm launch/minimize/hide/close-reopen restores expected window, no duplicates | Pending | w33 native host + w34 installer; verify with isolated port/profile |
+| 05 | Cmd+W with running synthetic task preserves work when background enabled; background disabled safe handling | Pending | w33 + background setting; synthetic isolated runtime |
+| 06 | Cmd+Q during work options; Cancel intact; confirmed quit stays stopped beyond recovery interval | Pending | w33 quit flow + w32 stop; bounded recovery test |
+| 07 | After genuine full quit, reopen via actual pinned icon without Terminal; interactive Chat/Code/Game Studio | Blocked | Final owner acceptance; needs correct Dock pin + observed cold launch; current pin still old Chrome app |
+| 08 | Healthy existing service reused; different HTTP-200 service on expected port rejected untouched | Pending | existing CLI identity tests + w32 profile; add specific fake-service test |
+| 09 | Configured 3995 and CLI default 3985 cannot create duplicate services on one data profile | Pending | w32 profile precedence/lock tests |
+| 10 | Missing Node/config, moved checkout, stale PID/lock, slow startup, unavailable dependency, timeout each give useful recovery | Pending | w32/w33/w34 tests + diagnostics |
+| 11 | Bounded recovery from isolated crash incl. crash loop and intentional stop; no duplicated prompt/external action | Pending | Not built yet; recovery policy + tests |
+| 12 | Login startup enabled/disabled/approval pending/start minimized; distinguish simulation from real sign-in | Pending | Not built yet; real sign-in manual observation required for Passed |
+| 13 | Interrupted task recovery, revoked permission, unsent draft restore, no Full Admin revival | Pending | existing runtime guards partly; V6.3 recovery verification outstanding |
+| 14 | Menu bar actions match runtime; separately owned local AI survives quit | Pending | Menu bar/status not built; local AI ownership not verified |
+| 15 | Remote continuity after window close, truthful offline after full quit, wake/reconnect | Pending | V6.2 QR/relay still partial/not wired; no real remote verification |
+| 16 | Upgrade older staging install preserves data/preferences; rollback without loss | Pending | w34 backup/rollback installer tests + actual staging rehearsal |
+| 17 | Actual Dock target, Finder location, bundle identity, approved 53B icon, no second persistent Chrome window | Pending | Baseline pin is Chrome app; final re-pin/location must be observed |
+| 18 | No paid activation, unrelated termination, duplicate login item, unauthorized exposure, sensitive logs | Pending | Verify runtime ownership/redacted rotating logs/installer safety; no paid actions taken |
+
+## Honest reporting rule
+
+A syntax check, CLI start, mock or emulator does not establish manual Dock cold-start or Launch at Login. Report those separately and keep Blocked/Pending until observed. The current owner runtime on 3995 must not be stopped for tests without explicit safe scheduling.

@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-192 — V6.2 workspace API (w31) + V6.3 macOS lifecycle baseline merged; 837 tests
+
+**Status: goal active; V6.2/V6.3 active; #35/BR-09 still Partial; no V6.3 scenario Passed yet.**
+
+- Merged w31 (`e3c809c`) as `0046b9b`: /api/v1/workspaces routes (list/create/get/patch/default/archive/restore/delete), status/code error mapping, project workspaceId additive + ?workspaceId filter; 7 tests pass. UI and strict omitted-workspace policy pending.
+- Read full V6.3 macOS lifecycle addendum; created V6_3_ROADMAP.md + V6_3_ACCEPTANCE_REGISTER.md (18 scenarios) and linked V6.3 into roadmap. Baseline verified: three-parent APP_ROOT bug in shell launcher; installed local launcher bundle id com.shall.controlcenter.personal on port 3995; current Dock target is still the Chrome app shortcut com.google.Chrome.app.bpmfckkdbffblamdhgcpdmhngbicea (only opens URL); active owner runtime left untouched.
+- Dispatched V6.3 exclusive workers from 0046b9b: w32 runtime profile/precedence CLI; w33 native Swift/AppKit WKWebView host + build; w34 bundle-root installer staging/backup. Lead integrates then installs and verifies actual app; manual Dock cold-start remains required before claiming Yes. Full suite **837 tests, 836 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-191 — V6.2 Travel Mode readiness engine merged from w29; 830 tests
 
 **Status: goal active; V6.2 active; #35/BR-09 still Partial.**

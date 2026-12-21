@@ -6,7 +6,7 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 |---|---|---|---|
 | W01 | Create/rename/duplicate-settings/archive/restore/export/import/soft-delete workspace; repos unchanged | Partial | w23 lifecycle service merged (`5a3b3c6`, 6 tests: create/update/default/archive/restore/delete+safeguard); no HTTP/UI/export/import wiring yet |
 | W02 | Independent desktop/mobile/second-window contexts, upload switch, target/attachment/draft isolation | Planned | Requires view-state model, pairing/mobile |
-| W03 | Reject missing/mismatched execution targets; isolate search/memory/attachments/events/exports/costs/approvals | Partial | V6.1 projectId execution guard exists; explicit workspace validation/queue worker pending |
+| W03 | Reject missing/mismatched execution targets; isolate search/memory/attachments/events/exports/costs/approvals | Partial | w31 merged (`0046b9b`): owner workspace routes + explicit non-empty validation/filter; omitted workspaceId fallback still allowed; full isolation audit pending |
 | W04 | Nested folders, move/duplicate, cycle rejection, restore, provenance | Planned | Folder/conversation organization not started |
 | W05 | Authorized All Workspaces totals and explicit targets; permission changes | Planned | All Workspaces aggregate not started |
 | N01 | Reach all destinations from sidebar/header/palette/keyboard/search/progress/deep link/history; one active | Partial | V6.1 tabs exist; unified single route model not started |
