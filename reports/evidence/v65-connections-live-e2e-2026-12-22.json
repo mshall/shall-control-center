@@ -1,7 +1,7 @@
 {
   "kind": "v65-connections-live-e2e",
-  "startedAt": "2026-12-21T21:44:02.783Z",
-  "finishedAt": "2026-12-21T21:44:06.635Z",
+  "startedAt": "2026-12-21T21:50:53.710Z",
+  "finishedAt": "2026-12-21T21:50:57.913Z",
   "ok": true,
   "branch": "swarm/v65-connections-live",
   "baseCommit": "722a7dd",
@@ -11,7 +11,7 @@
   },
   "browser": "161.0.8219.4",
   "runtime": {
-    "port": 63023,
+    "port": 53038,
     "dataDirIsTemp": true,
     "db": ":memory:",
     "autoStartScheduler": false,
@@ -156,6 +156,7 @@
       "status": 409,
       "heading": "Connection not completed",
       "errorCodeShown": "attempt_replayed",
+      "callbackLinkOutcomeCode": "attempt_replayed",
       "tokenExchangeCountUnchanged": true,
       "connectionCountStill": 1,
       "noSecretInHtml": true
@@ -186,26 +187,22 @@
       "tokenExchangeCountUnchanged": true,
       "vaultSecretCount": 0,
       "activeConnections": 0,
-      "uiResultAfterReturn": "retry",
-      "uiResultCodeAfterReturn": null,
-      "uiMessageAfterReturn": "The connection was not completed for Fixture Loopback OAuth Provider. No new account is connected. Begin connect to try again. Try again Dismiss",
+      "callbackLinkOutcomeCode": "authorization_denied",
+      "callbackLinkCarriesAllowListedCodeOnly": true,
+      "uiResultAfterReturn": "denied",
+      "uiResultCodeAfterReturn": "authorization_denied",
+      "uiMessageAfterReturn": "Authorization was denied at the provider. No account was connected. You can try again.",
       "tryAgainOffered": true,
       "documentReferrerEmpty": true,
       "callbackReferrerPolicy": "no-referrer",
-      "callbackLinkOutcomeCode": null,
-      "limitObserved": "Callback HTML return link carries no outcome code and the callback response sends Referrer-Policy: no-referrer, so document.referrer is empty: the UI falls back to the conservative retry banner after a real provider denial (no false success, but no explicit denied message)."
-    },
-    "deniedReferrerFallback": {
-      "resultKind": "denied",
-      "resultCode": "authorization_denied",
-      "message": "Authorization was denied at the provider. No account was connected. You can try again.",
-      "tryAgainOffered": true,
-      "note": "Probe document was route-fulfilled at a same-origin callback-shaped URL with Referrer-Policy: unsafe-url, then location.assign to the real return URL. This proves the client safe-error mapping; the real callback flow above showed retry because the runtime response sends Referrer-Policy: no-referrer."
+      "returnMarkersStrippedAfterDenied": true,
+      "deniedBannerFromOutcomeCode": true
     },
     "wrongState": {
       "status": 400,
       "heading": "Connection not completed",
       "errorCodeShown": "state_mismatch",
+      "callbackLinkOutcomeCode": "state_mismatch",
       "tokenExchangeCountUnchanged": true,
       "noCredentialStored": true
     },
@@ -227,7 +224,8 @@
         "callback-success",
         "connected",
         "disconnected",
-        "denied-retry",
+        "denied-callback",
+        "denied",
         "binding-only-callback"
       ],
       "domLeaks": 0,
@@ -271,13 +269,22 @@
       "cause": "w74 added a static import of ./sidebarModel.js to v3-client.js and an app.js route for /v3/sidebarModel.js, but /v3/sidebarModel.js was missing from the authPublicPaths allowlist.",
       "fix": "Added '/v3/sidebarModel.js' to authPublicPaths (one-line addition; no other app.js change).",
       "verified": "Signed-out GET /v3/sidebarModel.js now 200 while data routes stay 401; the real landing renders and its Sign in with Google button completes the loopback IdP sign-in in Chromium."
+    },
+    {
+      "id": "callback-return-outcome-code",
+      "file": "apps/local-runtime/src/app.js",
+      "severity": "correctness / UX (real denied attempt showed the generic retry banner)",
+      "symptom": "After a real provider denial, following the callback HTML return link showed the conservative retry banner instead of the denied banner: the link carried no outcome code and the callback response sends Referrer-Policy: no-referrer, so document.referrer was empty.",
+      "cause": "pluginConnectionReply returned the bare returnTarget route; the client could only recover the error from document.referrer, which the no-referrer policy suppresses.",
+      "fix": "pluginConnectionReply now uses pluginConnectionHtmlReturnRoute, which appends pluginConnectionCode=<allow-listed error code> (keys of pluginConnectionErrorStatus) to the HTML return link for failed outcomes only; success links are unchanged and no state/code/token is ever appended.",
+      "verified": "Real denied return renders data-plugin-connection-result=\"denied\" with data-plugin-connection-code=\"authorization_denied\" and the denied message; replay (attempt_replayed) and wrong-state (state_mismatch) links carry their allow-listed codes; the success link still has no pluginConnectionCode; return markers are stripped after finalize; document.referrer stays empty and Referrer-Policy remains no-referrer."
     }
   ],
   "limits": [
     "Headless Chromium only at 1440x900; no physical display, screen reader, VoiceOver or native WKWebView pass.",
     "The IdP and OAuth provider are the gated loopback test seams (SHALL_AUTH_TEST_* / SHALL_PLUGIN_CONNECTION_TEST_*), not a vendor; no vendor network or real Keychain was used. The connection lifecycle, HTTP routes, auth gate, cookies, redirects and UI are real.",
     "The loopback provider is addressed as http://localhost:<port> while the runtime is http://127.0.0.1:<port>, so Sec-Fetch-Site reports cross-site. Measured in Chromium 161: it STILL sends the SameSite=Strict session cookie on this loopback→loopback top-level navigation (all loopback hosts behave as same-site for cookie inclusion). The natural success path is therefore session-admitted; a dedicated binding-only step clears the session cookie during a held provider authorize and proves the SameSite=Lax binding-cookie admission path in the real browser (session absent, binding present, 200, real token exchange).",
-    "The callback HTML return link carries pluginConnection=return + provider only, not the lifecycle outcome code (the known w78/w82 limit). A denied attempt therefore relies on document.referrer. Measured: the callback response sends Referrer-Policy: no-referrer, so document.referrer is empty and the returned UI shows the conservative retry banner instead of the denied banner (no false success). If a same-origin callback-shaped referrer is present, the allow-listed mapping shows denied (route-fulfilled probe asserted); a follow-up should append a safe pluginConnectionCode=authorization_denied (or relax no-referrer for the callback link).",
+    "A real provider denial previously returned to the conservative retry banner because the callback HTML return link carried no outcome code and the callback response sends Referrer-Policy: no-referrer (empty document.referrer). Fixed: failed outcomes now append the allow-listed pluginConnectionCode to the HTML return link (success links unchanged); the real browser shows the denied banner and strips the code from the URL. Referrer-Policy stays no-referrer; the client referrer fallback is unchanged but no longer needed for this flow.",
     "Revocation is instructions-only: the gated test flow has no https revocation URL, so the revocation panel shows the provider default instructions and no external link. The local credential is removed from the injected vault by the real disconnect route.",
     "The test ends after the UI-visible disconnect/denied/replay states; it does not apply updates, touch the owner data dir or the login Keychain.",
     "No oauth token, authorization code, state, verifier, session cookie or binding cookie value is written to the evidence JSON or console output by this test (asserted in secretHygiene)."
