@@ -45,7 +45,7 @@ import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
-  ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
+  ProactiveService, ProactiveScanScheduler, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
   AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService,
 } from '@shall/shall-product';
@@ -77,6 +77,7 @@ export function createApp({
   dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
   codingModelCall, codingAgent: codingAgentOverride, executionRunner, autoStartScheduler = true,
   discoveryOptions, openProvider, ollamaRuntime: ollamaRuntimeOverride,
+  proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000),
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -109,6 +110,7 @@ export function createApp({
   const objectives = new ObjectiveService(db);
   const verification = new VerificationService(db);
   const proactive = new ProactiveService(db);
+  const proactiveScheduler = Number(proactiveScanIntervalMs) > 0 ? new ProactiveScanScheduler({ service: proactive, db, intervalMs: Number(proactiveScanIntervalMs) }) : null;
   const missions = new MissionService(db);
   const reality = new RealityService(db);
   const autopilot = new AutopilotService(db);
@@ -2743,6 +2745,7 @@ export function createApp({
   });
 
   // --- V5.0 Proactive Intelligence -------------------------------------------
+  app.get('/api/v1/intelligence/scan/status', (c) => c.json(proactiveScheduler ? proactiveScheduler.status() : { enabled: false, running: false, intervalMs: 0, last: null, recent: [] }));
   app.post('/api/v1/intelligence/scan', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const projectId = body.projectId ?? null;
@@ -3399,12 +3402,12 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match(e.request).then((hit) => hit ?? caches.match('/'))));
 });`, 200, { 'content-type': 'text/javascript' }));
 
-  if (autoStartScheduler) scheduler.start();
+  if (autoStartScheduler) { scheduler.start(); proactiveScheduler?.start(); }
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
-    proactive,
+    proactive, proactiveScheduler,
     missions,
     reality,
     autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews, computeNetwork, commercial,

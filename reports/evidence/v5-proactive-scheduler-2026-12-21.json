@@ -1,0 +1,46 @@
+{
+  "early": {
+    "enabled": true,
+    "running": false,
+    "intervalMs": 1000,
+    "last": null,
+    "recent": []
+  },
+  "later": {
+    "enabled": true,
+    "running": false,
+    "intervalMs": 1000,
+    "last": {
+      "id": "pscan_5ad4a8a0-a70",
+      "startedAt": "2026-12-21T10:10:25.721Z",
+      "finishedAt": "2026-12-21T10:10:25.723Z",
+      "status": "completed",
+      "trigger": "scheduled",
+      "created": 1,
+      "updated": 0,
+      "resolved": 0,
+      "error": null
+    },
+    "recent": [
+      {
+        "id": "pscan_5ad4a8a0-a70",
+        "startedAt": "2026-12-21T10:10:25.721Z",
+        "finishedAt": "2026-12-21T10:10:25.723Z",
+        "status": "completed",
+        "trigger": "scheduled",
+        "created": 1,
+        "updated": 0,
+        "resolved": 0,
+        "error": null
+      }
+    ]
+  },
+  "ui": {
+    "hasInterval": true,
+    "hasLastCompleted": true,
+    "hasCounts": true,
+    "overflow": 0,
+    "text": "Proactive\n\nDeduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.\n\nScan now\nBackground scan every 1s · last completed Dec 21, 02:10 PM: +0 new, 1 seen, 0 resolved\nActive\n0\ncritical\n0\nhigh\n0\nmedium\n0\nlow\n0\nNo active findings\n\nProactive scans inspect canonical prompts, acceptance criteria, requirements, verification findings and objectives. Nothing detected right now.\n\nResponse policies: observe · notify · recommend · create_backlog · auto_remediate · remediate_and_verify. Automatic backlog creation/remediat"
+  },
+  "consoleErrors": []
+}

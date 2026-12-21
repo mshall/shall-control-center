@@ -1015,7 +1015,7 @@ async function loadTraceability() {
 }
 
 async function loadIntelligence() {
-  const data = await api('/api/v1/intelligence/findings' + projectQuery({ status: 'all' }));
+  const [data, scan] = await Promise.all([api('/api/v1/intelligence/findings' + projectQuery({ status: 'all' })), api('/api/v1/intelligence/scan/status').catch(() => null)]);
   const findings = data.findings || [];
   const active = findings.filter((f) => ['open','acknowledged','snoozed'].includes(f.status));
   const cards = active.length ? active.map((f) => `<div class="card" style="margin-bottom:9px;">
@@ -1034,7 +1034,9 @@ async function loadIntelligence() {
       ${f.responsePolicy === 'auto_remediate' || f.responsePolicy === 'remediate_and_verify' ? '<div class="muted small" style="margin-top:6px;">Policy metadata only in this slice — automatic remediation is not executed.</div>' : ''}
     </div>`).join('') : '<div class="empty"><h3>No active findings</h3><p>Proactive scans inspect canonical prompts, acceptance criteria, requirements, verification findings and objectives. Nothing detected right now.</p></div>';
   const counts = data.summary?.bySeverity || {};
+  const backgroundLabel = scan?.enabled ? `Background scan every ${Math.round(scan.intervalMs / 1000)}s` : 'Background scan disabled'; const lastLabel = scan?.last ? `last ${scan.last.status} ${fmtTime(scan.last.finishedAt)}: +${scan.last.created} new, ${scan.last.updated} seen, ${scan.last.resolved} resolved${scan.last.error ? ' · ' + scan.last.error : ''}` : 'no background scan yet'; const scanNote = `<div class="muted small" style="margin-bottom:8px;">${esc(backgroundLabel)} · ${esc(lastLabel)}${scan?.running ? ' · running now' : ''}</div>`;
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Proactive</h2><p>Deduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.</p></div><button class="btn primary" data-proactive-scan>Scan now</button></div>
+    ${scanNote}
     <div class="filters"><span class="chip active">Active <span class="n">${active.length}</span></span>${['critical','high','medium','low'].map((s) => `<span class="chip">${s} <span class="n">${counts[s] ?? 0}</span></span>`).join('')}</div>
     ${cards}
     <div class="muted small" style="margin-top:9px;">Response policies: observe · notify · recommend · create_backlog · auto_remediate · remediate_and_verify. Automatic backlog creation/remediation is outside this slice.</div></div>`;

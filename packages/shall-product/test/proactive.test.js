@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore, migrate } from '@shall/shall-store';
-import { ProactiveService } from '../src/index.js';
+import { ProactiveService, ProactiveScanScheduler } from '../src/index.js';
 
 function setup() {
   const db = openStore(':memory:'); migrate(db);
@@ -65,4 +65,14 @@ test('proactive scan auto-resolves findings when the condition is fixed', () => 
   const after = svc.get(unhealthy.id);
   assert.equal(after.status, 'resolved');
   assert.match(after.resolutionEvidence, /no longer detected/);
+});
+
+
+test('proactive scan scheduler persists completed/failed runs and can run/stop background ticks', async () => {
+  const db = setup(); const svc = new ProactiveService(db); let clock = new Date('2026-12-21T00:00:00.000Z');
+  const scheduler = new ProactiveScanScheduler({ service: svc, db, intervalMs: 20, now: () => clock });
+  const first = await scheduler.runOnce(); assert.equal(first.status, 'completed'); assert.ok(first.created >= 1); assert.equal(scheduler.status().last.status, 'completed'); assert.equal(scheduler.status().recent.length, 1); assert.equal(scheduler.status().enabled, false);
+  clock = new Date('2026-12-21T00:01:00.000Z'); const second = await scheduler.runOnce(); assert.equal(second.status, 'completed'); assert.equal(scheduler.status().recent.length, 2);
+  scheduler.start(); assert.equal(scheduler.status().enabled, true); await new Promise((resolve) => setTimeout(resolve, 85)); scheduler.stop(); assert.equal(scheduler.status().enabled, false); assert.ok(scheduler.status().recent.length >= 3);
+  const bad = new ProactiveScanScheduler({ service: { scan() { throw new Error('synthetic scan down'); } }, db, intervalMs: 1000 }); const failed = await bad.runOnce(); assert.equal(failed.status, 'failed'); assert.match(failed.error, /synthetic scan down/); assert.equal(bad.status().last.status, 'failed');
 });

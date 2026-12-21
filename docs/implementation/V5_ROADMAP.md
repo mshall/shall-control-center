@@ -7,7 +7,7 @@
 | Capability | Status | Delivered foundation | Remaining (not claimed complete) |
 |---|---|---|---|
 | Adaptive modes | Partial | Simple/Professional/Command persisted UI modes, palette shortcuts, mode-safe nav | No full role/permission grants from modes; no premium editor/terminal panels |
-| Proactive Intelligence | Partial | Deduped scan findings, evidence, response policy, acknowledge/dismiss/snooze/resolve | No scheduled daemon, notifications delivery, auto-remediation, backlog creation |
+| Proactive Intelligence | Partial | Deduped scan findings, evidence, response policy, acknowledge/dismiss/snooze/resolve; in-process scheduled background scans (`SHALL_PROACTIVE_SCAN_MS`, default 5m) with persisted completed/failed run audit and status UI | No OS daemon/service, notifications delivery, auto-remediation, backlog creation, UI schedule/pause or manual/background scan serialization |
 | Missions | Partial | Lifecycle, evidence gates, autonomy/resource metadata, replan immutable history | No autonomous execution/decomposition/assignment or enforced budget |
 | Engineering Reality | Partial | 7+ dimension evidence matrix, TTL/revision/environment staleness, SHOW ME PROOF, incidents | Evidence manually recorded; no automated test/browser collection or watcher |
 | Prompt Autopilot | Partial | Gap analysis, bounded $0 plan, evidence-gated gap workflow | Plan only: no queueing/execution, cycles or auto-verification |

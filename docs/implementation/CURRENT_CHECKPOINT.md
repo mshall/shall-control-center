@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-084 — In-process scheduled Proactive scans with persisted run audit/status UI
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (47/500).**
+
+- Migration `0043_proactive_scan_runs`; `ProactiveScanScheduler` runs `proactive.scan({})` on an unref `setInterval` (`SHALL_PROACTIVE_SCAN_MS`, default 300000ms; min 50ms), persists completed/failed runs (latest 100), exposes status. `createApp` option `proactiveScanIntervalMs`; starts with `autoStartScheduler`; route `GET /api/v1/intelligence/scan/status`.
+- Proactive UI shows interval, last completed time/counts or last error. Real runtime QA with 1000ms interval: early enabled/last null, after 1.4s last completed (timestamps, trigger scheduled, created 1); UI `Background scan every 1s · last completed Dec 21, 02:10 PM: +0 new, 1 seen, 0 resolved`; zero errors/overflow. Evidence `reports/evidence/v5-proactive-scheduler-2026-12-21.json` + screenshot `v5-proactive-scheduler-ui.png`.
+- Limits: in-process timer tied to runtime lifetime (not OS daemon), no UI schedule editor/pause control, manual scan not recorded/serialized with background runs, no notifications/backlog/remediation.
+
 ## CP-2026-12-21-083 — Retain blocked preview request URLs in action/script audit views
 
 **Status: private development branch; 577 tests (576 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (46/500).**

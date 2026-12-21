@@ -936,6 +936,11 @@ export function seedFullApplicationState(db, { dataDir }) {
     actor: 'u_owner', created_at: T0,
   });
 
+  insert('proactive_scan_runs', {
+    id: 'pscan_syn_1', started_at: T0, finished_at: T0, status: 'completed', trigger_type: 'scheduled',
+    created: 1, updated: 0, resolved: 0,
+  });
+
   insert('compute_nodes', {
     id: 'cn_syn_1', owner_user_id: 'u_owner', name: 'Synthetic compute node', os: 'macOS', arch: 'arm64',
     cpu_cores: 8, memory_gb: 16, gpu: 'Apple Silicon synthetic', local_runtimes_json: '["ollama"]',

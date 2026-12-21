@@ -58,6 +58,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-scripts-2026-12-21.json`
 - `reports/evidence/v5-preview-network-guard-2026-12-21.json`
 - `reports/evidence/v5-preview-blocked-audit-2026-12-21.json`
+- `reports/evidence/v5-proactive-scheduler-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -275,6 +276,14 @@ Migration `0042_preview_blocked_requests` adds `blocked_json` to preview actions
 **Real Chrome QA re-run:** allowed 127.0.0.1 page fetched `http://localhost:3943/data` (Node control fetch 200); script run recorded `blocked: ["http://localhost:3943/data"]` and UI showed `blocked 1`; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-blocked-audit-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-blocked-audit-ui.png`.
 
 **Limits:** audit stores up to 50 denied URLs per action/script run; there is no dedicated filterable network log, request timestamps/methods/headers, per-request allowlist, or WebSocket/non-HTTP coverage.
+
+## Background Proactive scan scheduler QA
+
+Added `ProactiveScanScheduler` (`SHALL_PROACTIVE_SCAN_MS`, default 300000ms) started with the runtime scheduler when autoStart is enabled; migration `0043_proactive_scan_runs` stores completed/failed scan runs (started/finished, status, trigger scheduled, counts, error; latest 100 retained). API `GET /api/v1/intelligence/scan/status`; Proactive view shows interval, last completed time/counts or last error.
+
+**Real runtime QA with `SHALL_PROACTIVE_SCAN_MS=1000`:** early status enabled true, last null; after 1.4s status last completed with started/finished timestamps, trigger scheduled, created 1; UI `Background scan every 1s · last completed Dec 21, 02:10 PM: +0 new, 1 seen, 0 resolved`; zero console errors/overflow. Unit test covers completed runs, two background ticks, stop, and failed scan persistence. Evidence: `reports/evidence/v5-proactive-scheduler-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-scheduler-ui.png`.
+
+**Limits:** in-process `setInterval` (unref timer) tied to runtime lifetime, not an OS daemon/service; minimum interval 50ms, no UI schedule editor or pause control, no run-now serialization with the manual scan endpoint, no notifications/backlog/remediation from background scans.
 
 ## Remaining V5 gaps after this QA
 

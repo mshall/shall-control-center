@@ -241,3 +241,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-049 — Blocked preview request URLs are retained in action/script audit views, capped per record
 
 **Status:** Accepted · **Decision.** Migration `0042_preview_blocked_requests` adds `blocked_json` to preview actions and script runs. The CDP Fetch guard returns up to 50 denied URLs; views expose `blocked` and UI history shows `blocked N: first-3`. This is an audit summary, not a network log: no methods/headers/timestamps, no filterable panel, no per-request allowlist decisions, and WebSocket/non-HTTP traffic remains uncovered.
+
+
+## ADR-050 — Proactive scanning uses an in-process interval timer with persisted run audit, not an OS daemon
+
+**Status:** Accepted · **Decision.** `ProactiveScanScheduler` in `proactive.js` runs `ProactiveService.scan({})` on an unref `setInterval` (default 300000ms via `SHALL_PROACTIVE_SCAN_MS`; min 50ms), starting with runtime `autoStartScheduler`. Migration `0043_proactive_scan_runs` stores completed/failed records (latest 100); `/api/v1/intelligence/scan/status` and Proactive UI show interval/last run. The timer lives with the runtime process, is not an OS service/daemon, has no UI schedule/pause, manual scans are not recorded in the run table, and background scans still create findings only (no notifications/backlog/remediation).

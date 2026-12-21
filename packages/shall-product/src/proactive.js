@@ -194,3 +194,48 @@ export class ProactiveService {
     return this.get(id);
   }
 }
+
+export class ProactiveScanScheduler {
+  constructor({ service, db = null, intervalMs = 300000, now = () => new Date() } = {}) {
+    if (!service || typeof service.scan !== 'function') throw new Error('ProactiveScanScheduler requires a proactive service');
+    this.service = service; this.db = db; this.now = now;
+    this.intervalMs = Math.max(50, Number(intervalMs) || 300000);
+    this.timer = null; this.running = false; this.last = null;
+  }
+  start() {
+    if (this.timer) return this;
+    this.timer = setInterval(() => { this.runOnce().catch(() => {}); }, this.intervalMs);
+    this.timer.unref?.();
+    return this;
+  }
+  stop() { if (this.timer) clearInterval(this.timer); this.timer = null; return this; }
+  #view(row) {
+    return { id: row.id, startedAt: row.started_at, finishedAt: row.finished_at, status: row.status, trigger: row.trigger_type, created: row.created, updated: row.updated, resolved: row.resolved, error: row.error ?? null };
+  }
+  #record(record) {
+    if (!this.db) return;
+    this.db.prepare('INSERT INTO proactive_scan_runs (id,started_at,finished_at,status,trigger_type,created,updated,resolved,error) VALUES (?,?,?,?,?,?,?,?,?)').run(record.id, record.startedAt, record.finishedAt, record.status, record.trigger, record.created, record.updated, record.resolved, record.error ?? null);
+    this.db.prepare('DELETE FROM proactive_scan_runs WHERE id IN (SELECT id FROM proactive_scan_runs ORDER BY started_at DESC, rowid DESC LIMIT -1 OFFSET 100)').run();
+  }
+  async runOnce({ trigger = 'scheduled' } = {}) {
+    if (this.running) return { skipped: true, reason: 'scan already running' };
+    this.running = true;
+    const startedAt = this.now().toISOString();
+    try {
+      const result = this.service.scan({});
+      const finishedAt = this.now().toISOString();
+      const record = { id: `pscan_${randomUUID().slice(0, 12)}`, startedAt, finishedAt, status: 'completed', trigger, created: Number(result.created || 0), updated: Number(result.updated || 0), resolved: Number(result.resolved || 0), error: null };
+      this.last = record; this.#record(record);
+      return this.last;
+    } catch (error) {
+      const finishedAt = this.now().toISOString();
+      const record = { id: `pscan_${randomUUID().slice(0, 12)}`, startedAt, finishedAt, status: 'failed', trigger, created: 0, updated: 0, resolved: 0, error: String(error.message || error).slice(0, 1000) };
+      this.last = record; this.#record(record);
+      return this.last;
+    } finally { this.running = false; }
+  }
+  status() {
+    const recent = this.db ? this.db.prepare('SELECT * FROM proactive_scan_runs ORDER BY started_at DESC, rowid DESC LIMIT 20').all().map((r) => this.#view(r)) : [];
+    return { enabled: Boolean(this.timer), running: this.running, intervalMs: this.intervalMs, last: this.last || recent[0] || null, recent };
+  }
+}
