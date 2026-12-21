@@ -54,6 +54,9 @@ import {
   RealityService,
   AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
 } from '@shall/shall-product';
+// V6.2 workspace lifecycle: direct source import (index.js is intentionally
+// untouched so this stays an additive wiring of the already-merged service).
+import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
@@ -183,6 +186,25 @@ export function createApp({
   const ownerEmail = process.env.SHALL_OWNER_EMAIL || 'owner@shall.local';
   const ownerName = process.env.SHALL_OWNER_NAME || 'Shall';
   const bootstrap = identity.bootstrapOwner({ email: ownerEmail, displayName: ownerName, orgName: brand.organizationName });
+
+  // V6.2 owner-scoped workspace lifecycle over the existing workspaces table.
+  // The owner is always the server-bound bootstrap owner — never a request
+  // field. Lifecycle state (per-org default + archive markers) is kept by the
+  // service in workforce_settings; no migration/column is added here.
+  const workspaceLifecycle = new WorkspaceLifecycleService(db);
+  // Register the fresh bootstrap workspace as its organization's explicit
+  // default. `bootstrapOwner()` only returns workspaceId/orgId when it created
+  // the row; a reused database returns `created: false`, in which case we never
+  // overwrite the operator's chosen default or infer one from row order.
+  if (bootstrap.created === true && typeof bootstrap.workspaceId === 'string' && bootstrap.workspaceId) {
+    try {
+      workspaceLifecycle.setDefault({ ownerId: bootstrap.owner.id, workspaceId: bootstrap.workspaceId });
+    } catch (error) {
+      // A pre-existing/corrupt lifecycle document must not prevent boot; the
+      // workspace routes still fail closed with the service's status/code.
+      if (!(error instanceof WorkspaceLifecycleError)) throw error;
+    }
+  }
 
   // Ensure every catalogued commercial LLM provider has a store row (§163:
   // status always derives from rows + live checks, never from UI assumptions).
@@ -320,12 +342,21 @@ export function createApp({
   // --- Projects overview (spec §79 drill-down): real rows with live work-item counts. ---
   app.get('/api/v1/projects', (c) => {
     const activeId = workforce.getSetting('active_project')?.id ?? null;
+    // Optional explicit workspace scope: the id must resolve inside the owner's
+    // tenant (the same rule project creation uses) or it is a plain 404. An
+    // omitted/empty workspaceId keeps the legacy unfiltered list.
+    const requestedWorkspaceId = c.req.query('workspaceId');
+    let workspaceId = null;
+    if (requestedWorkspaceId !== undefined && requestedWorkspaceId !== '') {
+      workspaceId = resolveOwnerWorkspaceId(requestedWorkspaceId);
+      if (!workspaceId) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
+    }
     const rows = db.prepare(`
-      SELECT p.id, p.name, p.kind, p.description, p.created_at,
+      SELECT p.id, p.name, p.kind, p.description, p.created_at, p.workspace_id,
              (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id) AS work_items,
              (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id AND w.stage NOT IN ('done','blocked')) AS open_items
-      FROM projects p ORDER BY p.created_at DESC`).all();
-    return c.json({ projects: rows.map((r) => ({ ...r, active: r.id === activeId })) });
+      FROM projects p ${workspaceId ? 'WHERE p.workspace_id = ?' : ''} ORDER BY p.created_at DESC`).all(...(workspaceId ? [workspaceId] : []));
+    return c.json({ projects: rows.map((r) => ({ ...r, workspaceId: r.workspace_id, active: r.id === activeId })) });
   });
 
   // --- Project creation + activation (project-centric workspace). ----------
@@ -345,6 +376,9 @@ export function createApp({
                   JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ?
                   ORDER BY w.created_at ASC, w.rowid ASC LIMIT 1`).get(bootstrap.owner.id)?.id ?? null;
   };
+  // Additive camelCase workspaceId on project API views (the raw workspace_id
+  // column stays where it already was, e.g. on the POST /projects row).
+  const projectView = (row) => ({ ...row, workspaceId: row.workspace_id ?? null });
   app.post('/api/v1/projects', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.name?.trim()) return c.json({ error: 'a project name is required' }, 400);
@@ -371,7 +405,101 @@ export function createApp({
       repository = { ...repository, scan: scanned };
     }
     workforce.setSetting('active_project', { id }); // new projects become active immediately
-    return c.json({ project: db.prepare('SELECT * FROM projects WHERE id = ?').get(id), repository }, 201);
+    return c.json({ project: projectView(db.prepare('SELECT * FROM projects WHERE id = ?').get(id)), repository }, 201);
+  });
+
+  // --- V6.2 owner-scoped workspace lifecycle API ----------------------------
+  // All authorization uses the server-bound bootstrap owner; a caller-supplied
+  // ownerId is never read. WorkspaceLifecycleError.status/code/details pass
+  // through as-is, while existing endpoints keep using productError unchanged.
+  const workspaceError = (c, error) => {
+    if (error instanceof WorkspaceLifecycleError || Number.isInteger(error?.status)) {
+      return c.json({
+        error: error.message ?? 'workspace request failed',
+        ...(error.code !== undefined ? { code: error.code } : {}),
+        ...(error.details !== undefined ? { details: error.details } : {}),
+      }, Number.isInteger(error.status) ? error.status : 400);
+    }
+    return productError(c, error);
+  };
+  // Path and request-body/query workspace ids must agree when both are given.
+  const workspaceRouteId = (c, body) => {
+    const pathId = c.req.param('id');
+    const asserted = [body?.workspaceId, body?.id, c.req.query('workspaceId'), c.req.query('id')]
+      .filter((value) => value !== undefined && value !== null && value !== '');
+    return asserted.every((value) => value === pathId) ? pathId : null;
+  };
+  const workspaceQueryBoolean = (value) => {
+    if (value === undefined) return undefined;
+    if (value === 'true' || value === '1') return true;
+    if (value === 'false' || value === '0') return false;
+    return value; // let the service reject anything else with workspace/invalid-input
+  };
+
+  app.get('/api/v1/workspaces', (c) => {
+    try {
+      const organizationId = c.req.query('organizationId');
+      const includeArchived = workspaceQueryBoolean(c.req.query('includeArchived'));
+      const workspaces = workspaceLifecycle.list({
+        ownerId: bootstrap.owner.id,
+        ...(organizationId !== undefined && organizationId !== '' ? { organizationId } : {}),
+        ...(includeArchived !== undefined ? { includeArchived } : {}),
+      });
+      return c.json({ workspaces });
+    } catch (error) { return workspaceError(c, error); }
+  });
+
+  app.post('/api/v1/workspaces', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const workspace = workspaceLifecycle.create({
+        ownerId: bootstrap.owner.id,
+        organizationId: body?.organizationId,
+        name: body?.name,
+      });
+      return c.json({ workspace }, 201);
+    } catch (error) { return workspaceError(c, error); }
+  });
+
+  app.get('/api/v1/workspaces/:id', (c) => {
+    try {
+      return c.json({ workspace: workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId: c.req.param('id') }) });
+    } catch (error) { return workspaceError(c, error); }
+  });
+
+  app.patch('/api/v1/workspaces/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const workspaceId = workspaceRouteId(c, body);
+    if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
+    try {
+      return c.json({ workspace: workspaceLifecycle.update({ ownerId: bootstrap.owner.id, workspaceId, name: body?.name }) });
+    } catch (error) { return workspaceError(c, error); }
+  });
+
+  const workspaceAction = (method) => async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const workspaceId = workspaceRouteId(c, body);
+    if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
+    try {
+      return c.json({ workspace: workspaceLifecycle[method]({ ownerId: bootstrap.owner.id, workspaceId }) });
+    } catch (error) { return workspaceError(c, error); }
+  };
+  app.post('/api/v1/workspaces/:id/default', workspaceAction('setDefault'));
+  app.post('/api/v1/workspaces/:id/archive', workspaceAction('archive'));
+  app.post('/api/v1/workspaces/:id/restore', workspaceAction('restore'));
+
+  app.delete('/api/v1/workspaces/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const workspaceId = workspaceRouteId(c, body);
+    if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
+    try {
+      return c.json(workspaceLifecycle.delete({
+        ownerId: bootstrap.owner.id,
+        workspaceId,
+        confirmName: body?.confirmName,
+        moveProjectsTo: body?.moveProjectsTo,
+      }));
+    } catch (error) { return workspaceError(c, error); }
   });
 
   app.post('/api/v1/projects/:id/activate', (c) => {
@@ -391,7 +519,7 @@ export function createApp({
     const items = db.prepare(`SELECT id, title, kind, stage, priority, classification, created_at, deleted_at
       FROM work_items WHERE project_id = ? ORDER BY created_at DESC LIMIT 100`).all(p.id);
     return c.json({
-      project: p,
+      project: projectView(p),
       workItems: items,
       coverage: knowledge.coverage(p.id),
       records: knowledge.list({ projectId: p.id }).map((r) => ({
@@ -4343,7 +4471,7 @@ self.addEventListener('fetch', (e) => {
 
   if (autoStartScheduler) { scheduler.start(); if (proactiveScheduler && proactiveScheduleInitiallyEnabled) proactiveScheduler.start(); }
   return {
-    app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
+    app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
     proactive, proactiveScheduler, proactivePolicyRunner,
