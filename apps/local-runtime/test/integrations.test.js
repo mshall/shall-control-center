@@ -202,10 +202,15 @@ test('cockpit status endpoint responds honestly when cockpit is down', async () 
   assert.match(s.url, /5467/);
 });
 
-test('kanban board-full returns stage-grouped work items', async () => {
+test('kanban board-full returns stage-grouped work items for the explicit project', async () => {
   const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
-  await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Kanban test item' }) });
-  const b = await (await app.request('/api/v1/flow/board-full')).json();
+  const project = (await (await app.request('/api/v1/projects', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Kanban Project' }),
+  })).json()).project;
+  await app.request('/api/v1/initiatives', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Kanban test item', projectId: project.id }),
+  });
+  const b = await (await app.request(`/api/v1/flow/board-full?projectId=${project.id}`)).json();
   assert.ok(b.stages.backlog.length >= 1);
   assert.equal(b.stages.backlog[0].title, 'Kanban test item');
 });

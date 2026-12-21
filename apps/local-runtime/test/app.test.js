@@ -117,18 +117,22 @@ test('approval workflow over HTTP: request → approve → tamper protection', a
 test('initiatives: classification guard blocks RESTRICTED, stores drafts', async () => {
   const { app } = setup();
   const post = (body) => app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const blocked = await post({ promptText: 'deploy with AKIA1234567890ABCDEF embedded' });
+  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Initiatives Project' }) })).json()).project;
+  const blocked = await post({ promptText: 'deploy with AKIA1234567890ABCDEF embedded', projectId: project.id });
   assert.equal(blocked.status, 422);
   assert.match((await blocked.json()).error, /blocked/);
-  const ok = await post({ promptText: 'Add a notification capability across backend and frontend', priority: 'high' });
+  const ok = await post({ promptText: 'Add a notification capability across backend and frontend', priority: 'high', projectId: project.id });
   assert.equal(ok.status, 201);
   const created = await ok.json();
   assert.equal(created.stage, 'backlog');
   assert.equal(created.dataClass, 'INTERNAL');
-  const list = await (await app.request('/api/v1/initiatives')).json();
+  const list = await (await app.request(`/api/v1/initiatives?projectId=${project.id}`)).json();
   assert.equal(list.initiatives.length, 1);
   assert.equal(list.initiatives[0].priority, 'high');
   assert.equal((await (await app.request('/api/v1/state/summary')).json()).workItems, 1);
+  // A project target is explicit: the API never falls back to the active project.
+  assert.equal((await post({ promptText: 'no project named' })).status, 400);
+  assert.equal((await app.request('/api/v1/initiatives')).status, 400);
 });
 
 test('attachments: upload any file, link to initiative, serve bytes back (§103)', async () => {
@@ -177,38 +181,44 @@ test('PWA: manifest, icon and service worker served; API never cached', async ()
 test('knowledge API: categories, upsert, verify, coverage, export/import', async () => {
   const { app } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const project = (await (await post('/api/v1/projects', { name: 'Knowledge Project' })).json()).project;
   const cats = await (await app.request('/api/v1/knowledge/categories')).json();
   assert.equal(cats.categories.length, 10);
-  const bad = await post('/api/v1/knowledge', { category: 'vibes', content: 'x' });
+  const bad = await post('/api/v1/knowledge', { projectId: project.id, category: 'vibes', content: 'x' });
   assert.equal(bad.status, 400);
-  const created = await (await post('/api/v1/knowledge', { category: 'architecture', content: 'Cezar foundation, shall-* extensions' })).json();
+  const created = await (await post('/api/v1/knowledge', { projectId: project.id, category: 'architecture', content: 'Cezar foundation, shall-* extensions' })).json();
   assert.equal(created.docVersion, '1');
-  const ver = await (await post(`/api/v1/knowledge/${created.id}/verify`, { evidence: 'ADR-001' })).json();
+  const ver = await (await post(`/api/v1/knowledge/${created.id}/verify`, { projectId: project.id, evidence: 'ADR-001' })).json();
   assert.equal(ver.verificationStatus, 'verified');
-  const cov = await (await app.request('/api/v1/knowledge/coverage')).json();
+  const cov = await (await app.request(`/api/v1/knowledge/coverage?projectId=${project.id}`)).json();
   assert.equal(cov.coverage.find((c) => c.category === 'architecture').status, 'verified');
-  const pkg = await (await app.request('/api/v1/knowledge/export')).json();
+  const pkg = await (await app.request(`/api/v1/knowledge/export?projectId=${project.id}`)).json();
   assert.equal(pkg.format, 'shall-context-package');
   const imp = await (await post('/api/v1/knowledge/import', pkg)).json();
   assert.equal(imp.imported, 0); // identical content → idempotent
   assert.equal(imp.unchanged, 1);
+  // No explicit project target → refused (no active-project fallback).
+  assert.equal((await app.request('/api/v1/knowledge')).status, 400);
+  assert.equal((await post('/api/v1/knowledge', { category: 'architecture', content: 'orphan' })).status, 400);
 });
 
 test('work item soft delete: board excludes, deleted column lists, restore returns', async () => {
   const { app } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
-  const { id } = await (await post('/api/v1/initiatives', { promptText: 'Build the audit exporter' })).json();
+  const project = (await (await post('/api/v1/projects', { name: 'Soft Delete Project' })).json()).project;
+  const pid = project.id;
+  const { id } = await (await post('/api/v1/initiatives', { promptText: 'Build the audit exporter', projectId: pid })).json();
 
-  const detail = await (await app.request(`/api/v1/flow/${id}`)).json();
+  const detail = await (await app.request(`/api/v1/flow/${id}?projectId=${pid}`)).json();
   assert.equal(detail.item.id, id);
   assert.equal(detail.item.title, 'Build the audit exporter');
   assert.ok(Array.isArray(detail.history) && Array.isArray(detail.team));
 
-  const del = await (await post(`/api/v1/flow/${id}/delete`, { reason: 'duplicate' })).json();
+  const del = await (await post(`/api/v1/flow/${id}/delete`, { reason: 'duplicate', projectId: pid })).json();
   assert.equal(del.deleted, true);
-  assert.equal((await post(`/api/v1/flow/${id}/delete`)).status, 409); // already deleted
+  assert.equal((await post(`/api/v1/flow/${id}/delete`, { projectId: pid })).status, 409); // already deleted
 
-  let board = await (await app.request('/api/v1/flow/board-full')).json();
+  let board = await (await app.request(`/api/v1/flow/board-full?projectId=${pid}`)).json();
   assert.equal(board.total, 0);
   assert.equal(Object.values(board.stages).flat().length, 0);
   assert.equal(board.deleted.length, 1);
@@ -216,9 +226,9 @@ test('work item soft delete: board excludes, deleted column lists, restore retur
   assert.equal(board.deleted[0].deleted_reason, 'duplicate');
   assert.equal((await (await app.request('/api/v1/state/summary')).json()).workItems, 0);
 
-  const restored = await (await post(`/api/v1/flow/${id}/restore`)).json();
+  const restored = await (await post(`/api/v1/flow/${id}/restore`, { projectId: pid })).json();
   assert.equal(restored.restored, true);
-  board = await (await app.request('/api/v1/flow/board-full')).json();
+  board = await (await app.request(`/api/v1/flow/board-full?projectId=${pid}`)).json();
   assert.equal(board.deleted.length, 0);
   assert.equal(board.stages.backlog.length, 1);
 });
@@ -226,23 +236,25 @@ test('work item soft delete: board excludes, deleted column lists, restore retur
 test('workflow API: guarded transitions, board, history, waiting', async () => {
   const { app } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const created = await (await post('/api/v1/initiatives', { promptText: 'Add health dashboard' })).json();
+  const project = (await (await post('/api/v1/projects', { name: 'Workflow Project' })).json()).project;
+  const pid = project.id;
+  const created = await (await post('/api/v1/initiatives', { promptText: 'Add health dashboard', projectId: pid })).json();
   const id = created.id;
-  const noEvidence = await post(`/api/v1/flow/${id}/transition`, { to: 'done' });
+  const noEvidence = await post(`/api/v1/flow/${id}/transition`, { to: 'done', projectId: pid });
   assert.equal(noEvidence.status, 400);
   assert.match((await noEvidence.json()).error, /requires evidence/);
-  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'in_progress' })).status, 200);
+  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'in_progress', projectId: pid })).status, 200);
   // DoD gate: done without review/testing/acceptance is refused with specifics…
-  const dodBlocked = await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested' });
+  const dodBlocked = await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested', projectId: pid });
   assert.equal(dodBlocked.status, 400);
   assert.match((await dodBlocked.json()).error, /Definition of Done not met/);
   // …and a recorded owner override passes.
-  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested', dodOverride: true, dodOverrideReason: 'owner accepted in test' })).status, 200);
-  const board = await (await app.request('/api/v1/flow/board')).json();
+  assert.equal((await post(`/api/v1/flow/${id}/transition`, { to: 'done', evidence: 'merged + tested', dodOverride: true, dodOverrideReason: 'owner accepted in test', projectId: pid })).status, 200);
+  const board = await (await app.request(`/api/v1/flow/board?projectId=${pid}`)).json();
   assert.deepEqual(board.board, [{ stage: 'done', count: 1 }]);
-  const hist = await (await app.request(`/api/v1/flow/${id}/history`)).json();
+  const hist = await (await app.request(`/api/v1/flow/${id}/history?projectId=${pid}`)).json();
   assert.equal(hist.history.length, 2);
-  assert.equal((await (await app.request('/api/v1/flow/waiting')).json()).waiting.length, 0);
+  assert.equal((await (await app.request(`/api/v1/flow/waiting?projectId=${pid}`)).json()).waiting.length, 0);
 });
 
 test('execute API: gates enforced, blocked providers never invoked', async () => {
@@ -251,16 +263,19 @@ test('execute API: gates enforced, blocked providers never invoked', async () =>
   const { app, db } = setup({
     executionRunner: async ({ cwd }) => { seenCwd = cwd; return { output: 'changed files', exitCode: 0, durationMs: 5 }; },
   });
-  const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Add metrics endpoint' }) })).json();
+  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Execute Project' }) })).json()).project;
+  const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Add metrics endpoint', projectId: project.id }) })).json();
   // providers exist as catalog rows but are not authenticated in this fresh db → blocked
-  const blocked = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  const blocked = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: project.id }) });
   assert.equal(blocked.status, 403);
   assert.match((await blocked.json()).reason, /not authenticated/);
   db.prepare(`INSERT INTO repositories (id, project_id, provider, name, url, default_branch, local_path)
               VALUES ('repo_test', ?, 'local', 'fixture', 'local://fixture', 'main', ?)`).run(created.projectId, repo);
   // flip the codex row to authenticated + unattended-eligible and dispatch
   db.prepare("UPDATE providers SET auth_status='authenticated', eligibility_json='{\"unattendedEligible\":true}' WHERE kind='codex'").run();
-  const res = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  // Without an explicit projectId the execution is refused — no active-project fallback.
+  assert.equal((await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 400);
+  const res = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: project.id }) });
   const body = await res.json();
   assert.equal(body.status, 'completed');
   assert.equal(body.verified, false); // a provider zero exit is not verification
@@ -293,10 +308,11 @@ test('agents API: bootstrap standard org, assign, team view, single-coordinator 
   const agents = await (await app.request('/api/v1/agents')).json();
   const eng = agents.agents.find((a) => a.role === 'backend_engineer');
   const coord = agents.agents.find((a) => a.role === 'coordinator');
-  const init = await (await post('/api/v1/initiatives', { promptText: 'Build search' })).json();
-  assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: eng.id })).status, 201);
-  assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: coord.id })).status, 201);
-  const team = await (await app.request(`/api/v1/flow/${init.id}/team`)).json();
+  const project = (await (await post('/api/v1/projects', { name: 'Agents Project' })).json()).project;
+  const init = await (await post('/api/v1/initiatives', { promptText: 'Build search', projectId: project.id })).json();
+  assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: eng.id, projectId: project.id })).status, 201);
+  assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: coord.id, projectId: project.id })).status, 201);
+  const team = await (await app.request(`/api/v1/flow/${init.id}/team?projectId=${project.id}`)).json();
   assert.equal(team.team.length, 2);
 });
 
@@ -328,44 +344,49 @@ test('workforce API: seeded org, role CRUD, matrix, collab events, timeline', as
   assert.ok(matrix.matrix.find((r) => r.role.slug === 'qa-tester-x'));
 
   // collab events with dedup + feed
-  const init = await (await post('/api/v1/initiatives', { promptText: 'Workforce smoke' })).json();
+  const project = (await (await post('/api/v1/projects', { name: 'Workforce Project' })).json()).project;
+  const init = await (await post('/api/v1/initiatives', { promptText: 'Workforce smoke', projectId: project.id })).json();
   const ev = (await (await post('/api/v1/collab/events', {
-    type: 'AGENT_BLOCKED', actorRoleId: created.id, actorKind: 'agent', workItemId: init.id,
+    type: 'AGENT_BLOCKED', actorRoleId: created.id, actorKind: 'agent', workItemId: init.id, projectId: project.id,
     payload: { summary: 'blocked on API key', severity: 'high' }, dedupKey: 'k1',
   })).json()).event;
   assert.equal(ev.type, 'AGENT_BLOCKED');
   const dup = await (await post('/api/v1/collab/events', {
-    type: 'AGENT_BLOCKED', actorRoleId: created.id, actorKind: 'agent', workItemId: init.id, payload: { summary: 'dup' }, dedupKey: 'k1',
+    type: 'AGENT_BLOCKED', actorRoleId: created.id, actorKind: 'agent', workItemId: init.id, projectId: project.id, payload: { summary: 'dup' }, dedupKey: 'k1',
   })).json();
   assert.equal(dup.event.id, ev.id); // deduped
   assert.equal(dup.duplicated, true);
-  const feed = await get('/api/v1/collab/feed');
+  const feed = await get(`/api/v1/collab/feed?projectId=${project.id}`);
   assert.ok(feed.blockers.find((b) => b.id === ev.id));
-  const timeline = await get(`/api/v1/flow/${init.id}/timeline`);
+  const timeline = await get(`/api/v1/flow/${init.id}/timeline?projectId=${project.id}`);
   assert.ok(timeline.timeline.find((e) => e.id === ev.id));
 
   // route-role decision is persisted and explainable
-  const decision = await (await post(`/api/v1/flow/${init.id}/route-role`, { role: 'qa-tester-x' })).json();
+  const decision = await (await post(`/api/v1/flow/${init.id}/route-role`, { role: 'qa-tester-x', projectId: project.id })).json();
   assert.ok(['waiting', 'route_local_model', 'route_provider_cli'].includes(decision.decision));
   assert.ok(Array.isArray(decision.rationale));
 });
 
-test('projects: create, activate, and initiatives land under the active project', async () => {
+test('projects: create, activate, and an explicit projectId wins over the active project', async () => {
   const { app } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
   const alpha = (await (await post('/api/v1/projects', { name: 'Alpha App', kind: 'greenfield' })).json()).project;
   assert.equal(alpha.name, 'Alpha App');
   const beta = (await (await post('/api/v1/projects', { name: 'Beta Tool', kind: 'existing' })).json()).project;
-  // most recently created project is active
-  const i1 = await (await post('/api/v1/initiatives', { promptText: 'task for beta' })).json();
+  // most recently created project is active (navigation state only)
+  const i1 = await (await post('/api/v1/initiatives', { promptText: 'task for beta', projectId: beta.id })).json();
   assert.equal(i1.projectId, beta.id);
-  // explicit activation switches scoping
+  // explicit activation switches the sidebar highlight; the explicit target wins
   await post(`/api/v1/projects/${alpha.id}/activate`);
-  const i2 = await (await post('/api/v1/initiatives', { promptText: 'task for alpha' })).json();
+  const i2 = await (await post('/api/v1/initiatives', { promptText: 'task for alpha', projectId: alpha.id })).json();
   assert.equal(i2.projectId, alpha.id);
+  const i3 = await (await post('/api/v1/initiatives', { promptText: 'beta while alpha is active', projectId: beta.id })).json();
+  assert.equal(i3.projectId, beta.id);
   const list = await (await app.request('/api/v1/projects')).json();
   assert.equal(list.projects.find((p) => p.id === alpha.id).active, true);
   assert.equal(list.projects.find((p) => p.id === beta.id).active, false);
+  // no explicit target → refused, never routed to the active project
+  assert.equal((await post('/api/v1/initiatives', { promptText: 'no project' })).status, 400);
   // name required, kind validated
   assert.equal((await post('/api/v1/projects', {})).status, 400);
   assert.equal((await post('/api/v1/projects', { name: 'X', kind: 'bogus' })).status, 400);
