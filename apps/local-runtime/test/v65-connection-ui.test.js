@@ -948,3 +948,47 @@ test('V6.5 connection UI VM: switching workspace drops provider-scoped payloads 
   assert.equal(h.api.getConnectionState().cache.github.workspaceId, 'w2', 'provider-scoped cache belongs to the new workspace');
   assert.ok(h.getElement('#v3-plugin-discover-host').innerHTML.includes('data-plugin-connection-panel'));
 });
+
+// ---------------------------------------------------------------------------
+// Regression: an async provider-detail load must not replace the whole
+// Discover host. Replacing host.innerHTML dropped focus from the open card /
+// search / close control to <body>, so the view-level Escape keydown handler
+// never received the key and the open #shall-pd-detail stayed on screen.
+// ---------------------------------------------------------------------------
+test('V6.5 connection UI VM regression: async provider detail refresh updates only the injected panel and keeps focus inside #v3-view', async () => {
+  const h = createHarness();
+  const { api } = h;
+  await api.loadPlugins();
+  api.handlePluginDiscoverClick(fakeTarget({ pdAction: 'open', pluginId: 'github' }));
+  await waitFor(() => api.getConnectionState().cache.github && api.getConnectionState().cache.github.loaded, 'github detail initial load');
+  const host = h.getElement('#v3-plugin-discover-host');
+  assert.ok(host.innerHTML.includes('data-plugin-connection-panel'));
+  assert.equal(api.getDiscoverUi().selectedId, 'github');
+
+  // Model the live DOM: the focused element is a Discover control inside
+  // #v3-view but outside the injected panel. An in-place panel replacement
+  // keeps the host's other children (and therefore that focus) alive.
+  const focusTarget = h.makeElement('button');
+  focusTarget.id = 'focused-discover-card';
+  h.document.activeElement = focusTarget;
+  host.innerHTML = '<div data-w82-sentinel="keep">discover results and detail</div>';
+  const fakePanel = { outerHTML: '' };
+  host.querySelector = (selector) => (selector === '[data-plugin-connection-panel]' ? fakePanel : null);
+
+  await api.loadPluginConnections('github', { force: true });
+  assert.ok(fakePanel.outerHTML.includes('data-plugin-connection-panel'), 'only the injected panel HTML was rebuilt');
+  assert.ok(fakePanel.outerHTML.includes('Connected accounts') && fakePanel.outerHTML.includes('Ada Lovelace'), 'panel shows the refreshed provider payload');
+  assert.ok(host.innerHTML.includes('data-w82-sentinel="keep"'), 'host.innerHTML was NOT replaced by the async repaint');
+  assert.equal(h.document.activeElement, focusTarget, 'focus stays on the element inside #v3-view, so Escape keydown still reaches the view handler');
+  assert.equal(api.getDiscoverUi().selectedId, 'github', 'detail state is untouched');
+
+  // Without an injected panel (non-provider detail / no summary) the old full
+  // paint stays as the fallback.
+  host.querySelector = () => null;
+  await api.loadPluginConnections('', { force: true });
+  assert.ok(host.innerHTML.includes('shall-pd'), 'fallback paintDiscoverHost still runs when no panel exists');
+
+  // The focused-search / input path is unaffected by the panel refresh hook.
+  api.handlePluginDiscoverInput({ target: { id: 'shall-pd-search', value: 'github' } });
+  assert.equal(api.getDiscoverUi().query, 'github');
+});

@@ -1,13 +1,13 @@
 # V6.5 §6.4 — Plugin connection/account UI (Plugins → Connections + provider detail)
 
-**Status:** BUILT · FIXTURE/VM_TESTED (10 new tests; full local-runtime suite 587 tests · 583 pass · 0 fail · 4 skipped) · **not merged, not pushed**
-**Branch:** `swarm/v65-connection-ui` · **Base:** `a8289cc` · **Worktree:** `.worktrees/worker-82-connection-ui` · **As of:** 2026-12-22 01:30 (Asia/Dubai)
+**Status:** BUILT · FIXTURE/VM_TESTED + LIVE_E2E after follow-up (11 new tests; full local-runtime suite 605 tests · 599 pass · 0 fail · 6 skipped; `v65-live-ui-e2e` and `v65-connections-live-e2e` pass with env flags) · **not pushed**
+**Branch:** `swarm/v65-connection-ui` · **Base:** `a8289cc` · **Worktree:** `.worktrees/worker-82-connection-ui` · **As of:** 2026-12-22 02:40 (Asia/Dubai)
 **Owner:** worker `w82-connection-ui` (report to lead / Integrator; this worker never merges or pushes)
 **Timeline:** tree `tree-4f4d64d567ae884a` · task `v65-connection-ui`
 
 > **Headline:** the plugin connection/account lifecycle (w73/w78 routes) is now wired into the v3 client. Plugins gains a **Connections** tab (Discover / Connections / Installed) and each connection-provider's **Discover detail** gets an inline **Connected accounts** panel. States are read from `GET /api/v1/plugins/connections` (`?providerId=` for detail): `Connected`, `Connected · Limited`, `Reconnect required`, `Disconnected`, `Not connected`, plus explicit request-error states with Retry. Accounts show the default badge, missing scopes, dates, "Make default", and "Disconnect…" (confirm → POST → honest local-vs-provider revocation instructions). **Begin connect** POSTs `/begin` through `fetch`, validates the returned `authorizationUrl` (https, or http only for loopback hosts), and navigates with `location.assign`. Callback return markers reload status and show a `success` / `limited` / `denied` / `error` / `retry` banner from a **safe-code allow-list** — no tokens, state, or codes in the DOM. Discover's 40 cards/search/detail, Tools picker, Updates, queue, Goals, auth and sidebar wiring are unchanged.
 
-## Files changed (only these four)
+## Files changed by this worker (only these four; plus the integration merge below)
 
 | File | Change |
 | --- | --- |
@@ -130,7 +130,7 @@ node scripts/secret-scan.mjs  # result in the completion report / after commit
 ## 5. Limits / not claimed
 
 1. **VM only.** Tests run the real `v3-client.js` source in a `node:vm` context with a DOM shim and mocked `fetch`; no parsed DOM, real browser, screenshot or real provider OAuth traffic was exercised. No live/browser-verified claim.
-2. **Return outcome is not in the runtime callback link.** The merged callback HTML links to `returnTarget.route` without appending the lifecycle code. The UI therefore reloads fresh status, compares a before/after attempt snapshot, and reads only the provider `error` value from a same-origin callback `document.referrer` when the browser sends it. If the referrer is absent and the status did not change (e.g. a denied attempt while an older account stayed connected), the banner honestly says **retry**, never success.
+2. **Return outcome code.** After merging the integration tip, w84's `a2bdfce` callback HTML return link appends `pluginConnectionCode=<allow-listed code>` for failures (success links are unchanged; the callback sends `Referrer-Policy: no-referrer`). The client already reads that query key through its allow-list and strips it after finalize. The same-origin `document.referrer` error fallback stays for older servers, and success still depends on a fresh status/snapshot comparison. If no code is present and the status did not change (e.g. a denied attempt while an older account stayed connected), the banner honestly says **retry**, never success.
 3. **`configured:false` hides Begin connect.** Unconfigured providers show the not-configured note and no button (instead of POSTing begin and getting 409); a configured provider whose begin response lacks a URL/returns `configuration_required` gets the honest not-configured message.
 4. **No polling/subscription.** Connection state refreshes on Plugins view load, tab switch, detail open, actions and explicit Refresh. Changes made by another window are not pushed.
 5. **Native `confirm()`** is used for disconnect (consistent with the rest of the client); no custom modal. Confirmation text is English (the Discover/Tools/Updates additions are also English-only; this block is not Arabic-localized).
@@ -138,16 +138,36 @@ node scripts/secret-scan.mjs  # result in the completion report / after commit
 7. **Account classification is conservative.** A same-subject reconnect reuses the connection id; the before/after snapshot compares `connectedAt` so a changed timestamp still counts as success. If nothing observable changed (identical snapshot), the result stays retry.
 8. **Detail panel is string-injected** around the stable pluginDiscover anchor `aria-labelledby="shall-pd-detail-disconnect-title"`, with a `</aside>` fallback. If the module's detail markup changes its anchor, placement falls back gracefully but the visual spot may differ.
 9. **No change to the merged routes/lifecycle.** The w73/w78 backend behaviours and limits (metadata persistence, vault reconciliation, owner-only gated routes, no HTTP token/refresh access) are unchanged and remain those workstreams' responsibility.
-10. **Not merged/pushed.** Lead integrates.
+10. **Integration state.** This branch merged the integration tip locally (see follow-up); nothing was pushed and the main checkout was not edited by this worker.
+
+---
+
+## Follow-up (2026-12-22 ~02:40 Asia/Dubai) — async detail-refresh focus/Escape regression + integration merge
+
+**Integration merge:** merged `maturation/safety-foundation-2026-12-21` (merge commit `dcf8764`) into `swarm/v65-connection-ui`. That brought w84's callback return-link code (`a2bdfce`), the live Connections E2E, and **w86 emergency controls UI** (`2f5ab58`, additive in `v3-client.js`/`v3-style.css`). Merge was clean/additive — emergency UI and this connection UI both remain. `v64-emergency-ui.test.js` passes (see evidence). Fix commit: `45c47f3`.
+
+**Regression (live Chromium probe + audit twice on integration):** after opening the GitHub Discover detail, the async provider-filtered `GET /api/v1/plugins/connections?providerId=github…` completed and `pluginConnectionsChanged()` called `paintDiscoverHost()`. That replaced `#v3-plugin-discover-host`'s `innerHTML`, detaching the focused `.shall-pd-card-open` button — `document.activeElement` became `<body>`. The Discover Escape handler is a `keydown` listener on `#v3-view`, so the key never reached it and `#shall-pd-detail` never closed (live test timeout at the Escape step). Reproduced in a standalone live probe: activeElement BODY after the provider response; Escape left the detail mounted.
+
+**Fix:** new `pluginConnectionReplaceDetailPanel(providerId)` rebuilds **only** the injected `[data-plugin-connection-panel]` node (`panel.outerHTML = pluginConnectionDetailHtml(providerId)`). `pluginConnectionsChanged()` uses it when a Discover detail for the selected provider is open (panel present); every other case still falls back to `paintDiscoverHost()`. The focused Discover card/search/close control lives outside the panel, so focus stays inside `#v3-view` and the Escape key reaches the existing handler. The panel itself still refreshes with the provider-filtered payload/error state.
+**Regression test #11 (VM, real source):** with `host.querySelector` returning a fake panel, a forced provider reload leaves `host.innerHTML` untouched, updates only `outerHTML`, keeps `document.activeElement` unchanged and `selectedId` set; the no-panel fallback still repaints; search input handling still works.
+
+**Post-merge verification (this worktree):**
+- `node --test apps/local-runtime/test/v64-emergency-ui.test.js apps/local-runtime/test/v65-connection-ui.test.js apps/local-runtime/test/v65-ui-integrations.test.js` → 33 tests, 33 pass, 0 fail (emergency UI preserved; connection UI 11 pass)
+- `SHALL_V65_LIVE_UI_E2E=1 node --test apps/local-runtime/test/v65-live-ui-e2e.test.js` → 1 pass (real Chromium; Escape closes `#shall-pd-detail`; 12.6 s)
+- `SHALL_V65_CONNECTIONS_E2E=1 node --test apps/local-runtime/test/v65-connections-live-e2e.test.js` → 1 pass (w84 live Connections E2E; denied banner via return-link code)
+- `node --test apps/local-runtime/test/*.test.js` → 605 tests, 599 pass, 0 fail, 6 skipped (env-gated GUI suites), ~46.5 s
+- Live probe: active element stays `.shall-pd-card-open` after the provider response; `Escape` → `#shall-pd-detail` removed.
+
+---
 
 ## 6. Re-run / verify commands
 
 ```bash
 cd /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-82-connection-ui
-node --test apps/local-runtime/test/v65-connection-ui.test.js          # 10 pass
+node --test apps/local-runtime/test/v65-connection-ui.test.js          # 11 pass (incl. focus/Escape regression)
+node --test apps/local-runtime/test/v64-emergency-ui.test.js           # w86 emergency UI still passes after merge
 node --test apps/local-runtime/test/v65-ui-integrations.test.js         # 9 pass
-node --test apps/local-runtime/test/v65-plugin-connection-api.test.js \
-           apps/local-runtime/test/v65-provider-persist.test.js        # 24 pass
-node --test apps/local-runtime/test/*.test.js                           # 587 · 583 pass · 4 skipped · 0 fail
-git status --short                                                      # 2 modified + new test + this doc only
+SHALL_V65_LIVE_UI_E2E=1 node --test apps/local-runtime/test/v65-live-ui-e2e.test.js
+SHALL_V65_CONNECTIONS_E2E=1 node --test apps/local-runtime/test/v65-connections-live-e2e.test.js
+node --test apps/local-runtime/test/*.test.js                           # 605 · 599 pass · 6 skipped · 0 fail
 ```
