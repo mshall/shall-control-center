@@ -127,6 +127,10 @@ Added palette Tab containment, background inert/aria-hidden, focus return and mo
 
 Added aria-activedescendant/id on active command, aria-controls/autocomplete, sr-only polite result-count live region and toast live attributes; Playwright pass for arrow/filter/empty status and validation toast; re-ran axe zero violations. Next: real screen-reader runtime check, populated acceptance, Arabic/RTL and remaining integration gaps.
 
+### Execution window close (CP-067)
+
+Goal remains **active** at 30/30 rounds. Final state verified: clean branch, 569 tests (568 pass, 1 skip), live root 200, migration 36 integrity ok. Continue from `V5_ROADMAP.md`: V5.1 populated acceptance/manual a11y/RTL/touch/cross-browser, V5.2 real computer-use + worker execution, V5.3 payment/license/gating. No capability listed there as remaining is claimed complete.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-067 — V5 execution window close (goal remains active; gaps documented)
+
+**Status: private development branch; V5.0 partially delivered; goal remains active with 30 rounds started / 30 max.**
+
+- Final verification at code commit `7d503c7`: branch clean and equal to `origin/maturation/safety-foundation-2026-12-21`; **569 tests, 568 pass, 0 fail, 1 skipped**; live root HTTP 200; live DB migration 36, `PRAGMA integrity_check = ok`.
+- Delivered across the window: V5 foundations (migrations `0017`–`0036`) for adaptive modes, Proactive Intelligence, Missions, Reality, plan-only Autopilot, Session Handoff, Personal Memory/local injection, Smart Specs, Context Graph, Challenger, Startup Templates, Model Evolution, Diagnose, Variants, Synthetic Journeys, Outcome Economics, Product Intelligence, Design Studio, Managed Preview control state, Compute Network and Commercial Readiness; unified `V5_ROADMAP.md`; per-slice browser evidence, cross-view/modal/palette WCAG smoke, shell/modal/palette accessibility fixes.
+- Evidence inventory: 30 `reports/evidence/v5-*.json` files and 29 `reports/screenshots/v5-*.png` files.
+- **Not complete:** populated-data all-view acceptance, validation/toast/dropdown axe states, real screen-reader/manual accessibility audit, Arabic/RTL localisation, touch/tablet/cross-browser QA, real computer-use/live preview streaming + annotation capture, worker install/auth/transfer/execution/scheduling, automatic router champion consumption, payments/license/seat/gating. No completion claim; goal left active, not marked complete.
+
 ## CP-2026-12-21-066 — Palette typeahead/active-descendant and live status announcements
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**

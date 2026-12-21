@@ -43,3 +43,7 @@
 - Nothing in the foundations above may be cited as a completed real-world outcome: records are explicit, evidence-bearing and manual where noted.
 - Missing capabilities are not replaced with fabricated telemetry, costs, scores, streams or execution claims.
 - The V5 goal stays active until the remaining phases are addressed or the owner accepts a narrower scope.
+
+## Execution window close — round 30 status
+
+Final code state `7d503c7` (pushed to `origin/maturation/safety-foundation-2026-12-21`, working tree clean before final docs): 569 tests (568 pass, 1 skip), live runtime at migration 36 with integrity `ok`, root HTTP 200. Foundations and evidence are delivered; phases V5.1–V5.3 above remain **open**. The goal is intentionally left active and is not marked complete.
