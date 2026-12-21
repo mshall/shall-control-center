@@ -21,7 +21,7 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | D05 | Login startup enabled/disabled/approval pending/minimized/manual launch; real login separate | Pending | Startup policy pure model exists; no host/SMAppService wiring; no real sign-in test |
 | D06 | Stable/Dev isolation DB/port/Keychain/resource/preferences/pins/scheduler | Pending | w44 channel packaging active; no Dev installed app yet |
 | D07 | Isolated crash recovery/bounded failures/no duplicate/resume uncertain effects | Pending | Recovery pure policy only; host auto-recovery not wired |
-| D08 | Successful staged upgrade/incompatible refusal/failed migration/rollback/channel consent | Pending | w45 updates workflow active; no app update UI/host wiring |
+| D08 | Successful staged upgrade/incompatible refusal/failed migration/rollback/channel consent | Partial | w45 local update engine merged (18 tests): staging/sha256/channel/consent/gates/backup/rollback/crash recovery/failure quarantine; no app UI/HTTP/host wiring, no real app-bundle update install |
 | U01 | Quick Chat hotkey works, conflicts, focus/lock/user/workspace/privacy/permission respected | Pending | Not built |
 | U02 | Dock actions + menu-bar commands with realistic jobs/locked/no-account | Pending | w40 native menu-bar worker active; Dock actions not built |
 | U03 | Native notifications auth/refusal/actions/grouping/quiet hours/stale/account switch | Pending | Not built; existing proactive notification API/UI only |
@@ -30,7 +30,7 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | U06 | Settings via profile/gear/shortcut/mobile; Arabic/English/light/dark/large text/search/defaults | Pending | V6.2 settings registry pure only; V6.4 account/profile Settings UI pending |
 | O01 | Local-only offline work, expired session, interrupted upload, reconnect/outbox dedupe/privacy | Pending | Partial V6.2 queue; auth/outbox/offline pending |
 | O02 | Resource pressure/battery/game compile on-demand/cooldown/unrelated process safety | Pending | Travel Mode pure only; power profiles not wired |
-| O03 | Safe diagnostic faults/repair preview/safe repairs/bounded errors/unchanged data/redacted output | Partial | w41 diagnostics API + Settings modal merged (5 tests; temp runtime 6 pass/4 untested); read-only only, no apply repairs/fault injection UI |
+| O03 | Safe diagnostic faults/repair preview/safe repairs/bounded errors/unchanged data/redacted output | Partial | w41 diagnostics API/UI merged + live installed runtime report 6 pass/4 untested after parent-state fix; read-only only, no apply repairs/fault injection UI |
 | O04 | Emergency stop each scope: dispatch freeze/in-flight reconciliation/resume/other users untouched | Pending | Not built |
 | O05 | Remote background use/Wi-Fi cellular/offline after quit/wake/trusted device | Blocked | Physical phone/cellular; V6.2 QR relay wired but identity-bound remote pending |
 | O06 | Re-run V6.2 editor/nav/keyboard/queue/progress/workspace + Game Studio/branding regressions | Partial | Full suite 958 green baseline; V6.4 work must preserve; 7-viewport/native matrix pending |

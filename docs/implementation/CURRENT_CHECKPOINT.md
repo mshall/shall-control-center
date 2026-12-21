@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-205 — Local update workflow merged + live diagnostics ownership fix; 1002 tests
+
+**Status: goal active; V6.4/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
+
+- Merged w45 (`8280d5f`) as `dab228b`: scripts/shall-updates.mjs + updatePolicy.js with manifest/sha256 validation, channel separation, staged candidate, one-time consent token, active-task/disk/schema gates, backup/journal/rollback/crash recovery/failure quarantine; no network/auto-install; 18 tests pass. No HTTP/UI/host wiring yet.
+- Rebuilt/reinstalled actual installed native app with menu-bar integration (`~/Applications/Shall Control Center.app`, codesign valid, old backups preserved); cold launch via LaunchServices started runtime pid 29307/3995 and loaded /v3. Live diagnostics initially reported ownership fail; root cause default CLI pid root (`~/Library/Application Support/shall-control-center/run`) vs child SHALL_DATA_DIR; fixed only when parent metadata PID matches this process. Restarted runtime (43478), live diagnostics now overall Untested 6 pass/4 untested with runtime_ownership pass; diagnostics API 5 tests pass.
+- Full suite **1002 tests, 1001 pass, 0 fail, 1 skipped**. Active V6.4 workers w42 auth core, w44 DMG packaging.
+
 ## CP-2026-12-21-203/204 — Migration 0062/account migration service and Diagnose Shall API/UI merged; 984 tests
 
 **Status: goal active; V6.4/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
