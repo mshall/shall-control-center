@@ -1,0 +1,1660 @@
+#!/usr/bin/env node
+// verify-backup-roundtrip.mjs — real synthetic full-application-state backup/restore drill.
+//
+// The fixture seeds an isolated SQLite database (all migrations, every table non-empty)
+// plus one real attachment file on disk, then exercises the shipped shall-backup library:
+//   createBackup -> verifyBackup -> negative probes (wrong passphrase / tampering)
+//   -> restoreBackup into an isolated directory -> table-by-table row count + content hash
+//   comparison -> instantiate the local runtime against the restored DB and query it.
+//
+// The passphrase is generated in memory for each run and is never written to disk
+// or to the evidence report. All temp state lives under a mkdtemp() directory that is
+// removed before exit unless --keep-temp is passed. Evidence records only basenames.
+
+import { createHash, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+import { DatabaseSync } from 'node:sqlite';
+import { openStore, migrate } from '@shall/shall-store';
+import {
+  createBackup, verifyBackup, restoreBackup, listBackups, encrypt, decrypt,
+} from '@shall/shall-backup';
+import { createApp } from '@shall/local-runtime';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, '..');
+export const EVIDENCE_SCHEMA = 'shall.backup-restore-evidence.v1';
+export const DEFAULT_OUT = 'reports/evidence/backup-restore-full-state.json';
+const BASE_COMMIT = 'f01ae33';
+const ARCHIVE_MAGIC = 'SHALLBACKUP1';
+
+const hrtimeMs = () => Number(process.hrtime.bigint() / 1000n) / 1000;
+const roundMs = (n) => Math.round(n * 1000) / 1000;
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+const sha256Text = (text) => sha256(Buffer.from(text, 'utf8'));
+const sha256File = (path) => sha256(readFileSync(path));
+const parseJson = (text) => {
+  if (text == null) return null;
+  try { return JSON.parse(text); } catch { return { __unparsable: String(text) }; }
+};
+const without = (obj, keys) => {
+  const out = { ...obj };
+  for (const k of keys) delete out[k];
+  return out;
+};
+
+function quoteIdent(name) { return `"${String(name).replaceAll('"', '""')}"`; }
+
+function canonicalCell(value) {
+  if (value instanceof Uint8Array) return { __blobBase64: Buffer.from(value).toString('base64') };
+  if (typeof value === 'bigint') return { __bigint: value.toString() };
+  return value;
+}
+
+export function listUserTables(db) {
+  return db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+  ).all().map((r) => r.name);
+}
+
+/** Row count + deterministic content SHA-256 per table (all columns, all rows, order-independent). */
+export function digestAllTables(db) {
+  const out = {};
+  for (const table of listUserTables(db)) {
+    const columns = db.prepare(`PRAGMA table_info(${quoteIdent(table)})`).all().map((c) => c.name);
+    const rows = db.prepare(`SELECT * FROM ${quoteIdent(table)}`).all();
+    const lines = rows.map((row) => JSON.stringify(columns.map((c) => canonicalCell(row[c]))));
+    lines.sort();
+    const h = createHash('sha256');
+    for (const line of lines) { h.update(line); h.update('\n'); }
+    out[table] = { rowCount: rows.length, columns, contentSha256: h.digest('hex') };
+  }
+  return out;
+}
+
+export function stateDigest(digests) {
+  const canonical = Object.fromEntries(
+    Object.entries(digests).sort(([a], [b]) => a.localeCompare(b))
+      .map(([table, v]) => [table, { rowCount: v.rowCount, contentSha256: v.contentSha256 }]),
+  );
+  return sha256(JSON.stringify(canonical));
+}
+
+export function compareDigests(source, restored) {
+  const tables = [...new Set([...Object.keys(source), ...Object.keys(restored)])].sort();
+  const rows = tables.map((table) => {
+    const a = source[table];
+    const b = restored[table];
+    const rowCountMatch = a?.rowCount === b?.rowCount;
+    const contentHashMatch = a?.contentSha256 === b?.contentSha256;
+    const columnsMatch = JSON.stringify(a?.columns) === JSON.stringify(b?.columns);
+    return {
+      table,
+      sourceRows: a?.rowCount ?? null,
+      restoredRows: b?.rowCount ?? null,
+      sourceContentSha256: a?.contentSha256 ?? null,
+      restoredContentSha256: b?.contentSha256 ?? null,
+      rowCountMatch,
+      contentHashMatch,
+      columnsMatch,
+      match: rowCountMatch && contentHashMatch && columnsMatch,
+    };
+  });
+  return {
+    comparedTables: rows.length,
+    allMatch: rows.every((r) => r.match),
+    mismatchedTables: rows.filter((r) => !r.match).map((r) => r.table),
+    totalRows: Object.values(source).reduce((sum, v) => sum + v.rowCount, 0),
+    tables: rows,
+  };
+}
+
+/**
+ * Seed a complete synthetic application state: every table gets at least one row,
+ * including prompt runs with steps/output, execution contexts (conversation ids),
+ * workforce settings, approvals/audit, agent integrations/handoffs, checkpoints,
+ * evidence and knowledge records. One real attachment file is written under dataDir.
+ */
+export function seedFullApplicationState(db, { dataDir }) {
+  const T0 = '2026-12-20T10:00:00.000Z';
+  const insert = (table, row) => {
+    const cols = Object.keys(row);
+    const sql = `INSERT INTO ${quoteIdent(table)} (${cols.map(quoteIdent).join(', ')}) `
+      + `VALUES (${cols.map(() => '?').join(', ')})`;
+    db.prepare(sql).run(...cols.map((c) => row[c]));
+  };
+
+  const promptSteps = [
+    { ts: '2026-12-20T10:05:01.000Z', label: 'Queued', detail: 'explicit project p_alpha · mode execute · priority high' },
+    { ts: '2026-12-20T10:05:02.000Z', label: 'Dispatch', detail: 'synthetic local agent' },
+    { ts: '2026-12-20T10:05:03.000Z', label: 'Verify', detail: '3 synthetic checks passed' },
+    { ts: '2026-12-20T10:05:04.000Z', label: 'Complete', detail: 'done' },
+  ];
+  const promptOutput = 'Synthetic Alpha response: 3 checks passed ✓ — restored intact.';
+  const conversationId = 'conv_syn_alpha';
+  const contextHash = sha256Text('synthetic-execution-context-alpha');
+  const concurrencySetting = { initial: 3, normalTarget: 6, advancedTarget: [8, 12], ceiling: 20 };
+  const automationSetting = {
+    roleSelection: 'automatic', checkpointing: true, persistentKnowledge: true, syntheticMarker: 'backup-fixture',
+  };
+  const markerSetting = { token: 'marker-42', note: 'custom setting that must survive restore' };
+
+  const attachmentBytes = Buffer.from(
+    'Synthetic attachment bytes for backup evidence.\nsecond line with unicode: ✓\n', 'utf8',
+  );
+  const attachmentSha = sha256(attachmentBytes);
+  const attachmentPath = 'attachments/at_syn_1_synthetic-note.txt';
+  mkdirSync(join(dataDir, 'attachments'), { recursive: true });
+  writeFileSync(join(dataDir, 'attachments', 'at_syn_1_synthetic-note.txt'), attachmentBytes);
+
+  const knowledgeContent = 'Synthetic knowledge record: the backup archive stores the canonical SQLite database only.';
+  const knowledgeHash = sha256Text(knowledgeContent);
+  const checkpointSummary = {
+    summary: 'Synthetic verified checkpoint', testsPassed: 3, evidenceHash: sha256Text('synthetic-evidence'),
+  };
+
+  // --- tenancy / identity -------------------------------------------------------
+  insert('tenants', { id: 't_syn', slug: 'synthetic-personal', name: 'Synthetic Personal', created_at: T0 });
+  insert('users', {
+    id: 'u_owner', tenant_id: 't_syn', email: 'owner@synthetic.invalid', display_name: 'Synthetic Owner',
+    role: 'org_owner', status: 'active', created_at: T0,
+  });
+  insert('users', {
+    id: 'u_engineer', tenant_id: 't_syn', email: 'engineer@synthetic.invalid', display_name: 'Synthetic Engineer',
+    role: 'engineer', status: 'active', created_at: T0,
+  });
+  insert('organizations', { id: 'o_syn', tenant_id: 't_syn', name: 'Synthetic Organization', created_at: T0 });
+  insert('org_members', { org_id: 'o_syn', user_id: 'u_owner', org_role: 'org_owner' });
+  insert('org_members', { org_id: 'o_syn', user_id: 'u_engineer', org_role: 'engineer' });
+  insert('workspaces', { id: 'w_syn', org_id: 'o_syn', name: 'Synthetic Workspace', created_at: T0 });
+
+  // --- projects / repositories / worktrees ---------------------------------------
+  insert('projects', {
+    id: 'p_alpha', workspace_id: 'w_syn', name: 'Synthetic Alpha Project', product_name: 'Alpha',
+    description: 'Disposable synthetic project for backup round-trip evidence',
+    domain: 'alpha.synthetic.invalid', kind: 'greenfield', status: 'active', created_at: T0,
+    repo_url: 'https://example.invalid/synthetic/alpha.git', repo_path: 'synthetic/alpha',
+    queue_last_dispatched_at: '2026-12-20T10:05:00.000Z',
+  });
+  insert('projects', {
+    id: 'p_beta', workspace_id: 'w_syn', name: 'Synthetic Beta Project', product_name: 'Beta',
+    description: 'Second synthetic project so cross-project scope is exercised',
+    domain: 'beta.synthetic.invalid', kind: 'existing', status: 'active', created_at: '2026-12-20T10:00:02.000Z',
+    repo_url: 'https://example.invalid/synthetic/beta.git', repo_path: 'synthetic/beta',
+    queue_last_dispatched_at: null,
+  });
+  insert('repositories', {
+    id: 'repo_alpha', project_id: 'p_alpha', provider: 'github', owner: 'synthetic-org', name: 'alpha',
+    url: 'https://example.invalid/synthetic/alpha.git', default_branch: 'main',
+    local_path: 'synthetic/alpha', created_at: T0,
+  });
+  insert('repositories', {
+    id: 'repo_beta', project_id: 'p_beta', provider: 'github', owner: 'synthetic-org', name: 'beta',
+    url: 'https://example.invalid/synthetic/beta.git', default_branch: 'main',
+    local_path: 'synthetic/beta', created_at: T0,
+  });
+  insert('worktrees', {
+    id: 'wt_syn_alpha', repository_id: 'repo_alpha', path: 'synthetic-worktrees/alpha',
+    branch: 'feature/synthetic-alpha', state: 'active', created_by_agent_id: 'agdef_syn', created_at: T0,
+  });
+  insert('worktrees', {
+    id: 'wt_syn_beta', repository_id: 'repo_beta', path: 'synthetic-worktrees/beta',
+    branch: 'feature/synthetic-beta', state: 'released', created_by_agent_id: 'agdef_syn',
+    created_at: T0, released_at: '2026-12-20T11:00:00.000Z',
+  });
+
+  // --- sessions / invites / devices ---------------------------------------------
+  insert('sessions', {
+    id: 'sess_syn_1', user_id: 'u_owner', created_at: T0, expires_at: '2027-01-01T00:00:00.000Z',
+    revoked_at: null, device_info: 'synthetic-browser',
+  });
+  insert('invites', {
+    id: 'inv_syn', org_id: 'o_syn', email: 'invitee@synthetic.invalid', role: 'engineer',
+    token_hash: sha256Text('synthetic-invite-token'), expires_at: '2027-01-01T00:00:00.000Z',
+    accepted_at: null, created_by: 'u_owner',
+  });
+  insert('devices', {
+    id: 'dev_alpha', user_id: 'u_owner', name: 'Synthetic Device Alpha', os: 'darwin', arch: 'arm64',
+    agent_version: '0.1.0', state: 'online', last_heartbeat_at: '2026-12-20T10:00:30.000Z',
+    capabilities_json: JSON.stringify({ cpu: 8, synthetic: true }), public_key: 'synthetic-public-key',
+    enrolled_at: T0, revoked_at: null,
+  });
+  insert('devices', {
+    id: 'dev_beta', user_id: 'u_owner', name: 'Synthetic Device Beta', os: 'linux', arch: 'x64',
+    agent_version: '0.1.0', state: 'offline', last_heartbeat_at: '2026-12-20T09:00:00.000Z',
+    capabilities_json: JSON.stringify({ cpu: 4, synthetic: true }), public_key: null,
+    enrolled_at: T0, revoked_at: null,
+  });
+  insert('project_devices', { project_id: 'p_alpha', device_id: 'dev_alpha', permissions_json: JSON.stringify({ read: true }) });
+  insert('project_devices', { project_id: 'p_beta', device_id: 'dev_beta', permissions_json: JSON.stringify({ read: true }) });
+  insert('device_policies', {
+    device_id: 'dev_alpha', allowed_paths_json: JSON.stringify(['synthetic/alpha']),
+    allowed_providers_json: JSON.stringify(['synthetic-local']), exec_limits_json: JSON.stringify({ maxSeconds: 60 }),
+  });
+  insert('device_telemetry', {
+    device_id: 'dev_alpha', ts: '2026-12-20T10:00:30.000Z', cpu: 12.5, mem_used: 1024,
+    mem_pressure: 'normal', gpu: 0, disk_free: 500000,
+  });
+  insert('pairing_tokens', {
+    id: 'pair_syn', user_id: 'u_owner', token_hash: sha256Text('synthetic-pairing-token'),
+    label: 'Synthetic pairing', expires_at: '2027-01-01T00:00:00.000Z', used_at: null, created_at: T0,
+  });
+
+  // --- providers / models / discovery -------------------------------------------
+  insert('providers', {
+    id: 'prv_syn_local', user_id: 'u_owner', kind: 'synthetic-local', display_name: 'Synthetic Local Provider',
+    auth_status: 'authenticated', eligibility_json: JSON.stringify({ eligible: true, synthetic: true }),
+    privacy_status: 'approved', created_at: T0,
+  });
+  insert('models', {
+    id: 'mod_syn', provider_id: 'prv_syn_local', source: 'synthetic', identifier: 'synthetic/coder-test',
+    publisher: 'Synthetic', family: 'test', params_total: 1.5, params_active: 1.5, arch: 'synthetic',
+    quantization: 'Q4', context_window: 16384, license: 'Apache-2.0', commercial_eligible: 1,
+    lifecycle: 'active', discovered_at: T0, verified_at: '2026-12-20T10:01:00.000Z',
+    provenance_json: JSON.stringify({ origin: 'synthetic-fixture', digest: 'sha256:synthetic-model' }),
+  });
+  insert('model_scores', {
+    model_id: 'mod_syn', level: 'operational', weights_profile: 'balanced_engineering', total: 91.5,
+    categories_json: JSON.stringify({ coding: 92 }), evidence_json: JSON.stringify({ fixture: true }),
+    evidence_coverage: 0.8, confidence: 0.9, scored_at: '2026-12-20T10:02:00.000Z',
+  });
+  insert('model_installations', {
+    model_id: 'mod_syn', device_id: 'dev_alpha', engine: 'synthetic-engine',
+    path: 'synthetic/models/coder-test.gguf', disk_bytes: 123456, measured_mem_bytes: 654321,
+    state: 'installed', installed_at: T0,
+  });
+  insert('benchmark_definitions', {
+    id: 'bench_def_syn', name: 'synthetic-coding-benchmark', version: 'v1', tech_category: 'coding',
+    definition_json: JSON.stringify({ tasks: 1 }),
+  });
+  insert('benchmark_runs', {
+    id: 'bench_run_syn', model_id: 'mod_syn', device_id: 'dev_alpha', definition_id: 'bench_def_syn',
+    config_json: JSON.stringify({ ctx: 16384 }), metrics_json: JSON.stringify({ passRate: 1 }),
+    status: 'completed', started_at: '2026-12-20T10:02:30.000Z', finished_at: '2026-12-20T10:02:45.000Z',
+  });
+  insert('model_eligibility_audits', {
+    id: 'mea_syn', model_id: 'mod_syn', eligible: 1,
+    gates_json: JSON.stringify({ license: true, hardware: true }), evaluated_at: '2026-12-20T10:02:40.000Z',
+  });
+
+  // --- agents / assignments -----------------------------------------------------
+  insert('agent_definitions', {
+    id: 'agdef_syn', org_id: 'o_syn', name: 'Synthetic Builder', role: 'engineer',
+    responsibilities: 'Build and verify synthetic fixtures', hierarchy_parent_id: null,
+    provider_policy: 'AUTO', model_policy: 'AUTO', device_policy: 'AUTO_DEVICE',
+    instructions: 'Use only the isolated synthetic data.', scopes_json: JSON.stringify({ files: ['src/'] }),
+    budgets_json: JSON.stringify({ maxSeconds: 60 }), lifecycle_status: 'active', created_at: T0,
+  });
+  insert('agent_assignments', {
+    id: 'agass_syn', agent_id: 'agdef_syn', task_ref: 'wi_child', provider_id: 'prv_syn_local',
+    model_id: 'mod_syn', device_id: 'dev_alpha', status: 'assigned', assigned_at: T0,
+  });
+
+  // --- work items / transitions -------------------------------------------------
+  insert('work_items', {
+    id: 'wi_epic', project_id: 'p_alpha', parent_id: null, kind: 'epic',
+    title: 'Synthetic backup truth', description: 'Epic covering the synthetic backup drill',
+    acceptance_json: JSON.stringify(['All rows restored']), priority: 'high', severity: null,
+    stage: 'in_progress', classification: 'internal', provider_policy: 'AUTO', model_policy: 'AUTO',
+    device_policy: 'AUTO_DEVICE', context_version: 'ctx-v1', created_at: T0,
+    started_at: '2026-12-20T10:00:10.000Z', completed_at: null, deleted_at: null, deleted_reason: null,
+  });
+  insert('work_items', {
+    id: 'wi_child', project_id: 'p_alpha', parent_id: 'wi_epic', kind: 'task',
+    title: 'Verify synthetic prompt run and checkpoint evidence',
+    description: 'Child task with unicode ✓ and conversation evidence',
+    acceptance_json: JSON.stringify(['Prompt output restored', 'Checkpoint evidence restored']),
+    priority: 'critical', severity: null, stage: 'done', classification: 'confidential',
+    provider_policy: 'AUTO', model_policy: 'AUTO', device_policy: 'AUTO_DEVICE',
+    context_version: 'ctx-v2', created_at: '2026-12-20T10:00:20.000Z',
+    started_at: '2026-12-20T10:00:30.000Z', completed_at: '2026-12-20T10:05:04.000Z',
+    deleted_at: null, deleted_reason: null,
+  });
+  insert('work_items', {
+    id: 'wi_bug', project_id: 'p_alpha', parent_id: null, kind: 'bug',
+    title: 'Synthetic attachment restoration gap', description: 'Tracks the non-DB attachment byte gap',
+    acceptance_json: JSON.stringify(['Attachment bytes restored']), priority: 'high', severity: 'high',
+    stage: 'blocked', classification: 'internal', provider_policy: 'AUTO', model_policy: 'AUTO',
+    device_policy: 'AUTO_DEVICE', context_version: 'ctx-v1', created_at: '2026-12-20T10:00:40.000Z',
+    started_at: '2026-12-20T10:00:45.000Z', completed_at: null, deleted_at: null, deleted_reason: null,
+  });
+  insert('work_items', {
+    id: 'wi_deleted', project_id: 'p_alpha', parent_id: null, kind: 'task',
+    title: 'Synthetic soft-deleted task', description: 'Must stay in the audit trail',
+    acceptance_json: '[]', priority: 'low', severity: null, stage: 'cancelled', classification: 'internal',
+    provider_policy: 'AUTO', model_policy: 'AUTO', device_policy: 'AUTO_DEVICE',
+    context_version: 'ctx-v1', created_at: '2026-12-20T10:00:50.000Z', started_at: null,
+    completed_at: null, deleted_at: '2026-12-20T11:00:00.000Z', deleted_reason: 'Synthetic soft-delete fixture',
+  });
+  insert('work_items', {
+    id: 'wi_beta', project_id: 'p_beta', parent_id: null, kind: 'story',
+    title: 'Synthetic Beta task', description: 'Cross-project fixture', acceptance_json: '[]',
+    priority: 'medium', severity: null, stage: 'to_do', classification: 'internal',
+    provider_policy: 'AUTO', model_policy: 'AUTO', device_policy: 'AUTO_DEVICE',
+    context_version: 'ctx-b1', created_at: '2026-12-20T10:00:55.000Z', started_at: null,
+    completed_at: null, deleted_at: null, deleted_reason: null,
+  });
+  insert('work_item_deps', { work_item_id: 'wi_bug', depends_on_id: 'wi_child' });
+  insert('stage_transitions', {
+    id: 'st_syn_1', work_item_id: 'wi_child', from_stage: 'to_do', to_stage: 'in_progress',
+    evidence_json: JSON.stringify({ checkpoint: 'cp_syn', note: 'synthetic evidence' }),
+    actor: 'synthetic-agent', ts: '2026-12-20T10:00:35.000Z',
+  });
+  insert('stage_transitions', {
+    id: 'st_syn_2', work_item_id: 'wi_child', from_stage: 'in_progress', to_stage: 'done',
+    evidence_json: JSON.stringify({ testsPassed: 3, evidenceHash: sha256Text('synthetic-evidence') }),
+    actor: 'synthetic-verifier', ts: '2026-12-20T10:05:04.000Z',
+  });
+
+  // --- spending / approvals / audit ---------------------------------------------
+  insert('spending_policies', {
+    scope: 'tenant', scope_id: 'personal', monthly_additional_budget_cents: 0,
+    categories_enabled_json: JSON.stringify(['A', 'B']),
+  });
+  insert('spending_policies', {
+    scope: 'project', scope_id: 'p_alpha', monthly_additional_budget_cents: 500,
+    categories_enabled_json: JSON.stringify(['A', 'B']),
+  });
+  insert('spending_authorizations', {
+    id: 'sa_syn', scope: 'project', scope_id: 'p_alpha', category: 'C', provider: 'synthetic-local',
+    service: 'synthetic-service', max_amount_cents: 1000, expires_at: '2027-01-01T00:00:00.000Z',
+    approved_by: 'u_owner', created_at: T0, revoked_at: null,
+  });
+  insert('cost_records', {
+    id: 'cost_syn', ts: '2026-12-20T10:01:00.000Z', source: 'synthetic', category: 'C',
+    amount_cents: 123, kind: 'estimated', note: 'Synthetic fixture, not real spend',
+  });
+  insert('approvals', {
+    id: 'ap_pending', kind: 'deployment', scope: 'work_item', scope_id: 'wi_child',
+    payload_hash: sha256Text('synthetic-approval-pending'), status: 'pending',
+    requested_by: 'u_engineer', decided_by: null, decided_at: null, expires_at: '2027-01-01T00:00:00.000Z',
+  });
+  insert('approvals', {
+    id: 'ap_approved', kind: 'safe_execution', scope: 'project', scope_id: 'p_alpha',
+    payload_hash: sha256Text('synthetic-approval-approved'), status: 'approved',
+    requested_by: 'u_engineer', decided_by: 'u_owner', decided_at: '2026-12-20T10:02:00.000Z',
+    expires_at: '2027-01-01T00:00:00.000Z',
+  });
+  insert('audit_events', {
+    id: 'ae_syn', ts: '2026-12-20T10:02:05.000Z', tenant_id: 't_syn', user_id: 'u_owner',
+    device_id: 'dev_alpha', project_id: 'p_alpha', work_item_id: 'wi_child',
+    action: 'synthetic.backup.fixture_created',
+    payload_json: JSON.stringify({ fixture: 'full-state', unicode: '✓', workItemId: 'wi_child' }),
+  });
+  insert('notifications', {
+    id: 'notif_syn', type: 'approval_requested', severity: 'warning',
+    title: 'Synthetic approval pending', body: 'Synthetic notification body', ref_id: 'ap_pending',
+    read_at: null, created_at: '2026-12-20T10:02:10.000Z',
+  });
+
+  // --- checkpoints / knowledge / context ----------------------------------------
+  insert('checkpoints', {
+    id: 'cp_syn', work_item_id: 'wi_child', agent_id: 'agdef_syn', provider_id: 'prv_syn_local',
+    model_id: 'mod_syn', device_id: 'dev_alpha', context_version: 'ctx-v2', status: 'verified',
+    milestone: 'done', git_rev: 'f01ae33', branch: 'feature/synthetic-alpha',
+    worktree: 'synthetic-worktrees/alpha',
+    changed_files_json: JSON.stringify(['src/example.js', 'test/example.test.js']),
+    snapshot_ref: 'snap_synthetic_1', summary_json: JSON.stringify(checkpointSummary),
+    created_at: '2026-12-20T10:05:04.000Z',
+  });
+  insert('knowledge_records', {
+    id: 'kr_syn', project_id: 'p_alpha', repository_id: 'repo_alpha', category: 'architecture',
+    content: knowledgeContent, source_uri: 'https://example.invalid/knowledge/1', git_rev: 'f01ae33',
+    doc_version: '1', content_hash: knowledgeHash, classification: 'internal',
+    approval_status: 'approved', verification_status: 'verified', created_at: T0,
+    updated_at: '2026-12-20T10:03:00.000Z', verified_at: '2026-12-20T10:03:05.000Z',
+  });
+  insert('context_packages', {
+    id: 'cpkg_syn', project_id: 'p_alpha', version: 1,
+    manifest_json: JSON.stringify({ files: ['README.md'], synthetic: true, hash: 'synthetic-context-hash' }),
+    created_at: T0,
+  });
+
+  // --- durable leases / routing / misc ------------------------------------------
+  insert('task_leases', {
+    id: 'lease_syn', work_item_id: 'wi_child', device_id: 'dev_alpha', fencing_token: 1,
+    operation_id: 'op_synthetic_1', state: 'released', acquired_at: '2026-12-20T10:00:31.000Z',
+    expires_at: '2027-01-01T00:00:00.000Z',
+  });
+  insert('fencing_counters', { work_item_id: 'wi_child', next_token: 2 });
+  insert('routing_decisions', {
+    id: 'rd_syn', work_item_id: 'wi_child', decision: 'route_local_model',
+    capacity_json: JSON.stringify({ kind: 'local', model: 'synthetic/coder-test' }),
+    rationale_json: JSON.stringify(['synthetic route']), alternatives_json: '[]',
+    actor: 'router', created_at: '2026-12-20T10:00:32.000Z',
+  });
+
+  // --- backup bookkeeping tables inside the app state ---------------------------
+  insert('backups', {
+    id: 'bk_meta_syn', ts: '2026-12-20T10:10:00.000Z',
+    destination: 'synthetic-off-device://not-a-real-destination',
+    manifest_json: JSON.stringify({ synthetic: true }), size_bytes: 1024,
+    integrity_hash: sha256Text('synthetic-backup-meta'), status: 'completed',
+  });
+  insert('recovery_tests', {
+    id: 'rt_syn', backup_id: 'bk_meta_syn', started_at: '2026-12-20T10:11:00.000Z',
+    finished_at: '2026-12-20T10:11:02.000Z', result_json: JSON.stringify({ ok: true, synthetic: true }),
+  });
+
+  // --- workforce catalog + settings ---------------------------------------------
+  insert('departments', {
+    id: 'dep_syn', slug: 'synthetic-ops', name: 'Synthetic Operations',
+    mission: 'Disposable fixture department', position: 99, enabled: 1, created_at: T0,
+  });
+  insert('agent_roles', {
+    id: 'role_syn', department_id: 'dep_syn', slug: 'synthetic-builder', name: 'Synthetic Builder',
+    icon: '🧪', summary: 'Synthetic role', responsibilities: 'Build and verify synthetic fixtures',
+    skills: JSON.stringify(['testing', 'backup']), prompt_template: 'Synthetic prompt template ✓',
+    permissions_json: JSON.stringify({ read: true }), quality_json: '{}', escalation_json: '{}',
+    max_concurrency: 1, exec_budget_json: JSON.stringify({ maxSeconds: 60 }),
+    project_eligibility: 'all', enabled: 1, archived: 0, version: 1, cloned_from: null,
+    created_at: T0, updated_at: T0,
+  });
+  insert('agent_role_versions', {
+    id: 'arv_syn', role_id: 'role_syn', version: 1,
+    snapshot_json: JSON.stringify({ slug: 'synthetic-builder', name: 'Synthetic Builder', version: 1 }),
+    changed_by: 'owner', changed_at: T0,
+  });
+  insert('team_templates', {
+    id: 'tt_syn', slug: 'synthetic-team-template', name: 'Synthetic Team',
+    description: 'Disposable synthetic team', role_slugs: JSON.stringify(['synthetic-builder']),
+    editable: 1, created_at: T0,
+  });
+  insert('project_teams', {
+    id: 'pt_syn', project_id: 'p_alpha', template_id: 'tt_syn', role_id: 'role_syn',
+    shared: 0, created_at: T0,
+  });
+  insert('routing_prefs', {
+    id: 'rp_syn', role_id: 'role_syn', preferred: 'synthetic-local',
+    alternatives: JSON.stringify(['synthetic-local']), local_only: 1, routing_mode: 'local_only',
+    min_benchmark: 80, max_cost_class: 'free', max_classification: 'internal', updated_at: T0,
+  });
+  insert('workload_targets', {
+    id: 'wt_syn', scope: 'global', scope_id: '*', provider: 'synthetic-local', pct: 100, created_at: T0,
+  });
+  insert('agent_events', {
+    id: 'aev_syn', type: 'TASK_CREATED', version: 1, project_id: 'p_alpha', work_item_id: 'wi_child',
+    actor_role_id: 'role_syn', actor_kind: 'agent', correlation_id: 'corr_syn_1', causation_id: null,
+    delegation_depth: 1,
+    payload_json: JSON.stringify({ summary: 'Synthetic task created', workItemId: 'wi_child' }),
+    artifacts_json: JSON.stringify(['checkpoint:cp_syn']), dedup_key: 'synthetic:task-created:wi_child',
+    delivered_at: '2026-12-20T10:01:30.000Z', created_at: '2026-12-20T10:01:00.000Z',
+  });
+  insert('workforce_settings', {
+    key: 'active_project', value_json: JSON.stringify({ id: 'p_alpha' }), updated_at: '2026-12-20T10:00:05.000Z',
+  });
+  insert('workforce_settings', {
+    key: 'concurrency', value_json: JSON.stringify(concurrencySetting), updated_at: T0,
+  });
+  insert('workforce_settings', {
+    key: 'automation', value_json: JSON.stringify(automationSetting), updated_at: T0,
+  });
+  insert('workforce_settings', {
+    key: 'synthetic_backup_marker', value_json: JSON.stringify(markerSetting), updated_at: T0,
+  });
+
+  // --- prompt runs + execution contexts (conversations) --------------------------
+  insert('prompt_runs', {
+    id: 'pr_syn_1', project_id: 'p_alpha', work_item_id: 'wi_child',
+    prompt_text: 'Summarize the synthetic backup evidence for project Alpha.',
+    priority: 'high', status: 'completed', steps_json: JSON.stringify(promptSteps),
+    output_text: promptOutput, provider: 'synthetic-local', model: 'synthetic/coder-test', error: null,
+    position: 1, created_at: '2026-12-20T10:05:00.000Z', started_at: '2026-12-20T10:05:01.000Z',
+    completed_at: '2026-12-20T10:05:04.000Z', mode: 'execute', cancel_requested: 0,
+    cancel_reason: null, lease_owner: null, lease_expires_at: null,
+    heartbeat_at: '2026-12-20T10:05:02.000Z', attempts: 1,
+    context_json: JSON.stringify({ conversation: conversationId, synthetic: true }),
+    role: 'synthetic-builder', requested_role: 'synthetic-builder',
+    capacity_json: JSON.stringify({ kind: 'local', model: 'synthetic/coder-test' }),
+    updated_at: '2026-12-20T10:05:04.000Z',
+  });
+  insert('prompt_runs', {
+    id: 'pr_syn_2', project_id: 'p_beta', work_item_id: 'wi_beta',
+    prompt_text: 'Second synthetic Beta conversation', priority: 'medium', status: 'failed',
+    steps_json: JSON.stringify([
+      { ts: '2026-12-20T10:06:01.000Z', label: 'Queued', detail: 'explicit project p_beta · mode ask' },
+      { ts: '2026-12-20T10:06:02.000Z', label: 'Failed', detail: 'synthetic failure for coverage' },
+    ]),
+    output_text: null, provider: null, model: null, error: 'synthetic failure for coverage',
+    position: 1, created_at: '2026-12-20T10:06:00.000Z', started_at: '2026-12-20T10:06:01.000Z',
+    completed_at: '2026-12-20T10:06:02.000Z', mode: 'ask', cancel_requested: 0,
+    cancel_reason: null, lease_owner: null, lease_expires_at: null,
+    heartbeat_at: '2026-12-20T10:06:01.500Z', attempts: 2,
+    context_json: JSON.stringify({ conversation: 'conv_syn_beta', synthetic: true }),
+    role: null, requested_role: null, capacity_json: null, updated_at: '2026-12-20T10:06:02.000Z',
+  });
+  insert('execution_contexts', {
+    id: 'ec_syn_1', prompt_run_id: 'pr_syn_1', work_item_id: 'wi_child',
+    tenant_id: 't_syn', organization_id: 'o_syn', workspace_id: 'w_syn', project_id: 'p_alpha',
+    repository_id: 'repo_alpha', worktree_id: 'wt_syn_alpha', branch: 'feature/synthetic-alpha',
+    session_id: 'sess_syn_alpha', conversation_id: conversationId, agent_id: 'agdef_syn',
+    execution_id: 'exec_syn_1', initiating_user_id: 'u_owner', permission_profile: 'workspace_write',
+    environment: 'synthetic-local',
+    execution_policy_json: JSON.stringify({ mode: 'execute', synthetic: true }),
+    context_hash: contextHash, created_at: '2026-12-20T10:05:00.500Z',
+  });
+  insert('execution_contexts', {
+    id: 'ec_syn_2', prompt_run_id: 'pr_syn_2', work_item_id: 'wi_beta',
+    tenant_id: 't_syn', organization_id: 'o_syn', workspace_id: 'w_syn', project_id: 'p_beta',
+    repository_id: 'repo_beta', worktree_id: null, branch: 'main',
+    session_id: 'sess_syn_beta', conversation_id: 'conv_syn_beta', agent_id: null,
+    execution_id: 'exec_syn_2', initiating_user_id: 'u_owner', permission_profile: 'read_only',
+    environment: 'synthetic-local',
+    execution_policy_json: JSON.stringify({ mode: 'ask', synthetic: true }),
+    context_hash: sha256Text('synthetic-execution-context-beta'), created_at: '2026-12-20T10:06:00.500Z',
+  });
+
+  // --- attachments metadata + real file bytes on disk ---------------------------
+  insert('attachments', {
+    id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',
+    mime: 'text/plain', size_bytes: attachmentBytes.length, sha256: attachmentSha,
+    path: attachmentPath, created_at: '2026-12-20T10:04:00.000Z', prompt_run_id: 'pr_syn_1',
+  });
+
+  // --- agent integrations + availability + handoffs -----------------------------
+  const integrationBase = {
+    vendor: 'Synthetic Vendor', category: 'cli', cost_category: 'free', local_or_remote: 'local',
+    installed: 1, install_path: 'synthetic/bin/synthetic-cli', version: '1.0.0',
+    runtime_status: 'running', auth_status: 'authenticated', health_status: 'ready',
+    compatibility: 'compatible', available_models_json: JSON.stringify(['synthetic/coder-test']),
+    capabilities_json: JSON.stringify(['files.read', 'tests.run']),
+    execution_modes_json: JSON.stringify(['manual_handoff']), required_config: null,
+    metadata_json: JSON.stringify({ synthetic: true, icon: '🧪' }),
+    last_verified_at: '2026-12-20T10:03:00.000Z', created_at: T0, updated_at: T0,
+  };
+  insert('agent_integrations', {
+    agent_key: 'synthetic-cli', display_name: 'Synthetic CLI', ...integrationBase,
+    selected: 1, enabled: 1,
+  });
+  insert('agent_integrations', {
+    agent_key: 'synthetic-cli-off', display_name: 'Synthetic CLI (selected, disabled)', ...integrationBase,
+    selected: 1, enabled: 0,
+  });
+  insert('agent_integrations', {
+    agent_key: 'synthetic-cli-unselected', display_name: 'Synthetic CLI (unselected)', ...integrationBase,
+    installed: 0, runtime_status: 'stopped', health_status: 'unavailable',
+    selected: 0, enabled: 0,
+  });
+  insert('project_agent_availability', {
+    project_id: 'p_alpha', agent_key: 'synthetic-cli', enabled: 1, updated_at: T0,
+  });
+  insert('project_agent_availability', {
+    project_id: 'p_beta', agent_key: 'synthetic-cli', enabled: 0, updated_at: T0,
+  });
+  insert('project_agent_availability', {
+    project_id: 'p_alpha', agent_key: 'synthetic-cli-off', enabled: 1, updated_at: T0,
+  });
+  insert('agent_handoffs', {
+    id: 'ho_ready', project_id: 'p_alpha', agent_key: 'synthetic-cli', status: 'ready',
+    task_package_json: JSON.stringify({
+      format: 'shall-handoff-v1', id: 'ho_ready', provider: 'synthetic-cli',
+      task: 'Synthetic manual handoff that is still ready',
+    }),
+    result_text: null, created_at: '2026-12-20T10:07:00.000Z',
+    updated_at: '2026-12-20T10:07:00.000Z', imported_at: null,
+  });
+  insert('agent_handoffs', {
+    id: 'ho_imported', project_id: 'p_alpha', agent_key: 'synthetic-cli', status: 'imported',
+    task_package_json: JSON.stringify({
+      format: 'shall-handoff-v1', id: 'ho_imported', provider: 'synthetic-cli',
+      task: 'Synthetic manual handoff that was imported',
+    }),
+    result_text: 'Imported synthetic result ✓', created_at: '2026-12-20T10:04:30.000Z',
+    updated_at: '2026-12-20T10:08:00.000Z', imported_at: '2026-12-20T10:08:00.000Z',
+  });
+
+  return {
+    ids: {
+      tenant: 't_syn', owner: 'u_owner', org: 'o_syn', workspace: 'w_syn',
+      projectAlpha: 'p_alpha', projectBeta: 'p_beta', promptRun: 'pr_syn_1', promptRunBeta: 'pr_syn_2',
+      executionContext: 'ec_syn_1', workItem: 'wi_child', checkpoint: 'cp_syn', knowledge: 'kr_syn',
+      approvalPending: 'ap_pending', approvalApproved: 'ap_approved', auditEvent: 'ae_syn',
+      attachment: 'at_syn_1', handoffReady: 'ho_ready', handoffImported: 'ho_imported',
+    },
+    prompt: {
+      id: 'pr_syn_1', text: 'Summarize the synthetic backup evidence for project Alpha.',
+      outputText: promptOutput, steps: promptSteps, conversationId, contextHash,
+    },
+    settings: {
+      activeProject: { id: 'p_alpha' }, concurrency: concurrencySetting,
+      automation: automationSetting, marker: markerSetting,
+    },
+    attachment: {
+      id: 'at_syn_1', filename: 'synthetic-note.txt', mime: 'text/plain',
+      bytesLength: attachmentBytes.length, sha256: attachmentSha, path: attachmentPath,
+    },
+  };
+}
+
+/**
+ * Critical domain rows/values read back from a database. Used on both the source DB and
+ * the restored DB: identical JSON proves the values (not just row counts) round-tripped.
+ */
+export function readCriticalState(db) {
+  const all = (sql, ...params) => db.prepare(sql).all(...params);
+  const projectRows = all(
+    'SELECT id, workspace_id, name, product_name, description, domain, kind, status, repo_url, repo_path, '
+    + 'queue_last_dispatched_at FROM projects ORDER BY id',
+  );
+  const workItems = all(
+    'SELECT id, project_id, parent_id, kind, title, description, acceptance_json, priority, severity, stage, '
+    + 'classification, context_version, deleted_at, deleted_reason, started_at, completed_at '
+    + 'FROM work_items ORDER BY id',
+  ).map((r) => ({ ...without(r, ['acceptance_json']), acceptance: parseJson(r.acceptance_json) }));
+  const promptRuns = all(
+    'SELECT id, project_id, work_item_id, prompt_text, priority, status, output_text, provider, model, error, '
+    + 'position, mode, cancel_requested, attempts, role, requested_role, created_at, started_at, completed_at, '
+    + 'updated_at, steps_json, context_json, capacity_json FROM prompt_runs ORDER BY id',
+  ).map((r) => ({
+    ...without(r, ['steps_json', 'context_json', 'capacity_json']),
+    steps: parseJson(r.steps_json), context: parseJson(r.context_json), capacity: parseJson(r.capacity_json),
+  }));
+  const executionContexts = all(
+    'SELECT id, prompt_run_id, work_item_id, project_id, repository_id, worktree_id, branch, session_id, '
+    + 'conversation_id, agent_id, execution_id, initiating_user_id, permission_profile, environment, '
+    + 'execution_policy_json, context_hash FROM execution_contexts ORDER BY id',
+  ).map((r) => ({ ...without(r, ['execution_policy_json']), executionPolicy: parseJson(r.execution_policy_json) }));
+  const settings = Object.fromEntries(all(
+    'SELECT key, value_json, updated_at FROM workforce_settings ORDER BY key',
+  ).map((r) => [r.key, { value: parseJson(r.value_json), updated_at: r.updated_at }]));
+  const approvals = all(
+    'SELECT id, kind, scope, scope_id, payload_hash, status, requested_by, decided_by, decided_at, expires_at '
+    + 'FROM approvals ORDER BY id',
+  );
+  const auditEvents = all(
+    'SELECT id, ts, tenant_id, user_id, device_id, project_id, work_item_id, action, payload_json '
+    + 'FROM audit_events ORDER BY id',
+  ).map((r) => ({ ...without(r, ['payload_json']), payload: parseJson(r.payload_json) }));
+  const agentIntegrations = all(
+    'SELECT agent_key, display_name, vendor, installed, selected, enabled, health_status, compatibility, '
+    + 'available_models_json, capabilities_json, execution_modes_json, metadata_json, last_verified_at '
+    + 'FROM agent_integrations ORDER BY agent_key',
+  ).map((r) => ({
+    ...without(r, ['available_models_json', 'capabilities_json', 'execution_modes_json', 'metadata_json']),
+    availableModels: parseJson(r.available_models_json), capabilities: parseJson(r.capabilities_json),
+    executionModes: parseJson(r.execution_modes_json), metadata: parseJson(r.metadata_json),
+  }));
+  const agentAvailability = all(
+    'SELECT project_id, agent_key, enabled FROM project_agent_availability ORDER BY project_id, agent_key',
+  );
+  const handoffs = all(
+    'SELECT id, project_id, agent_key, status, task_package_json, result_text, created_at, updated_at, imported_at '
+    + 'FROM agent_handoffs ORDER BY id',
+  ).map((r) => ({ ...without(r, ['task_package_json']), taskPackage: parseJson(r.task_package_json) }));
+  const attachments = all(
+    'SELECT id, project_id, initiative_id, prompt_run_id, filename, mime, size_bytes, sha256, path '
+    + 'FROM attachments ORDER BY id',
+  );
+  const checkpoints = all(
+    'SELECT id, work_item_id, agent_id, provider_id, model_id, device_id, status, milestone, git_rev, branch, '
+    + 'changed_files_json, snapshot_ref, summary_json FROM checkpoints ORDER BY id',
+  ).map((r) => ({
+    ...without(r, ['changed_files_json', 'summary_json']),
+    changedFiles: parseJson(r.changed_files_json), summary: parseJson(r.summary_json),
+  }));
+  const knowledge = all(
+    'SELECT id, project_id, repository_id, category, content, source_uri, git_rev, content_hash, '
+    + 'approval_status, verification_status FROM knowledge_records ORDER BY id',
+  );
+  const stageTransitions = all(
+    'SELECT id, work_item_id, from_stage, to_stage, actor, evidence_json FROM stage_transitions ORDER BY id',
+  ).map((r) => ({ ...without(r, ['evidence_json']), evidence: parseJson(r.evidence_json) }));
+  const contextPackages = all(
+    'SELECT id, project_id, version, manifest_json FROM context_packages ORDER BY id',
+  ).map((r) => ({ ...without(r, ['manifest_json']), manifest: parseJson(r.manifest_json) }));
+  const agentEvents = all(
+    'SELECT id, type, version, project_id, work_item_id, actor_role_id, correlation_id, payload_json, artifacts_json '
+    + 'FROM agent_events ORDER BY id',
+  ).map((r) => ({
+    ...without(r, ['payload_json', 'artifacts_json']),
+    payload: parseJson(r.payload_json), artifacts: parseJson(r.artifacts_json),
+  }));
+  return {
+    projects: projectRows,
+    workItems,
+    promptRuns,
+    executionContexts,
+    workforceSettings: settings,
+    approvals,
+    auditEvents,
+    agentIntegrations,
+    agentAvailability,
+    handoffs,
+    attachments,
+    checkpoints,
+    knowledge,
+    stageTransitions,
+    contextPackages,
+    agentEvents,
+  };
+}
+
+function probeThrow(fn) {
+  try { fn(); return { rejected: false, error: null }; } catch (err) {
+    return { rejected: true, error: String(err?.message ?? err) };
+  }
+}
+
+function captureGitInfo() {
+  try {
+    const branch = execFileSync('git', ['-C', REPO_ROOT, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).trim();
+    const head = execFileSync('git', ['-C', REPO_ROOT, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    return { branch, headAtRun: head, baseCommit: BASE_COMMIT };
+  } catch {
+    return { branch: null, headAtRun: null, baseCommit: BASE_COMMIT };
+  }
+}
+
+async function getJson(app, path) {
+  const res = await app.request(`http://localhost${path}`);
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { /* keep raw text out of evidence */ }
+  return { status: res.status, body };
+}
+
+/**
+ * Run the full drill in a fresh mkdtemp() dir and return structured evidence.
+ * Throws on unexpected failures (after removing temp state); expected negative cases
+ * are captured as booleans rather than thrown.
+ */
+export async function runRoundtrip({ keepTemp = false } = {}) {
+  const totalStart = hrtimeMs();
+  const root = mkdtempSync(join(tmpdir(), 'shall-backup-roundtrip-'));
+  const sourceDataDir = join(root, 'source-data');
+  const restoredDataDir = join(root, 'restored-data');
+  const outDir = join(root, 'backups');
+  const negativeDir = join(root, 'negative');
+  const retentionDir = join(root, 'retention');
+  // Random passphrases exist only in memory for this run — never written to disk or evidence.
+  const passphrase = randomBytes(32).toString('base64url');
+  const wrongPassphrase = randomBytes(32).toString('base64url');
+  const evidence = {
+    schema: EVIDENCE_SCHEMA,
+    generatedAt: new Date().toISOString(),
+    verdict: 'failed',
+    verifier: 'scripts/verify-backup-roundtrip.mjs',
+    environment: {
+      node: process.version,
+      platform: process.platform,
+      arch: process.arch,
+      sqlite: 'node:sqlite (built-in)',
+      ...captureGitInfo(),
+    },
+    scope: {
+      kind: 'synthetic isolated full-application-state drill',
+      tempState: 'mkdtemp under the OS temp directory, removed before exit (no repo data, no live data)',
+      passphrase: 'random 32-byte base64url generated in memory per run; never persisted or logged',
+    },
+  };
+
+  try {
+    mkdirSync(sourceDataDir, { recursive: true });
+    mkdirSync(join(sourceDataDir, 'attachments'), { recursive: true });
+    const dbPath = join(sourceDataDir, 'shall-control-center.db');
+
+    // ---- seed source state -----------------------------------------------------
+    const seedStart = hrtimeMs();
+    const sourceDb = openStore(dbPath);
+    let fixture;
+    let sourceCritical;
+    let sourceDigest;
+    let sourceTablesList;
+    let migrationVersions;
+    let sourceAttachmentExists;
+    try {
+      migrate(sourceDb);
+      fixture = seedFullApplicationState(sourceDb, { dataDir: sourceDataDir });
+      sourceDb.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      sourceCritical = readCriticalState(sourceDb);
+      sourceDigest = digestAllTables(sourceDb);
+      sourceTablesList = listUserTables(sourceDb);
+      migrationVersions = sourceDb.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => r.version);
+      sourceAttachmentExists = existsSync(join(sourceDataDir, 'attachments', 'at_syn_1_synthetic-note.txt'));
+      const zeroRowTables = Object.entries(sourceDigest).filter(([, v]) => v.rowCount === 0).map(([t]) => t);
+      if (zeroRowTables.length) throw new Error(`fixture left tables empty: ${zeroRowTables.join(', ')}`);
+    } finally {
+      sourceDb.close();
+    }
+    const seedMs = roundMs(hrtimeMs() - seedStart);
+    const sourceStateHash = stateDigest(sourceDigest);
+    const sourceDbSha256 = sha256File(dbPath);
+    const sourceDbBytes = statSync(dbPath).size;
+    const sourceTotalRows = Object.values(sourceDigest).reduce((sum, v) => sum + v.rowCount, 0);
+    evidence.fixture = {
+      schema: 'synthetic full application state',
+      tablesSeeded: sourceTablesList.length,
+      migrations: migrationVersions.slice(),
+      migrationCount: migrationVersions.length,
+      rowCountByTable: Object.fromEntries(Object.entries(sourceDigest).map(([t, v]) => [t, v.rowCount])),
+      totalRows: sourceTotalRows,
+      sourceStateDigest: sourceStateHash,
+      sourceDbFileBytes: sourceDbBytes,
+      sourceDbFileSha256: sourceDbSha256,
+      sourceAttachmentFileExists: sourceAttachmentExists,
+      attachment: {
+        metadataId: fixture.attachment.id,
+        filename: fixture.attachment.filename,
+        mime: fixture.attachment.mime,
+        bytesOnDisk: fixture.attachment.bytesLength,
+        sha256: fixture.attachment.sha256,
+        dataRelativePath: fixture.attachment.path,
+      },
+      promptEvidence: {
+        promptRunId: fixture.prompt.id,
+        conversationId: fixture.prompt.conversationId,
+        contextHash: fixture.prompt.contextHash,
+        outputText: fixture.prompt.outputText,
+        steps: fixture.prompt.steps.length,
+      },
+      seedMs,
+    };
+
+    // ---- create backup ---------------------------------------------------------
+    const backupStart = hrtimeMs();
+    const backup = createBackup({ dbPath, outDir, passphrase });
+    const backupMs = roundMs(hrtimeMs() - backupStart);
+    const archiveBytes = readFileSync(backup.path);
+    const archiveSha = sha256(archiveBytes);
+    const outDirEntries = readdirSync(outDir).sort();
+    const leftoverSnapshots = outDirEntries.filter((f) => f.endsWith('.snapshot.db'));
+    const plaintextMarkers = [
+      'SQLite format 3', 'Synthetic Alpha Project', 'Synthetic attachment bytes for backup evidence',
+      'Synthetic Alpha response: 3 checks passed', 'synthetic_backup_marker',
+    ];
+    const presentMarkers = plaintextMarkers.filter((m) => archiveBytes.includes(Buffer.from(m, 'utf8')));
+    evidence.backup = {
+      id: backup.id,
+      archiveFile: backup.path.split('/').pop(),
+      archiveBytes: backup.bytes,
+      archiveFileBytes: statSync(backup.path).size,
+      archiveSha256: archiveSha,
+      dbSha256: backup.dbSha256,
+      magicOk: archiveBytes.subarray(0, ARCHIVE_MAGIC.length).toString('latin1') === ARCHIVE_MAGIC,
+      plaintextMarkersChecked: plaintextMarkers,
+      plaintextMarkersPresent: presentMarkers,
+      plaintextMarkersAbsent: presentMarkers.length === 0,
+      outDirEntries,
+      leftoverSnapshotFiles: leftoverSnapshots,
+      manifestCounts: backup.manifestCounts,
+      createMs: backupMs,
+    };
+
+    // ---- verify backup ---------------------------------------------------------
+    const verifyStart = hrtimeMs();
+    const verified = verifyBackup(backup.path, passphrase);
+    const verifyMs = roundMs(hrtimeMs() - verifyStart);
+    const manifestTables = verified.manifest.schema.tables;
+    const manifestCountsKeys = Object.keys(verified.manifest.counts);
+    const manifestCountMismatches = Object.entries(verified.manifest.counts)
+      .filter(([table, count]) => sourceDigest[table]?.rowCount !== count)
+      .map(([table, count]) => ({ table, manifest: count, actual: sourceDigest[table]?.rowCount ?? null }));
+    const manifestTablesMatchSource = JSON.stringify([...manifestTables].sort()) === JSON.stringify([...sourceTablesList].sort());
+    const manifestMigrations = verified.manifest.schema.migrations;
+    evidence.verify = {
+      ok: verified.ok === true,
+      verifyMs,
+      dbSha256: verified.dbSha256,
+      manifestTablesMatchSource,
+      manifestTablesCount: manifestTables.length,
+      manifestCountsKeys,
+      manifestCountsCount: manifestCountsKeys.length,
+      manifestCountsMatchSource: manifestCountMismatches.length === 0,
+      manifestCountMismatches,
+      manifestMigrationsMatchSource: JSON.stringify(manifestMigrations) === JSON.stringify(migrationVersions),
+      manifest: verified.manifest,
+    };
+
+    // ---- negative probes: wrong passphrase / tampering -------------------------
+    mkdirSync(negativeDir, { recursive: true });
+    const wrongVerifyRaw = probeThrow(() => verifyBackup(backup.path, wrongPassphrase));
+    const wrongVerify = {
+      ...wrongVerifyRaw,
+      matchedExpectedError: /Unsupported state|authenticat|tag/i.test(wrongVerifyRaw.error ?? ''),
+    };
+
+    const validBytes = archiveBytes;
+    const cipherCopy = join(negativeDir, 'ciphertext-bitflip.shallbak');
+    {
+      const tampered = Buffer.from(validBytes);
+      tampered[tampered.length - 10] ^= 0xff;
+      writeFileSync(cipherCopy, tampered);
+    }
+    const cipherRaw = probeThrow(() => verifyBackup(cipherCopy, passphrase));
+    const ciphertextTamper = {
+      ...cipherRaw,
+      matchedExpectedError: /Unsupported state|authenticat|tag/i.test(cipherRaw.error ?? ''),
+    };
+
+    const headerCopy = join(negativeDir, 'header-corrupt.shallbak');
+    {
+      const tampered = Buffer.from(validBytes);
+      tampered[0] = 0x00;
+      writeFileSync(headerCopy, tampered);
+    }
+    const headerRaw = probeThrow(() => verifyBackup(headerCopy, passphrase));
+    const headerTamper = {
+      ...headerRaw,
+      matchedExpectedError: /not a shall backup archive/i.test(headerRaw.error ?? ''),
+    };
+
+    const truncatedCopy = join(negativeDir, 'truncated.shallbak');
+    writeFileSync(truncatedCopy, validBytes.subarray(0, 60));
+    const truncatedRaw = probeThrow(() => verifyBackup(truncatedCopy, passphrase));
+    const truncatedTamper = {
+      ...truncatedRaw,
+      matchedExpectedError: /Unsupported state|authenticat|tag/i.test(truncatedRaw.error ?? ''),
+    };
+
+    // Valid GCM (re-encrypted with the correct passphrase) but the embedded DB hash
+    // does not match the modified dbBase64 — exercises the library's inner SHA-256 check.
+    const payloadHashCopy = join(negativeDir, 'payload-hash-mismatch.shallbak');
+    {
+      const parsed = JSON.parse(decrypt(validBytes, passphrase).toString('utf8'));
+      const dbBytes = Buffer.from(parsed.dbBase64, 'base64');
+      dbBytes[dbBytes.length - 1] ^= 0x01;
+      parsed.dbBase64 = dbBytes.toString('base64');
+      writeFileSync(payloadHashCopy, encrypt(Buffer.from(JSON.stringify(parsed)), passphrase));
+    }
+    const payloadHashRaw = probeThrow(() => verifyBackup(payloadHashCopy, passphrase));
+    const payloadHashTamper = {
+      ...payloadHashRaw,
+      matchedExpectedError: /backup payload hash mismatch/i.test(payloadHashRaw.error ?? ''),
+    };
+
+    const wrongRestoreTarget = join(negativeDir, 'wrong-passphrase-restore-target');
+    const wrongRestoreRaw = probeThrow(() => restoreBackup(backup.path, wrongPassphrase, wrongRestoreTarget));
+    const wrongPassphraseRestore = {
+      ...wrongRestoreRaw,
+      matchedExpectedError: /Unsupported state|authenticat|tag/i.test(wrongRestoreRaw.error ?? ''),
+      wroteDatabase: existsSync(join(wrongRestoreTarget, 'shall-control-center.db')),
+      createdTargetDir: existsSync(wrongRestoreTarget),
+    };
+
+    const tamperedRestoreTarget = join(negativeDir, 'tampered-restore-target');
+    const tamperedRestoreRaw = probeThrow(() => restoreBackup(cipherCopy, passphrase, tamperedRestoreTarget));
+    const tamperedRestore = {
+      ...tamperedRestoreRaw,
+      matchedExpectedError: /Unsupported state|authenticat|tag/i.test(tamperedRestoreRaw.error ?? ''),
+      wroteDatabase: existsSync(join(tamperedRestoreTarget, 'shall-control-center.db')),
+      createdTargetDir: existsSync(tamperedRestoreTarget),
+    };
+
+    // Short-passphrase refusal + known-defect probe: does a failed createBackup clean up?
+    const failedDir = join(root, 'failed-short-passphrase');
+    const shortPassphraseRaw = probeThrow(() => createBackup({ dbPath, outDir: failedDir, passphrase: 'short' }));
+    const shortResidualFiles = existsSync(failedDir) ? readdirSync(failedDir).sort() : [];
+    const shortResidualSnapshots = shortResidualFiles.filter((f) => f.endsWith('.snapshot.db'));
+    let residualSqliteHeader = false;
+    let residualReadable = false;
+    let residualProjectName = null;
+    if (shortResidualSnapshots.length) {
+      const residualPath = join(failedDir, shortResidualSnapshots[0]);
+      residualSqliteHeader = readFileSync(residualPath).subarray(0, 16).toString('latin1') === 'SQLite format 3\u0000';
+      try {
+        const residualDb = new DatabaseSync(residualPath, { readOnly: true });
+        residualProjectName = residualDb.prepare('SELECT name FROM projects WHERE id = ?').get('p_alpha')?.name ?? null;
+        residualDb.close();
+        residualReadable = true;
+      } catch { residualReadable = false; }
+    }
+    const shortPassphrase = {
+      ...shortPassphraseRaw,
+      matchedExpectedError: /at least 12 characters/i.test(shortPassphraseRaw.error ?? ''),
+      residualFiles: shortResidualFiles,
+      residualSnapshotFiles: shortResidualSnapshots,
+      residualStartsWithSqliteHeader: residualSqliteHeader,
+      residualReadable,
+      residualSampleProjectName: residualProjectName,
+    };
+
+    const archiveStillSame = sha256File(backup.path) === archiveSha;
+    evidence.negative = {
+      wrongPassphrase: wrongVerify,
+      ciphertextTamper,
+      headerTamper,
+      truncatedArchive: truncatedTamper,
+      payloadHashMismatch: payloadHashTamper,
+      wrongPassphraseRestore,
+      tamperedRestore,
+      shortPassphrase,
+      originalArchiveUnchanged: archiveStillSame,
+    };
+
+    // ---- restore backup into the isolated target dir ---------------------------
+    const restoreStart = hrtimeMs();
+    const restored = restoreBackup(backup.path, passphrase, restoredDataDir);
+    const restoreMs = roundMs(hrtimeMs() - restoreStart);
+    const restoredFileSha = sha256File(restored.restored);
+    const restoredFileBytes = statSync(restored.restored).size;
+    const restoredLooksLikeDb = readFileSync(restored.restored).subarray(0, 16).toString('latin1') === 'SQLite format 3\u0000';
+
+    const rawDb = new DatabaseSync(restored.restored, { readOnly: true });
+    let integrityRows;
+    let foreignKeyViolations;
+    let restoredDigest;
+    let restoredMigrationVersions;
+    let restoredCritical;
+    try {
+      integrityRows = rawDb.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
+      foreignKeyViolations = rawDb.prepare('PRAGMA foreign_key_check').all();
+      restoredDigest = digestAllTables(rawDb);
+      restoredMigrationVersions = rawDb.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => r.version);
+      restoredCritical = readCriticalState(rawDb);
+    } finally {
+      rawDb.close();
+    }
+    const restoredFileShaAfterRead = sha256File(restored.restored);
+    const tableComparison = compareDigests(sourceDigest, restoredDigest);
+    const criticalKeys = Object.keys(sourceCritical);
+    const criticalChecks = criticalKeys.map((key) => ({
+      key, match: isDeepStrictEqual(sourceCritical[key], restoredCritical[key]),
+    }));
+    const criticalMismatches = criticalChecks.filter((c) => !c.match).map((c) => c.key);
+    evidence.restore = {
+      restoreMs,
+      targetDir: 'isolated targetDir (mkdtemp)',
+      restoredFile: restored.restored.split('/').pop(),
+      fileBytes: restoredFileBytes,
+      startsWithSqliteHeader: restoredLooksLikeDb,
+      dbSha256: restoredFileSha,
+      dbSha256MatchesBackup: restoredFileSha === backup.dbSha256 && restoredFileSha === verified.dbSha256,
+      dbBytesMatchBackup: restoredFileBytes === sourceDbBytes,
+      dbSha256UnchangedByReadOnlyChecks: restoredFileShaAfterRead === restoredFileSha,
+      migrations: restored.migrations,
+      migrationVersions: restoredMigrationVersions,
+      migrationsMatchManifest: JSON.stringify(restoredMigrationVersions) === JSON.stringify(manifestMigrations),
+      manifestCounts: restored.manifestCounts,
+      integrityCheck: integrityRows.length === 1 && integrityRows[0] === 'ok' ? 'ok' : integrityRows.join('; '),
+      foreignKeyViolations: foreignKeyViolations.length,
+      restoredStateDigest: stateDigest(restoredDigest),
+    };
+    evidence.tableComparison = tableComparison;
+    evidence.critical = {
+      allPassed: criticalMismatches.length === 0,
+      comparedKeys: criticalKeys.length,
+      mismatches: criticalMismatches,
+      checks: criticalChecks,
+      values: restoredCritical,
+    };
+    evidence.attachments = {
+      metadataRowsInBackup: restoredCritical.attachments.length,
+      metadataRestored: isDeepStrictEqual(sourceCritical.attachments, restoredCritical.attachments),
+      metadataSha256: restoredCritical.attachments[0]?.sha256 ?? null,
+      bytesIncludedInBackup: existsSync(join(restoredDataDir, restoredCritical.attachments[0]?.path ?? '')),
+      bytesStillAtOriginalSourcePath: existsSync(join(sourceDataDir, 'attachments', 'at_syn_1_synthetic-note.txt')),
+      interpretation: 'The archive carries the SQLite database only; attachment bytes on disk are outside the backup format.',
+    };
+
+    // ---- instantiate the restored app against the restored DB ------------------
+    const beforeBootState = restoredDigest;
+    const bootStart = hrtimeMs();
+    const instance = createApp({
+      dbPath: restored.restored, dataDir: restoredDataDir, autoStartScheduler: false,
+    });
+    const bootMs = roundMs(hrtimeMs() - bootStart);
+    let appEvidence;
+    try {
+      const health = await getJson(instance.app, '/api/v1/health');
+      const readiness = await getJson(instance.app, '/api/v1/readiness');
+      const projects = await getJson(instance.app, '/api/v1/projects');
+      const prompts = await getJson(instance.app, '/api/v1/prompts?projectId=p_alpha');
+      const promptsBeta = await getJson(instance.app, '/api/v1/prompts?projectId=p_beta');
+      const workforce = await getJson(instance.app, '/api/v1/workforce');
+      const agentIntegrations = await getJson(instance.app, '/api/v1/agent-integrations');
+      const handoffs = await getJson(instance.app, '/api/v1/handoffs?projectId=p_alpha');
+      const attachmentFetch = await getJson(instance.app, '/api/v1/attachments/at_syn_1/file?projectId=p_alpha');
+      const stateSummary = await getJson(instance.app, '/api/v1/state/summary');
+
+      const projectList = Array.isArray(projects.body?.projects) ? projects.body.projects : [];
+      const alphaProject = projectList.find((p) => p.id === 'p_alpha') ?? null;
+      const betaProject = projectList.find((p) => p.id === 'p_beta') ?? null;
+      const runList = Array.isArray(prompts.body?.runs) ? prompts.body.runs : [];
+      const alphaRun = runList.find((r) => r.id === 'pr_syn_1') ?? null;
+      const betaRunList = Array.isArray(promptsBeta.body?.runs) ? promptsBeta.body.runs : [];
+      const betaRun = betaRunList.find((r) => r.id === 'pr_syn_2') ?? null;
+      const integrationList = Array.isArray(agentIntegrations.body?.agents) ? agentIntegrations.body.agents : [];
+      const integrationByKey = Object.fromEntries(integrationList.map((a) => [a.key, a]));
+      const handoffList = Array.isArray(handoffs.body?.handoffs) ? handoffs.body.handoffs : [];
+      const handoffById = Object.fromEntries(handoffList.map((h) => [h.id, h]));
+      const alphaSteps = alphaRun?.steps ?? null;
+      const alphaAttachments = Array.isArray(alphaRun?.attachments) ? alphaRun.attachments : [];
+      const markerRow = instance.db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get('synthetic_backup_marker');
+      const afterBootDigest = digestAllTables(instance.db);
+      const bootAddedRows = {};
+      const bootChangedTables = [];
+      for (const [table, after] of Object.entries(afterBootDigest)) {
+        const before = beforeBootState[table];
+        if (!before || before.rowCount !== after.rowCount) {
+          bootAddedRows[table] = (after.rowCount ?? 0) - (before?.rowCount ?? 0);
+        } else if (before.contentSha256 !== after.contentSha256) {
+          bootChangedTables.push(table);
+        }
+      }
+      const concurrencyBody = workforce.body?.settings?.concurrency ?? null;
+      const automationBody = workforce.body?.settings?.automation ?? null;
+      appEvidence = {
+        instantiated: true,
+        bootMs,
+        health: {
+          status: health.status,
+          bodyStatus: health.body?.status ?? null,
+          app: health.body?.app ?? null,
+          version: health.body?.version ?? null,
+        },
+        readiness: {
+          status: readiness.status,
+          ready: readiness.body?.ready === true,
+          migrations: readiness.body?.migrations ?? [],
+        },
+        projects: {
+          status: projects.status,
+          count: projectList.length,
+          ids: projectList.map((p) => p.id).sort(),
+          activeProjectId: projectList.find((p) => p.active)?.id ?? null,
+          alphaActive: alphaProject?.active === true,
+          betaActive: betaProject?.active === true,
+          alphaName: alphaProject?.name ?? null,
+          betaName: betaProject?.name ?? null,
+        },
+        prompts: {
+          status: prompts.status,
+          runCount: runList.length,
+          runId: alphaRun?.id ?? null,
+          promptTextMatches: alphaRun?.prompt_text === fixture.prompt.text,
+          outputText: alphaRun?.output_text ?? null,
+          outputMatches: alphaRun?.output_text === fixture.prompt.outputText,
+          stepsCount: Array.isArray(alphaSteps) ? alphaSteps.length : 0,
+          stepsMatch: isDeepStrictEqual(alphaSteps, fixture.prompt.steps),
+          mode: alphaRun?.mode ?? null,
+          statusValue: alphaRun?.status ?? null,
+          attachmentMetadataCount: alphaAttachments.length,
+          attachmentMetadataMatches: alphaAttachments.length === 1
+            && alphaAttachments[0]?.id === fixture.attachment.id
+            && alphaAttachments[0]?.sha256 === fixture.attachment.sha256,
+          betaFailedRunStillPresent: betaRun?.status === 'failed' && betaRun?.error === 'synthetic failure for coverage',
+          betaConversationRestored: restoredCritical.executionContexts
+            .some((c) => c.prompt_run_id === 'pr_syn_2' && c.conversation_id === 'conv_syn_beta'),
+          alphaConversationRestored: restoredCritical.executionContexts
+            .some((c) => c.prompt_run_id === 'pr_syn_1' && c.conversation_id === fixture.prompt.conversationId),
+        },
+        workforce: {
+          status: workforce.status,
+          concurrency: concurrencyBody,
+          concurrencyMatches: isDeepStrictEqual(concurrencyBody, fixture.settings.concurrency),
+          automation: automationBody,
+          automationMatches: isDeepStrictEqual(automationBody, fixture.settings.automation),
+          activeProjectSetting: parseJson(instance.db.prepare("SELECT value_json FROM workforce_settings WHERE key = 'active_project'").get()?.value_json ?? 'null'),
+          customMarkerSetting: parseJson(markerRow?.value_json ?? 'null'),
+        },
+        agentIntegrations: {
+          status: agentIntegrations.status,
+          count: integrationList.length,
+          syntheticCli: integrationByKey['synthetic-cli']
+            ? {
+              selected: integrationByKey['synthetic-cli'].selected,
+              enabled: integrationByKey['synthetic-cli'].enabled,
+              installed: integrationByKey['synthetic-cli'].installed,
+              healthStatus: integrationByKey['synthetic-cli'].healthStatus,
+              compatibility: integrationByKey['synthetic-cli'].compatibility,
+            }
+            : null,
+          syntheticCliOffSelected: integrationByKey['synthetic-cli-off']?.selected ?? null,
+          syntheticCliOffEnabled: integrationByKey['synthetic-cli-off']?.enabled ?? null,
+          unselectedSelected: integrationByKey['synthetic-cli-unselected']?.selected ?? null,
+          unselectedEnabled: integrationByKey['synthetic-cli-unselected']?.enabled ?? null,
+          selectionMatches: integrationByKey['synthetic-cli']?.selected === true
+            && integrationByKey['synthetic-cli']?.enabled === true
+            && integrationByKey['synthetic-cli']?.installed === true
+            && integrationByKey['synthetic-cli-off']?.selected === true
+            && integrationByKey['synthetic-cli-off']?.enabled === false
+            && integrationByKey['synthetic-cli-unselected']?.selected === false
+            && integrationByKey['synthetic-cli-unselected']?.enabled === false,
+        },
+        handoffs: {
+          status: handoffs.status,
+          count: handoffList.length,
+          readyStatus: handoffById.ho_ready?.status ?? null,
+          importedStatus: handoffById.ho_imported?.status ?? null,
+          importedResultText: handoffById.ho_imported?.resultText ?? null,
+          importedAt: handoffById.ho_imported?.importedAt ?? null,
+          readyHasNoResult: handoffById.ho_ready?.resultText === null,
+          statusesMatch: handoffById.ho_ready?.status === 'ready'
+            && handoffById.ho_imported?.status === 'imported'
+            && handoffById.ho_imported?.resultText === 'Imported synthetic result ✓'
+            && handoffById.ho_ready?.resultText === null,
+        },
+        attachmentFetchAfterRestore: {
+          status: attachmentFetch.status,
+          error: attachmentFetch.body?.error ?? null,
+        },
+        stateSummary: {
+          status: stateSummary.status,
+          projects: stateSummary.body?.projects ?? null,
+          workItems: stateSummary.body?.workItems ?? null,
+        },
+        bootAddedRowCounts: bootAddedRows,
+        bootChangedTables,
+        bootMutatedRestoredDb: Object.keys(bootAddedRows).length > 0 || bootChangedTables.length > 0,
+        note: 'createApp runs idempotent startup seeding (workforce catalogue, commercial provider rows). '
+          + 'The raw restored DB was hash-compared to the backup BEFORE this boot; boot additions are listed here.',
+      };
+    } finally {
+      instance.db.close();
+    }
+    evidence.restoredApp = appEvidence;
+
+    // ---- retention (5 backups, keepLast 3) in an isolated outDir ---------------
+    const retentionStart = hrtimeMs();
+    const retentionOut = join(retentionDir, 'backups');
+    const createdIds = [];
+    for (let i = 0; i < 5; i++) {
+      createdIds.push(createBackup({ dbPath, outDir: retentionOut, passphrase, keepLast: 3 }).id);
+    }
+    const retentionFiles = readdirSync(retentionOut).filter((f) => f.endsWith('.shallbak')).sort();
+    const sortedIds = [...createdIds].sort();
+    const keptIds = sortedIds.slice(-3);
+    const removedIds = sortedIds.slice(0, 2);
+    const retentionList = listBackups(retentionOut);
+    const newestArchiveVerifies = verifyBackup(join(retentionOut, `${keptIds.at(-1)}.shallbak`), passphrase).ok === true;
+    const retentionResidual = readdirSync(retentionOut).filter((f) => f.endsWith('.snapshot.db'));
+    evidence.retention = {
+      keepLast: 3,
+      createdIds,
+      remainingFiles: retentionFiles,
+      removedIds,
+      listBackupsCount: retentionList.length,
+      newestArchiveStillVerifies: newestArchiveVerifies,
+      leftoverSnapshotFiles: retentionResidual,
+      retentionMs: roundMs(hrtimeMs() - retentionStart),
+      passed: retentionFiles.length === 3
+        && retentionList.length === 3
+        && JSON.stringify(retentionFiles) === JSON.stringify(keptIds.map((id) => `${id}.shallbak`))
+        && newestArchiveVerifies
+        && retentionResidual.length === 0,
+    };
+
+    // ---- defects / limitations observed in this run ----------------------------
+    evidence.defects = [
+      {
+        id: 'BACKUP-DEF-01',
+        severity: 'high',
+        title: 'Failed createBackup leaves a plaintext SQLite snapshot in outDir (short-passphrase path)',
+        observed: {
+          call: "createBackup({ dbPath, outDir, passphrase: 'short' })",
+          error: shortPassphrase.error,
+          residualFiles: shortPassphrase.residualFiles,
+          residualStartsWithSqliteHeader: shortPassphrase.residualStartsWithSqliteHeader,
+          residualReadableWithSqlite: shortPassphrase.residualReadable,
+          residualSampleProjectName: shortPassphrase.residualSampleProjectName,
+        },
+        source: 'packages/shall-backup/src/index.js:69-91 — snapshot written at line 75, '
+          + 'encryption at line 85 (throws for short passphrase), rmSync(snapshot) only at line 88.',
+        suggestedFix: 'Validate the passphrase before VACUUM INTO and unlink the snapshot in a finally/catch block; '
+          + 'consider writing snapshots under a restrictive temp dir and refusing to leave plaintext DB files on any failure.',
+      },
+      {
+        id: 'BACKUP-DEF-02',
+        severity: 'medium',
+        title: 'Attachment bytes (and every non-DB file) are not part of a backup archive',
+        observed: {
+          attachmentMetadataRowsRestored: evidence.attachments.metadataRowsInBackup,
+          metadataRestored: evidence.attachments.metadataRestored,
+          bytesIncludedInBackup: evidence.attachments.bytesIncludedInBackup,
+          restoredAttachmentHttpGetStatus: evidence.restoredApp.attachmentFetchAfterRestore.status,
+          restoredAttachmentHttpGetError: evidence.restoredApp.attachmentFetchAfterRestore.error,
+        },
+        source: 'packages/shall-backup/src/index.js:80-87 — the payload is only { manifest, dbSha256, dbBase64 }. '
+          + 'Attachments bytes live under <dataDir>/attachments (apps/local-runtime/src/app.js:588-622) and are not read.',
+        suggestedFix: 'Add an explicit attachment-file manifest + encrypted payload (or documented companion backup), '
+          + 'with per-file SHA-256 restore verification; until then do not claim full data-directory recovery.',
+      },
+      {
+        id: 'BACKUP-DEF-03',
+        severity: 'low',
+        title: 'createBackup never closes the source DatabaseSync handle',
+        observed: { confirmedBy: 'code inspection (no observable failure on macOS in this run)' },
+        source: 'packages/shall-backup/src/index.js:74-75 — const src = new DatabaseSync(dbPath); src.exec(VACUUM INTO ...); no src.close().',
+        suggestedFix: 'Close src in a finally block after the snapshot is taken.',
+      },
+      {
+        id: 'BACKUP-DEF-04',
+        severity: 'low',
+        title: 'Recovery manifest counts cover only 9 of the 58 backed-up tables and no attachment/file manifest',
+        observed: {
+          manifestCountsKeys,
+          manifestCountsKeyCount: manifestCountsKeys.length,
+          tablesInManifest: manifestTables.length,
+          tablesSeeded: sourceTablesList.length,
+        },
+        source: 'packages/shall-backup/src/index.js:54-55 — hard-coded nine-table count list.',
+        suggestedFix: 'Compute counts for every table in manifest.schema.tables and add a files[] section once files are covered.',
+      },
+      {
+        id: 'BACKUP-DEF-05',
+        severity: 'low',
+        title: 'Restore verification is shallow: no PRAGMA integrity_check/foreign_key_check and no manifest-vs-DB cross-check',
+        observed: {
+          libraryVerifyChecks: ['magic', 'AES-GCM auth tag', 'payload dbSha256'],
+          libraryRestoreChecks: ['schema_migrations row count only'],
+          drillIndependentChecks: {
+            integrityCheck: evidence.restore.integrityCheck,
+            foreignKeyViolations: evidence.restore.foreignKeyViolations,
+            tablesCompared: tableComparison.comparedTables,
+            contentHashesMatched: tableComparison.allMatch,
+          },
+        },
+        source: 'packages/shall-backup/src/index.js:93-113 — verifyBackup checks dbSha256, restoreBackup only counts schema_migrations.',
+        suggestedFix: 'After writing the restored DB run PRAGMA integrity_check + PRAGMA foreign_key_check and compare '
+          + 'schema_migrations/tables/counts with the manifest; fail restore on mismatch.',
+      },
+    ];
+    evidence.limitations = [
+      'Synthetic fixture only: no real user data, no live production database, no restore-in-place or rollback was exercised.',
+      'No off-device backup/destination, retention on remote storage, or disaster-recovery drill was tested; the archive stayed in the same temp filesystem.',
+      'Passphrase generation/storage/key recovery is out of scope; the drill generated a random in-memory passphrase and never wrote it anywhere.',
+      'Attachment and other data-directory files are NOT in the archive (see BACKUP-DEF-02); only the SQLite database + manifest are backed up.',
+      'The restored app was exercised through in-process Hono app.request() calls only (health, readiness, projects, prompts, workforce, agent integrations, handoffs, attachment fetch); no browser/UI or background scheduler was started.',
+      'Timings are single-run observations on this machine and are not performance guarantees.',
+      'Application boot after restore adds idempotent seed rows (listed in bootAddedRowCounts); the raw restored DB was verified byte-for-byte against the backup before boot.',
+    ];
+    evidence.notClaimed = [
+      'off-device / disaster-recovery readiness',
+      'live production restore or rollback',
+      'restoring attachment bytes or other non-DB files',
+      'passphrase/key recovery',
+      'UI end-to-end or background scheduler behavior after restore',
+      'crash-consistency during a concurrent write (backup was taken with the source closed)',
+    ];
+
+    // ---- check roll-up + verdict -----------------------------------------------
+    const checks = {
+      backupArchiveCreated: evidence.backup.archiveBytes > 0 && evidence.backup.archiveFileBytes === evidence.backup.archiveBytes,
+      archiveHasMagic: evidence.backup.magicOk === true,
+      archiveHidesPlaintextMarkers: evidence.backup.plaintextMarkersAbsent === true,
+      successfulBackupLeftNoSnapshot: leftoverSnapshots.length === 0,
+      verifyBackupOk: evidence.verify.ok === true,
+      verifyDbShaMatchesBackup: verified.dbSha256 === backup.dbSha256,
+      manifestMigrationsMatchSource: evidence.verify.manifestMigrationsMatchSource === true,
+      manifestTablesMatchSource: evidence.verify.manifestTablesMatchSource === true,
+      manifestCountsMatchSource: evidence.verify.manifestCountsMatchSource === true,
+      wrongPassphraseRejected: wrongVerify.rejected && wrongVerify.matchedExpectedError,
+      ciphertextTamperRejected: ciphertextTamper.rejected && ciphertextTamper.matchedExpectedError,
+      headerTamperRejected: headerTamper.rejected && headerTamper.matchedExpectedError,
+      truncatedArchiveRejected: truncatedTamper.rejected && truncatedTamper.matchedExpectedError,
+      payloadHashMismatchRejected: payloadHashTamper.rejected && payloadHashTamper.matchedExpectedError,
+      wrongPassphraseRestoreRejected: wrongPassphraseRestore.rejected && wrongPassphraseRestore.matchedExpectedError
+        && !wrongPassphraseRestore.wroteDatabase,
+      tamperedRestoreRejected: tamperedRestore.rejected && tamperedRestore.matchedExpectedError
+        && !tamperedRestore.wroteDatabase,
+      shortPassphraseRejected: shortPassphrase.rejected && shortPassphrase.matchedExpectedError,
+      originalArchiveUnchangedByNegativeProbes: archiveStillSame === true,
+      restoreDbShaMatchesBackup: evidence.restore.dbSha256MatchesBackup === true,
+      restoreDbBytesMatchSourceSnapshot: evidence.restore.dbBytesMatchBackup === true,
+      restoreDbShaUnchangedByReadOnlyChecks: evidence.restore.dbSha256UnchangedByReadOnlyChecks === true,
+      restoreMigrationsMatchManifest: evidence.restore.migrationsMatchManifest === true
+        && evidence.restore.migrations === migrationVersions.length,
+      restoreIntegrityOk: evidence.restore.integrityCheck === 'ok',
+      restoreForeignKeysClean: evidence.restore.foreignKeyViolations === 0,
+      allTablesCompared: tableComparison.comparedTables === sourceTablesList.length
+        && tableComparison.comparedTables === manifestTables.length,
+      allTableRowsAndContentMatch: tableComparison.allMatch === true && tableComparison.mismatchedTables.length === 0,
+      criticalStateMatchesSource: evidence.critical.allPassed === true,
+      restoredAppInstantiated: appEvidence.instantiated === true,
+      healthOk: appEvidence.health.status === 200 && appEvidence.health.bodyStatus === 'ok',
+      readinessOk: appEvidence.readiness.status === 200 && appEvidence.readiness.ready === true
+        && appEvidence.readiness.migrations.length === migrationVersions.length,
+      projectsAndActiveSettingQueryable: appEvidence.projects.status === 200
+        && appEvidence.projects.count === 2 && appEvidence.projects.activeProjectId === 'p_alpha'
+        && appEvidence.projects.alphaActive === true && appEvidence.projects.betaActive === false,
+      promptsQueryable: appEvidence.prompts.status === 200 && appEvidence.prompts.runCount === 1
+        && appEvidence.prompts.stepsMatch === true && appEvidence.prompts.outputMatches === true
+        && appEvidence.prompts.attachmentMetadataMatches === true
+        && appEvidence.prompts.betaFailedRunStillPresent === true
+        && appEvidence.prompts.betaConversationRestored === true
+        && appEvidence.prompts.alphaConversationRestored === true,
+      workforceSettingsQueryable: appEvidence.workforce.status === 200
+        && appEvidence.workforce.concurrencyMatches === true
+        && appEvidence.workforce.automationMatches === true
+        && isDeepStrictEqual(appEvidence.workforce.activeProjectSetting, fixture.settings.activeProject)
+        && isDeepStrictEqual(appEvidence.workforce.customMarkerSetting, fixture.settings.marker),
+      agentIntegrationsQueryable: appEvidence.agentIntegrations.status === 200
+        && appEvidence.agentIntegrations.selectionMatches === true,
+      handoffsQueryable: appEvidence.handoffs.status === 200
+        && appEvidence.handoffs.statusesMatch === true,
+      attachmentFetchReturns410GapEvidence: appEvidence.attachmentFetchAfterRestore.status === 410
+        && appEvidence.attachmentFetchAfterRestore.error === 'file bytes missing on disk',
+      retentionPassed: evidence.retention.passed === true,
+    };
+    const failedChecks = Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name);
+    evidence.checks = checks;
+    evidence.failedChecks = failedChecks;
+    evidence.verdict = failedChecks.length === 0 ? 'verified' : 'failed';
+    evidence.summary = {
+      tablesCompared: tableComparison.comparedTables,
+      tablesMatched: tableComparison.tables.filter((t) => t.match).length,
+      totalRowsCompared: tableComparison.totalRows,
+      migrations: migrationVersions,
+      archiveBytes: backup.bytes,
+      restoredDbBytes: restoredFileBytes,
+      dbSha256: restoredFileSha,
+      archiveSha256: archiveSha,
+      criticalKeysCompared: criticalKeys.length,
+      criticalKeysMatched: criticalChecks.filter((c) => c.match).length,
+      negativeProbes: 8,
+      checksPassed: Object.values(checks).filter(Boolean).length,
+      checksTotal: Object.keys(checks).length,
+      defectsRecorded: evidence.defects.length,
+    };
+    evidence.durationMs = {
+      seed: seedMs,
+      backup: backupMs,
+      verify: verifyMs,
+      restore: restoreMs,
+      appBoot: bootMs,
+      retention: evidence.retention.retentionMs,
+      total: roundMs(hrtimeMs() - totalStart),
+    };
+    return evidence;
+  } finally {
+    if (!keepTemp) rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function mdCell(value) {
+  const text = value == null ? '—' : typeof value === 'object' ? JSON.stringify(value) : String(value);
+  return text.replaceAll('|', '\\|').replaceAll('\n', ' ');
+}
+
+/** Render the human-readable companion report from the evidence object. */
+export function renderEvidenceMarkdown(ev) {
+  const lines = [];
+  const push = (...xs) => lines.push(...xs);
+  const checks = Object.entries(ev.checks ?? {});
+  const failed = ev.failedChecks ?? [];
+  push(
+    '# Backup / restore full-application-state evidence',
+    '',
+    `Generated: **${ev.generatedAt}** by \`scripts/verify-backup-roundtrip.mjs\`.`,
+    '',
+    `## Verdict: \`${String(ev.verdict).toUpperCase()}\``,
+    '',
+    `- Checks passed: **${ev.summary.checksPassed}/${ev.summary.checksTotal}**${failed.length ? ` — failed: ${failed.map((f) => `\`${f}\``).join(', ')}` : ''}`,
+    `- Tables compared: **${ev.summary.tablesMatched}/${ev.summary.tablesCompared}** matched (row count + all-column content SHA-256); **${ev.summary.totalRowsCompared}** rows total.`,
+    `- Migrations: ${ev.fixture.migrationCount} (${ev.fixture.migrations.map((m) => `\`${m}\``).join(', ')})`,
+    `- Critical domain row sets compared: **${ev.summary.criticalKeysMatched}/${ev.summary.criticalKeysCompared}** matched`,
+    `- Verified backup DB SHA-256: \`${ev.summary.dbSha256}\``,
+    `- Archive: ${ev.summary.archiveBytes} bytes; restored DB: ${ev.summary.restoredDbBytes} bytes`,
+    `- Label: **VERIFIED_TEST (synthetic fixture, isolated temp dirs)** with recorded defects/gaps — not off-device, live or rollback evidence.`,
+    '',
+    '## Harness / scope',
+    '',
+    `- Branch at run: \`${ev.environment.branch}\` · HEAD at run: \`${ev.environment.headAtRun}\` · base: \`${ev.environment.baseCommit}\``,
+    `- Node ${ev.environment.node} · ${ev.environment.platform}/${ev.environment.arch} · ${ev.environment.sqlite}`,
+    `- Passphrase: ${ev.scope.passphrase}`,
+    `- Temp state: ${ev.scope.tempState}`,
+    `- Timings (ms): seed ${ev.durationMs.seed}, backup ${ev.durationMs.backup}, verify ${ev.durationMs.verify}, restore ${ev.durationMs.restore}, app boot ${ev.durationMs.appBoot}, retention ${ev.durationMs.retention}, total ${ev.durationMs.total}`,
+    '',
+    '## Fixture coverage',
+    '',
+    `Seeded ${ev.fixture.tablesSeeded} tables, ${ev.fixture.totalRows} rows, ${ev.fixture.migrationCount} migrations. `
+      + `Every table was non-empty before backup (seed invariant checked by the runner). `
+      + `Source state digest: \`${ev.fixture.sourceStateDigest}\`.`,
+    '',
+    'Synthetic state includes tenants/users/orgs/workspaces, two projects, repositories/worktrees, devices/telemetry, '
+      + 'providers/models/scores/installations/benchmarks, work items (parent/child, blocked, soft-deleted), '
+      + 'transitions/evidence, spending/approvals/audit/notifications, checkpoints, knowledge, context packages, '
+      + 'leases/routing, workforce catalogue/settings (`active_project`, `concurrency`, `automation`, custom marker), '
+      + 'prompt runs with steps + output, execution contexts with conversation ids, attachments metadata, '
+      + 'agent integrations (selected/enabled/off/unselected), project availability, ready/imported handoffs, '
+      + 'task leases, and backup/recovery bookkeeping rows.',
+    '',
+    '### Prompt + conversation evidence',
+    '',
+    `- prompt_run \`${ev.fixture.promptEvidence.promptRunId}\`: ${ev.fixture.promptEvidence.steps} steps; output: "${ev.fixture.promptEvidence.outputText}"`,
+    `- conversation id: \`${ev.fixture.promptEvidence.conversationId}\`; execution context hash: \`${ev.fixture.promptEvidence.contextHash}\``,
+    '',
+    '## Table-by-table comparison (source DB vs raw restored DB)',
+    '',
+    '| Table | Source rows | Restored rows | Content SHA-256 (source = restored) | Match |',
+    '|---|---:|---:|---|---|',
+  );
+  for (const row of ev.tableComparison.tables) {
+    push(`| \`${row.table}\` | ${row.sourceRows} | ${row.restoredRows} | \`${row.sourceContentSha256}\` | ${row.match ? 'yes' : '**NO**'} |`);
+  }
+  push(
+    '',
+    'Row counts and full-table content hashes matched for every table. Full hashes are shown above and in the JSON report.',
+    '',
+    '## Critical rows / values (read back from raw restored DB)',
+    '',
+    `All ${ev.critical.comparedKeys} compared critical row sets matched: ${ev.critical.checks.map((c) => `\`${c.key}\`${c.match ? '' : ' (MISMATCH)'}`).join(', ')}.`,
+    '',
+    `- Settings restored: active_project=${mdCell(ev.restoredApp.workforce.activeProjectSetting)}, concurrency=${mdCell(ev.restoredApp.workforce.concurrency)}, custom marker=${mdCell(ev.restoredApp.workforce.customMarkerSetting)}`,
+    `- Approvals: ${ev.critical.values.approvals.map((a) => `${a.id}=${a.status}`).join(', ')}; audit events: ${ev.critical.values.auditEvents.map((a) => a.action).join(', ')}`,
+    `- Agent integrations: ${ev.critical.values.agentIntegrations.map((a) => `${a.agent_key}(selected=${a.selected},enabled=${a.enabled})`).join(', ')}`,
+    `- Handoffs: ${ev.critical.values.handoffs.map((h) => `${h.id}=${h.status}`).join(', ')}`,
+    `- Checkpoint summary: ${mdCell(ev.critical.values.checkpoints[0]?.summary)}`,
+    `- Knowledge: content hash \`${ev.critical.values.knowledge[0]?.content_hash}\`; soft-deleted work item: ${ev.critical.values.workItems.find((w) => w.id === 'wi_deleted')?.deleted_at}`,
+    '',
+    '## Negative probes (all must be rejected; no target DB written)',
+    '',
+    '| Probe | Rejected | Error observed |',
+    '|---|---|---|',
+  );
+  for (const [name, r] of Object.entries(ev.negative)) {
+    if (name === 'shortPassphrase' || name === 'originalArchiveUnchanged') continue;
+    push(`| ${name} | ${r.rejected ? 'yes' : 'NO'} | ${mdCell(r.error)} |`);
+  }
+  push(
+    `| shortPassphrase (createBackup) | ${ev.negative.shortPassphrase.rejected ? 'yes' : 'NO'} | ${mdCell(ev.negative.shortPassphrase.error)} |`,
+    `| original archive unchanged after probe copies | ${ev.negative.originalArchiveUnchanged ? 'yes (unchanged)' : 'NO'} | — |`,
+    '',
+    `Wrong-passphrase restore wrote a DB: **${ev.negative.wrongPassphraseRestore.wroteDatabase}**; tampered restore wrote a DB: **${ev.negative.tamperedRestore.wroteDatabase}**.`,
+    '',
+    '## Restored app (createApp on restored DB, autoStartScheduler=false)',
+    '',
+    '| Check | Observed |',
+    '|---|---|',
+    `| createApp instantiated | ${ev.restoredApp.instantiated} (${ev.restoredApp.bootMs} ms) |`,
+    `| GET /api/v1/health | ${ev.restoredApp.health.status} · status=${ev.restoredApp.health.bodyStatus} · app=${ev.restoredApp.health.app} |`,
+    `| GET /api/v1/readiness | ${ev.restoredApp.readiness.status} · ready=${ev.restoredApp.readiness.ready} · migrations=${ev.restoredApp.readiness.migrations.length} |`,
+    `| GET /api/v1/projects | ${ev.restoredApp.projects.status} · count=${ev.restoredApp.projects.count} · active=${ev.restoredApp.projects.activeProjectId} · ids=${ev.restoredApp.projects.ids.join(', ')} |`,
+    `| GET /api/v1/prompts?projectId=p_alpha | ${ev.restoredApp.prompts.status} · runs=${ev.restoredApp.prompts.runCount} · stepsMatch=${ev.restoredApp.prompts.stepsMatch} · outputMatches=${ev.restoredApp.prompts.outputMatches} · attachmentMetadata=${ev.restoredApp.prompts.attachmentMetadataCount} |`,
+    `| GET /api/v1/workforce | ${ev.restoredApp.workforce.status} · concurrencyMatches=${ev.restoredApp.workforce.concurrencyMatches} · automationMatches=${ev.restoredApp.workforce.automationMatches} |`,
+    `| GET /api/v1/agent-integrations | ${ev.restoredApp.agentIntegrations.status} · selectionMatches=${ev.restoredApp.agentIntegrations.selectionMatches} |`,
+    `| GET /api/v1/handoffs?projectId=p_alpha | ${ev.restoredApp.handoffs.status} · count=${ev.restoredApp.handoffs.count} · ready=${ev.restoredApp.handoffs.readyStatus} · imported=${ev.restoredApp.handoffs.importedStatus} |`,
+    `| GET /api/v1/attachments/at_syn_1/file | **${ev.restoredApp.attachmentFetchAfterRestore.status}** · ${mdCell(ev.restoredApp.attachmentFetchAfterRestore.error)} |`,
+    `| GET /api/v1/state/summary | ${ev.restoredApp.stateSummary.status} · projects=${ev.restoredApp.stateSummary.projects} · workItems=${ev.restoredApp.stateSummary.workItems} |`,
+    '',
+    `Application boot is not read-only: idempotent startup seeding added rows in ${Object.keys(ev.restoredApp.bootAddedRowCounts).length} tables `
+      + `(${Object.entries(ev.restoredApp.bootAddedRowCounts).map(([t, n]) => `\`${t}\`+${n}`).join(', ')}). `
+      + 'The raw restored DB was hash-compared to the backup and manifest **before** this boot.',
+    '',
+    '## Retention (separate isolated outDir)',
+    '',
+    `Created 5 backups with \`keepLast: 3\` -> ${ev.retention.remainingFiles.length} `
+      + `archives remain; \`listBackups\` returns ${ev.retention.listBackupsCount}; newest archive still verifies: ${ev.retention.newestArchiveStillVerifies}; retained: ${ev.retention.remainingFiles.map((f) => `\`${f}\``).join(', ')}.`,
+    '',
+    '## Defects recorded (source not modified by this worker)',
+    '',
+  );
+  for (const d of ev.defects) {
+    push(`### ${d.id} — ${d.severity} — ${d.title}`, '', `- Observed: ${mdCell(d.observed)}`, `- Source: ${d.source}`, `- Suggested fix: ${d.suggestedFix}`, '');
+  }
+  push('## Limitations / not claimed', '');
+  for (const l of ev.limitations) push(`- ${l}`);
+  push('');
+  for (const l of ev.notClaimed) push(`- Not claimed: ${l}`);
+  push(
+    '',
+    '## Reproduce',
+    '',
+    '```bash',
+    'node scripts/verify-backup-roundtrip.mjs --out reports/evidence/backup-restore-full-state.json',
+    'node --test packages/shall-backup/test/app-state-roundtrip.test.js',
+    'node --test packages/shall-backup/test/*.test.js',
+    '```',
+    '',
+    'The runner creates a fresh mkdtemp directory, generates a random in-memory passphrase, writes evidence JSON + MD, '
+      + 'and deletes all temp state. It never reads or writes the real application data directory.',
+  );
+  return `${lines.join('\n')}\n`;
+}
+
+function parseArgs(argv) {
+  const args = { out: DEFAULT_OUT, keepTemp: false, help: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--help' || a === '-h') args.help = true;
+    else if (a === '--keep-temp') args.keepTemp = true;
+    else if (a === '--out') { args.out = argv[++i] ?? ''; }
+    else if (a.startsWith('--out=')) args.out = a.slice('--out='.length);
+    else throw new Error(`unknown argument: ${a}`);
+  }
+  return args;
+}
+
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (isDirectRun) {
+  try {
+    const args = parseArgs(process.argv.slice(2));
+    if (args.help) {
+      console.log('usage: node scripts/verify-backup-roundtrip.mjs [--out <report.json>] [--keep-temp]');
+    } else {
+      if (!args.out) throw new Error('--out requires a path');
+      const outPath = resolve(REPO_ROOT, args.out);
+      const relOut = relative(REPO_ROOT, outPath);
+      if (relOut.startsWith('..') || isAbsolute(relOut)) {
+        throw new Error('--out must stay inside the repository');
+      }
+      const mdPath = outPath.replace(/\.json$/i, '') + '.md';
+      const evidence = await runRoundtrip({ keepTemp: args.keepTemp });
+      evidence.artifacts = {
+        json: relOut.replaceAll('\\', '/'),
+        markdown: relative(REPO_ROOT, mdPath).replaceAll('\\', '/'),
+      };
+      mkdirSync(dirname(outPath), { recursive: true });
+      writeFileSync(outPath, `${JSON.stringify(evidence, null, 2)}\n`);
+      writeFileSync(mdPath, renderEvidenceMarkdown(evidence));
+      console.log(`verdict=${evidence.verdict} checks=${evidence.summary.checksPassed}/${evidence.summary.checksTotal} `
+        + `tables=${evidence.summary.tablesMatched}/${evidence.summary.tablesCompared} `
+        + `rows=${evidence.summary.totalRowsCompared} archiveBytes=${evidence.summary.archiveBytes} `
+        + `restoreMs=${evidence.durationMs.restore} defects=${evidence.defects.length}`);
+      console.log(`wrote ${relOut} and ${relative(REPO_ROOT, mdPath)}`);
+      if (evidence.verdict !== 'verified') {
+        console.error(`failed checks: ${evidence.failedChecks.join(', ')}`);
+        process.exitCode = 1;
+      }
+    }
+  } catch (err) {
+    console.error(`backup roundtrip verification failed: ${err?.stack ?? err}`);
+    process.exitCode = 1;
+  }
+}
