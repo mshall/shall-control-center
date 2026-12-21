@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-109 — V6 Android offline WebView wrapper source prepared; no APK claimed
+
+**Status: private development branch; 603 tests (602 pass, 1 skipped); goal active.**
+
+- Added `game/reference/android/LanternMeadows/`: Gradle Kotlin project (AGP 8.5.2, compileSdk 35, Java 17, minSdk 24, appId `com.shall.controlcenter.lanternmeadows`), pure Android `MainActivity.java` WebView loading `https://shallgame.local/game/` with `shouldInterceptRequest` limited to that host serving bundled `assets/www/*` (path traversal rejected, MIME maps, JS/DOM storage enabled, file/content access disabled, no JS bridge, no INTERNET permission, cleartext disabled), manifest/activity/icon, copied validated game dist + approved brand mark/icon derivatives.
+- `scripts/build-lantern-android.mjs` prepares assets + evidence only; detects `gradle`, `adb`, `ANDROID_HOME`/`ANDROID_SDK_ROOT`, `java`, `sdkmanager`. Current truth: `status=prepared_toolchain_missing`, `apkBuilt=false`, missingTools [gradle, adb, androidHome, sdkmanager]. No SDK was downloaded and no APK claimed.
+- Test `v6-android-wrapper.test.js` (1): host/intercept/security settings/path traversal/MIME, manifest no INTERNET, Gradle settings, bundled assets equal validated dist/brand, build script no download commands, evidence status/APK false. Docs `docs/guides/V6_ANDROID_WRAPPER.md`; acceptance 28 is now **Partial — source prepared, no APK**.
+- Limits: no Android build/emulator/device run; a real build requires Android SDK/build-tools + compatible Gradle + explicit GameBuildService target; no release signing/store/device performance.
+
 ## CP-2026-12-21-108 — V6 persisted per-game play defaults and Play this game action
 
 **Status: private development branch; 602 tests (601 pass, 1 skipped); goal active.**

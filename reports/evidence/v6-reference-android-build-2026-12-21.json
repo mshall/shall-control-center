@@ -1,0 +1,34 @@
+{
+  "name": "LanternMeadows Android WebView wrapper",
+  "bundleId": "com.shall.controlcenter.lanternmeadows",
+  "version": "1.0.0",
+  "status": "prepared_toolchain_missing",
+  "apkBuilt": false,
+  "tools": {
+    "gradle": false,
+    "adb": false,
+    "androidHome": false,
+    "java": true,
+    "sdkmanager": false
+  },
+  "missingTools": [
+    "gradle",
+    "adb",
+    "androidHome",
+    "sdkmanager"
+  ],
+  "source": "game/reference/android/LanternMeadows",
+  "bundledFiles": [
+    "index.html",
+    "game.js",
+    "style.css",
+    "manifest.webmanifest",
+    "sw.js",
+    "build-manifest.json",
+    "icon.svg",
+    "icon-192.png",
+    "icon-512.png"
+  ],
+  "manifestHasInternetPermission": false,
+  "boundary": "No APK is claimed. Actual build requires Gradle + Android SDK/build-tools and an explicit build run; no SDK was downloaded."
+}

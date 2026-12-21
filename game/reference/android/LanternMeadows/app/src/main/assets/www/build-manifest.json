@@ -1,0 +1,38 @@
+{
+  "name": "lantern-meadows-web-reference",
+  "version": "1.0.0",
+  "builtAt": "deterministic",
+  "entry": "/game/",
+  "files": {
+    "index.html": {
+      "bytes": 3821,
+      "sha256": "57a060a40d683f30f9e48a02845cdb14113210f970eb1b2792fbc89f4d4e753b"
+    },
+    "game.js": {
+      "bytes": 30719,
+      "sha256": "bbbab6c90ee8f30d8f93fc1e3d296e1e735276e082c71d0ca6c5a5c4c4472824"
+    },
+    "style.css": {
+      "bytes": 4664,
+      "sha256": "6bb2ac4250ef1be6c19f3f949bfa0aa028461dde117fd03edfba5e5b3f97b8e9"
+    },
+    "manifest.webmanifest": {
+      "bytes": 653,
+      "sha256": "7616ca81922e2e117d8d41655771c94ec81c7fafec283f7df46477f960c524b6"
+    },
+    "sw.js": {
+      "bytes": 1446,
+      "sha256": "e11cc800682eb5fc229a631113e3b19fcd51ec84268623204442f9f9c3ed8b7d"
+    }
+  },
+  "levels": 3,
+  "languages": [
+    "en",
+    "ar"
+  ],
+  "variants": [
+    "classic",
+    "twilight"
+  ],
+  "boundary": "Static web reference slice only; no engine or mobile build."
+}
