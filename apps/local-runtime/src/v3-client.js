@@ -8496,6 +8496,11 @@ function buildShareCreateRequest(draft) {
 
 function renderShareSettings() {
   if (state.view === 'settings') { renderSettings(); return true; }
+  // A signed-in account with no workspace (for example a recipient whose only
+  // share was revoked) reaches Settings from the gear: state.view stays 'chat'
+  // (no nav) and the screen is marked by settingsOpen. Re-render it there too
+  // so the "Shared with me" tab can actually paint its state.
+  if (state.auth && state.auth.settingsOpen && !state.auth.blocked) { renderSettings(); return true; }
   return false;
 }
 
@@ -11011,7 +11016,9 @@ function handleViewClick(e) {
     if (t.dataset.briefingPeriod) { state.homePeriod = t.dataset.briefingPeriod; loadHome().catch((error) => toast(error.message)); return; }
     return;
   }
-  if (state.view === 'chat') return;
+  // Settings opened from the gear without a navigation route (signed-in,
+  // no workspace) has state.view === 'chat'; do not swallow its clicks.
+  if (state.view === 'chat' && !state.auth.settingsOpen) return;
   if (state.view === 'backlog') {
     if (t.dataset.backlogFilter) { state.backlogId = t.dataset.backlogFilter; renderBacklog(); return; }
     if (t.dataset.backlogCategory) { state.backlogCategory = state.backlogCategory === t.dataset.backlogCategory ? 'all' : t.dataset.backlogCategory; renderBacklog(); return; }

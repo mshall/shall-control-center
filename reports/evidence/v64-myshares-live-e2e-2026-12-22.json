@@ -1,0 +1,376 @@
+{
+  "kind": "v64-myshares-live-e2e",
+  "startedAt": "2026-12-21T23:09:14.098Z",
+  "finishedAt": "2026-12-21T23:09:20.473Z",
+  "ok": true,
+  "branch": "swarm/v64-myshares-e2e",
+  "base": "0562148",
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 63667,
+    "db": "temp SQLite file (real migrations through 0064)",
+    "dataDirIsTemp": true,
+    "authGateConfigured": true,
+    "migrationsHead": "0064_v64_resource_shares",
+    "shareTables": [
+      "shall_resource_share_audit",
+      "shall_resource_shares"
+    ]
+  },
+  "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+  "accounts": {
+    "ownerA": {
+      "accountId": "acc_u_bb458b373ff78efd",
+      "userId": "u_bb458b373ff78efd",
+      "displayName": "W101 Shares Owner"
+    },
+    "recipientB": {
+      "accountId": "acc_u_w101_shares_second",
+      "userId": "u_w101_shares_second",
+      "displayName": "W101 Shares Recipient"
+    }
+  },
+  "resources": {
+    "workspaceId": "w_6303e0101622c863",
+    "workspaceName": "W101 Shared Workspace",
+    "projectId": "p_9a0fd557",
+    "projectName": "W101 Shared Project",
+    "shareId": "share_62311aaf43429343de"
+  },
+  "checks": {
+    "initialApiState": {
+      "bWorkspacesBeforeGrant": [],
+      "bMineBeforeGrant": {
+        "status": 200,
+        "shares": []
+      }
+    },
+    "signInRecipientB": {
+      "via": "separate browser context → real /api/v1/auth/google/start (page origin) → loopback test IdP with test_user=1 → callback → /v3",
+      "signedInNameShown": "W101 Shares Recipient",
+      "separateBrowserContext": true,
+      "sessionCookieIsHttpOnly": true
+    },
+    "emptyStateInitial": {
+      "via": "B signed in with no grant → gear → Settings → Sharing & access → \"Shared with me\" tab",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/shares/mine",
+        "query": "?includeInactive=true",
+        "includeInactive": "true",
+        "accountIdParam": false
+      },
+      "status": 200,
+      "cacheControl": "no-store",
+      "response": {
+        "shares": []
+      },
+      "ui": {
+        "emptyStateShown": true,
+        "activeCount": 0,
+        "receivedCount": 0,
+        "refreshButtonCount": 1,
+        "revokeControls": 0,
+        "auditControls": 0,
+        "anchors": 0
+      }
+    },
+    "signInOwnerA": {
+      "via": "UI Sign in button → POST /api/v1/auth/google/start → loopback test IdP authorize → callback → /v3",
+      "signedInNameShown": "W101 Shares Owner",
+      "sessionCookieIsHttpOnly": true
+    },
+    "ownerCreateShare": {
+      "via": "owner Settings → Sharing & access → Use current workspace → account id + read + expiry → Create share",
+      "status": 201,
+      "cacheControl": "no-store",
+      "requestBody": {
+        "accountId": "acc_u_w101_shares_second",
+        "resourceType": "workspace",
+        "resourceId": "w_6303e0101622c863",
+        "actions": [
+          "read"
+        ],
+        "expiresAt": "2030-01-01T23:04:00.000Z"
+      },
+      "share": {
+        "id": "share_62311aaf43429343de",
+        "accountId": "acc_u_w101_shares_second",
+        "resourceType": "workspace",
+        "resourceId": "w_6303e0101622c863",
+        "actions": [
+          "read"
+        ],
+        "expiresAt": "2030-01-01T23:04:00.000Z",
+        "revokedAt": null,
+        "createdBy": "acc_u_bb458b373ff78efd",
+        "createdAt": "2026-12-21T23:09:18.546Z",
+        "active": true
+      },
+      "exactAccountIdSent": true,
+      "onlyReadActionSent": true
+    },
+    "recipientListActive": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/shares/mine",
+        "query": "?includeInactive=true",
+        "includeInactive": "true",
+        "accountIdParam": false
+      },
+      "status": 200,
+      "cacheControl": "no-store",
+      "responseKeys": [
+        "shares"
+      ],
+      "share": {
+        "id": "share_62311aaf43429343de",
+        "accountId": "acc_u_w101_shares_second",
+        "resourceType": "workspace",
+        "resourceId": "w_6303e0101622c863",
+        "actions": [
+          "read"
+        ],
+        "expiresAt": "2030-01-01T23:04:00.000Z",
+        "revokedAt": null,
+        "createdBy": "acc_u_bb458b373ff78efd",
+        "active": true
+      },
+      "ui": {
+        "rowState": "active",
+        "showsResourceType": true,
+        "showsResourceId": true,
+        "showsActions": true,
+        "showsExpiry": true,
+        "showsState": true,
+        "showsGrantor": true,
+        "showsShareId": true,
+        "activeCount": 1,
+        "receivedCount": 1,
+        "revokeControls": 0,
+        "auditControls": 0,
+        "anchors": 0,
+        "buttons": 1
+      }
+    },
+    "recipientCannotUseOwnerRevoke": {
+      "revokeAttempt": {
+        "status": 403,
+        "code": "shares/forbidden"
+      },
+      "ownerListAttempt": {
+        "status": 403,
+        "code": "shares/forbidden"
+      },
+      "auditAttempt": {
+        "status": 403,
+        "code": "shares/forbidden"
+      },
+      "shareStillActiveInDb": true,
+      "auditRowsStillOne": 1
+    },
+    "recipientAccessBeforeRevoke": {
+      "workspaceListIds": [
+        "w_6303e0101622c863"
+      ],
+      "workspaceReadStatus": 200,
+      "projectListIds": [
+        "p_9a0fd557"
+      ],
+      "projectContextStatus": 200,
+      "routedVisit": {
+        "settingsOpenedFromSharedWorkspace": true,
+        "tabOpened": "mine",
+        "shareState": "active"
+      }
+    },
+    "ownerRevoke": {
+      "via": "owner Settings → Revoke… → reason → Confirm revoke",
+      "status": 200,
+      "cacheControl": "no-store",
+      "requestBody": {
+        "reason": "w101 live e2e — access no longer needed"
+      },
+      "revokedAt": "2026-12-21T23:09:20.029Z",
+      "active": false,
+      "uiRowState": "revoked"
+    },
+    "recipientListAfterRevoke": {
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/shares/mine",
+        "query": "?includeInactive=true",
+        "includeInactive": "true"
+      },
+      "status": 200,
+      "cacheControl": "no-store",
+      "share": {
+        "id": "share_62311aaf43429343de",
+        "active": false,
+        "revokedAt": "2026-12-21T23:09:20.029Z",
+        "expiresAt": "2030-01-01T23:04:00.000Z",
+        "actions": [
+          "read"
+        ]
+      },
+      "ui": {
+        "rowState": "revoked",
+        "revokedBadgeShown": true,
+        "activeCount": 0,
+        "revokedCount": 1,
+        "receivedCount": 1,
+        "revokeControls": 0,
+        "auditControls": 0,
+        "anchors": 0
+      }
+    },
+    "recipientAccessAfterRevoke": {
+      "nextContextStatus": 404,
+      "nextContextCode": "authz/not-found",
+      "nextWorkspaceStatus": 404,
+      "workspaceListAfterRevoke": [],
+      "projectListAfterRevoke": [],
+      "defaultMineAfterRevoke": [],
+      "includeInactiveMineAfterRevoke": [
+        {
+          "id": "share_62311aaf43429343de",
+          "active": false,
+          "revokedAt": "2026-12-21T23:09:20.029Z"
+        }
+      ],
+      "auditStatusForB": 403,
+      "reloadRecoveryHeading": "Route unavailable",
+      "sidebarWorkspaceOptions": 0,
+      "sidebarProjectEntries": 0,
+      "sharedNamesStillVisible": false
+    },
+    "secretHygiene": {
+      "ownerAndRecipientDomContainSessionOrSecret": false,
+      "ownerAndRecipientLocalStorageContainSessionOrSecret": false,
+      "observedMineResponseCount": 4
+    },
+    "observedMineResponses": [
+      {
+        "method": "GET",
+        "path": "/api/v1/shares/mine",
+        "query": "?includeInactive=true",
+        "status": 200,
+        "responseKeys": [
+          "shares"
+        ],
+        "shareCount": 0,
+        "shareStates": [],
+        "cacheControl": "no-store",
+        "requestBody": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares/mine",
+        "query": "?includeInactive=true",
+        "status": 200,
+        "responseKeys": [
+          "shares"
+        ],
+        "shareCount": 1,
+        "shareStates": [
+          "active"
+        ],
+        "cacheControl": "no-store",
+        "requestBody": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares/mine",
+        "query": "?includeInactive=true",
+        "status": 200,
+        "responseKeys": [
+          "shares"
+        ],
+        "shareCount": 1,
+        "shareStates": [
+          "active"
+        ],
+        "cacheControl": "no-store",
+        "requestBody": null
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares/mine",
+        "query": "?includeInactive=true",
+        "status": 200,
+        "responseKeys": [
+          "shares"
+        ],
+        "shareCount": 1,
+        "shareStates": [
+          "revoked"
+        ],
+        "cacheControl": "no-store",
+        "requestBody": null
+      }
+    ],
+    "console": {
+      "owner": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "httpErrors": [],
+        "requestFailures": [
+          "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+        ]
+      },
+      "recipient": {
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+          "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+        ],
+        "pageErrors": [],
+        "httpErrors": [
+          "403 GET /api/v1/models",
+          "403 GET /api/v1/workforce/roles",
+          "403 GET /api/v1/models",
+          "403 GET /api/v1/workforce/roles",
+          "403 GET /api/v1/permissions/status",
+          "403 GET /api/v1/inbox",
+          "403 GET /api/v1/plugins/adapters/status",
+          "403 GET /api/v1/updates/status",
+          "403 GET /api/v1/models",
+          "403 GET /api/v1/workforce/roles"
+        ],
+        "requestFailures": []
+      },
+      "note": "A read-only recipient's shared workspace/project reads return 200. Existing optional workspace-scoped background refreshes (models, roles, conversations, permissions, inbox, plugin adapters) are not covered by the read-only share and return 403 before and after revoke; Chromium logs those denied resource reads. A route change also aborts an optional in-flight background refresh with net::ERR_ABORTED (navigation abort, not a failed request). There are no JavaScript page errors and no /api/v1/shares/mine failure."
+    }
+  },
+  "defectsFoundAndFixed": [
+    {
+      "file": "apps/local-runtime/src/v3-client.js",
+      "defect": "In the signed-in Settings screen opened from the gear without a navigation route (state.view stays the \"chat\" getter default; state.auth.settingsOpen is true — a fresh recipient with no grant yet, or a recipient after its only share was revoked), Settings clicks were swallowed by handleViewClick's early `if (state.view === 'chat') return;` and renderShareSettings() only rendered for state.view === 'settings'. Clicking \"Shared with me\" in that state sent no GET /api/v1/shares/mine and painted nothing (no loading, no empty state, no list).",
+      "fix": "handleViewClick no longer returns for state.view === 'chat' when state.auth.settingsOpen is true; renderShareSettings() also renders Settings for a signed-in settingsOpen screen (not blocked). The existing routed Settings path is unchanged.",
+      "verification": "Before the fix the first live run timed out waiting for the /api/v1/shares/mine response after clicking the \"Shared with me\" tab in the initial no-workspace recipient state. After the fix the real 200 {shares:[]} paints the honest empty state, and the same open tab refreshes to Active then Revoked rows for an account with no workspace route."
+    }
+  ],
+  "screenshots": [
+    "v64-myshares-live-e2e-b-empty.png",
+    "v64-myshares-live-e2e-owner-share-created.png",
+    "v64-myshares-live-e2e-b-shared-with-me-active.png",
+    "v64-myshares-live-e2e-owner-revoked.png",
+    "v64-myshares-live-e2e-b-shared-with-me-revoked.png",
+    "v64-myshares-live-e2e-b-access-gone.png"
+  ],
+  "limits": [
+    "Headless Chromium only (1440×900); no physical display, screen reader, VoiceOver or native WKWebView pass.",
+    "Accounts and identities are the gated loopback test IdP, not a live Google sign-in; all data lives in a fresh temp SQLite file and temp data dir (never the owner runtime/data).",
+    "The share is workspace-scoped with the read action + a far-future expiry; expiry-driven state is covered by the API tests (v64-my-shares.test.js) with an injected clock.",
+    "The recipient \"Shared with me\" view is read-only and unpaginated; it shows the account's full inactive history via includeInactive=true.",
+    "B was signed in before any grant existed, so it had no workspace at that point; its Settings screen is the signed-in settings-open path (no nav) rather than a routed workspace Settings visit. The real-defect fix in v3-client.js covers that path.",
+    "A read-only recipient's page still performs existing optional workspace-scoped background refreshes (models, roles, conversations, permissions/inbox, plugin adapter status) that are not covered by the read share and return 403; Chromium logs the denied resource reads but there are no JavaScript page errors and the shared workspace/project read paths are 200."
+  ]
+}
