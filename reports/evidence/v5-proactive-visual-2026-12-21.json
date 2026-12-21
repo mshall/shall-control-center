@@ -1,0 +1,13 @@
+{
+  "before": {
+    "hasFinding": true,
+    "text": "Proactive\n\nDeduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.\n\nScan now\nActive\n1\ncritical\n0\nhigh\n0\nmedium\n1\nlow\n0\nmedium\nexecution_blocked\nPrompt blocked: Blocked proactive fixture\nopen\n\nSynthetic blocker for Proactive UI\n\nTechnical impact: Execution is not",
+    "overflow": 0
+  },
+  "after": {
+    "policy": "recommend",
+    "hasRecommend": true,
+    "mode": "command"
+  },
+  "consoleErrors": []
+}

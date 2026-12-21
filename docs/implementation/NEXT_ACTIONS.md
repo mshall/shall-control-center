@@ -11,6 +11,10 @@ Next V5 waves (see `V5_ADDENDUM_TRACEABILITY.md` for full gap list):
 4. Model evolution/benchmarks, startup templates, Challenger, Product Intelligence, Design Studio, synthetic personas, cost-per-outcome, personal memory, commercial-edition architecture.
 5. Real-world 14-day qualification tracker and actual device/provider evidence; never substitute synthetic time for qualification.
 
+### Proactive Intelligence update (CP-038)
+
+Implemented scan-triggered deduplicated findings, evidence, actions and policy metadata + Proactive UI + migration 0018 (508 tests, 507 pass, 1 skip). Next: scheduled scanner, incident grouping/correlation, notification delivery, create-backlog/auto-remediation within approved policy (explicitly gated), owner assignment, tests for false positives/when conditions disappear, and dark/mobile/Arabic visual QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

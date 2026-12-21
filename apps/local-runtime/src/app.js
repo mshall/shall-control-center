@@ -45,7 +45,7 @@ import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
-  STATUS_CATEGORIES, ownerCategoryFor,
+  ProactiveService, STATUS_CATEGORIES, ownerCategoryFor,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -106,6 +106,7 @@ export function createApp({
   const traceability = new TraceabilityService(db);
   const objectives = new ObjectiveService(db);
   const verification = new VerificationService(db);
+  const proactive = new ProactiveService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2701,6 +2702,35 @@ export function createApp({
     try { return c.json(verification.readiness({ projectId })); } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 Proactive Intelligence -------------------------------------------
+  app.post('/api/v1/intelligence/scan', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const projectId = body.projectId ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    try { return c.json(proactive.scan({ projectId })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/intelligence/findings', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    const status = c.req.query('status') ?? 'open';
+    const findings = proactive.list({ projectId, status, severity: c.req.query('severity') ?? null, category: c.req.query('category') ?? null });
+    return c.json({ projectId, findings, summary: proactive.summary({ projectId }) });
+  });
+  app.get('/api/v1/intelligence/findings/:id', (c) => { const f = proactive.get(c.req.param('id')); return f ? c.json(f) : c.json({ error: 'finding not found' }, 404); });
+  app.patch('/api/v1/intelligence/findings/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const finding = proactive.get(c.req.param('id'));
+      if (!finding) return c.json({ error: 'finding not found' }, 404);
+      if (body.action === 'policy') return c.json(proactive.setPolicy(finding.id, body.policy));
+      return c.json(proactive.act(finding.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+  app.patch('/api/v1/intelligence/findings/:id/policy', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(proactive.setPolicy(c.req.param('id'), body.policy)); } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2744,5 +2774,6 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
+    proactive,
   };
 }

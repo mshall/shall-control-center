@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-038 — V5.0 Proactive Intelligence slice
+
+**Status: private development branch; 508 tests (507 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0018_proactive_intelligence`; `ProactiveService` scans canonical prompts/acceptance criteria/requirements/verification findings/objectives/backups, stores deduplicated fingerprint findings with evidence/severity/confidence/impact/recommendation, project isolation, auto-resolve when condition disappears, actions acknowledge/dismiss/snooze/resolve/reopen and response-policy metadata.
+- Routes `/api/v1/intelligence/scan`, `/findings`, `/findings/:id`, `/findings/:id/policy`. Command Center/Professional nav adds **Proactive** view with Scan now, evidence details, policy selector and actions.
+- Tests: 3 unit + 1 HTTP new → **508 tests (507 pass, 1 skip, 0 fail)**. Browser synthetic audit found blocked prompt, re-scan did not duplicate, policy switched to `recommend`, zero console errors, 1440×1000 zero overflow.
+- **Not done:** proactive scan daemon/schedule, incident correlation, notification delivery, create-backlog/auto-remediation execution, owner assignment; plus all other remaining V5 capabilities (missions/autopilot/Reality/Computer Use/previews/variants/context/portability/compute/models/templates/Challenger/Product Intelligence/Design Studio/personas/economics/memory/commercial and full QA).
+
 ## CP-2026-12-21-037 — V5.0 adaptive experience slice
 
 **Status: private development branch; 504 tests (503 pass, 1 skipped vendor submodule); V5.0 partially delivered — see `V5_ADDENDUM_TRACEABILITY.md` and `UNIFIED_REQUIREMENTS_TRACEABILITY.md`.**

@@ -16,6 +16,7 @@ const VIEW_META = {
   backlog: ['Backlog', 'Every prompt has a home, an owner and a next state'],
   progress: ['Progress', 'Evidence-based completion across every execution prompt'],
   actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
+  intelligence: ['Proactive', 'Detected findings with evidence, deduplication and explicit response policy'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -32,6 +33,7 @@ const NAV = [
   { id: 'backlog', label: 'Backlog', icon: '☰' },
   { id: 'progress', label: 'Progress', icon: '◔' },
   { id: 'actions', label: 'Action Required', icon: '◉', badge: 'actions' },
+  { id: 'intelligence', label: 'Proactive', icon: '◈', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -49,7 +51,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'agents', 'plugins', 'artifacts', 'automations', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -254,6 +256,7 @@ async function loadCurrentView() {
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
     else if (state.view === 'traceability') await loadTraceability();
+    else if (state.view === 'intelligence') await loadIntelligence();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -865,6 +868,47 @@ async function loadTraceability() {
     ${rows ? `<div class="card" style="margin-top:10px;overflow-x:auto;"><table class="cmp"><thead><tr><th>Key</th><th>Prompt</th><th>Requirement</th><th>Status</th><th>Agent</th><th>Tests</th><th>Verified by</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty"><h3>No traced requirements yet</h3><p>Attach an explicit requirements list when submitting a prompt to start the matrix.</p></div>'}</div>`;
 }
 
+async function loadIntelligence() {
+  const data = await api('/api/v1/intelligence/findings' + projectQuery({ status: 'all' }));
+  const findings = data.findings || [];
+  const active = findings.filter((f) => ['open','acknowledged','snoozed'].includes(f.status));
+  const cards = active.length ? active.map((f) => `<div class="card" style="margin-bottom:9px;">
+      <div class="row"><span class="badge ${f.severity === 'critical' || f.severity === 'high' ? 'red' : f.severity === 'medium' ? 'orange' : 'neutral'}">${esc(f.severity)}</span><span class="badge neutral">${esc(f.category)}</span><strong>${esc(f.title)}</strong><span class="growth badge neutral">${esc(f.status)}</span></div>
+      <p style="margin:7px 0 5px;color:var(--muted);font-size:12.5px;">${esc(f.summary || '')}</p>
+      <div class="muted small"><strong>Technical impact:</strong> ${esc(f.technicalImpact || '—')} · <strong>Business impact:</strong> ${esc(f.businessImpact || '—')}</div>
+      <div class="muted small" style="margin-top:4px;"><strong>Recommended response:</strong> ${esc(f.recommendedResponse || '—')}</div>
+      <details style="margin-top:7px;"><summary class="small muted">Evidence (${f.evidence.length}) · detected ${esc(fmtTime(f.firstDetectedAt))} · confidence ${esc(f.confidence)}</summary><pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;font-size:11px;overflow:auto;">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details>
+      <div class="row" style="margin-top:9px;">
+        <label class="small muted">Policy <select class="plain-select" data-proactive-policy-id="${esc(f.id)}">${['observe','notify','recommend','create_backlog','auto_remediate','remediate_and_verify'].map((p) => `<option value="${p}" ${f.responsePolicy === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+        <button class="btn small" data-proactive-action="acknowledge" data-proactive-id="${esc(f.id)}">Acknowledge</button>
+        <button class="btn small ghost" data-proactive-action="snooze" data-proactive-id="${esc(f.id)}">Snooze 24h</button>
+        <button class="btn small ghost" data-proactive-action="dismiss" data-proactive-id="${esc(f.id)}">Dismiss</button>
+        <button class="btn small primary" data-proactive-action="resolve" data-proactive-id="${esc(f.id)}">Resolve…</button>
+      </div>
+      ${f.responsePolicy === 'auto_remediate' || f.responsePolicy === 'remediate_and_verify' ? '<div class="muted small" style="margin-top:6px;">Policy metadata only in this slice — automatic remediation is not executed.</div>' : ''}
+    </div>`).join('') : '<div class="empty"><h3>No active findings</h3><p>Proactive scans inspect canonical prompts, acceptance criteria, requirements, verification findings and objectives. Nothing detected right now.</p></div>';
+  const counts = data.summary?.bySeverity || {};
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Proactive</h2><p>Deduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.</p></div><button class="btn primary" data-proactive-scan>Scan now</button></div>
+    <div class="filters"><span class="chip active">Active <span class="n">${active.length}</span></span>${['critical','high','medium','low'].map((s) => `<span class="chip">${s} <span class="n">${counts[s] ?? 0}</span></span>`).join('')}</div>
+    ${cards}
+    <div class="muted small" style="margin-top:9px;">Response policies: observe · notify · recommend · create_backlog · auto_remediate · remediate_and_verify. Automatic backlog creation/remediation is outside this slice.</div></div>`;
+}
+async function proactiveAction(id, action) {
+  if (!id) return;
+  try {
+    if (action === 'snooze') {
+      const until = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      await patch(`/api/v1/intelligence/findings/${encodeURIComponent(id)}`, { action: 'snooze', until });
+    } else if (action === 'resolve') {
+      const evidence = prompt('Paste resolution evidence (what changed / test result):'); if (!evidence || !evidence.trim()) return;
+      await patch(`/api/v1/intelligence/findings/${encodeURIComponent(id)}`, { action: 'resolve', evidence: evidence.trim() });
+    } else {
+      await patch(`/api/v1/intelligence/findings/${encodeURIComponent(id)}`, { action });
+    }
+    await loadIntelligence(); toast('Finding updated.');
+  } catch (error) { toast(error.message); }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1016,6 +1060,11 @@ function handleViewClick(e) {
     if (t.dataset.artifactOpen) { openArtifactModal(t.dataset.artifactOpen); return; }
     return;
   }
+  if (state.view === 'intelligence') {
+    if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
+    if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
   if (state.view === 'objectives') {
     if (t.hasAttribute('data-objective-new')) { openObjectiveModal(); return; }
     return;
@@ -1033,6 +1082,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (t.dataset.proactivePolicyId) { patch(`/api/v1/intelligence/findings/${encodeURIComponent(t.dataset.proactivePolicyId)}/policy`, { policy: t.value }).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
   if (t.dataset.movePrompt) { const id = t.dataset.movePrompt; patch(`/api/v1/prompts/${id}/backlog`, { projectId: state.projectId, backlogId: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
   if (t.dataset.priorityPrompt) { const id = t.dataset.priorityPrompt; patch(`/api/v1/prompts/${id}/priority`, { projectId: state.projectId, priority: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
   if (t.dataset.selectPrompt) {

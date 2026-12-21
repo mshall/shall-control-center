@@ -664,6 +664,15 @@ export function seedFullApplicationState(db, { dataDir }) {
     reproducible_evidence: 'Synthetic reproduction ✓', status: 'verified',
     created_at: T0, updated_at: T0,
   });
+  insert('proactive_findings', {
+    id: 'pf_syn_1', fingerprint: 'synthetic:proactive:1', project_id: 'p_alpha',
+    category: 'unverified_requirement', severity: 'medium', title: 'Synthetic proactive finding',
+    summary: 'Synthetic condition detected from canonical records', evidence_json: '[{"type":"synthetic","id":"syn_1"}]',
+    confidence: 0.95, business_impact: 'Synthetic business impact', technical_impact: 'Synthetic technical impact',
+    recommended_response: 'Synthetic review', response_policy: 'notify', status: 'open',
+    related_ref: 'pr_syn_1', owner: 'Synthetic Owner', first_detected_at: T0, last_seen_at: T0,
+    created_at: T0, updated_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
