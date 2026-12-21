@@ -207,6 +207,10 @@ Persisted schedule controls (enabled/interval) with Pause/Resume background and 
 
 Proactive view shows expandable Scan run history (latest 20 retained runs) with timestamp, trigger, project, status and counts; browser QA verified manual/project and scheduled rows after pause/resume/interval/manual flow. Next: history filters/export, OS daemon/cron/timezone/per-project schedules, notifications/backlog/remediation.
 
+### Proactive finding action update (CP-087)
+
+Active project-scoped findings can now be explicitly converted into an Action Required review item (evidence/impacts/options); linked state shown; duplicate/inactive/unscoped rejected. QA verified real browser conversion. Next: policy-driven creation with explicit owner approval, show linked action status, unlink/bulk conversion, notifications and backlog work-item integration.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

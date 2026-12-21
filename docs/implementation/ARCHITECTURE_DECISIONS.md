@@ -251,3 +251,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-051 — Proactive scan schedule is persisted and manual scans share the scheduler audit
 
 **Status:** Accepted · **Decision.** Migration `0044_proactive_scan_controls` adds project_id to proactive_scan_runs and a single proactive_scan_settings row (enabled, interval_ms). Scheduler.configure validates interval 50–86400000ms, stops/restarts the in-process timer and persists via API `POST /api/v1/intelligence/scan/schedule`; startup reads saved settings before env default. Manual POST /intelligence/scan now uses scheduler.runOnce(trigger manual, projectId) and records project id, with missing-project 404 precheck. UI Pause/Resume and Interval… controls exist; still no OS daemon/cron/timezone/per-project schedule and scans remain synchronous.
+
+
+## ADR-052 — Proactive findings may be explicitly promoted once into an Action Required review item
+
+**Status:** Accepted · **Decision.** Migration `0045_proactive_finding_actions` adds `action_item_id` to proactive_findings. `POST /api/v1/intelligence/findings/:id/action` creates an ActionCenter review item only for an active project-scoped finding (kind review, detail with severity/category/impacts/recommended response/evidence, options investigate/acknowledge/dismiss, requestedBy proactive_finding) and links it. Duplicate, inactive and unscoped requests return 400. Conversion is manual and does not auto-create from response policy, change backlog/work items, auto-remediate, or expose linked action lifecycle/unlink/bulk conversion.

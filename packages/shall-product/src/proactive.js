@@ -23,7 +23,7 @@ export class ProactiveService {
       recommendedResponse: row.recommended_response ?? null, responsePolicy: row.response_policy, status: row.status,
       relatedRef: row.related_ref ?? null, owner: row.owner ?? null, firstDetectedAt: row.first_detected_at,
       lastSeenAt: row.last_seen_at, snoozedUntil: row.snoozed_until ?? null, resolvedAt: row.resolved_at ?? null,
-      resolutionEvidence: row.resolution_evidence ?? null, createdAt: row.created_at, updatedAt: row.updated_at,
+      resolutionEvidence: row.resolution_evidence ?? null, actionItemId: row.action_item_id ?? null, createdAt: row.created_at, updatedAt: row.updated_at,
     };
   }
   #upsert(candidate, at) {
@@ -185,6 +185,13 @@ export class ProactiveService {
       const ev = text(evidence, 'resolution evidence', 4000, true);
       this.db.prepare("UPDATE proactive_findings SET status='resolved', resolved_at=?, resolution_evidence=?, updated_at=? WHERE id=?").run(at, ev, at, id);
     } else throw new Error('action must be dismiss, acknowledge, reopen, snooze or resolve');
+    return this.get(id);
+  }
+  linkFindingAction(id, actionItemId) {
+    const row = this.db.prepare('SELECT * FROM proactive_findings WHERE id = ?').get(id); if (!row) throw new Error('finding not found');
+    if (row.action_item_id) throw new Error('finding is already linked to an action item');
+    if (!['open','acknowledged','snoozed'].includes(row.status)) throw new Error('only active findings can be converted to an action item');
+    this.db.prepare('UPDATE proactive_findings SET action_item_id=?, updated_at=? WHERE id=?').run(text(actionItemId, 'actionItemId', 160, true), nowIso(), id);
     return this.get(id);
   }
   setPolicy(id, policy) {

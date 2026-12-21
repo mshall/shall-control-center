@@ -1,0 +1,65 @@
+{
+  "findingTitle": "Prompt blocked: Blocked prompt for proactive action QA",
+  "linked": {
+    "id": "pf_79384b0a-e6d",
+    "fingerprint": "prompt-unhealthy:pr_0af443e1",
+    "projectId": "p_22c4ab9c",
+    "category": "execution_blocked",
+    "severity": "medium",
+    "title": "Prompt blocked: Blocked prompt for proactive action QA",
+    "summary": "Synthetic blocked migration",
+    "evidence": [
+      {
+        "type": "prompt_run",
+        "id": "pr_0af443e1",
+        "status": "blocked",
+        "error": "Synthetic blocked migration",
+        "updatedAt": "2026-12-21T10:15:13.452Z"
+      }
+    ],
+    "confidence": 0.95,
+    "businessImpact": "Requested outcome is delayed.",
+    "technicalImpact": "Execution is not progressing; downstream work may be waiting.",
+    "recommendedResponse": "Inspect the prompt in Progress, then retry, reassign or add an owner decision.",
+    "responsePolicy": "notify",
+    "status": "open",
+    "relatedRef": "pr_0af443e1",
+    "owner": null,
+    "firstDetectedAt": "2026-12-21T10:15:14.667Z",
+    "lastSeenAt": "2026-12-21T10:15:14.667Z",
+    "snoozedUntil": null,
+    "resolvedAt": null,
+    "resolutionEvidence": null,
+    "actionItemId": "act_fd3309de-877",
+    "createdAt": "2026-12-21T10:15:14.667Z",
+    "updatedAt": "2026-12-21T10:15:14.762Z"
+  },
+  "actionItem": {
+    "id": "act_fd3309de-877",
+    "projectId": "p_22c4ab9c",
+    "promptId": null,
+    "promptTitle": null,
+    "title": "Review proactive finding: Prompt blocked: Blocked prompt for proactive action QA",
+    "kind": "review",
+    "detail": "Proactive finding: Prompt blocked: Blocked prompt for proactive action QA\nSeverity: medium\nCategory: execution_blocked\nTechnical impact: Execution is not progressing; downstream work may be waiting.\nBusiness impact: Requested outcome is delayed.\nRecommended response: Inspect the prompt in Progress, then retry, reassign or add an owner decision.\nEvidence:\n{\"type\":\"prompt_run\",\"id\":\"pr_0af443e1\",\"status\":\"blocked\",\"error\":\"Synthetic blocked migration\",\"updatedAt\":\"2026-12-21T10:15:13.452Z\"}",
+    "requestedBy": "proactive_finding",
+    "options": [
+      "investigate",
+      "acknowledge",
+      "dismiss"
+    ],
+    "status": "open",
+    "requiresReauthentication": false,
+    "resolution": null,
+    "createdAt": "2026-12-21T10:15:14.762Z",
+    "resolvedAt": null,
+    "resolvedBy": null
+  },
+  "ui": {
+    "hasActionCreated": true,
+    "noCreateButton": true,
+    "overflow": 0
+  },
+  "duplicateStatus": 400,
+  "consoleErrors": []
+}

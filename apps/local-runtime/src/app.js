@@ -2783,6 +2783,20 @@ export function createApp({
     return c.json({ projectId, findings, summary: proactive.summary({ projectId }) });
   });
   app.get('/api/v1/intelligence/findings/:id', (c) => { const f = proactive.get(c.req.param('id')); return f ? c.json(f) : c.json({ error: 'finding not found' }, 404); });
+  app.post('/api/v1/intelligence/findings/:id/action', async (c) => {
+    const body = await c.req.json().catch(() => ({})); const finding = proactive.get(c.req.param('id'));
+    if (!finding || (body.projectId && finding.projectId && finding.projectId !== body.projectId)) return c.json({ error: 'finding not found in the explicit project' }, 404);
+    if (!finding.projectId) return c.json({ error: 'finding has no project scope; cannot create an Action Required item' }, 400);
+    if (finding.actionItemId) return c.json({ error: 'finding is already linked to an action item' }, 400);
+    if (!['open','acknowledged','snoozed'].includes(finding.status)) return c.json({ error: 'only active findings can be converted to an action item' }, 400);
+    const evidence = finding.evidence.map((e) => JSON.stringify(e)).join('\n').slice(0, 2000);
+    const detail = `Proactive finding: ${finding.title}\nSeverity: ${finding.severity}\nCategory: ${finding.category}\nTechnical impact: ${finding.technicalImpact || '—'}\nBusiness impact: ${finding.businessImpact || '—'}\nRecommended response: ${finding.recommendedResponse || '—'}\nEvidence:\n${evidence}`.slice(0, 4000);
+    try {
+      const actionItem = actionCenter.create({ projectId: finding.projectId, title: `Review proactive finding: ${finding.title}`.slice(0, 240), kind: 'review', detail, requestedBy: 'proactive_finding', options: ['investigate', 'acknowledge', 'dismiss'] });
+      const updated = proactive.linkFindingAction(finding.id, actionItem.id);
+      return c.json({ finding: updated, actionItem }, 201);
+    } catch (error) { return productError(c, error); }
+  });
   app.patch('/api/v1/intelligence/findings/:id', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {

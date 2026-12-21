@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-087 — Explicitly convert a Proactive finding into an Action Required review item
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (50/500).**
+
+- Migration `0045_proactive_finding_actions`: `proactive_findings.action_item_id`; `ProactiveService.linkFindingAction`; view includes actionItemId. API `POST /api/v1/intelligence/findings/:id/action` creates open Action Required review item (title `Review proactive finding: …`, detail severity/category/impacts/recommended response/evidence, options investigate/acknowledge/dismiss, requestedBy proactive_finding) for active project-scoped findings only; duplicate/inactive/unscoped rejected 400. UI Create action…/action created badge.
+- Real browser QA: blocked prompt → Scan now → finding → Create action → linked item open kind review with full detail/options; badge shown/no Create button; duplicate 400; zero errors/overflow. Evidence `reports/evidence/v5-proactive-finding-action-2026-12-21.json` + screenshot `v5-proactive-finding-action-ui.png`.
+- Limits: explicit one-at-a-time manual review item only; no policy-driven auto creation, linked-action status, unlink/bulk or backlog work-item creation.
+
 ## CP-2026-12-21-086 — Expandable Proactive scan run history in the Proactive view
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (49/500).**

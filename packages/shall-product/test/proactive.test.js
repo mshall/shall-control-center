@@ -51,6 +51,8 @@ test('proactive finding actions: dismiss, snooze, resolve evidence, reopen and r
   assert.equal(svc.act(finding.id, { action: 'resolve', evidence: 'Verified fix in test log' }).status, 'resolved');
   assert.equal(svc.act(finding.id, { action: 'reopen' }).status, 'open');
   assert.throws(() => svc.setPolicy(finding.id, 'auto_everything'), /policy must be one of/);
+  const linked = svc.linkFindingAction(finding.id, 'act_synthetic'); assert.equal(linked.actionItemId, 'act_synthetic'); assert.throws(() => svc.linkFindingAction(finding.id, 'act_other'), /already linked/);
+  const inactive = svc.list({ projectId: 'p1', status: 'open' }).find((f) => f.id !== finding.id && !f.actionItemId); assert.ok(inactive); svc.act(inactive.id, { action: 'dismiss' }); assert.throws(() => svc.linkFindingAction(inactive.id, 'act_other'), /only active findings/);
   assert.equal(svc.setPolicy(finding.id, 'recommend').responsePolicy, 'recommend');
   assert.equal(svc.summary({ projectId: 'p1' }).active >= 1, true);
 });

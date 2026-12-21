@@ -61,6 +61,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-proactive-scheduler-2026-12-21.json`
 - `reports/evidence/v5-proactive-controls-2026-12-21.json`
 - `reports/evidence/v5-proactive-history-2026-12-21.json`
+- `reports/evidence/v5-proactive-finding-action-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -300,6 +301,14 @@ Migration `0044_proactive_scan_controls` adds `project_id` to scan runs and pers
 Proactive view now renders an expandable **Scan run history (N)** from `scan.recent` (latest 20 shown): timestamp, trigger, optional projectId, status, created/updated/resolved counts and error. Re-ran browser controls QA with 1s→pause→resume→2s→manual scan: history summary `Scan run history (2)`; rows `Dec 21, 02:13 PM · manual · project p_867ed653 · completed · +0/1/0` and `… · scheduled · completed · +1/0/0`; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-history-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-history-ui.png`.
 
 **Limits:** history is display-only within Proactive view (no filter/pagination/export/delete); still latest 20 of 100 retained runs; scheduler remains in-process and manual scan synchronous.
+
+## Proactive finding → Action Required QA
+
+Migration `0045_proactive_finding_actions` adds `action_item_id` to proactive findings. `POST /api/v1/intelligence/findings/:id/action` creates an open Action Required **review** item for a project-scoped active finding (title `Review proactive finding: …`, detail with severity/category/impacts/recommended response/evidence, options investigate/acknowledge/dismiss, requestedBy `proactive_finding`) and links it. Duplicate conversion, inactive findings and findings without project scope are rejected 400. UI shows **Create action…** for active project findings and `action created` badge once linked.
+
+**Real browser QA:** seeded a blocked prompt via temp DB, clicked Scan now in Proactive view, saw finding, clicked Create action… and confirmed; UI showed `action created` and no Create button; finding.actionItemId matched the new open review action item with full detail/options; duplicate request 400; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-finding-action-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-finding-action-ui.png`.
+
+**Limits:** explicit single finding→Action Required review item only; no automatic creation driven by response policy, no linked-action status shown in Proactive, no unlink, bulk conversion, auto-remediation or backlog work-item creation.
 
 ## Remaining V5 gaps after this QA
 
