@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "leaseId": "cl_d27e2e5b-568",
+  "hasSection": true,
+  "hasReceipt": true,
+  "hasOnlyNote": true,
+  "consoleErrors": [],
+  "limits": [
+    "Live Chromium smoke against a temporary runtime data dir; receipt submitted via API with worker token; list shows worker-reported data only."
+  ]
+}

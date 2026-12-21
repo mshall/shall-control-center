@@ -619,3 +619,7 @@ Added `GET /api/v1/compute/receipts?projectId=&nodeId=&outcome=&limit=` over `Co
 ### CP-178 — Compute page recent worker receipts list
 
 `loadCompute` now fetches `GET /api/v1/compute/receipts` with project scope and renders up to 20 recent receipts: outcome badge, taskRef/leaseId, workerId, summary, recorded time, and explicit worker-reported-only note; empty state when none. Static UI assertions extended in `v5-compute-receipts-api.test.js`; tests 2/2 pass. Full suite **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: static UI wiring only; no live browser click/screenshot for the list yet.
+
+### CP-179 — Live Chromium smoke: Compute recent worker receipts list
+
+Temp runtime + real Chromium: worker-header API claim/receipt for `receipt-list-task`; Compute page showed **Recent worker receipts**, summary text, taskRef and worker-reported-only/no-independent-verification note; 0 console errors. Evidence `reports/evidence/v5-compute-receipt-list-live-smoke-2026-12-21.json` (`ok=true`); screenshot `reports/screenshots/v5-compute-receipt-list-ui.png`. Full suite unchanged **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: temp runtime; API-submitted worker receipt; no execution/verification claim.

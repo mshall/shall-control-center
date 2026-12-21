@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-179 — Live browser smoke: Compute recent worker receipts list; 758 tests
+
+**Status: goal active round 27; #35/BR-09 still Partial.**
+
+- Live Chromium against temp runtime: node/lease created and claim+receipt submitted through API with worker token; Compute page loaded and **Recent worker receipts** showed receipt summary, taskRef and "worker-reported only"/no-independent-verification note; zero console errors; screenshot `reports/screenshots/v5-compute-receipt-list-ui.png`.
+- Evidence `reports/evidence/v5-compute-receipt-list-live-smoke-2026-12-21.json`: `ok=true`, `hasSection=true`, `hasReceipt=true`, `consoleErrors=[]`.
+
 ## CP-2026-12-21-178 — Compute page recent worker receipts list; 758 tests
 
 **Status: goal active round 26; #35/BR-09 still Partial.**
