@@ -10,19 +10,70 @@
 // checkpoints; this scheduler never creates a second task store.
 
 import { randomUUID } from 'node:crypto';
+import { sampleResources, recommendConcurrency } from './resources.js';
 
 const PRIORITY = { critical: 0, high: 1, medium: 2, low: 3 };
 const TERMINAL = new Set(['completed', 'failed', 'blocked', 'waiting', 'cancelled']);
 const PAUSED_REASONS = new Set(['shutdown']);
+const DEFAULT_RESOURCE_SAMPLE_INTERVAL_MS = 5_000;
+// Probing the machine can invoke bounded OS commands. Never let a misconfigured
+// interval turn the scheduler into a tight sampling loop.
+const MIN_RESOURCE_SAMPLE_INTERVAL_MS = 1_000;
+const RESOURCE_LIMIT_ALIASES = [
+  ['reserveBytes', 'memoryReserveBytes'],
+  ['perRunBytes', 'memoryPerRunBytes'],
+  ['perModelBytes', 'memoryPerActiveModelBytes'],
+];
 
 function iso(ts) { return new Date(ts).toISOString(); }
 function addMs(now, ms) { return new Date(now + ms).toISOString(); }
+
+function describeResourceError(error) {
+  try {
+    const raw = error && typeof error === 'object' && typeof error.message === 'string'
+      ? error.message
+      : String(error);
+    const firstLine = raw.split(/\r?\n/, 1)[0].trim();
+    return (firstLine || 'unknown error').slice(0, 240);
+  } catch {
+    return 'unknown error';
+  }
+}
+
+function resourceStringList(value) {
+  if (typeof value === 'string') return value ? [value] : [];
+  if (Array.isArray(value)) return value.filter((item) => typeof item === 'string' && item);
+  return [];
+}
+
+function normalizeResourceLimits(raw) {
+  const limits = raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...raw } : {};
+  for (const [alias, canonical] of RESOURCE_LIMIT_ALIASES) {
+    if (limits[canonical] === undefined && limits[alias] !== undefined) limits[canonical] = limits[alias];
+    delete limits[alias];
+  }
+  return limits;
+}
+
+/** Hard ceilings declared by `limits.max` / `limits.maxConcurrency`, mirroring
+ *  the invalid-value rule in resources.js: an invalid hard limit means 1. */
+function explicitHardCeiling(limits) {
+  let ceiling = Infinity;
+  for (const key of ['max', 'maxConcurrency']) {
+    const value = limits[key];
+    if (value === undefined) continue;
+    if (Number.isInteger(value) && value >= 0) ceiling = Math.min(ceiling, value);
+    else ceiling = Math.min(ceiling, 1);
+  }
+  return ceiling;
+}
 
 export class DurablePromptScheduler {
   constructor({
     db, worker, concurrency = 2, perProjectConcurrency = 1, pollMs = 500,
     leaseMs = 15_000, heartbeatMs = Math.min(5_000, Math.max(500, Math.floor(leaseMs / 3))),
     monitorMs = 250, ownerId = `worker_${process.pid}_${randomUUID().slice(0, 8)}`, now = () => Date.now(),
+    resourcePolicy,
   }) {
     if (!db || typeof worker !== 'function') throw new Error('DurablePromptScheduler requires db and worker');
     this.db = db;
@@ -40,15 +91,149 @@ export class DurablePromptScheduler {
     this.stopping = false;
     this.timer = null;
     this.idleWaiters = [];
+    this.resource = {
+      policy: null,
+      configRisks: [],
+      lastSampleAt: null,
+      sampleCount: 0,
+      sample: null,
+      lastError: null,
+      clockError: null,
+      recommendation: null,
+      effectiveConcurrency: this.concurrency,
+      extraReasons: [],
+      extraRisks: [],
+    };
+    this.#installResourcePolicy(resourcePolicy);
   }
 
   start() {
     if (this.started) return this;
     this.started = true;
     this.stopping = false;
+    // Sample afresh on every start; a sample taken before a stop may be stale.
+    if (this.resource.policy) this.resource.lastSampleAt = null;
     this.recoverExpired();
     this.kick();
     return this;
+  }
+
+  /**
+   * Install, replace, or disable (null / {enabled:false}) the resource policy.
+   * Sampling state is reset; the next tick re-samples before claiming.
+   * Never samples synchronously from this method (so it is safe after stop).
+   */
+  setResourcePolicy(resourcePolicy) {
+    this.#installResourcePolicy(resourcePolicy);
+    if (this.started && !this.stopping) this.kick();
+    return this.resourceStatus();
+  }
+
+  #installResourcePolicy(raw) {
+    const { policy, risks } = this.#normalizeResourcePolicy(raw);
+    this.resource = {
+      policy,
+      configRisks: risks,
+      lastSampleAt: null,
+      sampleCount: 0,
+      sample: null,
+      lastError: null,
+      clockError: null,
+      recommendation: null,
+      effectiveConcurrency: policy ? Math.min(this.concurrency, 1) : this.concurrency,
+      extraReasons: [],
+      extraRisks: [],
+    };
+    if (policy) {
+      this.#audit('scheduler.resource_policy_applied', {
+        enabled: true,
+        profile: String(policy.profile),
+        sampleIntervalMs: policy.sampleIntervalMs,
+        hardCeiling: policy.hardCeiling,
+        configRisks: risks.slice(0, 10),
+      });
+    }
+  }
+
+  #normalizeResourcePolicy(raw) {
+    const risks = [];
+    if (raw === undefined || raw === null || raw === false) return { policy: null, risks: [] };
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      risks.push('resourcePolicy must be an object; resource awareness is disabled.');
+      return { policy: null, risks };
+    }
+    // Opt-in is explicit: only `{ enabled: true }` changes scheduling behavior.
+    if (raw.enabled !== true) return { policy: null, risks: [] };
+
+    let sampleIntervalMs = raw.sampleIntervalMs;
+    if (sampleIntervalMs === undefined) {
+      sampleIntervalMs = DEFAULT_RESOURCE_SAMPLE_INTERVAL_MS;
+    } else if (typeof sampleIntervalMs !== 'number' || !Number.isFinite(sampleIntervalMs) || sampleIntervalMs < 0) {
+      risks.push(`resourcePolicy.sampleIntervalMs is invalid; using ${DEFAULT_RESOURCE_SAMPLE_INTERVAL_MS}ms.`);
+      sampleIntervalMs = DEFAULT_RESOURCE_SAMPLE_INTERVAL_MS;
+    } else if (sampleIntervalMs < MIN_RESOURCE_SAMPLE_INTERVAL_MS) {
+      risks.push(`resourcePolicy.sampleIntervalMs ${sampleIntervalMs}ms is below the ${MIN_RESOURCE_SAMPLE_INTERVAL_MS}ms minimum; clamped.`);
+      sampleIntervalMs = MIN_RESOURCE_SAMPLE_INTERVAL_MS;
+    }
+
+    const defaultSampler = ({ now, previousSample } = {}) => sampleResources({
+      now: typeof now === 'number' && Number.isFinite(now) ? () => now : undefined,
+      previousSwapUsedBytes: previousSample && Number.isFinite(previousSample.swapUsedBytes)
+        ? previousSample.swapUsedBytes
+        : undefined,
+    });
+    let sampler = defaultSampler;
+    if (raw.sampler !== undefined) {
+      if (typeof raw.sampler === 'function' && raw.sampler !== sampleResources) sampler = raw.sampler;
+      else if (typeof raw.sampler !== 'function') {
+        risks.push('resourcePolicy.sampler must be a function; using the built-in sampleResources sampler.');
+      }
+    }
+
+    let clock = raw.clock;
+    if (clock === undefined) clock = this.now;
+    else if (typeof clock !== 'function') {
+      risks.push('resourcePolicy.clock must be a function; using the scheduler clock.');
+      clock = this.now;
+    }
+
+    let activeLocalModels = raw.activeLocalModels;
+    if (activeLocalModels === undefined) activeLocalModels = 0;
+    else if (typeof activeLocalModels !== 'number' && typeof activeLocalModels !== 'function') {
+      risks.push('resourcePolicy.activeLocalModels must be a number or function; treating it as unknown.');
+    }
+
+    let policyFn = null;
+    if (raw.policy !== undefined && raw.policy !== null) {
+      if (typeof raw.policy === 'function') policyFn = raw.policy;
+      else risks.push('resourcePolicy.policy must be a function; ignoring the custom policy.');
+    }
+
+    let limitsSource = raw.limits;
+    if (limitsSource !== undefined
+        && (limitsSource === null || typeof limitsSource !== 'object' || Array.isArray(limitsSource))) {
+      risks.push('resourcePolicy.limits must be an object; using the recommendation defaults.');
+      limitsSource = {};
+    }
+    const mergedLimits = { ...(limitsSource ?? {}) };
+    for (const [alias] of RESOURCE_LIMIT_ALIASES) {
+      if (mergedLimits[alias] === undefined && raw[alias] !== undefined) mergedLimits[alias] = raw[alias];
+    }
+    const limits = normalizeResourceLimits(mergedLimits);
+    const hardCeiling = Math.max(0, Math.min(this.concurrency, explicitHardCeiling(limits)));
+    return {
+      risks,
+      policy: {
+        profile: raw.profile === undefined ? 'balanced' : raw.profile,
+        limits,
+        sampleIntervalMs,
+        sampler,
+        clock,
+        activeLocalModels,
+        policyFn,
+        hardCeiling,
+      },
+    };
   }
 
   /** Requeue expired running leases and cancel queued rows already marked cancelled. */
@@ -76,7 +261,15 @@ export class DurablePromptScheduler {
   tick() {
     if (!this.started || this.stopping) return;
     try {
-      while (this.active.size < this.concurrency) {
+      // The resource gate is re-evaluated for every claim, so a task starting or
+      // finishing is reflected immediately from the cached sample. Sampling
+      // itself only happens at the bounded sampleIntervalMs cadence (and only
+      // while the scheduler is running).
+      while (true) {
+        const limit = this.#evaluateResourceLimit();
+        // `!(active < limit)` also preserves the pre-existing behaviour for a
+        // non-numeric concurrency (NaN): no claims.
+        if (!(this.active.size < limit)) break;
         const run = this.#claimNext();
         if (!run) break;
         this.#launch(run);
@@ -88,6 +281,263 @@ export class DurablePromptScheduler {
     }
     this.#settleIdleWaiters();
     if (!this.stopping && this.active.size < this.concurrency) this.#scheduleNextPoll();
+  }
+
+  /**
+   * Evaluate the resource gate and return the concurrency ceiling in force for
+   * the next claim. Sampling is synchronous and bounded by sampleIntervalMs;
+   * every failure path degrades to a conservative cap of one (or zero when an
+   * explicit hard limit says zero) and records a visible risk.
+   */
+  #evaluateResourceLimit() {
+    const state = this.resource;
+    const policy = state.policy;
+    if (!policy) return this.#applyEffectiveConcurrency(this.concurrency, null);
+
+    state.extraReasons = [];
+    state.extraRisks = [];
+    state.clockError = null;
+
+    let nowMs = null;
+    try {
+      const read = policy.clock();
+      if (typeof read === 'number' && Number.isFinite(read)) nowMs = read;
+      else state.clockError = `resourcePolicy.clock returned ${String(read)}`;
+    } catch (error) {
+      state.clockError = `resourcePolicy.clock threw (${describeResourceError(error)})`;
+    }
+    if (nowMs === null) {
+      state.recommendation = null;
+      const holdAt = Math.min(this.concurrency, 1);
+      state.extraRisks.push(`${state.clockError}; holding concurrency at ${holdAt}.`);
+      return this.#applyEffectiveConcurrency(holdAt, null);
+    }
+
+    const last = state.lastSampleAt;
+    const interval = policy.sampleIntervalMs;
+    if (last === null || nowMs < last || nowMs - last >= interval) {
+      this.#sampleResources(policy, nowMs);
+    }
+
+    if (!state.sample) {
+      const holdAt = Math.min(this.concurrency, 1);
+      state.recommendation = null;
+      const why = state.lastError
+        ? `Resource sampler failed (${state.lastError}); holding concurrency at ${holdAt}.`
+        : `No resource sample is available; holding concurrency at ${holdAt}.`;
+      if (!state.extraRisks.includes(why)) state.extraRisks.push(why);
+      return this.#applyEffectiveConcurrency(holdAt, null);
+    }
+
+    let activeLocalModels = policy.activeLocalModels;
+    if (typeof activeLocalModels === 'function') {
+      try {
+        activeLocalModels = activeLocalModels({ active: this.active.size, scheduler: this });
+      } catch (error) {
+        activeLocalModels = null;
+        state.extraRisks.push(`resourcePolicy.activeLocalModels threw (${describeResourceError(error)}); holding concurrency at 1.`);
+      }
+    }
+
+    let recommendation = null;
+    try {
+      recommendation = recommendConcurrency({
+        resources: state.sample,
+        profile: policy.profile,
+        limits: policy.limits,
+        activeLocalModels,
+        currentConcurrency: state.effectiveConcurrency,
+      });
+    } catch (error) {
+      state.recommendation = null;
+      const holdAt = Math.min(this.concurrency, 1);
+      state.extraRisks.push(`Resource recommendation failed (${describeResourceError(error)}); holding concurrency at ${holdAt}.`);
+      return this.#applyEffectiveConcurrency(holdAt, null);
+    }
+    state.recommendation = recommendation;
+
+    // Default: follow the recommendation, bounded by the configured hard
+    // ceiling. An operator-supplied policy may adjust this, but it can never
+    // leave [0, hardCeiling] where hardCeiling <= configured concurrency and
+    // any limits.max / limits.maxConcurrency.
+    let effective = Math.min(this.concurrency, recommendation.concurrency);
+    if (policy.policyFn) {
+      try {
+        const requested = policy.policyFn({
+          recommendation,
+          resources: state.sample,
+          active: this.active.size,
+          currentConcurrency: state.effectiveConcurrency,
+          configuredConcurrency: this.concurrency,
+          ceiling: policy.hardCeiling,
+          now: nowMs,
+          sampleIntervalMs: interval,
+          lastSampleAt: state.lastSampleAt,
+          sampleCount: state.sampleCount,
+          scheduler: this,
+        });
+        let value = requested;
+        let reasons = [];
+        let risks = [];
+        if (requested && typeof requested === 'object' && !Array.isArray(requested)) {
+          value = requested.concurrency;
+          reasons = resourceStringList(requested.reason ?? requested.reasons);
+          risks = resourceStringList(requested.risks ?? requested.risk);
+        }
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+          throw new Error('policy must return a non-negative finite number or { concurrency }');
+        }
+        value = Math.trunc(value);
+        if (value > policy.hardCeiling) {
+          risks = [...risks, `resourcePolicy.policy requested ${value}, above the hard ceiling ${policy.hardCeiling}; clamped.`];
+          value = policy.hardCeiling;
+        }
+        state.extraReasons.push(...reasons.slice(0, 20));
+        state.extraRisks.push(...risks.slice(0, 20));
+        effective = value;
+      } catch (error) {
+        state.extraRisks.push(`resourcePolicy.policy failed (${describeResourceError(error)}); using the raw recommendation.`);
+        effective = Math.min(this.concurrency, recommendation.concurrency);
+      }
+    }
+    return this.#applyEffectiveConcurrency(effective, recommendation);
+  }
+
+  #sampleResources(policy, nowMs) {
+    const state = this.resource;
+    state.sampleCount += 1;
+    const previousSample = state.sample;
+    try {
+      const result = policy.sampler({
+        now: nowMs,
+        previousSample,
+        sampleCount: state.sampleCount,
+        scheduler: this,
+      });
+      if (result && typeof result.then === 'function') {
+        // Samplers must be synchronous. Attach a rejection handler so a broken
+        // async sampler can neither hang the tick nor become unhandled.
+        try { result.then(() => {}, () => {}); } catch { /* ignore thenable faults */ }
+        throw new Error('resource sampler must be synchronous (it returned a Promise)');
+      }
+      if (!result || typeof result !== 'object' || Array.isArray(result)) {
+        throw new Error('resource sampler did not return a resource sample object');
+      }
+      state.sample = result;
+      state.lastError = null;
+    } catch (error) {
+      state.sample = null;
+      state.lastError = describeResourceError(error);
+      this.#audit('scheduler.resource_sample_failed', { error: state.lastError, sampleCount: state.sampleCount });
+    }
+    // Measure cadence from when sampling finished so a slow sampler cannot make
+    // the following tick sample again immediately.
+    let finishedAt = nowMs;
+    try {
+      const read = policy.clock();
+      if (typeof read === 'number' && Number.isFinite(read)) finishedAt = Math.max(nowMs, read);
+    } catch { /* the next evaluation records the clock failure */ }
+    state.lastSampleAt = finishedAt;
+  }
+
+  #applyEffectiveConcurrency(value, recommendation) {
+    const state = this.resource;
+    let next = value;
+    if (typeof next !== 'number' || !Number.isFinite(next)) next = this.concurrency;
+    next = Math.max(0, Math.min(this.concurrency, Math.trunc(next)));
+    const previous = state.effectiveConcurrency;
+    state.effectiveConcurrency = next;
+    if (next !== previous) {
+      this.#audit('scheduler.resource_cap_changed', {
+        from: previous,
+        to: next,
+        recommended: recommendation ? recommendation.concurrency : null,
+        profile: recommendation ? recommendation.profile : null,
+        active: this.active.size,
+        sampleCount: state.sampleCount,
+        risks: recommendation ? recommendation.risks.slice(0, 6) : state.extraRisks.slice(0, 6),
+      });
+    }
+    return next;
+  }
+
+  /**
+   * Read-only resource/scheduling status for UI and diagnostics. Never samples
+   * and never throws: it reports the cached sample, the recommendation, the
+   * effective cap and the reasons/risks behind it.
+   */
+  resourceStatus() {
+    const state = this.resource;
+    const policy = state.policy;
+    let queued = null;
+    try {
+      queued = Number(this.db.prepare("SELECT COUNT(*) AS c FROM prompt_runs WHERE status = 'queued'").get().c);
+    } catch { /* status must never throw */ }
+
+    const recommendation = state.recommendation;
+    const reasonsList = [...(recommendation?.reason ?? []), ...state.extraReasons];
+    const risksList = [...(recommendation?.risks ?? []), ...state.configRisks, ...state.extraRisks];
+
+    let clockNow = null;
+    let clockFailed = false;
+    if (policy) {
+      try {
+        const read = policy.clock();
+        if (typeof read === 'number' && Number.isFinite(read)) clockNow = read;
+        else clockFailed = true;
+      } catch { clockFailed = true; }
+    }
+    const last = state.lastSampleAt;
+    const stale = Boolean(policy)
+      && (last === null || clockNow === null || clockNow < last || clockNow - last >= policy.sampleIntervalMs);
+    const degraded = Boolean(policy)
+      && (state.lastError !== null || state.clockError !== null || clockFailed);
+    const profile = policy
+      ? (recommendation?.profile
+        ?? (typeof policy.profile === 'string' ? policy.profile : String(policy.profile ?? 'balanced')))
+      : null;
+
+    return {
+      enabled: Boolean(policy),
+      profile,
+      configuredConcurrency: this.concurrency,
+      ceiling: policy ? policy.hardCeiling : this.concurrency,
+      effectiveConcurrency: state.effectiveConcurrency,
+      recommendedConcurrency: recommendation ? recommendation.concurrency : null,
+      perProjectConcurrency: this.perProjectConcurrency,
+      active: this.active.size,
+      queued,
+      sampling: Boolean(policy) && this.started && !this.stopping,
+      sampleIntervalMs: policy ? policy.sampleIntervalMs : null,
+      sampleCount: state.sampleCount,
+      lastSampleClockMs: last,
+      nextSampleAtMs: policy && last !== null ? last + policy.sampleIntervalMs : null,
+      sampledAt: state.sample && typeof state.sample.sampledAt === 'string' ? state.sample.sampledAt : null,
+      stale,
+      degraded,
+      throttled: Boolean(policy) && state.effectiveConcurrency < this.concurrency,
+      paused: Boolean(policy) && state.effectiveConcurrency === 0,
+      lastError: state.lastError
+        ?? state.clockError
+        ?? (clockFailed ? 'resourcePolicy.clock failed or returned an invalid value' : null),
+      reasons: reasonsList,
+      risks: risksList,
+      resources: state.sample,
+    };
+  }
+
+  /** Lightweight scheduler snapshot including the resource status for UI use. */
+  snapshot() {
+    return {
+      started: this.started,
+      stopping: this.stopping,
+      active: this.active.size,
+      concurrency: this.concurrency,
+      effectiveConcurrency: this.resource.effectiveConcurrency,
+      perProjectConcurrency: this.perProjectConcurrency,
+      pollMs: this.pollMs,
+      resource: this.resourceStatus(),
+    };
   }
 
   #scheduleNextPoll() {
