@@ -135,6 +135,10 @@ Goal remains **active** at 30/30 rounds. Final state verified: clean branch, 569
 
 User raised goal to 500 rounds; round 31 seeded a synthetic project across V5 modules and audited all 33 Command views with axe + layout: after fixing missing aria-labels on mission/spec transition selects, 0 violations/errors/overflow. Eight populated screenshots + evidence added. Next: populated dark/mobile + validation/error states, V4 objective/verify/traceability populated, actual screen-reader, Arabic/RTL, then real integration phases.
 
+### Router champion integration (CP-069)
+
+Router now consumes promoted model champions: live-eligible champion preferred in main decide(), +0.05 boost in role routing after mandatory gates; task category inferred from work-item kind or explicit validated taskCategory; missing champion falls back honestly; route audit records champion metadata. Added 5 tests (574 total, 573 pass, 1 skip). Next: optional UI category selector, richer champion provenance display, real benchmark verification before promotion, plus remaining V5.1/V5.2/V5.3 work.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

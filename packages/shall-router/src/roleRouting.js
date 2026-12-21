@@ -3,7 +3,7 @@
 // recommendations — hard security/privacy/financial gates always win.
 // Unknown benchmark/history data stays unknown: excluded from the weighted
 // sum with weights renormalized, never invented.
-import { gatherCandidates, displayTotal } from './index.js';
+import { gatherCandidates, displayTotal, taskCategoryForWorkItem, MODEL_TASK_CATEGORIES } from './index.js';
 import { randomUUID } from 'node:crypto';
 
 const LOCAL_ONLY_CLASSES = new Set(['confidential', 'highly_confidential', 'restricted']);
@@ -43,6 +43,8 @@ function classIndex(c) { const i = CLASS_ORDER.indexOf(c); return i === -1 ? 1 :
 export function decideForRole(db, workItemId, roleSlug, opts = {}) {
   const item = db.prepare('SELECT * FROM work_items WHERE id = ?').get(workItemId);
   if (!item) throw new Error(`work item not found: ${workItemId}`);
+  const taskCategory = opts.taskCategory ?? taskCategoryForWorkItem(item);
+  if (!MODEL_TASK_CATEGORIES.includes(taskCategory)) throw new Error(`invalid model task category: ${taskCategory}`);
   const role = db.prepare('SELECT * FROM agent_roles WHERE slug = ? AND archived = 0').get(roleSlug);
   if (!role) throw new Error(`role not found: ${roleSlug}`);
   if (!role.enabled) throw new Error(`role is disabled: ${roleSlug}`);
@@ -54,6 +56,9 @@ export function decideForRole(db, workItemId, roleSlug, opts = {}) {
   const rationale = [`role "${role.name}" (${roleSlug}) · mode "${mode}"`];
   const { localModels, providers, devices } = gatherCandidates(db, opts);
   const history = historicalSuccess(db);
+  const champion = db.prepare('SELECT * FROM model_champions WHERE task_category = ?').get(taskCategory) ?? null;
+  const championModel = champion ? localModels.find((m) => m.identifier === champion.model_identifier) ?? null : null;
+  if (champion && !championModel) rationale.push(`model champion for "${taskCategory}" ("${champion.model_identifier}") is not currently live-eligible; using standard role scoring`);
 
   // --- Mandatory gates -----------------------------------------------------
   const localOnlyForced = LOCAL_ONLY_CLASSES.has(item.classification) || pref.local_only === 1 || mode === 'local_only';
@@ -75,6 +80,7 @@ export function decideForRole(db, workItemId, roleSlug, opts = {}) {
       type: 'local_model', key: `local:${m.identifier}`, kind: 'ollama-local', identifier: m.identifier, modelId: m.id,
       evidence: { proficiency: score == null ? null : score / 100, cost: 1, speed: 0.6, success: history['ollama-local'] ?? null },
       benchmarkScore: score,
+      ...(championModel?.identifier === m.identifier ? { championBoost: 0.05, championForCategory: taskCategory } : {}),
     });
   }
   if (!localOnlyForced) {
@@ -108,19 +114,20 @@ export function decideForRole(db, workItemId, roleSlug, opts = {}) {
       parts[k] = Math.round(v * 100) / 100;
     }
     const base = wsum > 0 ? total / wsum : 0;
-    const final = Math.min(1, base + (c.prefBoost ?? 0));
+    const final = Math.min(1, base + (c.prefBoost ?? 0) + (c.championBoost ?? 0));
     return { ...c, score: Math.round(final * 1000) / 1000, scoreParts: parts, criteriaKnown: Object.keys(parts).length };
   }).sort((a, b) => b.score - a.score);
 
   const best = scored[0];
   const device = devices.find((d) => d.state === 'online') ?? null;
   rationale.push(`selected "${best.identifier ?? best.kind}" — weighted score ${best.score} over ${best.criteriaKnown} known criteria (${JSON.stringify(best.scoreParts)})${best.prefBoost ? ` · role preference boost +${best.prefBoost}` : ''}`);
+  if (best.championForCategory) rationale.push(`model champion for "${best.championForCategory}" is live-eligible and passes role gates · champion preference boost +${best.championBoost}`);
   if (best.type === 'local_model' && best.benchmarkScore != null) rationale.push(`benchmark evidence: ${best.benchmarkScore.toFixed(1)}/100 (locally measured)`);
   const alternatives = scored.slice(1).map((s) => ({ type: s.type, kind: s.kind, identifier: s.identifier, score: s.score }));
   return {
     decision: best.type === 'local_model' ? 'route_local_model' : 'route_provider_cli',
     capacity: best.type === 'local_model'
-      ? { type: 'local_model', identifier: best.identifier, modelId: best.modelId, deviceId: device?.id ?? null, score: best.benchmarkScore }
+      ? { type: 'local_model', identifier: best.identifier, modelId: best.modelId, deviceId: device?.id ?? null, score: best.benchmarkScore, ...(best.championForCategory ? { champion: true, championForCategory: best.championForCategory, championReviewId: champion.review_id ?? null } : {}) }
       : { type: 'provider_cli', kind: best.kind },
     rationale, alternatives, role: roleSlug, mode, weights,
   };

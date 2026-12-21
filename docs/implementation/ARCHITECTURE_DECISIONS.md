@@ -192,3 +192,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-039 — Commercial editions are explicit entitlement bookkeeping; no payment or global gating is claimed
 
 **Status:** Accepted · **Decision.** Migration `0036_commercial_readiness` stores tenant-owned editions, one assigned plan, per-feature overrides with expiry and append-only commercial events. `getPlanFeature` combines edition defaults and active overrides; expired overrides are ignored and clear restores defaults. No payment processor, invoicing, tax, license activation, seat enforcement or automatic gating of existing endpoints is implemented. Edition templates are configuration examples only.
+
+## ADR-040 — Router consumes live-eligible promoted model champions; preference never bypasses eligibility gates
+
+**Status:** Accepted · **Decision.** `decide()` infers task category from work-item kind (or accepts an explicit validated `taskCategory`) and ranks a promoted champion first only when that identifier is a live-eligible local candidate (`active`/`qualified` from `gatherCandidates`). Role routing adds a documented `+0.05` champion preference boost only after role gates (local-only/classification/benchmark) pass. Missing/uninstalled champions fall back to normal live ranking with rationale; capacity records champion metadata. Promotion never downloads/installs a model, verifies license/source automatically, or runs benchmarks; manual measurements remain evidence.

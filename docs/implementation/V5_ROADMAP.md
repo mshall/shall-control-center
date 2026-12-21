@@ -17,7 +17,7 @@
 | Context Graph | Partial | On-demand canonical index, observed/inferred provenance, explicit links, impact BFS | No scheduled incremental indexing, visual canvas/filters/saved views or semantic search |
 | Challenger | Partial | 14 structured point types, factClass, independent-reviewer gate, owner decisions | Manual points; no AI reviewer, council integration or experiment execution |
 | Startup Templates | Partial | 5 generic built-ins, custom versions, preview/export/import, project+draft spec | No repository scaffolds, CI/files generation or full template editor UI |
-| Model Evolution | Partial | Gates, measured metrics, evidence recommendations, manual champion promotion/rollback | Router does not consume champions; no automated benchmarks, license checks or model downloads |
+| Model Evolution | Partial | Gates, measured metrics, evidence recommendations, manual champion promotion/rollback; router consumes live-eligible champions (main preference, role +0.05 boost after gates) with task-category inference/override and honest fallback | No automated benchmark execution, license/source verification or model downloads; category inference heuristic; no UI task-category selector |
 | Operational Trust | Partial | Diagnose health checks + suggestions-only repairs in UI | No automatic backup/reload/lease repair or deep system telemetry |
 | Variants | Partial | Groups, candidate/worktree linkage, 12 metrics, comparison, reason-required decisions | No automatic worktree creation/previews/diffs, side-by-side rendering, adoption/merge |
 | Synthetic Personas / Journeys | Partial | Persona config, planned runs, evidence-bearing results, denominators, synthetic labels | No actual browser/emulator runner or automatic corrective backlog |
@@ -35,7 +35,7 @@
 |---|---|---|
 | V5.0 foundations | Additive migrations 0017–0036, service/API/UI for modules above, backup fixtures, targeted + full suites | Delivered on private branch `maturation/safety-foundation-2026-12-21`; 569 tests (568 pass, 1 skip) |
 | V5.1 populated acceptance & accessibility | Seed representative data and exercise each view end-to-end; keyboard/screen-reader, contrast, Arabic/RTL, touch/tablet, Safari/Firefox | In progress — populated V5 view + axe audit passed in Command light desktop; interactions, V4 views, dark/mobile, screen-reader, RTL and cross-browser remain |
-| V5.2 real execution / integrations | Actual computer-use preview stream and annotation capture; worker enrollment/auth/transfer/execution and scheduling; optional router/model-champion integration | Pending (requires separate security/feasibility gate) |
+| V5.2 real execution / integrations | Actual computer-use preview stream and annotation capture; worker enrollment/auth/transfer/execution and scheduling; model-champion router integration | In progress — router champion consumption delivered CP-069; real computer-use/worker execution remain pending (require separate security/feasibility gate) |
 | V5.3 commercial readiness | Payment/license/seat lifecycle and deliberate endpoint gating if owner authorizes | Pending (owner decision; no paid spending enabled) |
 
 ## Roadmap rules

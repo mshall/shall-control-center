@@ -1469,7 +1469,7 @@ export function createApp({
     const item = workItemInProject(c.req.param('id'), scope.projectId);
     if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     if (!b.role) return c.json({ error: 'role is required' }, 400);
-    try { return c.json(routeForRole(db, item.id, b.role, { mode: b.mode })); }
+    try { return c.json(routeForRole(db, item.id, b.role, { mode: b.mode, taskCategory: b.taskCategory ?? undefined })); }
     catch (e) { return c.json({ error: e.message }, 400); }
   });
 
@@ -2052,7 +2052,7 @@ export function createApp({
     const item = workItemInProject(c.req.param('id'), scope.projectId);
     if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     try {
-      return c.json(route(db, item.id), 201);
+      return c.json(route(db, item.id, { taskCategory: body.taskCategory ?? undefined }), 201);
     } catch (err) {
       return c.json({ error: err.message }, /not found/.test(err.message) ? 404 : 400);
     }

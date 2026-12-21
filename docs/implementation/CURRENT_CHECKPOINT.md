@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-069 — Router consumes promoted model champions (main + role routing)
+
+**Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (32/500).**
+
+- `packages/shall-router`: derive task category from work item kind (bug/incident/security_finding→debugging; research_spike/initiative/epic→architecture_analysis; feature/story/task/subtask/tech_debt→code_generation; else general) or accept explicit `taskCategory` from route body/options; invalid categories rejected.
+- Main `decide()` ranks a live-eligible promoted champion first among local candidates and records `capacity.champion`, `capacity.championReviewId`, `capacity.taskCategory`; alternatives mark `championForCategory`. If champion identifier is not installed/qualified, honest fallback to live ranking with rationale.
+- Role routing adds champion boost `+0.05` only for live eligible champion passing all role gates; capacity/rationale show champion. Confidential/local-only gates, benchmark thresholds and provider preferences unchanged.
+- Added `routerChampions.test.js` (4 tests) + `v5-router-champion-api.test.js` (1); full suite **574 tests, 573 pass, 0 fail, 1 skip**. API GET routing returns persisted champion capacity. Limits: category inference from work-item kind is heuristic; champion affects routing preference only, not model download/install; no automated benchmark/license checks.
+
 ## CP-2026-12-21-068 — V5 populated-data view + axe audit (33 views)
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (31/500).**

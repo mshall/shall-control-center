@@ -14,6 +14,19 @@ import { randomUUID } from 'node:crypto';
 
 const LOCAL_ONLY_CLASSES = new Set(['confidential', 'highly_confidential', 'restricted']);
 const HEARTBEAT_FRESH_MS = 15 * 60 * 1000;
+export const MODEL_TASK_CATEGORIES = ['code_generation','architecture_analysis','testing','debugging','documentation','general'];
+
+/** Infer the model-evolution task category from the canonical work item kind.
+ * The category is a routing preference (not a classification/security gate);
+ * callers can override it explicitly with opts.taskCategory. */
+export function taskCategoryForWorkItem(item) {
+  switch (item?.kind) {
+    case 'bug': case 'incident': case 'security_finding': return 'debugging';
+    case 'research_spike': case 'initiative': case 'epic': return 'architecture_analysis';
+    case 'feature': case 'story': case 'task': case 'subtask': case 'tech_debt': return 'code_generation';
+    default: return 'general';
+  }
+}
 
 function parseJson(text, fallback) {
   try { return JSON.parse(text ?? ''); } catch { return fallback; }
@@ -66,9 +79,12 @@ export function gatherCandidates(db, { now = Date.now() } = {}) {
 export function decide(db, workItemId, opts = {}) {
   const item = db.prepare('SELECT * FROM work_items WHERE id = ?').get(workItemId);
   if (!item) throw new Error(`work item not found: ${workItemId}`);
+  const taskCategory = opts.taskCategory ?? taskCategoryForWorkItem(item);
+  if (!MODEL_TASK_CATEGORIES.includes(taskCategory)) throw new Error(`invalid model task category: ${taskCategory}`);
   const { localModels, providers, devices } = gatherCandidates(db, opts);
   const rationale = [];
   const alternatives = [];
+  const champion = db.prepare('SELECT * FROM model_champions WHERE task_category = ?').get(taskCategory) ?? null;
   const onlineDevices = devices.filter((d) => d.state === 'online' || (d.state === 'busy' && d.fresh));
   const localOnly = LOCAL_ONLY_CLASSES.has(item.classification);
 
@@ -77,11 +93,13 @@ export function decide(db, workItemId, opts = {}) {
   // --- Candidate 1: local models (free, private) ranked by evidence. ---
   const scored = localModels.filter((m) => m.displayTotal != null).sort((a, b) => b.displayTotal - a.displayTotal);
   const unscored = localModels.filter((m) => m.displayTotal == null);
-  for (const m of scored) {
-    alternatives.push({ type: 'local_model', identifier: m.identifier, score: m.displayTotal, level: m.score_level });
-  }
-  for (const m of unscored) {
-    alternatives.push({ type: 'local_model', identifier: m.identifier, score: null, note: 'installed, not yet benchmarked' });
+  const championCandidate = champion ? localModels.find((m) => m.identifier === champion.model_identifier) ?? null : null;
+  if (champion && !championCandidate) rationale.push(`model champion for "${taskCategory}" ("${champion.model_identifier}") is not currently live-eligible; using standard live local ranking`);
+  const rankedLocal = championCandidate
+    ? [championCandidate, ...[...scored, ...unscored].filter((m) => m.id !== championCandidate.id)]
+    : [...scored, ...unscored];
+  for (const m of rankedLocal) {
+    alternatives.push({ type: 'local_model', identifier: m.identifier, score: m.displayTotal, level: m.score_level ?? null, ...(m.displayTotal == null ? { note: 'installed, not yet benchmarked' } : {}), ...(championCandidate?.id === m.id ? { championForCategory: taskCategory } : {}) });
   }
 
   // --- Candidate 2: authenticated subscription CLIs (§40 unattended gate). ---
@@ -94,17 +112,19 @@ export function decide(db, workItemId, opts = {}) {
   }
 
   // --- Decision. ---
-  const best = scored[0] ?? unscored[0] ?? null;
+  const best = rankedLocal[0] ?? null;
   if (best && (onlineDevices.length || opts.allowImplicitHost !== false)) {
     const device = onlineDevices[0] ?? null;
-    rationale.push(`local model "${best.identifier}" selected${best.displayTotal != null ? ` (score ${best.displayTotal.toFixed(1)}, ${best.score_level} evidence)` : ' (no benchmark yet — lowest confidence local option)'}`);
+    const championSelected = championCandidate?.id === best.id;
+    if (championSelected) rationale.push(`model champion for "${taskCategory}" ("${best.identifier}") is live-eligible and preferred (promotion evidence review ${champion.review_id ?? 'recorded'}; task category inferred from work item kind)`);
+    else rationale.push(`local model "${best.identifier}" selected${best.displayTotal != null ? ` (score ${best.displayTotal.toFixed(1)}, ${best.score_level} evidence)` : ' (no benchmark yet — lowest confidence local option)'}`);
     rationale.push(device
       ? `device "${device.name ?? device.id}" is ${device.state} with a fresh heartbeat`
       : 'no enrolled device online — implicit local host used (this machine runs the runtime)');
     if (scored.length > 1) rationale.push(`${scored.length - 1} other scored local model(s) available as fallback`);
     return {
       decision: 'route_local_model',
-      capacity: { type: 'local_model', identifier: best.identifier, modelId: best.id, deviceId: device?.id ?? null, score: best.displayTotal, scoreLevel: best.score_level },
+      capacity: { type: 'local_model', identifier: best.identifier, modelId: best.id, deviceId: device?.id ?? null, score: best.displayTotal, scoreLevel: best.score_level, taskCategory, ...(championSelected ? { champion: true, championReviewId: champion.review_id ?? null } : {}) },
       rationale, alternatives,
     };
   }
