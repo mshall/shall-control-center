@@ -19,7 +19,7 @@
 | `packages/shall-plugins/test/v65-catalog.test.js` | 11 tests: count/uniqueness/order, required fields, icons/licences, honesty of verification, searches (typos, Arabic, common names), filters/counts, pagination, favorites/recents, registry-manifest bridge. |
 | `packages/shall-plugins/test/v65-contract.test.js` | 7 tests: contract validation, typed params/defaults, timeout race, error mapping/no raw error leakage, redaction, registry gating, real `PluginService` gate for a built-in manifest **and** a user plugin. |
 | `packages/shall-plugins/test/v65-local-adapters.test.js` | 10 tests: real git/sqlite/docker reads in temp dirs; kubectl/blender/ollama/playwright stub + policy tests; missing-tool errors; env scrubbing; optional live Playwright probe. |
-| `packages/shall-plugins/test/v65-saas-adapters.test.js` | 13 tests: coverage, no-credential configuration_required with **zero** fetch calls, one real request+parse fixture for each of the 33 providers, follow-ups (GitHub/Notion/Gmail), SigV4 vector, error mapping, Slack `ok:false`, redaction, base-URL policy, credential alternatives, 32 health fixtures, disconnect/account hooks. |
+| `packages/shall-plugins/test/v65-saas-adapters.test.js` | 13 tests: coverage, no-credential configuration_required with **zero** fetch calls, one real request+parse fixture for each of the 33 providers, follow-ups (GitHub/Notion/Gmail), SigV4 vector, error mapping, Slack `ok:false`, redaction, base-URL policy, credential alternatives, 31 health fixtures, disconnect/account hooks. |
 
 No changes to `packages/shall-plugins/src/index.js`, `app.js`, `v3-client.js`, other docs, package manifests or lockfiles. No new dependencies were added.
 
@@ -28,7 +28,7 @@ No changes to `packages/shall-plugins/src/index.js`, `app.js`, `v3-client.js`, o
 ```bash
 cd packages/shall-plugins
 node --test test/*.test.js
-# tests 43 · pass 42 · fail 0 · skipped 1 (the optional live Playwright probe) · duration ≈2.4 s
+# tests 44 · pass 43 · fail 0 · skipped 1 (the optional live Playwright probe) · duration ≈2.5 s
 ```
 
 With the locally cached Playwright module + Chromium binary supplied explicitly (see Playwright below):
@@ -37,7 +37,7 @@ With the locally cached Playwright module + Chromium binary supplied explicitly 
 SHALL_V65_PLAYWRIGHT_CORE_PATH=<cached>/playwright-core \
 SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH=<cached>/chrome-headless-shell \
 node --test test/*.test.js
-# tests 43 · pass 43 · fail 0 · skipped 0
+# tests 44 · pass 44 · fail 0 · skipped 0
 ```
 
 - Existing `test/plugins.test.js` (3 tests) still passes.
