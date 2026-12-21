@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-163 — Synthetic local journey-runner API wired; 750 tests
+
+**Status: goal active round 11; #35/BR-09 still Partial.**
+
+- Wired Wave-3 deterministic runner methods: `GET/POST /api/v1/synthetic/runs/:id/journey`, `POST …/journey/steps/:stepKey`, `POST …/journey/steps/:stepKey/skip`, `POST …/journey/finish`; explicit project scope, owner/agent-supplied observations/evidence, no browser/network/emulator/shell execution.
+- Step route forwards only provided `observed`/`evidence`/`note` fields (avoids injected undefined observed failing evidence steps). Finish derives taskSuccess from steps (skipped step means false); legacy `/result` still rejects declared journeys.
+- New `v5-synthetic-journey-api.test.js` passes (plan/record/skip/finish/read, project 404, labels, legacy result rejection). Full suite **750 tests, 749 pass, 0 fail, 1 skipped**. Limits: API only; no dedicated journey form in Synthetic UI yet.
+
 ## CP-2026-12-21-162 — Operational Trust repair API + owner-enabled Diagnose UI wired; 749 tests
 
 **Status: goal active round 10; #35/BR-09 still Partial.**

@@ -5,8 +5,9 @@
 
 ## Snapshot
 
-- **Tests:** **749 total, 748 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Tests:** **750 total, 749 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
 - **Release signing (CP-157):** owner-approved external release keystore outside the repository; built and `apksigner` v2/v3-verified `reports/builds/LanternMeadows-release.apk` (66,829 B, SHA `7cb8e80a…40c8`, cert SHA-256 `4fe074f1…28d5`), no INTERNET permission; wrapper content only — no engine build, Play submission, physical device, or monetization claim.
+- **Synthetic journey runner API (CP-163):** Wave-3 deterministic local journey runner wired to HTTP: plan steps, record/skip steps, finish, read journey (project-scoped; owner-supplied observations; no browser/network/emulator). One new HTTP test; full suite 750.
 - **Operational Trust repair API/UI (CP-162):** `allowHealthRepairs` app option/env (`SHALL_ENABLE_HEALTH_REPAIRS=1`) defaults off; added capabilities/plan/status/apply/rollback/audit routes and owner-enabled repair controls inside Diagnose Shall (preview, create executable plan, confirm apply, rollback) with server-bound owner actor. Two new tests; full suite 749.
 - **Compute claim/receipts (CP-161):** Wave-3 worker-reported lease claim + receipt contract wired to HTTP (`POST /claim`, `POST /receipt` with mandatory worker header token, no body token, owner read `GET /claim`/`/receipt`) and a read-only lease **Claim & receipt** modal. Two new tests; full suite 747.
 - **Design contrast (CP-160):** Wave-3 token-level WCAG contrast analyzer is now wired end-to-end: read-only `GET /api/v1/design/systems/:id/tokens/contrast` (explicit project scope, `themes`, optional JSON `pairs`) and a Design Studio **Contrast** button/modal showing ratios and AA/AAA/non-text conformance with explicit token-only limits. Two new tests; full suite 745.

@@ -3898,6 +3898,44 @@ export function createApp({
     try { return c.json(syntheticUsers.summary({ projectId })); } catch (error) { return productError(c, error); }
   });
 
+  // Deterministic local journey runner (owner/agent-supplied observations; no
+  // browser, network, emulator, shell or filesystem execution).
+  const syntheticRunFor = (c, projectId = null) => {
+    const run = syntheticUsers.getRun(c.req.param('id'));
+    if (!run || (projectId && run.projectId !== projectId)) return null;
+    return run;
+  };
+  app.get('/api/v1/synthetic/runs/:id/journey', (c) => {
+    const run = syntheticRunFor(c, c.req.query('projectId') ?? null);
+    if (!run) return c.json({ error: 'journey run not found' }, 404);
+    return c.json({ journey: syntheticUsers.getJourney(run.id) });
+  });
+  app.post('/api/v1/synthetic/runs/:id/journey', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const run = syntheticRunFor(c, body?.projectId ?? null);
+    if (!run) return c.json({ error: 'journey run not found' }, 404);
+    try { return c.json(syntheticUsers.planJourney(run.id, { steps: body.steps, stopOnFailure: body.stopOnFailure }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/synthetic/runs/:id/journey/steps/:stepKey', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const run = syntheticRunFor(c, body?.projectId ?? null);
+    if (!run) return c.json({ error: 'journey run not found' }, 404);
+    const input = {}; for (const key of ['observed', 'evidence', 'note']) if (Object.prototype.hasOwnProperty.call(body, key)) input[key] = body[key];
+    try { return c.json(syntheticUsers.recordJourneyStep(run.id, c.req.param('stepKey'), input), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/synthetic/runs/:id/journey/steps/:stepKey/skip', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const run = syntheticRunFor(c, body?.projectId ?? null);
+    if (!run) return c.json({ error: 'journey run not found' }, 404);
+    try { return c.json(syntheticUsers.skipJourneyStep(run.id, c.req.param('stepKey'), { reason: body.reason }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/synthetic/runs/:id/journey/finish', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const run = syntheticRunFor(c, body?.projectId ?? null);
+    if (!run) return c.json({ error: 'journey run not found' }, 404);
+    try { return c.json(syntheticUsers.finishJourney(run.id, body), 200); } catch (error) { return productError(c, error); }
+  });
+
   // --- V5.0 Engineering Cost per Outcome ---------------------------------------
   app.get('/api/v1/outcome-economics/outcomes', (c) => { try { return c.json({ projectId: c.req.query('projectId') ?? null, outcomes: outcomeEconomics.listOutcomes({ projectId: c.req.query('projectId') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null }) }); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/outcome-economics/outcomes', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(outcomeEconomics.recordOutcome(body), 201); } catch (error) { return productError(c, error); } });
