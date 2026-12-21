@@ -5,7 +5,7 @@
 
 ## Snapshot
 
-- **Tests:** 610 total, **609 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Tests:** 611 total, **610 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
 - **Migrations:** 60 applied on live runtime (`0001`–`0060`); readiness shows 60.
 - **V6 acceptance register:** 45 rows — **42 Pass, 2 Partial (#35, BR-09), 0 Pending, 1 N/A (BR-10)**. "Pass" often means the scoped capability is verified with explicit limits recorded in the register; it is not a claim that every adjacent production concern is solved.
 - **Live runtime:** `http://127.0.0.1:3995/` (restart: `node scripts/shall.mjs restart --port 3995 --timeout 30000 --json`).
@@ -25,7 +25,7 @@
 - Creative Studios: procedural **Character / World / Animation / Audio / Cinematic** assets, versions, check/approval, safe SVG import, local WebAudio preview, query play bindings (`world/character/anim/audio/cine`) and persisted five-asset play defaults + **Play this game**.
 - Workforce planning: 12 game production roles, per-game assignments, optional same-org AgentOrg agent link; explicitly planning metadata only.
 - Monetization: local virtual-sparks sandbox with purchases/entitlements; real payments/ads disabled.
-- Durable checkpointed web/iOS-simulator build jobs; real **Android debug APK** built/ad-hoc signed (54,364 B after icon fix; v2/v3 verified, no permissions) and launched offline on an API 35 arm64 emulator with touch-right movement verified (46–47 fps). **iOS simulator WKWebView** wrapper built/launched; **CP-134** added approved 53B AppIcon asset catalog (Assets.car 50,552 B, actool-compiled), observed on the iPhone 18 Pro simulator home screen and re-launched at 60 fps.
+- Durable checkpointed web/iOS-simulator/Godot-web-scaffold build jobs; real **Android debug APK** built/ad-hoc signed (54,364 B after icon fix; v2/v3 verified, no permissions) and launched offline on an API 35 arm64 emulator with touch-right movement verified (46–47 fps). **iOS simulator WKWebView** wrapper built/launched; **CP-134** added approved 53B AppIcon asset catalog (Assets.car 50,552 B, actool-compiled), observed on the iPhone 18 Pro simulator home screen and re-launched at 60 fps.
 - **Lantern Meadows** original web reference: 3 levels, keyboard/touch, save/restore, audio, EN/AR, variants, offline PWA, measured FPS, deterministic tracked dist; Android/iOS wrappers bundle the same game.
 
 ### Branding and accessibility

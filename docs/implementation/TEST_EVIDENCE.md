@@ -447,3 +447,7 @@ iOS build script now compiles `AppIcon.appiconset` from the approved 53B 1024 de
 ### V6 Android home-screen icon (CP-135)
 
 Final APK (54,364 B SHA 4212170…322b2) installed on API35 arm64 emulator, launched once then HOME → `com.google.android.apps.nexuslauncher/.NexusLauncherActivity`; screenshot `v6-android-home-icon.png` shows home-screen dock icon with approved orange 53B mascot on warm rounded surface. Evidence `reports/evidence/v6-android-home-icon-qa-2026-12-21.json`. Acceptance 28/BR-06 + owner report mobile/icon notes updated. Tests unchanged 610. Limits: emulator only; no physical device/launcher variant/store icon review; plain drawable icon (no adaptive-icon XML).
+
+### V6 durable Godot web build target (CP-136)
+
+**611 tests, 610 pass, 0 fail, 1 skipped** after adding a `gameBuilds.test.js` test for the checkpointed `godot_web` target (3 steps, exporter/verifier calls, persisted completed job, unconfigured runtime fail-closed). Migration 0061 preserves build rows and widens target CHECK. Browser QA `reports/evidence/v6-godot-build-job-qa-2026-12-21.json` + `v6-godot-build-job.png`: engine-godot game + configured Godot + scaffold/world; Builds modal listed godot_web; Start build completed `bld_66b16d84-4be` with `verify-sources → export-godot-web → verify-export` all done, currentStep 3, attempts 1, exported 32,356,100 bytes, engineExportRef persisted, modal shows completed, zero console errors. Limits: exports minimal Godot scaffold only; not full engine reference game/human completion/Android/iOS/desktop/store build.

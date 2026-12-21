@@ -322,3 +322,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-067 — Builds are durable checkpointed jobs for feasible local targets only
 
 **Status:** Accepted · **Decision:** Migration `0053_v6_game_build_jobs` stores ordered build checkpoints for `web_reference` and `ios_simulator` only. Steps advance only after success; startup/explicit recovery marks running jobs interrupted; resume starts at the first incomplete step without repeating done work. Engine and Android builds are not available targets until an installed/verified toolchain and explicit integration exist; no artifact upload/store authority is implied.
+
+
+### Update 2026-12-21 (CP-136)
+
+The durable build target list now includes `godot_web` (`Godot web export (minimal scaffold)`), added by migration `0061_v6_godot_web_build_target`. Its checkpoints are `verify-sources` → `export-godot-web` → `verify-export`; the runtime wires the exporter/verifier to Game Studio's configured-Godot export. This is still not a full engine/reference-game build or store pipeline; Android/physical-device/store builds remain outside the durable target list.

@@ -1,6 +1,6 @@
 // V6 durable checkpointed builds for feasible local targets. This is NOT an
-// engine build pipeline; only the validated web reference and iOS simulator
-// wrapper builds are allowed targets.
+// full engine build pipeline; web reference, iOS simulator wrapper and the
+// configured-Godot minimal web scaffold export are the allowed targets.
 import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -14,11 +14,12 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const TARGETS = {
   web_reference: { label: 'Web reference build', steps: ['verify-sources', 'build-web', 'verify-manifest'] },
   ios_simulator: { label: 'iOS simulator wrapper build', steps: ['verify-sources', 'build-ios-simulator', 'verify-evidence'] },
+  godot_web: { label: 'Godot web export (minimal scaffold)', steps: ['verify-sources', 'export-godot-web', 'verify-export'] },
 };
 export const GAME_BUILD_TARGETS = TARGETS;
 
 export class GameBuildService {
-  constructor(db, { runner = null, rootDir = ROOT } = {}) { this.db = db; this.runner = runner; this.rootDir = rootDir; this.running = new Set(); }
+  constructor(db, { runner = null, rootDir = ROOT, godotExport = null, godotVerify = null } = {}) { this.db = db; this.runner = runner; this.rootDir = rootDir; this.godotExport = godotExport; this.godotVerify = godotVerify; this.running = new Set(); }
   #jobRow(id) { return this.db.prepare('SELECT * FROM game_build_jobs WHERE id = ?').get(id) ?? null; }
   #jobView(row) { if (!row) return null; const steps = parse(row.steps_json, []); const current = steps[row.current_step] ?? null; return { id: row.id, gameId: row.game_id, target: row.target, targetLabel: TARGETS[row.target]?.label ?? row.target, status: row.status, currentStep: row.current_step, steps, currentStepKey: current?.key ?? null, result: parse(row.result_json, {}), error: row.error ?? null, attemptCount: row.attempt_count, createdAt: row.created_at, updatedAt: row.updated_at, startedAt: row.started_at ?? null, completedAt: row.completed_at ?? null }; }
   createJob({ gameId, target } = {}) {
@@ -56,6 +57,11 @@ export class GameBuildService {
       if (step.key === 'verify-sources') { for (const f of ['game/reference/ios/LanternMeadows/LanternMeadowsApp.swift', 'scripts/build-lantern-ios.mjs']) if (!existsSync(join(root, f))) throw new Error(`build source missing: ${f}`); return 'iOS wrapper source present'; }
       if (step.key === 'build-ios-simulator') return await this.#runNode('scripts/build-lantern-ios.mjs');
       if (step.key === 'verify-evidence') { const file = join(root, 'game/reference/ios/build/ios-build-evidence.json'); if (!existsSync(file)) throw new Error('iOS build evidence missing after build'); const evidence = JSON.parse(readFileSync(file, 'utf8')); if (!evidence.executableSha256 || !evidence.executableBytes) throw new Error('iOS build evidence is incomplete'); return `verified iOS simulator wrapper (${evidence.target}, ${evidence.executableBytes} bytes)`; }
+    }
+    if (job.target === 'godot_web') {
+      if (step.key === 'verify-sources') { if (!this.godotExport || !this.godotVerify) throw new Error('Godot exporter is not configured on this runtime'); return 'Godot web exporter and verifier are wired'; }
+      if (step.key === 'export-godot-web') { const result = await this.godotExport(job.game_id); if (!result?.exported || !result.engineExportRef) throw new Error('Godot web export did not return an export ref'); return `exported Godot web scaffold: ${result.engineExportRef} (${result.bytes ?? 0} bytes)`; }
+      if (step.key === 'verify-export') return await this.godotVerify(job.game_id);
     }
     throw new Error(`unknown build step: ${step.key}`);
   }

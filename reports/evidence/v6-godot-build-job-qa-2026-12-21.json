@@ -1,0 +1,46 @@
+{
+  "gameId": "gp_8ff32fcc-026",
+  "targetOptions": [
+    {
+      "value": "web_reference",
+      "text": "Web reference build — verify-sources → build-web → verify-manifest"
+    },
+    {
+      "value": "ios_simulator",
+      "text": "iOS simulator wrapper build — verify-sources → build-ios-simulator → verify-evidence"
+    },
+    {
+      "value": "godot_web",
+      "text": "Godot web export (minimal scaffold) — verify-sources → export-godot-web → verify-export"
+    }
+  ],
+  "job": {
+    "id": "bld_66b16d84-4be",
+    "target": "godot_web",
+    "targetLabel": "Godot web export (minimal scaffold)",
+    "status": "completed",
+    "currentStep": 3,
+    "steps": [
+      {
+        "key": "verify-sources",
+        "status": "done",
+        "output": "Godot web exporter and verifier are wired"
+      },
+      {
+        "key": "export-godot-web",
+        "status": "done",
+        "output": "exported Godot web scaffold: game-projects/gp_8ff32fcc-026/godot/build/web (32356100 bytes)"
+      },
+      {
+        "key": "verify-export",
+        "status": "done",
+        "output": "verified Godot web export game-projects/gp_8ff32fcc-026/godot/build/web"
+      }
+    ],
+    "attemptCount": 1,
+    "error": null
+  },
+  "engineExportRef": "game-projects/gp_8ff32fcc-026/godot/build/web",
+  "modalShowsCompleted": true,
+  "consoleErrors": []
+}

@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-136 — Durable checkpointed Godot web export build target (`godot_web`) + migration 0061 + browser QA
+
+**Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**
+
+- Migration `0061_v6_godot_web_build_target` rebuilds `game_build_jobs` preserving rows and widening target CHECK to `web_reference|ios_simulator|godot_web`. Migration counts 61 across test fixtures.
+- `GameBuildService` TARGETS adds `godot_web` (label **Godot web export (minimal scaffold)**) with steps `verify-sources → export-godot-web → verify-export`; constructor accepts `godotExport`/`godotVerify` callbacks. Runtime app wires them to `gameStudio.exportGodotWeb(gameId)` and export-ref verification. Builds modal filters the target to engine-godot games and explains this is the minimal scaffold, not the full Lantern Meadows engine version. Existing checkpoint/resume semantics apply.
+- Test `gameBuilds.test.js` +1: 3-step shape, exporter/verifier calls, persisted complete job, unconfigured runtime fails closed. README 611 tests (610 pass, 1 skip). Acceptance 34, V6-13, owner report/architecture decision updated.
+- Browser QA `reports/evidence/v6-godot-build-job-qa-2026-12-21.json` + `v6-godot-build-job.png`: configured Godot 4.8, created Godot scaffold + world, opened Builds modal; three target options shown incl. godot_web; Start build completed job `bld_66b16d84-4be` target godot_web, currentStep 3, all steps done, attempts 1, exported 32,356,100 bytes, engineExportRef persisted, modal shows completed, zero console errors.
+- Limits: durable target exports **minimal Godot scaffold** only (requires configured Godot/scaffold/templates); not full engine reference game/human playthrough/Android/iOS/desktop/store build; migration does not add physical-device/build signing. No cancellation/parallel multi-process lease introduced.
+
 ## CP-2026-12-21-135 — Final Android debug APK home-screen dock icon shows approved 53B mascot on API35 emulator
 
 **Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**

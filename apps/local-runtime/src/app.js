@@ -125,7 +125,7 @@ export function createApp({
   const specs = new SpecService(db);
   const contextGraph = new ContextGraphService(db);
   const gameStudio = new GameStudioService(db, { dataDir: effectiveDataDir });
-  const gameBuilds = new GameBuildService(db, { runner: buildRunner || null });
+  const gameBuilds = new GameBuildService(db, { runner: buildRunner || null, godotExport: (gameId) => gameStudio.exportGodotWeb(gameId), godotVerify: (gameId) => { const g = gameStudio.getGame(gameId); if (!g?.engineExportRef) throw new Error('Godot web export ref missing after export'); return `verified Godot web export ${g.engineExportRef}`; } });
   gameBuilds.recoverInterrupted();
   const permissions = new PermissionService(db);
   const activePermissionAborts = new Map();
