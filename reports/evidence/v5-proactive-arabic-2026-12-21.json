@@ -1,0 +1,39 @@
+{
+  "beforeAction": {
+    "lang": "ar",
+    "dir": "rtl",
+    "title": "الاستباقية",
+    "desc": "نتائج مكتشفة بأدلة، مع منع التكرار وسياسة استجابة واضحة",
+    "hasScanNow": true,
+    "hasActive": true,
+    "hasAcknowledge": true,
+    "hasCreateAction": true,
+    "hasTechnicalImpact": true,
+    "hasHistory": true,
+    "overflow": 0
+  },
+  "modal": {
+    "title": "حل الإجراء المرتبط",
+    "labels": [
+      "القرار",
+      "ملاحظة الحل"
+    ],
+    "options": [
+      "محلول",
+      "مرفوض",
+      "مؤجل",
+      "منتهي"
+    ],
+    "buttons": [
+      "إلغاء",
+      "حفظ القرار"
+    ]
+  },
+  "after": {
+    "hasExpired": true,
+    "hasReopen": true,
+    "noResolveAction": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

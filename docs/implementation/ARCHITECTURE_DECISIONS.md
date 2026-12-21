@@ -271,3 +271,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-055 — Proactive scan auto-resolve closes linked open actions; expired is a manual decision option
 
 **Status:** Accepted · **Decision.** When a scan marks a previously active finding resolved because its condition is no longer detected, any linked action_item still in open status is set resolved with resolvedBy proactive_scan and resolution note `Finding condition no longer detected by proactive scan`; other action statuses are untouched. The Proactive decision modal also offers expired alongside resolved/rejected/deferred with required note. Manual finding dismiss/resolve/reopen does not sync linked actions, and no unlink/bulk/backlog/auto-remediation is added.
+
+
+## ADR-056 — Arabic localisation is applied per view; Proactive view and linked-action modal are the first detailed V5 surface
+
+**Status:** Accepted · **Decision.** The Proactive view and linked-action decision modal use locale-aware inline labels/help text/status strings (Arabic when html lang=ar), with `localizeRenderedView()` called after direct loadIntelligence re-renders so view title/description stay localized. Other views/forms, some confirm/prompt strings, policy keys/categories and stored finding content stay English; no native-speaker review or extra Arabic date/number formatting is claimed.

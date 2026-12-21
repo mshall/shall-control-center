@@ -65,6 +65,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-proactive-action-status-2026-12-21.json`
 - `reports/evidence/v5-proactive-action-decisions-2026-12-21.json`
 - `reports/evidence/v5-proactive-action-auto-resolve-2026-12-21.json`
+- `reports/evidence/v5-proactive-arabic-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -336,6 +337,14 @@ The linked-action decision modal now includes `expired`. When a background/manua
 **Real browser QA:** after deferred→reopen→resolved flow, reopened action → selected `expired` + note → UI `action expired` + Reopen button → reopened → fixed the blocked prompt in temp DB → clicked Scan now → UI showed `No active findings`; linked action became resolved by `proactive_scan` with the auto-resolve note; zero console errors/overflow. Unit test covers auto-resolve linked action closure. Evidence: `reports/evidence/v5-proactive-action-auto-resolve-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-action-auto-resolve-ui.png`.
 
 **Limits:** auto-resolve only closes a linked action still in `open` status; it does not reopen, reject/defer, unlink, bulk-convert, create backlog work or auto-remediate. Only manual/background proactive scans trigger the sync; resolving a finding via dismiss/acknowledge does not alter the linked action.
+
+## Arabic/RTL Proactive view + linked-action modal localisation QA
+
+The Proactive view now localises its title/description (existing view metadata), scan controls, background status/history labels, finding card impact/response/evidence/policy labels, finding status/severity labels, action-status badges, action buttons, empty state and policy footer when locale is Arabic. The linked-action decision modal (title, explanation, decision labels, options, note label, Cancel/Save buttons) and required-note toast are localised too. `loadIntelligence` now calls `localizeRenderedView()` so direct re-renders after actions keep Arabic title/description.
+
+**Playwright real QA in Arabic/RTL mode (1440 light, scheduler 1000ms):** html lang=ar, dir=rtl; title `الاستباقية`, Arabic description; `افحص الآن`, `نشطة`, `إقرار`, `إنشاء إجراء…`, `الأثر التقني:` and scan history displayed; overflow 0. Created action from finding → badge `إجراء مفتوح`; modal title `حل الإجراء المرتبط`, labels `القرار`/`ملاحظة الحل`, options `محلول/مرفوض/مؤجل/منتهي`, buttons `إلغاء/حفظ القرار`; selected expired + Arabic note → `إجراء منتهي` + `إعادة فتح الإجراء`, no resolve button; zero console errors. Evidence: `reports/evidence/v5-proactive-arabic-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-arabic-ui.png`.
+
+**Limits:** localisation is scoped to the Proactive view and its linked-action modal; other views/forms, confirm/prompt strings (e.g., Create action confirmation, interval prompt), policy names/categories and dynamically stored finding text remain English. No native-speaker review or Arabic locale formatting beyond existing shell.
 
 ## Remaining V5 gaps after this QA
 

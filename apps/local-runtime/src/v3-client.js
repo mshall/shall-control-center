@@ -1015,34 +1015,45 @@ async function loadTraceability() {
 }
 
 async function loadIntelligence() {
+  const ar = currentLocale() === 'ar'; const L = (en, arText) => (ar ? arText : en);
+  const severityAr = { critical: 'حرج', high: 'مرتفع', medium: 'متوسط', low: 'منخفض' };
+  const findingStatusAr = { open: 'مفتوح', acknowledged: 'مُقر', snoozed: 'مؤجل', resolved: 'محلول', dismissed: 'مرفوض' };
+  const actionStatusAr = { open: 'مفتوح', resolved: 'محلول', rejected: 'مرفوض', deferred: 'مؤجل', expired: 'منتهي', created: 'مُنشأ' };
+  const runStatusAr = { completed: 'مكتمل', failed: 'فاشل' }; const triggerAr = { scheduled: 'تلقائي', manual: 'يدوي' };
+  const statusText = (s) => (ar ? (findingStatusAr[s] ?? s) : s); const actionStatusText = (s) => (ar ? (actionStatusAr[s] ?? s) : s); const runStatusText = (s) => (ar ? (runStatusAr[s] ?? s) : s);
   const [data, scan] = await Promise.all([api('/api/v1/intelligence/findings' + projectQuery({ status: 'all' })), api('/api/v1/intelligence/scan/status').catch(() => null)]);
   const findings = data.findings || [];
   const active = findings.filter((f) => ['open','acknowledged','snoozed'].includes(f.status));
   const cards = active.length ? active.map((f) => `<div class="card" style="margin-bottom:9px;">
-      <div class="row"><span class="badge ${f.severity === 'critical' || f.severity === 'high' ? 'red' : f.severity === 'medium' ? 'orange' : 'neutral'}">${esc(f.severity)}</span><span class="badge neutral">${esc(f.category)}</span><strong>${esc(f.title)}</strong><span class="growth badge neutral">${esc(f.status)}</span></div>
+      <div class="row"><span class="badge ${f.severity === 'critical' || f.severity === 'high' ? 'red' : f.severity === 'medium' ? 'orange' : 'neutral'}">${esc(ar ? (severityAr[f.severity] ?? f.severity) : f.severity)}</span><span class="badge neutral">${esc(f.category)}</span><strong>${esc(f.title)}</strong><span class="growth badge neutral">${esc(statusText(f.status))}</span></div>
       <p style="margin:7px 0 5px;color:var(--muted);font-size:12.5px;">${esc(f.summary || '')}</p>
-      <div class="muted small"><strong>Technical impact:</strong> ${esc(f.technicalImpact || '—')} · <strong>Business impact:</strong> ${esc(f.businessImpact || '—')}</div>
-      <div class="muted small" style="margin-top:4px;"><strong>Recommended response:</strong> ${esc(f.recommendedResponse || '—')}</div>
-      <details style="margin-top:7px;"><summary class="small muted">Evidence (${f.evidence.length}) · detected ${esc(fmtTime(f.firstDetectedAt))} · confidence ${esc(f.confidence)}</summary><pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;font-size:11px;overflow:auto;">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details>
+      <div class="muted small"><strong>${L('Technical impact:', 'الأثر التقني:')}</strong> ${esc(f.technicalImpact || '—')} · <strong>${L('Business impact:', 'أثر العمل:')}</strong> ${esc(f.businessImpact || '—')}</div>
+      <div class="muted small" style="margin-top:4px;"><strong>${L('Recommended response:', 'الاستجابة الموصى بها:')}</strong> ${esc(f.recommendedResponse || '—')}</div>
+      <details style="margin-top:7px;"><summary class="small muted">${L('Evidence', 'الدليل')} (${f.evidence.length}) · ${L('detected', 'اكتُشف')} ${esc(fmtTime(f.firstDetectedAt))} · ${L('confidence', 'الثقة')} ${esc(f.confidence)}</summary><pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;font-size:11px;overflow:auto;">${esc(JSON.stringify(f.evidence, null, 2))}</pre></details>
       <div class="row" style="margin-top:9px;">
-        <label class="small muted">Policy <select class="plain-select" data-proactive-policy-id="${esc(f.id)}">${['observe','notify','recommend','create_backlog','auto_remediate','remediate_and_verify'].map((p) => `<option value="${p}" ${f.responsePolicy === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
-        <button class="btn small" data-proactive-action="acknowledge" data-proactive-id="${esc(f.id)}">Acknowledge</button>
-        <button class="btn small ghost" data-proactive-action="snooze" data-proactive-id="${esc(f.id)}">Snooze 24h</button>
-        <button class="btn small ghost" data-proactive-action="dismiss" data-proactive-id="${esc(f.id)}">Dismiss</button>
-        <button class="btn small primary" data-proactive-action="resolve" data-proactive-id="${esc(f.id)}">Resolve…</button>
-        ${f.actionItemId ? `${f.actionItem ? `<span class="badge ${f.actionItem.status === 'open' ? 'orange' : 'neutral'}">action ${esc(f.actionItem.status)}</span>` : '<span class="badge neutral">action created</span>'}${f.actionItem ? (f.actionItem.status === 'open' ? `<button class="btn small ghost" data-proactive-resolve-action="${esc(f.actionItem.id)}">Resolve action…</button>` : `<button class="btn small ghost" data-proactive-reopen-action="${esc(f.actionItem.id)}">Reopen action</button>`) : ''}` : (f.projectId && ['open','acknowledged','snoozed'].includes(f.status) ? `<button class="btn small" data-proactive-create-action="${esc(f.id)}">Create action…</button>` : '')}
+        <label class="small muted">${L('Policy', 'السياسة')} <select class="plain-select" data-proactive-policy-id="${esc(f.id)}">${['observe','notify','recommend','create_backlog','auto_remediate','remediate_and_verify'].map((p) => `<option value="${p}" ${f.responsePolicy === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+        <button class="btn small" data-proactive-action="acknowledge" data-proactive-id="${esc(f.id)}">${L('Acknowledge', 'إقرار')}</button>
+        <button class="btn small ghost" data-proactive-action="snooze" data-proactive-id="${esc(f.id)}">${L('Snooze 24h', 'تأجيل 24 ساعة')}</button>
+        <button class="btn small ghost" data-proactive-action="dismiss" data-proactive-id="${esc(f.id)}">${L('Dismiss', 'رفض')}</button>
+        <button class="btn small primary" data-proactive-action="resolve" data-proactive-id="${esc(f.id)}">${L('Resolve…', 'حل…')}</button>
+        ${f.actionItemId ? `${f.actionItem ? `<span class="badge ${f.actionItem.status === 'open' ? 'orange' : 'neutral'}">${L('action', 'إجراء')} ${esc(actionStatusText(f.actionItem.status))}</span>` : `<span class="badge neutral">${L('action created', 'تم إنشاء إجراء')}</span>`}${f.actionItem ? (f.actionItem.status === 'open' ? `<button class="btn small ghost" data-proactive-resolve-action="${esc(f.actionItem.id)}">${L('Resolve action…', 'حل الإجراء…')}</button>` : `<button class="btn small ghost" data-proactive-reopen-action="${esc(f.actionItem.id)}">${L('Reopen action', 'إعادة فتح الإجراء')}</button>`) : ''}` : (f.projectId && ['open','acknowledged','snoozed'].includes(f.status) ? `<button class="btn small" data-proactive-create-action="${esc(f.id)}">${L('Create action…', 'إنشاء إجراء…')}</button>` : '')}
       </div>
-      ${f.responsePolicy === 'auto_remediate' || f.responsePolicy === 'remediate_and_verify' ? '<div class="muted small" style="margin-top:6px;">Policy metadata only in this slice — automatic remediation is not executed.</div>' : ''}
-    </div>`).join('') : '<div class="empty"><h3>No active findings</h3><p>Proactive scans inspect canonical prompts, acceptance criteria, requirements, verification findings and objectives. Nothing detected right now.</p></div>';
+      ${f.responsePolicy === 'auto_remediate' || f.responsePolicy === 'remediate_and_verify' ? `<div class="muted small" style="margin-top:6px;">${L('Policy metadata only in this slice — automatic remediation is not executed.', 'بيانات السياسة فقط في هذه المرحلة — لا يتم تنفيذ المعالجة التلقائية.')}</div>` : ''}
+    </div>`).join('') : `<div class="empty"><h3>${L('No active findings', 'لا توجد نتائج نشطة')}</h3><p>${L('Proactive scans inspect canonical prompts, acceptance criteria, requirements, verification findings and objectives. Nothing detected right now.', 'تفحص العمليات الاستباقية المطالبات الحالية ومعايير القبول والمتطلبات ونتائج التحقق والأهداف. لا يوجد شيء مكتشف الآن.')}</p></div>`;
   const counts = data.summary?.bySeverity || {};
-  const backgroundLabel = scan?.enabled ? `Background scan every ${Math.round(scan.intervalMs / 1000)}s` : 'Background scan disabled'; const lastLabel = scan?.last ? `last ${scan.last.status} ${fmtTime(scan.last.finishedAt)}: +${scan.last.created} new, ${scan.last.updated} seen, ${scan.last.resolved} resolved${scan.last.error ? ' · ' + scan.last.error : ''}` : 'no background scan yet'; const scanNote = scan ? `<div class="row" style="margin-bottom:8px;"><span class="muted small">${esc(backgroundLabel)} · ${esc(lastLabel)}${scan.running ? ' · running now' : ''}</span><button class="btn small ghost" data-proactive-schedule="toggle">${scan.enabled ? 'Pause background' : 'Resume background'}</button><button class="btn small ghost" data-proactive-schedule="interval">Interval…</button></div>` : '<div class="muted small" style="margin-bottom:8px;">Background scan status unavailable.</div>';
-  const scanHistory = scan?.recent?.length ? `<details style="margin-bottom:8px;"><summary class="small muted">Scan run history (${scan.recent.length})</summary>${scan.recent.slice(0, 20).map((r) => `<div class="small" style="margin-top:4px;">${esc(fmtTime(r.finishedAt))} · ${esc(r.trigger)}${r.projectId ? ' · project ' + esc(r.projectId) : ''} · ${esc(r.status)} · +${r.created}/${r.updated}/${r.resolved}${r.error ? ' · ' + esc(r.error) : ''}</div>`).join('')}</details>` : '';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Proactive</h2><p>Deduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.</p></div><button class="btn primary" data-proactive-scan>Scan now</button></div>
+  const seconds = scan ? Math.round(scan.intervalMs / 1000) : 0;
+  const backgroundLabel = scan?.enabled ? L(`Background scan every ${seconds}s`, `فحص خلفي كل ${seconds} ث`) : L('Background scan disabled', 'الفحص الخلفي متوقف');
+  const lastLabel = scan?.last ? (ar ? `آخر فحص ${runStatusText(scan.last.status)} ${fmtTime(scan.last.finishedAt)}: +${scan.last.created} جديد، ${scan.last.updated} مرئي، ${scan.last.resolved} محلول${scan.last.error ? ' · ' + scan.last.error : ''}` : `last ${scan.last.status} ${fmtTime(scan.last.finishedAt)}: +${scan.last.created} new, ${scan.last.updated} seen, ${scan.last.resolved} resolved${scan.last.error ? ' · ' + scan.last.error : ''}`) : L('no background scan yet', 'لا يوجد فحص خلفي بعد');
+  const scanNote = scan ? `<div class="row" style="margin-bottom:8px;"><span class="muted small">${esc(backgroundLabel)} · ${esc(lastLabel)}${scan.running ? ' · ' + L('running now', 'قيد التشغيل الآن') : ''}</span><button class="btn small ghost" data-proactive-schedule="toggle">${scan.enabled ? L('Pause background', 'إيقاف الفحص الخلفي مؤقتاً') : L('Resume background', 'استئناف الفحص الخلفي')}</button><button class="btn small ghost" data-proactive-schedule="interval">${L('Interval…', 'الفاصل الزمني…')}</button></div>` : `<div class="muted small" style="margin-bottom:8px;">${L('Background scan status unavailable.', 'حالة الفحص الخلفي غير متاحة.')}</div>`;
+  const scanHistory = scan?.recent?.length ? `<details style="margin-bottom:8px;"><summary class="small muted">${L('Scan run history', 'سجل عمليات الفحص')} (${scan.recent.length})</summary>${scan.recent.slice(0, 20).map((r) => `<div class="small" style="margin-top:4px;">${esc(fmtTime(r.finishedAt))} · ${esc(ar ? (triggerAr[r.trigger] ?? r.trigger) : r.trigger)}${r.projectId ? ' · ' + L('project', 'مشروع') + ' ' + esc(r.projectId) : ''} · ${esc(runStatusText(r.status))} · +${r.created}/${r.updated}/${r.resolved}${r.error ? ' · ' + esc(r.error) : ''}</div>`).join('')}</details>` : '';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Proactive</h2><p>Deduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.</p></div><button class="btn primary" data-proactive-scan>${L('Scan now', 'افحص الآن')}</button></div>
     ${scanNote}${scanHistory}
-    <div class="filters"><span class="chip active">Active <span class="n">${active.length}</span></span>${['critical','high','medium','low'].map((s) => `<span class="chip">${s} <span class="n">${counts[s] ?? 0}</span></span>`).join('')}</div>
+    <div class="filters"><span class="chip active">${L('Active', 'نشطة')} <span class="n">${active.length}</span></span>${['critical','high','medium','low'].map((s) => `<span class="chip">${esc(ar ? (severityAr[s] ?? s) : s)} <span class="n">${counts[s] ?? 0}</span></span>`).join('')}</div>
     ${cards}
-    <div class="muted small" style="margin-top:9px;">Response policies: observe · notify · recommend · create_backlog · auto_remediate · remediate_and_verify. Automatic backlog creation/remediation is outside this slice.</div></div>`;
+    <div class="muted small" style="margin-top:9px;">${L('Response policies', 'سياسات الاستجابة')}: observe · notify · recommend · create_backlog · auto_remediate · remediate_and_verify. ${L('Automatic backlog creation/remediation is outside this slice.', 'إنشاء الأعمال التلقائي والمعالجة التلقائية خارج هذه المرحلة.')}</div></div>`;
+  localizeRenderedView();
 }
+
 async function proactiveAction(id, action) {
   if (!id) return;
   try {
@@ -1796,19 +1807,21 @@ function openPreviewNewModal() {
   $('#pv-title').focus();
 }
 function openProactiveActionModal(actionId) {
-  openModal(`<h2 id="v3-modal-title">Resolve linked action</h2><p>Record the owner's decision on the Action Required item linked to this Proactive finding. This does not change the underlying finding or code.</p>
-    <div class="form-row"><label for="paa-status">Decision</label><select class="select" id="paa-status"><option value="resolved">resolved</option><option value="rejected">rejected</option><option value="deferred">deferred</option><option value="expired">expired</option></select></div>
-    <div class="form-row"><label for="paa-note">Resolution note</label><textarea class="input" id="paa-note" rows="3"></textarea></div>
-    <div class="form-actions"><button class="btn" id="paa-cancel">Cancel</button><button class="btn primary" id="paa-save">Save decision</button></div>`);
+  const ar = currentLocale() === 'ar'; const t = (en, arText) => (ar ? arText : en);
+  openModal(`<h2 id="v3-modal-title">${t('Resolve linked action', 'حل الإجراء المرتبط')}</h2><p>${t("Record the owner's decision on the Action Required item linked to this Proactive finding. This does not change the underlying finding or code.", 'سجّل قرار المالك على عنصر الإجراءات المطلوبة المرتبط بهذه النتيجة الاستباقية. هذا لا يغيّر النتيجة الأصلية أو الكود.')}</p>
+    <div class="form-row"><label for="paa-status">${t('Decision', 'القرار')}</label><select class="select" id="paa-status"><option value="resolved">${t('resolved', 'محلول')}</option><option value="rejected">${t('rejected', 'مرفوض')}</option><option value="deferred">${t('deferred', 'مؤجل')}</option><option value="expired">${t('expired', 'منتهي')}</option></select></div>
+    <div class="form-row"><label for="paa-note">${t('Resolution note', 'ملاحظة الحل')}</label><textarea class="input" id="paa-note" rows="3"></textarea></div>
+    <div class="form-actions"><button class="btn" id="paa-cancel">${t('Cancel', 'إلغاء')}</button><button class="btn primary" id="paa-save">${t('Save decision', 'حفظ القرار')}</button></div>`);
   $('#paa-cancel').onclick = closeModal;
   $('#paa-save').onclick = async () => {
     const status = $('#paa-status').value; const note = $('#paa-note').value.trim();
-    if (!note) { toast('Resolution note is required.'); return; }
-    try { await post(`/api/v1/action-items/${encodeURIComponent(actionId)}/resolve`, { status, resolution: { decision: status, by: 'owner', note } }); closeModal(); await loadIntelligence(); toast(`Linked action ${status}.`); }
+    if (!note) { toast(t('Resolution note is required.', 'ملاحظة الحل مطلوبة.')); return; }
+    try { await post(`/api/v1/action-items/${encodeURIComponent(actionId)}/resolve`, { status, resolution: { decision: status, by: 'owner', note } }); closeModal(); await loadIntelligence(); toast(ar ? 'تم حفظ قرار الإجراء المرتبط.' : `Linked action ${status}.`); }
     catch (error) { toast(error.message); }
   };
   $('#paa-note').focus();
 }
+
 function openPreviewAnnotateModal(captureId, annotation = null) {
   openModal(`<h2 id="v3-modal-title">${annotation ? 'Edit preview annotation' : 'Annotate preview screenshot'}</h2><p>Add an explicit owner observation. Coordinates are percentages of the captured image; omit both for a general note. Coordinates do not modify the source page or automatically create backlog work.</p>
     <div class="row"><div class="form-row" style="flex:1;"><label for="pva-x">X % (optional)</label><input class="input" id="pva-x" type="number" min="0" max="100" step="0.1" /></div><div class="form-row" style="flex:1;"><label for="pva-y">Y % (optional)</label><input class="input" id="pva-y" type="number" min="0" max="100" step="0.1" /></div><div class="form-row" style="flex:1;"><label for="pva-severity">Severity</label><select class="select" id="pva-severity"><option value="low">low</option><option value="medium" selected>medium</option><option value="high">high</option></select></div></div>

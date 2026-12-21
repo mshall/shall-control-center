@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-091 — Arabic/RTL localisation of Proactive view + linked-action modal
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (54/500).**
+
+- Proactive view localises title/description, scan controls/status/history, finding card labels/buttons/statuses/severity, action badges, empty state and policy footer when locale is Arabic. Linked-action decision modal (title/explanation/labels/options/buttons/required-note toast) localised. `localizeRenderedView()` called after `loadIntelligence` rerender so title/desc stay Arabic.
+- Real Playwright Arabic/RTL QA (1440 light, scheduler 1000ms): lang ar/dir rtl, title `الاستباقية`, Arabic desc, `افحص الآن`, `نشطة`, `إقرار`, `إنشاء إجراء…`, `الأثر التقني:`, scan history; overflow 0; created action badge `إجراء مفتوح`; modal Arabic labels/options; expired + Arabic note → `إجراء منتهي` + `إعادة فتح الإجراء`; zero errors. Evidence `reports/evidence/v5-proactive-arabic-2026-12-21.json` + screenshot `v5-proactive-arabic-ui.png`.
+- Limits: only Proactive view + linked-action modal localised; other views/forms, some confirms/prompts, policy names/categories/stored finding text remain English; no native-speaker review/extra Arabic formatting.
+
 ## CP-2026-12-21-090 — Expired linked-action decision + auto-resolve linked open action when finding clears
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (53/500).**

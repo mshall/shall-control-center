@@ -223,6 +223,10 @@ Resolve action… now opens a decision modal (resolved/rejected/deferred + requi
 
 Decision modal now includes expired; scan auto-resolve closes linked open actions with proactive_scan resolution note. Browser QA verified expired→reopen→clear condition→No active findings and linked action resolved by proactive_scan. Next: sync manual finding resolve/dismiss to linked actions, unlink/bulk, notifications/backlog.
 
+### Arabic/RTL Proactive localisation update (CP-091)
+
+Proactive view and linked-action decision modal now localise core labels/buttons/statuses/history/empty state into Arabic; verified RTL light desktop with real finding/action/modal flow and zero overflow/errors. Next: localise remaining views/forms/confirm prompts, policy/category names, stored finding content; native review and Arabic formatting.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
