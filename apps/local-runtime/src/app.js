@@ -54,6 +54,7 @@ import {
   ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, ProactiveWebhookDeliverer, ProactiveOsNotifier, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
   AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
+  GoalService, GoalError,
 } from '@shall/shall-product';
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
@@ -354,6 +355,10 @@ export function createApp({
   backupDir = process.env.SHALL_BACKUP_DIR ?? null,
   computeWorkerTokenMaxAgeMs = process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS === undefined ? null : Number(process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS),
   proactiveOsSender = null,
+  // V6.5 inline queue: short Undo window for a tombstoned waiting prompt and
+  // the upper bound for waiting on a cooperative cancel acknowledgement.
+  queueUndoWindowMs = process.env.SHALL_QUEUE_UNDO_MS === undefined ? 60_000 : Number(process.env.SHALL_QUEUE_UNDO_MS),
+  queueCancelAckTimeoutMs = process.env.SHALL_QUEUE_CANCEL_ACK_MS === undefined ? 5_000 : Number(process.env.SHALL_QUEUE_CANCEL_ACK_MS),
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -459,6 +464,11 @@ export function createApp({
   // field. Lifecycle state (per-org default + archive markers) is kept by the
   // service in workforce_settings; no migration/column is added here.
   const workspaceLifecycle = new WorkspaceLifecycleService(db);
+  // V6.5 §4 first-class prompt Goals (migration 0063). Actor/owner is always
+  // the server-bound bootstrap owner; never a request field. No credential
+  // checker is invented here, so goals that declare requiredCredentials stay
+  // blocked on activate/resume until a real checker is wired.
+  const goals = new GoalService(db);
   // Register the fresh bootstrap workspace as its organization's explicit
   // default. `bootstrapOwner()` only returns workspaceId/orgId when it created
   // the row; a reused database returns `created: false`, in which case we never
@@ -1975,13 +1985,437 @@ export function createApp({
       previousSwapUsedBytes: previousSample?.swapUsedBytes ?? null,
     }),
   } : undefined;
+
+  // -------------------------------------------------------------------------
+  // V6.5 §3/§4 — inline queue + Goal dispatch guard helpers.
+  // Owner is always the server-bound bootstrap owner; workspace/project come
+  // from validated DB rows. No request body field is trusted as identity,
+  // ownership, workspace or project scope.
+  // -------------------------------------------------------------------------
+  const GOAL_ACTOR = bootstrap.owner.id;
+  const QUEUE_UNDO_WINDOW_MS = Number.isFinite(queueUndoWindowMs) && queueUndoWindowMs >= 0 ? Math.floor(queueUndoWindowMs) : 60_000;
+  const QUEUE_CANCEL_ACK_TIMEOUT_MS = Number.isFinite(queueCancelAckTimeoutMs) && queueCancelAckTimeoutMs > 0 ? Math.floor(queueCancelAckTimeoutMs) : 5_000;
+  const QUEUE_COMMAND_PREFIX = 'v65q:';
+  const QUEUE_GROOM_TS = '0000-01-01T00:00:00.000Z';
+  const queueNowIso = () => new Date().toISOString();
+  const queueSleep = (ms) => new Promise((resolve) => { const timer = setTimeout(resolve, ms); timer.unref?.(); });
+  const parseJsonLoose = (raw, fallback) => { try { const value = JSON.parse(raw == null ? 'null' : raw); return value == null ? fallback : value; } catch { return fallback; } };
+  const promptMeta = (row) => { const value = parseJsonLoose(row?.metadata_json, {}); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; };
+  const promptMetaJson = (meta) => JSON.stringify(meta);
+  class QueueError extends Error {
+    constructor(status, code, message, extra = {}) { super(message); this.status = status; this.code = code; this.extra = extra; }
+  }
+  const queueFail = (status, code, message, extra = {}) => { throw new QueueError(status, code, message, extra); };
+  const queueErrorResponse = (c, error) => {
+    if (error instanceof QueueError) return c.json({ error: error.message, code: error.code, ...error.extra }, error.status);
+    if (error instanceof GoalError || error?.name === 'GoalError') {
+      return c.json({ error: error.message, code: error.code ?? 'goals/error', details: error.details ?? {} }, Number.isInteger(error.status) ? error.status : 400);
+    }
+    return productError(c, error);
+  };
+  // Atomic multi-statement queue operation. Never wrap a GoalService call in
+  // this helper: the service opens its own BEGIN IMMEDIATE transaction.
+  const immediateTransaction = (work) => {
+    db.exec('BEGIN IMMEDIATE');
+    try { const out = work(); db.exec('COMMIT'); return out; }
+    catch (error) { try { db.exec('ROLLBACK'); } catch { /* no transaction active */ } throw error; }
+  };
+  const queueTombstonePresent = (row) => Boolean(promptMeta(row).tombstone);
+  const queueCounts = (projectId) => {
+    const visible = "json_extract(COALESCE(metadata_json,'{}'),'$.tombstone') IS NULL";
+    const count = (where) => db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND ${where}`).get(projectId).c;
+    return {
+      queued: count(`status = 'queued' AND ${visible}`),
+      waiting: count(`status = 'waiting' AND ${visible}`),
+      running: count(`status = 'running'`),
+      deleted: count(`json_extract(COALESCE(metadata_json,'{}'),'$.tombstone') IS NOT NULL`),
+      total: count(visible),
+    };
+  };
+  const dedupeBlockers = (list) => {
+    const seen = new Set(); const out = [];
+    for (const blocker of list) {
+      const key = `${blocker.code}|${blocker.goalId ?? ''}|${JSON.stringify(blocker.dependencyIds ?? blocker.scope ?? '')}`;
+      if (seen.has(key)) continue;
+      seen.add(key); out.push(blocker);
+    }
+    return out;
+  };
+  // A goal attached directly to a prompt, or to the prompt's conversation,
+  // governs that prompt. One active attachment per goal is considered.
+  const goalAttachmentRowsForPrompt = (run) => {
+    if (!run) return [];
+    const conversationId = run.conversation_id ?? null;
+    const rows = db.prepare(`SELECT ga.id AS attachment_id, ga.goal_id, ga.prompt_run_id, ga.conversation_id
+        FROM goal_attachments ga
+        WHERE ga.detached_at IS NULL AND (ga.prompt_run_id = ? OR (? IS NOT NULL AND ga.conversation_id = ?))
+        ORDER BY CASE WHEN ga.prompt_run_id = ? THEN 0 ELSE 1 END, ga.rowid ASC`)
+      .all(run.id, conversationId, conversationId, run.id);
+    const seen = new Set(); const out = [];
+    for (const row of rows) { if (seen.has(row.goal_id)) continue; seen.add(row.goal_id); out.push(row); }
+    return out;
+  };
+  const goalSummariesForRun = (run, cache = new Map()) => {
+    const out = [];
+    for (const attachment of goalAttachmentRowsForPrompt(run)) {
+      let view = cache.get(attachment.goal_id);
+      if (view === undefined) {
+        try { view = goals.get({ goalId: attachment.goal_id, actorId: GOAL_ACTOR }); } catch { view = null; }
+        cache.set(attachment.goal_id, view);
+      }
+      if (!view) continue;
+      out.push({
+        id: view.id, title: view.title, state: view.state, stateLabel: view.stateLabel, isDone: view.isDone,
+        priority: view.priority, dispatchFrozen: view.dispatchFrozen, progress: view.progress,
+        dispatch: view.dispatch, roundGuard: view.roundGuard, attachmentId: attachment.attachment_id,
+      });
+    }
+    return out;
+  };
+  // Additive Goal fields exposed on every prompt run view.
+  const promptGoalFields = (run, cache = new Map()) => {
+    const list = goalSummariesForRun(run, cache);
+    const primary = list.find((goal) => goal.state !== 'archived' && goal.state !== 'deleted') ?? list[0] ?? null;
+    return {
+      goals: list,
+      goalId: primary?.id ?? null,
+      goalTitle: primary?.title ?? null,
+      goalState: primary?.state ?? null,
+      goalProgress: primary?.progress ?? null,
+    };
+  };
+  const promptModelBinding = (run) => {
+    if (run.requested_model_id) {
+      const row = db.prepare('SELECT id, identifier, source, lifecycle FROM models WHERE id = ?').get(run.requested_model_id);
+      if (!row) return { modelId: run.requested_model_id, identifier: null, local: false, usable: false, reason: 'model_not_found' };
+      const usable = row.source === 'ollama' && ['qualified', 'active'].includes(row.lifecycle);
+      return { modelId: row.id, identifier: row.identifier, local: row.source === 'ollama', usable, reason: usable ? null : 'model_not_active' };
+    }
+    const capacity = parseJsonLoose(run.capacity_json, null);
+    if (capacity && typeof capacity === 'object' && !Array.isArray(capacity)) {
+      const identifier = typeof capacity.modelIdentifier === 'string' && capacity.modelIdentifier
+        ? capacity.modelIdentifier
+        : (typeof capacity.identifier === 'string' && capacity.identifier ? capacity.identifier : null);
+      if (identifier) {
+        const row = capacity.modelId ? db.prepare('SELECT id, identifier, source, lifecycle FROM models WHERE id = ?').get(capacity.modelId) : null;
+        const usable = !capacity.modelId || Boolean(row && row.source === 'ollama' && ['qualified', 'active'].includes(row.lifecycle));
+        return {
+          modelId: capacity.modelId ?? row?.id ?? null, identifier: row?.identifier ?? identifier,
+          local: (row?.source ?? 'ollama') === 'ollama', usable, reason: usable ? null : 'model_not_active',
+        };
+      }
+    }
+    if (!['execute', 'autonomous'].includes(run.mode)) {
+      const pick = pickConversationModel();
+      if (pick?.identifier) return { modelId: pick.id, identifier: pick.identifier, local: true, usable: true, reason: null };
+    }
+    return { modelId: null, identifier: null, local: false, usable: false, reason: 'model_unresolved' };
+  };
+  const manualApprovalBlockers = (run) => {
+    if (run.permission_mode !== 'manual' || !['execute', 'autonomous'].includes(run.mode)) return [];
+    if (!run.manual_proposal_id) return [{ code: 'manual_approval_required', message: 'manual approval is required before this run can execute' }];
+    const proposal = db.prepare('SELECT id, state, consumed_at, expires_at FROM permission_proposals WHERE id = ?').get(run.manual_proposal_id);
+    if (!proposal) return [{ code: 'manual_approval_missing', message: 'the manual approval proposal is missing', proposalId: run.manual_proposal_id }];
+    if (proposal.consumed_at) return [{ code: 'manual_approval_consumed', message: 'the one-shot manual approval was already consumed', proposalId: proposal.id }];
+    if (proposal.state === 'pending') {
+      if (proposal.expires_at && proposal.expires_at <= queueNowIso()) return [{ code: 'manual_approval_expired', message: 'the manual approval proposal expired', proposalId: proposal.id, expiresAt: proposal.expires_at }];
+      return [{ code: 'manual_approval_pending', message: 'manual approval is pending owner review', proposalId: proposal.id }];
+    }
+    if (proposal.state === 'rejected') return [{ code: 'manual_approval_rejected', message: 'the manual approval was rejected', proposalId: proposal.id }];
+    if (proposal.state !== 'approved') return [{ code: 'manual_approval_required', message: `manual approval is ${proposal.state}`, proposalId: proposal.id }];
+    return [];
+  };
+  const promptDependencyBlockers = (run) => {
+    const list = parseJsonLoose(run.dependencies_json, []);
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const pending = [];
+    for (const dependencyId of list) {
+      if (typeof dependencyId !== 'string') { pending.push({ id: String(dependencyId), status: 'invalid' }); continue; }
+      const dependency = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ?').get(dependencyId);
+      if (!dependency) { pending.push({ id: dependencyId, status: 'missing' }); continue; }
+      if (!['completed', 'cancelled'].includes(dependency.status)) pending.push({ id: dependency.id, status: dependency.status });
+    }
+    if (!pending.length) return [];
+    return [{
+      code: 'dependency_incomplete',
+      message: `waiting on dependent prompts: ${pending.map((p) => `${p.id} (${p.status})`).join(', ')}`,
+      dependencies: pending, dependencyIds: pending.map((p) => p.id),
+    }];
+  };
+  // Goal dispatch + model policy only (no prompt-state/dependency checks).
+  const goalGateBlockersForRun = (run) => {
+    const attachments = goalAttachmentRowsForPrompt(run);
+    if (!attachments.length) return [];
+    const reasons = [];
+    const binding = promptModelBinding(run);
+    for (const attachment of attachments) {
+      let view;
+      try { view = goals.get({ goalId: attachment.goal_id, actorId: GOAL_ACTOR }); }
+      catch (error) { reasons.push({ code: 'goal_not_found', goalId: attachment.goal_id, message: error?.message ?? 'goal not found' }); continue; }
+      if (!view.dispatch.allowed) {
+        for (const reason of view.dispatch.reasons) reasons.push({ ...reason, goalId: view.id, goalTitle: view.title });
+      }
+      const policy = view.modelPolicy ?? {};
+      const restrictsModelName = (policy.allowed?.length ?? 0) > 0 || (policy.denied?.length ?? 0) > 0;
+      if (binding.identifier) {
+        try {
+          const checked = goals.checkModelPolicy({ goalId: view.id, actorId: GOAL_ACTOR, model: binding.identifier, local: binding.local });
+          for (const violation of checked.violations ?? []) reasons.push({ ...violation, goalId: view.id, goalTitle: view.title, model: binding.identifier });
+        } catch (error) {
+          if (error instanceof GoalError) reasons.push({ code: error.code ?? 'goals/model-policy-error', goalId: view.id, goalTitle: view.title, message: error.message });
+          else throw error;
+        }
+      } else if (restrictsModelName) {
+        reasons.push({
+          code: 'model_policy_unresolved', goalId: view.id, goalTitle: view.title,
+          message: 'the goal model policy constrains the model but this prompt has no bound model; choose an explicit local model',
+        });
+      }
+    }
+    return dedupeBlockers(reasons);
+  };
+  const promptDispatchBlockers = (run, { inFlight = false } = {}) => {
+    if (!run) return [];
+    const reasons = [];
+    if (!inFlight) {
+      if (run.status === 'running' || run.lease_owner) {
+        return [{ code: 'prompt_claimed', message: 'prompt is claimed/running; a running prompt is never mutated' }];
+      }
+      if (queueTombstonePresent(run)) return [{ code: 'prompt_deleted', message: 'prompt was deleted from the queue (tombstoned)' }];
+      if (run.cancel_requested) reasons.push({ code: 'cancel_requested', message: 'prompt is flagged for cancellation' });
+      if (!['queued', 'waiting'].includes(run.status)) {
+        reasons.push({ code: 'prompt_not_queued', message: `prompt status ${run.status} cannot be dispatched`, status: run.status });
+        return dedupeBlockers(reasons);
+      }
+    }
+    reasons.push(...promptDependencyBlockers(run));
+    reasons.push(...manualApprovalBlockers(run));
+    const binding = promptModelBinding(run);
+    if (run.requested_model_id && !binding.usable) {
+      reasons.push({ code: 'model_unavailable', message: `the selected model ${run.requested_model_id} is no longer available or eligible`, modelId: run.requested_model_id });
+    }
+    reasons.push(...goalGateBlockersForRun(run));
+    return dedupeBlockers(reasons);
+  };
+  // Only goal-driven holding (goal paused / not active / approval / model) and
+  // pending manual approval move an already-queued prompt into waiting.
+  const promptHoldBlockers = (run) => dedupeBlockers([...manualApprovalBlockers(run), ...goalGateBlockersForRun(run)]);
+  const withHoldMetadata = (meta, blockers) => {
+    const next = { ...meta };
+    const holds = next.goalHold && typeof next.goalHold === 'object' && !Array.isArray(next.goalHold) ? { ...next.goalHold } : {};
+    for (const blocker of blockers) {
+      if (!blocker.goalId) continue;
+      holds[blocker.goalId] = { at: queueNowIso(), code: blocker.code };
+    }
+    if (Object.keys(holds).length) next.goalHold = holds; else delete next.goalHold;
+    next.holdReasons = blockers.map((blocker) => ({ code: blocker.code, message: blocker.message ?? '', goalId: blocker.goalId ?? null }));
+    return next;
+  };
+  const holdMetadataForBlockers = (run, blockers) => {
+    const meta = withHoldMetadata(promptMeta(run), blockers);
+    db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(meta), queueNowIso(), run.id);
+    return meta;
+  };
+  const holdQueuedPromptForBlockers = (run, blockers) => {
+    if (!run || run.status !== 'queued' || run.lease_owner) return false;
+    holdMetadataForBlockers(run, blockers);
+    const changed = db.prepare(`UPDATE prompt_runs SET status = 'waiting', version = COALESCE(version, 1) + 1, updated_at = ?
+        WHERE id = ? AND status = 'queued' AND lease_owner IS NULL`).run(queueNowIso(), run.id);
+    if (Number(changed.changes ?? 0) !== 1) return false;
+    pushStep(run.id, 'Goal hold', blockers.map((blocker) => blocker.code).join(', '));
+    return true;
+  };
+  const holdQueuedPromptsForGoal = (goalId, reasonCode = 'goal_paused') => {
+    const rows = db.prepare(`SELECT DISTINCT pr.* FROM goal_attachments ga JOIN prompt_runs pr
+        ON (pr.id = ga.prompt_run_id OR (ga.prompt_run_id IS NULL AND ga.conversation_id IS NOT NULL AND pr.conversation_id = ga.conversation_id))
+      WHERE ga.goal_id = ? AND ga.detached_at IS NULL AND pr.status = 'queued' AND pr.lease_owner IS NULL
+      ORDER BY pr.rowid ASC`).all(goalId);
+    let held = 0;
+    for (const row of rows) {
+      const meta = promptMeta(row);
+      const holds = meta.goalHold && typeof meta.goalHold === 'object' && !Array.isArray(meta.goalHold) ? { ...meta.goalHold } : {};
+      holds[goalId] = { at: queueNowIso(), code: reasonCode };
+      meta.goalHold = holds;
+      meta.holdReasons = [{ code: reasonCode, message: `goal ${goalId} is not dispatching`, goalId }];
+      const changed = db.prepare(`UPDATE prompt_runs SET status = 'waiting', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
+          WHERE id = ? AND status = 'queued' AND lease_owner IS NULL`)
+        .run(promptMetaJson(meta), queueNowIso(), row.id);
+      if (Number(changed.changes ?? 0) === 1) { held++; pushStep(row.id, 'Goal hold', `${reasonCode} · goal ${goalId}`); }
+    }
+    return held;
+  };
+  const releaseGoalHeldPrompts = (goalId) => {
+    const candidates = db.prepare("SELECT * FROM prompt_runs WHERE status = 'waiting' ORDER BY rowid ASC").all()
+      .filter((row) => { const holds = promptMeta(row).goalHold; return holds && typeof holds === 'object' && Object.prototype.hasOwnProperty.call(holds, goalId); });
+    let released = 0;
+    for (const row of candidates) {
+      const meta = promptMeta(row);
+      const holds = { ...meta.goalHold };
+      delete holds[goalId];
+      if (Object.keys(holds).length) meta.goalHold = holds; else delete meta.goalHold;
+      delete meta.holdReasons;
+      const trial = { ...row, status: 'queued', metadata_json: promptMetaJson(meta) };
+      const blockers = promptHoldBlockers(trial);
+      if (blockers.length) {
+        // Another paused goal / pending approval still governs it: stay waiting.
+        holdMetadataForBlockers(trial, blockers);
+        continue;
+      }
+      const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
+          WHERE id = ? AND status = 'waiting'`).run(promptMetaJson(meta), queueNowIso(), row.id);
+      if (Number(changed.changes ?? 0) === 1) { released++; pushStep(row.id, 'Goal resumed', `goal ${goalId} resumed; prompt returned to the scheduler queue`); }
+    }
+    if (released) scheduler.kick();
+    return released;
+  };
+  // Delivery-only idempotency ledger for inline queue commands. It lives in the
+  // existing workforce_settings KV table (no migration): one row per command.
+  const queueCommandRead = (commandId) => {
+    const row = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(QUEUE_COMMAND_PREFIX + commandId);
+    if (!row) return null;
+    return parseJsonLoose(row.value_json, null);
+  };
+  const queueCommandWrite = (commandId, record) => {
+    db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`)
+      .run(QUEUE_COMMAND_PREFIX + commandId, promptMetaJson(record), queueNowIso());
+    try {
+      const count = db.prepare("SELECT COUNT(*) c FROM workforce_settings WHERE key LIKE 'v65q:%'").get().c;
+      if (Number(count) > 4000) {
+        db.prepare("DELETE FROM workforce_settings WHERE key IN (SELECT key FROM workforce_settings WHERE key LIKE 'v65q:%' ORDER BY updated_at ASC LIMIT 1000)").run();
+      }
+    } catch { /* best-effort ledger pruning must never break a completed queue operation */ }
+  };
+  const queueCommandIdOf = (body, c) => {
+    const raw = body?.commandId ?? c.req.header('idempotency-key') ?? null;
+    if (raw == null) return { commandId: null };
+    if (typeof raw !== 'string' || !raw.trim() || raw.length > 160) {
+      return { error: 'commandId/Idempotency-Key must be a non-empty string of at most 160 characters' };
+    }
+    return { commandId: raw };
+  };
+  const queueStableString = (value) => {
+    if (value === null || value === undefined || typeof value !== 'object') return JSON.stringify(value ?? null);
+    if (Array.isArray(value)) return `[${value.map(queueStableString).join(',')}]`;
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${queueStableString(value[key])}`).join(',')}}`;
+  };
+  const queueCommandFingerprint = (kind, promptId, projectId, payload) => createHash('sha256')
+    .update(queueStableString({ kind, promptId, projectId, payload })).digest('hex');
+  // Returns the stored record for a matching replay or throws a 409 when the
+  // same command id was already used for a different request.
+  const queueCommandReplay = (commandId, expected) => {
+    if (!commandId) return null;
+    const record = queueCommandRead(commandId);
+    if (!record) return null;
+    if (record.kind !== expected.kind || record.promptId !== expected.promptId || record.projectId !== expected.projectId || record.fingerprint !== expected.fingerprint) {
+      queueFail(409, 'queue/command-conflict', 'commandId was already used for a different queue operation');
+    }
+    return record;
+  };
+  const queueReplayResponse = (c, record) => c.json({ ...record.result, idempotent: true }, record.status ?? 200);
+  // ---- send-now ordering groom -------------------------------------------------
+  // The shared scheduler owns claiming; it exposes no per-id claim API. To make
+  // "send now" dispatch THIS run ahead of other waiting work we temporarily
+  // groom only the ordering fields the scheduler reads (priority band +
+  // created_at sentinel + project fairness epoch), call the real scheduler.tick()
+  // synchronously, verify the real claim (status running + this lease owner),
+  // and restore the display fields as soon as the claim is observed. A run that
+  // was never claimed is restored immediately. This is never priority-only: the
+  // response reports only an actually claimed row.
+  const restoreGroomedPrompt = (row, { restoreSchedule = false, clearNext = true } = {}) => {
+    const meta = promptMeta(row);
+    let changed = false;
+    if (clearNext && meta.sendNowNext) { delete meta.sendNowNext; changed = true; }
+    if (meta.sendNowGroom) {
+      const groom = meta.sendNowGroom;
+      delete meta.sendNowGroom;
+      db.prepare('UPDATE prompt_runs SET created_at = ?, priority = ?, metadata_json = ?, scheduled_for = ? WHERE id = ?')
+        .run(groom.createdAt ?? row.created_at, groom.priority ?? row.priority, promptMetaJson(meta),
+          restoreSchedule ? (groom.scheduledFor ?? null) : (row.scheduled_for ?? null), row.id);
+      return { row: db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id), changed: true };
+    }
+    if (changed) db.prepare('UPDATE prompt_runs SET metadata_json = ? WHERE id = ?').run(promptMetaJson(meta), row.id);
+    return { row: changed ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id) : row, changed };
+  };
+  const groomPromptRow = (row) => {
+    const meta = promptMeta(row);
+    meta.sendNowGroom = { createdAt: row.created_at, priority: row.priority, scheduledFor: row.scheduled_for ?? null, at: queueNowIso() };
+    db.prepare('UPDATE prompt_runs SET priority = ?, created_at = ?, scheduled_for = NULL, metadata_json = ?, updated_at = ? WHERE id = ?')
+      .run('critical', QUEUE_GROOM_TS, promptMetaJson(meta), queueNowIso(), row.id);
+  };
+  const attemptImmediateClaim = (row) => {
+    const freshBefore = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id);
+    if (!freshBefore) return { claimed: false, reason: 'prompt_not_found' };
+    if (freshBefore.status !== 'queued') return { claimed: false, reason: `status_${freshBefore.status}`, row: freshBefore };
+    const previousFairness = db.prepare('SELECT queue_last_dispatched_at FROM projects WHERE id = ?').get(freshBefore.project_id)?.queue_last_dispatched_at ?? null;
+    groomPromptRow(freshBefore);
+    db.prepare('UPDATE projects SET queue_last_dispatched_at = NULL WHERE id = ?').run(freshBefore.project_id);
+    let thrown = null;
+    try { scheduler.tick(); } catch (error) { thrown = error; }
+    let after = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(freshBefore.id);
+    const claimed = Boolean(after && after.status === 'running' && after.lease_owner === scheduler.ownerId);
+    if (!claimed) {
+      after = after ? restoreGroomedPrompt(after, { restoreSchedule: true, clearNext: false }).row : after;
+      db.prepare('UPDATE projects SET queue_last_dispatched_at = ? WHERE id = ?').run(previousFairness, freshBefore.project_id);
+    }
+    return { claimed, row: after, thrown, reason: claimed ? null : (after?.status ?? 'missing') };
+  };
+  const queueLaneStatus = (projectId) => {
+    const isoNow = queueNowIso();
+    let effectiveConcurrency = scheduler.concurrency;
+    try { const snap = scheduler.snapshot(); if (Number.isFinite(snap?.effectiveConcurrency)) effectiveConcurrency = snap.effectiveConcurrency; } catch { /* use configured concurrency */ }
+    const projectRunning = db.prepare(`SELECT id FROM prompt_runs WHERE project_id = ? AND status = 'running'
+        AND lease_expires_at IS NOT NULL AND lease_expires_at > ? ORDER BY COALESCE(started_at, '') ASC, rowid ASC`).all(projectId, isoNow);
+    const globalActive = scheduler.active.size;
+    return {
+      effectiveConcurrency, perProjectConcurrency: scheduler.perProjectConcurrency,
+      globalActive, projectRunningIds: projectRunning.map((row) => row.id),
+      globalBusy: !(globalActive < effectiveConcurrency),
+      projectBusy: !(projectRunning.length < scheduler.perProjectConcurrency),
+    };
+  };
+  const laneBusyReasons = (lane) => {
+    const reasons = [];
+    if (lane.projectBusy) reasons.push({ code: 'project_lane_busy', message: `project already has ${lane.projectRunningIds.length} running prompt${lane.projectRunningIds.length === 1 ? '' : 's'} (per-project concurrency ${lane.perProjectConcurrency})`, runningPromptIds: lane.projectRunningIds });
+    if (lane.globalBusy) reasons.push({ code: 'global_lane_busy', message: `scheduler is at its global concurrency ${lane.effectiveConcurrency}`, active: lane.globalActive });
+    return reasons;
+  };
+  // Goal-aware worker wrapper: the single place where a claimed prompt is
+  // checked against its attached Goals and consumes Goal dispatch rounds.
+  const goalAwarePromptWorker = async (run, ctx, innerWorker) => {
+    const fresh = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(run.id) ?? run;
+    const restored = restoreGroomedPrompt(fresh, { restoreSchedule: false, clearNext: true }).row;
+    const blockers = promptDispatchBlockers(restored, { inFlight: true });
+    if (blockers.length) {
+      holdMetadataForBlockers(restored, blockers);
+      pushStep(run.id, 'Goal gate', `dispatch held: ${blockers.map((blocker) => blocker.code).join(', ')}`.slice(0, 1000));
+      return { status: 'waiting', error: `dispatch blocked: ${blockers.map((blocker) => blocker.code).join(', ')}` };
+    }
+    for (const attachment of goalAttachmentRowsForPrompt(restored)) {
+      try {
+        const kind = Number(restored.attempts ?? 0) > 1 ? 'retry' : (restored.scheduled_for ? 'scheduled' : 'dispatch');
+        const claim = goals.claimDispatch({ goalId: attachment.goal_id, actorId: GOAL_ACTOR, kind, promptRunId: restored.id });
+        pushStep(run.id, 'Goal dispatch claimed', `goal ${attachment.goal_id} · round ${claim.round}/${claim.maxRounds}`);
+      } catch (error) {
+        if (!(error instanceof GoalError) && error?.name !== 'GoalError') throw error;
+        const reasons = (Array.isArray(error.details?.reasons) ? error.details.reasons : [{ code: error.code, message: error.message }])
+          .map((reason) => ({ ...reason, goalId: attachment.goal_id }));
+        holdMetadataForBlockers(restored, reasons);
+        pushStep(run.id, 'Goal gate', `dispatch blocked: ${reasons.map((reason) => reason.code).join(', ')}`.slice(0, 1000));
+        return { status: 'waiting', error: `goal dispatch blocked: ${error.message}` };
+      }
+    }
+    return innerWorker({ ...restored }, ctx);
+  };
+  const { worker: injectedPromptWorker, ...schedulerRestOptions } = schedulerOptions ?? {};
+  const promptWorker = typeof injectedPromptWorker === 'function' ? injectedPromptWorker : runPromptRun;
   const scheduler = new DurablePromptScheduler({
-    db, worker: runPromptRun,
+    db, worker: (run, ctx) => goalAwarePromptWorker(run, ctx, promptWorker),
     concurrency: Number(process.env.SHALL_PROMPT_CONCURRENCY ?? 2),
     perProjectConcurrency: Number(process.env.SHALL_PROJECT_CONCURRENCY ?? 1),
     pollMs: Number(process.env.SHALL_PROMPT_POLL_MS ?? 500),
     ...(resourceAwareEnvPolicy ? { resourcePolicy: resourceAwareEnvPolicy } : {}),
-    ...schedulerOptions,
+    ...schedulerRestOptions,
   });
 
   app.get('/api/v1/execution/resources', (c) => c.json(
@@ -2018,8 +2452,21 @@ export function createApp({
           id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id,
           backlogId: existing.backlog_id, mode: existing.mode, idempotent: true,
           queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null,
+          ...promptGoalFields(existing),
         }, 200);
       }
+    }
+    // V6.5: an optional goalId attaches the new prompt to an existing Goal in
+    // the same workspace. The Goal is read with the server-bound owner and the
+    // workspace comes from the validated project row (never from the body).
+    let requestedGoal = null;
+    if (body.goalId != null) {
+      if (typeof body.goalId !== 'string' || !body.goalId.trim()) return c.json({ error: 'goalId must be a non-empty string', code: 'goals/invalid-input' }, 400);
+      try { requestedGoal = goals.get({ goalId: body.goalId.trim(), actorId: GOAL_ACTOR }); }
+      catch (error) { return queueErrorResponse(c, error); }
+      const projectRow = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(body.projectId);
+      if (!projectRow) return c.json({ error: 'project not found' }, 404);
+      if (requestedGoal.workspaceId !== projectRow.workspace_id) return c.json({ error: 'goal and prompt project must be in the same workspace', code: 'goals/workspace-mismatch' }, 409);
     }
     const title = body.title == null ? null : String(body.title).trim().slice(0, 240) || null;
     let conversation;
@@ -2099,7 +2546,7 @@ export function createApp({
     // after the queue drains and collides with historical positions; every
     // other prompt-creation path already uses MAX(position) + 1.
     const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(ctx.projectId).p ?? 0) + 1;
-    const initialStatus = (body.queueOnly === true || manualApprovalRequired) ? 'waiting' : 'queued';
+    let initialStatus = (body.queueOnly === true || manualApprovalRequired) ? 'waiting' : 'queued';
     // Conversational modes bind a local model at enqueue; if none exists they
     // honestly wait instead of creating a work item or calling a paid API.
     const capacity = (ctx.mode === 'execute' || ctx.mode === 'autonomous') ? null : (() => {
@@ -2126,12 +2573,25 @@ export function createApp({
       if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
         const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
         if (existing && existing.prompt_text === body.promptText) {
-          return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true, queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null }, 200);
+          return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true, queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null, ...promptGoalFields(existing) }, 200);
         }
       }
       throw error;
     }
     persistExecutionContext(db, ctx, { promptRunId: id });
+    if (requestedGoal) {
+      try { goals.attach({ goalId: requestedGoal.id, actorId: GOAL_ACTOR, promptRunId: id }); }
+      catch (error) { return queueErrorResponse(c, error); }
+      const inserted = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id);
+      const goalBlockers = promptHoldBlockers(inserted);
+      if (goalBlockers.length) {
+        if (initialStatus === 'queued') {
+          if (holdQueuedPromptForBlockers(inserted, goalBlockers)) initialStatus = 'waiting';
+        } else {
+          holdMetadataForBlockers(inserted, goalBlockers);
+        }
+      }
+    }
     let proposal = null;
     if (manualApprovalRequired) {
       proposal = permissions.createProposal({ userId: bootstrap.owner.id, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId: conversation.id, backlogId, attachmentIds }, ttlSeconds: 3600 });
@@ -2147,8 +2607,9 @@ export function createApp({
     }
     pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
     const queuePosition = initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null;
+    const createdRow = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id);
     scheduler.kick();
-    return c.json({ id, position, queuePosition, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null }, 201);
+    return c.json({ id, position, queuePosition, status: createdRow?.status ?? initialStatus, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null, ...promptGoalFields(createdRow) }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -2170,24 +2631,40 @@ export function createApp({
     if (!Number.isSafeInteger(offset) || offset < 0) return c.json({ error: 'offset must be a non-negative integer' }, 400);
     const order = rawOrder === undefined || rawOrder === '' ? 'asc' : String(rawOrder).toLowerCase();
     if (order !== 'asc' && order !== 'desc') return c.json({ error: 'order must be asc or desc' }, 400);
-    const total = db.prepare('SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ?').get(projectId).c;
-    const rows = db.prepare(`SELECT * FROM prompt_runs WHERE project_id = ?
+    // V6.5 inline queue delete tombstones a prompt (status cancelled + a
+    // metadata tombstone) instead of removing its history. Tombstoned rows are
+    // hidden by default; ?includeDeleted=1 exposes them for Undo / audit.
+    const includeDeleted = ['1', 'true'].includes(String(c.req.query('includeDeleted') ?? '').toLowerCase());
+    const visibility = includeDeleted ? '' : "AND json_extract(COALESCE(metadata_json,'{}'),'$.tombstone') IS NULL";
+    const total = db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? ${visibility}`).get(projectId).c;
+    const rows = db.prepare(`SELECT * FROM prompt_runs WHERE project_id = ? ${visibility}
       ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`).all(projectId, limit, offset);
     if (order === 'asc') rows.reverse();
     const queued = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(projectId).c;
+    const waiting = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'waiting'").get(projectId).c;
     const running = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'running'").get(projectId).c;
     const queuePositions = promptQueuePositions(projectId);
     const hasMore = offset + rows.length < total;
-    return c.json({
-      projectId, runs: rows.map((r) => ({
+    const goalCache = new Map();
+    const runs = rows.map((r) => {
+      const meta = promptMeta(r);
+      const waitingForDispatch = ['queued', 'waiting'].includes(r.status) && !meta.tombstone;
+      return {
         ...r, steps: JSON.parse(r.steps_json || '[]'),
         output_html: r.output_text
           ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })()
           : null,
         attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256, initiative_id FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, projectId),
         queuePosition: queuePositions.get(r.id) ?? null,
-      })), queued, running,
-      total, limit, offset, order, hasMore, nextOffset: hasMore ? offset + rows.length : null,
+        ...promptGoalFields(r, goalCache),
+        blockedReasons: waitingForDispatch ? promptDispatchBlockers(r) : [],
+        tombstoned: Boolean(meta.tombstone),
+        tombstone: meta.tombstone ?? null,
+      };
+    });
+    return c.json({
+      projectId, runs, queued, waiting, running,
+      total, limit, offset, order, hasMore, nextOffset: hasMore ? offset + rows.length : null, includeDeleted,
     });
   });
 
@@ -3374,11 +3851,17 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
     if (scope.error) return c.json({ error: scope.error }, scope.status);
-    const row = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
+    const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
     if (!row) return c.json({ error: 'prompt not found in the explicit project' }, 404);
     if (!['waiting', 'blocked'].includes(row.status) && !(row.status === 'queued' && c.req.query('force') === '1')) {
       return c.json({ error: `prompt in status ${row.status} cannot be released; only backlog-waiting/blocked work can be released` }, 409);
     }
+    // V6.5: releasing must not bypass a paused Goal, goal model policy or a
+    // pending manual approval. The authoritative scheduler worker re-checks
+    // the same guard at claim time as a second line of defence.
+    if (queueTombstonePresent(row)) return c.json({ error: 'a tombstoned prompt cannot be released; restore it first', code: 'queue/deleted' }, 409);
+    const releaseBlockers = promptHoldBlockers({ ...row, status: 'queued' });
+    if (releaseBlockers.length) return c.json({ error: 'prompt is blocked from dispatch', code: 'queue/blocked', reasons: releaseBlockers }, 409);
     const at = new Date().toISOString();
     db.prepare("UPDATE prompt_runs SET status = 'queued', error = NULL, updated_at = ? WHERE id = ?").run(at, row.id);
     pushStep(row.id, 'Released', 'backlog entry released to the authoritative scheduler');
@@ -3400,13 +3883,727 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
     if (scope.error) return c.json({ error: scope.error }, scope.status);
-    const row = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
+    const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
     if (!row) return c.json({ error: 'prompt not found in the explicit project' }, 404);
     if (!['failed', 'blocked', 'cancelled', 'waiting'].includes(row.status)) return c.json({ error: `prompt in status ${row.status} cannot be retried` }, 409);
+    if (queueTombstonePresent(row)) return c.json({ error: 'a tombstoned prompt cannot be retried; restore it first', code: 'queue/deleted' }, 409);
+    const retryBlockers = promptHoldBlockers({ ...row, status: 'queued', cancel_requested: 0 });
+    if (retryBlockers.length) return c.json({ error: 'prompt is blocked from dispatch', code: 'queue/blocked', reasons: retryBlockers }, 409);
     db.prepare("UPDATE prompt_runs SET status = 'queued', cancel_requested = 0, cancel_reason = NULL, error = NULL, completed_at = NULL, updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
     pushStep(row.id, 'Retry', 'owner requested a retry through the authoritative queue');
     scheduler.kick();
     return c.json({ id: row.id, status: 'queued' });
+  });
+
+  // =========================================================================
+  // V6.5 §4 — first-class prompt Goal HTTP API (owner-scoped, additive).
+  //   POST   /api/v1/goals                     create (Draft) from a project or workspace
+  //   GET    /api/v1/goals                     list (workspace/project/state filters)
+  //   GET    /api/v1/goals/:id                 view (includes weighted progress)
+  //   POST   /api/v1/goals/:id/revise          immutable revision + expectedRevision
+  //   POST   /api/v1/goals/:id/activate        Draft → Active (preflight)
+  //   POST   /api/v1/goals/:id/pause           freeze new dispatch; attached queued prompts wait
+  //   POST   /api/v1/goals/:id/resume          preflight; re-queues goal-held prompts
+  //   DELETE /api/v1/goals/:id                 soft delete (POST /delete alias)
+  //   POST   /api/v1/goals/:id/restore         archived/deleted → paused (never auto-active)
+  //   POST   /api/v1/goals/:id/attach          attach promptRunId and/or conversationId
+  //   POST   /api/v1/goals/:id/detach          close active attachment(s)
+  //   POST   /api/v1/goals/:id/evidence        append evidence (optionally criterion-bound)
+  //   POST   /api/v1/goals/:id/verify          record a verified/rejected criterion verdict
+  //   GET    /api/v1/goals/:id/progress        progress + proof trail
+  // The owner is always bootstrap.owner.id. Workspace/project come from
+  // validated DB rows (a project fixes its workspace; a workspace must belong to
+  // the bootstrap owner). Caller-supplied actorId/ownerUserId/tenantId are ignored.
+  // =========================================================================
+  const goalCreateTarget = (body) => {
+    const projectId = body.projectId;
+    const requestedWorkspaceId = body.workspaceId;
+    if (projectId != null && projectId !== '') {
+      if (typeof projectId !== 'string' || !projectId.trim()) queueFail(400, 'goals/invalid-input', 'projectId must be a non-empty string');
+      const project = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(projectId);
+      if (!project) queueFail(404, 'goals/project-not-found', 'project not found');
+      if (requestedWorkspaceId != null && requestedWorkspaceId !== '' && requestedWorkspaceId !== project.workspace_id) {
+        queueFail(409, 'goals/workspace-project-mismatch', 'workspaceId does not match the workspace of the named project');
+      }
+      return { projectId: project.id, workspaceId: project.workspace_id };
+    }
+    if (requestedWorkspaceId == null || typeof requestedWorkspaceId !== 'string' || !requestedWorkspaceId.trim()) {
+      queueFail(400, 'goals/workspace-required', 'projectId or workspaceId is required; no workspace is selected automatically');
+    }
+    let workspaceId = null;
+    try { workspaceId = workspaceLifecycle.get({ ownerId: GOAL_ACTOR, workspaceId: requestedWorkspaceId }).id; } catch { workspaceId = null; }
+    if (!workspaceId) queueFail(404, 'goals/workspace-not-found', 'workspace not found for the bootstrap owner');
+    return { projectId: null, workspaceId };
+  };
+  app.get('/api/v1/goals', (c) => {
+    try {
+      const flag = (name) => ['1', 'true'].includes(String(c.req.query(name) ?? '').toLowerCase());
+      const workspaceId = c.req.query('workspaceId') || undefined;
+      const projectId = c.req.query('projectId') || undefined;
+      const state = c.req.query('state') || undefined;
+      const ownerUserId = c.req.query('ownerUserId') || undefined;
+      return c.json(goals.list({
+        actorId: GOAL_ACTOR, workspaceId, projectId, state, ownerUserId,
+        includeArchived: flag('includeArchived'), includeDeleted: flag('includeDeleted'),
+      }));
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const target = goalCreateTarget(body);
+      const created = goals.create({
+        actorId: GOAL_ACTOR, workspaceId: target.workspaceId, projectId: target.projectId ?? undefined,
+        missionId: body.missionId, title: body.title, objective: body.objective,
+        acceptanceCriteria: body.acceptanceCriteria, scope: body.scope, exclusions: body.exclusions,
+        priority: body.priority, deadlineAt: body.deadlineAt, budget: body.budget,
+        modelPolicy: body.modelPolicy, approvalPolicy: body.approvalPolicy, dependencies: body.dependencies,
+        checkpoints: body.checkpoints, requiredCredentials: body.requiredCredentials, maxRounds: body.maxRounds,
+        changeSummary: body.changeSummary,
+      });
+      return c.json({ goal: created }, 201);
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.get('/api/v1/goals/:id', (c) => {
+    try { return c.json({ goal: goals.get({ goalId: c.req.param('id'), actorId: GOAL_ACTOR }) }); }
+    catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/revise', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json({ goal: goals.revise({
+        goalId: c.req.param('id'), actorId: GOAL_ACTOR, expectedRevision: body.expectedRevision,
+        changes: body.changes ?? {}, summary: body.summary ?? body.changeSummary,
+      }) });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/activate', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goal = goals.activate({ goalId: c.req.param('id'), actorId: GOAL_ACTOR });
+      const releasedPromptCount = releaseGoalHeldPrompts(goal.id);
+      return c.json({ goal, releasedPromptCount });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/pause', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goal = goals.pause({ goalId: c.req.param('id'), actorId: GOAL_ACTOR, reason: body.reason ?? null });
+      const heldPromptCount = holdQueuedPromptsForGoal(goal.id, 'goal_paused');
+      return c.json({ goal, heldPromptCount });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/resume', async (c) => {
+    try {
+      const goal = goals.resume({ goalId: c.req.param('id'), actorId: GOAL_ACTOR });
+      const releasedPromptCount = releaseGoalHeldPrompts(goal.id);
+      return c.json({ goal, releasedPromptCount });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  const goalDeleteHandler = async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goal = goals.delete({
+        goalId: c.req.param('id'), actorId: GOAL_ACTOR,
+        reason: body.reason ?? c.req.query('reason') ?? null,
+        hard: body.hard === true, mode: body.mode,
+      });
+      return c.json({ goal });
+    } catch (error) { return queueErrorResponse(c, error); }
+  };
+  app.delete('/api/v1/goals/:id', goalDeleteHandler);
+  app.post('/api/v1/goals/:id/delete', goalDeleteHandler);
+  app.post('/api/v1/goals/:id/restore', async (c) => {
+    try { return c.json({ goal: goals.restore({ goalId: c.req.param('id'), actorId: GOAL_ACTOR }) }); }
+    catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/attach', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goalId = c.req.param('id');
+      const attachment = goals.attach({
+        goalId, actorId: GOAL_ACTOR,
+        promptRunId: body.promptRunId ?? null, conversationId: body.conversationId ?? null,
+      });
+      // A newly attached, already-queued prompt is held immediately when the
+      // goal cannot dispatch yet (paused/draft/approval/model policy).
+      const heldPromptIds = [];
+      const affected = [];
+      if (body.promptRunId) affected.push(body.promptRunId);
+      else if (body.conversationId) {
+        for (const row of db.prepare('SELECT * FROM prompt_runs WHERE conversation_id = ? AND status = ?').all(body.conversationId, 'queued')) affected.push(row.id);
+      }
+      for (const promptId of new Set(affected)) {
+        const run = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId);
+        if (!run || run.status !== 'queued') continue;
+        const blockers = promptHoldBlockers(run);
+        if (blockers.length && holdQueuedPromptForBlockers(run, blockers)) heldPromptIds.push(run.id);
+      }
+      return c.json({
+        attachment, duplicate: Boolean(attachment.duplicate), heldPromptIds,
+        goal: goals.get({ goalId, actorId: GOAL_ACTOR }),
+      }, attachment.duplicate ? 200 : 201);
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/detach', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goalId = c.req.param('id');
+      const detached = goals.detach({
+        goalId, actorId: GOAL_ACTOR, attachmentId: body.attachmentId ?? null,
+        promptRunId: body.promptRunId ?? null, conversationId: body.conversationId ?? null,
+        reason: body.reason ?? null,
+      });
+      // Remove this goal's hold from affected waiting prompts; re-queue those
+      // that have no other blocker left.
+      const affectedPromptIds = new Set();
+      for (const attachment of detached) if (attachment.promptRunId) affectedPromptIds.add(attachment.promptRunId);
+      if (body.conversationId) {
+        for (const row of db.prepare('SELECT id FROM prompt_runs WHERE conversation_id = ? AND status = ?').all(body.conversationId, 'waiting')) affectedPromptIds.add(row.id);
+      }
+      let releasedPromptCount = 0;
+      for (const promptId of affectedPromptIds) {
+        const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId);
+        if (!row || row.status !== 'waiting') continue;
+        const meta = promptMeta(row);
+        if (!meta.goalHold || !Object.prototype.hasOwnProperty.call(meta.goalHold, goalId)) continue;
+        const holds = { ...meta.goalHold }; delete holds[goalId];
+        if (Object.keys(holds).length) meta.goalHold = holds; else delete meta.goalHold;
+        delete meta.holdReasons;
+        const trial = { ...row, status: 'queued', metadata_json: promptMetaJson(meta) };
+        const blockers = promptHoldBlockers(trial);
+        if (blockers.length) { holdMetadataForBlockers(trial, blockers); continue; }
+        const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
+            WHERE id = ? AND status = 'waiting'`).run(promptMetaJson(meta), queueNowIso(), row.id);
+        if (Number(changed.changes ?? 0) === 1) { releasedPromptCount++; pushStep(row.id, 'Goal detached', `goal ${goalId} detached; prompt returned to the queue`); }
+      }
+      if (releasedPromptCount) scheduler.kick();
+      return c.json({ detached, releasedPromptCount, goal: goals.get({ goalId, actorId: GOAL_ACTOR }) });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.post('/api/v1/goals/:id/evidence', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const goalId = c.req.param('id');
+      const evidence = goals.addEvidence({
+        goalId, actorId: GOAL_ACTOR, criterionId: body.criterionId ?? null, kind: body.kind,
+        title: body.title, locator: body.locator, summary: body.summary, digest: body.digest,
+      });
+      return c.json({ evidence, goal: goals.get({ goalId, actorId: GOAL_ACTOR }) }, 201);
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  // Additive helper so the API can reach verified progress (not in the core
+  // create/list/get/… list, but required for observable weighted progress).
+  app.post('/api/v1/goals/:id/verify', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json({ goal: goals.verifyCriterion({
+        goalId: c.req.param('id'), actorId: GOAL_ACTOR, criterionId: body.criterionId,
+        evidenceId: body.evidenceId, verdict: body.verdict ?? 'verified', note: body.note ?? null,
+      }) });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  app.get('/api/v1/goals/:id/progress', (c) => {
+    try {
+      const goalId = c.req.param('id');
+      const view = goals.get({ goalId, actorId: GOAL_ACTOR });
+      const proof = goals.proof({ goalId, actorId: GOAL_ACTOR });
+      return c.json({
+        goalId: view.id, state: view.state, isDone: view.isDone, progress: view.progress,
+        acceptanceCriteria: view.acceptanceCriteria, checkpoints: view.checkpoints,
+        roundGuard: view.roundGuard, dispatch: view.dispatch, revision: view.revision, proof,
+      });
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+
+  // =========================================================================
+  // V6.5 §3/§4 — inline queue atomic operations (additive).
+  //   GET    /api/v1/prompts/:id?projectId=           single decorated run
+  //   PATCH  /api/v1/prompts/:id/queue                in-place edit with expectedRevision
+  //   DELETE /api/v1/prompts/:id/queue                atomic tombstone (POST …/queue/delete alias)
+  //   POST   /api/v1/prompts/:id/queue/restore        short-window Undo (revalidates eligibility/order)
+  //   POST   /api/v1/prompts/:id/send-now             real claim ahead of waiting work; onBusy chooses
+  //                                                   block | next | parallel | replace
+  // All accept commandId (or Idempotency-Key) for retry safety; the record is
+  // stored in the existing workforce_settings KV table, never a new migration.
+  // =========================================================================
+  app.get('/api/v1/prompts/:id', (c) => {
+    const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(c.req.param('id'));
+    const projectId = c.req.query('projectId') ?? null;
+    if (!row || (projectId && row.project_id !== projectId)) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+    const meta = promptMeta(row);
+    return c.json({
+      ...row, steps: JSON.parse(row.steps_json || '[]'),
+      attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256, initiative_id FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(row.id, row.project_id),
+      queuePosition: promptQueuePositions(row.project_id).get(row.id) ?? null,
+      ...promptGoalFields(row),
+      blockedReasons: ['queued', 'waiting'].includes(row.status) && !meta.tombstone ? promptDispatchBlockers(row) : [],
+      tombstoned: Boolean(meta.tombstone), tombstone: meta.tombstone ?? null,
+    });
+  });
+  app.patch('/api/v1/prompts/:id/queue', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const promptId = c.req.param('id');
+    const cmd = queueCommandIdOf(body, c);
+    if (cmd.error) return c.json({ error: cmd.error }, 400);
+    if (body.expectedRevision === undefined || body.expectedRevision === null) {
+      return c.json({ error: 'expectedRevision is required for a queue edit', code: 'queue/revision-required' }, 400);
+    }
+    const expectedRevision = Number(body.expectedRevision);
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 1) {
+      return c.json({ error: 'expectedRevision must be a positive integer', code: 'queue/revision-invalid' }, 400);
+    }
+    const hasText = body.promptText !== undefined;
+    const hasTitle = body.title !== undefined;
+    if (!hasText && !hasTitle) return c.json({ error: 'promptText or title is required', code: 'queue/no-changes' }, 400);
+    if (hasText && (typeof body.promptText !== 'string' || !body.promptText.trim() || body.promptText.length > 20000)) {
+      return c.json({ error: 'promptText must be a non-empty string of at most 20000 characters' }, 400);
+    }
+    if (hasTitle && body.title !== null && (typeof body.title !== 'string' || body.title.length > 240)) {
+      return c.json({ error: 'title must be a string of at most 240 characters or null' }, 400);
+    }
+    const nextTitleInput = hasTitle ? (body.title === null ? null : (String(body.title).trim() || null)) : undefined;
+    const fingerprint = queueCommandFingerprint('queue.edit', promptId, scope.projectId, {
+      expectedRevision, promptText: hasText ? body.promptText : null, titleProvided: hasTitle, title: hasTitle ? nextTitleInput : null,
+    });
+    const expectedCommand = { kind: 'queue.edit', promptId, projectId: scope.projectId, fingerprint };
+    try {
+      const replay = queueCommandReplay(cmd.commandId, expectedCommand);
+      if (replay) return queueReplayResponse(c, replay);
+      const result = immediateTransaction(() => {
+        const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ? AND project_id = ?').get(promptId, scope.projectId);
+        if (!row) queueFail(404, 'queue/not-found', 'prompt not found in the explicit project');
+        const meta = promptMeta(row);
+        if (meta.tombstone) queueFail(409, 'queue/deleted', 'a tombstoned prompt cannot be edited; restore it first');
+        if (row.status === 'running' || row.lease_owner) queueFail(409, 'queue/claimed', 'prompt was claimed/running; a running prompt is never mutated', { status: row.status });
+        if (!['queued', 'waiting'].includes(row.status)) queueFail(409, 'queue/invalid-state', `prompt in status ${row.status} cannot be edited in the queue`, { status: row.status });
+        if (row.cancel_requested) queueFail(409, 'queue/cancelled', 'prompt is flagged for cancellation and cannot be edited');
+        const currentRevision = Number(row.version ?? 1);
+        if (currentRevision !== expectedRevision) {
+          queueFail(409, 'queue/revision-conflict', `prompt changed to revision ${currentRevision}`, { currentRevision, expectedRevision, status: row.status });
+        }
+        const nextText = hasText ? body.promptText : row.prompt_text;
+        const nextTitle = hasTitle ? nextTitleInput : (row.title ?? null);
+        const unchanged = nextText === row.prompt_text && nextTitle === (row.title ?? null);
+        if (!unchanged) {
+          db.prepare('INSERT INTO prompt_revisions (id, prompt_id, version, title, prompt_text, changed_by, created_at) VALUES (?,?,?,?,?,?,?)')
+            .run(`prr_${randomUUID().slice(0, 12)}`, row.id, currentRevision, row.title ?? null, row.prompt_text, GOAL_ACTOR, queueNowIso());
+          const changed = db.prepare(`UPDATE prompt_runs SET prompt_text = ?, title = ?, version = COALESCE(version, 1) + 1, updated_at = ?
+              WHERE id = ? AND version = ? AND status IN ('queued', 'waiting') AND lease_owner IS NULL AND cancel_requested = 0`)
+            .run(nextText, nextTitle, queueNowIso(), row.id, currentRevision);
+          if (Number(changed.changes ?? 0) !== 1) queueFail(409, 'queue/revision-conflict', 'prompt changed while it was being edited', { currentRevision });
+          pushStep(row.id, 'Queue edit', `edited in place at revision ${currentRevision} → ${currentRevision + 1}`);
+        }
+        const fresh = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id);
+        const out = {
+          changed: !unchanged, promptId, version: Number(fresh.version), expectedRevision, status: fresh.status,
+          prompt: { id: fresh.id, promptText: fresh.prompt_text, title: fresh.title, status: fresh.status, version: Number(fresh.version), updatedAt: fresh.updated_at },
+          queuePosition: promptQueuePositions(scope.projectId).get(promptId) ?? null, counts: queueCounts(scope.projectId),
+        };
+        if (cmd.commandId) queueCommandWrite(cmd.commandId, { ...expectedCommand, status: 200, result: out, createdAt: queueNowIso() });
+        return out;
+      });
+      return c.json(result, 200);
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  const queueDeleteHandler = async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const promptId = c.req.param('id');
+    const cmd = queueCommandIdOf(body, c);
+    if (cmd.error) return c.json({ error: cmd.error }, 400);
+    if (body.expectedRevision === undefined || body.expectedRevision === null) {
+      return c.json({ error: 'expectedRevision is required for a queue delete', code: 'queue/revision-required' }, 400);
+    }
+    const expectedRevision = Number(body.expectedRevision);
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 1) {
+      return c.json({ error: 'expectedRevision must be a positive integer', code: 'queue/revision-invalid' }, 400);
+    }
+    const reason = typeof body.reason === 'string' ? body.reason.slice(0, 500) : (typeof c.req.query('reason') === 'string' ? c.req.query('reason').slice(0, 500) : null);
+    const fingerprint = queueCommandFingerprint('queue.delete', promptId, scope.projectId, { expectedRevision, reason });
+    const expectedCommand = { kind: 'queue.delete', promptId, projectId: scope.projectId, fingerprint };
+    try {
+      const replay = queueCommandReplay(cmd.commandId, expectedCommand);
+      if (replay) return queueReplayResponse(c, replay);
+      const result = immediateTransaction(() => {
+        const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ? AND project_id = ?').get(promptId, scope.projectId);
+        if (!row) queueFail(404, 'queue/not-found', 'prompt not found in the explicit project');
+        const meta = promptMeta(row);
+        if (meta.tombstone) queueFail(409, 'queue/deleted', 'prompt is already tombstoned; Undo it to restore');
+        if (row.status === 'running' || row.lease_owner) queueFail(409, 'queue/claimed', 'prompt was claimed/running; a running prompt is never mutated', { status: row.status });
+        if (!['queued', 'waiting'].includes(row.status)) queueFail(409, 'queue/invalid-state', `prompt in status ${row.status} cannot be deleted from the queue`, { status: row.status });
+        if (row.cancel_requested) queueFail(409, 'queue/cancelled', 'prompt is already flagged for cancellation');
+        const currentRevision = Number(row.version ?? 1);
+        if (currentRevision !== expectedRevision) {
+          queueFail(409, 'queue/revision-conflict', `prompt changed to revision ${currentRevision}`, { currentRevision, expectedRevision, status: row.status });
+        }
+        const at = queueNowIso();
+        const tombstone = {
+          id: `qt_${randomBytes(9).toString('hex')}`, deletedAt: at, deletedBy: GOAL_ACTOR,
+          priorStatus: row.status, priorPriority: row.priority, priorPosition: row.position,
+          priorScheduledFor: row.scheduled_for ?? null, priorVersion: currentRevision,
+          expiresAt: new Date(Date.now() + QUEUE_UNDO_WINDOW_MS).toISOString(), reason,
+        };
+        meta.tombstone = tombstone;
+        const changed = db.prepare(`UPDATE prompt_runs SET status = 'cancelled', cancel_requested = 1, cancel_reason = 'queue_deleted',
+            completed_at = ?, updated_at = ?, version = COALESCE(version, 1) + 1, metadata_json = ?
+          WHERE id = ? AND version = ? AND status IN ('queued', 'waiting') AND lease_owner IS NULL AND cancel_requested = 0`)
+          .run(at, at, promptMetaJson(meta), row.id, currentRevision);
+        if (Number(changed.changes ?? 0) !== 1) queueFail(409, 'queue/revision-conflict', 'prompt changed while it was being deleted', { currentRevision });
+        pushStep(row.id, 'Removed from queue', `tombstone ${tombstone.id} · undo before ${tombstone.expiresAt}`);
+        const fresh = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id);
+        const out = {
+          deleted: true, promptId, version: Number(fresh.version), expectedRevision,
+          tombstone: { id: tombstone.id, expiresAt: tombstone.expiresAt, deletedAt: tombstone.deletedAt, priorStatus: tombstone.priorStatus, priorPriority: tombstone.priorPriority, priorPosition: tombstone.priorPosition },
+          undoToken: tombstone.id, undoWindowMs: QUEUE_UNDO_WINDOW_MS,
+          counts: queueCounts(scope.projectId), remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
+        };
+        if (cmd.commandId) queueCommandWrite(cmd.commandId, { ...expectedCommand, status: 200, result: out, createdAt: queueNowIso() });
+        return out;
+      });
+      return c.json(result, 200);
+    } catch (error) { return queueErrorResponse(c, error); }
+  };
+  app.delete('/api/v1/prompts/:id/queue', queueDeleteHandler);
+  app.post('/api/v1/prompts/:id/queue/delete', queueDeleteHandler);
+  const promoteWaitingPromptToQueued = (row) => {
+    if (!row || row.status !== 'waiting') return row;
+    const meta = promptMeta(row);
+    delete meta.goalHold; delete meta.holdReasons;
+    const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, updated_at = ?
+        WHERE id = ? AND status = 'waiting' AND lease_owner IS NULL`).run(promptMetaJson(meta), queueNowIso(), row.id);
+    return db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id) ?? row;
+  };
+  app.post('/api/v1/prompts/:id/queue/restore', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const promptId = c.req.param('id');
+    const cmd = queueCommandIdOf(body, c);
+    if (cmd.error) return c.json({ error: cmd.error }, 400);
+    const undoToken = body.undoToken ?? body.tombstoneId ?? c.req.query('undoToken') ?? null;
+    const fingerprint = queueCommandFingerprint('queue.restore', promptId, scope.projectId, { undoToken: undoToken ?? null });
+    const expectedCommand = { kind: 'queue.restore', promptId, projectId: scope.projectId, fingerprint };
+    try {
+      const replay = queueCommandReplay(cmd.commandId, expectedCommand);
+      if (replay) return queueReplayResponse(c, replay);
+      const result = immediateTransaction(() => {
+        const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ? AND project_id = ?').get(promptId, scope.projectId);
+        if (!row) queueFail(404, 'queue/not-found', 'prompt not found in the explicit project');
+        let meta = promptMeta(row);
+        const tombstone = meta.tombstone;
+        if (!tombstone) queueFail(409, 'queue/not-tombstoned', 'prompt has no queue tombstone to restore');
+        if (row.status !== 'cancelled' || row.cancel_reason !== 'queue_deleted') queueFail(409, 'queue/undo-invalid', 'prompt changed after it was removed from the queue; Undo is no longer available');
+        if (undoToken != null && undoToken !== tombstone.id) queueFail(409, 'queue/undo-token-mismatch', 'undoToken does not match this prompt tombstone');
+        const expiresMs = Date.parse(tombstone.expiresAt);
+        if (!Number.isFinite(expiresMs) || Date.now() > expiresMs) queueFail(410, 'queue/undo-expired', `the Undo window expired at ${tombstone.expiresAt}`);
+        const priorStatus = tombstone.priorStatus === 'waiting' ? 'waiting' : 'queued';
+        delete meta.tombstone;
+        let blockers = [];
+        let restoredStatus = priorStatus;
+        if (priorStatus === 'queued') {
+          const trial = { ...row, status: 'queued', cancel_requested: 0, metadata_json: promptMetaJson(meta) };
+          blockers = promptHoldBlockers(trial);
+          if (blockers.length) {
+            restoredStatus = 'waiting';
+            meta = withHoldMetadata(meta, blockers);
+          }
+        }
+        const at = queueNowIso();
+        const changed = db.prepare(`UPDATE prompt_runs SET status = ?, cancel_requested = 0, cancel_reason = NULL, completed_at = NULL,
+            lease_owner = NULL, lease_expires_at = NULL, heartbeat_at = NULL, metadata_json = ?,
+            version = COALESCE(version, 1) + 1, updated_at = ?
+          WHERE id = ? AND version = ? AND status = 'cancelled'`)
+          .run(restoredStatus, promptMetaJson(meta), at, row.id, Number(row.version ?? 1));
+        if (Number(changed.changes ?? 0) !== 1) queueFail(409, 'queue/undo-invalid', 'prompt changed while it was being restored');
+        pushStep(row.id, 'Queue delete undone', restoredStatus === 'waiting' ? `restored to waiting (held: ${blockers.map((blocker) => blocker.code).join(', ')})` : 'restored to the scheduler queue');
+        const fresh = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id);
+        const out = {
+          restored: true, promptId, status: restoredStatus, priorStatus, version: Number(fresh.version),
+          held: restoredStatus === 'waiting' && priorStatus === 'queued', blockedReasons: blockers,
+          queuePosition: promptQueuePositions(scope.projectId).get(promptId) ?? null,
+          counts: queueCounts(scope.projectId), remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
+        };
+        if (cmd.commandId) queueCommandWrite(cmd.commandId, { ...expectedCommand, status: 200, result: out, createdAt: queueNowIso() });
+        return out;
+      });
+      if (result.status === 'queued') scheduler.kick();
+      return c.json(result, 200);
+    } catch (error) { return queueErrorResponse(c, error); }
+  });
+  const createAndClaimParallelFork = (source, { commandId = null } = {}) => {
+    const sourceContext = parseJsonLoose(source.context_json, null);
+    let newContext;
+    try {
+      // Independent snapshot: new executionId/contextHash and a fresh session;
+      // no source worktree is borrowed (the fork never shares mutable state).
+      newContext = createExecutionContext(db, {
+        projectId: source.project_id, repositoryId: sourceContext?.repositoryId ?? undefined,
+        branch: sourceContext?.branch ?? undefined, agentId: sourceContext?.agentId ?? undefined,
+        conversationId: source.conversation_id ?? sourceContext?.conversationId ?? undefined,
+        permissionProfile: sourceContext?.permissionProfile ?? undefined,
+        environment: sourceContext?.environment ?? undefined, executionPolicy: sourceContext?.executionPolicy ?? undefined,
+        mode: source.mode, allowRepositoryChoice: true,
+      }, { ownerId: GOAL_ACTOR });
+    } catch (error) {
+      return { ok: false, code: 'queue/fork-context-failed', error: error?.message ?? 'could not create an independent fork context', reasons: [{ code: 'fork_context_failed', message: error?.message ?? '' }] };
+    }
+    const forkId = `pr_${randomUUID().slice(0, 8)}`;
+    const at = queueNowIso();
+    const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(source.project_id).p ?? 0) + 1;
+    const meta = { forkOf: source.id, forkReason: 'send-now parallel', forkedBy: GOAL_ACTOR, createdAt: at };
+    if (commandId) meta.forkCommandId = commandId;
+    db.prepare(`INSERT INTO prompt_runs
+        (id, project_id, prompt_text, title, priority, position, mode, requested_role, role, context_json, capacity_json,
+         conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json,
+         permission_mode, permission_grant_id, requested_model_id, manual_proposal_id, version)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,NULL,'[]',?,'queued',?,?,?,?,?,1)`)
+      .run(forkId, source.project_id, source.prompt_text, source.title ?? null, source.priority, position, source.mode,
+        source.requested_role ?? null, source.role ?? null, JSON.stringify(newContext), source.capacity_json ?? null,
+        source.conversation_id ?? null, source.backlog_id ?? 'bl_general', at, JSON.stringify(meta),
+        source.permission_mode ?? 'auto', source.permission_grant_id ?? null, source.requested_model_id ?? null, source.manual_proposal_id ?? null);
+    try {
+      persistExecutionContext(db, newContext, { promptRunId: forkId });
+      for (const attachment of db.prepare('SELECT goal_id FROM goal_attachments WHERE detached_at IS NULL AND prompt_run_id = ? ORDER BY rowid ASC').all(source.id)) {
+        try { goals.attach({ goalId: attachment.goal_id, actorId: GOAL_ACTOR, promptRunId: forkId }); }
+        catch { /* the same-conversation attachment still governs the fork; never fail the claim for a duplicate attach */ }
+      }
+      pushStep(forkId, 'Parallel fork', `independent fork of ${source.id}; the original queue item is unchanged`);
+    } catch (error) {
+      try {
+        db.prepare(`UPDATE prompt_runs SET status = 'cancelled', cancel_requested = 1, cancel_reason = 'send_now_fork_failed',
+            completed_at = ?, updated_at = ? WHERE id = ? AND status = 'queued'`).run(queueNowIso(), queueNowIso(), forkId);
+      } catch { /* best-effort orphan cleanup; never mask the original error */ }
+      return { ok: false, code: 'queue/fork-failed', error: error?.message ?? 'parallel fork setup failed', forkPromptId: forkId, reasons: [{ code: 'fork_failed', message: error?.message ?? '' }] };
+    }
+    const previousPerProject = scheduler.perProjectConcurrency;
+    let attempt;
+    try {
+      scheduler.perProjectConcurrency = previousPerProject + 1;
+      attempt = attemptImmediateClaim(db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(forkId));
+    } finally { scheduler.perProjectConcurrency = previousPerProject; }
+    if (!attempt.claimed) {
+      db.prepare(`UPDATE prompt_runs SET status = 'cancelled', cancel_requested = 1, cancel_reason = 'send_now_fork_not_claimed',
+          completed_at = ?, updated_at = ? WHERE id = ? AND status = 'queued'`).run(queueNowIso(), queueNowIso(), forkId);
+      pushStep(forkId, 'Parallel fork failed', 'the scheduler did not claim the fork; cancelled so it cannot duplicate later');
+      return { ok: false, code: 'queue/fork-not-claimed', error: 'the scheduler did not claim the parallel fork', forkPromptId: forkId, reasons: [{ code: 'fork_not_claimed' }] };
+    }
+    const forkRow = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(forkId);
+    return {
+      ok: true, forkPromptId: forkId,
+      fork: {
+        id: forkRow.id, status: forkRow.status, version: forkRow.version, forkOf: source.id,
+        parentPromptId: null, contextHash: newContext.contextHash, executionId: newContext.executionId,
+        conversationId: forkRow.conversation_id, independentContext: true,
+      },
+    };
+  };
+  const sendNextWatchers = new Map();
+  const armRunNextWatcher = (promptId, projectId) => {
+    if (sendNextWatchers.has(promptId)) return;
+    const token = { stopped: false };
+    sendNextWatchers.set(promptId, token);
+    const stop = () => { token.stopped = true; sendNextWatchers.delete(promptId); };
+    (async () => {
+      while (!token.stopped) {
+        const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId);
+        if (!row) { stop(); return; }
+        const meta = promptMeta(row);
+        if (!meta.sendNowNext) { stop(); return; }
+        if (row.status === 'running' || !['queued', 'waiting'].includes(row.status)) { stop(); return; }
+        if (!(scheduler.started && !scheduler.stopping)) { stop(); return; }
+        const lane = queueLaneStatus(projectId);
+        if (!lane.globalBusy && !lane.projectBusy) {
+          const blockers = promptDispatchBlockers(row);
+          if (blockers.length) {
+            const nextMeta = promptMeta(row); delete nextMeta.sendNowNext;
+            db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(nextMeta), queueNowIso(), row.id);
+            pushStep(row.id, 'Send now blocked', blockers.map((blocker) => blocker.code).join(', '));
+            stop(); return;
+          }
+          const target = row.status === 'waiting' ? promoteWaitingPromptToQueued(row) : row;
+          if (target.status === 'queued') {
+            const attempt = attemptImmediateClaim(target);
+            if (attempt.claimed) { stop(); return; }
+          }
+          await queueSleep(20);
+          continue;
+        }
+        // Await the in-process run(s) holding this project's lane; the promise
+        // continuation runs as a microtask before the scheduler's kick timer,
+        // so the next claim is ours instead of another queued item.
+        const entries = lane.projectRunningIds.map((id) => scheduler.active.get(id)?.promise).filter(Boolean);
+        await Promise.race([
+          ...(entries.length ? [Promise.allSettled(entries)] : []),
+          queueSleep(entries.length ? 50 : 25),
+        ]);
+      }
+    })().catch(() => { stop(); });
+  };
+  app.post('/api/v1/prompts/:id/send-now', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const promptId = c.req.param('id');
+    const cmd = queueCommandIdOf(body, c);
+    if (cmd.error) return c.json({ error: cmd.error }, 400);
+    const onBusy = body.onBusy ?? 'block';
+    if (!['block', 'next', 'parallel', 'replace'].includes(onBusy)) {
+      return c.json({ error: 'onBusy must be block, next, parallel or replace', code: 'queue/invalid-on-busy' }, 400);
+    }
+    let expectedRevision = null;
+    if (body.expectedRevision !== undefined && body.expectedRevision !== null) {
+      expectedRevision = Number(body.expectedRevision);
+      if (!Number.isInteger(expectedRevision) || expectedRevision < 1) return c.json({ error: 'expectedRevision must be a positive integer' }, 400);
+    }
+    const fingerprint = queueCommandFingerprint('queue.send-now', promptId, scope.projectId, { onBusy, expectedRevision });
+    const expectedCommand = { kind: 'queue.send-now', promptId, projectId: scope.projectId, fingerprint };
+    const finish = (status, result) => {
+      if (cmd.commandId) queueCommandWrite(cmd.commandId, { ...expectedCommand, status, result, createdAt: queueNowIso() });
+      return c.json(result, status);
+    };
+    try {
+      const replay = queueCommandReplay(cmd.commandId, expectedCommand);
+      if (replay) return queueReplayResponse(c, replay);
+      const readRow = () => db.prepare('SELECT * FROM prompt_runs WHERE id = ? AND project_id = ?').get(promptId, scope.projectId);
+      let row = readRow();
+      if (!row) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+      if (row.status === 'running' || row.lease_owner) {
+        return c.json({ error: 'prompt is claimed/running; send-now never mutates a running prompt', code: 'queue/claimed', status: row.status }, 409);
+      }
+      if (promptMeta(row).tombstone) return c.json({ error: 'prompt was deleted from the queue; Undo it before sending', code: 'queue/deleted' }, 409);
+      if (!['queued', 'waiting'].includes(row.status)) {
+        return c.json({ error: `prompt in status ${row.status} cannot be sent now`, code: 'queue/invalid-state', status: row.status }, 409);
+      }
+      if (expectedRevision != null && Number(row.version ?? 1) !== expectedRevision) {
+        return c.json({ error: `prompt revision changed to ${Number(row.version ?? 1)}`, code: 'queue/revision-conflict', currentRevision: Number(row.version ?? 1), expectedRevision }, 409);
+      }
+      if (!(scheduler.started && !scheduler.stopping)) {
+        return c.json({ error: 'the durable prompt scheduler is not running; send-now cannot claim work', code: 'queue/scheduler-not-running', reasons: [{ code: 'scheduler_not_running', message: 'the scheduler is stopped' }] }, 409);
+      }
+      const blockers = promptDispatchBlockers(row);
+      if (blockers.length) return c.json({ error: 'prompt is blocked from dispatch', code: 'queue/blocked', reasons: blockers }, 409);
+      const lane = queueLaneStatus(scope.projectId);
+      if (!lane.globalBusy && !lane.projectBusy) {
+        const target = row.status === 'waiting' ? promoteWaitingPromptToQueued(row) : row;
+        const attempt = attemptImmediateClaim(target);
+        if (attempt.claimed) {
+          return finish(200, {
+            action: 'claimed', sent: true, promptId, status: 'running', leaseOwner: scheduler.ownerId,
+            queuePosition: null, counts: queueCounts(scope.projectId),
+            remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
+          });
+        }
+        return c.json({ error: 'the scheduler did not claim the selected prompt', code: 'queue/claim-not-acquired', reasons: [{ code: 'claim_not_acquired', message: 'the scheduler did not claim the selected prompt', status: attempt.reason ?? null }] }, 409);
+      }
+      if (onBusy === 'block') {
+        return c.json({
+          error: 'the execution lane is busy', code: 'queue/lane-busy', reasons: laneBusyReasons(lane),
+          options: ['next', 'parallel', 'replace'],
+          lane: { effectiveConcurrency: lane.effectiveConcurrency, perProjectConcurrency: lane.perProjectConcurrency, globalActive: lane.globalActive, projectRunningIds: lane.projectRunningIds },
+        }, 409);
+      }
+      if (onBusy === 'next') {
+        const meta = promptMeta(row);
+        meta.sendNowNext = { commandId: cmd.commandId ?? null, at: queueNowIso(), projectId: scope.projectId, waitingFor: lane.projectRunningIds };
+        db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(meta), queueNowIso(), row.id);
+        pushStep(row.id, 'Send now queued', `will be claimed next when the lane frees${lane.projectRunningIds.length ? ` (waiting for ${lane.projectRunningIds.join(', ')})` : ''}`);
+        armRunNextWatcher(promptId, scope.projectId);
+        return finish(202, {
+          action: 'run_next_pending', accepted: true, promptId, status: row.status,
+          queuePosition: promptQueuePositions(scope.projectId).get(promptId) ?? null,
+          waitingFor: lane.projectRunningIds, counts: queueCounts(scope.projectId),
+        });
+      }
+      if (onBusy === 'parallel') {
+        if (lane.globalBusy) {
+          return c.json({ error: 'no global scheduler slot is free for a parallel fork', code: 'queue/lane-busy', reasons: laneBusyReasons(lane), options: ['next', 'replace'] }, 409);
+        }
+        if (row.permission_mode === 'manual' && ['execute', 'autonomous'].includes(row.mode)) {
+          return c.json({ error: 'one-shot manual approval cannot be forked in parallel; use replace or next', code: 'queue/manual-approval-single-use', reasons: [{ code: 'manual_approval_single_use', message: 'manual approval is one-shot and cannot be shared by two runs' }] }, 409);
+        }
+        const fork = createAndClaimParallelFork(row, { commandId: cmd.commandId });
+        if (!fork.ok) return c.json({ error: fork.error, code: fork.code, forkPromptId: fork.forkPromptId, reasons: fork.reasons ?? [] }, 409);
+        return finish(200, {
+          action: 'parallel_fork', sent: true, promptId, status: 'running',
+          forkPromptId: fork.forkPromptId, fork: fork.fork,
+          originalPromptId: promptId, originalPromptStatus: readRow()?.status ?? null,
+          counts: queueCounts(scope.projectId), remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
+        });
+      }
+      if (onBusy === 'replace') {
+        if (!lane.projectRunningIds.length) {
+          return c.json({ error: 'no running prompt in this project to replace; the global lane is busy with other projects', code: 'queue/lane-busy', reasons: laneBusyReasons(lane), options: ['next', 'block'] }, 409);
+        }
+        const currentId = lane.projectRunningIds[0];
+        const cancelResult = scheduler.cancel(currentId, `replaced by send-now of ${promptId}`);
+        let acknowledged = false;
+        if (cancelResult.found && cancelResult.changed !== false) {
+          if (!cancelResult.cancelling) acknowledged = true;
+          else {
+            const entry = scheduler.active.get(currentId);
+            if (entry?.promise) {
+              acknowledged = await Promise.race([entry.promise.then(() => true, () => true), queueSleep(QUEUE_CANCEL_ACK_TIMEOUT_MS).then(() => false)]);
+            } else {
+              const deadline = Date.now() + QUEUE_CANCEL_ACK_TIMEOUT_MS;
+              while (Date.now() < deadline) {
+                const current = db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(currentId);
+                if (!current || current.status !== 'running') { acknowledged = true; break; }
+                await queueSleep(10);
+              }
+            }
+            if (acknowledged) {
+              const afterCancel = db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(currentId);
+              acknowledged = !afterCancel || afterCancel.status !== 'running';
+            }
+          }
+        } else if (cancelResult.found) {
+          const current = db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(currentId);
+          acknowledged = !current || current.status !== 'running';
+        }
+        if (!acknowledged) {
+          return c.json({
+            error: 'the current run did not acknowledge cancellation in time; the selected prompt was not sent',
+            code: 'queue/cancel-not-acknowledged', currentPromptId: currentId,
+            currentStatus: db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(currentId)?.status ?? null,
+            timeoutMs: QUEUE_CANCEL_ACK_TIMEOUT_MS,
+          }, 409);
+        }
+        row = readRow();
+        if (!row) return c.json({ error: 'prompt not found after cancelling the current run' }, 404);
+        if (row.status === 'running') {
+          if (row.lease_owner === scheduler.ownerId) {
+            return finish(200, {
+              action: 'claimed', replacedPromptId: currentId, sent: true, promptId, status: 'running',
+              counts: queueCounts(scope.projectId), remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
+            });
+          }
+          return c.json({ error: 'prompt is already running', code: 'queue/claimed' }, 409);
+        }
+        if (!['queued', 'waiting'].includes(row.status)) {
+          return c.json({ error: `prompt in status ${row.status} cannot be sent now`, code: 'queue/invalid-state' }, 409);
+        }
+        const postCancelBlockers = promptDispatchBlockers(row);
+        if (postCancelBlockers.length) return c.json({ error: 'prompt is blocked from dispatch', code: 'queue/blocked', reasons: postCancelBlockers, replacedPromptId: currentId }, 409);
+        const afterLane = queueLaneStatus(scope.projectId);
+        if (afterLane.globalBusy || afterLane.projectBusy) {
+          return c.json({ error: 'the lane became busy again before the selected prompt could be claimed', code: 'queue/lane-busy', reasons: [...laneBusyReasons(afterLane), { code: 'cancel_acknowledged', message: `prompt ${currentId} was cancelled` }], replacedPromptId: currentId }, 409);
+        }
+        const target = row.status === 'waiting' ? promoteWaitingPromptToQueued(row) : row;
+        const attempt = attemptImmediateClaim(target);
+        if (attempt.claimed) {
+          return finish(200, {
+            action: 'replaced_and_claimed', replacedPromptId: currentId, sent: true, promptId, status: 'running',
+            counts: queueCounts(scope.projectId), remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
+          });
+        }
+        return c.json({ error: 'the scheduler did not claim the selected prompt after cancellation', code: 'queue/claim-not-acquired', replacedPromptId: currentId, reasons: [{ code: 'claim_not_acquired', status: attempt.reason ?? null }] }, 409);
+      }
+      return c.json({ error: 'unsupported onBusy mode', code: 'queue/invalid-on-busy' }, 400);
+    } catch (error) { return queueErrorResponse(c, error); }
   });
 
   app.get('/api/v1/progress', (c) => {
@@ -5210,9 +6407,19 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match(e.request).then((hit) => hit ?? caches.match('/'))));
 });`, 200, { 'content-type': 'text/javascript' }));
 
-  if (autoStartScheduler) { scheduler.start(); if (proactiveScheduler && proactiveScheduleInitiallyEnabled) proactiveScheduler.start(); }
+  if (autoStartScheduler) {
+    scheduler.start();
+    if (proactiveScheduler && proactiveScheduleInitiallyEnabled) proactiveScheduler.start();
+    // Re-arm in-process "send now → next" watchers after a runtime restart. The
+    // next marker is durable in prompt_runs.metadata_json; prompts without one
+    // are unaffected, and a marker is cleared by the next real claim.
+    for (const pending of db.prepare("SELECT id, project_id FROM prompt_runs WHERE status IN ('queued','waiting') AND json_extract(COALESCE(metadata_json,'{}'),'$.sendNowNext') IS NOT NULL").all()) {
+      armRunNextWatcher(pending.id, pending.project_id);
+    }
+  }
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
+    goals,
     accountMigration,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
