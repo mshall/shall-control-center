@@ -1,0 +1,33 @@
+{
+  "ranAt": "2026-12-21T16:11:23.236Z",
+  "evidenceKind": "browser client-fixture smoke (synthetic API fixtures; Wave-2 routes were not wired in app.js on this branch)",
+  "browser": "Chrome headless via Playwright-core (no repo dependency)",
+  "viewport": "1280x900",
+  "data": "synthetic fixtures only; in-memory runtime for static assets",
+  "checks": [
+    "reality: explicit receipt modal (no default exit code, incident hidden for exit 0), POST body, dedupe/stale/state badges and filtered receipt list",
+    "autopilot: open-gap-only checkbox list, dry-run/queue body without owner id, budget display and steps/execution audit with prompt links",
+    "missions: $0 ledger display, assign→start→submit→verify gates, escalation resolve, authorize+queue explicit steps and terminal stop",
+    "memory: project export download with deleted toggle, lexical-only search envelope, bundle mapping + dry-run preview + confirm commit without overwrite",
+    "product intelligence: snapshot list/seeding, guarded snapshot POST payload, from/to diff with un-converted currency changes and em-dash deltas, price history null labels, summary counters/events, read-only backlog linkage and filter query mapping",
+    "fallback: missing wave-2 routes leave Autopilot, Product Intelligence and Reality receipts usable with explicit unavailable states"
+  ],
+  "requestCount": 92,
+  "dialogCount": 0,
+  "pageErrors": [],
+  "missingFixtures": [],
+  "screenshots": [
+    "v5-swarm-ui2-reality-receipt.png",
+    "v5-swarm-ui2-reality-receipts.png",
+    "v5-swarm-ui2-autopilot-preview.png",
+    "v5-swarm-ui2-autopilot-audit.png",
+    "v5-swarm-ui2-missions-execution.png",
+    "v5-swarm-ui2-missions-stopped.png",
+    "v5-swarm-ui2-memory-import.png",
+    "v5-swarm-ui2-memory-tools.png",
+    "v5-swarm-ui2-market-intelligence.png",
+    "v5-swarm-ui2-market-snapshot.png",
+    "v5-swarm-ui2-market-diff.png",
+    "v5-swarm-ui2-market-history.png"
+  ]
+}
