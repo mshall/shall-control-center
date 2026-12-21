@@ -37,3 +37,5 @@ Lead integrates sequentially, applies shared app.js/v3-client/Swift wiring only 
 Fresh/signed-out launch exposes no work and offers Google sign-in; verified identity sees only owned/shared scope; second account cannot see owner data; legacy work migrates only through independent owner proof; profile menu exposes Settings/Account & Login; Stable app/DMG runs without checkout or system Node and isolates Dev; lifecycle/cold Dock, background, recovery, updates, diagnostics, productivity and emergency controls match the V6.4 sections. See `V6_4_ACCEPTANCE_REGISTER.md`.
 
 Runtime auth w46 merged `d7390ee` via `7ee25aa` (CP-209); account UI w47 active. w44 packaging merged CP-208.
+
+CP-214: combined live Chromium + runtime + loopback test IdP auth smoke passed: signed-out welcome had 1 Sign in with Google button, full start/callback/me signedIn=true principal org_owner, route /v3 canonical, 0 console errors; screenshot `reports/screenshots/v64-auth-live-test-idp.png`, evidence `reports/evidence/v64-auth-ui-live-idp-smoke-2026-12-21.json`. Test IdP only; real Google login still unverified.

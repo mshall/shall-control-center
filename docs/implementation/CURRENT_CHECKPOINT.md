@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-214 — Combined live loopback-IdP auth + account UI smoke; other workers still active
+
+**Status: goal round 33; V6.4/V6.5 active; real Google login still unverified.**
+
+- Live Chromium against temp `createApp` + loopback test IdP (owner identity linked with test-only verifier) completed the actual UI flow: signed-out /v3 showed 1 Sign in with Google button; start→IdP→callback→session; `/api/v1/auth/me` 200 signedIn=true principal roles [org_owner] isOwner true; final URL `/v3?...`; 0 console errors. Screenshot `reports/screenshots/v64-auth-live-test-idp.png`; evidence `reports/evidence/v64-auth-ui-live-idp-smoke-2026-12-21.json`; commit `6a45ed7`. Limits: loopback test IdP only, not real Google; no data-route per-resource isolation.
+- 8 exclusive workers active: w52 queue/Goals UI, w53 plugins Discover UI module, w54 auth lock/session routes, w55 plugin connection lifecycle, w56 Stable DMG cold launch QA, w57 native Dock/Quick Chat, w58 principal authorization core, w59 update center UI.
+
 ## CP-2026-12-21-213 — V6.5 Goals HTTP + inline queue real backend merged from w51; 1133 tests
 
 **Status: goal active; V6.5/V6.4 active; real Google login unverified; live verified plugins 4/40; Queue/Goals UI pending.**
