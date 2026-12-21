@@ -4087,6 +4087,29 @@ export function createApp({
   app.post('/api/v1/compute/leases/recover-expired', (c) => c.json(computeNetwork.recoverExpiredLeases()));
   app.post('/api/v1/compute/leases/:id/heartbeat', async (c) => { const body = await c.req.json().catch(() => ({})); const lease = computeNetwork.getLease(c.req.param('id')); if (lease) { const denied = denyWorker(c, lease.nodeId); if (denied) return denied; } try { return c.json(computeNetwork.renewLease(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/compute/leases/:id/release', async (c) => { const body = await c.req.json().catch(() => ({})); const lease = computeNetwork.getLease(c.req.param('id')); if (lease) { const denied = denyWorker(c, lease.nodeId); if (denied) return denied; } try { return c.json(computeNetwork.releaseLease(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  const ownerLease = (c) => {
+    const lease = computeNetwork.getLease(c.req.param('id'));
+    if (!lease) return null;
+    const node = computeNetwork.getNode(lease.nodeId);
+    return node && node.ownerUserId === bootstrap.owner.id ? lease : null;
+  };
+  // Worker-reported claim/receipt contract. The route never executes work;
+  // worker token auth is mandatory and no workerToken is accepted from the URL.
+  app.post('/api/v1/compute/leases/:id/claim', async (c) => {
+    const denied = denyWorker(c, computeNetwork.getLease(c.req.param('id'))?.nodeId ?? null); if (denied) return denied;
+    const body = await c.req.json().catch(() => ({}));
+    if (body && typeof body === 'object' && Object.prototype.hasOwnProperty.call(body, 'workerToken')) return c.json({ error: 'workerToken must be supplied only in the x-compute-worker-token header' }, 400);
+    try { return c.json(computeNetwork.claimLease(c.req.param('id'), { workerId: body?.workerId, workerToken: c.req.header('x-compute-worker-token') ?? null }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/compute/leases/:id/receipt', async (c) => {
+    const denied = denyWorker(c, computeNetwork.getLease(c.req.param('id'))?.nodeId ?? null); if (denied) return denied;
+    const body = await c.req.json().catch(() => ({}));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'receipt body must be an object' }, 400);
+    if (Object.prototype.hasOwnProperty.call(body, 'workerToken')) return c.json({ error: 'workerToken must be supplied only in the x-compute-worker-token header' }, 400);
+    try { return c.json(computeNetwork.submitLeaseReceipt(c.req.param('id'), { workerId: body.workerId, workerToken: c.req.header('x-compute-worker-token') ?? null, outcome: body.outcome, summary: body.summary, evidence: body.evidence, artifactRefs: body.artifactRefs, startedAt: body.startedAt, finishedAt: body.finishedAt }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/compute/leases/:id/claim', (c) => { const lease = ownerLease(c); return lease ? c.json({ claim: computeNetwork.getLeaseClaim(lease.id) }) : c.json({ error: 'compute lease not found' }, 404); });
+  app.get('/api/v1/compute/leases/:id/receipt', (c) => { const lease = ownerLease(c); return lease ? c.json({ receipt: computeNetwork.getLeaseReceipt(lease.id) }) : c.json({ error: 'compute lease not found' }, 404); });
   app.get('/api/v1/compute/summary', (c) => c.json(computeNetwork.summary({ ownerUserId: bootstrap.owner.id })));
 
   // --- V5.0 Commercial Readiness / editions & entitlements ----------------------

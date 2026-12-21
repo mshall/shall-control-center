@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-161 — Compute lease claim/receipt API + read-only UI wired; 747 tests
+
+**Status: goal active round 9; #35/BR-09 still Partial.**
+
+- Wired Wave-3 `ComputeNetworkService.claimLease` / `submitLeaseReceipt` / `getLeaseClaim` / `getLeaseReceipt`: `POST /api/v1/compute/leases/:id/claim`, `POST …/receipt` with mandatory `x-compute-worker-token` header, rejects `workerToken` in body (400), claim-before-receipt, replay/conflict semantics; owner-scoped read `GET …/claim` and `GET …/receipt`.
+- Added read-only lease **Claim & receipt** button/modal in Compute page; states worker-reported only (no execution/independent verification), shows claim/receipt JSON or explicit not-yet states; no worker token is collected/embedded in this modal.
+- New `v5-compute-receipts-api.test.js` 2/2 pass (worker-header auth, claim/receipt flow, replay/conflict, body-token rejection, owner read, UI wiring). Full suite **747 tests, 746 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-160 — Design contrast analyzer wired to API + Design Studio UI; 745 tests
 
 **Status: goal active round 8; #35/BR-09 still Partial.**
