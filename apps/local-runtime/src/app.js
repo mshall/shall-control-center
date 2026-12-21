@@ -82,6 +82,7 @@ export function createApp({
   codingModelCall, codingAgent: codingAgentOverride, executionRunner, buildRunner, autoStartScheduler = true,
   discoveryOptions, openProvider, ollamaRuntime: ollamaRuntimeOverride,
   proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000),
+  allowHealthRepairs = process.env.SHALL_ENABLE_HEALTH_REPAIRS === '1',
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -135,7 +136,7 @@ export function createApp({
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
   const modelEvolution = new ModelEvolutionService(db);
-  const health = new HealthService(db);
+  const health = new HealthService(db, { allowRepairs: allowHealthRepairs === true });
   const variants = new VariantService(db);
   const syntheticUsers = new SyntheticUserService(db);
   const outcomeEconomics = new OutcomeEconomicsService(db);
@@ -3738,6 +3739,27 @@ export function createApp({
     try {
       return c.json(health.diagnose({ projectId, runtime: { scheduler: { started: scheduler.started, active: scheduler.active?.size ?? 0 }, uptimeSeconds: Math.floor(process.uptime()), memoryBytes: process.memoryUsage().rss } }));
     } catch (error) { return productError(c, error); }
+  });
+
+  // --- Operational Trust explicit repair plans ---------------------------------
+  app.get('/api/v1/health/repairs/capabilities', (c) => c.json(health.repairCapabilities()));
+  app.get('/api/v1/health/repairs/audit', (c) => {
+    const projectId = c.req.query('projectId') ?? null; const limit = c.req.query('limit') === undefined ? 50 : Number(c.req.query('limit'));
+    try { return c.json({ records: health.listRepairAudit({ projectId, limit }) }); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/health/repairs/plans', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'repair plan body must be an object' }, 400);
+    try { return c.json(health.planRepair({ projectId: body.projectId ?? null, actions: body.actions, reason: body.reason ?? '', dryRun: body.dryRun === true, actor: bootstrap.owner.id }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/health/repairs/:planId', (c) => { try { return c.json(health.getRepairStatus(c.req.param('planId'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/health/repairs/:planId/apply', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(await health.applyRepair(c.req.param('planId'), { confirm: body?.confirm === true, actor: bootstrap.owner.id, reason: body?.reason ?? null })); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/health/repairs/:planId/rollback', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(health.rollbackRepair(c.req.param('planId'), { confirm: body?.confirm === true, actor: bootstrap.owner.id, reason: body?.reason ?? null })); } catch (error) { return productError(c, error); }
   });
 
   // --- V5.0 Parallel Implementation Variants ---------------------------------

@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-162 — Operational Trust repair API + owner-enabled Diagnose UI wired; 749 tests
+
+**Status: goal active round 10; #35/BR-09 still Partial.**
+
+- Added `allowHealthRepairs` option to `createApp` (default env `SHALL_ENABLE_HEALTH_REPAIRS === '1'`; default off) passed to `HealthService`; capabilities/plan/status/apply/rollback/audit routes wired (`/api/v1/health/repairs/...`), actor server-bound to bootstrap owner; confirm required for apply/rollback.
+- Added owner-enabled repair controls inside Diagnose Shall modal: checkboxes (requeue stale leases; refresh backup only if runner configured), reason, preview, create executable plan, confirm apply and rollback; disabled mode clearly diagnose-only. No automatic repairs/deletion/overwrite.
+- New `v5-health-repairs-api.test.js` 2/2 pass (off by default, opt-in capabilities, preview/plan/apply/rollback/audit HTTP + static UI). Full suite **749 tests, 748 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-161 — Compute lease claim/receipt API + read-only UI wired; 747 tests
 
 **Status: goal active round 9; #35/BR-09 still Partial.**

@@ -2486,8 +2486,27 @@ async function diagnoseShall() {
     const d = await api('/api/v1/health/diagnose' + projectQuery());
     const checks = d.checks.map((c) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><span class="badge ${c.status === 'ok' ? 'green' : c.status === 'warning' ? 'orange' : c.status === 'critical' ? 'red' : 'neutral'}">${esc(c.status)}</span> ${esc(c.label)}</div><div class="criterion-evidence">${esc(c.detail)}</div></div></div>`).join('');
     const repairs = d.repairs.length ? d.repairs.map((r) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(r.title)}</div><div class="criterion-evidence">${esc(r.detail)} · ${esc(r.execution)}</div></div></div>`).join('') : '<div class="muted small">No repair suggestions.</div>';
-    openModal(`<h2 id="v3-modal-title">Diagnose Shall — ${esc(d.status)}</h2><p>${esc(d.policy)}</p><div class="muted small">Project scope: ${esc(d.projectId || 'all projects')} · diagnosed ${esc(fmtTime(d.diagnosedAt))}</div><div class="section-heading muted small" style="margin-top:8px;">Checks</div>${checks}<div class="section-heading muted small" style="margin-top:10px;">Repair suggestions</div>${repairs}<div class="form-actions"><button class="btn primary" id="diagnose-close">Close</button></div>`);
+    const policy = d.repairPolicy || {};
+    const repairControls = policy.ownerEnabled ? `<div class="card" style="margin-top:8px;"><strong>Owner-approved repair plan</strong><p class="muted small">Explicit plan first; apply requires confirm and is audited. No automatic repairs, deletion or overwrite.</p><label class="small"><input type="checkbox" id="hrp-requeue" checked /> Requeue expired/stale running leases</label><label class="small" style="display:block;margin-top:4px;"><input type="checkbox" id="hrp-refresh" ${policy.backupRunnerConfigured ? '' : 'disabled'} /> Refresh stale backup${policy.backupRunnerConfigured ? '' : ' (backup runner not configured)'}</label><div class="form-row" style="margin-top:6px;"><label for="hrp-reason">Reason</label><input class="input" id="hrp-reason" maxlength="1000" placeholder="Why this repair is needed" /></div><div class="row"><button class="btn" id="hrp-preview">Preview plan</button><button class="btn primary" id="hrp-plan">Create executable plan…</button></div><div id="hrp-result" role="region" aria-live="polite"></div></div>` : `<div class="muted small" style="margin-top:8px;">Repairs are disabled (diagnose-only). Enable with SHALL_ENABLE_HEALTH_REPAIRS=1 and a backup runner before creating owner plans.</div>`;
+    openModal(`<h2 id="v3-modal-title">Diagnose Shall — ${esc(d.status)}</h2><p>${esc(d.policy)}</p><div class="muted small">Project scope: ${esc(d.projectId || 'all projects')} · diagnosed ${esc(fmtTime(d.diagnosedAt))}</div><div class="section-heading muted small" style="margin-top:8px;">Checks</div>${checks}<div class="section-heading muted small" style="margin-top:10px;">Repair suggestions</div>${repairs}${repairControls}<div class="form-actions"><button class="btn primary" id="diagnose-close">Close</button></div>`);
     $('#diagnose-close').onclick = closeModal;
+    if (policy.ownerEnabled) {
+      const runRepair = async (dryRun) => {
+        const actions = []; if ($('#hrp-requeue')?.checked) actions.push('requeue_stale_leases'); if ($('#hrp-refresh')?.checked) actions.push('refresh_backup');
+        if (!actions.length) { toast('Choose at least one repair action.'); return; }
+        try {
+          const plan = await post('/api/v1/health/repairs/plans', { projectId: state.projectId || null, actions, reason: $('#hrp-reason')?.value.trim() || '', dryRun });
+          const box = $('#hrp-result'); if (!box) return;
+          box.innerHTML = `<div class="section-heading muted small" style="margin-top:8px;">${dryRun ? 'Preview' : 'Plan'} · ${esc(plan.status)}${plan.planId ? ' · ' + esc(plan.planId) : ''}</div><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:26vh;overflow:auto;">${esc(JSON.stringify(plan, null, 2))}</pre>${plan.persisted ? `<div class="row" style="margin-top:6px;"><button class="btn small primary" id="hrp-apply">Apply plan now…</button><button class="btn small ghost" id="hrp-rollback">Rollback…</button></div>` : ''}`;
+          if (plan.persisted) {
+            $('#hrp-apply').onclick = async () => { if (!confirm('Apply this repair plan now? It will requeue stale leases using compare-and-swap and write an audit record.')) return; try { await post(`/api/v1/health/repairs/${encodeURIComponent(plan.planId)}/apply`, { confirm: true, reason: $('#hrp-reason')?.value.trim() || '' }); toast('Repair plan apply recorded.'); await diagnoseShall(); } catch (error) { toast(error.message); } };
+            $('#hrp-rollback').onclick = async () => { if (!confirm('Roll back this repair plan? Only untouched requeued rows are restored; backups are append-only.')) return; try { await post(`/api/v1/health/repairs/${encodeURIComponent(plan.planId)}/rollback`, { confirm: true, reason: $('#hrp-reason')?.value.trim() || '' }); toast('Repair rollback recorded.'); await diagnoseShall(); } catch (error) { toast(error.message); } };
+          }
+        } catch (error) { toast(error.message); }
+      };
+      $('#hrp-preview').onclick = () => runRepair(true);
+      $('#hrp-plan').onclick = () => runRepair(false);
+    }
   } catch (error) { toast(error.message); }
 }
 
