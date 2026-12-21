@@ -35,3 +35,5 @@ Lead integrates sequentially, applies shared app.js/v3-client/Swift wiring only 
 ## Required end state
 
 Fresh/signed-out launch exposes no work and offers Google sign-in; verified identity sees only owned/shared scope; second account cannot see owner data; legacy work migrates only through independent owner proof; profile menu exposes Settings/Account & Login; Stable app/DMG runs without checkout or system Node and isolates Dev; lifecycle/cold Dock, background, recovery, updates, diagnostics, productivity and emergency controls match the V6.4 sections. See `V6_4_ACCEPTANCE_REGISTER.md`.
+
+Runtime auth w46 merged `d7390ee` via `7ee25aa` (CP-209); account UI w47 active. w44 packaging merged CP-208.

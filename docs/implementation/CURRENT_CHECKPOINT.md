@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-209 — V6.4 runtime Google auth routes and first-party sessions merged from w46; 1033 tests
+
+**Status: goal active; V6.5/V6.4 active; real Google login unverified; live verified plugins 0/40 baseline.**
+
+- Merged w46 (`d7390ee`) as `7ee25aa`: GET /api/v1/auth/status, POST /auth/google/start (PKCE S256/state/nonce, binding cookie, 10m attempt), GET /auth/google/callback (injected exchange/JWKS verify or strict gated loopback IdP; unknown identity refused with no writes), GET /auth/me, POST /auth/logout; first-party session cookie HttpOnly/SameSite=Strict/Secure opt-in; hash-only DB sessions; self-asserted owner/role headers globally rejected; 11 tests. No live Google login (no real client config/account); existing data routes still bootstrap.owner, so full per-resource isolation A05/A06/A07/A09 remains pending; no invites/lock/reauth-all UI endpoints.
+- Full suite **1033 tests, 1032 pass, 0 fail, 1 skipped**. Active w47 account UI, w48 Goals, w49 plugins, w50 logo motion.
+
 ## CP-2026-12-21-208 — Standalone Stable/Dev packaging + DMG staging merged from w44; 1022 tests
 
 **Status: goal active; V6.5/V6.4 active; live Google login and real vendor accounts unverified.**
