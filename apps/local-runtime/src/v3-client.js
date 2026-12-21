@@ -1804,6 +1804,30 @@ function openPreviewAnnotateModal(captureId) {
   };
   $('#pva-comment').focus();
 }
+function openPreviewCaptureModal(sessionId) {
+  const s = (state.previews || []).find((x) => x.id === sessionId);
+  if (!s) { toast('Preview session not found; reload this view.'); return; }
+  const domain = s.authorizedDomains?.[0] || '';
+  const scheme = ['127.0.0.1','localhost','::1'].includes(domain) ? 'http' : 'https';
+  const defaultUrl = domain && domain === location.hostname ? `${location.origin}/` : `${scheme}://${domain}/`;
+  openModal(`<h2 id="v3-modal-title">Capture preview screenshot</h2><p>Owner-triggered one-shot Chrome capture. The URL host must match this session's authorized domains (${esc(s.authorizedDomains.join(', ') || 'none')}). No live stream or page interaction is performed.</p>
+    <div class="form-row"><label for="pvc-url">Authorized preview URL</label><input class="input" id="pvc-url" value="${esc(defaultUrl)}" /></div>
+    <div class="form-row"><label for="pvc-preset">Viewport preset</label><select class="select" id="pvc-preset"><option value="1280x900">Desktop · 1280×900</option><option value="390x844">Mobile · 390×844</option><option value="820x1180">Tablet · 820×1180</option><option value="custom">Custom</option></select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="pvc-width">Width px (320–3840)</label><input class="input" id="pvc-width" type="number" min="320" max="3840" value="1280" /></div><div class="form-row" style="flex:1;"><label for="pvc-height">Height px (320–2160)</label><input class="input" id="pvc-height" type="number" min="320" max="2160" value="900" /></div></div>
+    <div class="form-actions"><button class="btn" id="pvc-cancel">Cancel</button><button class="btn primary" id="pvc-save">Capture screenshot</button></div>`);
+  $('#pvc-cancel').onclick = closeModal;
+  $('#pvc-preset').onchange = () => {
+    const value = $('#pvc-preset').value; if (value === 'custom') return;
+    const [w, h] = value.split('x'); $('#pvc-width').value = w; $('#pvc-height').value = h;
+  };
+  $('#pvc-save').onclick = async () => {
+    try {
+      const cap = await post(`/api/v1/previews/${encodeURIComponent(sessionId)}/capture`, { url: $('#pvc-url').value.trim(), width: Number($('#pvc-width').value), height: Number($('#pvc-height').value) });
+      closeModal(); await loadPreviews(); toast(`Screenshot captured (${cap.bytes} bytes).`);
+    } catch (error) { toast(error.message); }
+  };
+  $('#pvc-url').focus();
+}
 
 async function loadCompute() {
   const [nData, lData, summary] = await Promise.all([api('/api/v1/compute/nodes'), api('/api/v1/compute/leases' + projectQuery()), api('/api/v1/compute/summary')]);
@@ -2089,7 +2113,7 @@ function handleViewClick(e) {
     if (t.dataset.previewAnnotationAction) { if (!confirm('Create an Action Required review item from this preview annotation? No code is changed automatically.')) return; post(`/api/v1/previews/annotations/${encodeURIComponent(t.dataset.previewAnnotationAction)}/action`, { projectId: state.projectId }).then(() => loadPreviews()).catch((error) => toast(error.message)); return; }
     if (t.dataset.previewAnnotate) { openPreviewAnnotateModal(t.dataset.previewAnnotate); return; }
     if (t.dataset.previewResolveAnnotation) { post(`/api/v1/previews/annotations/${encodeURIComponent(t.dataset.previewResolveAnnotation)}/status`, { projectId: state.projectId, status: 'resolved' }).then(() => loadPreviews()).catch((error) => toast(error.message)); return; }
-    if (t.dataset.previewCapture) { const s = (state.previews || []).find((x) => x.id === t.dataset.previewCapture); const candidate = `https://${s?.authorizedDomains?.[0] || ''}`; const url = prompt('Authorized preview URL to capture a screenshot:', candidate); if (!url || !url.trim()) return; post(`/api/v1/previews/${encodeURIComponent(t.dataset.previewCapture)}/capture`, { url: url.trim(), width: 1280, height: 900 }).then((cap) => { toast(`Screenshot captured (${cap.bytes} bytes).`); return loadPreviews(); }).catch((error) => toast(error.message)); return; }
+    if (t.dataset.previewCapture) { openPreviewCaptureModal(t.dataset.previewCapture); return; }
     if (t.dataset.previewRevoke) { const why = prompt('Reason for revoking this preview (required):'); if (!why || !why.trim()) return; post(`/api/v1/previews/${encodeURIComponent(t.dataset.previewRevoke)}/revoke`, { actor: 'owner', reason: why.trim() }).then(() => loadPreviews()).catch((error) => toast(error.message)); return; }
     return;
   }

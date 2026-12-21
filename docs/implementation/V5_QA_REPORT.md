@@ -52,6 +52,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-annotations-2026-12-21.json`
 - `reports/evidence/v5-preview-markers-2026-12-21.json`
 - `reports/evidence/v5-preview-annotation-action-2026-12-21.json`
+- `reports/evidence/v5-preview-multiviewport-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -223,6 +224,14 @@ Rendered annotation markers as numbered, focusable overlay chips on the screensh
 Added explicit owner action **Create action…** on open preview annotations. Playwright on a real captured/annotated preview clicked the UI action and confirmed the dialog: annotation gained `actionItemId`, UI showed "action created" and removed the Create button, and an open Action Required item appeared with title `Review preview note: Increase spacing above the primary action`, kind `review`, custom detail (image URL, severity high, 40%/60%, comment) and options `fix`/`dismiss`. A second request for the same annotation returned 400; converting a resolved annotation returned 400; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-annotation-action-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-annotation-action-ui.png`.
 
 **Limits:** conversion creates one review item manually and does not edit code, auto-assign, or auto-fix. No bulk conversion, unlink, action resolution from the Previews view, edit/delete of annotations or AI interpretation.
+
+## Multi-viewport preview capture modal QA
+
+Replaced the capture URL prompt with a modal offering URL, viewport presets (desktop 1280×900, mobile 390×844, tablet 820×1180) and custom bounded width/height. Same-host default URL includes the runtime port. Playwright with real Chrome captured desktop then mobile from the same authorized preview session.
+
+**Result:** captures 1280×900 (100835 bytes) and 390×844 (47892 bytes); UI images naturalWidth 1280 and 390 matching heights; two captures displayed; width 100 rejected 400 with capture count unchanged; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-multiviewport-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-multiviewport-ui.png`.
+
+**Limits:** one-shot static screenshots only; no live responsive preview, device emulation features (touch/DPR), tablet preset was not exercised in this run, no mobile emulator or interactive automation.
 
 ## Remaining V5 gaps after this QA
 

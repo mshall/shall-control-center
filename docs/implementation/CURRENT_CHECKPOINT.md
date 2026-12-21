@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-078 — Multi-viewport preview capture modal (desktop/mobile presets)
+
+**Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (41/500).**
+
+- Replaced capture URL prompt with modal: URL, viewport preset (desktop 1280×900 / mobile 390×844 / tablet 820×1180 / custom), bounded width/height inputs. Same-host default URL now includes runtime `location.origin` port (fixes local preview default connection refused).
+- Real Chrome QA: captured desktop 1280×900 (100835 bytes) and mobile 390×844 (47892 bytes) from same authorized session; UI image naturalWidth 1280 and 390; two captures shown; width 100 rejected 400 and count unchanged; zero errors/overflow. Evidence `reports/evidence/v5-preview-multiviewport-2026-12-21.json`; screenshot `v5-preview-multiviewport-ui.png`.
+- Limits: one-shot screenshots only; no live responsive preview, touch/DPR emulation, tablet run, emulator or interaction.
+
 ## CP-2026-12-21-077 — Convert open preview annotation into an Action Required review item
 
 **Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (40/500).**

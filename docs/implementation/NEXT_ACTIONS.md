@@ -171,6 +171,10 @@ Non-destructive numbered/focusable annotation markers on capture images at perce
 
 Open preview annotations can be explicitly converted into Action Required review items (`POST …/previews/annotations/:id/action`, UI Create action…); action includes capture URL, severity, coordinates, comment and fix/dismiss options; duplicates/resolved rejected. Next: action resolution from Previews, bulk conversion, unlink, auto-assignment policy, edit/delete annotations and AI interpretation.
 
+### Multi-viewport preview capture update (CP-078)
+
+Capture modal now offers desktop/mobile/tablet presets + custom bounded dimensions and same-host runtime URL default with port; real Chrome QA captured desktop 1280×900 and mobile 390×844 with two UI images. Next: live responsive preview, touch/DPR emulation, tablet/cross-browser capture, mobile emulator, interaction/annotation overlays on captures.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

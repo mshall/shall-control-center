@@ -1,0 +1,46 @@
+{
+  "sessionId": "ps_a0e71fda-bc9",
+  "defaults": {
+    "url": "http://127.0.0.1:3951/",
+    "preset": "1280x900",
+    "width": "1280",
+    "height": "900"
+  },
+  "preset": {
+    "width": "390",
+    "height": "844"
+  },
+  "captures": [
+    {
+      "width": 390,
+      "height": 844,
+      "bytes": 47892,
+      "url": "http://127.0.0.1:3951/"
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "bytes": 100835,
+      "url": "http://127.0.0.1:3951/"
+    }
+  ],
+  "imgs": [
+    {
+      "alt": "Preview screenshot of http://127.0.0.1:3951/",
+      "naturalWidth": 390,
+      "naturalHeight": 844
+    },
+    {
+      "alt": "Preview screenshot of http://127.0.0.1:3951/",
+      "naturalWidth": 1280,
+      "naturalHeight": 900
+    }
+  ],
+  "ui": {
+    "hasTwo": true,
+    "overflow": 0
+  },
+  "badStatus": 400,
+  "afterBadCount": 2,
+  "consoleErrors": []
+}
