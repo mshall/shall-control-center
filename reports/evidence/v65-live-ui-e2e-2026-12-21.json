@@ -1,9 +1,9 @@
 {
   "kind": "v65-live-ui-e2e",
-  "startedAt": "2026-12-21T20:03:23.807Z",
+  "startedAt": "2026-12-21T20:33:26.342Z",
   "browser": "161.0.8219.4",
   "runtime": {
-    "port": 56636,
+    "port": 63187,
     "dataDirIsTemp": true,
     "db": ":memory:",
     "schedulerStarted": false,
@@ -15,6 +15,60 @@
       "localWorkspaceFooter": true,
       "composerVisible": true,
       "goalButtonVisible": true
+    },
+    "sidebar": {
+      "chatGroups": [
+        "context",
+        "modes",
+        "quickActions",
+        "work",
+        "projects",
+        "recents",
+        "tools"
+      ],
+      "modes": [
+        "Chat",
+        "Code",
+        "Game Studio"
+      ],
+      "work": [
+        "Goals",
+        "Queue",
+        "Backlog",
+        "Progress",
+        "Needs action"
+      ],
+      "tools": [
+        "Agents & Models",
+        "Plugins",
+        "Automations",
+        "Knowledge",
+        "Artifacts"
+      ],
+      "ariaCurrentChat": 1,
+      "legacyStripsInDom": 0,
+      "codeModeViews": [
+        "Files",
+        "Changes",
+        "Tests"
+      ],
+      "gameModeViews": [
+        "Overview",
+        "GDD",
+        "Assets",
+        "Builds",
+        "Play",
+        "Workforce"
+      ],
+      "oneAriaCurrentAcross": [
+        "mode:chat",
+        "mode:code",
+        "modeView:code-files",
+        "mode:game",
+        "work:goals",
+        "work:queue",
+        "tool:knowledge"
+      ]
     },
     "updates": {
       "installed": "1.0.0",
@@ -33,6 +87,7 @@
       "systemReduce": "none",
       "explicitOnWithReduce": "shall-lm-breathe",
       "off": "none",
+      "reducedMotionSidebarTransitionDuration": "0s",
       "settingsRerenderKeptPreview": true
     },
     "quickControls": {
@@ -57,11 +112,11 @@
       ],
       "stateCounts": {
         "configuration-required": 34,
-        "ready": 4,
-        "missing-dependency": 2
+        "ready": 5,
+        "missing-dependency": 1
       },
       "adapterRecords": 7,
-      "snapshotNote": "Offline catalog snapshot as of 2026-12-21 · catalog 6.5.0 · Live verified 4 · Configuration required 36. 7 adapter runtime records included — card status shows the reported state.",
+      "snapshotNote": "Offline catalog snapshot as of 2026-12-21 · catalog 6.5.0 · Live verified 5 · Configuration required 35. 7 adapter runtime records included — card status shows the reported state.",
       "searchCount": 1,
       "groupFilterCount": 5,
       "detailOpened": true,
@@ -73,7 +128,8 @@
       "goalIdAttachedOnce": true,
       "nextPromptGoalId": null,
       "queueCounts": "0 running · 2 queued",
-      "goalButtonCleared": true
+      "goalButtonCleared": true,
+      "ariaCurrentAfterSend": "conversation:conv_dfefab16-f3e"
     },
     "toolsPicker": {
       "beforeEnable": "0 of 0 available",
@@ -94,7 +150,7 @@
       "pageErrors": 0,
       "expectedBrowserConsoleEntries": 1,
       "httpStatusProbes": [
-        "503 http://127.0.0.1:56636/api/v1/updates/status"
+        "503 http://127.0.0.1:63187/api/v1/updates/status"
       ]
     },
     "mobile390": {
@@ -108,22 +164,50 @@
       },
       "drawerQuickControlsVisible": true,
       "drawerThemeToggle": "dark",
+      "drawerSidebar": {
+        "modes": [
+          "Chat",
+          "Code",
+          "Game Studio"
+        ],
+        "groups": [
+          "context",
+          "modes",
+          "quickActions",
+          "work",
+          "projects",
+          "recents",
+          "tools"
+        ],
+        "oneAriaCurrent": true,
+        "insideViewport": true,
+        "mainInert": true
+      },
+      "drawerNavigationClosed": true,
+      "mobilePluginsAriaCurrent": "tool:plugins",
+      "overflowMobilePlugins": {
+        "innerWidth": 390,
+        "docScrollWidth": 390
+      },
       "consoleErrors": 0
     }
   },
-  "defectsFoundAndFixed": [
-    "Reduced motion: explicit Logo motion \"On\" was killed by the blanket v3-style.css reduce rule; the three logo-motion elements are now excluded so the logoMotion.js policy (System follows device, On overrides, Off never) applies.",
-    "Shared-panel experience tab: clicking the still-active Chat/Code/Game Studio tab from Settings/Plugins did nothing; activatePrimaryTab now returns to that experience view.",
-    "Updates & Versions opened with two identical GET /api/v1/updates/status requests; refreshUpdatesForSettings now relies on the status response activeTasks adopted by the controller (one request).",
-    "Tools picker: after \"Reset tool choices\" the disabled button dropped focus to <body>, so the host-scoped Escape handler no longer closed the open dialog. focusToolsPickerAfterRender falls back to the search field, and document Escape also closes an open Tools picker."
-  ],
+  "defectsFoundAndFixed": [],
+  "reconciliation": {
+    "base": "b14eb45 (w74 unified sidebar IA merged)",
+    "summary": "The opt-in w68 E2E still clicked the removed legacy strips (#v3-nav, #v3-primary-tabs, #v3-header-tabs). It now drives the sidebarModel.js IA: [data-sidebar-id=\"mode:*\"] / \"work:*\" / \"tool:*\" / \"modeView:*\", plus #v3-account-gear for Settings (outside the model IA). It asserts group order, exact Chat/Code/Game Studio labels, Work/Tools/per-mode views, exactly one route-derived aria-current on IA routes (Settings: documented zero), no legacy strip left in the DOM, and mobile drawer open/navigate/inert.",
+    "productCodeChanged": false
+  },
   "limits": [
     "Chromium headless only (desktop 1440×900 + mobile 390×844 emulation); no physical phone, screen reader or native WKWebView pass.",
     "Update flow stops after preview/Ready-to-install; apply/rollback were not clicked in the browser (real engine flows stay covered by v65-plugin-update-api.test.js / v64-updates.test.js).",
     "Plugin tool list proves the git adapter installed/enabled through the existing API on a temp DB only; prompt tool include/exclude is still client-side (documented V6.5 limit).",
     "Missing SHALL_UPDATE_ROOT path necessarily logs the browser standard \"Failed to load resource: 503\" console entry for the real 503 status probe; it is counted/expected and there are no JS/page errors. Configured-root path has zero console errors.",
-    "Adapter health is machine-dependent: state counts are asserted against the live /api/v1/plugins/adapters/status payload (7 local records) and the catalog snapshot note, not hard-coded readiness."
+    "Adapter health is machine-dependent: state counts are asserted against the live /api/v1/plugins/adapters/status payload (7 local records) and the catalog snapshot note, not hard-coded readiness.",
+    "Unified sidebar labels come from sidebarModel.js and stay English-only in Arabic (documented w74 limit); the locale check asserts dir=rtl, localized quick-control/static-shell labels and the localized Settings heading.",
+    "Settings is outside the sidebar model IA: w74 deliberately yields zero aria-current there (asserted). Every IA route tested has exactly one, and the suite never observes more than one.",
+    "A cross-experience mode click uses the reducer switchExperience, which restores that experience's last local view (existing v62 navigation behaviour). The w68 \"leave a shared panel via the experience entry\" case is covered with the Chat mode entry from Plugins."
   ],
-  "finishedAt": "2026-12-21T20:03:38.103Z",
+  "finishedAt": "2026-12-21T20:33:39.845Z",
   "ok": true
 }

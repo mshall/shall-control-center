@@ -9,8 +9,14 @@
 //   SHALL_V65_E2E_EVIDENCE=reports/evidence/v65-live-ui-e2e-2026-12-21.json \
 //   node --test apps/local-runtime/test/v65-live-ui-e2e.test.js
 //
-// What it proves with the merged UI (no mocks, real routes):
+// What it proves with the unified-sidebar UI (no mocks, real routes):
 //   - boot with no console/page errors on a configured update root;
+//   - the grouped sidebar from sidebarModel.js: context selects, exactly the three
+//     mode entries Chat / Code / Game Studio, Work, Tools and the per-mode views,
+//     exactly one route-derived aria-current (Settings: documented zero), and no
+//     legacy primary/header/nav/workspace/conversation strip left to duplicate it;
+//   - sidebar mode switches, Work/Tool/mode-view navigation, and returning to
+//     Chat from a shared panel by clicking its mode;
 //   - Settings → Updates & Versions renders the real 1.0.0 install and the real
 //     check → preview (1.1.0) flow, with one status request per Settings open and
 //     the one-time consent token never present in the DOM/localStorage;
@@ -24,7 +30,6 @@
 //   - quick theme (light↔dark) and language (en↔ar RTL) toggle immediately with
 //     localized aria/title labels; logo motion System/On/Off incl. the documented
 //     "explicit On overrides reduced motion" policy;
-//   - the still-highlighted experience tab returns to Chat from a shared panel;
 //   - missing SHALL_UPDATE_ROOT shows the honest error (its standard browser
 //     503 network log is the ONE expected console entry, not a JS error);
 //   - mobile 390×844 has no horizontal overflow and the drawer quick controls work.
@@ -122,18 +127,21 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     browser: null,
     runtime: { port: null, dataDirIsTemp: true, db: ':memory:', schedulerStarted: false, candidateVersion: '1.1.0', installedVersion: '1.0.0' },
     checks: {},
-    defectsFoundAndFixed: [
-      'Reduced motion: explicit Logo motion "On" was killed by the blanket v3-style.css reduce rule; the three logo-motion elements are now excluded so the logoMotion.js policy (System follows device, On overrides, Off never) applies.',
-      'Shared-panel experience tab: clicking the still-active Chat/Code/Game Studio tab from Settings/Plugins did nothing; activatePrimaryTab now returns to that experience view.',
-      'Updates & Versions opened with two identical GET /api/v1/updates/status requests; refreshUpdatesForSettings now relies on the status response activeTasks adopted by the controller (one request).',
-      'Tools picker: after "Reset tool choices" the disabled button dropped focus to <body>, so the host-scoped Escape handler no longer closed the open dialog. focusToolsPickerAfterRender falls back to the search field, and document Escape also closes an open Tools picker.',
-    ],
+    defectsFoundAndFixed: [],
+    reconciliation: {
+      base: 'b14eb45 (w74 unified sidebar IA merged)',
+      summary: 'The opt-in w68 E2E still clicked the removed legacy strips (#v3-nav, #v3-primary-tabs, #v3-header-tabs). It now drives the sidebarModel.js IA: [data-sidebar-id="mode:*"] / "work:*" / "tool:*" / "modeView:*", plus #v3-account-gear for Settings (outside the model IA). It asserts group order, exact Chat/Code/Game Studio labels, Work/Tools/per-mode views, exactly one route-derived aria-current on IA routes (Settings: documented zero), no legacy strip left in the DOM, and mobile drawer open/navigate/inert.',
+      productCodeChanged: false,
+    },
     limits: [
       'Chromium headless only (desktop 1440×900 + mobile 390×844 emulation); no physical phone, screen reader or native WKWebView pass.',
       'Update flow stops after preview/Ready-to-install; apply/rollback were not clicked in the browser (real engine flows stay covered by v65-plugin-update-api.test.js / v64-updates.test.js).',
       'Plugin tool list proves the git adapter installed/enabled through the existing API on a temp DB only; prompt tool include/exclude is still client-side (documented V6.5 limit).',
       'Missing SHALL_UPDATE_ROOT path necessarily logs the browser standard "Failed to load resource: 503" console entry for the real 503 status probe; it is counted/expected and there are no JS/page errors. Configured-root path has zero console errors.',
       'Adapter health is machine-dependent: state counts are asserted against the live /api/v1/plugins/adapters/status payload (7 local records) and the catalog snapshot note, not hard-coded readiness.',
+      'Unified sidebar labels come from sidebarModel.js and stay English-only in Arabic (documented w74 limit); the locale check asserts dir=rtl, localized quick-control/static-shell labels and the localized Settings heading.',
+      'Settings is outside the sidebar model IA: w74 deliberately yields zero aria-current there (asserted). Every IA route tested has exactly one, and the suite never observes more than one.',
+      'A cross-experience mode click uses the reducer switchExperience, which restores that experience\'s last local view (existing v62 navigation behaviour). The w68 "leave a shared panel via the experience entry" case is covered with the Chat mode entry from Plugins.',
     ],
   };
 
@@ -206,6 +214,38 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
       await page.waitForSelector('#v3-input', { state: 'visible', timeout: 30000 });
       await page.waitForFunction(() => document.querySelector('#v3-account-button')?.innerText.includes('Local workspace'), null, { timeout: 30000 });
     };
+    // The unified sidebar (w74) is rendered from sidebarModel.js. Read its
+    // structure + the ONE route-derived aria-current from the live DOM.
+    const readSidebar = (target = page) => target.evaluate(() => {
+      const text = (sel) => [...document.querySelectorAll(sel)].map((e) => (e.querySelector('.sidebar-label')?.textContent || e.textContent || '').trim());
+      const sidebar = document.querySelector('#v3-sidebar');
+      const pageCurrent = [...document.querySelectorAll('[aria-current="page"]')].map((e) => ({
+        sidebarId: e.dataset?.sidebarId || null, tag: e.tagName, id: e.id || null,
+      }));
+      const sidebarIds = [...document.querySelectorAll('#v3-sidebar [data-sidebar-id]')].map((e) => e.dataset.sidebarId);
+      const bottom = document.querySelector('#v3-bottom');
+      return {
+        sidebarModelClass: Boolean(sidebar?.classList.contains('sidebar-model')),
+        sidebarHost: Boolean(document.querySelector('#v3-sidebar-groups[data-sidebar-model="v1"]')),
+        groupIds: [...document.querySelectorAll('#v3-sidebar-groups [data-sidebar-group]')].map((g) => g.dataset.sidebarGroup),
+        modes: text('#v3-sidebar [data-sidebar-kind="mode"]'),
+        modeIds: [...document.querySelectorAll('#v3-sidebar [data-sidebar-kind="mode"]')].map((e) => e.dataset.sidebarId),
+        modeTabs: [...document.querySelectorAll('#v3-sidebar [data-sidebar-kind="mode"]')].map((e) => e.dataset.primaryTab),
+        quick: text('#v3-sidebar [data-sidebar-group="quickActions"] [data-sidebar-id]'),
+        work: text('#v3-sidebar [data-sidebar-group="work"] [data-sidebar-id]'),
+        workIds: [...document.querySelectorAll('#v3-sidebar [data-sidebar-group="work"] [data-sidebar-id]')].map((e) => e.dataset.sidebarId),
+        tools: text('#v3-sidebar [data-sidebar-group="tools"] [data-sidebar-id]'),
+        toolIds: [...document.querySelectorAll('#v3-sidebar [data-sidebar-group="tools"] [data-sidebar-id]')].map((e) => e.dataset.sidebarId),
+        modeViews: text('#v3-sidebar [data-sidebar-group="modeViews"] [data-sidebar-id]'),
+        modeViewIds: [...document.querySelectorAll('#v3-sidebar [data-sidebar-group="modeViews"] [data-sidebar-id]')].map((e) => e.dataset.sidebarId),
+        pageCurrent,
+        duplicateSidebarIds: sidebarIds.filter((id, i) => sidebarIds.indexOf(id) !== i),
+        legacyStrips: ['#v3-primary-tabs', '#v3-nav', '#v3-header-tabs', '#v3-projects', '#v3-conversations', '#v3-new-chat', '#v3-search-open'].filter((sel) => document.querySelector(sel)),
+        legacyTabElements: document.querySelectorAll('.primary-tab, .header-experience-tab, .header-tabs').length,
+        bottomHiddenAndEmpty: !bottom || (bottom.hidden === true && bottom.getAttribute('aria-hidden') === 'true' && bottom.innerHTML.trim() === ''),
+        sidebarQuickControls: Boolean(document.querySelector('#v3-sidebar .side-head #v3-quick-theme') && document.querySelector('#v3-sidebar .side-head #v3-quick-locale')),
+      };
+    });
 
     // =====================================================================
     // A. Desktop: settings / updates / motion / quick controls / discover /
@@ -222,13 +262,102 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(evidence.checks.boot.goalButtonVisible, true);
     assert.equal((await page.locator('#v3-queue-ui').innerText()).trim(), '', 'queue UI is empty before any work exists');
 
+    // --- Unified sidebar IA (w74): flat destination labels, one active entry.
+    let sidebar = await readSidebar();
+    assert.equal(sidebar.sidebarModelClass, true, '#v3-sidebar carries sidebar-model');
+    assert.equal(sidebar.sidebarHost, true, '#v3-sidebar-groups is the model host');
+    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools'], 'group order on Chat home (pinned empty + Chat has no mode views)');
+    assert.deepEqual(sidebar.modes, ['Chat', 'Code', 'Game Studio'], 'exactly the three mode entries, in V6.5 order');
+    assert.deepEqual(sidebar.modeIds, ['mode:chat', 'mode:code', 'mode:game']);
+    assert.deepEqual(sidebar.modeTabs, ['chat', 'code', 'game']);
+    assert.equal(sidebar.modes.length, 3);
+    assert.deepEqual(sidebar.quick, ['New chat', 'Search chats']);
+    assert.deepEqual(sidebar.work, ['Goals', 'Queue', 'Backlog', 'Progress', 'Needs action']);
+    assert.deepEqual(sidebar.workIds, ['work:goals', 'work:queue', 'work:backlog', 'work:progress', 'work:needsAction']);
+    assert.deepEqual(sidebar.tools, ['Agents & Models', 'Plugins', 'Automations', 'Knowledge', 'Artifacts']);
+    assert.deepEqual(sidebar.toolIds, ['tool:agents', 'tool:plugins', 'tool:automations', 'tool:knowledge', 'tool:artifacts']);
+    assert.deepEqual(sidebar.modeViews, [], 'Chat has no mode-view group');
+    assert.equal(sidebar.pageCurrent.length, 1, 'exactly one aria-current="page" in the whole document');
+    assert.equal(sidebar.pageCurrent[0].sidebarId, 'mode:chat');
+    assert.deepEqual(sidebar.duplicateSidebarIds, [], 'no duplicate sidebar ids');
+    assert.deepEqual(sidebar.legacyStrips, [], 'no legacy primary/header/nav/workspace/conversation strip is left in the DOM');
+    assert.equal(sidebar.legacyTabElements, 0, 'no legacy primary/header tab elements remain');
+    assert.equal(sidebar.bottomHiddenAndEmpty, true, '#v3-bottom is hidden and emptied in model mode');
+    assert.equal(sidebar.sidebarQuickControls, true, 'the w61 quick theme/locale controls stay in the sidebar header');
+    evidence.checks.sidebar = {
+      chatGroups: sidebar.groupIds, modes: sidebar.modes, work: sidebar.work, tools: sidebar.tools,
+      ariaCurrentChat: 1, legacyStripsInDom: sidebar.legacyStrips.length,
+    };
+
+    // Mode switches: Code and Game Studio expose their own mode-view group and
+    // contextual quick actions; the single aria-current follows the route.
+    await page.locator('[data-sidebar-id="mode:code"]').click();
+    await page.waitForFunction(() => ['experience', 'view'].every((k) => new URLSearchParams(location.search).get(k) === 'code'), null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#v3-view h2')?.innerText.includes('evidence'), null, { timeout: 15000 });
+    sidebar = await readSidebar();
+    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'modeViews', 'tools'], 'mode views sit between recents and tools in Code');
+    assert.deepEqual(sidebar.modeViews, ['Files', 'Changes', 'Tests']);
+    assert.deepEqual(sidebar.modeViewIds, ['modeView:code-files', 'modeView:code-changes', 'modeView:code-tests']);
+    assert.deepEqual(sidebar.quick, ['New code task', 'Search code']);
+    assert.equal(sidebar.pageCurrent.length, 1);
+    assert.equal(sidebar.pageCurrent[0].sidebarId, 'mode:code');
+
+    await page.locator('[data-sidebar-id="modeView:code-files"]').click();
+    await page.waitForFunction(() => new URLSearchParams(location.search).get('view') === 'code-files', null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#v3-view h2')?.innerText.trim() === 'Files', null, { timeout: 15000 });
+    sidebar = await readSidebar();
+    assert.equal(sidebar.pageCurrent.length, 1);
+    assert.equal(sidebar.pageCurrent[0].sidebarId, 'modeView:code-files', 'a mode-view entry can own the single aria-current');
+
+    await page.locator('[data-sidebar-id="mode:game"]').click();
+    await page.waitForFunction(() => ['experience', 'view'].every((k) => new URLSearchParams(location.search).get(k) === 'game'), null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#v3-view h2')?.innerText.includes('original game'), null, { timeout: 15000 });
+    sidebar = await readSidebar();
+    assert.deepEqual(sidebar.modeViews, ['Overview', 'GDD', 'Assets', 'Builds', 'Play', 'Workforce'], 'Game Studio mode views');
+    assert.deepEqual(sidebar.modeViewIds, ['modeView:game-overview', 'modeView:game-gdd', 'modeView:game-assets', 'modeView:game-builds', 'modeView:game-play', 'modeView:game-workforce']);
+    assert.deepEqual(sidebar.quick, ['New game', 'Search Game Studio']);
+    assert.equal(sidebar.pageCurrent.length, 1);
+    assert.equal(sidebar.pageCurrent[0].sidebarId, 'mode:game');
+
+    await page.locator('[data-sidebar-id="mode:chat"]').click();
+    await page.waitForSelector('#v3-input', { state: 'visible', timeout: 15000 });
+    await page.waitForFunction(() => new URLSearchParams(location.search).get('view') === 'chat', null, { timeout: 15000 });
+    sidebar = await readSidebar();
+    assert.deepEqual(sidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools'], 'the Chat mode-view group disappears again');
+    assert.equal(sidebar.pageCurrent.length, 1);
+    assert.equal(sidebar.pageCurrent[0].sidebarId, 'mode:chat');
+
+    evidence.checks.sidebar = {
+      ...evidence.checks.sidebar,
+      codeModeViews: ['Files', 'Changes', 'Tests'], gameModeViews: ['Overview', 'GDD', 'Assets', 'Builds', 'Play', 'Workforce'],
+      oneAriaCurrentAcross: ['mode:chat', 'mode:code', 'modeView:code-files', 'mode:game', 'work:goals', 'work:queue', 'tool:knowledge'],
+      legacyStripsInDom: 0,
+    };
+
+    // Work + Tool destinations inside the model IA: each renders its view and
+    // moves the single aria-current to the clicked entry.
+    for (const [id, expectedView, heading] of [['work:goals', 'goals', 'Goals'], ['work:queue', 'queue', 'Queue'], ['tool:knowledge', 'knowledge', 'Knowledge']]) {
+      await page.locator(`[data-sidebar-id="${id}"]`).click();
+      await page.waitForFunction((v) => new URLSearchParams(location.search).get('view') === v, expectedView, { timeout: 15000 });
+      await page.waitForFunction((h) => document.querySelector('#v3-view h2')?.innerText.includes(h), heading, { timeout: 15000 });
+      if (expectedView === 'goals') {
+        await page.waitForFunction(() => document.querySelector('#v3-view')?.innerText.includes('Ship live UI'), null, { timeout: 15000 });
+        assert.match(await page.locator('#v3-view').innerText(), /Ship live UI/, 'the goals view renders the real Goal card');
+      }
+      sidebar = await readSidebar();
+      assert.equal(sidebar.pageCurrent.length, 1, `${id}: exactly one aria-current`);
+      assert.equal(sidebar.pageCurrent[0].sidebarId, id, `${id}: aria-current moves to the clicked destination`);
+    }
+
     // --- Settings → Updates & Versions from the real routes.
-    await page.locator('#v3-nav button[data-view="settings"]').click();
+    await page.locator('#v3-account-gear').click();
     await page.waitForFunction(() => document.querySelector('#v3-updates-mount')?.innerText.includes('1.0.0'), null, { timeout: 30000 });
     await page.waitForTimeout(500);
     assert.equal(errorsA.updateStatusRequests.length, 1, 'one status request per Settings open (no duplicate active-task refresh)');
     assert.equal(errorsA.pageErrors.length, 0);
     assert.equal(errorsA.consoleErrors.length, 0, 'configured-root Settings load has no console errors');
+    sidebar = await readSidebar();
+    assert.equal(sidebar.pageCurrent.length, 0, 'Settings is outside the model IA (w74 documents zero active entries, never more than one)');
     let updatesText = await page.locator('#v3-updates-mount').innerText();
     assert.match(updatesText, /Updates & Versions/);
     assert.match(updatesText, /Installed version/i);
@@ -290,6 +419,11 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForTimeout(300);
+    const reducedSidebar = await page.evaluate(() => {
+      const el = document.querySelector('#v3-sidebar .sidebar-group-toggle .sidebar-chevron');
+      return { transitionDuration: el ? getComputedStyle(el).transitionDuration : null };
+    });
+    assert.equal(reducedSidebar.transitionDuration, '0s', 'the blanket reduced-motion rule also disables sidebar transitions');
     await page.locator('[data-logo-motion-set="system"]').click();
     await page.waitForTimeout(300);
     motion = await readMotion();
@@ -307,7 +441,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     motion = await readMotion();
     assert.equal(motion.animation, 'shall-lm-breathe');
     assert.ok((await page.locator('#v3-updates-mount').innerText()).includes('Ready to install'), 'logo-motion re-render keeps the update preview state');
-    evidence.checks.logoMotion = { options: ['system', 'on', 'off'], systemReduce: 'none', explicitOnWithReduce: 'shall-lm-breathe', off: 'none', settingsRerenderKeptPreview: true };
+    evidence.checks.logoMotion = { options: ['system', 'on', 'off'], systemReduce: 'none', explicitOnWithReduce: 'shall-lm-breathe', off: 'none', reducedMotionSidebarTransitionDuration: reducedSidebar.transitionDuration, settingsRerenderKeptPreview: true };
 
     // --- Quick theme + language controls (immediate labels).
     const readQuick = () => page.evaluate(() => ({
@@ -321,7 +455,9 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
       themeTitle: document.querySelector('#v3-quick-theme')?.getAttribute('title'),
       localeAria: document.querySelector('#v3-quick-locale')?.getAttribute('aria-label'),
       groupAria: document.querySelector('#v3-quick-controls')?.getAttribute('aria-label'),
-      navFirst: document.querySelector('#v3-nav button')?.innerText || '',
+      sidebarModeLabel: document.querySelector('#v3-sidebar [data-sidebar-id="mode:chat"] .sidebar-label')?.textContent?.trim() || '',
+      skipLink: document.querySelector('.skip-link')?.innerText || '',
+      hostState: document.querySelector('#v3-host-state')?.innerText || '',
     }));
     let quick = await readQuick();
     assert.equal(quick.theme, 'light'); assert.equal(quick.lang, 'en'); assert.equal(quick.dir, 'ltr');
@@ -344,9 +480,11 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(quick.groupAria, 'المظهر واللغة');
     assert.ok(quick.themeAria.startsWith('المظهر: فاتح.'));
     assert.ok(quick.localeAria.startsWith('اللغة: العربية.'));
-    assert.ok(quick.navFirst.includes('الرئيسية'));
+    assert.ok(quick.skipLink.includes('انتقل إلى المحتوى'), 'static shell text is localized in Arabic');
+    assert.ok(quick.hostState.includes('مساحة عمل محلية'), 'account footer host state is localized in Arabic');
     assert.match(await page.locator('#v3-view h2').first().innerText(), /الإعدادات/);
     assert.ok((await page.locator('#v3-updates-mount').innerText()).includes('Ready to install'), 'locale re-render keeps the update preview state');
+    assert.equal(quick.sidebarModeLabel, 'Chat', 'documented w74 limit: sidebar labels stay English-only in Arabic');
     await scrollTop(page);
     await page.waitForTimeout(150);
     await shot(page, 'v65-live-ui-e2e-ar.png', { fullPage: true });
@@ -362,7 +500,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     // --- Plugins → Discover from the real catalog + adapters status.
     await page.locator('[data-mode-set="professional"]').click();
     await page.waitForTimeout(300);
-    await page.locator('#v3-nav button[data-view="plugins"]').click();
+    await page.locator('[data-sidebar-id="tool:plugins"]').click();
     await page.waitForFunction(() => document.querySelectorAll('.shall-pd-card').length === 40, null, { timeout: 30000 });
     const cardCount = await page.locator('.shall-pd-card').count();
     assert.equal(cardCount, 40);
@@ -430,11 +568,18 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     await page.waitForTimeout(150);
     await shot(page, 'v65-live-ui-e2e-discover.png', { fullPage: true });
     evidence.checks.discover = { cards: 40, groups: sections.length, groupCounts: sections.map((s) => `${s.id}:${s.count}`), stateCounts, adapterRecords: Object.keys(localRecords).length, snapshotNote, searchCount, groupFilterCount: Number(localToolsLabel), detailOpened: true, escapeClosed: true };
+    sidebar = await readSidebar();
+    assert.equal(sidebar.pageCurrent.length, 1, 'Plugins view: exactly one aria-current');
+    assert.equal(sidebar.pageCurrent[0].sidebarId, 'tool:plugins', 'the sidebar Plugins entry owns the single aria-current');
 
-    // Regression: the active Chat tab on a shared panel must return to Chat.
-    await page.locator('#v3-primary-tabs [data-primary-tab="chat"]').click();
+    // Regression (w68 behaviour, w74 model path): on a shared panel the mode
+    // entry returns to its home view even when the experience is already Chat.
+    await page.locator('[data-sidebar-id="mode:chat"]').click();
     await page.waitForSelector('#v3-input', { state: 'visible', timeout: 15000 });
-    assert.ok(page.url().includes('view=chat'), 'active Chat tab from Plugins navigated back to the chat view');
+    assert.ok(page.url().includes('view=chat'), 'the Chat mode entry from Plugins navigated back to the chat view');
+    sidebar = await readSidebar();
+    assert.equal(sidebar.pageCurrent.length, 1);
+    assert.equal(sidebar.pageCurrent[0].sidebarId, 'mode:chat');
     evidence.checks.activeExperienceTabReturns = true;
 
     // --- Tools picker: no enabled tools yet → honest empty state.
@@ -479,7 +624,13 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.ok(secondRun, 'the second composer POST created its prompt');
     assert.equal(secondRun.goalId, null, 'no goal carryover to the next prompt');
     await page.waitForTimeout(400);
-    evidence.checks.composerQueueGoal = { promptCreated: true, goalIdAttachedOnce: true, nextPromptGoalId: null, queueCounts: await page.locator('.queue-tray-counts').innerText(), goalButtonCleared: true };
+    sidebar = await readSidebar();
+    assert.equal(sidebar.pageCurrent.length, 1, 'after sending prompts there is still exactly one aria-current');
+    const activeAfterSend = sidebar.pageCurrent[0].sidebarId || '';
+    const conversationAfterSend = await page.evaluate(() => new URLSearchParams(location.search).get('conversationId'));
+    assert.ok(activeAfterSend === 'mode:chat' || (conversationAfterSend && activeAfterSend === `conversation:${conversationAfterSend}`),
+      `the post-send aria-current follows the route truthfully: ${activeAfterSend}`);
+    evidence.checks.composerQueueGoal = { promptCreated: true, goalIdAttachedOnce: true, nextPromptGoalId: null, queueCounts: await page.locator('.queue-tray-counts').innerText(), goalButtonCleared: true, ariaCurrentAfterSend: activeAfterSend };
 
     // Screenshot the dark + light chat view later; enable git through the real API.
     const installGit = await requestJson('/api/v1/plugins/install', { method: 'POST', body: { manifest: toPluginManifest('git') } });
@@ -529,7 +680,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
 
     // Installed tab now reports the installed git plugin (real /api/v1/plugins).
-    await page.locator('#v3-nav button[data-view="plugins"]').click();
+    await page.locator('[data-sidebar-id="tool:plugins"]').click();
     await page.waitForFunction(() => document.querySelectorAll('.shall-pd-card').length === 40, null, { timeout: 30000 });
     await page.waitForFunction(() => /(^|\D)1(\D|$)/.test(document.querySelector('[data-plugin-tab="installed"]')?.innerText || ''), null, { timeout: 15000 });
     assert.match(await page.locator('[data-plugin-tab="installed"]').innerText(), /1/, 'Installed tab badge reflects the 1 real installed plugin');
@@ -552,7 +703,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     const errorsB = track(pageB);
     await pageB.goto(chatUrl(projectId), { waitUntil: 'domcontentloaded' });
     await waitBoot(pageB);
-    await pageB.locator('#v3-nav button[data-view="settings"]').click();
+    await pageB.locator('#v3-account-gear').click();
     await pageB.waitForFunction(() => document.querySelector('#v3-updates-mount')?.innerText.includes('update_root_not_configured'), null, { timeout: 30000 });
     await pageB.waitForTimeout(400);
     const unconfiguredText = await pageB.locator('#v3-updates-mount').innerText();
@@ -601,7 +752,24 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
 
     await pageC.locator('#v3-menu').click();
     await pageC.waitForSelector('#v3-quick-theme', { state: 'visible', timeout: 15000 });
+    await pageC.waitForFunction(() => document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 15000 });
+    await pageC.waitForFunction(() => document.querySelector('#v3-sidebar').getBoundingClientRect().left >= -1, null, { timeout: 5000 });
     assert.equal(await pageC.locator('#v3-quick-locale').isVisible(), true);
+    const mobileSidebar = await readSidebar(pageC);
+    assert.deepEqual(mobileSidebar.modes, ['Chat', 'Code', 'Game Studio'], 'mobile drawer renders the same three modes');
+    assert.deepEqual(mobileSidebar.groupIds, ['context', 'modes', 'quickActions', 'work', 'projects', 'recents', 'tools']);
+    assert.equal(mobileSidebar.pageCurrent.length, 1, 'mobile drawer: exactly one aria-current');
+    const mobileCurrent = mobileSidebar.pageCurrent[0].sidebarId || '';
+    const mobileConversationId = await pageC.evaluate(() => new URLSearchParams(location.search).get('conversationId'));
+    assert.ok(mobileCurrent === 'mode:chat' || (mobileConversationId && mobileCurrent === `conversation:${mobileConversationId}`),
+      `mobile aria-current matches the route after the prompt created a conversation: ${mobileCurrent}`);
+    assert.deepEqual(mobileSidebar.legacyStrips, [], 'mobile drawer has no legacy strips');
+    const drawerLayout = await pageC.evaluate(() => {
+      const rect = document.querySelector('#v3-sidebar').getBoundingClientRect();
+      return { left: rect.left, right: rect.right, width: rect.width, innerWidth: window.innerWidth, mainInert: document.querySelector('#v3-main').hasAttribute('inert') };
+    });
+    assert.ok(drawerLayout.left >= -1 && drawerLayout.right <= drawerLayout.innerWidth + 1, `drawer stays inside the 390px viewport: ${JSON.stringify(drawerLayout)}`);
+    assert.equal(drawerLayout.mainInert, true, 'the main area is inert while the mobile drawer is open');
     const overflowDrawer = await pageC.evaluate(() => ({ innerWidth: window.innerWidth, docScrollWidth: document.documentElement.scrollWidth }));
     assert.ok(overflowDrawer.docScrollWidth <= overflowDrawer.innerWidth, 'drawer adds no horizontal overflow');
     await shot(pageC, 'v65-live-ui-e2e-mobile-drawer.png', { fullPage: false });
@@ -610,10 +778,24 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(await pageC.evaluate(() => document.documentElement.dataset.theme), 'dark');
     await pageC.evaluate(() => document.querySelector('#v3-scrim').click());
     await pageC.waitForFunction(() => !document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 15000 });
+    assert.equal(await pageC.evaluate(() => document.querySelector('#v3-main').hasAttribute('inert')), false, 'closing the drawer releases inert');
+
+    // Navigating from the drawer closes it and moves the single aria-current.
+    await pageC.locator('#v3-menu').click();
+    await pageC.waitForFunction(() => document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 15000 });
+    await pageC.locator('[data-sidebar-id="tool:plugins"]').click();
+    await pageC.waitForFunction(() => !document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 15000 });
+    await pageC.waitForFunction(() => document.querySelectorAll('.shall-pd-card').length === 40, null, { timeout: 30000 });
+    assert.ok(pageC.url().includes('view=plugins'), 'mobile sidebar Plugins entry navigated');
+    const mobilePluginsSidebar = await readSidebar(pageC);
+    assert.equal(mobilePluginsSidebar.pageCurrent.length, 1);
+    assert.equal(mobilePluginsSidebar.pageCurrent[0].sidebarId, 'tool:plugins');
+    const overflowMobilePlugins = await pageC.evaluate(() => ({ innerWidth: window.innerWidth, docScrollWidth: document.documentElement.scrollWidth }));
+    assert.ok(overflowMobilePlugins.docScrollWidth <= overflowMobilePlugins.innerWidth, `no horizontal overflow on mobile Plugins: ${JSON.stringify(overflowMobilePlugins)}`);
     assert.equal(errorsC.pageErrors.length, 0);
     assert.equal(errorsC.consoleErrors.length, 0, `mobile console errors: ${errorsC.consoleErrors.join(' | ')}`);
     assert.equal(errorsC.serverErrors.length, 0);
-    evidence.checks.mobile390 = { ...overflowBefore, overflowAfterQueue: overflowAfter, drawerQuickControlsVisible: true, drawerThemeToggle: 'dark', consoleErrors: 0 };
+    evidence.checks.mobile390 = { ...overflowBefore, overflowAfterQueue: overflowAfter, drawerQuickControlsVisible: true, drawerThemeToggle: 'dark', drawerSidebar: { modes: mobileSidebar.modes, groups: mobileSidebar.groupIds, oneAriaCurrent: true, insideViewport: true, mainInert: true }, drawerNavigationClosed: true, mobilePluginsAriaCurrent: 'tool:plugins', overflowMobilePlugins, consoleErrors: 0 };
     await contextC.close();
 
     evidence.finishedAt = new Date().toISOString();
