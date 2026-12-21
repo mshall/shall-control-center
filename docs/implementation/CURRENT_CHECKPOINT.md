@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-138 — Android adaptive launcher icon from approved 53B maskable foreground + warm background; API35 home screen verified
+
+**Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**
+
+- Replaced plain legacy launcher with Android adaptive icon: `res/mipmap-anydpi-v26/ic_launcher.xml` uses `@drawable/ic_launcher_foreground` (approved nonblank icon-maskable-512 derivative) + `@color/ic_launcher_background` #F5F1E9; `res/mipmap-xxxhdpi/ic_launcher.png` is approved icon-192 legacy fallback. Manifest icon/roundIcon `@mipmap/ic_launcher`. Build script copies derivatives and evidence includes appIcon metadata; removed unused drawable ic_launcher.png.
+- Rebuilt manual signed debug APK: **62,733 bytes**, SHA `db48d4e1…62e6`, `apksigner` v2/v3 verified, no permissions/Internet; `aapt2 dump badging` reports icon `res/mipmap-anydpi-v26/ic_launcher.xml`. Android wrapper test extended for adaptive XML/foreground/colors/mipmap manifest. Tests remain 611.
+- Emulator QA `reports/evidence/v6-android-adaptive-icon-qa-2026-12-21.json`: installed/launched on API35 arm64 (TotalTime 1501ms), HOME → NexusLauncher; screenshot `reports/screenshots/v6-android-adaptive-home-icon.png` shows home-screen dock adaptive icon with approved orange mascot. Docs Android guide/acceptance 28/BR-06/owner report current APK values updated (CP-115/130/135 entries preserved historically); emulator killed.
+- Limits: emulator-only visual; no physical device, monochrome/themed icon layers, launcher variants or Play store icon review; legacy fallback PNG is approved icon-192; adaptive foreground uses maskable-512 (background baked into foreground plus color layer).
+
 ## CP-2026-12-21-137 — Real Ollama AUTO fallback after HTTP 404 and real explicit failure with no substitution
 
 **Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**

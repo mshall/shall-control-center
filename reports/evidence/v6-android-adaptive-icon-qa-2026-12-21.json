@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-21",
+  "apkSha256": "db48d4e1fccc61f911f4e76f9ec5d6ff20e9cf8a338ccfd39260c07519bd62e6",
+  "apkBytes": 62733,
+  "appIcon": {
+    "legacy": "@mipmap/ic_launcher (xxxhdpi approved icon-192)",
+    "adaptive": "@mipmap/ic_launcher v26 XML: @drawable/ic_launcher_foreground (approved maskable-512) + #F5F1E9 background"
+  },
+  "badgingIcon": "res/mipmap-anydpi-v26/ic_launcher.xml",
+  "resources": {
+    "adaptiveXml": "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "foreground": "approved brand icon-maskable-512.png as @drawable/ic_launcher_foreground",
+    "background": "@color/ic_launcher_background #F5F1E9",
+    "legacy": "approved icon-192.png as mipmap-xxxhdpi/ic_launcher.png"
+  },
+  "emulator": "API35 arm64",
+  "install": "Success",
+  "launch": "APK installed and MainActivity launched TotalTime 1501ms before HOME",
+  "homeScreen": "NexusLauncher home-screen dock shows adaptive icon with approved orange mascot; screenshot captured",
+  "screenshot": "reports/screenshots/v6-android-adaptive-home-icon.png",
+  "limits": "Android emulator only; no physical device, themed/monochrome icon, launcher variants or Play store icon review."
+}

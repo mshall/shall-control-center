@@ -29,8 +29,8 @@ release signing or Play submission exists.
 
 ## Built artifact (CP-115)
 
-- **Path:** `reports/builds/LanternMeadows-debug.apk` (54,364 bytes after CP-130 icon fix; prior CP-115 build was 37,980 B)
-- **SHA-256:** `421217015d52171d7e0e83fcb1184f430677be2e7911cbb432765d6e836322b2` (current; CP-116 emulator run used prior f957… build)
+- **Path:** `reports/builds/LanternMeadows-debug.apk` (62,733 bytes after CP-138 adaptive icon; CP-130 was 54,364 B, CP-115 was 37,980 B)
+- **SHA-256:** `db48d4e1fccc61f911f4e76f9ec5d6ff20e9cf8a338ccfd39260c07519bd62e6` (current CP-138; CP-116/135 emulator runs used prior builds)
 - Package `com.shall.controlcenter.lanternmeadows`, versionName `1.0.0`,
   versionCode 1, minSdk 24, targetSdk 35, launchable
   `com.shall.controlcenter.lanternmeadows.MainActivity`.
@@ -80,6 +80,8 @@ First Light rendered at 50 fps · 20.0 ms; six touch-right taps moved the fox an
 the timer advanced (48 fps · 20.8 ms); isolated app log had no fatal/Chromium
 console errors. Evidence `reports/evidence/v6-android-emulator-iconfix-qa-2026-12-21.json`,
 screenshots `v6-android-emulator-fixed-icons{,-moved}.png`. The final APK SHA after the game SW cache bump is `4212170…322b2` (54,364 B); emulator QA above ran on the intermediate `cf62…` icon-fixed build and was not repeated for the cache-name-only change.
+
+CP-138 replaced the plain legacy launcher with an Android **adaptive icon**: `mipmap-anydpi-v26/ic_launcher.xml` uses approved maskable-512 as `@drawable/ic_launcher_foreground` plus `@color/ic_launcher_background` #F5F1E9; pre-26 fallback is approved icon-192 in `mipmap-xxxhdpi`. Final APK 62,733 B SHA `db48d4e1…62e6`, aapt2 badging reports `res/mipmap-anydpi-v26/ic_launcher.xml`; installed/launched on API35 emulator (TotalTime 1501ms) and home-screen dock adaptive icon screenshot `v6-android-adaptive-home-icon.png` shows the approved mascot.
 
 ## Still required before claiming mobile release
 
