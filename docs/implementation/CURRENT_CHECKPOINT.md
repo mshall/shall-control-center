@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-241 — Diagnostics & safe repairs UI + live Chromium E2E merged from w92; 1541 tests
+
+**Status: goal round 44; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w92 (`e211e3c`): Settings → Runtime diagnostics “Review safe repairs…” and diagnostics modal/palette; open only GET audit no timers; preview POST renders redacted bounded issues/actions/manual/fingerprint; explicit review checkbox; Apply {planFingerprint,confirm,confirmedBy} after review; stale fingerprint real 409 repair/plan-stale no auto retry then fresh preview; applied verification/backups/audit; 16 VM tests + live Chromium 1/1 pass (temp real DB/files: 5 actions, 4 verified backups, owner DB/WAL byte-identical, audit 2 rows, 7 screenshots). Live diagnostic seam synthetic; desktop 1440 only; rotate-log fingerprint name-only pre-existing finding.
+- Full suite **1541 tests, 1531 pass, 0 fail, 10 skipped**. No active workers.
+
 ## CP-2026-12-22-240 — Resource-share persistence core + migration 0064 merged; 1524 tests
 
 **Status: goal round 44; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
