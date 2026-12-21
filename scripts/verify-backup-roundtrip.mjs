@@ -967,6 +967,7 @@ export function seedFullApplicationState(db, { dataDir }) {
   insert('game_budgets', { game_id: 'gp_syn_1', monthly_limit_cents: 0, spent_cents: 0, currency: 'USD', updated_at: T0 });
   insert('game_cost_events', { id: 'gce_syn_1', game_id: 'gp_syn_1', kind: 'estimate', amount_cents: 0, category: 'synthetic', description: 'synthetic fixture estimate', created_at: T0 });
   insert('game_creative_providers', { id: 'prov_syn_1', name: 'Synthetic provider', categories_json: '["2d_visuals"]', license: 'synthetic fixture only', cost_class: 'free', integration_key: null, status: 'catalog_only', notes: 'fixture', created_at: T0, updated_at: T0 });
+  insert('game_creative_assets', { id: 'ast_syn_1', game_id: 'gp_syn_1', kind: 'character', name: 'Synthetic Sprite', version: 1, status: 'draft', spec_json: '{"palette":"ember"}', svg_text: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"></svg>', created_at: T0, updated_at: T0 });
 
   insert('commercial_editions', {
     id: 'ce_syn_1', tenant_id: 't_syn', key: 'founder-synthetic', name: 'Founder Synthetic',

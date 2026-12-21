@@ -306,3 +306,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-063 — iOS simulator shell loads only bundled game assets through a local WKURLSchemeHandler
 
 **Status:** Accepted · **Decision:** The native iOS wrapper is SwiftUI + WKWebView compiled offline with the installed Xcode simulator SDK. A custom `shallgame://` handler maps `/game/*` only to bundled `www` assets with traversal rejection; no remote URL is loaded. It is ad-hoc signed for simulator verification only. Real-device provisioning, App Store distribution, asset-catalog icon and Android build remain separate pending decisions.
+
+## ADR-064 — Creative asset generation is local, deterministic, versioned and separated from engine execution
+
+**Status:** Accepted · **Decision:** Migration `0051_v6_creative_studios` stores game-scoped character/world/animation assets with version and draft/approved state. Service generators are deterministic local code; safe SVG import rejects active/external content. Assets are previews/specs, not evidence of production asset quality, engine animation graphs or playable-world integration. External creative marketplaces remain unconnected.

@@ -77,3 +77,18 @@ test('Game Studio creative provider catalogue distinguishes local kits from unco
   assert.throws(() => svc.registerCreativeProvider({ name: 'Owner pixel atlas', categories: ['audio'] }), /already exists/);
   assert.equal(svc.listCreativeProviders().length, providers.length + 1);
 });
+
+test('Creative Studios generate deterministic original characters, worlds and animations; unsafe SVG import fails closed', () => {
+  const db = setup(); const svc = new GameStudioService(db); const game = svc.createGame({ projectId: 'p1', name: 'Studio Test Game', concept: 'Original lantern fox studio test.' });
+  const character = svc.createCharacter(game.id, { name: 'Ember Fox', palette: 'ember' }); assert.equal(character.kind, 'character'); assert.equal(character.version, 1); assert.equal(character.status, 'draft'); assert.match(character.svgText, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/); assert.doesNotMatch(character.svgText, /<script|onload=|href=/i); assert.equal(character.spec.palette, 'ember'); assert.ok(character.spec.traits.length >= 2);
+  const characterAgain = svc.createCharacter(game.id, { name: 'Ember Fox', palette: 'ember' }); assert.equal(characterAgain.id, character.id); assert.equal(characterAgain.version, 2);
+  const world = svc.createWorld(game.id, { name: 'Seed 42 Meadow', theme: 'meadow', seed: 42 }); assert.equal(world.spec.seed, 42); assert.equal(world.spec.world.width, 640); assert.equal(world.spec.world.walls.length, 6); assert.ok(world.spec.world.fireflies.length >= 3); assert.match(world.svgText, /viewBox="0 0 640 360"/); assert.ok(world.spec.world.fireflies.every(([x, y]) => x > 20 && x < 620 && y > 56 && y < 344));
+  const world2 = svc.createWorld(game.id, { name: 'Seed 42 Other Name', theme: 'meadow', seed: 42 }); assert.deepEqual(world2.spec.world, world.spec.world);
+  const animation = svc.createAnimation(game.id, { name: 'Hop Clip', characterAssetId: character.id, clip: 'hop', durationMs: 900 }); assert.equal(animation.kind, 'animation'); assert.equal(animation.spec.clip, 'hop'); assert.ok(animation.spec.keyframes.length >= 3);
+  const checked = svc.checkAnimation(animation.id); assert.equal(checked.valid, true); assert.deepEqual(checked.issues, []); assert.equal(svc.getAsset(animation.id).status, 'approved');
+  assert.throws(() => svc.createAnimation(game.id, { name: 'Bad Clip', characterAssetId: world.id, clip: 'idle' }), /character asset not found/); assert.throws(() => svc.createAnimation(game.id, { name: 'Bad Duration', characterAssetId: character.id, clip: 'idle', durationMs: 10 }), /durationMs must be/); assert.throws(() => svc.createCharacter(game.id, { name: 'Nope', palette: 'neon' }), /palette must be/); assert.throws(() => svc.createCharacter('missing', { name: 'Nope' }), /game project not found/);
+  const imported = svc.importCreativeAsset(game.id, { kind: 'character', name: 'Owner SVG', svgText: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#ff6b35"/></svg>' }); assert.equal(imported.spec.imported, true); assert.match(imported.svgText, /<circle/);
+  for (const bad of ['<svg><script>alert(1)</script></svg>', '<svg onload="alert(1)"></svg>', '<svg><image href="x.png"/></svg>', '<svg><a href="https://example.com">x</a></svg>', 'not svg']) assert.throws(() => svc.importCreativeAsset(game.id, { kind: 'character', name: 'Bad', svgText: bad }), /SVG|svgText/, bad);
+  assert.ok(svc.listAssets({ gameId: game.id, kind: 'character' }).length >= 2); assert.ok(svc.listAssets({ gameId: game.id }).length >= 4);
+  const approved = svc.approveAsset(world.id, { userId: 'u1' }); assert.equal(approved.status, 'approved');
+});

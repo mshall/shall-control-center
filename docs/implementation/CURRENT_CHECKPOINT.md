@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-101 — V6 Creative Studios: procedural Character/World/Animation assets + safe SVG import
+
+**Status: private development branch; 597 tests (596 pass, 1 skipped); goal active.**
+
+- Migration `0051_v6_creative_studios`: `game_creative_assets` (game-scoped kind character/world/animation, name unique per kind/game, version, draft/approved, spec JSON, optional SVG text).
+- `GameStudioService`: deterministic Character generator (ember/moss/moon original fox-lantern SVG), World generator (seed/theme: 640×360, start/exit, 6 walls, 4 non-overlapping fireflies, shadow flag, SVG preview), Animation generator (idle/hop/glide keyframes referencing same-game character), `checkAnimation` validation+approval, owner `approveAsset`, safe `importCreativeAsset` (bounded SVG, rejects scripts/events/foreignObject/image/iframe/object/embed/style/animate/use/href/external URL/url(); allows W3 namespace). Regeneration increments version and resets draft.
+- APIs: list/create assets under a game, import, get asset, check animation, approve asset. UI: Creative studios button on game cards opens Character/World/Animation forms, file import, generated asset cards with SVG data-URL previews, check/apply action; Game Studio page already links playable reference.
+- Evidence: `reports/evidence/v6-creative-studios-qa-2026-12-21.json`, `v6-creative-studios.png`: via real Playwright modal generated Ember Fox, Generated Meadow (seed 42), Hop Clip; previews loaded; animation check returned valid and approved; safe SVG import added; zero console errors. Product test added deterministic generation/versioning/world/animation/check/safe import rejection. Docs `docs/guides/V6_CREATIVE_STUDIOS.md`.
+- Limits: procedural original art only (not production-quality/multi-format), no AI generation/3D/audio asset studio, generated world/animation not wired into playable game or engine, no game workforce roles/Cinematic/Audio studios yet. Not imported/executed by any engine.
+
 ## CP-2026-12-21-100 — V6 Lantern Meadows native iOS Simulator wrapper build + launch
 
 **Status: private development branch; 596 tests (595 pass, 1 skipped); goal active.**

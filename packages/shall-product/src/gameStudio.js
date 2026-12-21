@@ -179,4 +179,61 @@ export class GameStudioService {
     return this.#providerView(this.db.prepare('SELECT * FROM game_creative_providers WHERE id = ?').get(id));
   }
 
+
+  #assetRow(id) { return this.db.prepare('SELECT * FROM game_creative_assets WHERE id = ?').get(id) ?? null; }
+  #assetView(r) { if (!r) return null; const spec = parse(r.spec_json, {}); return { id: r.id, gameId: r.game_id, kind: r.kind, name: r.name, version: r.version, status: r.status, spec, svgText: r.svg_text ?? null, createdAt: r.created_at, updatedAt: r.updated_at }; }
+  getAsset(id) { return this.#assetView(this.#assetRow(id)); }
+  listAssets({ gameId, kind = null } = {}) { const game = this.#gameRow(gameId); if (!game) throw new Error('game project not found'); const rows = kind ? this.db.prepare('SELECT * FROM game_creative_assets WHERE game_id = ? AND kind = ? ORDER BY created_at, rowid').all(gameId, kind) : this.db.prepare('SELECT * FROM game_creative_assets WHERE game_id = ? ORDER BY created_at, rowid').all(gameId); return rows.map((r) => this.#assetView(r)); }
+  #saveAsset({ gameId, kind, name, spec, svgText = null }) {
+    if (!this.#gameRow(gameId)) throw new Error('game project not found');
+    const cleanName = text(name, 'name', 120, true); if (!/^[\p{L}\p{N} _.-]{1,120}$/u.test(cleanName)) throw new Error('name may contain letters, numbers, spaces, dot, underscore or dash');
+    const at = now(); const existing = this.db.prepare('SELECT * FROM game_creative_assets WHERE game_id = ? AND kind = ? AND name = ?').get(gameId, kind, cleanName);
+    if (existing) { this.db.prepare('UPDATE game_creative_assets SET version = ?, spec_json = ?, svg_text = ?, status = ?, updated_at = ? WHERE id = ?').run(existing.version + 1, JSON.stringify(spec), svgText, 'draft', at, existing.id); return this.getAsset(existing.id); }
+    const id = `ast_${randomUUID().slice(0, 12)}`; this.db.prepare('INSERT INTO game_creative_assets (id,game_id,kind,name,version,status,spec_json,svg_text,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(id, gameId, kind, cleanName, 1, 'draft', JSON.stringify(spec), svgText, at, at);
+    return this.getAsset(id);
+  }
+  #seed(value, fallbackText) { if (value != null && Number.isFinite(Number(value))) return Math.abs(Math.floor(Number(value))) % 1000000; let hash = 2166136261; for (const ch of String(fallbackText)) { hash ^= ch.codePointAt(0); hash = Math.imul(hash, 16777619); } return Math.abs(hash) % 1000000; }
+  createCharacter(gameId, { name = 'Ember Fox', palette = 'ember' } = {}) {
+    const palettes = { ember: { bg: '#fff3df', body: '#c96b32', dark: '#8f3f1e', eye: '#2b2118', accent: '#ffb347' }, moss: { bg: '#edf4de', body: '#5f8a4e', dark: '#395c35', eye: '#1d2b1b', accent: '#d8e68d' }, moon: { bg: '#e9eef9', body: '#6d7da8', dark: '#3e4c77', eye: '#17213d', accent: '#c8d8ff' } };
+    if (!palettes[palette]) throw new Error('palette must be one of ember, moss, moon');
+    const cleanName = text(name, 'name', 120, true); const seed = this.#seed(null, cleanName + palette); const p = palettes[palette]; const tail = seed % 2 === 0 ? 'M22 86 Q6 76 14 109 Q27 116 35 98 Z' : 'M20 88 Q4 93 11 115 Q27 119 38 100 Z';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Original procedural character"><rect width="120" height="120" rx="24" fill="${p.bg}"/><path d="M24 48 L22 16 L48 38 Z M96 48 L98 16 L72 38 Z" fill="${p.dark}"/><path d="${tail}" fill="${p.dark}"/><ellipse cx="60" cy="74" rx="35" ry="33" fill="${p.body}"/><circle cx="47" cy="68" r="4" fill="${p.eye}"/><circle cx="73" cy="68" r="4" fill="${p.eye}"/><path d="M53 83 Q60 90 67 83" fill="none" stroke="${p.eye}" stroke-width="3" stroke-linecap="round"/><circle cx="84" cy="87" r="9" fill="${p.accent}"/><rect x="82" y="85" width="4" height="4" rx="1" fill="${p.bg}"/></svg>`;
+    return this.#saveAsset({ gameId, kind: 'character', name: cleanName, spec: { palette, traits: ['fox', 'lantern', `variant-${seed % 5}`], generator: 'procedural_character_v1' }, svgText: svg });
+  }
+  createWorld(gameId, { name = 'Generated Meadow', theme = 'meadow', seed = null } = {}) {
+    if (!['meadow', 'twilight', 'frost'].includes(theme)) throw new Error('theme must be one of meadow, twilight, frost');
+    const cleanName = text(name, 'name', 120, true); const s = this.#seed(seed, cleanName + theme); let state = (s + 17) % 2147483647; const rand = () => { state = (state * 48271) % 2147483647; return state / 2147483647; };
+    const walls = []; const xs = [176, 326, 476]; for (let i = 0; i < xs.length; i++) { const gapY = 86 + Math.floor(rand() * 140); const gapH = 76 + Math.floor(rand() * 24); const topH = Math.max(24, gapY - 56); const bottomY = gapY + gapH; const bottomH = Math.max(24, 344 - bottomY); walls.push([xs[i], 56, 24, topH]); walls.push([xs[i], bottomY, 24, bottomH]); }
+    const start = { x: 68, y: Math.floor(150 + rand() * 150) }; const exit = { x: 554, y: 56 + Math.floor(rand() * 210), w: 58, h: 58 };
+    const hits = (x, y, r = 14) => walls.some(([wx, wy, ww, wh]) => { const nx = Math.max(wx, Math.min(x, wx + ww)); const ny = Math.max(wy, Math.min(y, wy + wh)); return (x - nx) ** 2 + (y - ny) ** 2 < r * r; });
+    const fireflies = []; let guard = 0; while (fireflies.length < 4 && guard++ < 500) { const x = 42 + Math.floor(rand() * 556); const y = 72 + Math.floor(rand() * 254); if (!hits(x, y) && !(x > exit.x - 18 && x < exit.x + exit.w + 18 && y > exit.y - 18 && y < exit.y + exit.h + 18) && !(Math.abs(x - start.x) < 30 && Math.abs(y - start.y) < 30)) fireflies.push([x, y]); }
+    const world = { width: 640, height: 360, theme, start, exit, walls, fireflies, shadow: s % 2 === 0, bounds: { x: 20, y: 56, w: 600, h: 288 } };
+    const wallRects = walls.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#5c6b43"/>`).join('');
+    const flies = fireflies.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#ffd166"/>`).join('');
+    const bg = theme === 'twilight' ? '#172237' : theme === 'frost' ? '#eef4fa' : '#efe1c4';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Generated world preview"><rect width="640" height="360" rx="18" fill="${bg}"/><rect x="20" y="56" width="600" height="288" fill="#e2cfa8" opacity=".75"/>${wallRects}<rect x="${exit.x}" y="${exit.y}" width="${exit.w}" height="${exit.h}" rx="9" fill="#88663b"/><circle cx="${start.x}" cy="${start.y}" r="12" fill="#c96b32"/>${flies}</svg>`;
+    return this.#saveAsset({ gameId, kind: 'world', name: cleanName, spec: { world, generator: 'procedural_world_v1', seed: s }, svgText: svg });
+  }
+  createAnimation(gameId, { name = 'Idle', characterAssetId, clip = 'idle', durationMs = 900 } = {}) {
+    const character = this.#assetRow(characterAssetId); if (!character || character.game_id !== gameId || character.kind !== 'character') throw new Error('character asset not found in this game');
+    if (!['idle', 'hop', 'glide'].includes(clip)) throw new Error('clip must be one of idle, hop, glide');
+    if (!Number.isInteger(durationMs) || durationMs < 120 || durationMs > 6000) throw new Error('durationMs must be an integer between 120 and 6000');
+    const keyframes = clip === 'idle' ? [{ at: 0, scaleY: 1, translateY: 0 }, { at: 0.5, scaleY: 0.94, translateY: 2 }, { at: 1, scaleY: 1, translateY: 0 }] : clip === 'hop' ? [{ at: 0, scaleY: 1, translateY: 0 }, { at: 0.45, scaleY: 1.06, translateY: -18 }, { at: 0.8, scaleY: 0.96, translateY: 0 }, { at: 1, scaleY: 1, translateY: 0 }] : [{ at: 0, scaleY: 1, translateX: -14 }, { at: 0.5, scaleY: 1, translateX: 14 }, { at: 1, scaleY: 1, translateX: -14 }];
+    return this.#saveAsset({ gameId, kind: 'animation', name: text(name, 'name', 120, true), spec: { characterAssetId, clip, durationMs, keyframes, generator: 'procedural_animation_v1' }, svgText: null });
+  }
+  checkAnimation(assetId) {
+    const row = this.#assetRow(assetId); if (!row) throw new Error('asset not found'); if (row.kind !== 'animation') throw new Error('asset is not an animation');
+    const spec = parse(row.spec_json, {}); const issues = []; const character = this.#assetRow(spec.characterAssetId); if (!character || character.game_id !== row.game_id || character.kind !== 'character') issues.push('referenced character asset is missing'); if (!Array.isArray(spec.keyframes) || spec.keyframes.length < 2) issues.push('animation needs at least two keyframes');
+    for (const frame of spec.keyframes ?? []) { if (typeof frame.at !== 'number' || frame.at < 0 || frame.at > 1) issues.push('keyframe time must be between 0 and 1'); for (const field of ['scaleX', 'scaleY', 'translateX', 'translateY', 'rotate']) if (frame[field] != null && !Number.isFinite(frame[field])) issues.push(`keyframe ${field} must be finite`); }
+    if (issues.length === 0) this.db.prepare("UPDATE game_creative_assets SET status='approved', updated_at=? WHERE id=?").run(now(), assetId);
+    return { valid: issues.length === 0, issues, animation: this.getAsset(assetId), character: character ? this.getAsset(character.id) : null };
+  }
+  importCreativeAsset(gameId, { kind = 'character', name, svgText } = {}) {
+    if (!['character', 'world'].includes(kind)) throw new Error('import kind must be character or world'); if (!this.#gameRow(gameId)) throw new Error('game project not found');
+    const cleanName = text(name, 'name', 120, true); if (typeof svgText !== 'string' || svgText.length < 30 || svgText.length > 40000) throw new Error('svgText must be 30 to 40000 characters');
+    const trimmed = svgText.trim(); if (!/^<svg[\s>]/i.test(trimmed)) throw new Error('imported artwork must be an SVG document'); const scanned = trimmed.replaceAll('http://www.w3.org/2000/svg', '').replaceAll('https://www.w3.org/2000/svg', ''); if (/<script\b|\son[a-z]+\s*=|<(foreignObject|image|iframe|object|embed|style|animate|use)\b|(?:xlink:)?href\s*=|https?:\/\/|url\s*\(/i.test(scanned)) throw new Error('SVG contains active, external or unsupported content');
+    return this.#saveAsset({ gameId, kind, name: cleanName, spec: { imported: true, generator: 'owner_import' }, svgText: trimmed });
+  }
+  approveAsset(id, { userId } = {}) { const row = this.#assetRow(id); if (!row) throw new Error('asset not found'); if (!userId || !this.db.prepare('SELECT id FROM users WHERE id = ?').get(userId)) throw new Error('approving owner not found'); this.db.prepare("UPDATE game_creative_assets SET status='approved', updated_at=? WHERE id=?").run(now(), id); return this.getAsset(id); }
+
 }

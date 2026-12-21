@@ -22,9 +22,9 @@ external creative-provider integrations remain pending.
 | 14 | Missing engine onboarding | Partial | CP-093 real Mac discovery: Godot/Unity/Unreal not_detected; useful callout and concept/GDD workflow works without engine |
 | 15 | Isolated game project creation | Pass (design scaffold) | CP-096 creates isolated data-dir game design workspace with manifest/README/GDD under explicit project; no engine project scaffold yet |
 | 16 | GDD generation/traceability | Pass (draft/approval) | CP-096 deterministic 35-section GDD, traceability source/input/engine/platforms, latest-version owner approval + approver/note; no section editor/signature |
-| 17 | Character creation/import | Pending | Character Studio not implemented |
-| 18 | Animation apply/check | Pending | Animation Studio not implemented |
-| 19 | World/environment build | Pending | World Studio not implemented |
+| 17 | Character creation/import | Pass (procedural + safe SVG import) | CP-101 Character Studio generates deterministic original SVG palettes/traits/version; safe SVG upload validates/rejects active/external content; UI preview + API/browser QA |
+| 18 | Animation apply/check | Pass (clip + check preview) | CP-101 Animation Studio creates idle/hop/glide keyframes referencing same-game character, check validates keyframes/character and approves; UI preview is not engine animation graph |
+| 19 | World/environment build | Pass (generated world spec/preview) | CP-101 World Studio deterministic seed/theme world with start/exit/walls/fireflies/shadow validation + SVG preview; not yet imported into playable game levels |
 | 20 | Gameplay movement/interaction/completion | Pass (web slice) | CP-097 Lantern Meadows: keyboard/touch movement, firefly collect, shadow stumble, exit completion verified |
 | 21 | Three distinct levels | Pass (web slice) | First Light / Babbling Brook / Moonlit Grove with distinct walls/fireflies/shadow; QA all_complete |
 | 22 | Save and restore | Pass (web slice) | localStorage reload restores position/collected/level; offline reload also verified |

@@ -1,0 +1,50 @@
+# V6 Creative Studios — original procedural assets
+
+**Scope:** Character Studio, World Studio and Animation Studio are local,
+deterministic and versioned under a game project. No external marketplace,
+paid provider, AI image/audio service or network call is used.
+
+## Character Studio
+- `POST /api/v1/game-studio/games/:id/assets` with
+  `{kind:'character', name, palette}` — palettes `ember|moss|moon`.
+- Generates original inline SVG from local numeric geometry + palette; spec
+  records palette, fox/lantern traits and generator version. Regenerating the
+  same kind/name increments version and resets draft status.
+- `POST .../games/:id/assets/import` with `{kind:'character'|'world', name, svgText}`
+  imports owner-supplied SVG only after validation: starts with `<svg`, bounded
+  size, rejects scripts, event handlers, foreignObject/image/iframe/object/embed/
+  style/animate/use, href/xlink:href, external URLs and CSS `url(`. Standard SVG
+  namespace is allowed. Content is displayed only through an SVG data URL image,
+  not injected into the page as markup.
+
+## World Studio
+- `{kind:'world', name, theme:'meadow'|'twilight'|'frost', seed}` — deterministic
+  seeded generator produces width/height, start, exit, 6 corridor walls, 4
+  non-overlapping fireflies, shadow flag and a local SVG preview. World specs are
+  validated to bounds and are **not yet imported into playable levels**.
+
+## Animation Studio
+- `{kind:'animation', name, characterAssetId, clip:'idle'|'hop'|'glide', durationMs}`
+  — clip references a character asset in the same game. Creates keyframes
+  (`scaleX/Y`, `translateX/Y`, rotate finite, `at` 0…1).
+- `POST /api/v1/game-studio/assets/:id/check` validates keyframes and character
+  reference, then marks the clip approved. Applying is a UI preview/spec; it is not
+  an engine animation graph.
+- `POST /api/v1/game-studio/assets/:id/approve` records owner approval for any
+  asset. Assets start draft; creation increments version.
+
+## API / evidence
+- Routes: list/create assets under a game, import, get asset, check animation,
+  approve asset. Service: `GameStudioService` methods + migration
+  `0051_v6_creative_studios`.
+- Tests: `gameStudio.test.js` Creative Studios test (deterministic generation,
+  versioning, validation, safe import rejection, animation check/approval).
+- Real Playwright QA: `reports/evidence/v6-creative-studios-qa-2026-12-21.json`:
+  generated Character (Ember Fox), World (seed 42), Animation (Hop) via Game
+  Studio modal, previews loaded, animation check marked approved, safe SVG import
+  added; zero console errors. Screenshot `v6-creative-studios.png`.
+
+**Limits:** original procedural art only (not production-quality/multi-format
+assets), no AI generation/3D/audio asset studio, no audio/runtime asset binding
+to the playable game yet, generated world not yet playable/exported to an engine,
+no engine project/build or external marketplace integration.

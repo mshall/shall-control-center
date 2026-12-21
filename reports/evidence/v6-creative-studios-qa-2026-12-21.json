@@ -1,0 +1,45 @@
+{
+  "gameId": "gp_05cbdccd-55e",
+  "linksBeforeIncludesPlayReference": true,
+  "assets": [
+    {
+      "kind": "character",
+      "name": "Ember Fox",
+      "version": 1,
+      "status": "draft",
+      "hasSvg": true
+    },
+    {
+      "kind": "world",
+      "name": "Generated Meadow",
+      "version": 1,
+      "status": "draft",
+      "hasSvg": true
+    },
+    {
+      "kind": "animation",
+      "name": "Hop Clip",
+      "version": 1,
+      "status": "approved",
+      "hasSvg": false
+    },
+    {
+      "kind": "character",
+      "name": "studio-import",
+      "version": 1,
+      "status": "draft",
+      "hasSvg": true
+    }
+  ],
+  "previews": 2,
+  "animDisabled": false,
+  "modalBeforeCheckIncludes": [
+    "Ember Fox",
+    "Generated Meadow",
+    "Hop Clip"
+  ],
+  "modalAfterIncludesImported": true,
+  "checkValid": true,
+  "animationStatus": "approved",
+  "consoleErrors": []
+}
