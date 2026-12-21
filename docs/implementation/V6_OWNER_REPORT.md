@@ -5,8 +5,9 @@
 
 ## Snapshot
 
-- **Tests:** **743 total, 742 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Tests:** **745 total, 744 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
 - **Release signing (CP-157):** owner-approved external release keystore outside the repository; built and `apksigner` v2/v3-verified `reports/builds/LanternMeadows-release.apk` (66,829 B, SHA `7cb8e80a…40c8`, cert SHA-256 `4fe074f1…28d5`), no INTERNET permission; wrapper content only — no engine build, Play submission, physical device, or monetization claim.
+- **Design contrast (CP-160):** Wave-3 token-level WCAG contrast analyzer is now wired end-to-end: read-only `GET /api/v1/design/systems/:id/tokens/contrast` (explicit project scope, `themes`, optional JSON `pairs`) and a Design Studio **Contrast** button/modal showing ratios and AA/AAA/non-text conformance with explicit token-only limits. Two new tests; full suite 745.
 - **Migrations:** 61 applied on live runtime (`0001`–`0061`); readiness shows 61. (Wave-2/3 features store additive state in existing tables/audit/evidence envelopes; one lazy receipt table is created by reality service, not a migration.)
 - **V6 acceptance register:** 45 rows — **42 Pass, 2 Partial (#35, BR-09), 0 Pending, 1 N/A (BR-10)**. "Pass" often means the scoped capability is verified with explicit limits recorded in the register; it is not a claim that every adjacent production concern is solved.
 - **Live runtime:** `http://127.0.0.1:3995/` (restart: `node scripts/shall.mjs restart --port 3995 --timeout 30000 --json`).

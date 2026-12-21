@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-160 — Design contrast analyzer wired to API + Design Studio UI; 745 tests
+
+**Status: goal active round 8; #35/BR-09 still Partial.**
+
+- Added read-only `GET /api/v1/design/systems/:id/tokens/contrast` (project-scope check; `themes` comma list; optional JSON `pairs` query; validation delegated to service, 400 on malformed/oversized pairs). Wires the previously merged Wave-3 `analyzeContrast` service; no writes/DOM/screenshots.
+- Added Design Studio **Contrast** button + modal showing pairs, evaluations, skipped/missing counts, per-row foreground/background/theme/ratio and normal/large/non-text AA/AAA conformance; explicit token-only policy shown. `v5-design-contrast-api.test.js` covers HTTP success, project 404, invalid theme 400, no writes and UI integration literals.
+- Targeted 2/2 pass; full suite **745 tests, 744 pass, 0 fail, 1 skipped**. Limits: static UI wiring test, not a live browser click test/screenshot; contrast is deterministic math over recorded tokens only, no DOM/computed-style/screenshot/user-agent audit.
+
 ## CP-2026-12-21-159 — Godot scaffold Web export excludes verify_world.gd; 743 tests
 
 **Status: goal active round 7; #35/BR-09 still Partial.**

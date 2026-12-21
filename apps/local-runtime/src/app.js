@@ -4005,6 +4005,19 @@ export function createApp({
     const prefix = c.req.query('prefix');
     try { return c.json(designStudio.exportCss(s.id, prefix === undefined ? {} : { prefix })); } catch (error) { return productError(c, error); }
   });
+  app.get('/api/v1/design/systems/:id/tokens/contrast', (c) => {
+    const s = designStudio.getSystem(c.req.param('id'));
+    if (!inQueryProject(s, queryProjectId(c))) return c.json({ error: 'design system not found in the explicit project' }, 404);
+    const themesRaw = c.req.query('themes');
+    const themes = themesRaw === undefined ? undefined : themesRaw.split(',').map((v) => v.trim()).filter(Boolean);
+    const pairsRaw = c.req.query('pairs'); let pairs;
+    if (pairsRaw !== undefined) {
+      if (pairsRaw.length > 20000) return c.json({ error: 'pairs query is too long' }, 400);
+      try { pairs = JSON.parse(pairsRaw); } catch { return c.json({ error: 'pairs must be a JSON array of foreground/background token names' }, 400); }
+    }
+    const options = { ...(themes === undefined ? {} : { themes }), ...(pairs === undefined ? {} : { pairs }) };
+    try { return c.json(designStudio.analyzeContrast(s.id, options)); } catch (error) { return productError(c, error); }
+  });
   app.get('/api/v1/design/systems/:id/tokens/diff', (c) => {
     const id = c.req.param('id');
     const against = c.req.query('against');

@@ -3303,7 +3303,7 @@ async function loadDesign() {
       ${designPreviewHtml(s)}
       <div class="muted small" style="margin-top:5px;"><strong>Review checks:</strong> ${s.review.checks.map((c) => `<span class="badge ${c.status === 'ok' ? 'green' : c.status === 'warning' ? 'orange' : 'neutral'}">${esc(c.id)}</span>`).join(' ')}</div>
       ${s.annotations.length ? `<details style="margin-top:6px;"><summary class="small muted">Annotations (${s.annotations.length})</summary>${s.annotations.map((a) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(a.comment)}</div><div class="criterion-evidence">${esc(a.status)} · ${esc(a.componentName || a.selector || '')} · ${esc(a.viewport || '')} · ${esc(a.theme)} · ${esc(a.language)}${a.evidence ? ' · ' + esc(a.evidence) : ''}</div></div>${['open','accepted'].includes(a.status) ? `<button class="btn small" data-design-resolve="${esc(a.id)}">Resolve</button>` : ''}</div>`).join('')}</details>` : ''}
-      <div class="row" style="margin-top:9px;"><button class="btn small" data-design-token="${esc(s.id)}">+ Token</button><button class="btn small" data-design-component="${esc(s.id)}">+ Component</button><button class="btn small" data-design-annotation="${esc(s.id)}">+ Annotation</button><button class="btn small" data-design-css="${esc(s.id)}">Export CSS</button><button class="btn small" data-design-compare="${esc(s.id)}">Compare with…</button>${s.status === 'draft' ? `<button class="btn small primary" data-design-approve="${esc(s.id)}">Approve system</button>` : ''}</div>
+      <div class="row" style="margin-top:9px;"><button class="btn small" data-design-token="${esc(s.id)}">+ Token</button><button class="btn small" data-design-component="${esc(s.id)}">+ Component</button><button class="btn small" data-design-annotation="${esc(s.id)}">+ Annotation</button><button class="btn small" data-design-css="${esc(s.id)}">Export CSS</button><button class="btn small" data-design-contrast="${esc(s.id)}">Contrast</button><button class="btn small" data-design-compare="${esc(s.id)}">Compare with…</button>${s.status === 'draft' ? `<button class="btn small primary" data-design-approve="${esc(s.id)}">Approve system</button>` : ''}</div>
     </div>`).join('') : '<div class="empty"><h3>No design systems yet</h3><p>Create a project-scoped design system with tokens, components and visual annotations. Checks are explicit facts; approval never edits source code or publishes assets.</p></div>';
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Shall Design Studio</h2><p>Design systems, tokens, component inventory and visual annotations. Checks are explicit; no arbitrary design score and no automatic source changes.</p></div><button class="btn primary" data-design-new>＋ New design system</button></div>${cards}</div>`;
 }
@@ -3347,6 +3347,21 @@ async function openDesignCss(systemId) {
       downloadBlobText(css, 'text/css;charset=utf-8', safeDownloadName(payload.name || systemId, 'design') + '.css');
       toast('CSS file download prepared.');
     };
+  } catch (error) { toast(error.message); }
+}
+async function openDesignContrast(systemId) {
+  try {
+    const d = await api(`/api/v1/design/systems/${encodeURIComponent(systemId)}/tokens/contrast${projectQuery()}`);
+    const s = d.summary || {}; const rows = Array.isArray(d.results) ? d.results : [];
+    const conformance = (r) => r.status !== 'evaluated' ? esc(r.detail || r.reason || 'skipped') : `Normal AA ${r.conformance.normalText.aa ? '✓' : '✗'} · AAA ${r.conformance.normalText.aaa ? '✓' : '✗'} · large AA ${r.conformance.largeText.aa ? '✓' : '✗'} · non-text ${r.conformance.nonText.aa ? '✓' : '✗'}`;
+    const tr = rows.map((r) => `<tr><td>${esc(r.foreground)}</td><td>${esc(r.background)}</td><td>${esc(r.theme)}</td><td>${r.ratio == null ? '—' : esc(r.ratio) + ':1'}</td><td>${conformance(r)}</td></tr>`).join('');
+    openWideModal(`<h2 id="v3-modal-title">Contrast analysis — ${esc(d.name || 'Design system')}</h2>
+      <p>Deterministic WCAG math over recorded color token values only — not a DOM, screenshot or full accessibility audit.</p>
+      <div class="row"><span class="badge neutral">pairs ${esc(s.pairs ?? 0)}</span><span class="badge neutral">evaluations ${esc(s.evaluations ?? 0)}</span><span class="badge green">evaluated ${esc(s.evaluated ?? 0)}</span><span class="badge ${s.skipped ? 'orange' : 'neutral'}">skipped ${esc(s.skipped ?? 0)}</span><span class="badge ${s.missing ? 'orange' : 'neutral'}">missing ${esc(s.missing ?? 0)}</span></div>
+      <div style="overflow-x:auto;margin-top:8px;"><table class="cmp"><thead><tr><th>Foreground</th><th>Background</th><th>Theme</th><th>Ratio</th><th>Conformance / reason</th></tr></thead><tbody>${tr || '<tr><td colspan="5">No color token pairs to evaluate.</td></tr>'}</tbody></table></div>
+      <div class="muted small" style="margin-top:8px;">${esc(d.policy || '')}</div>
+      <div class="form-actions"><button class="btn" id="design-contrast-close">Close</button></div>`);
+    $('#design-contrast-close').onclick = closeModal;
   } catch (error) { toast(error.message); }
 }
 function openDesignCompare(systemId) {
@@ -3869,6 +3884,7 @@ function handleViewClick(e) {
   if (state.view === 'design') {
     if (t.hasAttribute('data-design-new')) { openDesignSystemModal(); return; }
     if (t.dataset.designCss) { openDesignCss(t.dataset.designCss); return; }
+    if (t.dataset.designContrast) { openDesignContrast(t.dataset.designContrast); return; }
     if (t.dataset.designCompare) { openDesignCompare(t.dataset.designCompare); return; }
     if (t.dataset.designToken) { openDesignTokenModal(t.dataset.designToken); return; }
     if (t.dataset.designComponent) { openDesignComponentModal(t.dataset.designComponent); return; }
