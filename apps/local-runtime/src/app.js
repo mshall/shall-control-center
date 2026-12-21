@@ -2343,6 +2343,10 @@ export function createApp({
     return c.json({ installed });
   });
 
+  app.post('/api/v1/models/sync-local', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    try { const installed = await ollamaRuntime.listInstalledModels(); const at = new Date().toISOString(); let inserted = 0, updated = 0; for (const m of installed) { const ident = String(m?.name || '').trim(); if (!ident) continue; const existing = db.prepare("SELECT id FROM models WHERE source='ollama' AND identifier = ?").get(ident); if (existing) { db.prepare("UPDATE models SET lifecycle = CASE WHEN lifecycle IN ('active','qualified') THEN lifecycle ELSE 'active' END WHERE id = ?").run(existing.id); updated++; } else { db.prepare("INSERT INTO models (id, source, identifier, publisher, lifecycle) VALUES (?,?,?,?,?)").run(`m_${randomUUID().slice(0, 8)}`, 'ollama', ident, 'local', 'active'); inserted++; } } const models = db.prepare("SELECT id, identifier, lifecycle FROM models WHERE source='ollama' AND lifecycle IN ('active','qualified') ORDER BY identifier").all(); return c.json({ synced: installed.length, inserted, updated, models, at }); } catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
+  });
   app.post('/api/v1/models/install', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const identifier = String(body.identifier ?? '').trim();

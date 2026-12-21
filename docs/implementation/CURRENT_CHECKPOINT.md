@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-139 — Settings "Sync installed local models": import installed Ollama models into selectable catalog (real sync QA)
+
+**Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**
+
+- Added owner-triggered `POST /api/v1/models/sync-local` using the loopback Ollama runtime client: reads installed model names, inserts missing `models` rows as `source=ollama`, `publisher=local`, `lifecycle=active`; existing rows keep active/qualified lifecycle or become active; returns `{synced, inserted, updated, models, at}` and fails with runtime errors if Ollama unavailable. No downloads/spending implied.
+- Settings added **Local models** card with **Sync installed local models** button; calls endpoint and toasts counts. Extended existing injected-runtime integration test (`integration-wiring.test.js`) for first sync inserted 1, second sync updated 1, and catalog contains active qwen2.5-coder:7b.
+- Real Ollama QA (Ollama server started then stopped) `reports/evidence/v6-local-model-sync-qa-2026-12-21.json` + `v6-local-model-sync.png`: fresh temp DB 0 Ollama models; clicked Settings button; toast `Synced 4 installed local model(s): 4 new, 0 known.`; catalog then had gpt-oss:20b, qwen2.5-coder:7b, qwen2.5:0.5b, qwen3-coder:30b all active; zero console errors. Tests remain 611.
+- Limits: sync marks every installed model active regardless of hardware/quality (no benchmark); only Ollama runtime path; existing active/qualified lifecycle preserved; no UI to disable/remove catalog rows; not a model download/licensing/screening workflow.
+
 ## CP-2026-12-21-138 — Android adaptive launcher icon from approved 53B maskable foreground + warm background; API35 home screen verified
 
 **Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**

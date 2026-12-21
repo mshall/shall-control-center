@@ -1,0 +1,29 @@
+{
+  "beforeCount": 0,
+  "buttonText": "Sync installed local models",
+  "toast": "Synced 4 installed local model(s): 4 new, 0 known.",
+  "models": [
+    {
+      "id": "m_9800478e",
+      "identifier": "gpt-oss:20b",
+      "lifecycle": "active"
+    },
+    {
+      "id": "m_097c05b9",
+      "identifier": "qwen2.5-coder:7b",
+      "lifecycle": "active"
+    },
+    {
+      "id": "m_7f21efd0",
+      "identifier": "qwen2.5:0.5b",
+      "lifecycle": "active"
+    },
+    {
+      "id": "m_351e30f0",
+      "identifier": "qwen3-coder:30b",
+      "lifecycle": "active"
+    }
+  ],
+  "hasQwenSmall": true,
+  "consoleErrors": []
+}

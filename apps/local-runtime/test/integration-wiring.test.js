@@ -134,6 +134,7 @@ test('Ollama runtime HTTP routes use injected loopback client and never claim he
   const installed = await call(app, '/api/v1/models/installed-local');
   assert.equal(installed.status, 200);
   assert.equal(installed.body.installed[0].size, '5.0 GB');
+  const synced = await call(app, '/api/v1/models/sync-local', { method: 'POST', body: {} }); assert.equal(synced.status, 200); assert.equal(synced.body.synced, 1); assert.equal(synced.body.inserted, 1); const syncedAgain = await call(app, '/api/v1/models/sync-local', { method: 'POST', body: {} }); assert.equal(syncedAgain.body.inserted, 0); assert.equal(syncedAgain.body.updated, 1); const catalog = await call(app, '/api/v1/models'); assert.ok(catalog.body.models.some((m) => m.source === 'ollama' && m.identifier === 'qwen2.5-coder:7b' && m.lifecycle === 'active'));
   assert.equal((await call(app, '/api/v1/runtime/ollama/show?name=qwen2.5-coder:7b')).status, 200);
   assert.equal((await call(app, '/api/v1/runtime/ollama/load', { method: 'POST', body: { name: 'qwen2.5-coder:7b', contextWindow: 16384 } })).status, 200);
   assert.deepEqual(calls.find((x) => x[0] === 'load')[2], { contextWindow: 16384, keepAlive: undefined });
