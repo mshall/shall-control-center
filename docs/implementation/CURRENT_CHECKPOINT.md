@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-068 — V5 populated-data view + axe audit (33 views)
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (31/500).**
+
+- Seeded fresh synthetic project via APIs + fixture state for missions, reality, memory, handoff, autopilot, proactive, specs, challenger, model evolution, variants, synthetic journeys, outcomes, product intelligence, design studio, previews, compute, commercial and context graph.
+- axe WCAG 2A/AA 2.1 + layout over all 33 Command views: after fixes zero console errors, zero document/view overflow, zero violation nodes. Eight populated screenshots published.
+- **Fixed:** critical `select-name` on mission and spec transition selects (populated state only); added descriptive aria-labels. Evidence `reports/evidence/v5-qa-populated-2026-12-21.json`; details `V5_QA_REPORT.md`.
+- Limits: view rendering only, not every create/edit flow; V4 objectives/verify/traceability not populated in this seed; dark/mobile populated, validation/error states, real screen-reader and cross-browser remain.
+
 ## CP-2026-12-21-067 — V5 execution window close (goal remains active; gaps documented)
 
 **Status: private development branch; V5.0 partially delivered; goal remains active with 30 rounds started / 30 max.**

@@ -1,0 +1,288 @@
+{
+  "seeded": {
+    "projectId": "p_6f1602db",
+    "missionId": "obj_fbfa840d-b7e",
+    "realityId": "rc_87eb24fe-e7b",
+    "autopilotPromptId": "pr_ca39d507",
+    "blockedPromptId": "pr_d1b691ae",
+    "handoffId": "ho_bec65add-991",
+    "specId": "spec_4dc5d062-c82",
+    "challengerId": "ch_0d40c49c-f0e",
+    "modelReviewId": "mev_38f6cc10-55d",
+    "variantGroupId": "vg_7ed6b85a-984",
+    "personaId": "sp_f116e097-cc7",
+    "syntheticRunId": "sj_52f3d688-c40",
+    "marketSourceId": "pis_cf25453e-d66",
+    "marketOpportunityId": "piopp_4717a969-8b5",
+    "designSystemId": "ds_f60f8b4e-9e0",
+    "previewId": "ps_f8f3d181-c74",
+    "computeNodeId": "cn_d49936c8-1ef",
+    "commercialEditionId": "ce_ed446be7-1e0"
+  },
+  "views": {
+    "home": {
+      "textLength": 668,
+      "textStart": "Good afternoon |  | 1 completed, 0 in progress, 1 blocked, 0 pending, 0 wa",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "chat": {
+      "textLength": 338,
+      "textStart": "S | What should we work on? |  | Talk to your engineering workspace. Shall c",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "backlog": {
+      "textLength": 581,
+      "textStart": "Backlog |  | Prompts are managed here and executed by the same durable sch",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "progress": {
+      "textLength": 366,
+      "textStart": "Progress |  | Verified completion only: 100 × verified acceptance weight /",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "actions": {
+      "textLength": 275,
+      "textStart": "Action Required |  | You are clear — no open owner decisions |  | Back to chat",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "intelligence": {
+      "textLength": 2034,
+      "textStart": "Proactive |  | Deduplicated findings from real records. Detection and resp",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "missions": {
+      "textLength": 783,
+      "textStart": "Missions |  | Strategic objectives with lifecycle, bounded autonomy metada",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "reality": {
+      "textLength": 769,
+      "textStart": "Engineering Reality |  | What is actually verified? State is computed from",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "autopilot": {
+      "textLength": 762,
+      "textStart": "Prompt Autopilot |  | Evidence-based gap detection and bounded corrective ",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "handoffs": {
+      "textLength": 573,
+      "textStart": "Context Handoff |  | Portable, versioned context with explicit exclusions ",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "memory": {
+      "textLength": 656,
+      "textStart": "Memory |  | Owner-controlled preferences. Approve, reject, pin, edit or de",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "specs": {
+      "textLength": 717,
+      "textStart": "Smart Spec Builder |  | Structured product specifications. Suggestions, as",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "graph": {
+      "textLength": 3387,
+      "textStart": "Context Graph |  | Project-scoped records and relationships. Observed link",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "challenger": {
+      "textLength": 508,
+      "textStart": "Challenger |  | Independent critical review. Facts, estimates, opinions an",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "templates": {
+      "textLength": 1627,
+      "textStart": "Startup Templates |  | Generic company/product foundations with preview, v",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "modelevolution": {
+      "textLength": 1118,
+      "textStart": "Model Evolution |  | Champion vs Challenger. Recommendations require measu",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "variants": {
+      "textLength": 475,
+      "textStart": "Variants |  | Parallel candidates with isolated worktrees/branches. Compar",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "synthetic": {
+      "textLength": 935,
+      "textStart": "Synthetic Journeys |  | Configured personas and evidence-bearing synthetic",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "outcomes": {
+      "textLength": 1273,
+      "textStart": "Outcome Economics |  | Only verified outcomes count. Actual billed and inc",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "market": {
+      "textLength": 926,
+      "textStart": "Product Intelligence |  | Source-tracked market observations and a reviewa",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "design": {
+      "textLength": 561,
+      "textStart": "Shall Design Studio |  | Design systems, tokens, component inventory and v",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "previews": {
+      "textLength": 582,
+      "textStart": "Managed Previews |  | Explicit application/profile/domain scope, owner tak",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "compute": {
+      "textLength": 904,
+      "textStart": "Compute Network |  | Authorized engineering worker nodes with capability m",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "commercial": {
+      "textLength": 1841,
+      "textStart": "Commercial Readiness |  | Edition templates, plan assignment and feature e",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "objectives": {
+      "textLength": 346,
+      "textStart": "Objectives |  | Strategic objectives with explicit scope, exclusions, succ",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "verify": {
+      "textLength": 673,
+      "textStart": "Verify Everything |  | Boolean readiness from named evidence — no arbitrar",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "traceability": {
+      "textLength": 297,
+      "textStart": "Traceability |  | Original prompt requirements linked to implementation te",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "agents": {
+      "textLength": 230,
+      "textStart": "Agents |  | Selected agents can receive work; automatic routing picks the ",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "plugins": {
+      "textLength": 639,
+      "textStart": "Plugins |  | Versioned manifests, explicit capabilities, permission review",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "artifacts": {
+      "textLength": 294,
+      "textStart": "Artifacts |  | Versioned reports and outputs. History is append-only; rest",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "automations": {
+      "textLength": 323,
+      "textStart": "Automations |  | Scheduled prompts wait in the same durable queue and run ",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "remote": {
+      "textLength": 1734,
+      "textStart": "Remote Control |  | Your Mac remains the host. Pair a phone over a private",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    },
+    "settings": {
+      "textLength": 1640,
+      "textStart": "Settings |  | Your local workspace, appearance and data boundaries. |  | Appea",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": [],
+      "consoleErrors": []
+    }
+  }
+}

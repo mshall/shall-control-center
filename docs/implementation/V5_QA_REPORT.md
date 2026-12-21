@@ -43,6 +43,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`
 - `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`
 - `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`
+- `reports/evidence/v5-qa-populated-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -123,6 +124,16 @@ Improved typeahead/status semantics:
 **Playwright result:** initial 18 commands available with `aria-activedescendant="palette-opt-0"`; ArrowDown moves active item/descendant to `palette-opt-1`; typing `missions` shows "1 command available" and resets active descendant to 0; typing nonsense shows "No matching command", removes active descendant and shows no command buttons. Empty outcome save surfaced a validation error in the visible polite/atomic status toast while the modal stayed open. Zero page errors. Evidence: `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`.
 
 **Limit:** programmatic DOM attributes/status text verified; no actual screen-reader runtime or full keyboard run per command tested. Re-ran view axe audit after the change: zero violations in all 99 view-states.
+
+## Populated-data view and axe audit (Command light desktop)
+
+Seeded a fresh synthetic project through APIs/direct fixture state across: missions, reality evidence, memory (approved + proposed), handoff, autopilot prompt/gaps, proactive blocked finding, spec, challenger, model evolution review/measurements/evaluation, variants candidates/measurements/selection, synthetic persona/run/result, outcome + actual-billed usage, product source/observation/opportunity, design system/tokens/components/annotation, managed preview scope, compute node/heartbeat/lease, commercial edition/plan/override and context graph index. Then ran axe-core WCAG 2A/AA 2.1 and layout checks over all 33 Command views.
+
+**Result after fixes:** all 33 views — **0 console errors, 0 document overflow, 0 view internal overflow, 0 axe violation nodes**. Eight populated screenshots captured: `reports/screenshots/v5-qa-populated-{missions,specs,outcomes,market,design,compute,commercial,synthetic}.png`. Evidence: `reports/evidence/v5-qa-populated-2026-12-21.json`.
+
+**Findings fixed:** initial populated run showed one critical `select-name` violation each in **Missions** and **Smart Spec Builder** — transition category selects had no accessible name. Added `aria-label="Transition mission <title>"` and `aria-label="Transition specification <title>"`; re-run clean.
+
+**Limits:** this audits view rendering with synthetic data, not every create/edit/transition flow; Objectives/Verify/Traceability and some older V4/V3 views were not populated in this seed; dark/mobile populated states, validation/error states, actual screen reader and cross-browser checks remain open.
 
 ## Remaining V5 gaps after this QA
 

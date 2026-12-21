@@ -27,14 +27,14 @@
 | Managed Preview / Computer Use | Partial | Scoped sessions (domains/app/profile/ops), owner takeover/instruction/handover, append-only events | **No live browser/desktop stream, UI automation, screenshot interpretation or real manual takeover** |
 | Compute Network | Partial | Authorized worker nodes, specs/capabilities, heartbeats, expiring TTL leases, expiry recovery | No worker install/auth, LAN discovery, repo/artifact transfer, task execution or auto-scheduling |
 | Commercial Readiness | Partial | Five templates, tenant editions, plan assignment, overrides/expiry, 22 feature checks, append-only events | **No payments/checkout/invoices/tax, license keys, seats/invites or global endpoint gating** |
-| Cross-view QA | Partial | All 33 views empty-project smoke in Command light/dark desktop + dark mobile; mode nav checks; overflow fix; axe-core WCAG 2A/AA tags zero violations across 99 view-states (light/dark desktop, dark mobile) and 20 open modal forms; modal focus trap verified on all 20 forms; command palette Tab containment/inert/focus-return and typeahead/status/toast live attributes verified | No populated all-view acceptance, validation/toast/dropdown axe states, real screen-reader audit, Arabic/RTL, touch/tablet or cross-browser QA |
+| Cross-view QA | Partial | All 33 views empty-project smoke in Command light/dark desktop + dark mobile; mode nav checks; overflow fix; axe-core WCAG 2A/AA tags zero violations across 99 view-states (light/dark desktop, dark mobile), 20 open modal forms and populated Command views (18 V5 module areas seeded; critical transition-select labels fixed); modal focus trap verified on all 20 forms; command palette Tab containment/inert/focus-return and typeahead/status/toast live attributes verified | No populated dark/mobile or validation/error states, V4 objective/verify/traceability populated acceptance, real screen-reader audit, Arabic/RTL, touch/tablet or cross-browser QA |
 
 ## Delivery phases
 
 | Phase | Outcome | Status |
 |---|---|---|
 | V5.0 foundations | Additive migrations 0017–0036, service/API/UI for modules above, backup fixtures, targeted + full suites | Delivered on private branch `maturation/safety-foundation-2026-12-21`; 569 tests (568 pass, 1 skip) |
-| V5.1 populated acceptance & accessibility | Seed representative data and exercise each view end-to-end; keyboard/screen-reader, contrast, Arabic/RTL, touch/tablet, Safari/Firefox | Pending |
+| V5.1 populated acceptance & accessibility | Seed representative data and exercise each view end-to-end; keyboard/screen-reader, contrast, Arabic/RTL, touch/tablet, Safari/Firefox | In progress — populated V5 view + axe audit passed in Command light desktop; interactions, V4 views, dark/mobile, screen-reader, RTL and cross-browser remain |
 | V5.2 real execution / integrations | Actual computer-use preview stream and annotation capture; worker enrollment/auth/transfer/execution and scheduling; optional router/model-champion integration | Pending (requires separate security/feasibility gate) |
 | V5.3 commercial readiness | Payment/license/seat lifecycle and deliberate endpoint gating if owner authorizes | Pending (owner decision; no paid spending enabled) |
 
@@ -46,4 +46,4 @@
 
 ## Execution window close — round 30 status
 
-Final code state `7d503c7` (pushed to `origin/maturation/safety-foundation-2026-12-21`, working tree clean before final docs): 569 tests (568 pass, 1 skip), live runtime at migration 36 with integrity `ok`, root HTTP 200. Foundations and evidence are delivered; phases V5.1–V5.3 above remain **open**. The goal is intentionally left active and is not marked complete.
+At round 30, code state `7d503c7` (pushed to `origin/maturation/safety-foundation-2026-12-21`): 569 tests (568 pass, 1 skip), live runtime at migration 36 with integrity `ok`, root HTTP 200. The goal was later raised to **500 rounds** and resumed (round 31 continued with populated-data QA, CP-068). Foundations and evidence are delivered; phases V5.1–V5.3 above remain **open** and the goal is not marked complete.

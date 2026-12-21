@@ -131,6 +131,10 @@ Added aria-activedescendant/id on active command, aria-controls/autocomplete, sr
 
 Goal remains **active** at 30/30 rounds. Final state verified: clean branch, 569 tests (568 pass, 1 skip), live root 200, migration 36 integrity ok. Continue from `V5_ROADMAP.md`: V5.1 populated acceptance/manual a11y/RTL/touch/cross-browser, V5.2 real computer-use + worker execution, V5.3 payment/license/gating. No capability listed there as remaining is claimed complete.
 
+### Goal resumed; populated QA update (CP-068)
+
+User raised goal to 500 rounds; round 31 seeded a synthetic project across V5 modules and audited all 33 Command views with axe + layout: after fixing missing aria-labels on mission/spec transition selects, 0 violations/errors/overflow. Eight populated screenshots + evidence added. Next: populated dark/mobile + validation/error states, V4 objective/verify/traceability populated, actual screen-reader, Arabic/RTL, then real integration phases.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
