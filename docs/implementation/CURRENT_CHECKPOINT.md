@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-141 — V5 Smart Spec Builder Markdown export (download link, service, route, tests, browser QA)
+
+**Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
+
+- `SpecService.exportMarkdown(id)` builds deterministic Markdown from the specification: title/status/version/project/creator/approver/mission, idea, classified requirements with key/classification/section, classification counts, populated sections (26 section order, array bullets), verification evidence if present, and explicit boundary that export is not PDF/print layout or a claim of implementation. Missing spec throws.
+- API GET `/api/v1/specs/:id/export?format=md` (markdown/md accepted; other formats 400): `text/markdown; charset=utf-8`, attachment `spec-<id>.md`, no-store. Spec card now has **Export Markdown** download link.
+- Product test `specs.test.js` +1 covers title/status/classified requirements/acceptance criteria/objective/counts/evidence boundary/id/version and missing spec. README 612 tests (611 pass, 1 skip). V5 roadmap Smart Spec Builder and owner report updated.
+- Browser QA `reports/evidence/v6-spec-markdown-export-qa-2026-12-21.json` + `v6-spec-markdown-export.png`: created spec via API; Spec Builder UI showed download href; GET returned 200 markdown utf-8 attachment, 826 bytes, title/classifications/sections/boundary checks true; `format=pdf` 400; zero console errors.
+- Limits: Markdown export only — no PDF layout, print designer/ZIP/docx, AI drafting, collaborative editing, signatures or implementation proof; deterministic data only from the spec record.
+
 ## CP-2026-12-21-140 — Composer model dropdown refreshes immediately after Settings local-model sync (no reload)
 
 **Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**

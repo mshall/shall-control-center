@@ -467,3 +467,7 @@ Added `POST /api/v1/models/sync-local` and Settings **Local models → Sync inst
 ### V6 composer model dropdown refresh after sync (CP-140)
 
 Refactored `refreshModelOptions()` and wired Settings sync to await it. Real Ollama QA `reports/evidence/v6-local-model-sync-composer-refresh-qa-2026-12-21.json` + screenshot: fresh DB 0 models → Settings Sync → toast 4 new; `#v3-model` options immediately 5 (AUTO + qwen2.5:0.5b, qwen3-coder:30b, gpt-oss:20b, qwen2.5-coder:7b · local) with no reload; hasQwenSmall=true, zero console errors. Ollama stopped after QA. Tests remain 611 (610 pass, 1 skip). Limits: no disable/remove catalog UI, no benchmark; Ollama-only sync.
+
+### V5 Smart Spec Markdown export (CP-141)
+
+**612 tests, 611 pass, 0 fail, 1 skipped** after adding a specs test for Markdown export (title/status/classified requirements/sections/counts/evidence boundary/id+version/missing spec). Browser QA `reports/evidence/v6-spec-markdown-export-qa-2026-12-21.json` + screenshot: Spec Builder UI exposes download href; GET 200 `text/markdown; charset=utf-8`, attachment spec-<id>.md, 826 bytes; title/classifications/sections/boundary true; format=pdf 400; zero console errors. Limits: Markdown only, no PDF layout/AI drafting/collaboration/signatures or implementation proof.

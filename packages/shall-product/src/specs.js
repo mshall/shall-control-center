@@ -87,6 +87,17 @@ export class SpecService {
     this.#snapshot(this.#row(id), actor || 'owner', 'created');
     return this.get(id);
   }
+  exportMarkdown(id) {
+    const spec = this.get(id); if (!spec) throw new Error('spec not found');
+    const label = (key) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (ch) => ch.toUpperCase());
+    const lines = [`# ${spec.title}`, '', `- Status: ${spec.status}`, `- Version: ${spec.version}`, `- Project: ${spec.projectId}`, `- Created by: ${spec.createdBy}`, spec.approvedBy ? `- Approved by: ${spec.approvedBy}${spec.approvedAt ? ` at ${spec.approvedAt}` : ''}` : null, spec.missionId ? `- Linked mission: ${spec.missionId}` : null, '', '## Idea', '', spec.idea, '', '## Classified requirements', ''].filter((x) => x !== null);
+    if (!spec.requirements.length) lines.push('_No requirements recorded._'); else for (const r of spec.requirements) lines.push(`- **${r.key}** [${r.classification}]${r.section ? ` (${r.section})` : ''}: ${r.wording}`);
+    lines.push('', '## Classification counts', ''); for (const c of CLASSIFICATIONS) lines.push(`- ${c}: ${spec.classificationCounts[c] ?? 0}`);
+    lines.push('', '## Sections', ''); for (const key of SECTIONS) { const value = spec.sections[key]; if (value && (!Array.isArray(value) || value.length)) { lines.push(`### ${label(key)}`, ''); if (Array.isArray(value)) for (const v of value) lines.push(`- ${v}`); else lines.push(String(value)); lines.push(''); } }
+    if (spec.evidence) lines.push('## Verification evidence', '', spec.evidence, '');
+    lines.push('---', '', `Exported from Shall Control Center Smart Spec Builder · ${now()} · specification ${spec.id} v${spec.version}. This is an owner-authored structured spec export, not a PDF/print layout or a claim that the specification is implemented.`, '');
+    return lines.join('\n');
+  }
   get(id) { return this.#view(this.#row(id), true); }
   list({ projectId = null, status = null } = {}) {
     let sql = 'SELECT * FROM specifications WHERE 1=1'; const args = [];

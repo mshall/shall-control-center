@@ -3167,6 +3167,7 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(specs.create(body), 201); } catch (error) { return productError(c, error); }
   });
+  app.get('/api/v1/specs/:id/export', (c) => { const format = (c.req.query('format') ?? 'md').toLowerCase(); if (format !== 'md' && format !== 'markdown') return c.json({ error: 'only Markdown export is supported' }, 400); try { const md = specs.exportMarkdown(c.req.param('id')); return c.body(md, 200, { 'content-type': 'text/markdown; charset=utf-8', 'content-disposition': `attachment; filename="spec-${c.req.param('id').replace(/[^A-Za-z0-9_-]/g, '_')}.md"`, 'cache-control': 'no-store' }); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/specs/:id', (c) => {
     const spec = specs.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
     if (!spec || (projectId && spec.projectId !== projectId)) return c.json({ error: 'spec not found in the explicit project' }, 404);

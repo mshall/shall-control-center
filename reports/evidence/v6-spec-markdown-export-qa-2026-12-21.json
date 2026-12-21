@@ -1,0 +1,14 @@
+{
+  "specId": "spec_a642abd3-5a5",
+  "exportHref": "/api/v1/specs/spec_a642abd3-5a5/export?format=md",
+  "status": 200,
+  "contentType": "text/markdown; charset=utf-8",
+  "disposition": "attachment; filename=\"spec-spec_a642abd3-5a5.md\"",
+  "bytes": 826,
+  "hasTitle": true,
+  "hasClassifications": true,
+  "hasSections": true,
+  "hasBoundary": true,
+  "unsupportedFormatStatus": 400,
+  "consoleErrors": []
+}

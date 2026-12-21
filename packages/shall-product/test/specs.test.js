@@ -73,3 +73,10 @@ test('approved spec converts only owner_requested scope into a mission and versi
   assert.equal(svc.list({ projectId: 'p2' }).length, 0);
   assert.equal(svc.list({ projectId: 'p1' }).length, 1);
 });
+
+
+test('spec Markdown export includes title, classifications, sections, evidence and honest boundary', () => {
+  const db = setup(); const svc = new SpecService(db); const sp = svc.create({ projectId: 'p1', title: 'Subscription Billing Export', idea: 'Monthly and yearly plans for providers.', sections: { objective: 'Recurring billing', acceptanceCriteria: ['Plans change without losing data', 'Invoices are immutable'] }, requirements: [{ key: 'R1', wording: 'Monthly and yearly subscriptions', classification: 'owner_requested' }, { key: 'R2', wording: 'Suggested annual discount', classification: 'suggested_improvement' }] });
+  const md = svc.exportMarkdown(sp.id); assert.match(md, /^# Subscription Billing Export/m); assert.match(md, /- Status: DRAFT/); assert.match(md, /## Classified requirements/); assert.match(md, /\*\*R1\*\* \[owner_requested\]: Monthly and yearly subscriptions/); assert.match(md, /\*\*R2\*\* \[suggested_improvement\]: Suggested annual discount/); assert.match(md, /### Acceptance Criteria/); assert.match(md, /- Plans change without losing data/); assert.match(md, /### Objective/); assert.match(md, /- owner_requested: 1/); assert.match(md, /not a PDF\/print layout or a claim that the specification is implemented/); assert.match(md, new RegExp(`specification ${sp.id} v1`)); assert.throws(() => svc.exportMarkdown('missing-spec'), /spec not found/);
+  assert.match(md, /\n## Sections\n/);
+});
