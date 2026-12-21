@@ -640,3 +640,31 @@ textarea.queue-edit-text { width: 100%; min-height: 120px; resize: vertical; bor
   .queue-tray-counts { white-space: normal; }
   .goal-button { max-width: 150px; }
 }
+
+/* ==========================================================================
+   V6.5 — Plugins → Discover host + composer Tools picker host, Settings
+   Appearance → Logo motion, and Settings → Updates & Versions mount.
+   The two JS modules inject their own theme-safe component CSS; these rules
+   only place their hosts in the existing shell. Colours use the v3 tokens.
+   ========================================================================== */
+.plugins-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.plugins-note { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 0 0 9px; background: var(--surface); color: var(--text); font-size: 12px; overflow-wrap: anywhere; }
+.plugins-loading { padding: 12px 14px; color: var(--muted); }
+#v3-plugin-discover-host { min-width: 0; max-width: 100%; }
+#v3-plugin-discover-host .shall-pd-title { font-size: 22px; }
+#v3-tools-picker { max-width: 820px; margin: 0 auto 6px; padding: 0 2px; min-width: 0; }
+#v3-tools-picker .composer-tools-loading, #v3-tools-picker .composer-tools-warning { margin: 0 2px 4px; }
+#v3-tools-picker .shall-pd-tools { padding: 0 2px; }
+#v3-updates-mount { min-width: 0; grid-column: 1 / -1; }
+#v3-updates-mount .update-center { margin: 0; }
+.logo-motion-setting { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; min-width: 0; }
+.logo-motion-setting h4 { margin: 0; font-size: 13px; letter-spacing: .01em; }
+.logo-motion-setting p { margin: 0; }
+.logo-motion-setting .row { flex-wrap: wrap; gap: 6px; }
+@media (max-width: 620px) {
+  .plugins-tabs .btn { min-height: 38px; }
+  #v3-tools-picker { padding: 0; }
+  #v3-tools-picker .shall-pd-tools-trigger { min-height: 38px; }
+  #v3-plugin-discover-host .shall-pd-header { padding-inline: 0; }
+  .logo-motion-setting .btn { min-height: 38px; }
+}
