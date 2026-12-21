@@ -499,3 +499,7 @@ System cards render two preview panels from recorded light/dark tokens + safe ra
 ### V5 Smart Spec branded print HTML/PDF (CP-148)
 
 **613 tests, 612 pass, 0 fail, 1 skipped** after runtime test asserting print HTML branding/escaping/boundary/sections/format handling. Browser + PDF QA `reports/evidence/v6-spec-print-report-qa-2026-12-21.json` + screenshot + `reports/exports/v6-spec-print-report.pdf`: UI Print/PDF link; HTML 200 text/html inline, no-store; logoLoaded true; title/boundary/classifications/sections true; zero console errors; Chromium PDF 2 pages / 1,110 text chars, pypdf checks title/owner_requested/suggested_improvement/Acceptance Criteria/boundary all true. Limits: print HTML/Chromium PDF only; no server PDF lib, signed PDF, AI drafting/collaboration, or implementation proof; brand assets referenced from runtime.
+
+### V6 Settings Install Shall PWA affordance (CP-149)
+
+Client catches real `beforeinstallprompt` (deferred event), unhides Settings Install Shall card; button calls prompt()/userChoice and handles accepted/dismissed/appinstalled. Headless persistent Chrome QA `reports/evidence/v6-pwa-install-button-qa-2026-12-21.json` + `v6-pwa-install-button.png`: bipSeen=1; Settings card hidden=false, visible=true; button "Install app"; installabilityErrors=[]; boundary copy present; zero console errors. Prompt not clicked (headless native dialog hangs); native install choice/home-screen install/standalone launch and real screen-reader remain unverified. Tests 613 (612 pass, 1 skip); BR-09 remains Partial.

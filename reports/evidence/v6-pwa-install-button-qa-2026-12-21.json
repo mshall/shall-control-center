@@ -1,0 +1,15 @@
+{
+  "base": "http://127.0.0.1:3990",
+  "bipSeen": 1,
+  "cardHidden": false,
+  "cardVisible": true,
+  "buttonText": "Install app",
+  "installability": {
+    "installabilityErrors": []
+  },
+  "textIncludesStandalone": true,
+  "textIncludesBoundary": true,
+  "consoleErrors": [],
+  "promptClicked": false,
+  "limits": "Headless browser: Install app button shown from real beforeinstallprompt; clicking would open a native prompt that headless cannot complete, so native install choice/home-screen install is not claimed"
+}

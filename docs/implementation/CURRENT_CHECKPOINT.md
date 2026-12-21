@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-149 — Settings Install Shall affordance from real browser beforeinstallprompt (native choice not claimed)
+
+**Status: private development branch; 613 tests (612 pass, 1 skipped); goal active.**
+
+- Client listens for `beforeinstallprompt`: prevents default, stores the deferred event, and unhides a **Settings → Install Shall** card/button; copy states standalone app/offline shell, browser-provided prompt, nothing installs automatically, no store submission implied. Clicking calls `prompt()` then awaits `userChoice`; accepted/dismissed toasts and card hides. `appinstalled` clears event/card and toasts. If event fires before Settings renders, the card renders visible; if after, event listener unhides it.
+- Headless QA (fresh persistent Chrome profile, temp server) `reports/evidence/v6-pwa-install-button-qa-2026-12-21.json` + `v6-pwa-install-button.png`: real `beforeinstallprompt` seen (bipSeen=1), navigated Settings, cardHidden=false, cardVisible=true, buttonText "Install app", CDP installabilityErrors `[]`, boundary copy present, zero console errors. **Prompt not clicked** (headless `prompt()` waits for a native dialog and hung the probe; job killed); no native install outcome/standalone window/home-screen install claimed.
+- BR-09 acceptance and owner report updated to reflect the install affordance while remaining Partial. Tests unchanged 613.
+- Limits: native browser install prompt choice, actual home-screen/desktop standalone install, installed PWA launch/update, Safari/Firefox and real screen-reader remain unverified; app must be served from the eligible origin with service worker ready.
+
 ## CP-2026-12-21-148 — V5 Smart Spec branded print-ready HTML + real Chromium PDF export (2 pages)
 
 **Status: private development branch; 613 tests (612 pass, 1 skipped); goal active.**

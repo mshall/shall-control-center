@@ -2201,11 +2201,13 @@ function renderSettings() {
       <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
       <div class="card setting-card"><h3>Permissions</h3><p>Auto is policy-bounded. Manual is read / plan / proposal only. Full Admin Access requires an explicit, expiring grant for the active project; it remains isolated from other projects and spending policy.</p><div class="row"><span class="badge orange">${esc(state.permissionMode === 'full_admin' && state.permissionGrant ? 'Full Admin Access · ' + state.permissionGrant.scopeType.replace('_', ' ') + ' · expires ' + fmtTime(state.permissionGrant.expiresAt) : state.permissionMode === 'manual' ? 'Manual · read-only' : 'Auto · policy-bounded')}</span>${state.permissionGrant ? '<button class="btn small" id="v3-settings-revoke-permission">Revoke access</button>' : ''}</div><div class="muted small" style="margin-top:6px;">Grant creation, expiry and revocation are recorded in the permission audit.</div></div>
       <div class="card setting-card"><h3>Local models</h3><p>Sync installed Ollama models into this workspace's selectable model catalog. This does not download models or change spending limits.</p><button class="btn" id="v3-sync-local-models">Sync installed local models</button></div>
+      <div class="card setting-card" id="v3-pwa-install-card" ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card"><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
     <div class="card" style="margin-top:10px;"><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
   const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
+  const pwaInstall = $('#v3-pwa-install'); if (pwaInstall) pwaInstall.onclick = async () => { if (!pwaInstallPrompt) return; const promptEvent = pwaInstallPrompt; pwaInstallPrompt = null; try { await promptEvent.prompt(); const choice = await promptEvent.userChoice; toast(choice.outcome === 'accepted' ? 'Install accepted — the browser will finish installing Shall.' : 'Install prompt dismissed.'); } catch (error) { toast(error.message); } const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; };
 }
 
 // ---------------------------------------------------------------------------
@@ -2940,6 +2942,10 @@ async function refreshModelOptions() {
     if ([...model.options].some((o) => o.value === saved)) model.value = saved;
   } catch { /* catalog optional */ }
 }
+
+let pwaInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); pwaInstallPrompt = event; const card = $('#v3-pwa-install-card'); if (card) card.hidden = false; });
+window.addEventListener('appinstalled', () => { pwaInstallPrompt = null; const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; if ($('.v3-app')) toast('Shall installed as an app.'); });
 
 async function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
