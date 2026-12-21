@@ -1,0 +1,77 @@
+{
+  "status": 200,
+  "manifestUrl": "http://127.0.0.1:3970/manifest.webmanifest",
+  "manifestErrors": [],
+  "manifestData": {
+    "name": "Shall Control Center",
+    "short_name": "Shall Control Center",
+    "description": "Personal AI Engineering Operating System",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#0284c7",
+    "icons": [
+      {
+        "src": "/icon.svg",
+        "sizes": "any",
+        "type": "image/svg+xml",
+        "purpose": "any"
+      },
+      {
+        "src": "/assets/brand/favicon-32.png",
+        "sizes": "32x32",
+        "type": "image/png"
+      },
+      {
+        "src": "/assets/brand/apple-touch-icon-180.png",
+        "sizes": "180x180",
+        "type": "image/png"
+      },
+      {
+        "src": "/assets/brand/icon-192.png",
+        "sizes": "192x192",
+        "type": "image/png",
+        "purpose": "any"
+      },
+      {
+        "src": "/assets/brand/icon-512.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "any"
+      },
+      {
+        "src": "/assets/brand/icon-maskable-192.png",
+        "sizes": "192x192",
+        "type": "image/png",
+        "purpose": "maskable"
+      },
+      {
+        "src": "/assets/brand/icon-maskable-512.png",
+        "sizes": "512x512",
+        "type": "image/png",
+        "purpose": "maskable"
+      }
+    ]
+  },
+  "installability": {
+    "installabilityErrors": []
+  },
+  "installErr": null,
+  "manifestIcons": {
+    "primaryIconBytes": 2803,
+    "rendered": true
+  },
+  "iconErr": null,
+  "offlineRelaunch": {
+    "loaded": true,
+    "title": "Shall Control Center — Workspace",
+    "textSample": "Skip to content\n⇤\n◌\nChat\n⌘\nCode\n✦\nGame Studio\n＋\nNew chat\n⌘N\n⌕\nSearch\n⌘K\n⌂\nHome\n◌\nChat\n☰\nBacklog\n◔\nProgress\n◉\nAction Requ",
+    "hasShall": true
+  },
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  ]
+}

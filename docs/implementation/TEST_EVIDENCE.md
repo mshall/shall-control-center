@@ -435,3 +435,7 @@ Found transparent web/maskable/macOS/Android/packaged icons were blank because s
 ### V6 GitHub README render (CP-132)
 
 Fetched GitHub API README HTML (`Accept: application/vnd.github.html+json`) for pushed branch `maturation/safety-foundation-2026-12-21`: 12,382 bytes rendered HTML includes `<picture>`, approved light/dark logo paths, current `610 tests`/`609 pass`, owner report and acceptance links. Remote content blob hashes for three 53B masters + icon-192 match local `git hash-object`; branch head matched remote. Evidence `reports/evidence/v6-github-readme-render-2026-12-21.json`. BR-09 remains Partial (GitHub README render verified; browser-tab install/PWA relaunch/screen-reader still unverified). Tests remain 610 (609 pass, 1 skip).
+
+### V6 PWA installability/offline (CP-133)
+
+Persistent Chrome profile on isolated temp runtime: manifest errors [], Chrome `Page.getInstallabilityErrors` → **[]**, `Page.getManifestIcons` primary icon 2,803 B (144×144 nonblank 53B mascot) saved `v6-pwa-manifest-icon.png`. After SW-ready online reload, context offline reload succeeded: title `Shall Control Center — Workspace`, branded shell sidebar/tabs/logo loaded (`v6-pwa-offline-shell.png`); 4 expected offline `/api/` `ERR_INTERNET_DISCONNECTED` console entries, no page errors. Evidence `reports/evidence/v6-pwa-installability-qa-2026-12-21.json`. BR-09 remains Partial (actual home-screen install UI click + real screen-reader unverified). Tests unchanged 610 (609 pass, 1 skip).

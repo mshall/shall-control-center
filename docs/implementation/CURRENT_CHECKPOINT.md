@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-133 — PWA installability/offline QA: zero Chrome installability errors, nonblank manifest primary icon, offline shell relaunch
+
+**Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**
+
+- Persistent Chrome profile QA (`v6-pwa-installability-qa.mjs`, isolated temp runtime, 1440×1000) against `/`: manifest URL `http://127.0.0.1:3970/manifest.webmanifest`, manifest errors [], **`Page.getInstallabilityErrors` → []**. `Page.getManifestIcons` returned a primary icon (2,803-byte 144×144 PNG showing the approved 53B mascot) saved as `reports/screenshots/v6-pwa-manifest-icon.png`.
+- After service-worker ready, an online reload made SW control the page; switching context offline and reloading succeeded: title `Shall Control Center — Workspace`, branded shell rendered with sidebar/three tabs/logo (`v6-pwa-offline-shell.png`). Four `ERR_INTERNET_DISCONNECTED` console entries are expected offline `/api/` poll failures while the cached shell loads; no page errors.
+- No product code/test change (610 tests). Evidence `reports/evidence/v6-pwa-installability-qa-2026-12-21.json`. BR-09 remains **Partial** — actual browser-tab home-screen install UI click and real screen-reader still unverified; owner report/BR-09 updated.
+- Limits: headless Chrome with a persistent temp profile, not a real home-screen/desktop PWA install click; offline shell loaded while API calls fail (expected); no Safari/Firefox/device PWA or VoiceOver screen-reader test.
+
 ## CP-2026-12-21-132 — GitHub README render verified through GitHub API on pushed branch; approved logo markup and remote masters match
 
 **Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**
