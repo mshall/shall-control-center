@@ -215,6 +215,10 @@ Active project-scoped findings can now be explicitly converted into an Action Re
 
 Finding views now include linked actionItem status/title/resolution; Proactive shows `action open`/`action resolved` badge and Resolve action… (note prompt) for open linked items. Browser QA verified resolve flow and API status. Next: reject/defer/reopen from Proactive, unlink/bulk, auto-resolve policy, notifications/backlog.
 
+### Proactive linked-action decision modal update (CP-089)
+
+Resolve action… now opens a decision modal (resolved/rejected/deferred + required note), and non-open linked actions offer Reopen action via existing action-item endpoint. Browser QA verified deferred→reopen→resolved flow. Next: expired status, unlink/bulk, auto-resolve linkage, notifications/backlog integration.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

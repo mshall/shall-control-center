@@ -63,6 +63,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-proactive-history-2026-12-21.json`
 - `reports/evidence/v5-proactive-finding-action-2026-12-21.json`
 - `reports/evidence/v5-proactive-action-status-2026-12-21.json`
+- `reports/evidence/v5-proactive-action-decisions-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -318,6 +319,14 @@ Finding views now include `actionItem` (id, title, status, resolution, resolvedA
 **Real browser QA:** blocked prompt → Scan → Create action → UI `action open` with Resolve action button; supplied note `Verified from Proactive QA`; UI changed to `action resolved` with no resolve button; action item status resolved with resolution note and resolvedBy; finding view actionItem showed resolved status; zero console errors/overflow. Unit assertions cover linked action open/resolved status. Evidence: `reports/evidence/v5-proactive-action-status-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-action-status-ui.png`.
 
 **Limits:** only the linked review action is shown/resolvable from Proactive; no resolution options beyond note+resolved, reopen/reject/defer controls, unlink, bulk operations, or automatic resolution of linked action when a finding auto-resolves.
+
+## Proactive linked-action decision modal + reopen QA
+
+Proactive **Resolve action…** now opens a modal with decision select (`resolved` / `rejected` / `deferred`) and required resolution note, posting the selected status + `{decision, by:'owner', note}` to the existing action-item resolve endpoint. Closed, rejected or deferred linked actions show **Reopen action** (existing action-item reopen endpoint).
+
+**Real browser QA:** Create action → Resolve action modal → deferred + note `Deferred pending owner review` → UI `action deferred` with Reopen button → Reopen action → UI `action open` with Resolve button → Resolve action modal → resolved + note `Verified from Proactive QA` → UI `action resolved`, no Resolve button, Reopen button present; final action status resolved with decision/by/note; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-action-decisions-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-action-decisions-ui.png`.
+
+**Limits:** decisions are limited to resolved/rejected/deferred with required note; no expired status selection, unlink, bulk conversion, or automatic resolution of linked action when a finding auto-resolves.
 
 ## Remaining V5 gaps after this QA
 

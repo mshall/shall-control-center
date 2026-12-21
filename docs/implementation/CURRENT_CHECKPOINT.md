@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-089 — Linked action decision modal (resolved/rejected/deferred) + reopen in Proactive
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (52/500).**
+
+- Proactive Resolve action… now opens modal with decision select resolved/rejected/deferred and required note, posting existing action-item resolve decision/by/note shape. Non-open linked actions show **Reopen action** calling existing action-item reopen endpoint.
+- Real browser QA: Create → Resolve modal deferred + note → UI action deferred + Reopen → Reopen → action open + Resolve → Resolve modal resolved + note → UI action resolved/no Resolve + Reopen; final action resolved; zero errors/overflow. Evidence `reports/evidence/v5-proactive-action-decisions-2026-12-21.json` + screenshot `v5-proactive-action-decisions-ui.png`.
+- Limits: resolved/rejected/deferred only (no expired), required note, no unlink/bulk/auto-resolve.
+
 ## CP-2026-12-21-088 — Linked action status and resolve-from-Proactive flow
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (51/500).**

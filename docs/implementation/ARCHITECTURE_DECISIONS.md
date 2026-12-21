@@ -261,3 +261,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-053 — Proactive finding views include linked action status; only note+resolved resolution is offered from Proactive
 
 **Status:** Accepted · **Decision.** Proactive finding views query the linked action_items row and expose actionItem {id,title,status,resolution,resolvedAt,resolvedBy}. Proactive UI shows the linked status badge and a Resolve action… prompt for open linked items, posting existing action-item resolve with decision/by/note resolution shape. No reject/defer/reopen controls, unlink/bulk conversion, or automatic linked-action resolution when a finding auto-resolves are added.
+
+
+## ADR-054 — Proactive linked-action resolution uses a decision modal (resolved/rejected/deferred) and supports reopen
+
+**Status:** Accepted · **Decision.** Proactive Resolve action… opens a modal selecting resolved, rejected or deferred with a required note and posts to the existing action-item resolve endpoint using decision/by/note. Non-open linked actions offer Reopen action calling the existing reopen endpoint. No expired status option, unlink, bulk action, or automatic linked-action resolution is added.
