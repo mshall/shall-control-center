@@ -1,0 +1,154 @@
+{
+  "seeded": {
+    "projectId": "p_2b238a1e",
+    "promptId": "pr_8c86ade7",
+    "objectiveId": "obj_072b24ee-413",
+    "runId": "vr_b9c6bd2e-b27",
+    "readiness": true,
+    "metrics": {
+      "runsTotal": 1,
+      "runsCompleted": 1,
+      "findingsTotal": 1,
+      "findingsOpen": 0,
+      "findingsAwaitingVerification": 0,
+      "findingsVerified": 1,
+      "findingsAcceptedRisk": 0,
+      "acceptanceCriteria": {}
+    },
+    "traceCounts": {
+      "total": 2,
+      "pending": 0,
+      "implemented": 1,
+      "tested": 0,
+      "verified": 1,
+      "blocked": 0,
+      "superseded": 0
+    },
+    "objectives": 1
+  },
+  "reports": {
+    "light-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "theme": "light",
+      "views": {
+        "objectives": {
+          "textLength": 395,
+          "textStart": "Objectives |  | Strategic objectives with explicit scope, exclusions, success criteria and evi",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "verify": {
+          "textLength": 622,
+          "textStart": "Verify Everything |  | Boolean readiness from named evidence — no arbitrary percentage score. | ",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "traceability": {
+          "textLength": 459,
+          "textStart": "Traceability |  | Original prompt requirements linked to implementation tests, files and evide",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "actions": {
+          "textLength": 538,
+          "textStart": "Action Required |  | 2 open decisions waiting for the owner |  | Back to chat | Action Required From",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        }
+      }
+    },
+    "dark-desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "theme": "dark",
+      "views": {
+        "objectives": {
+          "textLength": 395,
+          "textStart": "Objectives |  | Strategic objectives with explicit scope, exclusions, success criteria and evi",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "verify": {
+          "textLength": 622,
+          "textStart": "Verify Everything |  | Boolean readiness from named evidence — no arbitrary percentage score. | ",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "traceability": {
+          "textLength": 459,
+          "textStart": "Traceability |  | Original prompt requirements linked to implementation tests, files and evide",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "actions": {
+          "textLength": 538,
+          "textStart": "Action Required |  | 2 open decisions waiting for the owner |  | Back to chat | Action Required From",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        }
+      }
+    },
+    "dark-mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "theme": "dark",
+      "views": {
+        "objectives": {
+          "textLength": 395,
+          "textStart": "Objectives |  | Strategic objectives with explicit scope, exclusions, success criteria and evi",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "verify": {
+          "textLength": 622,
+          "textStart": "Verify Everything |  | Boolean readiness from named evidence — no arbitrary percentage score. | ",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "traceability": {
+          "textLength": 459,
+          "textStart": "Traceability |  | Original prompt requirements linked to implementation tests, files and evide",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        },
+        "actions": {
+          "textLength": 538,
+          "textStart": "Action Required |  | 2 open decisions waiting for the owner |  | Back to chat | Action Required From",
+          "overflow": 0,
+          "viewOverflow": 0,
+          "violations": [],
+          "consoleErrors": []
+        }
+      }
+    }
+  }
+}

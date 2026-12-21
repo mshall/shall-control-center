@@ -46,6 +46,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-populated-2026-12-21.json`
 - `reports/evidence/v5-qa-populated-responsive-2026-12-21.json`
 - `reports/evidence/v5-qa-validation-2026-12-21.json`
+- `reports/evidence/v5-qa-v4-populated-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -160,6 +161,19 @@ Submitted each seeded modal with its default (empty) values and audited the resu
 **Result:** 18 modals stayed open with a visible validation toast; 2 configuration modals succeeded and closed. **0 axe violation nodes across all 20 states.** Every visible toast carried `role="status"`, `aria-live="polite"`, `aria-atomic="true"` and a concrete validation message (for example: missing mission title, missing evidence, missing browser authorized domain, invalid edition key, invalid plugin slug, non-negative amount required). Evidence: `reports/evidence/v5-qa-validation-2026-12-21.json`.
 
 **Limits:** light desktop, default field values only; no partial/invalid formats beyond empty required values, no server-side race/network failure states, no keyboard focus behavior in error states, no screen-reader runtime.
+
+## Populated V4 governance views audit (Objectives / Verify / Traceability / Actions)
+
+Seeded a fresh project through the V4 governance APIs: prompt with two requirements, one requirement verified with tests/commits/evidence and one implemented, an active objective with evidence-bearing done milestone, completed independent verification run with one verified finding, plus one decision action and pending approval. Verification readiness computed `ready: true`; traceability counts verified 1, implemented 1.
+
+Ran axe-core WCAG 2A/AA 2.1 + layout on **Objectives, Verify Everything, Traceability and Actions** in:
+- warm light desktop 1440×1000
+- refined dark desktop 1440×1000
+- refined dark mobile 390×844
+
+**Result:** all 12 view-states — 0 console errors, 0 document/view overflow, 0 axe violations. Screenshots: `reports/screenshots/v5-qa-v4-objectives-light.png`, `v5-qa-v4-verify-light.png`, `v5-qa-v4-traceability-light.png`, `v5-qa-v4-traceability-dark-mobile.png`. Evidence: `reports/evidence/v5-qa-v4-populated-2026-12-21.json`.
+
+**Limits:** rendering-only of these seeded governance states; no interactive transition flows, validation errors, screen-reader runtime, Arabic/RTL, tablet or cross-browser coverage.
 
 ## Remaining V5 gaps after this QA
 

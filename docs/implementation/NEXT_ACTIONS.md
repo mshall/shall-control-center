@@ -147,6 +147,10 @@ Seeded V5 data audit in dark desktop + dark mobile across 33 views. Fixed Contex
 
 Submitted 20 open V5 modals with empty/default values: 18 showed validation toasts while staying open; 2 valid-default configuration modals succeeded. All 20 states had zero axe WCAG 2A/AA violations and polite/atomic status toasts with concrete messages. Evidence `v5-qa-validation-2026-12-21.json`. Next: partial-format/network failure states, V4 populated acceptance, screen-reader, Arabic/RTL, tablet/cross-browser.
 
+### Populated V4 governance views audit (CP-072)
+
+Seeded requirements/objective/milestone/verification/finding/action/approval via V4 APIs; audited Objectives, Verify Everything, Traceability and Actions in light desktop, dark desktop and dark mobile (12 view-states): zero errors/overflow/axe violations. Evidence `v5-qa-v4-populated-2026-12-21.json` + four screenshots. Next: interactive V4 flows, screen-reader, Arabic/RTL, tablet/cross-browser and remaining real-integration/commercial phases.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

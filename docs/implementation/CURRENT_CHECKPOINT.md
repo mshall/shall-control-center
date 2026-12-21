@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-072 — Populated V4 governance views audit across light/dark/mobile
+
+**Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (35/500).**
+
+- Seeded fresh project via V4 governance APIs: prompt with 2 requirements (one verified with tests/commits/evidence, one implemented), active objective with evidence-bearing done milestone, completed independent verification run with verified finding, decision action + pending approval. Readiness `ready:true`; traceability counts verified 1 / implemented 1.
+- axe WCAG 2A/AA 2.1 + layout on Objectives, Verify Everything, Traceability and Actions in warm light desktop, refined dark desktop and dark mobile 390×844.
+- All 12 view-states: 0 console errors, 0 document/view overflow, 0 axe violations. Four screenshots + evidence `reports/evidence/v5-qa-v4-populated-2026-12-21.json`. No code change this round.
+- Limits: rendering of seeded states only, not interactive flows; no validation/error states, screen-reader runtime, Arabic/RTL, tablet or cross-browser coverage.
+
 ## CP-2026-12-21-071 — Validation/error-state axe audit (20 modal forms)
 
 **Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (34/500).**
