@@ -1,6 +1,6 @@
 # Handoff Export and Status — manual DeepSeek handoff API
 
-> **Status: service API only — HTTP routes and UI are NOT wired yet.** This increment adds methods to `HandoffService` in `packages/shall-providers/src/discovery.js` and tests in `packages/shall-providers/test/discovery.test.js`. Nothing in `apps/local-runtime/src/app.js` or the UI calls the new methods yet; the lead wires HTTP/UI later. No migration is required. Handoffs remain **manual and owner-initiated** — export and summary never claim or perform automated provider execution.
+> **Status: service API + HTTP routes + UI export wired.** `HandoffService.exportMarkdown/summary/importResult(replace)` live in `packages/shall-providers/src/discovery.js` with tests in `packages/shall-providers/test/discovery.test.js`. `apps/local-runtime/src/app.js` exposes `GET /api/v1/handoffs/summary?projectId=…`, `GET /api/v1/handoffs/:id/export?projectId=…` (JSON or `download=1` Markdown), and passes `replace` on import; the handoff UI has **Export Markdown** and explicit replacement. No migration is required. Handoffs remain **manual and owner-initiated** — export and summary never claim or perform automated provider execution.
 
 ## What is in scope
 

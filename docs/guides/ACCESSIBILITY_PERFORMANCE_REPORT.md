@@ -259,3 +259,7 @@ node scripts/a11y-perf-audit.mjs --stem a11y-perf-baseline-2026-12-21
 ```
 
 `PLAYWRIGHT_CORE_PATH` must point to a temporary `playwright-core` package; `CHROME_PATH` can override the default macOS Google Chrome executable. The run writes [a11y-perf-baseline-2026-12-21.json](../../reports/evidence/a11y-perf-baseline-2026-12-21.json) and [a11y-perf-baseline-2026-12-21.md](../../reports/evidence/a11y-perf-baseline-2026-12-21.md). Use a new `--stem` for a fresh dated run.
+
+## Post-fix recheck (lead integration)
+
+After merging the visual fixes, status colors were moved to per-theme tokens with computed contrast ≥4.5:1 for all five themes, modal `dialog`/focus-trap/Escape/focus-return semantics were added, and the rich renderer's diff colors got explicit code-background declarations. A fresh isolated headless-Chrome axe scan on a constructed rich-response page now reports **0 violations**; modal open/close semantics all pass. Evidence: `reports/evidence/visual-fixes-2026-12-21.json`. This is a targeted recheck, not a full repeat of the 15-run audit matrix; the baseline report above remains the fuller measurement record.

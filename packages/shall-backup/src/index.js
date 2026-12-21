@@ -11,8 +11,8 @@
 
 import { createHash, randomBytes, scryptSync, createCipheriv, createDecipheriv } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync, renameSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync, renameSync, lstatSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 const MAGIC = 'SHALLBACKUP1';
@@ -69,6 +69,50 @@ export function buildRecoveryManifest({ db, appVersion = '0.1.0' }) {
   };
 }
 
+/** Collect attachment bytes for the encrypted payload. Symlinks are refused. */
+function collectAttachmentFiles(root, { maxTotalBytes = 1024 * 1024 * 1024 } = {}) {
+  if (!existsSync(root)) return [];
+  const rootStat = lstatSync(root);
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) throw new Error('refusing symlink or non-directory attachments root');
+  const files = [];
+  let total = 0;
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const abs = join(dir, entry.name);
+      const rel = abs.slice(root.length + 1).split('\\').join('/');
+      if (entry.isSymbolicLink()) throw new Error(`refusing symlink attachment: ${rel}`);
+      if (entry.isDirectory()) { visit(abs); continue; }
+      if (!entry.isFile()) continue;
+      const st = lstatSync(abs);
+      if (st.isSymbolicLink() || !st.isFile()) throw new Error(`refusing non-regular attachment: ${rel}`);
+      if (total + st.size > maxTotalBytes) throw new Error(`attachments exceed the ${maxTotalBytes} byte backup payload limit`);
+      const bytes = readFileSync(abs);
+      files.push({ path: rel, size: bytes.length, sha256: sha256(bytes), base64: bytes.toString('base64') });
+      total += bytes.length;
+    }
+  };
+  visit(root);
+  return files;
+}
+
+function decodeAttachmentFiles(files) {
+  if (files == null) return [];
+  if (!Array.isArray(files)) throw new Error('backup attachment manifest is invalid');
+  const out = [];
+  for (const item of files) {
+    if (!item || typeof item !== 'object') throw new Error('backup attachment entry is invalid');
+    const rel = item.path;
+    if (typeof rel !== 'string' || !rel || rel.startsWith('/') || rel.includes('\\') || rel.includes('\0')
+      || rel.split('/').some((part) => part === '' || part === '.' || part === '..')) {
+      throw new Error(`backup attachment path is unsafe: ${String(rel)}`);
+    }
+    const buf = Buffer.from(String(item.base64 ?? ''), 'base64');
+    if (buf.length !== item.size || sha256(buf) !== item.sha256) throw new Error(`backup attachment integrity failed: ${rel}`);
+    out.push({ path: rel, bytes: buf });
+  }
+  return out;
+}
+
 /** Create an encrypted backup: consistent DB snapshot + manifest → one archive file. */
 export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
   // Validate before touching the filesystem. A failed passphrase check must
@@ -90,15 +134,23 @@ export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
     const manifest = buildRecoveryManifest({ db });
     db.close();
     db = null;
+    // Attachments live next to the DB under the runtime data directory. They
+    // are encrypted inside the same archive so restore does not silently lose
+    // uploaded evidence. Only regular files under <dataDir>/attachments are read.
+    const attachmentFiles = collectAttachmentFiles(join(dirname(dbPath), 'attachments'));
     const payload = Buffer.from(JSON.stringify({
       manifest,
       dbSha256: sha256(dbBytes),
       dbBase64: dbBytes.toString('base64'),
+      files: attachmentFiles,
     }));
     const archive = encrypt(payload, passphrase);
     const archivePath = join(outDir, `${id}.shallbak`);
     writeFileSync(archivePath, archive);
-    result = { id, path: archivePath, bytes: archive.length, dbSha256: sha256(dbBytes), manifestCounts: manifest.counts };
+    result = {
+      id, path: archivePath, bytes: archive.length, dbSha256: sha256(dbBytes), manifestCounts: manifest.counts,
+      files: attachmentFiles.length, filesBytes: attachmentFiles.reduce((n, f) => n + f.size, 0),
+    };
   } finally {
     try { src?.close(); } catch { /* already closed */ }
     try { db?.close(); } catch { /* already closed */ }
@@ -115,7 +167,8 @@ export function verifyBackup(archivePath, passphrase) {
   const parsed = JSON.parse(payload.toString());
   const ok = sha256(Buffer.from(parsed.dbBase64, 'base64')) === parsed.dbSha256;
   if (!ok) throw new Error('backup payload hash mismatch');
-  return { ok: true, manifest: parsed.manifest, dbSha256: parsed.dbSha256 };
+  const files = decodeAttachmentFiles(parsed.files);
+  return { ok: true, manifest: parsed.manifest, dbSha256: parsed.dbSha256, fileCount: files.length };
 }
 
 /** Restore a backup into a target directory. Returns the restored db path. */
@@ -123,11 +176,13 @@ export function restoreBackup(archivePath, passphrase, targetDir) {
   const { manifest } = verifyBackup(archivePath, passphrase);
   const parsed = JSON.parse(decrypt(readFileSync(archivePath), passphrase).toString());
   if (sha256(Buffer.from(parsed.dbBase64, 'base64')) !== parsed.dbSha256) throw new Error('backup payload hash mismatch');
+  const files = decodeAttachmentFiles(parsed.files);
   mkdirSync(targetDir, { recursive: true });
   const out = join(targetDir, 'shall-control-center.db');
   const tmp = join(targetDir, `.restore-${randomUUID()}.tmp`);
   writeFileSync(tmp, Buffer.from(parsed.dbBase64, 'base64'));
   let db = null;
+  const createdAttachments = [];
   try {
     // Validate the restored database before publishing the final filename.
     db = new DatabaseSync(tmp);
@@ -142,11 +197,31 @@ export function restoreBackup(archivePath, passphrase, targetDir) {
     if (foreignKeyIssues.length) throw new Error(`restored database has ${foreignKeyIssues.length} foreign-key violation(s)`);
     db.close();
     db = null;
+    if (files.length) {
+      const attachmentRoot = join(targetDir, 'attachments');
+      if (existsSync(attachmentRoot)) {
+        const st = lstatSync(attachmentRoot);
+        if (st.isSymbolicLink() || !st.isDirectory()) throw new Error('refusing symlink or non-directory restore attachments root');
+      }
+      mkdirSync(attachmentRoot, { recursive: true });
+      for (const file of files) {
+        const outFile = join(attachmentRoot, ...file.path.split('/'));
+        if (existsSync(outFile)) {
+          const existing = readFileSync(outFile);
+          if (sha256(existing) !== file.sha256) throw new Error(`restore attachment target exists with different bytes: ${file.path}`);
+          continue;
+        }
+        mkdirSync(dirname(outFile), { recursive: true });
+        writeFileSync(outFile, file.bytes);
+        createdAttachments.push(outFile);
+      }
+    }
     renameSync(tmp, out);
-    return { restored: out, migrations, manifestCounts: manifest.counts };
+    return { restored: out, migrations, manifestCounts: manifest.counts, filesRestored: files.length };
   } catch (error) {
     try { db?.close(); } catch { /* already closed */ }
     try { rmSync(tmp, { force: true }); } catch { /* best effort */ }
+    for (const file of createdAttachments) { try { rmSync(file, { force: true }); } catch { /* best effort */ } }
     throw error;
   }
 }

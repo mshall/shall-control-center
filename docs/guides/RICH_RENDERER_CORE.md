@@ -1,8 +1,11 @@
 # Rich Renderer Core — safe message blocks, parser and HTML renderer
 
 Status: **BUILT + unit-tested** in `packages/shall-render` (`@shall/shall-render`, schema version `1`).
-This is a pure, dependency-free core package. It is **not wired into the shell, server or UI yet** — the
-lead owns integration. Nothing in this document claims visual rendering beyond the HTML string described here.
+This is a pure, dependency-free core package. It is **now wired as the server-side pre-renderer for completed assistant
+output**: `GET /api/v1/prompts` returns `output_html` rendered by `renderMarkdownSafe`, and the shell displays it with
+matching styles; user bubbles remain escaped plain text. This does not provide streaming DOM resume, interactive table
+tools, full provider normalization, or actual Mermaid/Math rendering — those remain roadmap gaps. Nothing here claims
+more than the safe HTML contract described.
 
 ## What this package is
 

@@ -31,7 +31,7 @@ export const DEFAULT_PORT = 3985;
 export const PID_FILENAME = 'local-runtime.json';
 export const LOCK_FILENAME = 'local-runtime.lock';
 export const LOG_FILENAME = 'local-runtime.log';
-const DEFAULT_START_TIMEOUT_MS = 15_000;
+const DEFAULT_START_TIMEOUT_MS = 30_000;
 const DEFAULT_STOP_TIMEOUT_MS = 10_000;
 const DEFAULT_PROBE_TIMEOUT_MS = 1_500;
 const MIN_NODE = [22, 5];
@@ -1308,7 +1308,7 @@ Commands:
 Options:
   --port <n>            Preferred port; 0 lets the OS choose (default: $PORT or 3985)
   --host <loopback>     Loopback host to bind (default: $SHALL_HOST or 127.0.0.1)
-  --timeout <ms>        Health-wait / stop timeout in ms (defaults: 15000 start, 10000 stop)
+  --timeout <ms>        Health-wait / stop timeout in ms (defaults: 30000 start, 10000 stop)
   --cockpit-autostart   Allow the runtime to auto-start the Cezar cockpit (default: off)
   --force               stop/restart: allow stopping a command+metadata verified PID
                         even when its health probe fails (never bypasses PID checks)

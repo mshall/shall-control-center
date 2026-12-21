@@ -215,13 +215,13 @@ test('synthetic full application state: encrypted backup → verify → isolated
     assert.ok(app.bootAddedRowCounts.agent_roles > 0);
   });
 
-  await t.test('attachment metadata is restored but attachment bytes are NOT in the backup (documented gap)', () => {
+  await t.test('attachment metadata and encrypted attachment bytes are restored', () => {
     assert.equal(evidence.attachments.metadataRowsInBackup, 1);
     assert.equal(evidence.attachments.metadataRestored, true);
-    assert.equal(evidence.attachments.bytesIncludedInBackup, false);
+    assert.equal(evidence.attachments.bytesIncludedInBackup, true);
     assert.equal(evidence.attachments.bytesStillAtOriginalSourcePath, true);
-    assert.equal(evidence.restoredApp.attachmentFetchAfterRestore.status, 410);
-    assert.equal(evidence.restoredApp.attachmentFetchAfterRestore.error, 'file bytes missing on disk');
+    assert.equal(evidence.restoredApp.attachmentFetchAfterRestore.status, 200);
+    assert.equal(evidence.restoredApp.attachmentFetchAfterRestore.error, null);
   });
 
   await t.test('retention keeps the newest 3 of 5 archives and they still verify', () => {
@@ -235,10 +235,9 @@ test('synthetic full application state: encrypted backup → verify → isolated
   });
 
   await t.test('addressed defects are fixed; remaining limitations are recorded', () => {
-    assert.equal(evidence.defects.length, 2);
-    assert.equal(evidence.defects[0].id, 'BACKUP-DEF-02');
-    assert.equal(evidence.defects[0].observed.bytesIncludedInBackup, false);
-    assert.ok(evidence.defects.some((d) => d.id === 'BACKUP-DEF-04'));
+    assert.equal(evidence.defects.length, 1);
+    assert.equal(evidence.defects[0].id, 'BACKUP-DEF-04');
+    assert.equal(evidence.hardening.attachmentsIncludedInArchive, true);
     assert.deepEqual(evidence.negative.shortPassphrase.residualFiles, []);
     assert.deepEqual(evidence.negative.shortPassphrase.residualSnapshotFiles, []);
     assert.equal(evidence.hardening.shortPassphraseLeftNoSnapshot, true);

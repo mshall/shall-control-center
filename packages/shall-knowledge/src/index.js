@@ -3,6 +3,7 @@
 // It lives in the canonical store — never in a provider's conversation history.
 
 import { createHash, randomUUID } from 'node:crypto';
+export * from './governance.js';
 
 /** §87 standardized project engineering context categories. */
 export const CONTEXT_CATEGORIES = Object.freeze([

@@ -6,13 +6,19 @@ import { openStore, migrate } from '@shall/shall-store';
 import { IdentityService } from '@shall/shall-identity';
 import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shall/shall-policy';
 import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
-import { KnowledgeService, CONTEXT_CATEGORIES } from '@shall/shall-knowledge';
+import {
+  KnowledgeService, CONTEXT_CATEGORIES, getKnowledgeRecord, pinKnowledgeRecord, unpinKnowledgeRecord,
+  softDeleteKnowledgeRecord, restoreKnowledgeRecord, editKnowledgeRecord, searchKnowledge,
+  listKnowledgeVersions, setKnowledgeRetention, applyRetention, exportKnowledgePackage,
+  importKnowledgePackage, KnowledgeConflictError,
+} from '@shall/shall-knowledge';
 import { WorkflowService, definitionOfDone } from '@shall/shall-flow';
 import {
   ExecutionService, DurablePromptScheduler, LocalCodingAgent, ollamaCodingModel,
   createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
   collectGitEvidence, defaultVerificationCommand, ExecutionContextError,
   listWorktrees, createIsolatedWorktree, releaseWorktree, WorktreeError,
+  sampleResources,
 } from '@shall/shall-execute';
 import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
@@ -20,7 +26,7 @@ import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
 import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integrations.js';
 import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall/shall-model-discovery';
-import { assessHardwareFit } from '@shall/shall-inference';
+import { assessHardwareFit, createOllamaRuntimeClient } from '@shall/shall-inference';
 import { decompose } from '@shall/shall-backlog';
 import { route, latestDecision } from '@shall/shall-router';
 import { routeForRole } from '@shall/shall-router/roleRouting';
@@ -32,6 +38,8 @@ import {
   KNOWN_AGENT_ADAPTERS, discoverInstalledAgents, mergeSelections, saveAgentSelections,
   listAgentInventory, syncAgentInventory, setAgentEnabled, removeAgentRegistration, HandoffService,
 } from '@shall/shall-providers/discovery';
+import { loadCustomAdapters, mergeCustomAdapters } from '@shall/shall-providers/custom-adapters';
+import { renderMarkdownSafe } from '@shall/shall-render';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
 import { spawn } from 'node:child_process';
@@ -55,7 +63,7 @@ const SOURCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 export function createApp({
   dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
   codingModelCall, codingAgent: codingAgentOverride, executionRunner, autoStartScheduler = true,
-  discoveryOptions, openProvider,
+  discoveryOptions, openProvider, ollamaRuntime: ollamaRuntimeOverride,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -75,6 +83,10 @@ export function createApp({
   const workforce = new WorkforceService(db);
   const collab = new CollabService(db);
   const handoffs = new HandoffService(db);
+  const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
+    try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
+    catch { return null; }
+  })();
   const workforceSeed = workforce.seed(); // idempotent default org catalogue (§3)
   const brand = loadBrand(effectiveDataDir);
 
@@ -1074,13 +1086,28 @@ export function createApp({
     }
   }
 
+  const resourceAwareEnvPolicy = process.env.SHALL_RESOURCE_AWARE === '1' ? {
+    enabled: true,
+    profile: process.env.SHALL_RESOURCE_PROFILE ?? 'balanced',
+    sampler: ({ now, previousSample }) => sampleResources({
+      now,
+      previousSwapUsedBytes: previousSample?.swapUsedBytes ?? null,
+    }),
+  } : undefined;
   const scheduler = new DurablePromptScheduler({
     db, worker: runPromptRun,
     concurrency: Number(process.env.SHALL_PROMPT_CONCURRENCY ?? 2),
     perProjectConcurrency: Number(process.env.SHALL_PROJECT_CONCURRENCY ?? 1),
     pollMs: Number(process.env.SHALL_PROMPT_POLL_MS ?? 500),
+    ...(resourceAwareEnvPolicy ? { resourcePolicy: resourceAwareEnvPolicy } : {}),
     ...schedulerOptions,
   });
+
+  app.get('/api/v1/execution/resources', (c) => c.json(
+    typeof scheduler.resourceStatus === 'function'
+      ? scheduler.resourceStatus()
+      : { enabled: false, effectiveConcurrency: scheduler.concurrency, reasons: ['resource-aware scheduler not available'] },
+  ));
 
   app.post('/api/v1/prompts', async (c) => {
     const body = await c.req.json().catch(() => ({}));
@@ -1148,6 +1175,9 @@ export function createApp({
     return c.json({
       projectId, runs: rows.map((r) => ({
         ...r, steps: JSON.parse(r.steps_json || '[]'),
+        output_html: r.output_text
+          ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })()
+          : null,
         attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256, initiative_id FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, projectId),
       })), queued, running,
     });
@@ -1394,7 +1424,7 @@ export function createApp({
   app.get('/api/v1/knowledge/export', (c) => {
     const scope = explicitProject(c.req.query('projectId'));
     if (scope.error) return c.json({ error: scope.error }, scope.status);
-    return c.json(knowledge.exportPackage(scope.projectId));
+    return c.json(exportKnowledgePackage(db, { projectId: scope.projectId, service: knowledge }));
   });
 
   app.post('/api/v1/knowledge/import', async (c) => {
@@ -1405,10 +1435,105 @@ export function createApp({
     // export into B under the guise of an explicit target.
     if (body.projectId !== scope.projectId) return c.json({ error: 'package projectId must match the explicit projectId' }, 400);
     try {
-      return c.json({ projectId: scope.projectId, ...knowledge.importPackage(scope.projectId, body) });
+      return c.json(importKnowledgePackage(db, { projectId: scope.projectId, service: knowledge, pkg: body }));
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
+  });
+
+  // --- Engineering-memory governance (additive, project-scoped) -------------
+  // Existing v1 list/upsert/verify/export/import remain compatible; these
+  // routes expose pin/delete/restore/search/version/retention/conflict checks.
+  const knowledgeError = (c, err) => c.json(
+    { error: err.message, code: err.code ?? (err instanceof KnowledgeConflictError ? 'KNOWLEDGE_CONFLICT' : 'knowledge/error') },
+    err instanceof KnowledgeConflictError ? 409 : /not found/i.test(err.message) ? 404 : 400,
+  );
+  app.get('/api/v1/knowledge/search', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      const limit = c.req.query('limit') == null ? 50 : Number(c.req.query('limit'));
+      const records = searchKnowledge(db, {
+        projectId: scope.projectId, query: c.req.query('q') ?? c.req.query('query') ?? undefined,
+        category: c.req.query('category') ?? undefined, includeDeleted: c.req.query('includeDeleted') === '1', limit,
+      });
+      return c.json({ projectId: scope.projectId, records });
+    } catch (err) { return knowledgeError(c, err); }
+  });
+  app.get('/api/v1/knowledge/:id', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      const record = getKnowledgeRecord(db, {
+        recordId: c.req.param('id'), projectId: scope.projectId,
+        includeDeleted: c.req.query('includeDeleted') === '1',
+      });
+      return c.json(record);
+    } catch (err) { return knowledgeError(c, err); }
+  });
+  app.patch('/api/v1/knowledge/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      const editArgs = {
+        recordId: c.req.param('id'), projectId: scope.projectId,
+        changedBy: body.changedBy ?? bootstrap.owner.id,
+      };
+      for (const key of ['content', 'sourceUri', 'classification', 'expectedDocVersion', 'expectedContentHash']) {
+        if (body[key] !== undefined) editArgs[key] = body[key];
+      }
+      return c.json(editKnowledgeRecord(db, editArgs));
+    } catch (err) { return knowledgeError(c, err); }
+  });
+  for (const [action, fn] of [
+    ['pin', (recordId, projectId, body) => pinKnowledgeRecord(db, { recordId, projectId, pinned: true, changedBy: bootstrap.owner.id })],
+    ['unpin', (recordId, projectId) => unpinKnowledgeRecord(db, { recordId, projectId, changedBy: bootstrap.owner.id })],
+    ['restore', (recordId, projectId) => restoreKnowledgeRecord(db, { recordId, projectId, changedBy: bootstrap.owner.id })],
+  ]) {
+    app.post(`/api/v1/knowledge/:id/${action}`, async (c) => {
+      const body = await c.req.json().catch(() => ({}));
+      const scope = scopedProject(c, body);
+      if (scope.error) return c.json({ error: scope.error }, scope.status);
+      try { return c.json(fn(c.req.param('id'), scope.projectId, body)); }
+      catch (err) { return knowledgeError(c, err); }
+    });
+  }
+  app.post('/api/v1/knowledge/:id/delete', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(softDeleteKnowledgeRecord(db, {
+        recordId: c.req.param('id'), projectId: scope.projectId,
+        reason: body.reason ?? 'owner soft-delete', changedBy: bootstrap.owner.id,
+      }));
+    } catch (err) { return knowledgeError(c, err); }
+  });
+  app.post('/api/v1/knowledge/:id/retention', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(setKnowledgeRetention(db, {
+        recordId: c.req.param('id'), projectId: scope.projectId,
+        retentionUntil: body.retentionUntil ?? null, changedBy: bootstrap.owner.id,
+      }));
+    } catch (err) { return knowledgeError(c, err); }
+  });
+  app.get('/api/v1/knowledge/:id/versions', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try { return c.json({ projectId: scope.projectId, versions: listKnowledgeVersions(db, { recordId: c.req.param('id'), projectId: scope.projectId }) }); }
+    catch (err) { return knowledgeError(c, err); }
+  });
+  app.post('/api/v1/knowledge/retention/apply', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json({ projectId: scope.projectId, ...applyRetention(db, { projectId: scope.projectId, dryRun: body.dryRun === true }) });
+    } catch (err) { return knowledgeError(c, err); }
   });
 
   // --- Engineering workflow (spec §76–§79): guarded Kanban transitions. ---
@@ -1522,7 +1647,15 @@ export function createApp({
   // --- Installed AI agent discovery + checkbox onboarding. ----------------
   // GET is strictly read-only. Saving checkboxes is a separate POST; newly
   // discovered agents never become enabled without the owner's selection.
-  const discoverAgents = async () => discoverInstalledAgents({ ...(discoveryOptions ?? {}) });
+  const discoverAgents = async () => {
+    let adapters = discoveryOptions?.adapters;
+    if (!adapters) {
+      const custom = loadCustomAdapters({ knownKeys: KNOWN_AGENT_ADAPTERS });
+      adapters = mergeCustomAdapters(KNOWN_AGENT_ADAPTERS, custom);
+    }
+    return discoverInstalledAgents({ ...(discoveryOptions ?? {}), adapters });
+  };
+  const discoveryErrorStatus = (error) => String(error?.code ?? '').startsWith('custom-adapters/') ? 400 : 500;
   const ensureAgentInventory = async () => {
     const items = await discoverAgents();
     syncAgentInventory(db, items); // inventory write only; selections stay 0
@@ -1532,7 +1665,7 @@ export function createApp({
     try {
       const live = await discoverAgents();
       return c.json({ agents: mergeSelections(db, live), generatedAt: new Date().toISOString(), readOnly: true });
-    } catch (error) { return c.json({ error: `agent discovery failed: ${error.message}` }, 500); }
+    } catch (error) { return c.json({ error: `agent discovery failed: ${error.message}`, code: error.code ?? 'discovery/failed' }, discoveryErrorStatus(error)); }
   });
   app.get('/api/v1/agent-integrations', (c) => c.json({ agents: listAgentInventory(db) }));
   app.post('/api/v1/agent-integrations/save', async (c) => {
@@ -1547,11 +1680,10 @@ export function createApp({
         agents: saved, verifiedAt: new Date().toISOString(),
         summary: { selected: saved.filter((a) => a.selected).length, enabled: saved.filter((a) => a.enabled).length },
       });
-    } catch (error) { return c.json({ error: error.message }, 400); }
+    } catch (error) { return c.json({ error: error.message, code: error.code ?? 'agents/save-failed' }, 400); }
   });
   app.post('/api/v1/agent-integrations/:key/test', async (c) => {
     const key = c.req.param('key');
-    if (!KNOWN_AGENT_ADAPTERS.some((a) => a.key === key)) return c.json({ error: 'unknown agent key' }, 404);
     try {
       const live = await discoverAgents();
       const item = live.find((a) => a.key === key);
@@ -1559,7 +1691,7 @@ export function createApp({
       syncAgentInventory(db, [item]);
       const merged = listAgentInventory(db).find((a) => a.key === key);
       return c.json({ agent: merged, verifiedAt: item.lastVerifiedAt });
-    } catch (error) { return c.json({ error: error.message }, 500); }
+    } catch (error) { return c.json({ error: error.message, code: error.code ?? 'discovery/failed' }, discoveryErrorStatus(error)); }
   });
   app.post('/api/v1/agent-integrations/:key/enable', (c) => {
     try { return c.json({ agent: setAgentEnabled(db, c.req.param('key'), true) }); }
@@ -1594,16 +1726,40 @@ export function createApp({
     if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
     return c.json({ projectId, handoffs: handoffs.list(projectId) });
   });
+  app.get('/api/v1/handoffs/summary', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required for a handoff summary' }, 400);
+    if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json(handoffs.summary(projectId));
+  });
   app.get('/api/v1/handoffs/:id', (c) => {
     const projectId = c.req.query('projectId');
     if (!projectId) return c.json({ error: 'projectId is required' }, 400);
     const handoff = handoffs.get(c.req.param('id'), projectId);
     return handoff ? c.json(handoff) : c.json({ error: 'handoff not found in the explicit project' }, 404);
   });
+  app.get('/api/v1/handoffs/:id/export', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required to export a handoff' }, 400);
+    try {
+      const exported = handoffs.exportMarkdown(c.req.param('id'), { projectId });
+      if (c.req.query('download') === '1') {
+        return new Response(exported.markdown, {
+          status: 200,
+          headers: {
+            'content-type': exported.mime,
+            'content-disposition': `attachment; filename="${exported.filename}"`,
+            'x-content-sha256': exported.sha256,
+          },
+        });
+      }
+      return c.json(exported);
+    } catch (error) { return c.json({ error: error.message }, /not found/.test(error.message) ? 404 : 400); }
+  });
   app.post('/api/v1/handoffs/:id/import', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
-    try { return c.json(handoffs.importResult(c.req.param('id'), { projectId: body.projectId, resultText: body.resultText })); }
+    try { return c.json(handoffs.importResult(c.req.param('id'), { projectId: body.projectId, resultText: body.resultText, replace: body.replace === true })); }
     catch (error) { return c.json({ error: error.message }, /not found/.test(error.message) ? 404 : 400); }
   });
   app.post('/api/v1/handoffs/:id/cancel', async (c) => {
@@ -1886,7 +2042,66 @@ export function createApp({
   // the owner behalf by the Control Center through the real ollama CLI. Jobs are
   // in-memory; progress is parsed from actual CLI output, never simulated. ---
   const installJobs = new Map();
+  const runtimeErrorStatus = (error) => /timeout/.test(error?.code ?? '') ? 504
+    : /http-/.test(error?.code ?? '') ? 502
+      : /confirmation_required/.test(error?.code ?? '') ? 409 : 400;
+  const runtimeUnavailable = (c) => c.json({ error: 'Ollama runtime endpoint is not configured or is not loopback-only', code: 'runtime/unavailable' }, 503);
+  app.get('/api/v1/runtime/ollama/health', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    return c.json(await ollamaRuntime.health());
+  });
+  app.get('/api/v1/runtime/ollama/models', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    try {
+      const [health, installed, running] = await Promise.all([
+        ollamaRuntime.health(), ollamaRuntime.listInstalledModels(), ollamaRuntime.runningModels().catch(() => []),
+      ]);
+      return c.json({ runtime: health, installed, running });
+    } catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
+  });
+  app.get('/api/v1/runtime/ollama/show', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    const name = c.req.query('name');
+    if (!name) return c.json({ error: 'name query parameter is required' }, 400);
+    try { return c.json(await ollamaRuntime.showModel(name)); }
+    catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
+  });
+  app.post('/api/v1/runtime/ollama/load', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(await ollamaRuntime.loadModel(body.name, { contextWindow: body.contextWindow, keepAlive: body.keepAlive })); }
+    catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
+  });
+  app.post('/api/v1/runtime/ollama/unload', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(await ollamaRuntime.unloadModel(body.name)); }
+    catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
+  });
+  app.post('/api/v1/runtime/ollama/remove', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(await ollamaRuntime.removeModel(body.name, { confirm: body.confirm })); }
+    catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
+  });
   app.get('/api/v1/models/installed-local', async (c) => {
+    if (ollamaRuntime) {
+      const formatBytes = (n) => n == null ? null : n >= 2 ** 30 ? `${(n / 2 ** 30).toFixed(1)} GB` : `${Math.round(n / 2 ** 20)} MB`;
+      try {
+        const health = await ollamaRuntime.health();
+        if (health.ok) {
+          const [models, running] = await Promise.all([
+            ollamaRuntime.listInstalledModels(), ollamaRuntime.runningModels().catch(() => []),
+          ]);
+          const installed = models.map((m) => ({
+            name: m.name, size: formatBytes(m.sizeBytes), sizeBytes: m.sizeBytes, modified: m.modifiedAt ?? null,
+            digest: m.digest ?? null, quantization: m.quantization ?? null,
+          }));
+          return c.json({ installed, running, runtime: health });
+        }
+        return c.json({ installed: [], running: [], runtime: health, note: 'Ollama runtime unreachable' });
+      } catch (error) { return c.json({ installed: [], running: [], note: error.message }); }
+    }
     const out = await new Promise((resolve) => {
       let settled = false;
       const done = (v) => { if (!settled) { settled = true; resolve(v); } };

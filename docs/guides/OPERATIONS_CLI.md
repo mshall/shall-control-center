@@ -60,7 +60,7 @@ Global options:
 | --- | --- |
 | `--port <n>` | Preferred port; `0` lets the OS assign one. Default: `$PORT` or `3985`. |
 | `--host <loopback>` | Loopback host to bind: `127.0.0.1`, `localhost`, `::1`, or another `127.x.x.x` address. Default: `$SHALL_HOST` or `127.0.0.1`. Non-loopback values are rejected. |
-| `--timeout <ms>` | Start health wait or stop wait in milliseconds (`100`–`300000`). Defaults: `15000` for start, `10000` for stop; restart uses the same value for both halves unless a function caller supplies separate values. |
+| `--timeout <ms>` | Start health wait or stop wait in milliseconds (`100`–`300000`). Defaults: `30000` for start (slow iCloud/disk cold reads), `10000` for stop; restart uses the same value for both halves unless a function caller supplies separate values. |
 | `--cockpit-autostart` | `start`/`restart`: allow the runtime to auto-start the Cezar cockpit. Without this flag the child always gets `SHALL_COCKPIT_AUTOSTART=0`, even if the parent environment sets another value. |
 | `--force` | `stop`/`restart`: allow stopping when the health probe fails, provided the PID metadata and process command line still verify. It never bypasses command or metadata checks. It never broadens which PID can be signalled. |
 | `--lines <n>` | `logs`: trailing line count (`0`–`10000`, default `50`). |

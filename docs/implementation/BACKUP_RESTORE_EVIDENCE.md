@@ -19,7 +19,7 @@ node scripts/verify-backup-roundtrip.mjs \
 node --test packages/shall-backup/test/app-state-roundtrip.test.js
 ```
 
-Recorded generated report result: **verdict=verified, checks=37/37, tables=59/59, rows=95, archiveBytes=930307, restoreMs≈81, remaining defects=2**. Exact values/timings are in the generated JSON; single-run numbers are not performance guarantees.
+Recorded generated report result: **verdict=verified, checks=37/37, tables=59/59, rows=95, archiveBytes=930558, restoreMs≈50, remaining defects=1**. Exact values/timings are in the generated JSON; single-run numbers are not performance guarantees.
 
 ## Verified
 
@@ -28,6 +28,7 @@ Recorded generated report result: **verdict=verified, checks=37/37, tables=59/59
 - Restore into an isolated temp dir is byte-identical to the archive DB, `PRAGMA integrity_check=ok`, zero FK violations, 13 migrations match.
 - All 59 tables matched row count, columns and full-table content SHA-256 before boot; critical rows/settings/conversations/handoffs/checkpoints matched.
 - Restored app booted in-process (`createApp`), health/readiness/projects/prompts/workforce/agent integrations/handoffs/state endpoints returned synthetic state; boot-time idempotent seed additions are recorded separately.
+- Encrypted archive now also carries regular files from `<dataDir>/attachments` with per-file SHA-256 validation; restore writes them byte-identically under the isolated target and the restored attachment HTTP route returned 200.
 - Retention kept newest 3 of 5 archives; newest still verified; no leftover plaintext snapshot files.
 
 ## Hardening applied on main after the first evidence run
@@ -38,8 +39,8 @@ Recorded generated report result: **verdict=verified, checks=37/37, tables=59/59
 
 ## Remaining defects / limits (recorded in evidence)
 
-1. **BACKUP-DEF-02 (medium):** archive is DB-only; attachment bytes and other non-DB files are not in the archive. Metadata restores but actual attachment bytes do not (restored HTTP route returns 410 for the fixture). Do not claim full data-directory recovery.
-2. **BACKUP-DEF-04 (low):** recovery manifest `counts` covers nine hard-coded tables and no per-file manifest; the independent drill verifies all tables, but a manifest-only check would not.
+1. **BACKUP-DEF-04 (low):** recovery manifest `counts` covers nine hard-coded tables; the independent drill verifies all tables and attachment files, but a manifest-only check would not see every table. No per-file list is stored in the recovery manifest itself (file hashes are inside the encrypted payload and checked on verify/restore).
+2. Only SQLite plus regular files under `<dataDir>/attachments` are backed up; other data-directory files and the legacy data directory are not.
 3. No off-device destination, restore-in-place/rollback, key recovery, live-scheduler concurrency, browser UI, or production data was exercised.
 4. No separate `conversations` table exists; conversation evidence is represented by `prompt_runs` + `execution_contexts`.
 5. The runner seeds every current table non-empty; future migrations adding tables must extend `seedFullApplicationState`.

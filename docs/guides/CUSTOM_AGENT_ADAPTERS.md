@@ -1,11 +1,12 @@
 # Custom Agent Adapters (owner-defined, explicit local JSON)
 
-> **Status — data layer only, NOT wired yet.** `loadCustomAdapters`, `mergeCustomAdapters` and
-> `describeCustomAdapterConfig` live in `packages/shall-providers/src/customAdapters.js` with unit
-> tests in `packages/shall-providers/test/customAdapters.test.js`. The module is **not yet exported
-> from `@shall/shall-providers`, not yet called by `discovery.js`, the discover API or the UI**.
-> Setting `SHALL_AGENT_ADAPTERS_FILE` has **no effect in the running app** until the lead completes
-> the wiring checklist below.
+> **Status — module verified and wired into the discover API.** `loadCustomAdapters`, `mergeCustomAdapters`
+> and `describeCustomAdapterConfig` live in `packages/shall-providers/src/customAdapters.js` with unit
+> tests in `packages/shall-providers/test/customAdapters.test.js`. The package exports `./custom-adapters`;
+> `apps/local-runtime/src/app.js` loads `SHALL_AGENT_ADAPTERS_FILE` (or explicit discovery adapters),
+> merges custom adapters with built-ins, and surfaces invalid config as a 400 with a `custom-adapters/*`
+> code. Custom items still follow the same discovery → tick → Save → enable gates; no auto-enable.
+> Wiring checklist below is retained as implementation history; the UI has no dedicated adapter editor yet.
 
 Custom adapters let an owner describe a compatible CLI, desktop app or local runtime **without
 changing scheduling code**. The definitions use the same adapter shape as the built-in

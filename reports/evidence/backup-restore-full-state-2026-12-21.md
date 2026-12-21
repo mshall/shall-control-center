@@ -1,6 +1,6 @@
 # Backup / restore full-application-state evidence
 
-Generated: **2026-12-21T03:36:54.296Z** by `scripts/verify-backup-roundtrip.mjs`.
+Generated: **2026-12-21T03:48:51.862Z** by `scripts/verify-backup-roundtrip.mjs`.
 
 ## Verdict: `VERIFIED`
 
@@ -8,21 +8,21 @@ Generated: **2026-12-21T03:36:54.296Z** by `scripts/verify-backup-roundtrip.mjs`
 - Tables compared: **59/59** matched (row count + all-column content SHA-256); **95** rows total.
 - Migrations: 13 (`0001_init`, `0002_device`, `0003_discovery`, `0004_soft_delete`, `0005_routing`, `0006_notifications`, `0007_project_repo`, `0008_attachments`, `0009_workforce`, `0010_prompt_runs`, `0011_safe_execution`, `0012_agent_discovery_handoff`, `0013_knowledge_governance`)
 - Critical domain row sets compared: **16/16** matched
-- Verified backup DB SHA-256: `8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6`
-- Archive: 930307 bytes; restored DB: 696320 bytes
+- Verified backup DB SHA-256: `45a3df12f0d171569f64d3a3e7f6b37c5f9b067437864f33761e9309b2576827`
+- Archive: 930558 bytes; restored DB: 696320 bytes
 - Label: **VERIFIED_TEST (synthetic fixture, isolated temp dirs)** with recorded defects/gaps — not off-device, live or rollback evidence.
 
 ## Harness / scope
 
-- Branch at run: `maturation/safety-foundation-2026-12-21` · HEAD at run: `dc3797f7fe0953997d81e0e700a813425cec61e3` · base: `f01ae33`
+- Branch at run: `maturation/safety-foundation-2026-12-21` · HEAD at run: `9de5de09f3506887e5d6fc82c95edea36fd30ab9` · base: `f01ae33`
 - Node v24.15.0 · darwin/arm64 · node:sqlite (built-in)
 - Passphrase: random 32-byte base64url generated in memory per run; never persisted or logged
 - Temp state: mkdtemp under the OS temp directory, removed before exit (no repo data, no live data)
-- Timings (ms): seed 61.138, backup 55.826, verify 39.013, restore 81.379, app boot 25.931, retention 309.967, total 1005.444
+- Timings (ms): seed 28.928, backup 32.968, verify 27.111, restore 49.662, app boot 15.375, retention 192.036, total 596.503
 
 ## Fixture coverage
 
-Seeded 59 tables, 95 rows, 13 migrations. Every table was non-empty before backup (seed invariant checked by the runner). Source state digest: `4ef65a28fbd9cd2090f8b2bf26038f1bb3cff22518c516a516f83bbd3bf51682`.
+Seeded 59 tables, 95 rows, 13 migrations. Every table was non-empty before backup (seed invariant checked by the runner). Source state digest: `bffb546bf33beca607ebeb2c04ca2f9ad9f473372bdc705f7d1a5c3208168f21`.
 
 Synthetic state includes tenants/users/orgs/workspaces, two projects, repositories/worktrees, devices/telemetry, providers/models/scores/installations/benchmarks, work items (parent/child, blocked, soft-deleted), transitions/evidence, spending/approvals/audit/notifications, checkpoints, knowledge, context packages, leases/routing, workforce catalogue/settings (`active_project`, `concurrency`, `automation`, custom marker), prompt runs with steps + output, execution contexts with conversation ids, attachments metadata, agent integrations (selected/enabled/off/unselected), project availability, ready/imported handoffs, task leases, and backup/recovery bookkeeping rows.
 
@@ -79,7 +79,7 @@ Synthetic state includes tenants/users/orgs/workspaces, two projects, repositori
 | `repositories` | 2 | 2 | `86f65e13dab6aa0b724e81c298bae84bca9f9c49af4251ae5d04c8912b6ab317` | yes |
 | `routing_decisions` | 1 | 1 | `9b03076533b7146d857567b617e773e9340be5b146e58b0577d6396b74228ec3` | yes |
 | `routing_prefs` | 1 | 1 | `d1a694665a844724e12d26189dfca3fbae7c4ec2d75cb47e0a2602644739732f` | yes |
-| `schema_migrations` | 13 | 13 | `f61bada24cc8959eb338a2c1c1cb305eb6334b2b4a586490261e7ce3ae8b079a` | yes |
+| `schema_migrations` | 13 | 13 | `d0ad0ed2b6568263e2ee91e0e4d3badcd9112808cd84b803e4fd02eb60d05eb1` | yes |
 | `sessions` | 1 | 1 | `af8cbfb630e44853f8e11c2fe85e5121d969fe4e7e0c3bb27fb1e3fcb58a7a64` | yes |
 | `spending_authorizations` | 1 | 1 | `140b139ecd044251b92ed127ae6e3bea4a9ce7c1233aa7a3ec7540ec5267e19f` | yes |
 | `spending_policies` | 2 | 2 | `a2a4dc049e7c5841c906cd60b07fc4f6ba387459a8354e5f1e9f1072f725bd21` | yes |
@@ -128,7 +128,7 @@ Wrong-passphrase restore wrote a DB: **false**; tampered restore wrote a DB: **f
 
 | Check | Observed |
 |---|---|
-| createApp instantiated | true (25.931 ms) |
+| createApp instantiated | true (15.375 ms) |
 | GET /api/v1/health | 200 · status=ok · app=Shall Control Center |
 | GET /api/v1/readiness | 200 · ready=true · migrations=13 |
 | GET /api/v1/projects | 200 · count=2 · active=p_alpha · ids=p_alpha, p_beta |
@@ -136,22 +136,16 @@ Wrong-passphrase restore wrote a DB: **false**; tampered restore wrote a DB: **f
 | GET /api/v1/workforce | 200 · concurrencyMatches=true · automationMatches=true |
 | GET /api/v1/agent-integrations | 200 · selectionMatches=true |
 | GET /api/v1/handoffs?projectId=p_alpha | 200 · count=2 · ready=ready · imported=imported |
-| GET /api/v1/attachments/at_syn_1/file | **410** · file bytes missing on disk |
+| GET /api/v1/attachments/at_syn_1/file | **200** · — |
 | GET /api/v1/state/summary | 200 · projects=2 · workItems=4 |
 
 Application boot is not read-only: idempotent startup seeding added rows in 7 tables (`agent_roles`+89, `departments`+10, `providers`+5, `routing_prefs`+22, `team_templates`+4, `workforce_settings`+7, `workload_targets`+5). The raw restored DB was hash-compared to the backup and manifest **before** this boot.
 
 ## Retention (separate isolated outDir)
 
-Created 5 backups with `keepLast: 3` -> 3 archives remain; `listBackups` returns 3; newest archive still verifies: true; retained: `bkp_2026-12-21T03-36-55-096Z_80dc61.shallbak`, `bkp_2026-12-21T03-36-55-148Z_0af2f2.shallbak`, `bkp_2026-12-21T03-36-55-200Z_2d4124.shallbak`.
+Created 5 backups with `keepLast: 3` -> 3 archives remain; `listBackups` returns 3; newest archive still verifies: true; retained: `bkp_2026-12-21T03-48-52-328Z_e886be.shallbak`, `bkp_2026-12-21T03-48-52-361Z_91a688.shallbak`, `bkp_2026-12-21T03-48-52-394Z_660742.shallbak`.
 
 ## Defects recorded (source not modified by this worker)
-
-### BACKUP-DEF-02 — medium — Attachment bytes (and every non-DB file) are not part of a backup archive
-
-- Observed: {"attachmentMetadataRowsRestored":1,"metadataRestored":true,"bytesIncludedInBackup":false,"restoredAttachmentHttpGetStatus":410,"restoredAttachmentHttpGetError":"file bytes missing on disk"}
-- Source: packages/shall-backup/src/index.js:80-87 — the payload is only { manifest, dbSha256, dbBase64 }. Attachments bytes live under <dataDir>/attachments (apps/local-runtime/src/app.js:588-622) and are not read.
-- Suggested fix: Add an explicit attachment-file manifest + encrypted payload (or documented companion backup), with per-file SHA-256 restore verification; until then do not claim full data-directory recovery.
 
 ### BACKUP-DEF-04 — low — Recovery manifest counts cover only 9 of the 58 backed-up tables and no attachment/file manifest
 
@@ -164,7 +158,7 @@ Created 5 backups with `keepLast: 3` -> 3 archives remain; `listBackups` returns
 - Synthetic fixture only: no real user data, no live production database, no restore-in-place or rollback was exercised.
 - No off-device backup/destination, retention on remote storage, or disaster-recovery drill was tested; the archive stayed in the same temp filesystem.
 - Passphrase generation/storage/key recovery is out of scope; the drill generated a random in-memory passphrase and never wrote it anywhere.
-- Attachment and other data-directory files are NOT in the archive (see BACKUP-DEF-02); only the SQLite database + manifest are backed up.
+- Only SQLite plus regular files under <dataDir>/attachments are backed up; other data-directory files and the legacy data directory are not.
 - The restored app was exercised through in-process Hono app.request() calls only (health, readiness, projects, prompts, workforce, agent integrations, handoffs, attachment fetch); no browser/UI or background scheduler was started.
 - Timings are single-run observations on this machine and are not performance guarantees.
 - Application boot after restore adds idempotent seed rows (listed in bootAddedRowCounts); the raw restored DB was verified byte-for-byte against the backup before boot.

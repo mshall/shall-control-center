@@ -1,6 +1,6 @@
 {
   "schema": "shall.backup-restore-evidence.v1",
-  "generatedAt": "2026-12-21T03:36:54.296Z",
+  "generatedAt": "2026-12-21T03:48:51.862Z",
   "verdict": "verified",
   "verifier": "scripts/verify-backup-roundtrip.mjs",
   "environment": {
@@ -9,7 +9,7 @@
     "arch": "arm64",
     "sqlite": "node:sqlite (built-in)",
     "branch": "maturation/safety-foundation-2026-12-21",
-    "headAtRun": "dc3797f7fe0953997d81e0e700a813425cec61e3",
+    "headAtRun": "9de5de09f3506887e5d6fc82c95edea36fd30ab9",
     "baseCommit": "f01ae33"
   },
   "scope": {
@@ -98,9 +98,9 @@
       "worktrees": 2
     },
     "totalRows": 95,
-    "sourceStateDigest": "4ef65a28fbd9cd2090f8b2bf26038f1bb3cff22518c516a516f83bbd3bf51682",
+    "sourceStateDigest": "bffb546bf33beca607ebeb2c04ca2f9ad9f473372bdc705f7d1a5c3208168f21",
     "sourceDbFileBytes": 696320,
-    "sourceDbFileSha256": "39bb624c366bd9c36f3fcb0165a9c7ce5934e1edc1ebf2b2a117f5e5a12752b2",
+    "sourceDbFileSha256": "3c713d1082a182de426806082b956ef6221f912ee7404cdc818f4e5efc83df34",
     "sourceAttachmentFileExists": true,
     "attachment": {
       "metadataId": "at_syn_1",
@@ -117,15 +117,15 @@
       "outputText": "Synthetic Alpha response: 3 checks passed ✓ — restored intact.",
       "steps": 4
     },
-    "seedMs": 61.138
+    "seedMs": 28.928
   },
   "backup": {
-    "id": "bkp_2026-12-21T03-36-54-421Z_fcec83",
-    "archiveFile": "bkp_2026-12-21T03-36-54-421Z_fcec83.shallbak",
-    "archiveBytes": 930307,
-    "archiveFileBytes": 930307,
-    "archiveSha256": "3b8afd19cfe1857a0992a02baed5db9c47c65e706fd5e8be7a7b5fa545cd332d",
-    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
+    "id": "bkp_2026-12-21T03-48-51-924Z_68635a",
+    "archiveFile": "bkp_2026-12-21T03-48-51-924Z_68635a.shallbak",
+    "archiveBytes": 930558,
+    "archiveFileBytes": 930558,
+    "archiveSha256": "6d76fe4980544932d58caa2df7c0ae85dd175177ce7453a260da65e84dfaf641",
+    "dbSha256": "45a3df12f0d171569f64d3a3e7f6b37c5f9b067437864f33761e9309b2576827",
     "magicOk": true,
     "plaintextMarkersChecked": [
       "SQLite format 3",
@@ -137,7 +137,7 @@
     "plaintextMarkersPresent": [],
     "plaintextMarkersAbsent": true,
     "outDirEntries": [
-      "bkp_2026-12-21T03-36-54-421Z_fcec83.shallbak"
+      "bkp_2026-12-21T03-48-51-924Z_68635a.shallbak"
     ],
     "leftoverSnapshotFiles": [],
     "manifestCounts": {
@@ -151,12 +151,12 @@
       "approvals": 2,
       "audit_events": 1
     },
-    "createMs": 55.826
+    "createMs": 32.968
   },
   "verify": {
     "ok": true,
-    "verifyMs": 39.013,
-    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
+    "verifyMs": 27.111,
+    "dbSha256": "45a3df12f0d171569f64d3a3e7f6b37c5f9b067437864f33761e9309b2576827",
     "manifestTablesMatchSource": true,
     "manifestTablesCount": 59,
     "manifestCountsKeys": [
@@ -280,7 +280,7 @@
         "approvals": 2,
         "audit_events": 1
       },
-      "createdAt": "2026-12-21T03:36:54.434Z"
+      "createdAt": "2026-12-21T03:48:51.930Z"
     }
   },
   "negative": {
@@ -336,12 +336,12 @@
     "originalArchiveUnchanged": true
   },
   "restore": {
-    "restoreMs": 81.379,
+    "restoreMs": 49.662,
     "targetDir": "isolated targetDir (mkdtemp)",
     "restoredFile": "shall-control-center.db",
     "fileBytes": 696320,
     "startsWithSqliteHeader": true,
-    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
+    "dbSha256": "45a3df12f0d171569f64d3a3e7f6b37c5f9b067437864f33761e9309b2576827",
     "dbSha256MatchesBackup": true,
     "dbBytesMatchBackup": true,
     "dbSha256UnchangedByReadOnlyChecks": true,
@@ -375,7 +375,7 @@
     },
     "integrityCheck": "ok",
     "foreignKeyViolations": 0,
-    "restoredStateDigest": "4ef65a28fbd9cd2090f8b2bf26038f1bb3cff22518c516a516f83bbd3bf51682"
+    "restoredStateDigest": "bffb546bf33beca607ebeb2c04ca2f9ad9f473372bdc705f7d1a5c3208168f21"
   },
   "tableComparison": {
     "comparedTables": 59,
@@ -871,8 +871,8 @@
         "table": "schema_migrations",
         "sourceRows": 13,
         "restoredRows": 13,
-        "sourceContentSha256": "f61bada24cc8959eb338a2c1c1cb305eb6334b2b4a586490261e7ce3ae8b079a",
-        "restoredContentSha256": "f61bada24cc8959eb338a2c1c1cb305eb6334b2b4a586490261e7ce3ae8b079a",
+        "sourceContentSha256": "d0ad0ed2b6568263e2ee91e0e4d3badcd9112808cd84b803e4fd02eb60d05eb1",
+        "restoredContentSha256": "d0ad0ed2b6568263e2ee91e0e4d3badcd9112808cd84b803e4fd02eb60d05eb1",
         "rowCountMatch": true,
         "contentHashMatch": true,
         "columnsMatch": true,
@@ -1689,13 +1689,13 @@
     "metadataRowsInBackup": 1,
     "metadataRestored": true,
     "metadataSha256": "5ba117b6394ecc869e3ba8c64c91b70be5e51e40dcea0f2e6ad47894ee03caa8",
-    "bytesIncludedInBackup": false,
+    "bytesIncludedInBackup": true,
     "bytesStillAtOriginalSourcePath": true,
-    "interpretation": "The archive carries the SQLite database only; attachment bytes on disk are outside the backup format."
+    "interpretation": "The encrypted archive carries the SQLite database plus regular files under <dataDir>/attachments; restore writes them byte-identically under the isolated target data directory."
   },
   "restoredApp": {
     "instantiated": true,
-    "bootMs": 25.931,
+    "bootMs": 15.375,
     "health": {
       "status": 200,
       "bodyStatus": "ok",
@@ -1805,8 +1805,8 @@
       "statusesMatch": true
     },
     "attachmentFetchAfterRestore": {
-      "status": 410,
-      "error": "file bytes missing on disk"
+      "status": 200,
+      "error": null
     },
     "stateSummary": {
       "status": 200,
@@ -1829,25 +1829,25 @@
   "retention": {
     "keepLast": 3,
     "createdIds": [
-      "bkp_2026-12-21T03-36-54-991Z_4125fb",
-      "bkp_2026-12-21T03-36-55-046Z_3fcf60",
-      "bkp_2026-12-21T03-36-55-096Z_80dc61",
-      "bkp_2026-12-21T03-36-55-148Z_0af2f2",
-      "bkp_2026-12-21T03-36-55-200Z_2d4124"
+      "bkp_2026-12-21T03-48-52-266Z_f8d476",
+      "bkp_2026-12-21T03-48-52-297Z_97cb3d",
+      "bkp_2026-12-21T03-48-52-328Z_e886be",
+      "bkp_2026-12-21T03-48-52-361Z_91a688",
+      "bkp_2026-12-21T03-48-52-394Z_660742"
     ],
     "remainingFiles": [
-      "bkp_2026-12-21T03-36-55-096Z_80dc61.shallbak",
-      "bkp_2026-12-21T03-36-55-148Z_0af2f2.shallbak",
-      "bkp_2026-12-21T03-36-55-200Z_2d4124.shallbak"
+      "bkp_2026-12-21T03-48-52-328Z_e886be.shallbak",
+      "bkp_2026-12-21T03-48-52-361Z_91a688.shallbak",
+      "bkp_2026-12-21T03-48-52-394Z_660742.shallbak"
     ],
     "removedIds": [
-      "bkp_2026-12-21T03-36-54-991Z_4125fb",
-      "bkp_2026-12-21T03-36-55-046Z_3fcf60"
+      "bkp_2026-12-21T03-48-52-266Z_f8d476",
+      "bkp_2026-12-21T03-48-52-297Z_97cb3d"
     ],
     "listBackupsCount": 3,
     "newestArchiveStillVerifies": true,
     "leftoverSnapshotFiles": [],
-    "retentionMs": 309.967,
+    "retentionMs": 192.036,
     "passed": true
   },
   "hardening": {
@@ -1856,23 +1856,10 @@
     "shortPassphraseLeftNoSnapshot": true,
     "passphraseValidatedBeforeFilesystemWrites": true,
     "restoreValidation": "restoreBackup now runs PRAGMA integrity_check, foreign_key_check and manifest migration-count comparison before publishing the DB",
-    "createBackupSnapshotCleanup": "snapshot removed in finally; source snapshot connection closed"
+    "createBackupSnapshotCleanup": "snapshot removed in finally; source snapshot connection closed",
+    "attachmentsIncludedInArchive": true
   },
   "defects": [
-    {
-      "id": "BACKUP-DEF-02",
-      "severity": "medium",
-      "title": "Attachment bytes (and every non-DB file) are not part of a backup archive",
-      "observed": {
-        "attachmentMetadataRowsRestored": 1,
-        "metadataRestored": true,
-        "bytesIncludedInBackup": false,
-        "restoredAttachmentHttpGetStatus": 410,
-        "restoredAttachmentHttpGetError": "file bytes missing on disk"
-      },
-      "source": "packages/shall-backup/src/index.js:80-87 — the payload is only { manifest, dbSha256, dbBase64 }. Attachments bytes live under <dataDir>/attachments (apps/local-runtime/src/app.js:588-622) and are not read.",
-      "suggestedFix": "Add an explicit attachment-file manifest + encrypted payload (or documented companion backup), with per-file SHA-256 restore verification; until then do not claim full data-directory recovery."
-    },
     {
       "id": "BACKUP-DEF-04",
       "severity": "low",
@@ -1901,7 +1888,7 @@
     "Synthetic fixture only: no real user data, no live production database, no restore-in-place or rollback was exercised.",
     "No off-device backup/destination, retention on remote storage, or disaster-recovery drill was tested; the archive stayed in the same temp filesystem.",
     "Passphrase generation/storage/key recovery is out of scope; the drill generated a random in-memory passphrase and never wrote it anywhere.",
-    "Attachment and other data-directory files are NOT in the archive (see BACKUP-DEF-02); only the SQLite database + manifest are backed up.",
+    "Only SQLite plus regular files under <dataDir>/attachments are backed up; other data-directory files and the legacy data directory are not.",
     "The restored app was exercised through in-process Hono app.request() calls only (health, readiness, projects, prompts, workforce, agent integrations, handoffs, attachment fetch); no browser/UI or background scheduler was started.",
     "Timings are single-run observations on this machine and are not performance guarantees.",
     "Application boot after restore adds idempotent seed rows (listed in bootAddedRowCounts); the raw restored DB was verified byte-for-byte against the backup before boot."
@@ -1950,7 +1937,7 @@
     "workforceSettingsQueryable": true,
     "agentIntegrationsQueryable": true,
     "handoffsQueryable": true,
-    "attachmentFetchReturns410GapEvidence": true,
+    "attachmentFetchSucceedsAfterRestore": true,
     "retentionPassed": true
   },
   "failedChecks": [],
@@ -1973,25 +1960,25 @@
       "0012_agent_discovery_handoff",
       "0013_knowledge_governance"
     ],
-    "archiveBytes": 930307,
+    "archiveBytes": 930558,
     "restoredDbBytes": 696320,
-    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
-    "archiveSha256": "3b8afd19cfe1857a0992a02baed5db9c47c65e706fd5e8be7a7b5fa545cd332d",
+    "dbSha256": "45a3df12f0d171569f64d3a3e7f6b37c5f9b067437864f33761e9309b2576827",
+    "archiveSha256": "6d76fe4980544932d58caa2df7c0ae85dd175177ce7453a260da65e84dfaf641",
     "criticalKeysCompared": 16,
     "criticalKeysMatched": 16,
     "negativeProbes": 8,
     "checksPassed": 37,
     "checksTotal": 37,
-    "defectsRecorded": 2
+    "defectsRecorded": 1
   },
   "durationMs": {
-    "seed": 61.138,
-    "backup": 55.826,
-    "verify": 39.013,
-    "restore": 81.379,
-    "appBoot": 25.931,
-    "retention": 309.967,
-    "total": 1005.444
+    "seed": 28.928,
+    "backup": 32.968,
+    "verify": 27.111,
+    "restore": 49.662,
+    "appBoot": 15.375,
+    "retention": 192.036,
+    "total": 596.503
   },
   "artifacts": {
     "json": "reports/evidence/backup-restore-full-state-2026-12-21.json",

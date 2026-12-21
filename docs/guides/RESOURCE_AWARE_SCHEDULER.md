@@ -1,12 +1,12 @@
 # Resource-Aware Durable Prompt Scheduler
 
-> **Status: opt-in, scheduler-level only.** `packages/shall-execute/src/scheduler.js`
-> now accepts a `resourcePolicy` option and uses `resources.js`
-> (`sampleResources`, `recommendConcurrency`). **No application wiring, HTTP route,
-> or environment flag is added by this change** — the lead still has to pass the
-> option through `apps/local-runtime/src/app.js` (`schedulerOptions` is already
-> spread into the `DurablePromptScheduler` constructor) and expose
-> `resourceStatus()` / `snapshot()` to the UI if wanted.
+> **Status: opt-in scheduler + env wiring.** `packages/shall-execute/src/scheduler.js`
+> accepts `resourcePolicy` and uses `resources.js` (`sampleResources`, `recommendConcurrency`).
+> On integration, `SHALL_RESOURCE_AWARE=1` enables a default balanced policy via `app.js`
+> (optional `SHALL_RESOURCE_PROFILE`), and `GET /api/v1/execution/resources` returns `resourceStatus()`.
+> The default sampler reports thermal as unknown, so it conservatively holds concurrency at 1 until a
+> verified thermal sampler is supplied; there is no dedicated UI control yet. Dedicated `resourceStatus`/snapshot
+> wiring details below remain accurate for the scheduler itself.
 >
 > **Without `resourcePolicy.enabled === true` the scheduler behaves exactly as
 > before**: same claim SQL, same limits, same timers. `resourceStatus()` reports

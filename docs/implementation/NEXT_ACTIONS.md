@@ -1,5 +1,20 @@
 # Next Actions
 
+## 2026-12-21 — after 20-worker swarm integration (474/474 tests)
+
+Completed since the previous list: legacy project-scope gaps closed; worktree lifecycle/API/UI; migration tests; backup core hardening + encrypted attachments; visual/a11y audits + fixes; resource telemetry/scheduler; ops CLI; custom adapters; knowledge governance; handoff export/replace; rich render core + assistant wiring; live local AI verification; privacy scanner.
+
+Remaining high-priority work (not silently skipped):
+1. **Automatic failover cutover**: wire `failoverRouting` into prompt/provider dispatch with persisted failure state, single-probe lock, checkpoint handoff, owner notification; keep unknown health fail-closed until real evidence is available. Current module returns plans only.
+2. **Cezar decision**: resolve vendor port mismatch 4321/5467 and decide whether Cezar HTTP is authoritative executor/handoff; never write runs.json directly; current probe is read-only `available:false`.
+3. **UI surfacing**: knowledge governance controls (pin/delete/restore/search/versions/retention), runtime load/unload/remove controls, handoff summary, execution resource status, custom adapter config errors/help.
+4. **Full visual/a11y/performance acceptance**: repeat axe/keyboard matrix after fixes across all views/themes/breakpoints; verify rich tables/diffs/RTL long content; streaming resume and large-history virtualization; Mermaid/math actual renderers; table interactions/exports.
+5. **Release/licensing**: run complete history privacy/secret scan from a local clone or CI; sanitize or separate public distribution candidate; owner chooses license/visibility; add branch protection if GitHub plan permits (private repo API returned 403 upgrade notice).
+6. **Real provider/CI flows & rollback**: controlled subscription tests without exhausting quota; authorized synthetic PR/CI; candidate build/migration/health/rollback; off-device encrypted backup/restore drill.
+7. **Cezar/upstream completeness**: retain attribution, no vendor edits without patch; finish remaining route/worker scopes only with explicit evidence.
+
+---
+
 ## 2026-12-21 — after safety/execution/discovery slice
 
 1. **Close project-scope gaps** for knowledge, flow/detail/export, outcomes, notifications, collab feed/timeline and legacy project context APIs; add cross-project regression tests as for prompts/attachments/handoffs.

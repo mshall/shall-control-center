@@ -4,16 +4,16 @@
 // comes from the live API at runtime.
 
 const THEME_CSS = {
-  light:  { bg: '#f7f7f9', surface: '#ffffff', text: '#1a1d23', muted: '#5b6270', accent: '#2f5fe0', border: '#e3e5ea' },
-  dark:   { bg: '#101318', surface: '#181c23', text: '#e8eaf0', muted: '#9aa1b0', accent: '#5b83f0', border: '#2a2f3a' },
-  navy:   { bg: '#0a1628', surface: '#10203a', text: '#e3ecf7', muted: '#8fa5c2', accent: '#4da3ff', border: '#1e3452' },
-  sand:   { bg: '#f4f0e8', surface: '#fdfbf6', text: '#2c2620', muted: '#7a6f60', accent: '#9a6b1f', border: '#e0d8c8' },
-  forest: { bg: '#0f1a14', surface: '#16241c', text: '#e2efe6', muted: '#8fae9a', accent: '#3fbf7f', border: '#24402f' },
+  light:  { bg: '#f7f7f9', surface: '#ffffff', text: '#1a1d23', muted: '#5b6270', accent: '#2f5fe0', accentStrong: '#2452c7', ok: '#06703a', warn: '#995000', err: '#b0172a', border: '#e3e5ea' },
+  dark:   { bg: '#101318', surface: '#181c23', text: '#e8eaf0', muted: '#9aa1b0', accent: '#5b83f0', accentStrong: '#345fd0', ok: '#57d58d', warn: '#f0a44a', err: '#ff8b95', border: '#2a2f3a' },
+  navy:   { bg: '#0a1628', surface: '#10203a', text: '#e3ecf7', muted: '#8fa5c2', accent: '#4da3ff', accentStrong: '#285fbd', ok: '#57d58d', warn: '#f0a44a', err: '#ff8b95', border: '#1e3452' },
+  sand:   { bg: '#f4f0e8', surface: '#fdfbf6', text: '#2c2620', muted: '#7a6f60', accent: '#9a6b1f', accentStrong: '#785012', ok: '#356b1f', warn: '#8a4b00', err: '#a5162c', border: '#e0d8c8' },
+  forest: { bg: '#0f1a14', surface: '#16241c', text: '#e2efe6', muted: '#8fae9a', accent: '#3fbf7f', accentStrong: '#247a50', ok: '#62d694', warn: '#f0b05a', err: '#ff8f98', border: '#24402f' },
 };
 
 export function renderShell({ brand }) {
   const themeVars = Object.entries(THEME_CSS).map(([name, v]) =>
-    `[data-theme="${name}"] { --bg:${v.bg}; --surface:${v.surface}; --text:${v.text}; --muted:${v.muted}; --accent:${v.accent}; --border:${v.border}; }`).join('\n');
+    `[data-theme="${name}"] { --bg:${v.bg}; --surface:${v.surface}; --text:${v.text}; --muted:${v.muted}; --accent:${v.accent}; --accent-strong:${v.accentStrong}; --ok:${v.ok}; --warn:${v.warn}; --err:${v.err}; --border:${v.border}; }`).join('\n');
   return /* html */ `<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -63,15 +63,15 @@ export function renderShell({ brand }) {
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 10px;
          border: 1px solid var(--border); background: var(--surface); color: var(--text);
          font-size: 13.5px; font-weight: 550; text-decoration: none; cursor: pointer; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
   .btn:disabled { opacity: .55; cursor: default; }
   h3 { font-size: 16px; margin-top: 28px; }
   .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
   .badge { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
-  .badge.ok { color: #0a9d4b; border-color: #0a9d4b55; background: #0a9d4b14; }
-  .badge.warn { color: #c26a00; border-color: #c26a0055; background: #c26a0014; }
+  .badge.ok { color: var(--ok); border-color: var(--ok); background: transparent; }
+  .badge.warn { color: var(--warn); border-color: var(--warn); background: transparent; }
   .badge.info { color: var(--accent); }
-  .badge.err { color: #c2202f; border-color: #c2202f55; background: #c2202f14; }
+  .badge.err { color: var(--err); border-color: var(--err); background: transparent; }
   details.steps { margin-top: 8px; font-size: 13px; }
   details.steps summary { cursor: pointer; font-weight: 600; color: var(--accent); }
   details.steps ol { margin: 8px 0 0 18px; line-height: 1.8; }
@@ -128,6 +128,32 @@ export function renderShell({ brand }) {
   .wt-meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
   .wt-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; color: var(--text); }
   .wt-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rich-response > :first-child { margin-top: 0; }
+  .rich-response p { margin: 8px 0; }
+  .rich-response h1, .rich-response h2, .rich-response h3, .rich-response h4, .rich-response h5, .rich-response h6 { margin: 14px 0 6px; line-height: 1.3; }
+  .rich-response h1 { font-size: 20px; } .rich-response h2 { font-size: 18px; } .rich-response h3 { font-size: 16px; }
+  .message-list { margin: 8px 0 8px 22px; padding-left: 8px; }
+  .message-list li { margin: 3px 0; }
+  .task-list { list-style: none; margin-left: 4px; padding-left: 0; }
+  .task-list .task-item { display: flex; gap: 7px; align-items: flex-start; }
+  .table-wrap { overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; }
+  .message-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .message-table th, .message-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .message-table th { background: var(--bg); font-weight: 650; }
+  .message-table tr:last-child td { border-bottom: none; }
+  .message-table .align-right, .message-table .cell-numeric { text-align: right; font-variant-numeric: tabular-nums; }
+  .message-table .align-center { text-align: center; }
+  .rich-response code { font-size: 12.5px; }
+  .rich-response :not(pre) > code { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
+  .code-block { margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #0d1117; color: #e6edf3; }
+  .code-header { display: flex; gap: 10px; justify-content: space-between; padding: 6px 11px; background: #161b22; font-size: 11.5px; color: #9aa7b8; }
+  .code-block pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .diff-add { color: #7ee787; background-color: #0d1117; } .diff-del { color: #ffa198; background-color: #0d1117; } .diff-hunk { color: #79c0ff; background-color: #0d1117; } .diff-meta { color: #9aa7b8; background-color: #0d1117; }
+  .callout { border-left: 4px solid var(--accent); padding: 10px 12px; margin: 10px 0; background: var(--surface); border-radius: 0 8px 8px 0; }
+  .callout-warning { border-left-color: var(--warn); } .callout-error { border-left-color: var(--err); } .callout-success { border-left-color: var(--ok); }
+  .callout-title { font-weight: 650; margin: 0 0 4px; }
+  .math-block, .mermaid-block { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); overflow-x: auto; }
+  .mermaid-label { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
   @media (max-width: 860px) {
     #app { flex-direction: column; }
     aside#sidebar { width: 100%; flex: none; height: auto; max-height: none; position: static; padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border); display: block; overflow: visible; }
@@ -418,7 +444,7 @@ export function renderShell({ brand }) {
 </div><!-- /maincol -->
 </div><!-- /app -->
 <div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;align-items:center;justify-content:center;">
-  <div id="modal-box" class="card" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
+  <div id="modal-box" class="card" role="dialog" aria-modal="true" aria-label="Shall Control Center dialog" tabindex="-1" style="width:min(580px,92vw);max-height:84vh;overflow:auto;padding:22px 24px;"></div>
 </div>
 
 <script>
@@ -1471,11 +1497,47 @@ document.getElementById('discover-results').addEventListener('click', (e) => {
   if (m) confirmInstall(m);
 });
 function openModal(html) {
-  document.getElementById('modal-box').innerHTML = html;
-  document.getElementById('modal-overlay').style.display = 'flex';
+  const overlay = document.getElementById('modal-overlay');
+  const box = document.getElementById('modal-box');
+  const app = document.getElementById('app');
+  if (overlay.style.display !== 'flex') modalReturnFocus = document.activeElement;
+  box.innerHTML = html;
+  overlay.style.display = 'flex';
+  const title = box.querySelector('.n, h3, h4');
+  if (title) {
+    title.id = title.id || 'modal-title';
+    box.setAttribute('aria-labelledby', 'modal-title');
+    box.removeAttribute('aria-label');
+  }
+  if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
+  box.focus({ preventScroll: true });
 }
-function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+function closeModal() {
+  const overlay = document.getElementById('modal-overlay');
+  const app = document.getElementById('app');
+  overlay.style.display = 'none';
+  if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
+  if (modalReturnFocus && typeof modalReturnFocus.focus === 'function') {
+    try { modalReturnFocus.focus({ preventScroll: true }); } catch { /* element gone */ }
+  }
+  modalReturnFocus = null;
+}
+let modalReturnFocus = null;
 document.getElementById('modal-overlay').addEventListener('click', (e) => { if (e.target.id === 'modal-overlay') closeModal(); });
+document.addEventListener('keydown', (e) => {
+  const overlay = document.getElementById('modal-overlay');
+  if (overlay.style.display !== 'flex') return;
+  if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+  if (e.key !== 'Tab') return;
+  const box = document.getElementById('modal-box');
+  const focusable = [...box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => !el.disabled && el.getAttribute('aria-hidden') !== 'true' && el.getClientRects().length > 0);
+  if (!focusable.length) { e.preventDefault(); box.focus(); return; }
+  const first = focusable[0], last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey && (active === first || active === box || !box.contains(active))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (active === last || !box.contains(active))) { e.preventDefault(); first.focus(); }
+});
 function confirmInstall(m) {
   openModal(
     '<div class="n" style="font-size:17px;">Install this model on your Mac?</div>' +
@@ -1691,12 +1753,13 @@ function renderHandoff() {
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
     '<button class="btn primary" id="handoff-open">Open in DeepSeek Harness</button>' +
     '<button class="btn" id="handoff-copy">Copy task package</button>' +
+    '<button class="btn" id="handoff-export">Export Markdown</button>' +
     '<button class="btn" id="handoff-cancel">Cancel handoff</button></div>' +
     '<div class="l" style="font-size:12px;color:var(--muted);margin-top:8px;">Structured task package (format ' + esc(pkg.format) + '):</div>' +
     '<pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12.5px;max-height:240px;overflow:auto;">' + esc(pkg.task + '\\n\\n' + pkg.instructions.join('\\n')) + '</pre>' +
     '<div class="l" style="font-size:12px;color:var(--muted);">Authorized result import — paste the provider result below. It is stored only against this explicit project.</div>' +
     '<textarea id="handoff-result" rows="4" placeholder="Paste the result you received from the provider…" style="width:100%;margin-top:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px;font-size:13px;"></textarea>' +
-    '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;"><button class="btn" id="handoff-import">Import result</button><span id="handoff-status" class="l" style="font-size:12px;"></span></div>' +
+    '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;"><button class="btn" id="handoff-import">' + (h.status === 'imported' ? 'Replace imported result' : 'Import result') + '</button><span id="handoff-status" class="l" style="font-size:12px;"></span></div>' +
     (h.resultText ? '<div class="l" style="font-size:12px;margin-top:8px;white-space:pre-wrap;">Imported result: ' + esc(h.resultText.slice(0, 4000)) + '</div>' : '');
   const statusEl = document.getElementById('handoff-status');
   const projectId = document.querySelector('.proj.active')?.dataset.pid;
@@ -1704,6 +1767,19 @@ function renderHandoff() {
     const text = pkg.task + '\\n\\n' + pkg.instructions.join('\\n');
     try { await navigator.clipboard.writeText(text); if (statusEl) statusEl.textContent = 'Task package copied.'; }
     catch { if (statusEl) statusEl.textContent = 'Clipboard unavailable — select the package text above and copy it manually.'; }
+  });
+  document.getElementById('handoff-export')?.addEventListener('click', async () => {
+    const r = await fetch('/api/v1/handoffs/' + encodeURIComponent(h.id) + '/export?projectId=' + encodeURIComponent(projectId));
+    const d = await r.json();
+    if (!r.ok) { if (statusEl) statusEl.textContent = 'Export failed: ' + (d.error ?? r.status); return; }
+    try {
+      const blob = new Blob([d.markdown], { type: d.mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = d.filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (statusEl) statusEl.textContent = 'Markdown exported (' + d.bytes + ' bytes, sha256 ' + d.sha256.slice(0, 12) + '…).';
+    } catch (error) { if (statusEl) statusEl.textContent = 'Export failed: ' + error.message; }
   });
   document.getElementById('handoff-open')?.addEventListener('click', async () => {
     const r = await fetch('/api/v1/handoffs/' + encodeURIComponent(h.id) + '/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId }) });
@@ -1713,7 +1789,7 @@ function renderHandoff() {
   document.getElementById('handoff-import')?.addEventListener('click', async () => {
     const resultText = document.getElementById('handoff-result')?.value ?? '';
     if (!resultText.trim()) { if (statusEl) statusEl.textContent = 'Paste the provider result first.'; return; }
-    const r = await fetch('/api/v1/handoffs/' + encodeURIComponent(h.id) + '/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, resultText }) });
+    const r = await fetch('/api/v1/handoffs/' + encodeURIComponent(h.id) + '/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, resultText, replace: h.status === 'imported' }) });
     const d = await r.json();
     if (!r.ok) { if (statusEl) statusEl.textContent = 'Import failed: ' + (d.error ?? r.status); return; }
     activeHandoff = d; renderHandoff();
@@ -1817,7 +1893,7 @@ async function startConnect(kind) {
     } else if (s.status === 'done') {
       panel.innerHTML = '<div class="l" style="font-size:13px;color:#0a9d4b;font-weight:600;">Sign-in completed — verifying…</div>';
     } else {
-      panel.innerHTML = '<div class="l" style="font-size:12.5px;color:#c26a00;">Sign-in flow ended without success. Try again or use the manual steps above.' +
+      panel.innerHTML = '<div class="l" style="font-size:12.5px;color:var(--warn);">Sign-in flow ended without success. Try again or use the manual steps above.' +
         (s.tail ? '<br><code style="font-size:11px;">' + esc(s.tail.slice(-200)) + '</code>' : '') + '</div>';
     }
   };
@@ -2314,9 +2390,10 @@ function renderRun(r) {
   // Assistant reply (left, plain typography like ChatGPT output)
   let reply = '';
   if (r.output_text) {
-    reply = '<div dir="auto" style="font-size:14.5px;line-height:1.65;word-break:break-word;overflow-wrap:anywhere;">' + renderMarkdown(r.output_text) + '</div>';
+    const rendered = r.output_html ?? renderMarkdown(r.output_text);
+    reply = '<div class="rich-response" dir="auto" style="font-size:14.5px;line-height:1.65;word-break:break-word;overflow-wrap:anywhere;">' + rendered + '</div>';
   } else if (r.error) {
-    reply = '<div dir="auto" style="font-size:13.5px;color:#c26a00;overflow-wrap:anywhere;">' + esc(r.error) + '</div>';
+    reply = '<div dir="auto" style="font-size:13.5px;color:var(--warn);overflow-wrap:anywhere;">' + esc(r.error) + '</div>';
   } else if (r.status === 'running' || r.status === 'queued') {
     reply = '<div dir="auto" style="font-size:13.5px;color:var(--muted);">Working…</div>';
   }

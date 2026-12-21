@@ -1,10 +1,11 @@
 # Knowledge Governance (engineering memory)
 
-**Status: BUILT / FIXTURE_TESTED; NOT wired into HTTP routes or UI yet.**
+**Status: BUILT / FIXTURE_TESTED; governance HTTP routes wired, dedicated UI controls pending.**
 
-`apps/local-runtime/src/app.js` still calls the original `KnowledgeService` methods
-(`upsert`, `verify`, `list`, `exportPackage`, `importPackage`) directly. The governance
-module is additive and importable today:
+`apps/local-runtime/src/app.js` retains the original v1 knowledge routes and now also exposes
+project-scoped governance routes (`/api/v1/knowledge/search`, `/:id`, PATCH edit, pin/unpin/delete/restore/retention,
+`/:id/versions`, `/retention/apply`); export/import v1 routes use the safe governance wrappers. The dedicated
+UI does not yet render all governance controls. The module is additive and importable today:
 
 ```js
 import { KnowledgeService } from './packages/shall-knowledge/src/index.js';

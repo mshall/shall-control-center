@@ -672,7 +672,7 @@ export class DurablePromptScheduler {
     if (current.cancel_requested) outcome = { ...outcome, status: 'cancelled', error: outcome.error ?? current.cancel_reason ?? 'cancelled by owner' };
     if (entry.lostLease && !current.cancel_requested) return;
     const nowIso = iso(this.now());
-    const status = PAUSED_REASONS.has(outcome.status) ? 'queued' : outcome.status;
+    const status = PAUSED_REASONS.has(outcome.status) || outcome.status === 'paused' ? 'queued' : outcome.status;
     if (!['completed', 'failed', 'blocked', 'waiting', 'cancelled', 'queued'].includes(status)) {
       outcome = { ...outcome, status: 'failed', error: `invalid worker outcome: ${String(outcome.status)}` };
     }

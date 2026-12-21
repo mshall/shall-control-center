@@ -1,11 +1,12 @@
 # Inference Runtime Management
 
 Loopback-only building blocks for inspecting and managing a local Ollama runtime. The module is
-`packages/shall-inference/src/runtimeManagement.js`; it is **not wired into the app, UI, server routes or
-`src/index.js` yet** (the integrator wires it in a later step).
+`packages/shall-inference/src/runtimeManagement.js`; it is re-exported from the package index and wired
+into HTTP routes (`/api/v1/runtime/ollama/health|models|show|load|unload|remove`); `/api/v1/models/installed-local`
+uses the runtime client when reachable. Dedicated UI controls for load/unload/remove are still pending.
 
-Evidence level: **BUILT + FIXTURE_TESTED** with injected `fetchImpl` mocks. Tests make no real network
-calls, no downloads, no model loads and no deletions.
+Evidence level: **BUILT + FIXTURE_TESTED + synthetic HTTP wiring tests** with injected `fetchImpl` mocks.
+Tests make no real network calls, no downloads, no model loads and no deletions.
 
 ## Safety model
 

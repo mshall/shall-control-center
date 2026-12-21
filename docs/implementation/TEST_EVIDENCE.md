@@ -8,7 +8,7 @@ Command (same as CI):
 node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
 ```
 
-Recorded result: **215 tests, 215 pass, 0 fail, 0 skipped** (duration about 5.6 s on the owner's Mac; Node v24.15.0).
+Recorded result after all 20 swarm branches were integrated and wired: **474 tests, 474 pass, 0 fail, 0 skipped** (duration about 8.7 s on the owner's Mac; Node v24.15.0).
 
 Key new regression files:
 
@@ -18,32 +18,38 @@ Key new regression files:
 - `packages/shall-router/test/roleSelection.test.js` — explicit/agent/project-policy/inferred role selection.
 - `packages/shall-providers/test/discovery.test.js` — read-only discovery, selection persistence/enable gating, handoff semantics.
 - `packages/shall-onboard/test/workspace.test.js` — idempotent Shall workspace/project reuse.
+- `packages/shall-execute/test/worktrees.test.js`, `scheduler-resource-aware.test.js`, `resources.test.js`, `cezarBridge.test.js` — worktree safety, resource-gated scheduling, host telemetry, truthful Cezar probe.
+- `apps/local-runtime/test/worktree-api.test.js`, `project-scope.test.js`, `privacy-scan.test.js`, `ops-cli.test.js`, `integration-wiring.test.js` — worktree API/UI, cross-project routes, privacy scan, PID/port-safe ops CLI, knowledge/handoff/runtime/custom-adapter/render wiring.
+- `packages/shall-router/test/failover*.test.js`, `packages/shall-providers/test/customAdapters.test.js`, `packages/shall-knowledge/test/governance.test.js`, `packages/shall-backup/test/data-migration.test.js` + `app-state-roundtrip.test.js`, `packages/shall-render/test/*.test.js`, `packages/shall-inference/test/runtimeManagement.test.js` — merged module suites (all green).
 
-Updated expectations in existing store/backup/app tests for migrations through `0012_agent_discovery_handoff`.
+Updated expectations in existing store/backup/app tests for migrations through `0013_knowledge_governance`.
 
 ## Real vs simulated execution
 
 | Evidence | Real or simulated |
 |---|---|
-| Local coding agent writes `calc.js`, runs real `npm test`, real `node --test` child, real Git diff/checkpoint | **Real child processes/filesystem/git**; model responses were scripted/injected because Ollama server was not running. |
+| Local coding agent writes `calc.js`, runs real `npm test`, real `node --test` child, real Git diff/checkpoint | **Live local model verified**: Ollama 0.40.18 + qwen2.5-coder:7b, 2/2 runs, 13.85s/11.60s, real diff and passing tests; synthetic fixture only. |
 | Local coding agent returns “Done” without change → failed, no verified checkpoint | Scripted model response + real filesystem/git snapshot comparison. |
 | Provider runner abort kills detached child group | Real `/bin/sh sleep` child process, signal-aborted; measured prompt settlement ~122 ms in test. |
 | Role routing, scheduler, context, discovery/handoff unit/app tests | Automated/simulated providers and temp fixtures. |
 | Live runtime smoke | Real server bound 127.0.0.1:3995, real migrated app-support DB, real HTTP discovery; no prompts executed against live DB. |
 | Real discovery inventory | Real installed commands/apps: DeepSeek Harness 0.3.0-rc.3 (handoff), Claude 2.1.332, Codex 0.172.0, Cursor 2026.11.22, Kimi 2.8.1, Ollama 0.40.18 installed-not-running, bundled llama-server; no real inference call. |
 | Direct open DeepSeek | Injected opener tested; actual desktop app not opened. |
-| Cezar / real commercial provider live task dispatch | **Not performed in this round.** |
+| Cezar / real commercial provider live task dispatch | **Not performed.** Cezar probe is read-only; actual pinned vendor source shows no external claim API and no runnable local runtime in the worktree; vendor port mismatch 4321 vs shell 5467 documented. |
 
 ## Shell and static checks
 
 - `node --check` passed on modified runtime/execute/router/onboard/provider modules.
 - Rendered HTML script extraction: classic scripts + module script all passed `node --check` after fixing a template-literal quote defect and exposing module tab loaders to the classic tab switcher.
-- `node scripts/secret-scan.mjs` passed on the tracked + non-ignored untracked tree (current-tree scan; not history scan). See final output for exact file count.
+- `node scripts/secret-scan.mjs` passed on the tracked + non-ignored untracked tree before the final doc batch (current-tree scan; not history scan). `scripts/privacy-scan.mjs` current-tree audit reports 119 findings across 52 files (personal paths/emails/cloud IDs/private references/screenshot manual reviews) and remains **NO-GO for public distribution**; `--history=all` did not complete due slow iCloud git objects — bounded probe recorded, full history audit pending from a local clone/CI.
 - SQLite `PRAGMA integrity_check` ok before/after live data migration; table counts matched; 33 attachments hash-verified.
 - Synthetic headless Chrome smoke (Playwright-core temp client, isolated `/tmp` DB): desktop light/dark overview/Command Center/Integrations discovery, mobile 390×844 discovery+save+Command Center; 0 console/page errors; mobile horizontal overflow fixed to 390/390; screenshots and metrics in `reports/screenshots/maturation-*`. See `VISUAL_QA_REPORT.md` — this is a subset, not full visual acceptance.
+- Post-fix synthetic audit with wired rich renderer (table/diff/callout/tasks/Arabic/blocked link) + modal: 0 axe violations on the constructed light page, dialog/focus/Escape/restore pass, cost fresh-DB 200, 0 console errors, mobile 390/390. Evidence `reports/evidence/visual-fixes-2026-12-21.json`.
+- Accessibility/performance baseline: 15 axe runs/64 violating nodes before fix (contrast only); API p50 ~1.14 ms `/projects`, ~1.18 ms `/prompts`; tab switch rAF p50 ~14.6 ms; details in `docs/guides/ACCESSIBILITY_PERFORMANCE_REPORT.md`.
+- Full app-state backup/restore drill: 37/37 checks, 59/59 tables, 95 rows, encrypted attachments included, 1 low manifest-breadth limitation remains; `docs/implementation/BACKUP_RESTORE_EVIDENCE.md`.
 
 ## Not yet evidenced
 
-- Full screenshot-based visual acceptance (tablet, long conversations, full RTL, tables/code/diagrams, accessibility) — synthetic smoke only; see `VISUAL_QA_REPORT.md`.
-- Real Ollama model coding run on a synthetic repo.
-- Real subscription exhaustion/failover, real DeepSeek automated session, real PR/CI merge, live rollback, accessibility/performance measurements.
+- Full visual acceptance across every required theme/viewport/state and full WCAG/keyboard audit (targeted post-fix recheck only; baseline 15-run axe audit exists).
+- Real commercial provider subscription-exhaustion/failover, real DeepSeek automated session, real GitHub PR/CI merge, live candidate-upgrade rollback.
+- Full history privacy/secret audit; Cezar scheduler delegation; live recovery from a real interrupted OS process (automated expiry/shutdown tests only).

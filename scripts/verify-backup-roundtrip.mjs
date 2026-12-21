@@ -1094,7 +1094,7 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       metadataSha256: restoredCritical.attachments[0]?.sha256 ?? null,
       bytesIncludedInBackup: existsSync(join(restoredDataDir, restoredCritical.attachments[0]?.path ?? '')),
       bytesStillAtOriginalSourcePath: existsSync(join(sourceDataDir, 'attachments', 'at_syn_1_synthetic-note.txt')),
-      interpretation: 'The archive carries the SQLite database only; attachment bytes on disk are outside the backup format.',
+      interpretation: 'The encrypted archive carries the SQLite database plus regular files under <dataDir>/attachments; restore writes them byte-identically under the isolated target data directory.',
     };
 
     // ---- instantiate the restored app against the restored DB ------------------
@@ -1286,11 +1286,9 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
     };
 
     // ---- remaining limitations / defects observed in this run -----------------
-    // The lead has since hardened createBackup/restoreBackup on main:
-    // passphrase validation happens before snapshot creation, source/snapshot
-    // handles are closed in finally, and restore validates integrity/FK/count.
-    // The defensive probe below records that the short-passphrase path now
-    // leaves no plaintext snapshot/archive residue.
+    // Hardening already present on main: passphrase validation before snapshot,
+    // snapshot cleanup in finally, restore integrity/FK/count validation, and
+    // encrypted attachment files inside the archive.
     evidence.hardening = {
       shortPassphraseError: shortPassphrase.error,
       shortPassphraseResidualFiles: shortPassphrase.residualFiles,
@@ -1298,24 +1296,9 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       passphraseValidatedBeforeFilesystemWrites: !existsSync(failedDir),
       restoreValidation: 'restoreBackup now runs PRAGMA integrity_check, foreign_key_check and manifest migration-count comparison before publishing the DB',
       createBackupSnapshotCleanup: 'snapshot removed in finally; source snapshot connection closed',
+      attachmentsIncludedInArchive: evidence.attachments.metadataRestored === true,
     };
     evidence.defects = [
-      {
-        id: 'BACKUP-DEF-02',
-        severity: 'medium',
-        title: 'Attachment bytes (and every non-DB file) are not part of a backup archive',
-        observed: {
-          attachmentMetadataRowsRestored: evidence.attachments.metadataRowsInBackup,
-          metadataRestored: evidence.attachments.metadataRestored,
-          bytesIncludedInBackup: evidence.attachments.bytesIncludedInBackup,
-          restoredAttachmentHttpGetStatus: evidence.restoredApp.attachmentFetchAfterRestore.status,
-          restoredAttachmentHttpGetError: evidence.restoredApp.attachmentFetchAfterRestore.error,
-        },
-        source: 'packages/shall-backup/src/index.js:80-87 — the payload is only { manifest, dbSha256, dbBase64 }. '
-          + 'Attachments bytes live under <dataDir>/attachments (apps/local-runtime/src/app.js:588-622) and are not read.',
-        suggestedFix: 'Add an explicit attachment-file manifest + encrypted payload (or documented companion backup), '
-          + 'with per-file SHA-256 restore verification; until then do not claim full data-directory recovery.',
-      },
       {
         id: 'BACKUP-DEF-04',
         severity: 'low',
@@ -1334,7 +1317,7 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       'Synthetic fixture only: no real user data, no live production database, no restore-in-place or rollback was exercised.',
       'No off-device backup/destination, retention on remote storage, or disaster-recovery drill was tested; the archive stayed in the same temp filesystem.',
       'Passphrase generation/storage/key recovery is out of scope; the drill generated a random in-memory passphrase and never wrote it anywhere.',
-      'Attachment and other data-directory files are NOT in the archive (see BACKUP-DEF-02); only the SQLite database + manifest are backed up.',
+      'Only SQLite plus regular files under <dataDir>/attachments are backed up; other data-directory files and the legacy data directory are not.',
       'The restored app was exercised through in-process Hono app.request() calls only (health, readiness, projects, prompts, workforce, agent integrations, handoffs, attachment fetch); no browser/UI or background scheduler was started.',
       'Timings are single-run observations on this machine and are not performance guarantees.',
       'Application boot after restore adds idempotent seed rows (listed in bootAddedRowCounts); the raw restored DB was verified byte-for-byte against the backup before boot.',
@@ -1403,8 +1386,8 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
         && appEvidence.agentIntegrations.selectionMatches === true,
       handoffsQueryable: appEvidence.handoffs.status === 200
         && appEvidence.handoffs.statusesMatch === true,
-      attachmentFetchReturns410GapEvidence: appEvidence.attachmentFetchAfterRestore.status === 410
-        && appEvidence.attachmentFetchAfterRestore.error === 'file bytes missing on disk',
+      attachmentFetchSucceedsAfterRestore: appEvidence.attachmentFetchAfterRestore.status === 200
+        && appEvidence.attachmentFetchAfterRestore.error == null,
       retentionPassed: evidence.retention.passed === true,
     };
     const failedChecks = Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name);

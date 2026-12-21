@@ -128,6 +128,28 @@ test('scheduler: queued and running cancellation are durable and cooperative', a
   await s.stop();
 });
 
+test('scheduler: graceful shutdown aborts active work back to a resumable queued state', async () => {
+  const db = baseDb();
+  insertQueued(db, 'shutdown1', 'p1');
+  let startedResolve;
+  const started = new Promise((resolve) => { startedResolve = resolve; });
+  const s = new DurablePromptScheduler({
+    db, pollMs: 5, concurrency: 1, leaseMs: 3000, heartbeatMs: 100, monitorMs: 10,
+    worker: async (run, { signal }) => {
+      startedResolve();
+      return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ status: 'cancelled', error: 'stop requested' }), { once: true }));
+    },
+  });
+  s.start();
+  await started;
+  await s.stop({ timeoutMs: 1000 });
+  const row = db.prepare("SELECT status, cancel_requested, lease_owner, error FROM prompt_runs WHERE id='shutdown1'").get();
+  assert.equal(row.status, 'queued');
+  assert.equal(row.cancel_requested, 0);
+  assert.equal(row.lease_owner, null);
+  assert.equal(row.error, null);
+});
+
 test('provider runner: abort terminates the detached child process group and reports cancelled', async () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'shall-provider-cancel-')));
   const bin = join(dir, 'slow-agent.sh');

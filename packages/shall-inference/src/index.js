@@ -1,6 +1,8 @@
 // Local inference management (spec §49–54, §64).
 // Ollama runs on localhost only — endpoints are never exposed publicly (spec §51).
 
+export * from './runtimeManagement.js';
+
 export class OllamaClient {
   constructor({ baseUrl = 'http://127.0.0.1:11434', fetchImpl = fetch } = {}) {
     if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/.test(baseUrl)) {

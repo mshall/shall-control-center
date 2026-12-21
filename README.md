@@ -8,9 +8,10 @@ Local-first, provider-agnostic, model-agnostic, $0-additional-spending by defaul
 
 **Private development build — safety/execution maturation slice, 2026-12-21.**
 
-- **215/215 tests pass** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`).
+- **474/474 tests pass** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`).
 - Explicit project isolation, fail-closed repository/worktree directories, controlled local coding-agent loop with real diff/test verification, durable leased prompt scheduling/cancellation/recovery, loopback security fence, machine-local runtime state.
 - Read-only installed-agent discovery with persisted checkbox onboarding; DeepSeek Harness is an **honest manual handoff**, not an unattended agent.
+- Project-scoped worktree lifecycle API/UI, safe loopback operations CLI (`make start|stop|status|doctor`), knowledge governance, custom adapter config loader, loopback-only Ollama runtime management client, encrypted attachment backup/restore evidence, safe rich-response renderer wired for assistant messages, failover policy/routing modules and resource telemetry/scheduler modules.
 - Many advanced capabilities remain partial/pending (real Cezar scheduler delegation, full legacy API scoping, automatic quota failover, premium/rich chat UI, RTL/visual QA, worktree/claims, live telemetry, rollback). See [`REQUIREMENTS_TRACEABILITY.md`](docs/implementation/REQUIREMENTS_TRACEABILITY.md), [`RELEASE_READINESS.md`](docs/implementation/RELEASE_READINESS.md) and [`KNOWN_LIMITATIONS.md`](docs/guides/KNOWN_LIMITATIONS.md).
 - Repository remains **private**; public distribution is not approved and needs a history/privacy/licensing audit.
 
@@ -30,6 +31,9 @@ See:
 make doctor   # environment diagnostics (read-only)
 make setup    # install dependencies (user-space, no admin)
 make dev      # start local app at http://localhost:3985
+make start    # detached runtime through safe PID/health-verified operations CLI
+make status   # managed runtime status
+make stop     # stop only the managed runtime
 make test     # automated tests (all suites)
 make backup   # encrypted backup (set SHALL_BACKUP_PASSPHRASE first)
 ```

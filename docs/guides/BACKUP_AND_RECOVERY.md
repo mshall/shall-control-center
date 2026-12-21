@@ -22,8 +22,8 @@ Backups were written under `~/Library/Application Support/shall-control-center/b
 
 ## Existing backup/recovery tests
 
-The repository's AES-256-GCM backup → verify → restore suite was updated for 12 migrations and passes (`215/215` suite). That verifies the library round-trip on synthetic data; it is not a new live production restore or off-device disaster-recovery drill in this mission.
+The repository's AES-256-GCM backup → verify → restore suite passes within the 474-test integrated suite. `createBackup` now validates passphrases before filesystem writes, cleans plaintext snapshots in `finally`, closes DB handles, encrypts regular files under `<dataDir>/attachments`, and `restoreBackup` checks payload hash, per-file attachment hashes, integrity/foreign keys/manifest migration count before publishing. The full synthetic drill recorded 37/37 checks, 59/59 tables, 95 rows, encrypted attachments restored; see `docs/implementation/BACKUP_RESTORE_EVIDENCE.md`. It is not a live production restore or off-device disaster-recovery drill.
 
 ## Not completed
 
-Encrypted backup of the migrated live DB, off-device restore drill, restore into isolated environment with synthetic projects/conversations/settings, self-update rollback, launchd installer and menu-bar operations remain backlog/future work.
+Encrypted backup of the live migrated DB, off-device restore drill, restore-in-place/rollback, self-update rollback, launchd installer and menu-bar operations remain backlog/future work. The recovery manifest still lists counts for only nine tables and no per-file manifest (headline drill verifies all tables independently).

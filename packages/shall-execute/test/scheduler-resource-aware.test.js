@@ -826,6 +826,9 @@ test('resource policy: stop clears timers, never samples afterwards, and restart
   // v2 was never claimed because the quiet profile caps the scheduler at one;
   // stop must leave that unrelated queued work durable and untouched.
   assert.equal(queuedRow(db, 'v2').status, 'queued');
+  // The interrupted in-flight task is returned to the durable queue too (not
+  // recorded as a failed "invalid worker outcome"), so restart resumes it.
+  assert.equal(queuedRow(db, 'v1').status, 'queued');
 
   const afterStop = harness.samplerCalls;
   harness.advance(10_000);
@@ -840,7 +843,7 @@ test('resource policy: stop clears timers, never samples afterwards, and restart
   s.start();
   await until(() => harness.samplerCalls === afterStop + 1);
   await until(() => started.length === 2);
-  assert.equal(started[1], 'v2', 'the queued task is claimed after restart');
+  assert.equal(started[1], 'v1', 'the interrupted task is resumed after restart');
   assert.equal(s.resourceStatus().effectiveConcurrency, 1);
   await s.stop({ timeoutMs: 2000 });
   assert.equal(s.timer, null);

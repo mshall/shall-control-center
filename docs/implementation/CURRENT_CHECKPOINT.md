@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-034 — Swarm integration & module wiring (20 workers, runtime cap 8)
+
+**Status: private integration branch; full suite 474/474 green; all worker worktrees integrated and removed; still not public-release/production-complete.**
+
+- Merged 20 isolated-worktree contributions: legacy project scoping, safe worktree lifecycle+API/UI, failover classifier/policy/orchestration, privacy audit scanner/report, migration safety tests, extended 35-screenshot visual QA, resource telemetry, safe operations CLI, Cezar probe/integration decision, knowledge governance (0013), full backup/restore evidence + backup hardening, a11y/performance baseline, custom adapter config, handoff export/summary/replace, safe rich-render core, resource-aware scheduler, live Ollama qwen2.5-coder:7b verification (2/2), loopback inference runtime management client.
+- Lead wiring: custom adapters into discovery API; handoff export/summary/replace pass-through and UI export; knowledge governance HTTP routes + v1 export/import compatibility; Ollama runtime health/show/load/unload/remove/Models installed-local client routes; safe rich renderer pre-renders assistant output (`output_html`) with shell CSS; accessible contrast tokens (computed ≥4.5:1), modal dialog/inert/Escape/focus-return; `make start/stop/status/doctor/logs` operations CLI; `SHALL_RESOURCE_AWARE=1` optional scheduler policy + `/api/v1/execution/resources`; scheduler shutdown returns interrupted work to queued (bug fixed); encrypted attachments in backup payload/restore; package re-exports/exports.
+- Evidence: 474/474 tests; migration 0013 applied to live app-support DB after pre-0013 backup; live DB integrity ok/idempotent workspace unchanged; synthetic rich/modal/axe post-fix check 0 violations (`reports/evidence/visual-fixes-2026-12-21.json`); backup evidence 37/37 checks, 59/59 tables, 95 rows, 1 low limitation; secret scan current tree passed before final doc batch (rerun after docs); privacy scan reports 119 findings blocking public release.
+- Cezar findings: pinned vendor 0.21.0 `c5385ca`; RunManager in-memory scheduler has no external claim API; runs.json direct writes unsafe; API has no bearer auth; pinned vendor dev port hardcoded 4321 vs shell 5467 patch not applied. Adapter probe returns available:false honestly; no double-execution cutover.
+- Still blocked/partial: public release (private + UNLICENSED + personal/operational history + incomplete history scan); automatic failover cutover; full visual/WCAG matrix; real commercial provider/PR/CI flows; candidate rollback; Mermaid/Math actual rendering; streaming DOM resume; full Cezar integration; self-update.
+
 ## CP-2026-12-21-032 — Safety/execution maturation slice (branch `maturation/safety-foundation-2026-12-21`)
 
 **Status: private development branch; 215/215 tests green; not production/public-release complete.**

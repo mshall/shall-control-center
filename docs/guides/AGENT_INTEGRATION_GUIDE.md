@@ -26,4 +26,4 @@ Registration (`selected`) is separate from execution permission (`enabled`). A n
 
 ## Planned extensions
 
-User-defined compatible adapters (config file/UI), update/re-authentication/diagnose actions beyond test connection, per-workspace/project availability overrides, and automatic update checks are not completed. `project_agent_availability` exists in migration 0012 for future per-project restriction but is not yet wired to routing/UI.
+Owner-defined compatible adapters are now supported through an explicit JSON file (`SHALL_AGENT_ADAPTERS_FILE`; schema/security in `CUSTOM_AGENT_ADAPTERS.md`) and are wired into the discover API with clear 400 config errors; a dedicated adapter editor UI is still pending. Update/re-authentication/diagnose actions beyond test connection, per-workspace/project availability overrides, and automatic update checks remain incomplete. `project_agent_availability` exists in migration 0012 for future per-project restriction but is not yet wired to routing/UI.

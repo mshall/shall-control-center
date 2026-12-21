@@ -359,3 +359,18 @@ attributes described above.
 
 **Bubble detail:** [mixed Arabic/English](../../reports/screenshots/phase2-mixed-bubble-light.png) ·
 [Arabic-only](../../reports/screenshots/phase2-arabic-bubble-light.png)
+
+## 8. Post-fix addendum (lead integration)
+
+The defect fixes for D1–D5 were implemented and merged (cost route guarded read; loading/error/retry states; active project/tab reveal; `dir="auto"`). A post-fix headless-Chrome audit on an isolated synthetic DB (`reports/evidence/visual-fixes-2026-12-21.json`) rechecked a completed assistant response with the now-wired safe rich renderer (table, diff code, callout, task list, safe/blocked links, mixed Arabic/English) and the modal:
+
+- Semantic rich blocks present; no `<script>` under `.rich-response`; `javascript:` link not emitted as href; `dir="auto"` preserved; 0 desktop page overflow.
+- Axe WCAG2AA-style scan on the rendered light page: **0 violations** after explicit `--accent-strong`/status tokens and diff contrast background fixes.
+- Modal: `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, `#app.inert=true`, focus moved inside; Escape closes, clears inert and restores focus to trigger.
+- Mobile 390 dark with rich table: `scrollWidth === innerWidth` (390), table wrapper present, active tab visible.
+- Fresh DB `GET /api/v1/cost`: **200**, `aws.connections: []`, `connectionsUnavailable: true` (honest unavailable state, no invented rows).
+- 0 console/page errors desktop and mobile.
+
+Screenshots: `reports/screenshots/maturation-rich-command-center-light.png`, `maturation-rich-command-center-dark.png`, `maturation-rich-command-center-mobile-dark.png`.
+
+Remaining gap: this is a single synthetic rich-response fixture, not the full tablet/dark/RTL/tables/diagrams/keyboard/touch matrix; Mermaid/math are deferred source placeholders and streaming DOM resume is not implemented.

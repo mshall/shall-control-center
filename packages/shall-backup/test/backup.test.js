@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore, migrate } from '@shall/shall-store';
@@ -64,6 +64,25 @@ test('retention keeps only the newest N archives', () => {
   for (let i = 0; i < 5; i++) createBackup({ dbPath, outDir, passphrase: PASS, keepLast: 3 });
   assert.equal(readdirSync(outDir).filter((f) => f.endsWith('.shallbak')).length, 3);
   assert.equal(listBackups(outDir).length, 3);
+});
+
+test('attachment files are encrypted in the archive and restored byte-identically', () => {
+  const { dir, dbPath } = makeDb();
+  mkdirSync(join(dir, 'attachments', 'nested'), { recursive: true });
+  writeFileSync(join(dir, 'attachments', 'brief.txt'), 'owner attachment bytes');
+  writeFileSync(join(dir, 'attachments', 'nested', 'image.bin'), Buffer.from([0, 1, 2, 3, 255]));
+  const outDir = join(dir, 'backups');
+  const b = createBackup({ dbPath, outDir, passphrase: PASS });
+  assert.equal(b.files, 2);
+  const v = verifyBackup(b.path, PASS);
+  assert.equal(v.fileCount, 2);
+  const rawArchive = readFileSync(b.path);
+  assert.equal(rawArchive.includes(Buffer.from('owner attachment bytes')), false, 'attachment bytes must be encrypted, not plaintext');
+  const target = join(dir, 'restored-with-files');
+  const r = restoreBackup(b.path, PASS, target);
+  assert.equal(r.filesRestored, 2);
+  assert.equal(readFileSync(join(target, 'attachments', 'brief.txt'), 'utf8'), 'owner attachment bytes');
+  assert.deepEqual(readFileSync(join(target, 'attachments', 'nested', 'image.bin')), Buffer.from([0, 1, 2, 3, 255]));
 });
 
 test('recovery manifest reflects real versions and schema (§145)', () => {
