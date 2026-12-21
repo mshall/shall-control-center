@@ -1,0 +1,19 @@
+{
+  "result": {
+    "hasTitle": true,
+    "hasScope": true,
+    "hasInstruction": true,
+    "hasEnded": true,
+    "overflow": 0
+  },
+  "eventTypes": [
+    "started",
+    "owner_takeover",
+    "instruction",
+    "returned_control",
+    "paused",
+    "resumed",
+    "ended"
+  ],
+  "consoleErrors": []
+}

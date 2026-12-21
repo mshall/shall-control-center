@@ -899,6 +899,18 @@ export function seedFullApplicationState(db, { dataDir }) {
     created_at: T0, updated_at: T0,
   });
 
+  insert('preview_sessions', {
+    id: 'ps_syn_1', project_id: 'p_alpha', title: 'Synthetic managed preview', preview_kind: 'browser',
+    environment: 'synthetic-test', authorized_application: 'Synthetic Chrome profile', authorized_profile: 'synthetic-profile',
+    authorized_domains_json: '["synthetic.example.invalid"]', allowed_operations_json: '["navigate","read"]',
+    data_classification: 'project_confidential', status: 'active', control_owner: 'agent', agent_name: 'synthetic-agent',
+    current_operation: 'Synthetic navigation', started_by: 'u_owner', last_activity_at: T0, created_at: T0, updated_at: T0,
+  });
+  insert('preview_events', {
+    id: 'pe_syn_1', session_id: 'ps_syn_1', type: 'started', actor: 'u_owner',
+    detail_json: '{"previewKind":"browser","environment":"synthetic-test"}', created_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

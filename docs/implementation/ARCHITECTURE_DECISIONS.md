@@ -180,3 +180,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-036 — Design Studio is an explicit inventory/checklist and annotation record, not automatic design generation or source mutation
 
 **Status:** Accepted · **Decision.** Migration `0033_design_studio` stores design systems, tokens (light/dark values), component inventory and visual annotations. Review checks are explicit facts with boolean readiness; no arbitrary score. Approval records status only and never edits source files or publishes assets. Export contains recorded token values only. Live preview rendering, screenshot annotation capture, layout generation, visual regression/diff, design-to-code edits and tool integrations are not implemented.
+
+## ADR-037 — Managed preview records explicit authorization scope and control ownership; no live stream/automation is claimed
+
+**Status:** Accepted · **Decision.** Migration `0034_preview_sessions` stores bound preview scopes, control state and append-only events. Browser sessions require ≥1 authorized domain; desktop/mobile require authorized application. Owner takeover marks agent operations blocked; returning control restores agent ownership; pause/resume preserves owner; ended/revoked reject further control changes. `assertAgentCanOperate` enforces active agent ownership. This slice does not stream or automate a browser/desktop, capture screenshots or execute manual actions; it is the control/authorization contract for future computer-use integration.

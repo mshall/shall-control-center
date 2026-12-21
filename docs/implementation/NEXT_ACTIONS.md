@@ -83,6 +83,10 @@ Implemented migration 0032, source-bound observations with review state, opportu
 
 Implemented migration 0033, design systems/tokens/components/annotations, explicit review checklist, approval/export and Design Studio UI (560 tests, 559 pass, 1 skip; browser audit and screenshot). Next: live preview/screenshot annotation tools, visual comparisons/regressions, design-to-code application, component reuse suggestions, design-tool integrations and dark/mobile/Arabic QA.
 
+### Managed Preview update (CP-056)
+
+Implemented migration 0034, scoped preview sessions, owner takeover/instruction/handover, pause/resume/end/revoke, append-only control events, agent-operation assertion, HTTP and Managed Previews UI (563 tests, 562 pass, 1 skip; browser audit and screenshot). Next: actual browser/desktop preview streaming, screenshot capture/visual validation, real manual takeover, UI automation/computer use, mobile emulator and controlled annotation capture.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

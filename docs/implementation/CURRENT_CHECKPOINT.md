@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-056 — V5.0 Managed Preview / Computer Use control-state foundation
+
+**Status: private development branch; 563 tests (562 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0034_preview_sessions` (`preview_sessions`, append-only `preview_events` triggers). `PreviewService`: explicit browser/desktop/mobile/terminal/code-editor scope (domains, app/profile, ops, classification), owner takeover/agent block, instructions, return control, pause/resume, end, revoke with reason, `assertAgentCanOperate`, append-only event history.
+- HTTP `/api/v1/previews`; Command Center/Professional **Managed Previews** UI: new session scope modal, take control, send instruction, return control, pause/resume, end, revoke.
+- Tests: **563 tests, 562 pass, 0 fail, 1 skip**. Browser synthetic audit: scope recorded, takeover, instruction, return control, pause/resume, end; event sequence matched, zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-previews-visual-2026-12-21.json`, `reports/screenshots/v5-previews-light.png`.
+- **Not done:** real live browser/desktop stream, screenshot capture/interpretation, UI automation/computer use, mobile emulator, screenshot timeline/console/network, real manual takeover, source-annotation capture; plus remaining V5 capabilities (compute network, commercial editions, full QA).
+
 ## CP-2026-12-21-055 — V5.0 Shall Design Studio foundation
 
 **Status: private development branch; 560 tests (559 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

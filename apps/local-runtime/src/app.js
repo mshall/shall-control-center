@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -125,6 +125,7 @@ export function createApp({
   const outcomeEconomics = new OutcomeEconomicsService(db);
   const productIntelligence = new ProductIntelligenceService(db);
   const designStudio = new DesignStudioService(db);
+  const previews = new PreviewService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3291,6 +3292,22 @@ export function createApp({
   app.post('/api/v1/design/annotations/:id/status', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.updateAnnotation(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/design/systems/:id/tokens/export', (c) => { try { return c.json(designStudio.exportTokens(c.req.param('id'))); } catch (error) { return productError(c, error); } });
 
+  // --- V5.0 Managed Preview / Computer Use control state ----------------------
+  app.get('/api/v1/previews', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ sessions: previews.listSessions({ projectId, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/previews', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.createSession(body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/previews/:id', (c) => { const s = previews.getSession(c.req.param('id')); const projectId = c.req.query('projectId') ?? null; if (!s || (projectId && s.projectId !== projectId)) return c.json({ error: 'preview session not found in the explicit project' }, 404); return c.json(s); });
+  app.post('/api/v1/previews/:id/takeover', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.takeover(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/:id/return-control', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.returnControl(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/:id/pause', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.pause(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/:id/resume', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.resume(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/:id/instructions', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.addInstruction(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/:id/end', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.end(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.revoke(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3337,6 +3354,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews,
   };
 }

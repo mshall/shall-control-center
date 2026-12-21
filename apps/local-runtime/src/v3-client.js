@@ -32,6 +32,7 @@ const VIEW_META = {
   outcomes: ['Outcome Economics', 'Verified outcomes, classed usage costs and no fabricated cost-per-outcome'],
   market: ['Product Intelligence', 'Source-tracked market observations and reviewable opportunity backlog'],
   design: ['Shall Design Studio', 'Design systems, tokens, component inventory and visual annotations with explicit review checks'],
+  previews: ['Managed Previews', 'Authorized preview scope, owner takeover/handover and append-only control history'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -64,6 +65,7 @@ const NAV = [
   { id: 'outcomes', label: 'Outcomes', icon: '◫', secondary: true },
   { id: 'market', label: 'Product Intel', icon: '◍', secondary: true },
   { id: 'design', label: 'Design Studio', icon: '✧', secondary: true },
+  { id: 'previews', label: 'Previews', icon: '⊡', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -81,7 +83,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -302,6 +304,7 @@ async function loadCurrentView() {
     else if (state.view === 'outcomes') await loadOutcomes();
     else if (state.view === 'market') await loadMarket();
     else if (state.view === 'design') await loadDesign();
+    else if (state.view === 'previews') await loadPreviews();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1656,6 +1659,38 @@ function openDesignAnnotationModal(systemId) {
   $('#da-comment').focus();
 }
 
+const PREVIEW_KINDS = ['browser','desktop','mobile_emulator','terminal','code_editor'];
+async function loadPreviews() {
+  const data = await api('/api/v1/previews' + projectQuery());
+  const sessions = data.sessions || []; state.previews = sessions;
+  const cards = sessions.length ? sessions.map((p) => `<div class="card" style="margin-bottom:10px;">
+      <div class="row"><span class="status st-${p.status === 'active' ? 'in_progress' : p.status === 'owner_control' ? 'done' : p.status === 'paused' ? 'pending' : 'blocked'}">${esc(p.status)}</span><span class="badge neutral">${esc(p.previewKind)}</span><strong style="flex:1;">${esc(p.title)}</strong><span class="badge orange">control: ${esc(p.controlOwner)}</span></div>
+      <div class="muted small" style="margin-top:5px;"><strong>Environment:</strong> ${esc(p.environment)} · <strong>Agent:</strong> ${esc(p.agentName || 'none')} · <strong>Classification:</strong> ${esc(p.dataClassification)}</div>
+      <div class="muted small"><strong>Scope:</strong> ${esc(p.authorizedApplication || 'application unspecified')}${p.authorizedProfile ? ' · profile ' + esc(p.authorizedProfile) : ''}${p.authorizedDomains.length ? ' · domains ' + esc(p.authorizedDomains.join(', ')) : ''}${p.allowedOperations.length ? ' · ops ' + esc(p.allowedOperations.join(', ')) : ''}</div>
+      ${p.currentOperation ? `<div class="muted small"><strong>Current operation/instruction:</strong> ${esc(p.currentOperation)}</div>` : ''}
+      ${p.endedReason ? `<div class="muted small"><strong>Ended/revoked reason:</strong> ${esc(p.endedReason)}</div>` : ''}
+      <div class="muted small">Last activity ${esc(fmtTime(p.lastActivityAt))} · history ${p.events?.length ?? 0} event(s)</div>
+      <div class="row" style="margin-top:9px;">${p.status === 'active' ? `<button class="btn small primary" data-preview-action="takeover" data-preview-id="${esc(p.id)}">Take control</button><button class="btn small" data-preview-action="pause" data-preview-id="${esc(p.id)}">Pause</button>` : ''}${p.status === 'owner_control' ? `<button class="btn small primary" data-preview-action="return-control" data-preview-id="${esc(p.id)}">Return control</button><button class="btn small" data-preview-action="pause" data-preview-id="${esc(p.id)}">Pause</button>` : ''}${p.status === 'paused' ? `<button class="btn small primary" data-preview-action="resume" data-preview-id="${esc(p.id)}">Resume</button>` : ''}${['active','owner_control'].includes(p.status) ? `<button class="btn small" data-preview-instruction="${esc(p.id)}">Send instruction…</button>` : ''}${['active','owner_control','paused'].includes(p.status) ? `<button class="btn small ghost" data-preview-action="end" data-preview-id="${esc(p.id)}">End</button>` : ''}${p.status !== 'revoked' ? `<button class="btn small ghost" data-preview-revoke="${esc(p.id)}">Revoke…</button>` : ''}</div>
+    </div>`).join('') : '<div class="empty"><h3>No managed preview sessions</h3><p>Record an explicit authorized scope and control ownership before any managed browser/desktop interaction. This slice records control state; it does not stream a live browser or execute UI automation.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Managed Previews</h2><p>Explicit application/profile/domain scope, owner takeover, safe handover and append-only control history. Control state records only — no live stream or automation is claimed.</p></div><button class="btn primary" data-preview-new>＋ New preview session</button></div>${cards}</div>`;
+}
+function openPreviewNewModal() {
+  openModal(`<h2 id="v3-modal-title">New managed preview session</h2><p>Record the authorized boundaries before interaction. Browser sessions require at least one authorized domain; desktop/mobile require an authorized application. No live stream is started.</p>
+    <div class="form-row"><label for="pv-title">Title</label><input class="input" id="pv-title" placeholder="Synthetic onboarding preview" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="pv-kind">Preview kind</label><select class="select" id="pv-kind">${PREVIEW_KINDS.map((k) => `<option value="${k}">${k}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="pv-env">Environment</label><input class="input" id="pv-env" value="synthetic-test" /></div><div class="form-row" style="flex:1;"><label for="pv-class">Data classification</label><select class="select" id="pv-class"><option value="project_confidential">project_confidential</option><option value="project_internal">project_internal</option><option value="local_only">local_only</option></select></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="pv-app">Authorized application (desktop/mobile)</label><input class="input" id="pv-app" /></div><div class="form-row" style="flex:1;"><label for="pv-profile">Authorized profile</label><input class="input" id="pv-profile" placeholder="isolated synthetic profile" /></div></div>
+    <div class="form-row"><label for="pv-domains">Authorized domains (one per line, browser)</label><textarea class="input" id="pv-domains" rows="2" placeholder="synthetic.example.invalid"></textarea></div>
+    <div class="form-row"><label for="pv-ops">Allowed operations (one per line)</label><textarea class="input" id="pv-ops" rows="2" placeholder="navigate&#10;read"></textarea></div>
+    <div class="form-row"><label for="pv-agent">Agent name</label><input class="input" id="pv-agent" placeholder="agent-a" /></div>
+    <div class="form-actions"><button class="btn" id="pv-cancel">Cancel</button><button class="btn primary" id="pv-save">Record session</button></div>`);
+  $('#pv-cancel').onclick = closeModal;
+  $('#pv-save').onclick = async () => {
+    const lines = (id) => document.getElementById(id).value.split('\n').map((x) => x.trim()).filter(Boolean);
+    try { await post('/api/v1/previews', { projectId: state.projectId, title: $('#pv-title').value.trim(), previewKind: $('#pv-kind').value, environment: $('#pv-env').value.trim() || 'synthetic', authorizedApplication: $('#pv-app').value.trim() || null, authorizedProfile: $('#pv-profile').value.trim() || null, authorizedDomains: lines('pv-domains'), allowedOperations: lines('pv-ops'), dataClassification: $('#pv-class').value, agentName: $('#pv-agent').value.trim() || null }); closeModal(); await loadPreviews(); toast('Preview session scope recorded.'); } catch (error) { toast(error.message); }
+  };
+  $('#pv-title').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1812,6 +1847,17 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'previews') {
+    if (t.hasAttribute('data-preview-new')) { openPreviewNewModal(); return; }
+    if (t.dataset.previewAction && t.dataset.previewId) {
+      const { previewAction: action, previewId: id } = t.dataset;
+      if (action === 'end') { if (!confirm('End this preview session? Control state will be closed.')) return; }
+      post(`/api/v1/previews/${encodeURIComponent(id)}/${action}`, { actor: 'owner' }).then(() => loadPreviews()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.previewInstruction) { const instruction = prompt('Instruction for the preview agent:'); if (!instruction || !instruction.trim()) return; post(`/api/v1/previews/${encodeURIComponent(t.dataset.previewInstruction)}/instructions`, { actor: 'owner', instruction: instruction.trim() }).then(() => loadPreviews()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.previewRevoke) { const why = prompt('Reason for revoking this preview (required):'); if (!why || !why.trim()) return; post(`/api/v1/previews/${encodeURIComponent(t.dataset.previewRevoke)}/revoke`, { actor: 'owner', reason: why.trim() }).then(() => loadPreviews()).catch((error) => toast(error.message)); return; }
     return;
   }
   if (state.view === 'design') {
