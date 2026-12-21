@@ -1,4 +1,8 @@
 // Full three-level Lantern Meadows reference game intended for real Godot 4.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const ARABIC_FONT = fileURLToPath(new URL('../../../assets/fonts/NotoSansArabic-Regular.ttf', import.meta.url));
+const ARABIC_FONT_OFL = fileURLToPath(new URL('../../../assets/fonts/NotoSansArabic-OFL.txt', import.meta.url));
 // This is a separate, explicit project mode; failure/differences from the web
 // slice must be verified with real Godot runs, never claimed from static text.
 const LEVELS = [
@@ -22,9 +26,16 @@ const PALETTES = {
     "classic": {"bg": "#efe1c4", "ground": "#e2cfa8", "wall": "#5c6b43", "wall_top": "#7a8a5b", "ink": "#3b2b1d", "firefly": "#ffd166", "player": "#c96b32", "exit": "#88663b", "shadow": "#463754"},
     "twilight": {"bg": "#101827", "ground": "#172237", "wall": "#28453f", "wall_top": "#386158", "ink": "#f1e7d8", "firefly": "#ffe39a", "player": "#f19253", "exit": "#6f6b52", "shadow": "#7460a0"},
 }
+const I18N = {
+    "en": {"lights": "Lights", "level": "Level", "time": "Time", "stumbles": "Stumbles", "controls": "Arrows/WASD move · R restart · N next · V variant · L language · Esc quit", "levelComplete": "Level complete — press N for the next meadow, R to restart.", "allComplete": "Reference slice complete — all three levels cleared. N replays; R resets.", "shadowHit": "A shadow brushed the lantern. Back to the path start.", "variantChanged": "Variant changed — a fresh run begins.", "fps": "fps"},
+    "ar": {"lights": "اليراعات", "level": "المستوى", "time": "الوقت", "stumbles": "التعثرات", "controls": "الأسهم/WASD للتحرك · R إعادة · N التالي · V النمط · L اللغة · Esc خروج", "levelComplete": "اكتمل المستوى — اضغط N للمرج التالي، وR لإعادة المستوى.", "allComplete": "اكتملت اللعبة المرجعية — أُنجزت المستويات الثلاثة. N يعيد اللعب وR يعيد التعيين.", "shadowHit": "لمس الظل الفانوس. العودة إلى بداية الطريق.", "variantChanged": "تغير النمط — تبدأ جولة جديدة.", "fps": "إطار/ث"},
+}
 var LEVELS = JSON.parse_string(LEVELS_JSON)
 var save_enabled := true
 var variant := "classic"
+var language := "en"
+var fps_value := 0.0
+var ui_font: Font = ThemeDB.fallback_font
 var level_index := 0
 var player := Vector2(76, 190)
 var collected: Array = []
@@ -37,7 +48,22 @@ var shadow_pos := Vector2.ZERO
 var has_shadow := false
 var message := ""
 
+func _setup_font() -> void:
+    if ResourceLoader.exists("res://NotoSansArabic-Regular.ttf"):
+        var f = load("res://NotoSansArabic-Regular.ttf")
+        if f is Font:
+            f.fallbacks = [ThemeDB.fallback_font]
+            ui_font = f
+            print("SHALL_GODOT_REFERENCE_ARABIC_FONT_OK")
+            return
+    var raw = FontFile.new()
+    if raw.load_dynamic_font("res://NotoSansArabic-Regular.ttf") == OK:
+        raw.fallbacks = [ThemeDB.fallback_font]
+        ui_font = raw
+        print("SHALL_GODOT_REFERENCE_ARABIC_FONT_OK_RAW")
+
 func _ready() -> void:
+    _setup_font()
     _load_game()
     print("SHALL_GODOT_REFERENCE_OK: " + GAME_TITLE)
     _publish_trace()
@@ -45,6 +71,12 @@ func _ready() -> void:
 
 func _level() -> Dictionary:
     return LEVELS[level_index]
+
+func _t(key: String) -> String:
+    return str(I18N[language].get(key, I18N["en"].get(key, key)))
+
+func _level_title() -> String:
+    return str(_level()["title_ar"]) if language == "ar" else str(_level()["title_en"])
 
 func _exit_rect() -> Rect2:
     var e = _level()["exit"]
@@ -101,6 +133,8 @@ func _load_game() -> void:
         return
     var saved_variant = str(parsed.get("variant", "classic"))
     variant = saved_variant if PALETTES.has(saved_variant) else "classic"
+    var saved_language = str(parsed.get("language", "en"))
+    language = saved_language if I18N.has(saved_language) else "en"
     var saved_level = int(parsed.get("levelIndex", 0))
     level_index = saved_level if saved_level >= 0 and saved_level < LEVELS.size() else 0
     player = _start_pos()
@@ -130,7 +164,7 @@ func _save_game() -> void:
         return
     var cfg = ConfigFile.new()
     cfg.set_value("save", "version", 1)
-    cfg.set_value("save", "json", JSON.stringify({"version": 1, "variant": variant, "levelIndex": level_index, "player": {"x": player.x, "y": player.y}, "collected": collected, "completedLevels": completed, "stumbles": stumbles, "elapsedMs": elapsed * 1000.0, "runComplete": run_complete}))
+    cfg.set_value("save", "json", JSON.stringify({"version": 1, "variant": variant, "language": language, "levelIndex": level_index, "player": {"x": player.x, "y": player.y}, "collected": collected, "completedLevels": completed, "stumbles": stumbles, "elapsedMs": elapsed * 1000.0, "runComplete": run_complete}))
     cfg.save(SAVE_PATH)
 
 func _fresh_run(save_after: bool = true) -> void:
@@ -195,11 +229,11 @@ func _complete_level() -> void:
     if level_index == LEVELS.size() - 1:
         run_complete = true
         status = "all_complete"
-        message = "Reference slice complete — all three levels cleared. N replays; R resets."
+        message = _t("allComplete")
         print("SHALL_GODOT_REFERENCE_COMPLETE levels=%d stumbles=%d" % [LEVELS.size(), stumbles])
     else:
         status = "complete"
-        message = "Level complete — press N for the next meadow, R to restart."
+        message = _t("levelComplete")
     _save_game()
     print("SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=%s stumbles=%d" % [str(_level()["id"]), stumbles])
     _publish_trace()
@@ -208,7 +242,7 @@ func _stumble() -> void:
     stumbles += 1
     player = _start_pos()
     _reset_shadow()
-    message = "A shadow brushed the lantern. Back to the path start."
+    message = _t("shadowHit")
     _save_game()
     _publish_trace()
 
@@ -220,7 +254,7 @@ func _publish_trace() -> void:
             if not collected.has(i):
                 rem += str(i) + ","
         var total = _fireflies().size()
-        js.eval("window.__shallGodotReferenceTrace = {x: %.3f, y: %.3f, level: %d, levelId: '%s', collected: %d, total: %d, stumbles: %d, status: '%s', done: %s, remaining: [%s], completed: %s, variant: '%s'};" % [player.x, player.y, level_index, str(_level()["id"]), collected.size(), total, stumbles, status, str(run_complete).to_lower(), rem, str(completed.size()), variant])
+        js.eval("window.__shallGodotReferenceTrace = {x: %.3f, y: %.3f, level: %d, levelId: '%s', collected: %d, total: %d, stumbles: %d, status: '%s', done: %s, remaining: [%s], completed: %s, variant: '%s', language: '%s', fps: %.1f};" % [player.x, player.y, level_index, str(_level()["id"]), collected.size(), total, stumbles, status, str(run_complete).to_lower(), rem, str(completed.size()), variant, language, fps_value])
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if event.pressed and not event.echo:
@@ -228,13 +262,20 @@ func _unhandled_key_input(event: InputEvent) -> void:
             _restart_level()
         elif event.keycode == KEY_N:
             _next_level()
+        elif event.keycode == KEY_L:
+            language = "ar" if language == "en" else "en"
+            message = ""
+            _save_game()
+            _signal("toggle_language")
+            print("SHALL_GODOT_REFERENCE_LANGUAGE " + language)
         elif event.keycode == KEY_V:
             variant = "twilight" if variant == "classic" else "classic"
             _fresh_run()
-            message = "Variant changed — a fresh run begins."
+            message = _t("variantChanged")
             _signal("toggle_variant")
 
 func _process(delta: float) -> void:
+    fps_value = Engine.get_frames_per_second()
     if status == "playing":
         elapsed += delta
         var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -289,16 +330,17 @@ func _draw() -> void:
     if has_shadow:
         draw_circle(shadow_pos, 11.0, Color(p["shadow"]))
     draw_circle(player, 12.0, Color(p["player"]))
-    draw_string(ThemeDB.fallback_font, Vector2(20, 22), "%s  |  Lights: %d/%d  |  Level %d/%d  |  Time %.1fs  |  Stumbles: %d" % [str(_level()["title_en"]), collected.size(), _fireflies().size(), level_index + 1, LEVELS.size(), elapsed, stumbles], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(p["ink"]))
-    draw_string(ThemeDB.fallback_font, Vector2(20, 43), "Arrows/WASD move · R restart · N next · V variant · Esc quit", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(p["ink"]))
+    draw_string(ui_font, Vector2(20, 22), "%s  |  %s: %d/%d  |  %s %d/%d  |  %s %.1fs  |  %s: %d" % [_level_title(), _t("lights"), collected.size(), _fireflies().size(), _t("level"), level_index + 1, LEVELS.size(), _t("time"), elapsed, _t("stumbles"), stumbles], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(p["ink"]))
+    draw_string(ui_font, Vector2(20, 43), _t("controls"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(p["ink"]))
+    draw_string(ui_font, Vector2(500, 43), "%d %s · %.1f ms" % [int(fps_value), _t("fps"), 1000.0 / fps_value if fps_value > 0.0 else 0.0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(p["ink"]))
     if status == "complete" or status == "all_complete":
         draw_rect(Rect2(66, 140, 508, 86), Color(p["bg"]))
         draw_rect(Rect2(66, 140, 508, 86), Color(p["wall_top"]), false, 1.5)
-        draw_string(ThemeDB.fallback_font, Vector2(86, 174), message if status == "all_complete" else "Level complete!", HORIZONTAL_ALIGNMENT_LEFT, 468, 24, Color(p["ink"]))
-        draw_string(ThemeDB.fallback_font, Vector2(86, 203), "Press N to continue · R to restart · N at the end replays", HORIZONTAL_ALIGNMENT_LEFT, 468, 13, Color(p["ink"]))
+        draw_string(ui_font, Vector2(86, 174), _t("allComplete") if status == "all_complete" else _t("levelComplete"), HORIZONTAL_ALIGNMENT_LEFT, 468, 20, Color(p["ink"]))
+        draw_string(ui_font, Vector2(86, 203), _t("controls"), HORIZONTAL_ALIGNMENT_LEFT, 468, 11, Color(p["ink"]))
     elif message != "":
         draw_rect(Rect2(76, 326, 488, 26), Color(p["bg"]))
-        draw_string(ThemeDB.fallback_font, Vector2(86, 344), message, HORIZONTAL_ALIGNMENT_LEFT, 468, 12, Color(p["ink"]))
+        draw_string(ui_font, Vector2(86, 344), message, HORIZONTAL_ALIGNMENT_LEFT, 468, 12, Color(p["ink"]))
 `;
   const verifyGd = `extends SceneTree
 func _init() -> void:
@@ -330,6 +372,6 @@ func _run() -> void:
     print("SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=%d completed=%d runComplete=%s stumbles=%d" % [scene.LEVELS.size(), scene.completed.size(), str(scene.run_complete), scene.stumbles])
     quit(0 if scene.run_complete and scene.completed.size() == 3 else 1)
 `;
-  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network or external art is used.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, Esc quits.\n\nHeadless logic self-test: \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE.\n\nKnown parity gaps in this initial reference port: no Arabic UI/localized strings, no sound synthesis, no external creative asset/cinematic query pipeline, no touch d-pad, no FPS HUD; these are tracked and not claimed. It is a real Godot reference game project, not a store/release build.\n`;
-  return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'verify.gd': verifyGd, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n' };
+  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network or external art is used.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, Esc quits.\n\nHeadless logic self-test: \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE.\n\nKnown parity gaps in this initial reference port: no sound synthesis, no external creative asset/cinematic query pipeline, no touch d-pad. Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout included. It is a real Godot reference game project, not a store/release build.\n`;
+  return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'verify.gd': verifyGd, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n', 'NotoSansArabic-Regular.ttf': readFileSync(ARABIC_FONT), 'NotoSansArabic-OFL.txt': readFileSync(ARABIC_FONT_OFL) };
 }

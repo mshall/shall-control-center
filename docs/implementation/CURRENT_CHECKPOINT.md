@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-152 — Godot reference Arabic UI (bundled OFL Noto Sans Arabic, L toggle) + FPS/ms HUD; real Web screenshot verification
+
+**Status: new goal active; 614 tests (613 pass, 1 skipped); #35 still Partial.**
+
+- Added `assets/fonts/NotoSansArabic-Regular.ttf` (235 KB) + `NotoSansArabic-OFL.txt` (SIL OFL) to repo; reference builder copies both into generated project, `main.gd` adds `I18N` en/ar dictionary, `language` saved in ConfigFile, `_t()`/`_level_title()`, L key toggle (saved + signal + print), localized HUD/messages/titles/controls, FPS/ms readout (`fps_value=Engine.get_frames_per_second()`, trace `fps`). `_setup_font()` loads imported `res://NotoSansArabic-Regular.ttf`, sets fallback to default font, else raw `FontFile.load_dynamic_font`. Export preset include filter `*.ttf,*.txt` so raw/imported font packs into PCK.
+- First real Web attempt exposed missing Arabic glyph boxes and then an exported-PCK font open error; fixed by using Godot imported Font resource (with raw fallback) and include filter, re-exported; final Web log `SHALL_GODOT_REFERENCE_ARABIC_FONT_OK`, zero console errors, trace `language:'ar', fps:59`. English screenshot and Arabic screenshot show shaped Arabic HUD/titles/messages.
+- Real Godot 4.8 headless selftest still exit 0: `SHALL_GODOT_REFERENCE_ARABIC_FONT_OK`, `SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=3 completed=3 runComplete=true stumbles=0`.
+- Product test extended for font/OFL files and I18N/KEY_L/font/fps markers; 614 tests (613 pass, 1 skip). Evidence refreshed `reports/evidence/v6-godot-reference-project-qa-2026-12-21.json` (selftest, export 32,498,635 B), `v6-godot-reference-browser-qa-2026-12-21.json` (movedRight true, arabicToggled true, fpsPresent true, zero errors), screenshots `v6-godot-reference-first-light.png`, `v6-godot-reference-arabic.png`. Owner report/master V6-09/acceptance #35 updated.
+- Limits remain: **no sound synthesis, no external creative/cinematic query pipeline, no touch d-pad**, Arabic mixed-direction layout polish not exhaustive (mixed key labels/numbers still awkward in spots), only ArrowRight+language toggle browser QA so far — no full real-keyboard three-level/save/variant/shadow-hit playthrough; no engine mobile/desktop/store/release builds. CUA desktop locked, BR-09 native prompt/screen-reader still blocked.
+
 ## CP-2026-12-21-151 — Full three-level Lantern Meadows Godot reference project (core parity increment) + real Godot selftest + real Web export
 
 **Status: goal reopened by user (new goal `goal-598fc364-edae-4346-adb4-4cc2e2ba2281`); 614 tests (613 pass, 1 skipped); #35 still Partial.**
