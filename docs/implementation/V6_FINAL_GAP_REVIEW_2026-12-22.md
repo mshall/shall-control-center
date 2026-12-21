@@ -53,7 +53,7 @@ All merges below are on the integration tip; each was read in the handoff + test
 
 ```
 node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
-→ tests 1561 · pass 1550 · fail 0 · skipped 11 · exit 0 · 41.7 s   (Node v24.15.0, macOS 27.0.1 arm64)
+→ tests 1569 · pass 1558 · fail 0 · skipped 11 · exit 0 · 43.6 s   (Node v24.15.0, macOS 27.0.1 arm64)
 ```
 
 The 11 skips are the nine opt-in suites listed below (each skipped by default) plus the vendored `cezar` submodule test and the optional legacy Playwright probe. No acceptance-critical opt-in is hidden from this list.
@@ -83,7 +83,7 @@ SHALL_V64_COLD_GUI=1          node --test apps/local-runtime/test/v64-stable-pac
 3. **No actual Dock pin was clicked.** D02 stays Partial: the evidence is a LaunchServices cold reopen (`open -n`) / CP-233 text, not a pinned-Dock click; the actual Dock target is still the owner's old Chrome shortcut and needs a manual re-pin.
 4. **No real native permission, screen-reader or WKWebView observation exists.** No live macOS notification prompt/banner/lock-screen/click; no VoiceOver run; no captured native WKWebView window; no real Finder/screenshot permission flow. U03 Partial, U04 Pending, U06/Navigation Partial.
 5. **No full execution HTTP coverage for shared accounts.** `/api/v1/execute/:workItemId` remains instance-owner-only. Shared `execute` is proven by `assertExecutionTarget` at the service layer plus a real HTTP `POST /api/v1/prompts/:id/send-now` claim (controlled worker, no model call). Legacy shared writes still attribute `initiatingUserId`/goal owner to the instance owner, not B.
-6. **No recipient "my shares" view/list, no in-place share edit, no list pagination.** Pending w100 — **not claimed**. Share changes are revoke + create; expiry is query-time (no sweeper); share ids are not bearer tokens and there are no public links.
+6. **Recipient "Shared with me" API/UI merged w100 (8 tests; VM UI, no live Chromium for the new tab); no in-place share edit, no list pagination.** Share changes are revoke + create; expiry is query-time (no sweeper); share ids are not bearer tokens and there are no public links.
 7. **Updates are still a temp managed install with a local candidate directory** and compatible schema 1→1: no downloader/signature verification/network, no real app-bundle updater/install built; active-task gate seeds a temp DB row with the scheduler off. D08 Partial.
 8. **Repair has no automatic/background path.** The owner calls preview then apply; the live E2E drives real filesystem fixtures, routes, executor, backups and audit DB but takes diagnostics from the `createApp` seam (one synthetic allow-listed port-conflict manual guidance) and PID liveness from an injected probe; auth is unconfigured single-owner local mode; 1440×900 only. TOCTOU is narrowed (re-observe + per-mutation lstat/realpath checks), not mathematically eliminated. The `rotate-log` fingerprint is name-only (executor re-observes; recorded observation, not a stale-plan trigger).
 9. **Emergency live coverage drove two controls end to end.** `stop_current_task` and `pause_workspace` were driven in the live browser; the other five controls/scopes are covered by the UI matrix (labels/scopes/warnings) plus the w71 API suite (each control/scope, tenant isolation, idempotency). The live browser used the deterministic gate worker and unconfigured single-owner auth; no physical mobile device (390×844 emulation only).
@@ -173,7 +173,7 @@ The 40 per-row descriptions in `V6_5_ACCEPTANCE_REGISTER.md` are unchanged from 
 **Critical path to full acceptance (nothing below is done):**
 
 1. **Owner/external gates:** real Google Cloud OAuth client/redirect + real account (A02 and real-provider checks of A01/A03/A07/A08/A10), physical phone/cellular (A10/O05), 33 SaaS credentials + Kubernetes context + Blender on PATH (35 plugin rows), macOS notification/screen-capture permissions, owner manual Dock re-pin.
-2. **Identity completion:** owner-proof/link HTTP+UI and a real owner-data migration (A04); per-user execution isolation (A09); the remaining A05 surface matrix (search/counts/files/games/queues/audit/exports/events); w100 recipient my-shares view (not claimed).
+2. **Identity completion:** owner-proof/link HTTP+UI and a real owner-data migration (A04); per-user execution isolation (A09); the remaining A05 surface matrix (search/counts/files/games/queues/audit/exports/events); recipient my-shares (merged w100; no live browser for new tab) view (not claimed).
 3. **Native lifecycle and surfaces:** D02 pinned Dock click; D04 Cmd+W/hide/minimize/active-task quit; D05 Login Item; D07 crash recovery; U01/U02 live Quick Chat/Dock interactions; U03 live notification; U04 capture UI/host; U05 multi-window; D08 real app-bundle updater.
 4. **V6.5 product gaps:** stream/transcript + real-model run for Inline queue; concurrency races; Goals complete/archive/history; real vendor OAuth + login Keychain; local-tools cross-mode/workspace restriction + disable-pending; screen-reader/VoiceOver/native WKWebView/idle/high-zoom; full recovery state restore; per-row plugin live operations + icon artwork.
 5. **Re-audit after the above** with the full suite **plus every opt-in**; `CURRENT_CHECKPOINT.md` not touched by this review.

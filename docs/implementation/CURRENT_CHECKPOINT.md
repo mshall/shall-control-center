@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-245 — Recipient my-shares API/UI merged from w100; 1569 tests
+
+**Status: goal round 47; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w100 (`236152f`): `GET /api/v1/shares/mine` exact session account+tenant, includeInactive, ignores spoofed accountId, signed-out 401, legacy owner; Sharing & access tabs Shares I manage / Shared with me read-only received grants with resource/actions/expiry/state/grantor/share id, refresh/honest errors, no revoke/audit controls; 8 tests (4 real-route two-account loopback IdP + VM UI); no live Chromium new tab/pagination. Merged w99 refreshed registers + final gap review at bfb8c24 (V6.4 3 Passed+1 P*/16 Partial/7 Pending/3 Blocked; V6.5 0 Passed/7 Partial/2 Pending). Updated notes for w100. Full suite **1569 tests, 1558 pass, 0 fail, 11 skipped**. No active workers.
+
 ## CP-2026-12-22-244 — Live two-account sharing E2E + shared write/execute authorization merged; 1561 tests
 
 **Status: goal round 46; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
