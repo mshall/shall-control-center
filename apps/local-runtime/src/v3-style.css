@@ -425,3 +425,114 @@ html[dir="rtl"] .brand-name { font-family: "Segoe UI", Tahoma, Arial, sans-serif
 .permission-status { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 #v3-permission-revoke { padding: 4px 8px; font-size: 11px; }
 @media (max-width: 620px) { .permission-status { display: none; } }
+
+/* ==========================================================================
+   V6.4 account experience — neutral footer, profile menu, Account & Login,
+   fail-closed signed-out state and local/session lock screen.
+   ========================================================================== */
+
+/* The static shell still ships a legacy "Owner / O" placeholder. It must never
+   paint or reach the accessibility tree before auth resolves. */
+.side-foot > .avatar, .side-foot > .side-user { display: none !important; }
+.side-foot { position: relative; z-index: 5; flex: 0 0 auto; margin-top: auto; }
+.account-button { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; padding: 4px 6px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text); text-align: start; }
+.account-button:hover, .account-button:focus-visible, .account-button[aria-expanded="true"] { background: var(--surface-2); border-color: var(--line); }
+.account-icon { flex: 0 0 auto; width: 30px; height: 30px; padding: 5px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); box-sizing: border-box; }
+.account-copy { display: grid; flex: 1 1 auto; min-width: 0; line-height: 1.25; text-align: start; }
+.account-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; }
+.account-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 10.5px; }
+.account-chevron { flex: 0 0 auto; color: var(--muted); font-size: 11px; transition: transform .15s ease; }
+.account-button[aria-expanded="true"] .account-chevron { transform: rotate(180deg); }
+.account-gear { flex: 0 0 auto; }
+.v3-app.collapsed .side-foot { flex-direction: column; gap: 4px; }
+.v3-app.collapsed .side-foot .icon-btn { width: 100%; font-size: 15px; }
+.v3-app.collapsed .account-copy, .v3-app.collapsed .account-chevron { display: none; }
+.v3-app.collapsed .account-button { flex: 0 0 auto; width: 100%; justify-content: center; padding: 3px 0; }
+@media (max-width: 980px) {
+  .side-foot { flex-wrap: nowrap; }
+  .v3-app.collapsed .side-foot { flex-direction: row; }
+  .v3-app.collapsed .side-foot .icon-btn { width: auto; }
+}
+
+/* Profile menu (appended to <body> with fixed geometry so the collapsed
+   sidebar and mobile drawer cannot clip it). */
+.account-menu { position: fixed; z-index: 95; width: min(300px, calc(100vw - 16px)); max-height: min(70vh, 560px); overflow: auto; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-md); text-align: start; }
+.account-menu-head { display: grid; gap: 3px; padding: 9px 10px 8px; }
+.account-menu-name { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.account-menu-email { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.account-menu-method { font-size: 10.5px; }
+.account-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text); font-size: 12.5px; text-align: start; }
+.account-menu-item:hover, .account-menu-item:focus-visible { background: var(--surface-2); }
+.account-menu-item.primary { font-weight: 650; }
+.account-menu-item kbd { margin-inline-start: auto; padding: 1px 5px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: 10px; font-family: inherit; }
+.account-menu-hint { margin-inline-start: auto; color: var(--muted); font-size: 10.5px; }
+.account-menu-sep { height: 1px; margin: 5px 4px; background: var(--line); }
+
+/* Standard Google-brand sign-in button (white, official four-colour G). */
+.google-signin-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 16px; border: 1px solid #747775; border-radius: 10px; background: #ffffff; color: #1f1f1f; font-size: 13px; font-weight: 600; line-height: 1.2; box-shadow: 0 1px 2px rgba(60, 64, 67, .2); }
+.google-signin-button:hover { background: #f8f9fa; }
+.google-signin-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.google-signin-button svg { flex: 0 0 auto; }
+.google-signin-button[disabled] { opacity: .6; cursor: default; }
+
+/* Signed-out / account-unavailable landing (fail closed: no workspace data). */
+.auth-landing { display: flex; justify-content: center; padding: 6vh 0 36px; }
+.auth-card { display: grid; justify-items: center; gap: 8px; width: min(580px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-md); text-align: center; }
+.auth-card .auth-mark { display: grid; place-items: center; margin-bottom: 2px; }
+.auth-card h2 { margin: 2px 0 0; font: 600 27px/1.2 Georgia, "Times New Roman", serif; letter-spacing: -.03em; }
+.auth-card p { max-width: 470px; margin: 0; color: var(--muted); font-size: 13px; }
+.auth-card .v6-kicker { margin-bottom: 0; }
+.auth-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.auth-points { display: grid; gap: 3px; margin: 10px 0 0; padding-inline-start: 18px; text-align: start; }
+.auth-card .account-notice { width: 100%; }
+.account-notice { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--muted); font-size: 12px; text-align: start; overflow-wrap: anywhere; }
+.account-notice.error { border-color: color-mix(in srgb, var(--red) 35%, var(--line)); background: color-mix(in srgb, var(--red) 8%, var(--surface)); color: var(--red); }
+.account-notice.ok { border-color: color-mix(in srgb, var(--green) 35%, var(--line)); background: color-mix(in srgb, var(--green) 8%, var(--surface)); color: var(--green); }
+
+/* Blocked chrome: while account status is signed-out / unverified / unknown,
+   the workspace navigation, counts, picker and composer are not shown. */
+#v3-app.auth-blocked .side-section,
+#v3-app.auth-blocked .side-nav,
+#v3-app.auth-blocked .new-chat,
+#v3-app.auth-blocked .side-search,
+#v3-app.auth-blocked #v3-primary-tabs,
+#v3-app.auth-blocked #v3-header-tabs,
+#v3-app.auth-blocked #v3-workspace-picker,
+#v3-app.auth-blocked #v3-composer-wrap,
+#v3-app.auth-blocked .topbar-controls,
+#v3-app.auth-blocked #v3-panel { display: none !important; }
+
+/* Account & Login card inside Settings (first card, full grid width). */
+.account-settings-card { grid-column: 1 / -1; scroll-margin-top: 12px; }
+.account-settings-card:focus { outline: none; }
+.account-settings-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.account-identity { display: flex; align-items: flex-start; gap: 12px; margin: 6px 0 10px; }
+.account-identity-icon { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-2); color: var(--muted); }
+.account-identity-icon .account-icon { width: 34px; height: 34px; padding: 6px; border: 0; background: transparent; }
+.account-identity-copy { display: grid; gap: 3px; min-width: 0; font-size: 13px; }
+.account-identity-copy strong { font-size: 15px; overflow-wrap: anywhere; }
+.account-identity-copy > div { overflow-wrap: anywhere; }
+.account-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 14px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface-2) 42%, transparent); font-size: 12px; overflow-wrap: anywhere; }
+.account-facts strong { font-weight: 600; }
+.account-actions { margin: 10px 0 2px; }
+.account-lock-policy { max-width: 460px; }
+.account-signout { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.account-signout h4 { margin: 0 0 4px; font-size: 13px; }
+.account-signout p { margin-bottom: 10px; }
+.account-help-summary { display: grid; gap: 4px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: 12px; overflow-wrap: anywhere; }
+
+/* Lock screen — covers the whole app and clears the workspace DOM first. */
+.lock-screen { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--bg); overflow: auto; }
+.lock-card { display: grid; justify-items: center; gap: 10px; width: min(460px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-md); text-align: center; }
+.lock-card h2 { margin: 0; font: 600 25px/1.2 Georgia, "Times New Roman", serif; letter-spacing: -.03em; }
+.lock-card p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.auth-user-badge { display: grid; place-items: center; width: 58px; height: 58px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-2); color: var(--muted); }
+.auth-user-badge .account-icon { width: 44px; height: 44px; padding: 8px; border: 0; background: transparent; }
+.lock-card .account-notice { width: 100%; }
+.lock-card .btn.ghost { color: var(--muted); }
+
+@media (max-width: 620px) {
+  .auth-card { padding: 20px 16px; }
+  .auth-card h2 { font-size: 23px; }
+  .account-facts { grid-template-columns: 1fr; }
+}

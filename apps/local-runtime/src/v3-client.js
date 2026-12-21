@@ -186,6 +186,7 @@ const state = {
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
   permissionMode: 'auto', permissionGrant: null,
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
+  auth: defaultAuthState(),
 };
 // V6.2: one authoritative navigation state (experienceRoute.js) owns
 // workspaceId + experience + projectId + view (+ conversationId/folderId).
@@ -213,11 +214,15 @@ function toast(message) {
 }
 
 async function api(path, opts = {}) {
+  const epoch = state.auth.epoch;
   const headers = { ...(opts.headers || {}) };
   if (opts.body !== undefined && !(opts.body instanceof FormData) && !headers['content-type']) headers['content-type'] = 'application/json';
   const res = await fetch(path, { ...opts, headers });
   const text = await res.text();
   let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  // A sign-out / lock clears the workspace while requests may still be in
+  // flight. Never apply a response from before that boundary to the new state.
+  if (state.auth.epoch !== epoch) { const error = new Error('Session changed — this response was ignored.'); error.code = 'auth/epoch-changed'; error.status = 401; throw error; }
   if (!res.ok) { const error = new Error((data && data.error) || `HTTP ${res.status}`); error.status = res.status; error.data = data; throw error; }
   return data;
 }
@@ -410,6 +415,7 @@ async function loadProjects() {
   renderProjectLists(); renderWorkspacePicker();
 }
 function renderWorkspacePicker() {
+  if (!authContentAllowed()) return;
   const sel = $('#v3-workspace-select'); if (!sel) return;
   if (!state.workspaces.length) {
     sel.innerHTML = '<option value="">No workspace available</option>';
@@ -424,6 +430,7 @@ function renderWorkspacePicker() {
   if (status) status.textContent = state.workspacesError || state.projectsError || '';
 }
 function renderProjectLists() {
+  if (!authContentAllowed()) return;
   const sel = $('#v3-project-select');
   if (!sel) return;
   sel.innerHTML = `<option value="">${esc(uiText('allProjects', 'All projects'))}</option>` + state.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
@@ -432,6 +439,7 @@ function renderProjectLists() {
   if (list) list.innerHTML = state.projects.map((p) => `<button class="project-item ${p.id === state.projectId ? 'active' : ''}" data-project-id="${esc(p.id)}"><span class="project-dot" aria-hidden="true"></span><span>${esc(p.name)}</span></button>`).join('') || '<div class="muted small" style="padding:6px 8px;">No projects in this workspace</div>';
 }
 function renderHeader() {
+  if (!authContentAllowed()) return;
   const meta = viewMetaFor(state.view);
   $('#v3-view-title').textContent = meta[0];
   $('#v3-view-subtitle').textContent = meta[1];
@@ -443,6 +451,7 @@ function renderHeader() {
   renderHeaderExperienceTabs();
 }
 function renderPrimaryTabs() {
+  if (!authContentAllowed()) return;
   const el = $('#v3-primary-tabs'); if (!el) return;
   if (!nav) { el.innerHTML = ''; return; }
   const labels = selectAccessibleLabels(nav, navContext);
@@ -454,6 +463,7 @@ function renderPrimaryTabs() {
   }).join('');
 }
 function renderHeaderExperienceTabs() {
+  if (!authContentAllowed()) return;
   const el = $('#v3-header-tabs'); if (!el) return;
   if (!nav) { el.innerHTML = ''; return; }
   const labels = selectAccessibleLabels(nav, navContext);
@@ -469,6 +479,7 @@ async function switchPrimaryTab(id) {
   await navigateAction({ type: 'switchExperience', experience: id, source: 'experience-tab' });
 }
 function renderNav() {
+  if (!authContentAllowed()) return;
   renderPrimaryTabs();
   renderHeaderExperienceTabs();
   const visible = MODE_VISIBLE[state.mode] ?? MODE_VISIBLE.simple;
@@ -498,6 +509,7 @@ async function changeMode(mode) {
   toast('Experience mode: ' + modeMetaFor(mode).label + '. Conversation, project and tasks are unchanged.');
 }
 function renderConversationList() {
+  if (!authContentAllowed()) return;
   const el = $('#v3-conversations');
   if (!el) return;
   if (!state.projectId) { el.innerHTML = '<div class="muted small" style="padding:6px 8px;">Choose a project to see conversations</div>'; return; }
@@ -512,8 +524,13 @@ async function selectProject(id) {
   await navigateAction({ type: 'switchProject', projectId: id || null, source: 'project-picker' });
 }
 async function setView(view, { keepSidebar = false } = {}) {
+  if (state.auth.locked) return;
   if (view === 'more') { openSidebar(); return; }
   if (!VIEW_META[view]) view = 'chat';
+  if (state.auth.blocked) {
+    if (view === 'settings') { await openAccountSettings(); return; }
+    state.auth.screen = 'welcome'; state.auth.settingsOpen = false; renderAuthScreen(); return;
+  }
   if (!nav) return;
   const result = await navigateAction({ type: 'navigate', view, source: keepSidebar ? 'sidebar' : 'view' });
   if (result && !result.changed) await loadCurrentView();
@@ -548,6 +565,7 @@ function updateRouteStatus() {
 
 // Apply an accepted route to the rendered shell and load its view.
 async function applyRouteChange(previous, next) {
+  state.auth.settingsOpen = false;
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer);
   const view = next.view;
   const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = !EXPERIENCE_IDS.includes(view);
@@ -599,7 +617,7 @@ async function navigateAction(action) {
 // explicit data, then adopt it through the reducer's `sync` action.
 let popstateBusy = false;
 async function handlePopState() {
-  if (!nav || popstateBusy) return;
+  if (!nav || popstateBusy || !authContentAllowed()) return;
   popstateBusy = true;
   try {
     const before = nav;
@@ -755,6 +773,7 @@ function legacyHashView() {
   return Object.prototype.hasOwnProperty.call(VIEW_META, view) ? view : null;
 }
 async function bootNavigation() {
+  if (!authContentAllowed()) return false;
   await loadWorkspaces();
   let parsed = null, parseError = null;
   try { parsed = parseRoute(location.href); }
@@ -942,6 +961,7 @@ async function createGameFromPrompt(text) {
 
 async function loadCurrentView() {
   const el = $('#v3-view'); if (!el) return;
+  if (!authContentAllowed()) return;
   el.innerHTML = '<div class="view-inner"><div class="empty"><h3>Loading…</h3><p>Reading the authoritative runtime state.</p></div></div>';
   try {
     if (state.view === 'home') await loadHome();
@@ -981,12 +1001,15 @@ async function loadCurrentView() {
     else if (state.view === 'commercial') await loadCommercial();
     localizeRenderedView();
   } catch (error) {
+    if (!authContentAllowed()) return;
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
 }
 async function refreshBadges() {
+  if (!authContentAllowed()) return;
   try {
     const data = await api('/api/v1/inbox' + projectQuery({ status: 'open' }));
+    if (!authContentAllowed()) return;
     state.actionCounts = data.counts?.open || 0; renderNav();
   } catch { /* keep prior badge */ }
 }
@@ -1058,6 +1081,7 @@ function renderMessage(m) {
       ${output}${controls}</div></div>`;
 }
 function renderChat({ forceBottom = false } = {}) {
+  if (!authContentAllowed()) return;
   const el = $('#v3-view'); el.className = 'view chat-view';
   const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
   let body;
@@ -1078,6 +1102,7 @@ async function loadChat({ silent = false } = {}) {
   if (!state.conversationId) { state.messages = []; if (!silent) renderChat(); restoreDraft(); scheduleChatPoll(); return; }
   try {
     const data = await api(`/api/v1/conversations/${encodeURIComponent(state.conversationId)}/messages?projectId=${encodeURIComponent(state.projectId)}`);
+    if (!authContentAllowed()) return;
     state.messages = data.messages || []; state.conversation = data.conversation;
     renderChat();
     restoreDraft();
@@ -1093,7 +1118,7 @@ function scheduleChatPoll() {
   state.chatTimer = setTimeout(() => { if (state.view === 'chat') loadChat({ silent: true }); }, active ? 1600 : 6000);
 }
 async function newChat() {
-  if (!nav) return;
+  if (!authContentAllowed() || !nav) return;
   rememberConversation(null); state.messages = []; state.pendingFiles = [];
   closeSidebar();
   const action = { type: 'navigate', conversationId: null, folderId: null, source: 'new-chat' };
@@ -1117,6 +1142,7 @@ async function openConversation(id) {
   if (!result.changed) await loadChat();
 }
 async function sendPrompt() {
+  if (!authContentAllowed()) return;
   const ta = $('#v3-input'); const text = ta.value.trim(); if (!text) return;
   if (text.startsWith('/')) { if (await handleSlash(text)) return; }
   if (state.view === 'game') { await createGameFromPrompt(text); return; }
@@ -1443,8 +1469,9 @@ async function resolveAction(id, status) {
 // Agents / Plugins / Artifacts / Automations
 // ---------------------------------------------------------------------------
 async function loadRoles() {
-  try { const data = await api('/api/v1/workforce/roles'); state.roles = data.roles || []; } catch { state.roles = []; }
+  try { const data = await api('/api/v1/workforce/roles'); if (!authContentAllowed()) return; state.roles = data.roles || []; } catch { if (!authContentAllowed()) return; state.roles = []; }
   const sel = $('#v3-agent-select');
+  if (!sel || !authContentAllowed()) return;
   sel.innerHTML = '<option value="">Automatic agent</option>' + state.roles.map((r) => `<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('');
 }
 async function loadAgents() {
@@ -4191,6 +4218,7 @@ function renderSettings() {
   const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="setting-grid">
+      <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1">${accountSettingsHtml()}</div>
       <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div></div>
       <div class="card setting-card"><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card"><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
@@ -4207,6 +4235,1094 @@ function renderSettings() {
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
   const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
   const pwaInstall = $('#v3-pwa-install'); if (pwaInstall) pwaInstall.onclick = async () => { if (!pwaInstallPrompt) return; const promptEvent = pwaInstallPrompt; pwaInstallPrompt = null; try { await promptEvent.prompt(); const choice = await promptEvent.userChoice; toast(choice.outcome === 'accepted' ? 'Install accepted — the browser will finish installing Shall.' : 'Install prompt dismissed.'); } catch (error) { toast(error.message); } const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; };
+}
+
+// ---------------------------------------------------------------------------
+// V6.4 account UI — neutral footer, verified identity menu, Account & Login
+// ---------------------------------------------------------------------------
+// The browser never guesses an identity. It asks the runtime first:
+//   GET  /api/v1/auth/status       is sign-in configured, is there a session?
+//   GET  /api/v1/auth/me           the verified identity (only after signed-in status)
+//   POST /api/v1/auth/google/start { url } for the Google redirect
+//   POST /api/v1/auth/logout       { scope: 'here' | 'all' }
+// Routes absent (404/405/501) mean this runtime is still legacy local-only: the
+// existing single-owner workspace stays reachable and the footer says so
+// honestly, never showing a fake Google identity. Any other failure while
+// checking an auth-enabled runtime fails closed: no projects, conversations,
+// queue counts, badges or drafts are loaded until the account service answers.
+const AUTH_STATUS_PATH = '/api/v1/auth/status';
+const AUTH_ME_PATH = '/api/v1/auth/me';
+const AUTH_START_PATH = '/api/v1/auth/google/start';
+const AUTH_LOGOUT_PATH = '/api/v1/auth/logout';
+// Optional wires the runtime may add later. 404/405/501 is reported honestly.
+const AUTH_LOCK_PATH = '/api/v1/auth/lock';
+const AUTH_SESSIONS_PATH = '/api/v1/auth/sessions';
+const AUTH_ACCOUNT_SCOPE_KEY = 'shall.v3.accountScope';
+const AUTH_AUTO_LOCK_KEY = 'shall.v3.autoLockMinutes';
+const AUTH_USER_ICON = '<svg class="account-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.6 3.5-5.8 7.5-5.8s6.9 2.2 7.5 5.8"/></svg>';
+const AUTH_GOOGLE_G = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>';
+const AUTH_AUTO_LOCK_OPTIONS = [['0', 'Off'], ['5', 'After 5 minutes'], ['15', 'After 15 minutes'], ['30', 'After 30 minutes'], ['60', 'After 60 minutes']];
+
+function defaultAuthState() {
+  return {
+    phase: 'pending', reason: null, configured: null, checked: false, blocked: false,
+    user: null, session: null, policy: null, error: null, notice: null, busy: null,
+    menuOpen: false, screen: 'welcome', settingsOpen: false,
+    locked: false, lockedAt: null, lockMode: null, lockFailure: null,
+    sessions: null, sessionsError: null, sessionsLoading: false,
+    probe: null, lastCheckedAt: null, epoch: 0,
+  };
+}
+
+function authIsSignedIn() { return state.auth.phase === 'signed_in' && Boolean(state.auth.user); }
+function authContentAllowed() { return !state.auth.blocked && !state.auth.locked; }
+function authPhaseLabel() {
+  const a = state.auth;
+  if (a.locked) return 'Locked';
+  if (a.phase === 'signed_in' && a.user) return `Signed in with ${signInMethodLabel(a.user.method)}`;
+  if (a.phase === 'signed_out') return 'Not signed in';
+  if (a.phase === 'local') return 'Local workspace (not signed in)';
+  if (a.phase === 'error') return 'Account status unavailable';
+  return 'Checking account status';
+}
+
+// --- response normalisation (tolerant of nested {auth|account|session} shapes)
+function authFirstString(...values) {
+  for (const value of values) if (typeof value === 'string' && value.trim()) return value.trim();
+  return null;
+}
+function authFirstBool(...values) {
+  for (const value of values) if (value === true || value === false) return value;
+  return null;
+}
+function authObjects(data, depth = 0, out = []) {
+  if (!data || typeof data !== 'object' || Array.isArray(data) || depth > 3) return out;
+  out.push(data);
+  for (const key of ['auth', 'authentication', 'account', 'session', 'google', 'oauth', 'oauth2', 'config', 'sessionPolicy', 'policy']) {
+    const value = data[key];
+    if (value && typeof value === 'object' && !Array.isArray(value)) authObjects(value, depth + 1, out);
+  }
+  return out;
+}
+function authPick(data, keys) {
+  for (const source of authObjects(data)) {
+    for (const key of keys) {
+      if (Object.prototype.hasOwnProperty.call(source, key) && source[key] !== undefined && source[key] !== null && source[key] !== '') return source[key];
+    }
+  }
+  return null;
+}
+const AUTH_STATUS_TOKENS = ['signed_in', 'signed-in', 'signedin', 'authenticated', 'active', 'valid', 'signed_out', 'signed-out', 'signedout', 'unauthenticated', 'anonymous', 'locked', 'legacy', 'local', 'local_only', 'local-only', 'unconfigured', 'not_configured', 'not-configured', 'disabled', 'off', 'none'];
+function authStatusText(data) {
+  for (const source of authObjects(data)) {
+    for (const key of ['authStatus', 'auth_status', 'status', 'state', 'authenticationState', 'authentication_state']) {
+      const raw = source[key];
+      if (typeof raw !== 'string') continue;
+      const token = raw.trim().toLowerCase().replace(/\s+/g, '_');
+      if (AUTH_STATUS_TOKENS.includes(token)) return token;
+    }
+  }
+  return '';
+}
+function normalizeAuthStatus(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { kind: 'unrecognized' };
+  const text = authStatusText(data);
+  const configured = authFirstBool(authPick(data, ['configured', 'isConfigured', 'authConfigured', 'googleConfigured', 'oauthConfigured']));
+  const enabled = authFirstBool(authPick(data, ['enabled', 'authEnabled', 'googleEnabled', 'loginEnabled']));
+  const signedIn = authFirstBool(authPick(data, ['signedIn', 'signed_in', 'authenticated', 'isAuthenticated', 'hasSession']));
+  const locked = authFirstBool(authPick(data, ['locked', 'isLocked'])) === true || text === 'locked';
+  const legacy = authFirstBool(authPick(data, ['legacy', 'legacyLocal', 'legacyMode'])) === true || ['legacy', 'local', 'local_only', 'local-only'].includes(text);
+  if (legacy) return { kind: 'local', reason: 'legacy', configured: false };
+  if (['unconfigured', 'not_configured', 'not-configured', 'disabled', 'off'].includes(text)) return { kind: 'local', reason: 'unconfigured', configured: false };
+  if (text === 'locked') return { kind: 'signed_in', locked: true, configured: true };
+  if (['signed_in', 'signed-in', 'signedin', 'authenticated', 'active', 'valid'].includes(text) || signedIn === true) return { kind: 'signed_in', locked, configured: true };
+  if (['signed_out', 'signed-out', 'signedout', 'unauthenticated', 'anonymous', 'none'].includes(text) || signedIn === false) {
+    if (configured === false || enabled === false) return { kind: 'local', reason: 'unconfigured', configured: false };
+    return { kind: 'signed_out', configured: configured ?? true };
+  }
+  if (configured === false || enabled === false) return { kind: 'local', reason: 'unconfigured', configured: false };
+  if (configured === true || enabled === true) return { kind: 'signed_out', configured: true };
+  return { kind: 'unrecognized' };
+}
+function extractAuthUser(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  // Runtime shape: { signedIn, principal:{accountId,userId,displayName,email,...}, session, identity:{provider,issuer,subject,verifiedAt} }.
+  const topIdentity = data.identity && typeof data.identity === 'object' && !Array.isArray(data.identity) ? data.identity : {};
+  const candidates = [data.user, data.account, data.principal, data.profile, data.me, data.account?.user, data.auth?.user, data.identity, data];
+  const src = candidates.find((candidate) => candidate && typeof candidate === 'object' && !Array.isArray(candidate));
+  if (!src) return null;
+  const identity = src.identity && typeof src.identity === 'object' && !Array.isArray(src.identity) ? src.identity : topIdentity;
+  const name = authFirstString(src.displayName, src.display_name, src.name, src.fullName, src.full_name, identity.displayName, identity.name, src.google?.name, data.displayName, data.name);
+  const email = authFirstString(src.email, src.emailAddress, src.email_address, identity.email, src.google?.email, data.email);
+  const emailVerifiedFlag = authFirstBool(src.emailVerified, src.email_verified, identity.emailVerified, identity.email_verified, src.google?.emailVerified, data.emailVerified);
+  const emailVerifiedKnown = emailVerifiedFlag !== null;
+  const emailVerified = emailVerifiedFlag === true;
+  const provider = authFirstString(src.provider, src.signInMethod, src.sign_in_method, src.providerId, src.authProvider, identity.provider, src.google?.provider, data.provider, data.signInMethod, data.sign_in_method);
+  const subject = authFirstString(src.subject, src.sub, identity.subject, identity.sub);
+  const identityKey = authFirstString(src.identityKey, src.identity_key, identity.identityKey, identity.identity_key, data.identityKey)
+    || (provider && provider.toLowerCase().includes('google') && subject ? `google:${subject}` : null);
+  const identityVerifiedAt = authFirstString(identity.verifiedAt, identity.verified_at, src.identityVerifiedAt, src.verifiedAt);
+  const issuer = authFirstString(identity.issuer, src.issuer);
+  const accountId = authFirstString(src.accountId, src.account_id, data.accountId, data.account_id);
+  const userId = authFirstString(src.userId, src.user_id, data.userId, data.user_id);
+  const rawId = src.id ?? userId ?? src.user_id ?? accountId ?? src.account_id ?? identity.id ?? subject ?? null;
+  const id = rawId === null || rawId === undefined ? null : String(rawId);
+  const method = provider || (identityKey && identityKey.startsWith('google:') ? 'google' : null);
+  if (!name && !email && !identityKey && !id && !method) return null;
+  return { name, email, emailVerified, emailVerifiedKnown, identityVerifiedAt, issuer, identityKey, id, accountId, userId, method };
+}
+function signInMethodLabel(method) {
+  const raw = String(method || '').toLowerCase();
+  if (!raw) return 'Not reported';
+  if (raw.includes('google')) return 'Google';
+  if (raw === 'password' || raw.includes('local password')) return 'Local password';
+  if (raw.includes('passkey')) return 'Passkey';
+  return String(method);
+}
+function authSessionValue(datas, keys) {
+  for (const data of datas) {
+    if (!data || typeof data !== 'object') continue;
+    for (const source of authObjects(data)) {
+      const session = source.session;
+      if (session && typeof session === 'object' && !Array.isArray(session)) {
+        for (const key of keys) if (session[key] !== undefined && session[key] !== null && session[key] !== '') return session[key];
+      }
+    }
+  }
+  const flatKeys = ['sessionId', 'session_id', 'channel', 'issuedAt', 'authenticatedAt', 'expiresAt', 'idleExpiresAt', 'reauthenticatedAt', 'lastReauthAt', 'lastSeenAt', 'lastUsedAt', 'absoluteExpiresAt'];
+  for (const data of datas) {
+    if (!data || typeof data !== 'object') continue;
+    for (const key of keys) if (flatKeys.includes(key) && data[key] !== undefined && data[key] !== null && data[key] !== '') return data[key];
+  }
+  return null;
+}
+function extractAuthSession(meData, statusData) {
+  const datas = [meData, statusData];
+  const pick = (keys) => authSessionValue(datas, keys);
+  const locked = authFirstBool(authPick(meData, ['locked', 'isLocked']), authPick(statusData, ['locked', 'isLocked'])) === true;
+  return {
+    id: pick(['id', 'sessionId', 'session_id']), channel: pick(['channel']),
+    createdAt: pick(['createdAt', 'created_at', 'issuedAt', 'authenticatedAt']),
+    lastReauthAt: pick(['lastReauthAt', 'last_reauth_at', 'reauthenticatedAt']),
+    lastSeenAt: pick(['lastSeenAt', 'last_seen_at', 'lastUsedAt']),
+    expiresAt: pick(['expiresAt', 'expires_at', 'absoluteExpiresAt']),
+    idleExpiresAt: pick(['idleExpiresAt', 'idle_expires_at']), locked,
+  };
+}
+function authDurationMs(value) { const n = Number(value); return Number.isFinite(n) && n > 0 ? n : null; }
+function authDurationMinutes(value) { const n = Number(value); return Number.isFinite(n) && n > 0 ? n * 60000 : null; }
+function extractAuthPolicy(statusData, meData) {
+  const datas = [statusData, meData];
+  const get = (keys) => { for (const data of datas) { const value = authPick(data, keys); if (value !== null && value !== undefined && value !== '') return value; } return null; };
+  return {
+    idleTtlMs: authDurationMs(get(['idleTtlMs', 'idleTimeoutMs', 'sessionIdleTtlMs', 'sessionIdleTimeoutMs'])) ?? authDurationMinutes(get(['idleTimeoutMinutes', 'idleMinutes'])),
+    absoluteTtlMs: authDurationMs(get(['absoluteTtlMs', 'absoluteTimeoutMs', 'absoluteSessionTtlMs'])) ?? authDurationMinutes(get(['absoluteTimeoutMinutes', 'absoluteTtlMinutes'])),
+    reAuthWindowMs: authDurationMs(get(['reAuthWindowMs', 'reauthWindowMs', 'reauthenticateWindowMs'])) ?? authDurationMinutes(get(['reAuthWindowMinutes', 'reauthWindowMinutes'])),
+  };
+}
+function formatAuthDuration(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const minutes = Math.round(n / 60000);
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes % 60 === 0) return `${minutes / 60} h`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+function accountPolicyText(policy) {
+  if (!policy) return '';
+  const parts = [];
+  if (policy.idleTtlMs) parts.push(`idle timeout ${formatAuthDuration(policy.idleTtlMs)}`);
+  if (policy.absoluteTtlMs) parts.push(`absolute timeout ${formatAuthDuration(policy.absoluteTtlMs)}`);
+  if (policy.reAuthWindowMs) parts.push(`fresh re-auth window ${formatAuthDuration(policy.reAuthWindowMs)}`);
+  return parts.join(' · ');
+}
+function authStartUrl(data) {
+  if (!data) return null;
+  if (typeof data === 'string') return data.trim() || null;
+  const candidates = [data.url, data.authorizationUrl, data.authorizeUrl, data.authUrl, data.redirectUrl, data.redirectTo, data.location, data.google?.authorizationUrl, data.google?.url, data.auth?.authorizationUrl, data.auth?.url];
+  return candidates.find((value) => typeof value === 'string' && value.trim()) || null;
+}
+function isSafeAuthRedirect(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return false;
+  if (value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return true;
+  try {
+    const url = new URL(value, 'http://localhost');
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    const host = url.hostname.toLowerCase();
+    if (url.protocol === 'https:' && (host === 'accounts.google.com' || host === 'accounts.googleusercontent.com')) return true;
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return true;
+    const here = (typeof location !== 'undefined' && location.origin) ? location.origin : null;
+    return Boolean(here && url.origin === here);
+  } catch { return false; }
+}
+async function authJsonRequest(path, { method = 'GET', body } = {}) {
+  try {
+    const headers = { accept: 'application/json' };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    const res = await fetch(path, { method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+    let text = ''; try { text = await res.text(); } catch { text = ''; }
+    let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    return { ok: Boolean(res.ok), status: Number(res.status) || 0, data };
+  } catch (error) {
+    return { ok: false, status: 0, data: null, networkError: error };
+  }
+}
+
+// --- local convenience mirrors are account-scoped, never authoritative data
+function accountScopeFor(user) { return String(user?.identityKey || user?.id || user?.email || '').trim(); }
+function clearAccountMirrors() {
+  try {
+    const drop = [];
+    if (typeof localStorage.length === 'number' && typeof localStorage.key === 'function') {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('shall.v3.draft.') || key.startsWith('shall.v3.conversation.'))) drop.push(key);
+      }
+    }
+    for (const key of drop) localStorage.removeItem(key);
+    for (const key of [AUTH_ACCOUNT_SCOPE_KEY, 'shall.v3.project', 'shall.v3.workspaceId', 'shall.v3.primaryTab', 'shall.v3.expanded', 'shall.v3.permission']) localStorage.removeItem(key);
+  } catch { /* localStorage is only a reload convenience mirror */ }
+  state.progressExpanded = new Set(); state.permissionMode = 'auto'; state.permissionGrant = null;
+}
+function applyAccountScope(user) {
+  const scope = accountScopeFor(user); if (!scope) return;
+  let stored = null; try { stored = localStorage.getItem(AUTH_ACCOUNT_SCOPE_KEY); } catch { stored = null; }
+  if (stored !== scope) {
+    clearAccountMirrors();
+    try { localStorage.setItem(AUTH_ACCOUNT_SCOPE_KEY, scope); } catch { /* mirror only */ }
+  }
+}
+function resetWorkspaceMemory() {
+  state.auth.epoch += 1;
+  clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer);
+  state.chatTimer = null; state.progressTimer = null; state.draftTimer = null;
+  state.workspaces = []; state.workspacesError = null; state.projects = []; state.projectsWorkspaceId = null; state.projectsError = null;
+  state.conversations = []; state.messages = []; state.actions = []; state.actionCounts = 0; state.roles = []; state.devices = []; state.remotePair = null;
+  state.backlogs = []; state.backlogItems = []; state.backlogSelected = new Set(); state.progress = []; state.progressDetails = {}; state.progressExpanded = new Set(); state.pendingFiles = [];
+  state.permissionGrant = null; state.permissionMode = 'auto';
+  nav = null; navContext = null;
+  for (const sel of ['#v3-projects', '#v3-conversations', '#v3-primary-tabs', '#v3-header-tabs', '#v3-nav', '#v3-view', '#v3-panel-body', '#v3-attach-chips']) { const el = $(sel); if (el) el.innerHTML = ''; }
+  for (const sel of ['#v3-project-select', '#v3-agent-select', '#v3-workspace-select']) { const el = $(sel); if (el) el.innerHTML = ''; }
+  // Screen-reader live text and status lines can carry the previous project /
+  // conversation name; clear them with the visible content on sign-out/lock.
+  for (const sel of ['#v3-route-status', '#v3-workspace-status', '#v3-permission-status', '#v3-composer-status', '#v3-nav-alert']) { const el = $(sel); if (el) { el.textContent = ''; if (sel === '#v3-nav-alert') el.hidden = true; } }
+  const input = $('#v3-input'); if (input) input.value = '';
+  const dot = $('#v3-bottom-action-dot'); if (dot) dot.hidden = true;
+  const panel = $('#v3-panel'); if (panel) panel.hidden = true;
+}
+
+// --- account state resolution (status first, /me only after a signed-in status)
+function setAccountError(message) {
+  const a = state.auth;
+  a.phase = 'error'; a.blocked = true; a.locked = false; a.lockMode = null; a.lockedAt = null; a.user = null; a.session = null; a.policy = null; a.error = message; a.busy = null;
+  closeAccountMenu({ restoreFocus: false });
+  renderAccountFooter();
+  return a;
+}
+function settleSignedOutAccount(reason, message) {
+  const a = state.auth;
+  a.phase = 'signed_out'; a.blocked = true; a.locked = false; a.lockMode = null; a.lockedAt = null; a.user = null; a.session = null; a.policy = null; a.configured = true;
+  a.reason = reason || 'signed-out'; a.error = message || null; a.screen = 'welcome'; a.settingsOpen = false; a.busy = null;
+  clearAccountMirrors();
+  closeAccountMenu({ restoreFocus: false });
+  renderAccountFooter();
+  return a;
+}
+function settleLocalAccount(reason) {
+  const a = state.auth;
+  let hadScope = null; try { hadScope = localStorage.getItem(AUTH_ACCOUNT_SCOPE_KEY); } catch { hadScope = null; }
+  if (hadScope) clearAccountMirrors();
+  a.phase = 'local'; a.blocked = false; a.locked = false; a.lockMode = null; a.lockedAt = null; a.user = null; a.session = null; a.policy = null;
+  a.configured = false; a.reason = reason || 'unconfigured'; a.error = null; a.screen = 'welcome'; a.settingsOpen = false; a.busy = null;
+  renderAccountFooter();
+  return a;
+}
+async function resolveAccount() {
+  const a = state.auth;
+  a.phase = 'pending'; a.blocked = true; a.configured = null; a.error = null; a.notice = null; a.user = null; a.session = null; a.policy = null;
+  a.locked = false; a.lockMode = null; a.lockedAt = null; a.lockFailure = null; a.reason = null; a.checked = false;
+  renderAccountFooter();
+  const res = await authJsonRequest(AUTH_STATUS_PATH);
+  a.checked = true; a.lastCheckedAt = new Date().toISOString();
+  a.probe = { path: AUTH_STATUS_PATH, http: res.status || 0, at: a.lastCheckedAt };
+  try {
+    if (res.networkError || !res.status) return setAccountError('The account service could not be reached. Workspace data was not loaded.');
+    if (res.status === 401 || res.status === 403) return settleSignedOutAccount('unauthenticated');
+    if (res.status === 404 || res.status === 405 || res.status === 501) return settleLocalAccount(res.status === 404 ? 'unconfigured' : 'unavailable');
+    if (!res.ok) return setAccountError(`The account service answered HTTP ${res.status}. Workspace data was not loaded.`);
+    const norm = normalizeAuthStatus(res.data);
+    if (norm.kind === 'local') return settleLocalAccount(norm.reason || 'unconfigured');
+    if (norm.kind === 'signed_out') return settleSignedOutAccount('signed-out');
+    if (norm.kind === 'signed_in') {
+      const me = await authJsonRequest(AUTH_ME_PATH);
+      a.probe.me = { path: AUTH_ME_PATH, http: me.status || 0, at: new Date().toISOString() };
+      if (me.networkError) return setAccountError('Signed in, but your identity could not be verified because the account service could not be reached. Workspace data was not loaded.');
+      if (me.status === 401 || me.status === 403) return settleSignedOutAccount('session-expired', 'Your session could not be verified. Sign in again.');
+      if (!me.ok) return setAccountError(`Signed in, but your identity could not be verified (HTTP ${me.status || 0}). Workspace data was not loaded.`);
+      const user = extractAuthUser(me.data);
+      if (!user) return setAccountError('The account service did not return a verifiable identity. Workspace data was not loaded.');
+      a.user = user; a.session = extractAuthSession(me.data, res.data); a.policy = extractAuthPolicy(res.data, me.data);
+      a.phase = 'signed_in'; a.configured = true; a.error = null; a.reason = null; a.blocked = false; a.notice = null; a.screen = 'welcome';
+      applyAccountScope(user);
+      if (norm.locked || a.session.locked) { a.locked = true; a.lockMode = 'server'; a.lockedAt = new Date().toISOString(); }
+      else { a.locked = false; a.lockMode = null; a.lockedAt = null; }
+      renderAccountFooter();
+      return a;
+    }
+    return setAccountError('The account service returned a status this client does not recognize. Workspace data was not loaded.');
+  } catch (error) {
+    return setAccountError('The account service response could not be read. Workspace data was not loaded.');
+  }
+}
+
+// --- footer control: neutral icon only, verified name only after /me succeeded
+function accountFooterCopy() {
+  const a = state.auth;
+  if (a.locked) return { title: 'Locked', subtitle: 'Unlock to continue', aria: 'Account locked — unlock to continue' };
+  if (a.phase === 'signed_in' && a.user) {
+    const name = a.user.name || (a.user.email ? a.user.email.split('@')[0] : 'Google account');
+    const methodLabel = signInMethodLabel(a.user.method);
+    return { title: name, subtitle: methodLabel === 'Not reported' ? 'Signed in' : `${methodLabel} · signed in`, aria: `Account menu for ${name}` };
+  }
+  if (a.phase === 'signed_out') return { title: 'Sign in', subtitle: 'Not signed in', aria: 'Sign in — account menu' };
+  if (a.phase === 'local') return { title: 'Local workspace', subtitle: a.reason === 'unconfigured' || a.reason === 'unavailable' ? 'Not signed in · sign-in not configured' : 'Not signed in', aria: 'Account menu — local workspace, not signed in' };
+  if (a.phase === 'error') return { title: 'Account unavailable', subtitle: 'Not signed in', aria: 'Account menu — account status unavailable, not signed in' };
+  if (a.phase === 'pending') return { title: 'Checking account…', subtitle: 'Not signed in yet', aria: 'Checking account status' };
+  return { title: 'Account', subtitle: 'Not signed in', aria: 'Account menu' };
+}
+function applyAuthChrome() {
+  const blocked = Boolean(state.auth.blocked || state.auth.phase === 'pending');
+  const app = $('#v3-app'); if (!app) return;
+  app.classList.toggle('auth-blocked', blocked);
+  app.classList.toggle('auth-signed-in', state.auth.phase === 'signed_in');
+  const bottom = $('#v3-bottom'); if (bottom) bottom.hidden = blocked;
+}
+function renderAccountFooter() {
+  const btn = $('#v3-account-button'); if (!btn) return;
+  const copy = accountFooterCopy();
+  btn.innerHTML = `${AUTH_USER_ICON}<span class="account-copy"><strong>${esc(copy.title)}</strong><span>${esc(copy.subtitle)}</span></span><span class="account-chevron" aria-hidden="true">⌃</span>`;
+  btn.setAttribute('aria-label', copy.aria);
+  btn.setAttribute('aria-haspopup', 'menu');
+  btn.setAttribute('aria-expanded', state.auth.menuOpen ? 'true' : 'false');
+  btn.setAttribute('aria-controls', 'v3-account-menu');
+  btn.title = copy.aria;
+  applyAuthChrome();
+}
+function googleSignInButtonHtml(label = 'Sign in with Google') {
+  const busy = state.auth.busy === 'signin';
+  return `<button type="button" class="google-signin-button" data-auth-action="signin"${busy ? ' disabled aria-busy="true"' : ''}>${AUTH_GOOGLE_G}<span>${esc(label)}</span></button>`;
+}
+function accountNoticeHtml() {
+  const n = state.auth.notice;
+  if (!n || !n.text) return '';
+  return `<div class="account-notice ${n.kind === 'ok' ? 'ok' : 'error'}" role="status" aria-live="polite">${esc(n.text)}</div>`;
+}
+function autoLockMinutes() {
+  let value = '0'; try { value = localStorage.getItem(AUTH_AUTO_LOCK_KEY) || '0'; } catch { value = '0'; }
+  return AUTH_AUTO_LOCK_OPTIONS.some(([minutes]) => minutes === value) ? Number(value) : 0;
+}
+
+// --- menu markup and behaviour
+let accountMenuReturnFocus = null;
+let accountUiBound = false;
+let accountMenuBound = false;
+function accountMenuItem(action, label, { primary = false, hint = '', kbd = '' } = {}) {
+  return `<button type="button" role="menuitem" class="account-menu-item${primary ? ' primary' : ''}" data-account-action="${esc(action)}"><span>${esc(label)}</span>${hint ? `<span class="account-menu-hint">${esc(hint)}</span>` : ''}${kbd ? `<kbd>${esc(kbd)}</kbd>` : ''}</button>`;
+}
+function accountMenuHtml() {
+  const a = state.auth;
+  if (a.locked) return `<div class="account-menu-head" role="none"><div class="account-menu-name">Shall is locked</div><div class="account-menu-email muted small">Unlock with Google to continue.</div></div>`;
+  if (a.phase === 'signed_in' && a.user) {
+    const name = a.user.name || a.user.email || 'Google account';
+    const emailLine = a.user.email
+      ? `<div class="account-menu-email"><span dir="auto">${esc(a.user.email)}</span>${authVerificationBadgesHtml(a.user)}</div>`
+      : `<div class="account-menu-email">${authVerificationBadgesHtml(a.user)}</div>`;
+    return `<div class="account-menu-head" role="none"><div class="account-menu-name" dir="auto">${esc(name)}</div>${emailLine}<div class="account-menu-method muted small">Signed in with ${esc(signInMethodLabel(a.user.method))}</div></div>
+      <div class="account-menu-sep" role="separator"></div>
+      ${accountMenuItem('settings', 'Settings', { primary: true, kbd: '⌘,' })}
+      ${accountMenuItem('account-settings', 'Account & Login', { hint: 'identity · sessions' })}
+      <div class="account-menu-sep" role="separator"></div>
+      ${accountMenuItem('switch-account', 'Switch account')}
+      ${accountMenuItem('add-account', 'Add Google account')}
+      ${accountMenuItem('sessions', 'Manage sessions & devices')}
+      <div class="account-menu-sep" role="separator"></div>
+      ${accountMenuItem('lock', 'Lock Shall')}
+      ${accountMenuItem('sign-out', 'Sign out')}`;
+  }
+  if (a.phase === 'signed_out') {
+    return `<div class="account-menu-head" role="none"><div class="account-menu-name">Not signed in</div><div class="account-menu-email muted small">Sign in with your verified Google account to see your own work.</div></div>
+      ${accountMenuItem('signin', 'Sign in with Google', { primary: true })}
+      <div class="account-menu-sep" role="separator"></div>
+      ${accountMenuItem('settings', 'Settings', { hint: 'Account & Login' })}
+      ${accountMenuItem('help', 'Help & connection diagnostics')}`;
+  }
+  if (a.phase === 'local') {
+    const sub = a.reason === 'unconfigured' || a.reason === 'unavailable' ? 'Not signed in — Google sign-in is not configured on this runtime.' : 'Not signed in — legacy local mode. No Google identity is connected.';
+    return `<div class="account-menu-head" role="none"><div class="account-menu-name">Local workspace</div><div class="account-menu-email muted small">${esc(sub)}</div></div>
+      ${accountMenuItem('signin', 'Sign in with Google', { primary: true, hint: 'attempt sign-in' })}
+      <div class="account-menu-sep" role="separator"></div>
+      ${accountMenuItem('settings', 'Settings', { hint: 'Account & Login' })}
+      ${accountMenuItem('help', 'Help & connection diagnostics')}`;
+  }
+  if (a.phase === 'error') {
+    return `<div class="account-menu-head" role="none"><div class="account-menu-name">Account status unavailable</div><div class="account-menu-email muted small">Not signed in. Workspace data is not loaded until the account service answers.</div></div>
+      ${accountMenuItem('retry', 'Retry account check', { primary: true })}
+      <div class="account-menu-sep" role="separator"></div>
+      ${accountMenuItem('settings', 'Settings', { hint: 'Account & Login' })}
+      ${accountMenuItem('help', 'Help & connection diagnostics')}`;
+  }
+  return `<div class="account-menu-head" role="none"><div class="account-menu-name">Checking account…</div><div class="account-menu-email muted small">Workspace content is not loaded yet.</div></div>
+    ${accountMenuItem('settings', 'Settings', { hint: 'Account & Login' })}
+    ${accountMenuItem('help', 'Help & connection diagnostics')}`;
+}
+function ensureAccountMenuElement() {
+  let menu = $('#v3-account-menu');
+  if (!menu) {
+    menu = document.createElement('div');
+    menu.id = 'v3-account-menu'; menu.className = 'account-menu';
+    menu.setAttribute('role', 'menu'); menu.setAttribute('aria-labelledby', 'v3-account-button'); menu.setAttribute('aria-orientation', 'vertical');
+    menu.hidden = true;
+    document.body.appendChild(menu);
+  }
+  if (!accountMenuBound) {
+    accountMenuBound = true;
+    menu.addEventListener('click', (event) => {
+      const item = event.target?.closest?.('[data-account-action]');
+      if (item) runAccountMenuAction(item.dataset.accountAction);
+    });
+  }
+  return menu;
+}
+function renderAccountMenu() {
+  const menu = ensureAccountMenuElement(); if (!menu) return;
+  menu.innerHTML = accountMenuHtml();
+}
+function positionAccountMenu() {
+  const btn = $('#v3-account-button'); const menu = $('#v3-account-menu');
+  if (!btn || !menu || typeof btn.getBoundingClientRect !== 'function') return;
+  const rect = btn.getBoundingClientRect();
+  const vw = window.innerWidth || document.documentElement?.clientWidth || 1024;
+  const vh = window.innerHeight || document.documentElement?.clientHeight || 768;
+  const width = Math.min(300, Math.max(220, vw - 16));
+  menu.style.width = width + 'px';
+  menu.style.left = Math.max(8, Math.min(rect.left, vw - width - 8)) + 'px';
+  const above = Math.max(180, rect.top - 12);
+  if (above < 260 && vh - rect.bottom > 180) {
+    menu.style.top = (rect.bottom + 8) + 'px'; menu.style.bottom = 'auto';
+    menu.style.maxHeight = Math.min(560, vh - rect.bottom - 16) + 'px';
+  } else {
+    menu.style.top = 'auto'; menu.style.bottom = Math.max(8, vh - rect.top + 8) + 'px';
+    menu.style.maxHeight = Math.min(560, above) + 'px';
+  }
+}
+function openAccountMenu() {
+  if (state.auth.locked) return;
+  const btn = $('#v3-account-button');
+  accountMenuReturnFocus = btn || document.activeElement;
+  const menu = ensureAccountMenuElement();
+  menu.innerHTML = accountMenuHtml();
+  menu.hidden = false;
+  state.auth.menuOpen = true;
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  positionAccountMenu();
+  const first = menu.querySelector('[role="menuitem"]');
+  if (first) { try { first.focus({ preventScroll: true }); } catch { /* focus is best-effort */ } }
+}
+function closeAccountMenu({ restoreFocus = false } = {}) {
+  const wasOpen = state.auth.menuOpen;
+  const menu = $('#v3-account-menu'); if (menu) menu.hidden = true;
+  state.auth.menuOpen = false;
+  const btn = $('#v3-account-button'); if (btn) btn.setAttribute('aria-expanded', 'false');
+  const target = accountMenuReturnFocus || btn;
+  accountMenuReturnFocus = null;
+  if (restoreFocus && wasOpen && target && typeof target.focus === 'function') { try { target.focus({ preventScroll: true }); } catch { /* element gone */ } }
+}
+function toggleAccountMenu() { if (state.auth.menuOpen) closeAccountMenu({ restoreFocus: true }); else openAccountMenu(); }
+function moveAccountMenuFocus(key) {
+  const menu = $('#v3-account-menu'); if (!menu) return;
+  const items = [...menu.querySelectorAll('[role="menuitem"]')].filter((item) => !item.disabled);
+  if (!items.length) return;
+  const current = items.indexOf(document.activeElement);
+  let next = 0;
+  if (key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % items.length;
+  else if (key === 'ArrowUp') next = current < 0 ? items.length - 1 : (current - 1 + items.length) % items.length;
+  else if (key === 'End') next = items.length - 1;
+  try { items[next].focus({ preventScroll: true }); } catch { /* focus is best-effort */ }
+}
+function runAccountMenuAction(action) {
+  closeAccountMenu({ restoreFocus: true });
+  dispatchAuthAction(action);
+}
+function bindAccountUi() {
+  const btn = $('#v3-account-button'); const gear = $('#v3-account-gear');
+  if (btn && !btn.__shallAccountBound) {
+    btn.__shallAccountBound = true;
+    btn.addEventListener('click', () => toggleAccountMenu());
+    btn.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' && !state.auth.menuOpen) { event.preventDefault(); openAccountMenu(); }
+    });
+  }
+  if (gear && !gear.__shallAccountBound) {
+    gear.__shallAccountBound = true;
+    gear.addEventListener('click', () => { closeAccountMenu({ restoreFocus: false }); openAccountSettings(); });
+  }
+  if (accountUiBound) return;
+  accountUiBound = true;
+  document.addEventListener('click', (event) => {
+    if (!state.auth.menuOpen) return;
+    const menu = $('#v3-account-menu'); const trigger = $('#v3-account-button');
+    const target = event.target;
+    if (menu && (menu === target || (typeof menu.contains === 'function' && menu.contains(target)))) return;
+    if (trigger && (trigger === target || (typeof trigger.contains === 'function' && trigger.contains(target)))) return;
+    closeAccountMenu();
+  });
+  window.addEventListener('resize', () => { if (state.auth.menuOpen) positionAccountMenu(); });
+}
+function ensureAccountUi() {
+  const foot = $('.side-foot'); if (!foot) return;
+  // The static shell still contains a legacy "Owner / O" placeholder. Remove
+  // it before it can be read or shown; v3-style.css hides it until then.
+  for (const el of [...foot.querySelectorAll('.avatar, .side-user')]) { try { el.remove(); } catch { /* ignore */ } }
+  if (!$('#v3-account-button')) {
+    const account = document.createElement('button');
+    account.id = 'v3-account-button'; account.type = 'button'; account.className = 'account-button';
+    account.setAttribute('aria-haspopup', 'menu'); account.setAttribute('aria-expanded', 'false'); account.setAttribute('aria-controls', 'v3-account-menu');
+    foot.insertBefore(account, foot.firstChild);
+  }
+  if (!$('#v3-account-gear')) {
+    const gear = document.createElement('button');
+    gear.id = 'v3-account-gear'; gear.type = 'button'; gear.className = 'icon-btn account-gear';
+    gear.title = 'Settings (⌘,)'; gear.setAttribute('aria-label', 'Open Settings — Account & Login'); gear.textContent = '⚙';
+    const theme = $('#v3-theme-toggle');
+    if (theme && theme.parentNode === foot) foot.insertBefore(gear, theme); else foot.appendChild(gear);
+  }
+  bindAccountUi();
+  renderAccountFooter();
+  renderAccountMenu();
+}
+
+// --- Account & Login surfaces
+function authVerificationBadgesHtml(user, { detail = false } = {}) {
+  const badges = [];
+  if (user.emailVerified === true) badges.push('<span class="badge green">Email verified</span>');
+  else if (user.emailVerifiedKnown === true) badges.push('<span class="badge orange">Email not verified</span>');
+  else if (detail || !user.identityVerifiedAt) badges.push('<span class="badge orange">Email verification not reported</span>');
+  if (user.identityVerifiedAt) badges.push('<span class="badge green">Identity verified</span>');
+  return badges.join(' ');
+}
+function accountIdentityHtml(user) {
+  const name = user.name || user.email || 'Google account';
+  const verified = authVerificationBadgesHtml(user, { detail: true });
+  return `<div class="account-identity">
+    <span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span>
+    <div class="account-identity-copy">
+      <strong dir="auto">${esc(name)}</strong>
+      ${user.email ? `<div dir="auto">${esc(user.email)} ${verified}</div>` : `<div>${verified}</div>`}
+      <div class="muted small">Sign-in method: ${esc(signInMethodLabel(user.method))}${user.identityVerifiedAt ? ` · verified ${esc(fmtTime(user.identityVerifiedAt))}` : ''}</div>
+    </div>
+  </div>`;
+}
+function accountSettingsHtml() {
+  const a = state.auth;
+  const notice = accountNoticeHtml();
+  if (a.phase === 'signed_in' && a.user) {
+    const s = a.session || {};
+    const policyText = accountPolicyText(a.policy) || 'Not reported by this runtime';
+    const signedIn = fmtTime(s.createdAt || s.issuedAt || s.authenticatedAt) || 'Not reported';
+    const lastReauth = fmtTime(s.lastReauthAt || s.reauthenticatedAt) || 'Not reported';
+    const expiry = fmtTime(s.expiresAt || s.absoluteExpiresAt) || 'Not reported';
+    const idleExpiry = fmtTime(s.idleExpiresAt || s.idle_expires_at) || 'Not reported';
+    const lastSeen = fmtTime(s.lastSeenAt || s.lastUsedAt || s.last_seen_at) || 'Not reported';
+    const autoValue = String(autoLockMinutes());
+    return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
+      ${accountIdentityHtml(a.user)}
+      <div class="account-facts">
+        <div><span class="muted">Session</span><br><strong>${s.id ? '…' + esc(String(s.id).slice(-8)) : 'Active in this browser'}</strong>${s.channel ? ` <span class="badge neutral">${esc(String(s.channel))}</span>` : ''}</div>
+        <div><span class="muted">Signed in</span><br><strong>${esc(signedIn)}</strong></div>
+        <div><span class="muted">Last active</span><br><strong>${esc(lastSeen)}</strong></div>
+        <div><span class="muted">Idle expiry</span><br><strong>${esc(idleExpiry)}</strong></div>
+        <div><span class="muted">Last re-authentication</span><br><strong>${esc(lastReauth)}</strong></div>
+        <div><span class="muted">Session expiry</span><br><strong>${esc(expiry)}</strong></div>
+        <div><span class="muted">Server session policy</span><br><strong>${esc(policyText)}</strong></div>
+      </div>
+      <div class="row account-actions">
+        <button type="button" class="btn" data-auth-action="reauth">Re-authenticate with Google</button>
+        <button type="button" class="btn" data-auth-action="lock">Lock Shall</button>
+        <button type="button" class="btn" data-auth-action="sessions">Manage sessions &amp; devices</button>
+        <button type="button" class="btn" data-auth-action="switch-account">Switch account</button>
+        <button type="button" class="btn" data-auth-action="add-account">Add Google account</button>
+      </div>
+      <div class="form-row account-lock-policy">
+        <label for="v3-auto-lock">Auto-lock this browser after inactivity</label>
+        <select class="select" id="v3-auto-lock">${AUTH_AUTO_LOCK_OPTIONS.map(([value, label]) => `<option value="${value}"${value === autoValue ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>
+        <div class="muted small">Local screen lock only: after inactivity this browser hides the workspace and asks for Google re-authentication. It does not end the server session or sign out other devices. The server session policy above is shown only when the runtime reports it.</div>
+      </div>
+      <div class="account-signout">
+        <h4>Sign out</h4>
+        <p class="muted small"><strong>Sign out here</strong> ends this browser's session and clears local drafts for this browser; other browsers and devices stay signed in. <strong>Sign out everywhere</strong> ends every active session for this account on all browsers and devices when this runtime supports it (otherwise only this browser is signed out and Shall says so) — you will need to sign in again on each device. Work saved to your account is not deleted in either case.</p>
+        <div class="row"><button type="button" class="btn" data-auth-action="sign-out-here">Sign out here</button><button type="button" class="btn danger" data-auth-action="sign-out-all">Sign out everywhere</button></div>
+      </div>
+      ${notice}`;
+  }
+  if (a.phase === 'signed_out') {
+    return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
+      <div class="account-identity"><span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span><div class="account-identity-copy"><strong>Not signed in</strong><div class="muted small">No Google account is connected in this browser.</div></div></div>
+      <p>Sign in with your verified Google account to open your own projects, conversations and results. Shall shows no previous account's workspace until the runtime verifies your identity.</p>
+      <div class="row">${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
+      <div class="muted small" style="margin-top:6px;">Sign-in method: Google account (server-side sign-in). Your Google password is never requested by Shall.</div>
+      ${notice}`;
+  }
+  if (a.phase === 'error') {
+    return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
+      <div class="account-identity"><span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span><div class="account-identity-copy"><strong>Account status unavailable</strong><div class="muted small">Not signed in</div></div></div>
+      <p>${esc(a.error || 'The account service could not be reached.')}</p>
+      <p class="muted small">For privacy, workspace data is not loaded while account status is unknown.</p>
+      <div class="row"><button type="button" class="btn" data-auth-action="retry">Retry account check</button>${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
+      ${notice}`;
+  }
+  const legacyText = a.reason === 'unconfigured' || a.reason === 'unavailable'
+    ? 'Google sign-in is not configured on this runtime yet.'
+    : (a.reason === 'legacy' ? 'This runtime reports legacy local mode.' : 'This runtime did not expose a working account service.');
+  return `<h3 id="v3-account-settings-title">Account &amp; Login</h3>
+    <div class="account-identity"><span class="account-identity-icon" aria-hidden="true">${AUTH_USER_ICON}</span><div class="account-identity-copy"><strong>Local workspace — not signed in</strong><div class="muted small">${esc(legacyText)}</div></div></div>
+    <p>You are using the local workspace on this device. It is not isolated or verified by a Google identity yet. Sign in with Google to use per-person authorization when the runtime provides it.</p>
+    <div class="row">${googleSignInButtonHtml()}<button type="button" class="btn" data-auth-action="help">Connection diagnostics</button></div>
+    ${notice}`;
+}
+function renderBlockedSettingsHtml() {
+  const a = state.auth;
+  return `<div class="view-inner auth-settings">
+    <div class="view-title-row"><div><h2>Settings</h2><p>Account &amp; Login and connection diagnostics.</p></div><button type="button" class="btn ghost" data-auth-action="welcome">← Back</button></div>
+    <div class="setting-grid">
+      <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1">${accountSettingsHtml()}</div>
+      <div class="card setting-card"><h3>Connection diagnostics</h3><p>Check whether this browser can reach the local runtime and its account service. Diagnostics are read-only.</p><div class="row"><button type="button" class="btn" data-auth-action="help">Open connection diagnostics</button><button type="button" class="btn" data-auth-action="retry">Retry account check</button></div><div class="muted small" style="margin-top:6px;">Status: ${esc(authPhaseLabel())}${a.probe ? ` · ${esc(a.probe.path)} → HTTP ${esc(a.probe.http || 0)}` : ''}</div></div>
+    </div>
+  </div>`;
+}
+function renderAuthLandingHtml() {
+  const a = state.auth;
+  const notice = accountNoticeHtml();
+  if (a.phase === 'error') {
+    return `<div class="view-inner auth-landing"><div class="auth-card">
+      <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
+      <div class="v6-kicker">PRIVATE WORKSPACE</div>
+      <h2>We couldn't confirm your account</h2>
+      <p>${esc(a.error || 'The account service is unavailable.')}</p>
+      <p class="muted small">For your privacy, no projects, conversations, drafts or queue counts are loaded until the account service answers.</p>
+      <div class="auth-actions">
+        <button type="button" class="btn primary" data-auth-action="retry">Retry account check</button>
+        ${googleSignInButtonHtml()}
+        <button type="button" class="btn" data-auth-action="settings">Account &amp; Login settings</button>
+        <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+      </div>
+      ${notice}
+      <p class="muted small">Checked ${esc(fmtTime(a.lastCheckedAt) || 'just now')} · ${esc(a.probe?.path || AUTH_STATUS_PATH)} → HTTP ${esc(a.probe?.http || 0)}</p>
+    </div></div>`;
+  }
+  if (a.phase === 'pending') {
+    return `<div class="view-inner auth-landing"><div class="auth-card"><h2>Checking your account…</h2><p>No workspace content is loaded until the account service answers.</p></div></div>`;
+  }
+  return `<div class="view-inner auth-landing"><div class="auth-card">
+    <div class="auth-mark" aria-hidden="true">${renderShallLogo({ variant: 'mark', height: 44, decorative: true })}</div>
+    <div class="v6-kicker">PRIVATE WORKSPACE</div>
+    <h2>Sign in to open your workspace</h2>
+    <p>Shall keeps each person's work separate. Sign in with your verified Google account to open only your own projects, conversations and results.</p>
+    ${a.reason === 'session-expired' ? '<div class="account-notice error" role="status">Your session could not be verified. Sign in again.</div>' : ''}
+    <div class="auth-actions">
+      ${googleSignInButtonHtml()}
+      <button type="button" class="btn" data-auth-action="settings">Account &amp; Login settings</button>
+      <button type="button" class="btn ghost" data-auth-action="help">Help &amp; connection diagnostics</button>
+    </div>
+    ${notice}
+    <ul class="auth-points muted small">
+      <li>You continue on Google's sign-in page; Shall never requests your Google password.</li>
+      <li>This runtime verifies your identity with /api/v1/auth/me before anything is shown.</li>
+      <li>No projects, conversations, drafts or queue counts are loaded until then.</li>
+    </ul>
+  </div></div>`;
+}
+function setHeaderText(title, subtitle) {
+  const titleEl = $('#v3-view-title'); if (titleEl) titleEl.textContent = title;
+  const subEl = $('#v3-view-subtitle'); if (subEl) subEl.textContent = subtitle;
+}
+function renderAuthScreen() {
+  const a = state.auth;
+  applyAuthChrome();
+  if (!a.blocked) {
+    // Legacy/local runtime with no active route (for example no workspace yet):
+    // Settings and Account & Login are still reachable from the footer / Cmd+,.
+    if (a.settingsOpen) {
+      const meta = viewMetaFor('settings');
+      setHeaderText(meta[0], meta[1]);
+      const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = true;
+      renderSettings();
+    }
+    return;
+  }
+  const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = true;
+  for (const sel of ['#v3-primary-tabs', '#v3-header-tabs', '#v3-nav', '#v3-projects', '#v3-conversations', '#v3-panel-body']) { const el = $(sel); if (el) el.innerHTML = ''; }
+  const workspace = $('#v3-workspace-select'); if (workspace) { workspace.innerHTML = '<option value="">Sign in to see workspaces</option>'; workspace.disabled = true; }
+  const project = $('#v3-project-select'); if (project) project.innerHTML = '<option value="">Sign in to see projects</option>';
+  const agent = $('#v3-agent-select'); if (agent) agent.innerHTML = '';
+  const panel = $('#v3-panel'); if (panel) panel.hidden = true;
+  const viewEl = $('#v3-view'); if (!viewEl) return;
+  if (a.screen === 'settings') {
+    const meta = viewMetaFor('settings');
+    setHeaderText(meta[0], 'Account & Login and connection diagnostics');
+    viewEl.className = 'view';
+    viewEl.innerHTML = renderBlockedSettingsHtml();
+  } else {
+    setHeaderText('Welcome', 'Sign in to open your private workspace');
+    viewEl.className = 'view';
+    viewEl.innerHTML = renderAuthLandingHtml();
+  }
+  closeSidebar();
+}
+function focusAccountSettingsSection() {
+  const target = $('#v3-account-settings'); if (!target) return;
+  try { target.scrollIntoView?.({ block: 'start' }); } catch { /* scroll is optional */ }
+  try { target.focus?.({ preventScroll: true }); } catch { /* focus is best-effort */ }
+}
+async function openAccountSettings() {
+  if (state.auth.locked) return;
+  closeAccountMenu({ restoreFocus: false });
+  const a = state.auth;
+  if (a.blocked || !nav) {
+    a.settingsOpen = true;
+    if (a.blocked) a.screen = 'settings';
+    renderAuthScreen();
+  } else {
+    if (state.view === 'settings') renderSettings();
+    else {
+      const result = await navigateAction({ type: 'navigate', view: 'settings', source: 'account-menu' });
+      if (result && !result.changed) renderSettings();
+    }
+    const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
+    a.settingsOpen = true;
+  }
+  focusAccountSettingsSection();
+}
+function syncAccountUi() {
+  const a = state.auth;
+  renderAccountFooter();
+  if (a.menuOpen) renderAccountMenu();
+  if (a.locked) { renderLockScreen(); return; }
+  if (a.blocked) { renderAuthScreen(); return; }
+  if (state.view === 'settings' || a.settingsOpen) {
+    if (nav) renderSettings(); else renderAuthScreen();
+  }
+}
+
+// --- actions: Google start, sign-out, lock/reauth, sessions, diagnostics
+function authStartErrorMessage(error) {
+  const status = Number(error?.status || 0);
+  if ([404, 405, 501].includes(status)) return 'Google sign-in is not configured on this runtime yet (route not found).';
+  if (status === 401 || status === 403) return 'Google sign-in was refused by this runtime.';
+  return `Google sign-in could not start: ${error?.message || 'unknown error'}`;
+}
+async function startGoogleSignIn({ intent = 'signin', prompt = null } = {}) {
+  const a = state.auth;
+  if (a.busy) return;
+  a.busy = 'signin'; a.notice = null;
+  renderAccountFooter();
+  const body = { returnTo: '/v3', channel: 'web' };
+  if (intent !== 'signin') body.intent = intent;
+  if (intent === 'reauth') body.reauth = true;
+  if (intent === 'switch_account') body.switchAccount = true;
+  if (intent === 'add_account') body.addAccount = true;
+  if (prompt) body.prompt = prompt;
+  try {
+    const data = await post(AUTH_START_PATH, body);
+    const url = authStartUrl(data);
+    if (!url) throw Object.assign(new Error('The runtime did not return a Google sign-in URL.'), { status: 502 });
+    if (!isSafeAuthRedirect(url)) throw Object.assign(new Error('The runtime returned an unexpected sign-in redirect.'), { status: 502 });
+    a.busy = null;
+    a.notice = { kind: 'ok', text: 'Redirecting to Google…' };
+    if (typeof location.assign === 'function') location.assign(url); else location.href = url;
+  } catch (error) {
+    a.busy = null;
+    a.notice = { kind: 'error', text: authStartErrorMessage(error) };
+    toast(a.notice.text);
+  }
+  syncAccountUi();
+}
+let idleLockTimer = null;
+let idleLockBound = false;
+function clearIdleLock() { clearTimeout(idleLockTimer); idleLockTimer = null; }
+function setupIdleLock() {
+  clearIdleLock();
+  if (!authIsSignedIn() || state.auth.locked || state.auth.blocked) return;
+  const minutes = autoLockMinutes(); if (!minutes) return;
+  if (!idleLockBound) {
+    idleLockBound = true;
+    const touch = () => { if (state.auth.locked || state.auth.blocked) return; setupIdleLock(); };
+    document.addEventListener('pointerdown', touch, { passive: true });
+    document.addEventListener('keydown', touch);
+  }
+  idleLockTimer = setTimeout(() => { lockShall('inactivity'); }, minutes * 60000);
+}
+function setAutoLockMinutes(value) {
+  const next = AUTH_AUTO_LOCK_OPTIONS.some(([minutes]) => minutes === String(value)) ? String(value) : '0';
+  try { if (next === '0') localStorage.removeItem(AUTH_AUTO_LOCK_KEY); else localStorage.setItem(AUTH_AUTO_LOCK_KEY, next); } catch { /* mirror only */ }
+  setupIdleLock();
+  toast(next === '0' ? 'Auto-lock is off for this browser.' : `This browser will lock after ${next} minutes of inactivity.`);
+}
+function lockScreenTabTrap(event) {
+  if (event.key !== 'Tab') return;
+  const box = event.currentTarget; if (!box) return;
+  const focusables = [...box.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+  if (!focusables.length) { event.preventDefault(); return; }
+  const first = focusables[0]; const last = focusables[focusables.length - 1]; const active = document.activeElement;
+  if (event.shiftKey && (active === first || active === box)) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
+}
+function removeLockScreen() {
+  const el = $('#v3-lock-screen'); if (el) { try { el.remove(); } catch { /* ignore */ } }
+  const app = $('#v3-app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
+}
+function renderLockScreen() {
+  const a = state.auth; if (!a.locked) return;
+  let el = $('#v3-lock-screen');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'v3-lock-screen'; el.className = 'lock-screen';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'v3-lock-title');
+    el.addEventListener('click', (event) => { const btn = event.target?.closest?.('[data-auth-action]'); if (btn) dispatchAuthAction(btn.dataset.authAction); });
+    el.addEventListener('keydown', lockScreenTabTrap);
+    document.body.appendChild(el);
+  }
+  const name = a.user?.name || a.user?.email || '';
+  const serverConfirmed = a.lockMode === 'server';
+  const notice = a.notice ? accountNoticeHtml() : (a.lockFailure ? `<div class="account-notice error" role="status">Server lock could not be confirmed (${esc(a.lockFailure)}). A local screen lock is applied on this browser.</div>` : '');
+  el.innerHTML = `<div class="lock-card">
+    <div class="auth-user-badge" aria-hidden="true">${AUTH_USER_ICON}</div>
+    <div class="v6-kicker">LOCKED</div>
+    <h2 id="v3-lock-title">Shall is locked</h2>
+    <p>${name ? `${esc(name)}, your ` : 'Your '}workspace is hidden.</p>
+    <p class="muted small">${serverConfirmed ? 'The runtime confirmed this session is locked. Re-authenticate with Google to continue.' : 'Local screen lock only — this runtime has not confirmed a server-side session lock. Re-authenticate with Google to continue on this browser.'}</p>
+    <div id="v3-lock-notice" role="status" aria-live="polite">${notice}</div>
+    <button type="button" class="google-signin-button" data-auth-action="unlock"${a.busy === 'signin' ? ' disabled' : ''}>${AUTH_GOOGLE_G}<span>Unlock with Google</span></button>
+    <button type="button" class="btn ghost" data-auth-action="sign-out-locked">Sign out of this browser</button>
+  </div>`;
+  const app = $('#v3-app'); if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
+  const focusTarget = el.querySelector('[data-auth-action="unlock"]'); if (focusTarget) { try { focusTarget.focus({ preventScroll: true }); } catch { /* focus is best-effort */ } }
+}
+async function lockShall(reason = 'manual') {
+  const a = state.auth;
+  if (a.locked || !authIsSignedIn()) return;
+  clearIdleLock();
+  if ($('#v3-modal') && !$('#v3-modal').hidden) closeModal();
+  closeAccountMenu({ restoreFocus: false });
+  a.busy = 'lock'; a.notice = null; a.lockFailure = null;
+  let serverLocked = false;
+  try { await post(AUTH_LOCK_PATH, reason === 'inactivity' ? { reason: 'inactivity' } : {}); serverLocked = true; }
+  catch (error) { if (![404, 405, 501].includes(Number(error?.status || 0))) a.lockFailure = error?.message || 'lock request failed'; }
+  a.busy = null;
+  a.locked = true; a.lockedAt = new Date().toISOString(); a.lockMode = serverLocked ? 'server' : 'local';
+  resetWorkspaceMemory();
+  renderAccountFooter();
+  renderLockScreen();
+}
+function finishSignedOut() {
+  const a = state.auth;
+  closeAccountMenu({ restoreFocus: false });
+  removeLockScreen();
+  resetWorkspaceMemory();
+  clearAccountMirrors();
+  clearIdleLock();
+  a.phase = 'signed_out'; a.blocked = true; a.locked = false; a.lockMode = null; a.lockedAt = null; a.lockFailure = null;
+  a.user = null; a.session = null; a.policy = null; a.error = null; a.screen = 'welcome'; a.settingsOpen = false; a.configured = true; a.reason = 'signed-out'; a.notice = null; a.busy = null;
+  try { history.replaceState(null, '', '/v3'); } catch { /* URL mirror only */ }
+  renderAccountFooter();
+  renderAuthScreen();
+}
+async function performSignOut(scope = 'here') {
+  const a = state.auth;
+  if (a.busy === 'signout') return false;
+  a.busy = 'signout'; a.notice = null;
+  const button = scope === 'all' ? $('#v3-signout-all') : $('#v3-signout-here');
+  if (button) button.disabled = true;
+  try {
+    const data = await post(AUTH_LOGOUT_PATH, scope === 'all' ? { scope: 'all', everywhere: true } : { scope: 'here', everywhere: false });
+    a.busy = null;
+    // The base runtime's logout ends only this session and does not echo the
+    // requested scope. Never claim "everywhere" unless the runtime confirms it.
+    const everywhereConfirmed = scope !== 'all' || Boolean(data && (data.everywhere === true || data.scope === 'all' || data.allSessions === true || data.revokedAll === true || data.everywhereConfirmed === true || Number(data.revokedCount) > 1));
+    if ($('#v3-modal') && !$('#v3-modal').hidden) closeModal();
+    finishSignedOut();
+    if (scope === 'all' && !everywhereConfirmed) {
+      a.notice = { kind: 'error', text: 'Signed out in this browser. This runtime only confirmed that this session ended — other devices may still be signed in.' };
+      renderAuthScreen();
+      toast('Signed out in this browser. Other devices were not confirmed as signed out.');
+    } else toast(scope === 'all' ? 'Signed out everywhere.' : 'Signed out in this browser.');
+    return true;
+  } catch (error) {
+    a.busy = null;
+    const status = Number(error?.status || 0);
+    const text = [404, 405, 501].includes(status) ? 'Sign-out is not available on this runtime yet (route not found).' : `Sign-out failed: ${error?.message || 'unknown error'}`;
+    a.notice = { kind: 'error', text };
+    toast(text);
+    if (button) button.disabled = false;
+    const modalNotice = $('#v3-signout-notice'); if (modalNotice) modalNotice.innerHTML = accountNoticeHtml();
+    syncAccountUi();
+    return false;
+  }
+}
+function openSignOutModal() {
+  const email = state.auth.user?.email;
+  openModal(`<h2 id="v3-modal-title">Sign out</h2>
+    <p>Choose how to sign out${email ? ` of <strong dir="auto">${esc(email)}</strong>` : ''}.</p>
+    <div id="v3-signout-notice" role="status" aria-live="polite">${accountNoticeHtml()}</div>
+    <div class="card" style="box-shadow:none;margin-bottom:8px;"><strong>Sign out here</strong><div class="muted small">Ends the session in this browser and clears local drafts for this browser. Other browsers and devices stay signed in. Work saved to your account is not deleted.</div><button type="button" class="btn" id="v3-signout-here" style="margin-top:8px;">Sign out here</button></div>
+    <div class="card" style="box-shadow:none;"><strong>Sign out everywhere</strong><div class="muted small">Ends every active session for this account on all browsers and devices when this runtime supports it. If the runtime only ends this session, Shall tells you that other devices were not confirmed. You will need to sign in again on each device. Work saved to your account is not deleted.</div><button type="button" class="btn danger" id="v3-signout-all" style="margin-top:8px;">Sign out everywhere</button></div>
+    <div class="form-actions"><button type="button" class="btn" id="v3-signout-cancel">Cancel</button></div>`);
+  $('#v3-signout-cancel').onclick = closeModal;
+  $('#v3-signout-here').onclick = () => { performSignOut('here'); };
+  $('#v3-signout-all').onclick = () => { performSignOut('all'); };
+}
+function openSwitchAccountModal() {
+  const email = state.auth.user?.email;
+  openModal(`<h2 id="v3-modal-title">Switch account</h2>
+    <p>You will be signed out in this browser${email ? ` (currently <span dir="auto">${esc(email)}</span>)` : ''}, then continue with Google to choose another account. Other sessions stay signed in, and work saved to your account is not deleted.</p>
+    <div class="form-actions"><button type="button" class="btn" id="v3-switch-cancel">Cancel</button><button type="button" class="btn primary" id="v3-switch-continue">Continue to Google</button></div>`);
+  $('#v3-switch-cancel').onclick = closeModal;
+  $('#v3-switch-continue').onclick = async () => {
+    const button = $('#v3-switch-continue'); if (button) button.disabled = true;
+    closeModal();
+    const signedOut = await performSignOut('here');
+    if (signedOut) await startGoogleSignIn({ intent: 'switch_account', prompt: 'select_account' });
+  };
+}
+function authSessionRowHtml(session, currentId) {
+  const id = session?.id ?? session?.sessionId ?? session?.session_id ?? null;
+  const current = session?.current === true || session?.isCurrent === true || (id && currentId && String(id) === String(currentId));
+  return `<div class="device-row"><div style="flex:1;min-width:0;"><strong>${esc(session?.label || session?.name || session?.channel || session?.device || 'Session')}</strong>${current ? ' <span class="badge green">This browser</span>' : ''}<div class="muted small">${session?.channel ? esc(session.channel) + ' · ' : ''}${session?.createdAt ? 'started ' + esc(fmtTime(session.createdAt)) : 'start time not reported'}${session?.lastSeenAt ? ' · last seen ' + esc(fmtTime(session.lastSeenAt)) : ''}${session?.expiresAt ? ' · expires ' + esc(fmtTime(session.expiresAt)) : ''}</div></div>${id && !current ? `<button type="button" class="btn small" data-session-revoke="${esc(String(id))}">Revoke</button>` : ''}</div>`;
+}
+async function openAccountSessionsModal() {
+  const a = state.auth;
+  const email = a.user?.email;
+  openModal(`<h2 id="v3-modal-title">Sessions &amp; devices</h2>
+    <p class="muted small">${email ? `Sessions for <span dir="auto">${esc(email)}</span>. ` : ''}Session listing is read from this runtime only; nothing is invented.</p>
+    <div id="v3-sessions-body" role="region" aria-live="polite"><div class="muted small">Reading sessions…</div></div>
+    <div class="form-actions" style="flex-wrap:wrap;">
+      <button type="button" class="btn" id="v3-sessions-remote">Open Remote Control &amp; devices</button>
+      <button type="button" class="btn" id="v3-sessions-signout">Sign out…</button>
+      <button type="button" class="btn primary" id="v3-sessions-close">Close</button>
+    </div>`);
+  $('#v3-sessions-close').onclick = closeModal;
+  $('#v3-sessions-signout').onclick = () => { closeModal(); openSignOutModal(); };
+  $('#v3-sessions-remote').onclick = () => { closeModal(); if (state.auth.blocked || !nav) { toast('Sign in to manage paired remote devices.'); return; } setView('remote'); };
+  const body = $('#v3-sessions-body');
+  const current = authSessionRowHtml(a.session && typeof a.session === 'object' && (a.session.id || a.session.createdAt) ? { ...a.session, current: true, label: 'This browser' } : { current: true, label: 'This browser', channel: a.session?.channel || null, createdAt: a.session?.createdAt, expiresAt: a.session?.expiresAt }, a.session?.id);
+  const res = await authJsonRequest(AUTH_SESSIONS_PATH);
+  if (!body) return;
+  if (res.networkError || res.status === 404 || res.status === 405 || res.status === 501) {
+    body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="account-notice" role="status">This runtime does not expose a session list yet. <strong>Sign out here</strong> ends this browser's session; <strong>Sign out everywhere</strong> ends all sessions only when the runtime supports it. You can also manage paired remote devices in Remote Control.</div>`;
+    return;
+  }
+  if (!res.ok) {
+    body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="account-notice error" role="status">Sessions could not be listed (HTTP ${esc(res.status || 0)}).</div>`;
+    return;
+  }
+  const list = Array.isArray(res.data?.sessions) ? res.data.sessions : (Array.isArray(res.data?.devices) ? res.data.devices : (Array.isArray(res.data) ? res.data : []));
+  body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="section-heading muted small" style="margin-top:8px;">Account sessions</div>${list.length ? list.map((session) => authSessionRowHtml(session, a.session?.id)).join('') : '<div class="muted small">The runtime returned no active sessions list.</div>'}`;
+  for (const button of [...body.querySelectorAll('[data-session-revoke]')]) {
+    button.onclick = async () => {
+      const id = button.dataset.sessionRevoke;
+      button.disabled = true;
+      try {
+        await post(`${AUTH_SESSIONS_PATH}/${encodeURIComponent(id)}/revoke`, {});
+        toast('Session revoked.');
+        await openAccountSessionsModal();
+      } catch (error) {
+        button.disabled = false;
+        toast([404, 405, 501].includes(Number(error?.status || 0)) ? 'Revoking individual sessions is not supported by this runtime yet.' : error.message || 'The session could not be revoked.');
+      }
+    };
+  }
+}
+function openHelpDiagnostics() {
+  const a = state.auth;
+  const probe = a.probe || {};
+  openModal(`<h2 id="v3-modal-title">Help &amp; connection diagnostics</h2>
+    <p>Check this browser's connection to the local Shall runtime. Diagnostics are read-only.</p>
+    <div class="account-help-summary">
+      <div><span class="muted">Account:</span> <strong>${esc(authPhaseLabel())}</strong></div>
+      <div><span class="muted">Auth status check:</span> ${probe.path ? `${esc(probe.path)} → HTTP ${esc(probe.http || 0)}` : 'not checked yet'}</div>
+      <div><span class="muted">Last checked:</span> ${esc(fmtTime(a.lastCheckedAt) || '—')}</div>
+    </div>
+    <div id="v3-help-health" role="region" aria-live="polite"></div>
+    <div class="form-actions" style="flex-wrap:wrap;">
+      <button type="button" class="btn" id="v3-help-check">Check connection</button>
+      <button type="button" class="btn" id="v3-help-runtime">Open runtime diagnostics</button>
+      <button type="button" class="btn" id="v3-help-retry">Retry account check</button>
+      <button type="button" class="btn primary" id="v3-help-close">Close</button>
+    </div>`);
+  $('#v3-help-close').onclick = closeModal;
+  $('#v3-help-check').onclick = () => { checkRuntimeConnection(); };
+  $('#v3-help-runtime').onclick = () => { closeModal(); openRuntimeDiagnostics(); };
+  $('#v3-help-retry').onclick = async () => { closeModal(); await retryAccountResolution(); };
+}
+async function checkRuntimeConnection() {
+  const out = $('#v3-help-health'); if (!out) return;
+  out.innerHTML = '<div class="account-notice" role="status">Checking /api/v1/health…</div>';
+  try {
+    const res = await fetch('/api/v1/health', { headers: { accept: 'application/json' }, credentials: 'same-origin' });
+    let text = ''; try { text = await res.text(); } catch { text = ''; }
+    let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    if (!res.ok) { out.innerHTML = `<div class="account-notice error" role="status">Runtime health answered HTTP ${esc(res.status || 0)}.</div>`; return; }
+    const label = data?.status && typeof data.status === 'string' ? data.status : (data?.ok === false ? 'unhealthy' : 'reachable');
+    out.innerHTML = `<div class="account-notice ok" role="status">Runtime ${esc(label)} · ${esc(fmtTime(data?.time) || new Date().toLocaleTimeString())}</div>`;
+  } catch (error) {
+    out.innerHTML = `<div class="account-notice error" role="status">Runtime health could not be reached: ${esc(error?.message || 'network error')}</div>`;
+  }
+}
+async function retryAccountResolution() {
+  const a = state.auth;
+  if (a.busy === 'retry') return;
+  a.busy = 'retry'; a.notice = null;
+  renderAccountFooter();
+  await resolveAccount();
+  a.busy = null;
+  if (a.locked) { renderLockScreen(); return; }
+  if (a.blocked) { renderAuthScreen(); return; }
+  if (!nav) {
+    try {
+      await initComposerSelectors();
+      await loadRoles();
+      const booted = await bootNavigation();
+      if (booted) { await refreshPermissionState(); await refreshBadges(); renderAttachChips(); restoreDraft(); setupIdleLock(); }
+      else renderAttachChips();
+    } catch (error) {
+      a.notice = { kind: 'error', text: error?.message || 'The workspace could not be loaded.' };
+      syncAccountUi();
+    }
+  } else syncAccountUi();
+}
+function dispatchAuthAction(action) {
+  if (!action) return;
+  Promise.resolve(handleAuthAction(action)).catch((error) => {
+    state.auth.notice = { kind: 'error', text: error?.message || 'The account action failed.' };
+    toast(state.auth.notice.text);
+    syncAccountUi();
+  });
+}
+async function handleAuthAction(action) {
+  if (!action) return;
+  if (action === 'signin') { await startGoogleSignIn({ intent: 'signin' }); return; }
+  if (action === 'retry') { await retryAccountResolution(); return; }
+  if (action === 'settings' || action === 'account-settings') { await openAccountSettings(); return; }
+  if (action === 'help') { openHelpDiagnostics(); return; }
+  if (action === 'welcome') { state.auth.screen = 'welcome'; state.auth.settingsOpen = false; renderAuthScreen(); return; }
+  if (action === 'reauth') { await startGoogleSignIn({ intent: 'reauth', prompt: 'select_account' }); return; }
+  if (action === 'switch-account') { openSwitchAccountModal(); return; }
+  if (action === 'add-account') { await startGoogleSignIn({ intent: 'add_account', prompt: 'select_account' }); return; }
+  if (action === 'sessions') { await openAccountSessionsModal(); return; }
+  if (action === 'lock') { await lockShall('manual'); return; }
+  if (action === 'sign-out' || action === 'sign-out-here' || action === 'sign-out-all') { openSignOutModal(); return; }
+  if (action === 'sign-out-locked') { await performSignOut('here'); return; }
+  if (action === 'unlock') { await startGoogleSignIn({ intent: 'reauth', prompt: 'select_account' }); return; }
 }
 
 // ---------------------------------------------------------------------------
@@ -4279,6 +5395,7 @@ function renderPalette() {
   if (status) status.textContent = items.length ? `${items.length} command${items.length === 1 ? '' : 's'} available` : 'No matching command';
 }
 function openPalette() {
+  if (!authContentAllowed()) return;
   paletteReturnFocus = document.activeElement;
   state.paletteItems = buildPaletteItems(); state.paletteVisible = state.paletteItems; state.paletteIndex = 0;
   $('#v3-palette').hidden = false; const input = $('#v3-palette-input'); input.value = ''; renderPalette(); input.focus();
@@ -4300,6 +5417,8 @@ async function runPaletteIndex(index) {
 // ---------------------------------------------------------------------------
 function handleViewClick(e) {
   const t = e.target.closest('button, [data-suggestion]'); if (!t) return;
+  if (t.dataset.authAction) { dispatchAuthAction(t.dataset.authAction); return; }
+  if (state.auth.blocked) return;
   if (t.dataset.view) { e.preventDefault(); setView(t.dataset.view); return; }
   if (t.dataset.suggestion) { const ta = $('#v3-input'); ta.value = t.dataset.suggestion; autosize(); saveDraft(); ta.focus(); return; }
   if (t.dataset.openConversation !== undefined) { if (t.dataset.openConversation) openConversation(t.dataset.openConversation); return; }
@@ -4686,7 +5805,7 @@ function handleViewClick(e) {
     return;
   }
   if (state.view === 'traceability') return;
-  if (state.view === 'settings') {
+  if (state.view === 'settings' || state.auth.settingsOpen) {
     if (t.dataset.localeSet) { applyLocale(t.dataset.localeSet, { persist: true }); return; }
     if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
     if (t.dataset.modeSet) { changeMode(t.dataset.modeSet); return; }
@@ -4697,6 +5816,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (t.id === 'v3-auto-lock') { setAutoLockMinutes(t.value); return; }
   if (t.dataset && t.dataset.missionActor) { state.missionActors = state.missionActors || {}; state.missionActors[t.dataset.missionActor] = t.value; return; }
   if (t.dataset.proactivePolicyId) { patch(`/api/v1/intelligence/findings/${encodeURIComponent(t.dataset.proactivePolicyId)}/policy`, { policy: t.value }).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
   if (t.dataset.movePrompt) { const id = t.dataset.movePrompt; patch(`/api/v1/prompts/${id}/backlog`, { projectId: state.projectId, backlogId: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
@@ -4900,16 +6020,24 @@ function bindStatic() {
   $('#v3-palette-list').addEventListener('click', (e) => { const b = e.target.closest('[data-palette-index]'); if (b) runPaletteIndex(Number(b.dataset.paletteIndex)); });
   document.addEventListener('keydown', (e) => {
     const meta = e.metaKey || e.ctrlKey;
+    if (state.auth.locked) return;
+    if (state.auth.menuOpen) {
+      if (e.key === 'Escape') { e.preventDefault(); closeAccountMenu({ restoreFocus: true }); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') { e.preventDefault(); moveAccountMenuFocus(e.key); return; }
+      if (e.key === 'Tab') closeAccountMenu();
+    }
+    if (meta && (e.key === ',' || e.code === 'Comma')) { e.preventDefault(); if (!$('#v3-modal').hidden) closeModal(); openAccountSettings(); return; }
+    if (e.key === 'Escape') {
+      if (!$('#v3-palette').hidden) { closePalette(); return; }
+      if (!$('#v3-modal').hidden) { closeModal(); return; }
+      if ($('#v3-app').classList.contains('sidebar-open')) { closeSidebar(); return; }
+    }
+    if (state.auth.blocked) return;
     if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('#v3-palette').hidden) closePalette(); else if ($('#v3-modal').hidden) openPalette(); return; }
     if (meta && e.key.toLowerCase() === 'b') { e.preventDefault(); $('#v3-collapse').click(); return; }
     if (meta && e.key.toLowerCase() === 'n') { e.preventDefault(); newChat(); return; }
     if (meta && e.altKey && ['1', '2', '3'].includes(e.key)) {
       e.preventDefault(); changeMode(e.key === '1' ? 'simple' : e.key === '2' ? 'professional' : 'command'); return;
-    }
-    if (e.key === 'Escape') {
-      if (!$('#v3-palette').hidden) { closePalette(); return; }
-      if (!$('#v3-modal').hidden) { closeModal(); return; }
-      if ($('#v3-app').classList.contains('sidebar-open')) { closeSidebar(); return; }
     }
     if (e.metaKey && e.key === 'Enter') { e.preventDefault(); sendPrompt(); }
   });
@@ -4987,6 +6115,8 @@ async function revokePermissionGrant() {
   catch (error) { toast(error.message); }
 }
 async function initComposerSelectors() {
+  if (state.composerSelectorsBound) { await refreshModelOptions(); return; }
+  state.composerSelectorsBound = true;
   const permission = $('#v3-permission');
   if (permission) {
     permission.addEventListener('change', async () => {
@@ -5023,17 +6153,25 @@ let pwaInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); pwaInstallPrompt = event; const card = $('#v3-pwa-install-card'); if (card) card.hidden = false; });
 window.addEventListener('appinstalled', () => { pwaInstallPrompt = null; const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; if ($('.v3-app')) toast('Shall installed as an app.'); });
 
-async function init() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-  ensureShellNavigation();
-  initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
+async function bootAuthorizedWorkspace() {
   await initComposerSelectors();
   await loadRoles();
   const booted = await bootNavigation();
-  if (!booted) { renderAttachChips(); return; }
+  if (!booted) { renderAttachChips(); return false; }
   await refreshPermissionState();
   await refreshBadges();
-  renderAttachChips(); restoreDraft();
+  renderAttachChips(); restoreDraft(); setupIdleLock();
+  return true;
+}
+async function init() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  ensureShellNavigation();
+  ensureAccountUi();
+  initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
+  await resolveAccount();
+  if (state.auth.locked) { renderLockScreen(); return; }
+  if (state.auth.blocked) { renderAuthScreen(); return; }
+  await bootAuthorizedWorkspace();
 }
 init().catch((error) => {
   const el = $('#v3-view');
