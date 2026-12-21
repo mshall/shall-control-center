@@ -47,6 +47,10 @@ paid provider, AI image/audio service or network call is used.
 - `POST /api/v1/game-studio/assets/:id/approve` records owner approval for any
   asset. Assets start draft; creation increments version.
 
+## Audio Studio (CP-110)
+- `{kind:'audio', name, waveform:'sine'|'triangle'|'square'|'sawtooth', baseHz:80…2000, durationMs:80…4000, notes:[semitone offsets -24…24, 1…8]}` — deterministic WebAudio cue spec with computed frequencies. UI **Preview synthesized cue** plays locally using WebAudio (no samples, network or licensing dependency). Stored as a draft asset; regeneration increments version. No engine audio export.
+## Cinematic Studio (CP-110)
+- `{kind:'cinematic', name, scene:'arrival'|'lantern'|'shadow', characterAssetId?}` — deterministic 3-shot storyboard spec (titles, durations, camera, captions, optional same-game character) + SVG storyboard preview. Not a rendered cinematic/video/engine timeline; owner can approve via asset endpoint.
 ## API / evidence
 - Routes: list/create assets under a game, import, get asset, check animation,
   approve asset. Service: `GameStudioService` methods + migration
@@ -62,7 +66,7 @@ paid provider, AI image/audio service or network call is used.
   generated level with matching walls/fireflies, collected all 4 and reached exit
   (`all_complete`), zero console errors.
 
-**Limits:** original procedural art only (not production-quality/multi-format
-assets), no AI generation/3D/audio asset studio, no audio/runtime asset binding
+**Limits:** original procedural art/audio/storyboard specs only (not production-quality/multi-format
+assets), no AI generation/3D studio or rendered video/audio engine export, no audio asset binding
 to the playable game yet; generated worlds are playable via explicit query link but not exported to an engine,
 no engine project/build or external marketplace integration.

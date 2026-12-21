@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-110 — V6 Audio Studio + Cinematic Studio (procedural cues/storyboards)
+
+**Status: private development branch; 604 tests (603 pass, 1 skipped); goal active.**
+
+- Migration `0055_v6_audio_cinematic_studios` rebuilds `game_creative_assets` preserving rows and widening kind to character/world/animation/audio/cinematic.
+- `GameStudioService.createAudioCue`: validates waveform/baseHz/durationMs/notes, computes deterministic frequencies, stores kind audio spec (no sample assets). `createCinematic`: validates scene/optional same-game character, creates deterministic 3-shot storyboard spec (titles/durations/camera/captions) + SVG preview, stores kind cinematic. Both use `#saveAsset` versioning/name rules.
+- API POST assets dispatch supports `audio` and `cinematic`; UI Creative Studios modal adds Audio Studio (waveform/Hz/ms/notes) and Cinematic Studio (scene/optional character), previews audio via local WebAudio (Preview synthesized cue) and cinematic SVG. Asset cards show audio specs/cinematic scenes.
+- Evidence `reports/evidence/v6-audio-cinematic-qa-2026-12-21.json` + `v6-audio-cinematic-studios.png`: generated Lantern Chime (triangle 330Hz [0,4,7] → 330/415.77/494.44), clicked preview (`__studioAudioPreviewCount=1`, preview toast), generated Shadow Beat scene with 3 panels and character asset; zero console errors. Product test added for specs/validation/versioning/list. Docs updated.
+- Limits: procedural WebAudio cue specs and SVG storyboards only; no sample library, rendered video/cinematic timeline/engine audio export, no audio binding into reference game yet, no automatic owner approval (asset approval endpoint remains manual).
+
 ## CP-2026-12-21-109 — V6 Android offline WebView wrapper source prepared; no APK claimed
 
 **Status: private development branch; 603 tests (602 pass, 1 skipped); goal active.**

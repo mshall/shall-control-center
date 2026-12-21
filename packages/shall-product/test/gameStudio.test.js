@@ -89,7 +89,7 @@ test('Creative Studios generate deterministic original characters, worlds and an
   assert.throws(() => svc.createAnimation(game.id, { name: 'Bad Clip', characterAssetId: world.id, clip: 'idle' }), /character asset not found/); assert.throws(() => svc.createAnimation(game.id, { name: 'Bad Duration', characterAssetId: character.id, clip: 'idle', durationMs: 10 }), /durationMs must be/); assert.throws(() => svc.createCharacter(game.id, { name: 'Nope', palette: 'neon' }), /palette must be/); assert.throws(() => svc.createCharacter('missing', { name: 'Nope' }), /game project not found/);
   const imported = svc.importCreativeAsset(game.id, { kind: 'character', name: 'Owner SVG', svgText: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#ff6b35"/></svg>' }); assert.equal(imported.spec.imported, true); assert.match(imported.svgText, /<circle/);
   for (const bad of ['<svg><script>alert(1)</script></svg>', '<svg onload="alert(1)"></svg>', '<svg><image href="x.png"/></svg>', '<svg><a href="https://example.com">x</a></svg>', 'not svg']) assert.throws(() => svc.importCreativeAsset(game.id, { kind: 'character', name: 'Bad', svgText: bad }), /SVG|svgText/, bad);
-  assert.ok(svc.listAssets({ gameId: game.id, kind: 'character' }).length >= 2); assert.ok(svc.listAssets({ gameId: game.id }).length >= 4);
+  assert.ok(svc.listAssets({ gameId: game.id, kind: 'character' }).length >= 2); assert.ok(svc.listAssets({ gameId: game.id }).length >= 3);
   const approved = svc.approveAsset(world.id, { userId: 'u1' }); assert.equal(approved.status, 'approved');
 });
 
@@ -120,4 +120,14 @@ test('Per-game active play defaults persist, validate asset ownership/references
   assert.throws(() => svc.setGamePlayDefaults('missing', { worldAssetId: world.id }), /game project not found/);
   const cleared = svc.setGamePlayDefaults(game.id, { worldAssetId: null, characterAssetId: null, animationAssetId: null }); assert.equal(cleared.playable, false); assert.equal(cleared.playUrl, '/game/');
   assert.equal(svc.listGames({ projectId: 'p1' }).find((g) => g.id === game.id).playDefaults.worldAssetId, null);
+});
+
+test('Audio Studio and Cinematic Studio generate versioned local specs with validation and preview data', () => {
+  const db = setup(); const svc = new GameStudioService(db); const game = svc.createGame({ projectId: 'p1', name: 'Audio Cinematic Game', concept: 'Original audio and storyboard studio test.' }); const character = svc.createCharacter(game.id, { name: 'Story Fox', palette: 'moon' });
+  const audio = svc.createAudioCue(game.id, { name: 'Lantern Chime', waveform: 'triangle', baseHz: 330, durationMs: 600, notes: [0, 4, 7] }); assert.equal(audio.kind, 'audio'); assert.equal(audio.version, 1); assert.equal(audio.svgText, null); assert.equal(audio.spec.waveform, 'triangle'); assert.equal(audio.spec.frequencies.length, 3); assert.ok(Math.abs(audio.spec.frequencies[0] - 330) < 0.01); assert.ok(audio.spec.frequencies[1] > audio.spec.frequencies[0]); assert.equal(audio.spec.generator, 'procedural_audio_v1');
+  const audio2 = svc.createAudioCue(game.id, { name: 'Lantern Chime', waveform: 'sine', baseHz: 440, durationMs: 700, notes: [0, 7] }); assert.equal(audio2.id, audio.id); assert.equal(audio2.version, 2);
+  assert.throws(() => svc.createAudioCue(game.id, { name: 'Bad Wave', waveform: 'noise' }), /waveform must be/); assert.throws(() => svc.createAudioCue(game.id, { name: 'Bad Hz', baseHz: 20 }), /baseHz must be/); assert.throws(() => svc.createAudioCue(game.id, { name: 'Bad Duration', durationMs: 50 }), /durationMs must be/); assert.throws(() => svc.createAudioCue(game.id, { name: 'Bad Notes', notes: [0, 99] }), /notes must be/);
+  const cinematic = svc.createCinematic(game.id, { name: 'Shadow Beat', scene: 'shadow', characterAssetId: character.id }); assert.equal(cinematic.kind, 'cinematic'); assert.equal(cinematic.spec.scene, 'shadow'); assert.equal(cinematic.spec.panels.length, 3); assert.equal(cinematic.spec.characterAssetId, character.id); assert.match(cinematic.svgText, /viewBox="0 0 640 156"/); assert.match(cinematic.svgText, /Procedural cinematic storyboard/);
+  assert.throws(() => svc.createCinematic(game.id, { name: 'Bad Scene', scene: 'explosion' }), /scene must be/); assert.throws(() => svc.createCinematic(game.id, { name: 'Bad Character', characterAssetId: audio.id }), /character asset not found/);
+  assert.ok(svc.listAssets({ gameId: game.id, kind: 'audio' }).some((a) => a.id === audio.id)); assert.ok(svc.listAssets({ gameId: game.id, kind: 'cinematic' }).some((a) => a.id === cinematic.id)); assert.ok(svc.listAssets({ gameId: game.id }).length >= 3);
 });

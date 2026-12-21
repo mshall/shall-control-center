@@ -1,0 +1,26 @@
+{
+  "audio": {
+    "name": "Lantern Chime",
+    "waveform": "triangle",
+    "frequencies": [
+      330,
+      415.77,
+      494.44
+    ],
+    "version": 1
+  },
+  "audioPreviewToast": "Synthesized audio cue preview playing locally.",
+  "modalShowsAudioAndCinematic": true,
+  "cinematic": {
+    "name": "Shadow Beat",
+    "scene": "shadow",
+    "panels": [
+      "A long shadow",
+      "The lantern dims",
+      "A new resolve"
+    ],
+    "hasSvg": true,
+    "characterAssetId": "ast_d74e436d-0aa"
+  },
+  "consoleErrors": []
+}

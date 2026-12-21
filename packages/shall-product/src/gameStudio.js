@@ -291,4 +291,19 @@ export class GameStudioService {
     return this.getPlayProfile(gameId);
   }
 
+
+  createAudioCue(gameId, { name = 'Lantern Chime', waveform = 'sine', baseHz = 440, durationMs = 800, notes = [0, 4, 7] } = {}) {
+    const cleanName = text(name, 'name', 120, true); if (!['sine', 'triangle', 'square', 'sawtooth'].includes(waveform)) throw new Error('waveform must be sine, triangle, square or sawtooth'); if (!Number.isFinite(baseHz) || baseHz < 80 || baseHz > 2000) throw new Error('baseHz must be between 80 and 2000'); if (!Number.isInteger(durationMs) || durationMs < 80 || durationMs > 4000) throw new Error('durationMs must be an integer between 80 and 4000'); if (!Array.isArray(notes) || !notes.length || notes.length > 8 || notes.some((n) => !Number.isFinite(n) || n < -24 || n > 24)) throw new Error('notes must be 1 to 8 semitone offsets between -24 and 24');
+    const frequencies = notes.map((n) => Math.round(baseHz * (2 ** (n / 12)) * 100) / 100); return this.#saveAsset({ gameId, kind: 'audio', name: cleanName, spec: { waveform, baseHz, durationMs, notes: [...notes], frequencies, generator: 'procedural_audio_v1' }, svgText: null });
+  }
+  createCinematic(gameId, { name = 'Lantern Storyboard', scene = 'arrival', characterAssetId = null } = {}) {
+    const cleanName = text(name, 'name', 120, true); if (!['arrival', 'lantern', 'shadow'].includes(scene)) throw new Error('scene must be arrival, lantern or shadow'); let character = null; if (characterAssetId) { character = this.#assetRow(characterAssetId); if (!character || character.game_id !== gameId || character.kind !== 'character') throw new Error('character asset not found in this game'); }
+    const titles = scene === 'arrival' ? ['A quiet meadow', 'The fox wakes', 'First light'] : scene === 'lantern' ? ['A flickering glow', 'The path opens', 'Into the brook'] : ['A long shadow', 'The lantern dims', 'A new resolve'];
+    const panels = titles.map((title, i) => ({ shot: i + 1, title, durationMs: 1800 + i * 300, camera: i === 1 ? 'slow push-in' : 'gentle pan', caption: scene === 'shadow' ? 'The wanderer draws near.' : scene === 'lantern' ? 'Carry the light forward.' : 'The meadow waits.' }));
+    const colors = scene === 'shadow' ? ['#1a2238', '#584c7a', '#d7c8ff'] : scene === 'lantern' ? ['#fff0d6', '#ffb347', '#7a5235'] : ['#efe1c4', '#c96b32', '#5c6b43'];
+    const shapes = panels.map((p, i) => `<rect x="${16 + i * 208}" y="20" width="192" height="116" rx="10" fill="${colors[i % colors.length]}"/><circle cx="${70 + i * 208}" cy="${76 + (i % 2) * 8}" r="24" fill="${colors[(i + 1) % colors.length]}" opacity=".9"/><path d="M${30 + i * 208} 124 L${78 + i * 208} 68 L${126 + i * 208} 124 Z" fill="${colors[(i + 2) % colors.length]}" opacity=".55"/>`).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 156" role="img" aria-label="Procedural cinematic storyboard"><rect width="640" height="156" rx="18" fill="#f7f0e3"/>${shapes}</svg>`;
+    return this.#saveAsset({ gameId, kind: 'cinematic', name: cleanName, spec: { scene, panels, characterAssetId: character?.id ?? null, generator: 'procedural_storyboard_v1' }, svgText: svg });
+  }
+
 }
