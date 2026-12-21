@@ -144,3 +144,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-027 — Challenger records structured critique and an explicit owner decision; it does not fabricate independent AI reviews
 
 **Status:** Accepted · **Decision.** Migration `0026_challenger` stores review decisions/context and 14 structured point types with fact classes, evidence and confidence. The independence gate requires a reviewer different from the author/createdBy plus an explicit independence statement; it is a recorded assertion, not cryptographic proof or actual model independence. Decided reviews become immutable. No AI reviewer execution, AI Council integration, automatic ADR writing or validation-experiment execution is claimed in this slice.
+
+## ADR-028 — Approved scoped memory is injected into local model context, not rewritten into owner prompts
+
+**Status:** Accepted · **Decision.** For local conversational model calls, `memory.resolve({projectId})` is appended to the local system message; for local coding-agent runs it is appended to the task passed to the agent. Original `prompt_text` and traceability records are preserved unchanged for audit. Scoped resolution includes only approved project memory + explicit `global_engineering` standards; personal/other-project memory is not included. Provider-CLI/subscription dispatch, plugins and external redaction enforcement are not covered. A `Memory` execution step records the count applied.

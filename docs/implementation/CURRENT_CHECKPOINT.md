@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-047 — V5.0 memory context injection (local paths)
+
+**Status: private development branch; 537 tests (536 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Wired approved scoped memory into local model context: conversational modes inject `resolve(projectId)` into the local chat system message; local coding agents append the same scoped context to the task passed to the agent. Original `prompt_text`/traceability is unchanged; a `Memory` step records the count applied.
+- Scope safety integration test: project + `global_engineering` approved memory included; personal and other-project memory excluded; original prompt text unchanged; output completed. No migration required (still 26).
+- Tests: **537 tests, 536 pass, 0 fail, 1 skip**. No new browser UI; existing Memory browser audit remains.
+- **Not done:** injection for provider-CLI/subscription execution, plugin/MCP context, semantic search/conflict workflow/inheritance/redaction enforcement; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, compute network, model evolution, templates, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-046 — V5.0 AI Challenger foundation
 
 **Status: private development branch; 536 tests (535 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

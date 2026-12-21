@@ -47,6 +47,10 @@ Implemented migration 0025, on-demand project indexing from canonical records, o
 
 Implemented migration 0026, 14 structured critique types, fact classes/evidence/confidence, independent-reviewer identity gate, owner decision with conditions, immutable decided reviews, HTTP and Challenger UI (536 tests, 535 pass, 1 skip; browser audit and screenshot). Next: real model-generated independent assessments, AI Council integration, automatic ADR capture, validation experiment execution, disagreement synthesis and dark/mobile/Arabic QA.
 
+### Memory context injection update (CP-047)
+
+Injected approved scoped memory (`resolve(projectId)`) into local conversational system messages and local coding-agent task context; original prompt/traceability preserved; memory step count recorded; integration test proves project+global apply and personal/other-project leak is excluded (537 tests, 536 pass, 1 skip). Next: provider-CLI context delivery within authorized policy, plugin/MCP redaction, semantic search/conflict workflow/inheritance and usage audit UI.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

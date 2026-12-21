@@ -882,6 +882,21 @@ export function createApp({
     WHERE m.source = 'ollama' AND m.lifecycle IN ('qualified','active')
     ORDER BY COALESCE(s.total, -1) DESC, m.identifier LIMIT 1`).get() ?? null;
 
+  // Approved, scope-resolved owner memory is injected into local
+  // conversational and local-coding model context only. The original prompt
+  // text and traceability records stay unchanged.
+  const memoryContextForProject = (projectId) => {
+    try {
+      const items = memory.resolve({ projectId }).slice(0, 40);
+      if (!items.length) return null;
+      const lines = items.map((m) => `- [${m.scope}] ${m.title}: ${String(m.content).slice(0, 1000)}`);
+      return {
+        count: items.length,
+        text: `\n\nApproved owner memory for this authorized project (apply unless it conflicts with the current explicit owner instruction):\n${lines.join('\n')}`.slice(0, 12000),
+      };
+    } catch { return null; }
+  };
+
   async function defaultChatModel({ model, messages, signal }) {
     const timeout = AbortSignal.timeout(180_000);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -952,8 +967,10 @@ export function createApp({
         const modelId = cap.modelIdentifier;
         if (!modelId) return { status: 'waiting', error: 'No local conversational model is available; this mode does not escalate to a metered API.' };
         pushStep(run.id, 'Dispatch', `local conversational model "${modelId}" via Ollama chat (read-only)`);
+        const approvedMemory = memoryContextForProject(run.project_id);
+        if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local model context`);
         const messages = [
-          { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' },
+          { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' + (approvedMemory?.text ?? '') },
           { role: 'user', content: `Mode: ${run.mode}\n\n${run.prompt_text}` },
         ];
         const started = Date.now();
@@ -1080,8 +1097,10 @@ export function createApp({
         ? async (args) => codingModelCall({ model: modelId, ...args })
         : async (args) => ollamaCodingModel({ model: modelId, ...args });
       const agent = codingAgentOverride ?? new LocalCodingAgent({ modelCall });
+      const approvedMemory = memoryContextForProject(run.project_id);
+      if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
       const agentResult = await agent.run({
-        task: run.prompt_text, directory: target.directory, signal,
+        task: run.prompt_text + (approvedMemory?.text ?? ''), directory: target.directory, signal,
         verification: { requiredChange: true },
         limits: ctx.executionPolicy ?? {},
         onEvent: (event) => {
