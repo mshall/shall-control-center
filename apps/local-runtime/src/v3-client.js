@@ -1843,11 +1843,17 @@ function renderPalette() {
   const q = $('#v3-palette-input').value.trim().toLowerCase();
   const items = state.paletteItems.filter((i) => !q || i.label.toLowerCase().includes(q)).slice(0, 18);
   state.paletteVisible = items;
-  $('#v3-palette-list').innerHTML = items.length ? `<div class="palette-group-label">Actions</div>` + items.map((i, idx) => `<button class="palette-item" data-palette-index="${idx}"><span>${esc(i.label)}</span><span class="kind">${esc(i.kind)}</span></button>`).join('') : '<div class="empty" style="padding:24px;"><p>No matching command.</p></div>';
+  if (state.paletteIndex >= items.length) state.paletteIndex = 0;
+  if (state.paletteIndex < 0) state.paletteIndex = 0;
+  $('#v3-palette-list').innerHTML = items.length ? `<div class="palette-group-label">Actions</div>` + items.map((i, idx) => `<button class="palette-item${idx === state.paletteIndex ? ' active' : ''}" id="palette-opt-${idx}" data-palette-index="${idx}"><span>${esc(i.label)}</span><span class="kind">${esc(i.kind)}</span></button>`).join('') : '<div class="empty" style="padding:24px;"><p>No matching command.</p></div>';
+  const input = $('#v3-palette-input');
+  if (items.length) input.setAttribute('aria-activedescendant', `palette-opt-${state.paletteIndex}`); else input.removeAttribute('aria-activedescendant');
+  const status = $('#v3-palette-status');
+  if (status) status.textContent = items.length ? `${items.length} command${items.length === 1 ? '' : 's'} available` : 'No matching command';
 }
 function openPalette() {
   paletteReturnFocus = document.activeElement;
-  state.paletteItems = buildPaletteItems(); state.paletteVisible = state.paletteItems;
+  state.paletteItems = buildPaletteItems(); state.paletteVisible = state.paletteItems; state.paletteIndex = 0;
   $('#v3-palette').hidden = false; const input = $('#v3-palette-input'); input.value = ''; renderPalette(); input.focus();
   const app = $('#v3-app'); if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
 }
@@ -2355,13 +2361,14 @@ function bindStatic() {
     if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
   });
-  $('#v3-palette-input').addEventListener('input', renderPalette);
+  $('#v3-palette-input').addEventListener('input', () => { state.paletteIndex = 0; renderPalette(); });
   $('#v3-palette-input').addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closePalette(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault(); const n = state.paletteVisible.length; if (!n) return;
       state.paletteIndex = (state.paletteIndex + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
       $$('.palette-item').forEach((el, i) => el.classList.toggle('active', i === state.paletteIndex));
+      $('#v3-palette-input').setAttribute('aria-activedescendant', `palette-opt-${state.paletteIndex}`);
     } else if (e.key === 'Enter') { e.preventDefault(); runPaletteIndex(state.paletteIndex); }
   });
   $('#v3-palette-list').addEventListener('click', (e) => { const b = e.target.closest('[data-palette-index]'); if (b) runPaletteIndex(Number(b.dataset.paletteIndex)); });

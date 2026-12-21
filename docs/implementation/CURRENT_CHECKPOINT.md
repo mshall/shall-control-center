@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-066 — Palette typeahead/active-descendant and live status announcements
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- Palette input now `aria-controls`/`aria-autocomplete=list`; active command resets on filter and exposes matching id via `aria-activedescendant`; result count/no-match in sr-only `role=status` polite atomic live region; toast explicitly role=status/aria-live/aria-atomic.
+- Playwright: 18 initial commands → ArrowDown active descendant opt-1; filter `missions` = 1 command available, opt-0; nonsense = No matching command, no descendant/buttons; empty outcome save showed validation toast with modal still open. Zero page errors. Evidence `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`.
+- Re-ran axe: zero violations across 99 view-states after change. Limits: DOM/label/status checks only, no real screen-reader runtime. Live runtime restarted; 569 tests (568 pass, 1 skip).
+
 ## CP-2026-12-21-065 — Command palette keyboard containment + background inert
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**

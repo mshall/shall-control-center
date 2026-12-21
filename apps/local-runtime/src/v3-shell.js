@@ -116,11 +116,12 @@ export function renderV3Shell({ brand } = {}) {
 </div>
 <div id="v3-palette" class="palette-overlay" hidden>
   <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
-    <div class="palette-input-row"><span aria-hidden="true">⌕</span><input id="v3-palette-input" placeholder="Search actions, views, conversations…" aria-label="Search commands" autocomplete="off" /><kbd>esc</kbd></div>
+    <div class="palette-input-row"><span aria-hidden="true">⌕</span><input id="v3-palette-input" placeholder="Search actions, views, conversations…" aria-label="Search commands" autocomplete="off" aria-controls="v3-palette-list" aria-autocomplete="list" /><kbd>esc</kbd></div>
     <div id="v3-palette-list" class="palette-list"></div>
+    <div id="v3-palette-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>
 </div>
-<div id="v3-toast" class="toast" role="status" hidden></div>
+<div id="v3-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <noscript>Shall requires JavaScript. The legacy dashboard remains available at <a href="/">/</a>.</noscript>
 <script type="module" src="/v3/client.js"></script>
 </body>

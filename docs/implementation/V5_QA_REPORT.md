@@ -42,6 +42,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json`
 - `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`
 - `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`
+- `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -109,6 +110,19 @@ Added palette focus containment in `v3-client.js`: opening marks `#v3-app` inert
 **Playwright result:** 19 palette focusables (input + 18 commands); input → commands → input cycle stays inside; Shift+Tab from input wraps to last command (17); Tab from last wraps to input; Escape closes, clears `inert`/`aria-hidden`, and returns focus to `#v3-palette-open`; Cmd+K over an open modal leaves palette closed and modal open. Evidence: `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`.
 
 **Limit:** one command set/viewport verified; no screen-reader, typeahead announcement or palette error-state audit.
+
+## Palette typeahead and toast announcements
+
+Improved typeahead/status semantics:
+
+- palette input now has `aria-controls="v3-palette-list"` and `aria-autocomplete="list"`;
+- active command has an id and `aria-activedescendant` points to it, updating on ArrowUp/ArrowDown;
+- palette result count / no-match message is exposed through a `role="status"` sr-only live region (`aria-live="polite" aria-atomic="true"`);
+- toast now explicitly has `role="status" aria-live="polite" aria-atomic="true"`.
+
+**Playwright result:** initial 18 commands available with `aria-activedescendant="palette-opt-0"`; ArrowDown moves active item/descendant to `palette-opt-1`; typing `missions` shows "1 command available" and resets active descendant to 0; typing nonsense shows "No matching command", removes active descendant and shows no command buttons. Empty outcome save surfaced a validation error in the visible polite/atomic status toast while the modal stayed open. Zero page errors. Evidence: `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`.
+
+**Limit:** programmatic DOM attributes/status text verified; no actual screen-reader runtime or full keyboard run per command tested. Re-ran view axe audit after the change: zero violations in all 99 view-states.
 
 ## Remaining V5 gaps after this QA
 

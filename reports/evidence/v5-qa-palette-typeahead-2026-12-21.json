@@ -1,0 +1,37 @@
+{
+  "initial": {
+    "status": "18 commands available",
+    "activeDescendant": "palette-opt-0",
+    "activeItem": "palette-opt-0",
+    "count": 18,
+    "ariaControls": "v3-palette-list",
+    "ariaAutocomplete": "list"
+  },
+  "afterArrow": {
+    "activeDescendant": "palette-opt-1",
+    "activeItem": "palette-opt-1"
+  },
+  "filtered": {
+    "status": "1 command available",
+    "activeDescendant": "palette-opt-0",
+    "count": 1,
+    "labels": [
+      "Go to Missions\nview"
+    ]
+  },
+  "empty": {
+    "status": "No matching command",
+    "activeDescendant": null,
+    "count": 0
+  },
+  "toast": {
+    "visible": true,
+    "text": "evidence must be text of at most 8000 characters",
+    "role": "status",
+    "ariaLive": "polite",
+    "ariaAtomic": "true",
+    "modalStillOpen": true
+  },
+  "pageErrors": [],
+  "pass": true
+}

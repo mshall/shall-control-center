@@ -118,6 +118,10 @@ Still **504 tests, 503 pass, 0 fail, 1 skipped** after adding mode assertions to
 
 **569 tests, 568 pass, 0 fail, 1 skipped** after palette focus containment change. Playwright: app inert/aria-hidden while palette open, 19 focusables cycle forward and backward within palette, Escape restores background/focus, Cmd+K over open modal is ignored. Evidence `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`. One state/set; no screen-reader or typeahead announcement audit.
 
+### V5.0 palette typeahead and toast announcements (CP-066)
+
+**569 tests, 568 pass, 0 fail, 1 skipped** after typeahead/live-region changes. Playwright verified active descendant reset/arrow movement, result-count and no-match live status text, removed descendant/empty list on nonsense filter, and validation toast with role=status/polite/atomic visible while modal stays open. Evidence `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`. Re-ran axe all views: zero violations in 99 view-states. Limits: no actual screen-reader runtime or per-command keyboard sweep.
+
 After the V3.0 foundation + plugin/artifact registries + command idempotency + factual briefing: **497 tests, 496 pass, 0 fail, 1 skipped** on the local repository (`vendor/cezar` submodule test skipped because the local checkout links the frozen vendor directory). Added tests: `packages/shall-product/test/product.test.js` (8), `apps/local-runtime/test/v3-product-api.test.js` (4), `apps/local-runtime/test/v3-remote-relay.test.js` (2), `packages/shall-remote/test/session.test.js` (2), `packages/shall-execute/test/scheduler-v3.test.js` (3), `packages/shall-plugins/test/plugins.test.js` (3), `packages/shall-artifacts/test/artifacts.test.js` (1), plus V3 browser audit (`reports/evidence/v3-visual-2026-12-21.json`, `v3-extras-visual-2026-12-21.json`): rich chat table/diff/callout/tasks, 0 axe violations, progress rows collapsed by default (0 open), mobile 390/390 no overflow, palette 18 commands, plugins/artifacts lifecycle UI, 0 console errors. Pure module tests are synthetic; remote UI is not a physical-device away-from-home test.
 
 ## Full automated suite
