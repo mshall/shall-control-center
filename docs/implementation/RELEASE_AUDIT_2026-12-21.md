@@ -81,3 +81,13 @@ No history rewrite, commit removal, or force-push was performed.
 - Full-suite verification was not run from this worker; the lead owns integration verification.
 - The scanner is a detection aid, not a security guarantee. It skips binary files by extension, skips text files over 2 MiB (none here), skips the scanner's own source, and ignores the exact synthetic fixture spans already allowlisted by `scripts/secret-scan.mjs`. It does not OCR screenshots or prove that no secret exists.
 - No matched values, author emails, commit messages, or raw credentials are reproduced in this report or in scanner output.
+
+## Final fresh-clone recheck (lead integration, HEAD 2983462)
+
+Command: `node scripts/privacy-scan.mjs --report-only` in a clean local clone of the pushed branch (no iCloud object stalls, no private tokens passed).
+
+- Scanned **258 text files**; **46 binary/image paths skipped without opening** and flagged for manual screenshot review.
+- Current tree: **211 findings across 7 rules** (home paths, email addresses, AWS ARNs, cloud account IDs, private network IPs, proprietary markers, screenshot review). With the two owner-known private tokens supplied in the initial worker run, that earlier run reported 119 findings in 52 files across 8 rules; token-rule findings are therefore under-counted in this final no-token run.
+- Metadata: repository **PRIVATE**, default branch `main`, `UNLICENSED`, no tags, HEAD `2983462` on the maturation branch.
+- History remains **not fully scanned** (`--history=all` stopped in the iCloud checkout); run from this local clone/CI before any visibility change.
+- Verdict unchanged: **NO-GO for public distribution**; repository must remain private pending owner license/visibility approval, content cleanup or public-release extraction, screenshot manual review, and complete history audit.
