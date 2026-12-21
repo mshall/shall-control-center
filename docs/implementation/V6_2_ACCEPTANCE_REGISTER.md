@@ -25,7 +25,7 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 | R02 | Manual pairing, expiry, regenerate, reuse/denied requests, revocation, no pre-enrollment data | Partial | w27 module tests cover expiry/rejection/tamper/reuse/denied requests; relay route wiring + revocation integration pending |
 | R03 | Leave Wi‑Fi, cellular, reconnect, resolve decision, same host execution | Blocked | Requires iPhone + cellular/private overlay; no verified external run yet |
 | R04 | Desktop + relay restarts: one scheduler and one execution per accepted command | Planned | Architecture audit/integration required |
-| R05 | Sleep/offline, stale status, queued draft, expired permission, recovery, Travel Mode restore | Planned | Travel Mode checks not started |
+| R05 | Sleep/offline, stale status, queued draft, expired permission, recovery, Travel Mode restore | Partial | w29 pure engine merged (`9db4e5b`, 12 tests): 14 checks/statuses/remediation/plan, localhost cannot Ready external; not wired to host facts or OS controls; no live restore evidence |
 | P01 | Collapsed hierarchical progress, exact status colors, verified weights/actions desktop+mobile | Partial | V6.1 Progress exists; V6.2 mobile/verification audit pending |
 | V01 | Fresh/upgraded light/dark, Arabic/English at 7 viewports + 200% zoom | Partial | Prior V6.1 visual smokes exist; V6.2 full matrix not run |
 

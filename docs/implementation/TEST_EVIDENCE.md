@@ -659,3 +659,7 @@ Merged `4a3a646` as `4cd7539`: GET `/api/v1/prompts` now newest-edge paging (def
 ### CP-190 — V6.2 keyboard shortcut command registry (w26 merged)
 
 Merged `9eb7d77` as `c397c09`: new `apps/local-runtime/src/shortcuts.js` with 21 stable command IDs / 6 categories, platform Mod resolution, scope priorities, conflict/reserved detection with replace/swap/cancel, clear/disable/reassign/restore command/category/defaults, versioned `shall-shortcut-keymap` import/export, per-device preferences, cheat sheet query data. `v62-shortcuts.test.js` 30/30 pass. Full suite **818 tests · 817 pass · 0 fail · 1 skipped**. Limits: pure module only; no keydown listener/UI/Settings/live hints; old ad-hoc handlers not reconciled; single combos only; curated reserved list.
+
+### CP-191 — V6.2 Travel Mode readiness engine (w29 merged)
+
+Merged `69b26e5` as `9db4e5b`: pure `packages/shall-product/src/travelMode.js` with 14 checks (power, battery, sleep/lid, network, secure URL, device enrollment, host runtime, worker health, queue durability, disk, recovery, last backup, provider availability, last external test); statuses Ready/Needs attention/Untested, remediation, fail-closed stale/malformed evidence, localhost cannot prove external, desktop-host authority, explicit AC-only time-limited keep-awake plan + limitations, report serialization/tamper checks. 12/12 tests pass. Full suite **830 tests · 829 pass · 0 fail · 1 skipped**. Limits: module only, not wired to host facts/OS controls; no battery/lid adapter; no live restore or external connectivity test.

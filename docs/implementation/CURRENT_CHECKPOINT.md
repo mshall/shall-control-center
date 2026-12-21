@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-191 — V6.2 Travel Mode readiness engine merged from w29; 830 tests
+
+**Status: goal active; V6.2 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-travel-mode` (`69b26e5`) as `9db4e5b`: pure `travelMode.js` 14 canonical checks with Ready/Needs attention/Untested + remediation, fail-closed stale/absent/localhost-external evidence, plan AC-only time-limited keep-awake/launch-at-login/crash recovery/restore semantics, desktop-host authority, report serialization/tamper rejection. 12 tests pass.
+- Limits: not wired to runtime host facts or OS controls; no power/battery/lid adapter; no explicit worker-health proof; real external network test remains Untested; no live restore evidence. Full suite **830 tests, 829 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-190 — V6.2 shortcut command registry merged from w26; 818 tests
 
 **Status: goal active; V6.2 active; #35/BR-09 still Partial.**
