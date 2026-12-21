@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-234 — Plugin connection/accounts UI merged from w82; 1453 tests
+
+**Status: goal round 40; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w82 (`114e6a0`): Connections tab/provider cards/account rows/default badge in Plugins, provider detail connected accounts, Begin connect validated authUrl redirect, disconnect confirm + honest revocation instructions, Make default, callback return marker classification success/limited/denied/error/retry, payload allow-list/no token DOM; 10 tests; limits VM only, no live provider OAuth/browser connect flow, conservative retry when outcome absent.
+- Full suite **1453 tests, 1447 pass, 0 fail, 6 skipped**. No active workers after merge.
+
 ## CP-2026-12-22-233 — Latest-main packaged Stable rebuilt/reinstalled; quit and cold reopen verified
 
 **Status: goal round 40; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
