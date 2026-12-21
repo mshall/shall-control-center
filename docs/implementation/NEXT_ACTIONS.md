@@ -51,6 +51,10 @@ Implemented migration 0026, 14 structured critique types, fact classes/evidence/
 
 Injected approved scoped memory (`resolve(projectId)`) into local conversational system messages and local coding-agent task context; original prompt/traceability preserved; memory step count recorded; integration test proves project+global apply and personal/other-project leak is excluded (537 tests, 536 pass, 1 skip). Next: provider-CLI context delivery within authorized policy, plugin/MCP redaction, semantic search/conflict workflow/inheritance and usage audit UI.
 
+### Startup Templates update (CP-048)
+
+Implemented migration 0027, five built-in generic templates, custom version/duplicate/export/import, side-effect-free preview, instantiate project + DRAFT spec with non-owner suggestions, HTTP and Templates UI (540 tests, 539 pass, 1 skip; browser audit and screenshot). Next: guided custom template editor, generated docs/CI/repo templates under explicit approval, backlog seed conversion, workforce assignment, share/import review and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

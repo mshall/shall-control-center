@@ -1,0 +1,14 @@
+{
+  "hasBuiltin": true,
+  "preview": true,
+  "instantiated": {
+    "projectName": "Synthetic Template Co",
+    "specCount": 1,
+    "specStatus": "DRAFT"
+  },
+  "check": {
+    "hasBuiltin": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

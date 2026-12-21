@@ -148,3 +148,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-028 — Approved scoped memory is injected into local model context, not rewritten into owner prompts
 
 **Status:** Accepted · **Decision.** For local conversational model calls, `memory.resolve({projectId})` is appended to the local system message; for local coding-agent runs it is appended to the task passed to the agent. Original `prompt_text` and traceability records are preserved unchanged for audit. Scoped resolution includes only approved project memory + explicit `global_engineering` standards; personal/other-project memory is not included. Provider-CLI/subscription dispatch, plugins and external redaction enforcement are not covered. A `Memory` execution step records the count applied.
+
+## ADR-029 — Startup templates are generic, versioned guidance; instantiation creates only a project and draft spec
+
+**Status:** Accepted · **Decision.** Migration `0027_startup_templates` stores versioned template rows and project template linkage. Built-ins contain generic engineering guidance only; custom templates are versioned/duplicable/export-importable. Preview is side-effect-free. Instantiation creates a project and a draft specification; template requirements default to `suggested_improvement`/`derived_technical_dependency` and are not owner-approved scope. No repository, files, CI, docs, workforce or external services are created; roadmap/backlog arrays are returned as suggestions only.

@@ -781,6 +781,13 @@ export function seedFullApplicationState(db, { dataDir }) {
     evidence: 'Synthetic challenge evidence ✓', confidence: 0.6, created_at: T0, updated_at: T0,
   });
 
+  insert('startup_templates', {
+    id: 'tpl_syn_1', name: 'Synthetic Template', category: 'custom',
+    description: 'Synthetic template fixture', version: 1, builtin: 0,
+    config_json: '{"productBrief":"Synthetic product brief","requirements":[{"wording":"Synthetic requirement","classification":"suggested_improvement"}]}',
+    created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

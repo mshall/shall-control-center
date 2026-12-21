@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-048 — V5.0 Startup Templates foundation
+
+**Status: private development branch; 540 tests (539 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0027_startup_templates` (`startup_templates` versioned rows; `projects.template_id/template_version`). Five generic built-ins, custom create/new version/duplicate/export/import; preview no side effects; instantiate creates one project + one DRAFT spec, template requirements stay suggested/dependency by default, no repo/external resources; workspace/kind validation.
+- HTTP `/api/v1/templates`; Command Center/Professional **Templates** UI with preview and use-template flow switching active project; 3 new tests; browser synthetic audit passed (preview sideEffects none, project created with 1 DRAFT spec, zero console errors, zero overflow).
+- Evidence `reports/evidence/v5-templates-visual-2026-12-21.json`, `reports/screenshots/v5-templates-light.png`.
+- **Not done:** repository/files/CI/docs/workspace generation, company records, workforce assignment, backlog prompt creation, guided custom template editor, build runner, share/distribution; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, compute network, model evolution, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-047 — V5.0 memory context injection (local paths)
 
 **Status: private development branch; 537 tests (536 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

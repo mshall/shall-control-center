@@ -25,6 +25,7 @@ const VIEW_META = {
   specs: ['Smart Spec Builder', 'Structured, classified specifications with review workflow and mission conversion'],
   graph: ['Context Graph', 'Project-scoped observed and inferred relationships with evidence, provenance and impact analysis'],
   challenger: ['Challenger', 'Independent critical review of decisions, assumptions and completion claims'],
+  templates: ['Startup Templates', 'Reusable company/product templates with preview, versions and project instantiation'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -50,6 +51,7 @@ const NAV = [
   { id: 'specs', label: 'Spec Builder', icon: '✎', secondary: true },
   { id: 'graph', label: 'Context Graph', icon: '⊞', secondary: true },
   { id: 'challenger', label: 'Challenger', icon: '⚔', secondary: true },
+  { id: 'templates', label: 'Templates', icon: '▦', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -67,7 +69,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -281,6 +283,7 @@ async function loadCurrentView() {
     else if (state.view === 'specs') await loadSpecs();
     else if (state.view === 'graph') await loadGraph();
     else if (state.view === 'challenger') await loadChallenges();
+    else if (state.view === 'templates') await loadTemplates();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1256,6 +1259,34 @@ function openChallengePointModal(reviewId) {
   $('#point-statement').focus();
 }
 
+async function loadTemplates() {
+  const data = await api('/api/v1/templates');
+  state.templates = data.templates || [];
+  const cards = state.templates.length ? state.templates.map((t) => `<div class="card" style="margin-bottom:9px;">
+      <div class="row"><span class="badge neutral">${esc(t.category)}</span><strong style="flex:1;">${esc(t.name)}</strong><span class="muted small">v${t.version} · ${t.builtin ? 'built-in' : 'custom'}</span></div>
+      <p style="margin:7px 0 5px;color:var(--muted);font-size:12.5px;">${esc(t.description || '')}</p>
+      <div class="muted small"><strong>Brief:</strong> ${esc(String(t.config.productBrief || '').slice(0, 240))}</div>
+      <div class="row" style="margin-top:6px;"><span class="badge neutral">${t.config.requirements?.length ?? 0} requirements</span><span class="badge neutral">${t.config.initialBacklog?.length ?? 0} backlog seeds</span><span class="badge neutral">${t.config.workforce?.length ?? 0} suggested roles</span></div>
+      <div class="row" style="margin-top:9px;"><button class="btn small" data-template-preview="${esc(t.id)}">Preview</button><button class="btn small primary" data-template-use="${esc(t.id)}">Use template…</button></div>
+    </div>`).join('') : '<div class="empty"><h3>No templates</h3><p>No templates are registered.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Startup Templates</h2><p>Generic company/product foundations with preview, versions, export/import and isolated project creation. Template requirements are suggestions; review the generated draft specification.</p></div></div>${cards}</div>`;
+}
+async function templatePreview(id) {
+  try {
+    const p = await api(`/api/v1/templates/${encodeURIComponent(id)}/preview`);
+    openModal(`<h2 id="v3-modal-title">Template preview — ${esc(p.template.name)}</h2><p>Preview has no side effects. Instantiating creates one project and one draft specification only; no repository, paid service or external resource is created.</p><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:55vh;overflow:auto;">${esc(JSON.stringify({ category: p.template.category, version: p.template.version, sideEffects: p.sideEffects, note: p.note, wouldCreate: p.wouldCreate, roadmap: p.template.config.roadmap, initialBacklog: p.template.config.initialBacklog, requirements: p.template.config.requirements }, null, 2))}</pre><div class="form-actions"><button class="btn primary" id="template-preview-close">Close</button></div>`);
+    $('#template-preview-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+async function useTemplate(id) {
+  const name = prompt('Name for the new project:', 'New Template Project'); if (!name || !name.trim()) return;
+  try {
+    const r = await post(`/api/v1/templates/${encodeURIComponent(id)}/instantiate`, { name: name.trim(), kind: 'greenfield' });
+    await loadProjects(); state.projectId = r.project.id; renderProjectLists(); renderHeader(); await loadTemplates();
+    toast(`Project "${r.project.name}" created with draft specification ${r.specification.id}. Template suggestions remain suggestions.`);
+  } catch (error) { toast(error.message); }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1410,6 +1441,11 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'templates') {
+    if (t.dataset.templatePreview) { templatePreview(t.dataset.templatePreview); return; }
+    if (t.dataset.templateUse) { useTemplate(t.dataset.templateUse); return; }
     return;
   }
   if (state.view === 'challenger') {

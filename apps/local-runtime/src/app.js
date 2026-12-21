@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -117,6 +117,7 @@ export function createApp({
   const specs = new SpecService(db);
   const contextGraph = new ContextGraphService(db);
   const challenger = new ChallengerService(db);
+  const templates = new TemplateService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3083,6 +3084,40 @@ export function createApp({
     return c.json(challenger.summary({ projectId }));
   });
 
+  // --- V5.0 Startup Templates -------------------------------------------------
+  app.get('/api/v1/templates', (c) => c.json({ templates: templates.list({ category: c.req.query('category') ?? null }) }));
+  app.post('/api/v1/templates', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(templates.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/templates/import', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(templates.importTemplate(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/templates/:id', (c) => { const t = templates.get(c.req.param('id')); return t ? c.json(t) : c.json({ error: 'template not found' }, 404); });
+  app.get('/api/v1/templates/:id/preview', (c) => { try { return c.json(templates.preview(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/templates/:id/export', (c) => { try { return c.json(templates.exportTemplate(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/templates/:id/versions', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(templates.createVersion(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/templates/:id/duplicate', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(templates.duplicate(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/templates/:id/instantiate', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const ws = body.workspaceId
+        ? db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(body.workspaceId, bootstrap.owner.id)?.id
+        : db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
+      if (!ws) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
+      const result = templates.instantiate(c.req.param('id'), { name: body.name, kind: body.kind ?? 'greenfield', actor: body.actor ?? 'owner', workspaceId: ws });
+      workforce.setSetting('active_project', { id: result.project.id });
+      return c.json(result, 201);
+    } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3129,6 +3164,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates,
   };
 }
