@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-213 — V6.5 Goals HTTP + inline queue real backend merged from w51; 1133 tests
+
+**Status: goal active; V6.5/V6.4 active; real Google login unverified; live verified plugins 4/40; Queue/Goals UI pending.**
+
+- Merged w51 (`12bbf74`) as `e5f3459`: GoalService wired + owner goals routes (create/list/get/revise/activate/pause/resume/delete/restore/attach/detach/evidence/progress/verify), prompt goal fields/optional goalId; atomic queue edit revision/claimed guards, delete tombstone+Undo/restore, real Send now via scheduler claim (idle claim, parallel independent fork, next watcher, replace with cancel ack, precise blocked reasons), command idempotency, pause/requeue/goal-aware worker; 9 tests pass.
+- Limits: no inline tray/Goals UI/composer; no HTTP complete/transition/archive/history/proof; next watcher in-process not crash durable; replace only oldest running; pause freezes dispatch not in-flight abort. Full suite **1133 tests, 1131 pass, 0 fail, 2 skipped**.
+
 ## CP-2026-12-21-212 — V6.4 profile/account menu and Account & Login UI merged from w47; 1124 tests
 
 **Status: goal active; V6.5/V6.4 active; real Google login unverified; data routes still bootstrap.owner; live verified plugins 4/40.**
