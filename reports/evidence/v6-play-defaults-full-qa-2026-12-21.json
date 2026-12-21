@@ -1,0 +1,31 @@
+{
+  "gameId": "gp_18f9a852-f95",
+  "profile": {
+    "complete": true,
+    "fullSet": true,
+    "audio": "Full Chime",
+    "cinematic": "Full Story",
+    "params": [
+      "world=",
+      "character=",
+      "anim=",
+      "audio=",
+      "cine="
+    ]
+  },
+  "modalShowsAll": true,
+  "gameState": {
+    "levelId": "generated",
+    "hasCharacter": true,
+    "characterLoaded": true,
+    "animationClip": "glide",
+    "hasAudioCue": true,
+    "audioCueFrames": 3,
+    "hasCinematic": true,
+    "cinematicShots": 3,
+    "cinematicScene": "lantern",
+    "firefliesTotal": 4
+  },
+  "introCaptionShown": true,
+  "consoleErrors": []
+}

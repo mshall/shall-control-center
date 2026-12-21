@@ -23,7 +23,7 @@ test('Diagnose Shall returns explicit checks/repairs, not arbitrary scores', () 
   assert.equal(check(r, 'backup').status, 'warning');
   assert.equal(r.status, 'attention');
   assert.ok(r.repairs.some((x) => x.id === 'backup')); assert.match(r.policy, /no arbitrary score/);
-  assert.equal(r.facts.migrations, 56);
+  assert.equal(r.facts.migrations, 57);
   db.prepare("INSERT INTO backups (id,ts,destination,manifest_json,integrity_hash,status) VALUES ('b1',?,'synthetic','{}','sha256','completed')").run(new Date().toISOString());
   r = svc.diagnose({ runtime: { scheduler: { started: true, active: 0 } } });
   assert.equal(check(r, 'backup').status, 'ok'); assert.equal(r.status, 'healthy');

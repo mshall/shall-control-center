@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-113 — V6 play defaults include Audio cue + Cinematic storyboard; all five assets open together
+
+**Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
+
+- Migration `0057_v6_play_audio_cinematic_defaults`: adds default_audio_asset_id/default_cinematic_asset_id. `getPlayProfile` now includes audio/cinematic views, adds `audio=&cine=` query params, `fullSet` (all five) while `complete` remains world+character+animation and any asset is `playable`. `setGamePlayDefaults` validates audio/cinematic same-game kinds; clearing/partial merges preserved.
+- Reference game validates `?cine=<base64 JSON>` (scene, 1–6 panels with title/caption/duration bounds) and shows first storyboard shot title/caption as intro message; diagnostic state reports `hasCinematic`, `cinematicShots`, `cinematicScene`. Audio query already added in CP-111. UI active banner includes audio/cinematic IDs; cards use **Use as active audio/cinematic**; handler sets correct payload; Play this game includes all five.
+- Evidence `reports/evidence/v6-play-defaults-full-qa-2026-12-21.json` + `v6-play-defaults-five-assets.png`: set five active assets; profile fullSet true with world/character/anim/audio/cine params; popup loaded generated world, character, glide, audio cue (3 frames), cinematic scene lantern (3 shots) and intro caption; zero console errors. Product test extended for audio/cinematic defaults/fullSet/query.
+- Limits: query play composition only; cinematic shows first panel caption, not a rendered sequence/video; no engine export; defaults local per game.
+
 ## CP-2026-12-21-112 — V6 game production workforce roles + per-game planning assignments
 
 **Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**

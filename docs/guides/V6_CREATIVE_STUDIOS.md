@@ -28,7 +28,7 @@ paid provider, AI image/audio service or network call is used.
   single generated level and completes normally. This is an explicit local play
   link, not an engine export; generated worlds are not written into the three
   default levels.
-- **Active play defaults + Play this game (CP-108):** asset cards have **Use as active world/character/animation**; per-game defaults persist on the game record. Setting a different character clears an animation that referenced the old character; an explicit mismatched animation is rejected. Game card **Play this game** fetches `/play-profile` and opens the composed validated query link; no active asset → instruction toast. All specs are revalidated by the game.
+- **Active play defaults + Play this game (CP-108/113):** asset cards have **Use as active world/character/animation/audio/cinematic**; per-game defaults persist on the game record. Setting a different character clears an animation that referenced the old character; an explicit mismatched animation is rejected. Game card **Play this game** fetches `/play-profile` and opens the composed validated query link (world/character/animation/audio/cine); no active asset → instruction toast. All specs are revalidated by the game. Common `complete` still means world+character+animation; `fullSet` means all five; audio alone or cinematic alone makes the game `playable`.
 - **Play with character / animation (CP-107):** character cards expose
   `/game/?character=<base64-svg>` and animation cards expose the character link
   plus `&anim=<base64-json>`. The game validates the SVG (bounded, no active/

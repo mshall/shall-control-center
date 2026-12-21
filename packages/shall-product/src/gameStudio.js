@@ -69,7 +69,7 @@ function detectInstalledEngines() {
 export class GameStudioService {
   constructor(db, { engineDiscover = detectInstalledEngines, dataDir = null } = {}) { this.db = db; this.engineDiscover = engineDiscover; this.dataDir = dataDir || null; }
   #gameRow(id) { return this.db.prepare('SELECT * FROM game_projects WHERE id = ?').get(id) ?? null; }
-  #gameView(r) { return { id: r.id, projectId: r.project_id, name: r.name, concept: r.concept, genre: r.genre ?? null, platforms: parse(r.platforms_json, []), engine: r.engine, status: r.status, workspaceRef: r.workspace_ref ?? null, playDefaults: { worldAssetId: r.default_world_asset_id ?? null, characterAssetId: r.default_character_asset_id ?? null, animationAssetId: r.default_animation_asset_id ?? null }, createdAt: r.created_at, updatedAt: r.updated_at }; }
+  #gameView(r) { return { id: r.id, projectId: r.project_id, name: r.name, concept: r.concept, genre: r.genre ?? null, platforms: parse(r.platforms_json, []), engine: r.engine, status: r.status, workspaceRef: r.workspace_ref ?? null, playDefaults: { worldAssetId: r.default_world_asset_id ?? null, characterAssetId: r.default_character_asset_id ?? null, animationAssetId: r.default_animation_asset_id ?? null, audioAssetId: r.default_audio_asset_id ?? null, cinematicAssetId: r.default_cinematic_asset_id ?? null }, createdAt: r.created_at, updatedAt: r.updated_at }; }
   createGame({ projectId, name, concept, genre = null, platforms = ['android','ios'], engine = 'auto' } = {}) {
     if (!projectId || !this.db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) throw new Error('project not found');
     const cleanName = text(name, 'name', 160, true); const cleanConcept = text(concept, 'concept', 8000, true);
@@ -284,14 +284,16 @@ export class GameStudioService {
   }
 
 
-  #playDefaultsFromRow(r) { return { worldAssetId: r.default_world_asset_id ?? null, characterAssetId: r.default_character_asset_id ?? null, animationAssetId: r.default_animation_asset_id ?? null }; }
+  #playDefaultsFromRow(r) { return { worldAssetId: r.default_world_asset_id ?? null, characterAssetId: r.default_character_asset_id ?? null, animationAssetId: r.default_animation_asset_id ?? null, audioAssetId: r.default_audio_asset_id ?? null, cinematicAssetId: r.default_cinematic_asset_id ?? null }; }
   getPlayProfile(gameId) {
     const row = this.#gameRow(gameId); if (!row) throw new Error('game project not found'); const defaults = this.#playDefaultsFromRow(row); const pick = (id, kind) => { const asset = id ? this.#assetRow(id) : null; return asset && asset.game_id === gameId && asset.kind === kind ? this.#assetView(asset) : null; };
-    const world = pick(defaults.worldAssetId, 'world'); const character = pick(defaults.characterAssetId, 'character'); const animation = pick(defaults.animationAssetId, 'animation'); const params = new URLSearchParams();
+    const world = pick(defaults.worldAssetId, 'world'); const character = pick(defaults.characterAssetId, 'character'); const animation = pick(defaults.animationAssetId, 'animation'); const audio = pick(defaults.audioAssetId, 'audio'); const cinematic = pick(defaults.cinematicAssetId, 'cinematic'); const params = new URLSearchParams();
     if (world?.spec?.world) params.set('world', Buffer.from(JSON.stringify(world.spec.world), 'utf8').toString('base64'));
     if (character?.svgText) params.set('character', Buffer.from(character.svgText, 'utf8').toString('base64'));
     if (animation?.spec) params.set('anim', Buffer.from(JSON.stringify({ clip: animation.spec.clip, durationMs: animation.spec.durationMs, keyframes: animation.spec.keyframes }), 'utf8').toString('base64'));
-    const query = params.toString(); return { gameId, defaults, world, character, animation, complete: Boolean(world && character && animation), playable: Boolean(world || character || animation), playUrl: '/game/' + (query ? `?${query}` : '') };
+    if (audio?.spec) params.set('audio', Buffer.from(JSON.stringify({ waveform: audio.spec.waveform, durationMs: audio.spec.durationMs, frequencies: audio.spec.frequencies, notes: audio.spec.notes }), 'utf8').toString('base64'));
+    if (cinematic?.spec) params.set('cine', Buffer.from(JSON.stringify({ scene: cinematic.spec.scene, panels: cinematic.spec.panels }), 'utf8').toString('base64'));
+    const query = params.toString(); return { gameId, defaults, world, character, animation, audio, cinematic, complete: Boolean(world && character && animation), fullSet: Boolean(world && character && animation && audio && cinematic), playable: Boolean(world || character || animation || audio || cinematic), playUrl: '/game/' + (query ? `?${query}` : '') };
   }
   setGamePlayDefaults(gameId, patch = {}) {
     const row = this.#gameRow(gameId); if (!row) throw new Error('game project not found'); if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('play defaults must be an object');
@@ -301,7 +303,9 @@ export class GameStudioService {
     if (has('characterAssetId')) next.characterAssetId = validate(patch.characterAssetId, 'character', 'character');
     if (has('animationAssetId')) { next.animationAssetId = validate(patch.animationAssetId, 'animation', 'animation'); if (next.animationAssetId && patch.characterAssetId == null && has('characterAssetId')) { /* explicit character clear */ } }
     if (next.animationAssetId) { const anim = this.#assetRow(next.animationAssetId); const char = next.characterAssetId ? this.#assetRow(next.characterAssetId) : null; if (!char || !anim || anim.kind !== 'animation' || parse(anim.spec_json, {}).characterAssetId !== char.id) { if (has('animationAssetId')) throw new Error('animation must reference the active character'); next.animationAssetId = null; } }
-    this.db.prepare('UPDATE game_projects SET default_world_asset_id=?, default_character_asset_id=?, default_animation_asset_id=?, updated_at=? WHERE id=?').run(next.worldAssetId ?? null, next.characterAssetId ?? null, next.animationAssetId ?? null, now(), gameId);
+    if (has('audioAssetId')) next.audioAssetId = validate(patch.audioAssetId, 'audio', 'audio');
+    if (has('cinematicAssetId')) next.cinematicAssetId = validate(patch.cinematicAssetId, 'cinematic', 'cinematic');
+    this.db.prepare('UPDATE game_projects SET default_world_asset_id=?, default_character_asset_id=?, default_animation_asset_id=?, default_audio_asset_id=?, default_cinematic_asset_id=?, updated_at=? WHERE id=?').run(next.worldAssetId ?? null, next.characterAssetId ?? null, next.animationAssetId ?? null, next.audioAssetId ?? null, next.cinematicAssetId ?? null, now(), gameId);
     return this.getPlayProfile(gameId);
   }
 
