@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-235 — Real browser Updates apply/rollback + Connections lifecycle E2E merged; 1457 tests
+
+**Status: goal round 41; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w85: real Chromium Updates UI check→preview→Install update→install 1.1.0 (owner data intact)→rollback 1.0.0 inventory equal; activeTasks=1 blocks UI apply (0 POST), server ignores client activeTasks:0; 3 tokens absent DOM/storage/console; fixed updateCenter timestamp numeric `at` unknown time and stale gate/duplicate busy copy; 3 tests opt-in pass; 9 screenshots/evidence.
+- Merged w84: real Chromium + gated loopback IdP/OAuth provider Connections lifecycle; signed-out /v3 landing fixed by adding /v3/sidebarModel.js to authPublicPaths (real 401→200); Begin connect real PKCE exchange→Connected account/default badge/capabilities→disconnect confirm+revocation/history/vault 0; replay/wrong-state; binding-only callback; 18 secret values absent; 7 screenshots. Denied callback return currently UI retry because callback link lacks outcome code+no-referrer; follow-up dispatched to w84.
+- Full suite **1457 tests, 1449 pass, 0 fail, 8 skipped**. Follow-up w84 active for denied return code.
+
 ## CP-2026-12-22-234 — Plugin connection/accounts UI merged from w82; 1453 tests
 
 **Status: goal round 40; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
