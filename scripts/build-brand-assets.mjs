@@ -22,11 +22,14 @@ for (const [key, asset] of Object.entries(manifest.originals)) {
   if (bytes.length !== asset.bytes || sha(bytes) !== asset.sha256) throw new Error(`Approved ${key} original integrity mismatch: ${asset.fileName}`);
 }
 const markSvg = readFileSync(join(BRAND, manifest.originals.mark.fileName));
-const markB64 = markSvg.toString('base64');
+const markText = markSvg.toString('utf8'); const markOpenEnd = markText.indexOf('>', markText.indexOf('<svg')); const markInner = markText.slice(markOpenEnd + 1, markText.lastIndexOf('</svg>')).replace(/<title>[\s\S]*?<\/title>/, '').trim();
+if (!markInner) throw new Error('approved mark has no inline vector content');
 function wrapper({ size, background = 'transparent', safeZone = false }) {
   const box = 112; const width = safeZone ? 70 : 92; const height = width * 76 / 88; const x = (box - width) / 2; const y = (box - height) / 2;
   const bg = background === 'transparent' ? '' : `<rect x="0" y="0" width="${box}" height="${box}" fill="${background}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}" width="${size}" height="${size}">${bg}<image x="${x.toFixed(4)}" y="${y.toFixed(4)}" width="${width}" height="${height.toFixed(4)}" href="data:image/svg+xml;base64,${markB64}"/></svg>`;
+  // sips/ImageIO does not rasterise nested data-URI SVG images (it produces a blank canvas). Inline the vector content of the approved mark with a transform instead; the source masters stay byte-intact.
+  const artwork = `<g transform="translate(${x.toFixed(4)} ${y.toFixed(4)}) scale(${(width / 88).toFixed(8)} ${(height / 76).toFixed(8)}) translate(8 6)">${markInner}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}" width="${size}" height="${size}">${bg}${artwork}</svg>`;
 }
 const tmp = mkdtempSync(join(tmpdir(), 'shall-brand-build-'));
 const files = {};

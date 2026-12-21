@@ -1,6 +1,6 @@
 // Lantern Meadows offline cache. Network-first for navigation, cache-first for
 // immutable game assets; only game-owned caches are cleaned up.
-const CACHE = 'shall-game-lantern-v1';
+const CACHE = 'shall-game-lantern-v2-icons';
 const ASSETS = ['/game/', '/game/game.js', '/game/style.css', '/game/manifest.webmanifest', '/game/icon.svg', '/game/icon-192.png', '/game/icon-512.png'];
 self.addEventListener('install', (event) => { event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('shall-game-') && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim())); });

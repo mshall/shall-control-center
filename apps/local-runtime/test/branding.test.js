@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -82,8 +83,25 @@ test('branding routes, derivative dimensions, manifest, packaging and missing-so
     for (const path of ['/', '/classic']) { const html = await (await runtime.app.request(path)).text(); assert.match(html, /\/assets\/brand\/logo-light\.svg/, path); assert.doesNotMatch(html, /M20 40 L32 18|brand\.logoSvg/, path); }
     const brandRes = await (await runtime.app.request('/api/v1/brand')).json(); assert.equal(brandRes.logoSvg, undefined); assert.equal(brandRes.logo.version, SHALL_LOGO_VERSION);
     const manifestRes = await (await runtime.app.request('/manifest.webmanifest')).json(); assert.equal(manifestRes.start_url, '/'); assert.ok(manifestRes.icons.some((i) => i.purpose === 'maskable' && i.sizes === '512x512'));
-    const sw = await (await runtime.app.request('/sw.js')).text(); assert.match(sw, /shall-shell-v6-brand-53B/); assert.match(sw, /k\.startsWith\('shall-shell-'\)/);
+    const sw = await (await runtime.app.request('/sw.js')).text(); assert.match(sw, /shall-shell-v6-brand-53B-icons/); assert.match(sw, /k\.startsWith\('shall-shell-'\)/);
   } finally { runtime.db.close(); }
   const tmp = mkdtempSync(join(tmpdir(), 'shall-brand-missing-')); try { cpSync(BRAND, tmp, { recursive: true }); rmSync(join(tmp, 'shall-53B-mark.svg')); assert.throws(() => loadBranding(tmp), /shall-53B-mark\.svg/); } finally { rmSync(tmp, { recursive: true, force: true }); }
   const tmp2 = mkdtempSync(join(tmpdir(), 'shall-brand-mismatch-')); try { cpSync(BRAND, tmp2, { recursive: true }); const f = join(tmp2, 'derivatives/web/icon-512.png'); writeFileSync(f, Buffer.concat([readFileSync(f), Buffer.from([0])])); assert.throws(() => loadBranding(tmp2), /icon-512\.png/); } finally { rmSync(tmp2, { recursive: true, force: true }); }
+});
+
+
+// Minimal PNG decoder for the sips-generated 8-bit non-interlaced icons: proves
+// derivatives contain real visible artwork, not just correct dimensions.
+function pngRgba(bytes) {
+  let off = 8; let width = 0, height = 0, colorType = 0, bitDepth = 0, interlace = 0; const idat = [];
+  while (off < bytes.length) { const len = bytes.readUInt32BE(off); const type = bytes.toString('ascii', off + 4, off + 8); const data = bytes.subarray(off + 8, off + 8 + len); if (type === 'IHDR') { width = data.readUInt32BE(0); height = data.readUInt32BE(4); bitDepth = data[8]; colorType = data[9]; interlace = data[12]; } if (type === 'IDAT') idat.push(data); off += 12 + len; }
+  assert.equal(bitDepth, 8); assert.ok(colorType === 6 || colorType === 2); assert.equal(interlace, 0); const bpp = colorType === 6 ? 4 : 3; const stride = width * bpp; const raw = inflateSync(Buffer.concat(idat)); assert.equal(raw.length, height * (stride + 1)); const out = Buffer.alloc(height * stride); let pos = 0;
+  for (let y = 0; y < height; y++) { const filter = raw[pos++]; for (let x = 0; x < stride; x++) { const v = raw[pos++]; const left = x >= bpp ? out[y * stride + x - bpp] : 0; const up = y > 0 ? out[(y - 1) * stride + x] : 0; const ul = y > 0 && x >= bpp ? out[(y - 1) * stride + x - bpp] : 0; let pred = 0; if (filter === 1) pred = left; else if (filter === 2) pred = up; else if (filter === 3) pred = Math.floor((left + up) / 2); else if (filter === 4) { const p = left + up - ul; const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - ul); pred = pa <= pb && pa <= pc ? left : pb <= pc ? up : ul; } else assert.equal(filter, 0); out[y * stride + x] = (v + pred) & 255; } }
+  return { width, height, colorType, data: out };
+}
+test('brand icon derivatives contain visible approved-orange artwork, not blank canvases', () => {
+  for (const rel of ['web/icon-192.png', 'web/icon-512.png', 'web/favicon-32.png', 'web/apple-touch-icon-180.png', 'web/icon-maskable-192.png', 'web/icon-maskable-512.png', 'macos/Shall.iconset/icon_256x256.png']) {
+    const decoded = pngRgba(readFileSync(join(BRAND, 'derivatives', rel))); const bpp = decoded.colorType === 6 ? 4 : 3; let visible = 0, orange = 0; for (let i = 0; i < decoded.data.length; i += bpp) { const alpha = bpp === 4 ? decoded.data[i + 3] : 255; if (alpha > 0) visible++; if (alpha > 0 && decoded.data[i] > decoded.data[i + 1] + 20 && decoded.data[i] > 150) orange++; }
+    assert.ok(visible > decoded.width * decoded.height * 0.05, `${rel} visible pixels`); assert.ok(orange > 20, `${rel} orange artwork pixels`);
+  }
 });

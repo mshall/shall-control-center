@@ -1,5 +1,16 @@
 # Current Checkpoint
 
+## CP-2026-12-21-130 — CRITICAL branding fix: blank sips data-URI icon derivatives replaced with nonblank inline-vector icons; rebuilt APK/app/PWA; regression test
+
+**Status: private development branch; 609 tests (608 pass, 1 skipped); goal active.**
+
+- **Found:** all transparent icon derivatives (web favicon/icons, maskable, macOS iconset/ICNS, Android icons and packaged app icon) were blank transparent canvases; maskable icons were only background. Root cause: `/usr/bin/sips`/ImageIO did not rasterise the wrapper's nested `<image href="data:image/svg+xml;base64,...">`. Existing tests only checked dimensions/hash consistency, so this shipped unnoticed.
+- **Fixed:** `scripts/build-brand-assets.mjs` now embeds the approved mark's inline vector content with translate/scale transform in the wrapper (no nested SVG data image); originals remain byte-intact (hash-verified), manifest derivative hashes regenerated. Regenerated 20 derivatives. Pixel counts after fix: icon-192 6,314 visible / 5,966 orange; icon-512 44,080/41,329; favicon-32 202/200; apple-touch-180 32,400/3,063 orange; maskable-192 36,864/3,487; macOS icon_256 11,256/10,598; 1024 icon 175,074/163,786.
+- **Regression test:** `branding.test.js` +1 test with minimal PNG decoder (zlib unfilter) asserts visible pixels >5% and >20 approved-orange artwork pixels for seven web/maskable/macOS icons. README 609 tests.
+- **Rebuilt artifacts:** deterministic game reference dist; Android debug APK 54,364 B SHA `42121701…22b2` (larger because real icon pixels; v2/v3 verified, no permissions) — launched offline again on API35 emulator: 50 fps · 20.0 ms initial, six touch-right taps moved fox/timer advanced, 48 fps · 20.8 ms; isolated app log no fatal/Chromium errors; evidence `v6-android-emulator-iconfix-qa-2026-12-21.json` + screenshots `v6-android-emulator-fixed-icons{,-moved}.png`. iOS wrapper rebuilt. macOS packaging ICNS + installed app updated; installed ICNS matches derivative SHA `5dee1c57…adb4`; actual NSWorkspace system icon rendered showing mascot (`reports/screenshots/v6-brand-icon-macos-system.png`).
+- Evidence `reports/evidence/v6-brand-icon-derivative-fix-2026-12-21.json`; `v6-brand-icon-web-192.png`; docs BRANDING/Android guide/owner report/README updated. Acceptance BR-06 updated, BR-09 → **Partial** (packaged app system icon verified; browser-tab/PWA install/relaunch/screen-reader/GitHub README/report-PDF still unverified); owner report counts now 42 Pass, 2 Partial (#35, BR-09), 0 Pending, 1 N/A.
+- Limits: NSWorkspace icon render (not live Dock hover screenshot); no real PWA home-screen install/relaunch/screen-reader; no other-OS native packaging; existing prior evidence references old APK hash f957… are historical, current hash 42121701….
+
 ## CP-2026-12-21-129 — Living V6 owner report: acceptance snapshot, delivered evidence, remaining gaps and owner decisions
 
 **Status: private development branch; 608 tests (607 pass, 1 skipped); goal active.**

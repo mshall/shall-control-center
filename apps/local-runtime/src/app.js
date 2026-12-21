@@ -3579,7 +3579,7 @@ export function createApp({
   app.get('/sw.js', (c) => c.text(`// Shall Control Center service worker — offline fallback, NETWORK-FIRST.
 // The shell must never serve a stale UI: pages always try the network first and
 // fall back to cache only when offline. Bump CACHE on every shell change.
-const CACHE = 'shall-shell-v6-brand-53B';
+const CACHE = 'shall-shell-v6-brand-53B-icons';
 const ASSETS = ['/manifest.webmanifest', '/icon.svg', '/assets/brand/favicon-32.png', '/assets/brand/apple-touch-icon-180.png', '/assets/brand/icon-192.png', '/assets/brand/icon-512.png', '/assets/brand/icon-maskable-192.png', '/assets/brand/icon-maskable-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

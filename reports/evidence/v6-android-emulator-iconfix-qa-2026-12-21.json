@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-21",
+  "apkSha256": "cf62e0cd192dafcd5f8c5dcde2c7d49d72fd785199034cabb1ca30ca712643fa",
+  "apkBytes": 54364,
+  "emulator": "emulator-5554 API 35 arm64",
+  "install": "clean install final icon-fixed APK",
+  "offline": "WiFi/data disabled",
+  "launch": "MainActivity topResumed; First Light rendered at 50 fps \u00b7 20.0 ms",
+  "touch": "6 touch-right taps issued; screenshot after movement captured",
+  "screenshots": [
+    "reports/screenshots/v6-android-emulator-fixed-icons.png",
+    "reports/screenshots/v6-android-emulator-fixed-icons-moved.png"
+  ],
+  "appLogErrors": [],
+  "limitations": "emulator only; prior touch trace measurement 46\u201347fps on previous build; no physical device/release/store",
+  "note": "Emulator QA ran on the icon-fixed build cf62\u2026; final rebuild after SW cache bump changes only game SW cache name/hash (421217\u2026), not tested on emulator again"
+}

@@ -135,3 +135,22 @@ Evidence: `reports/evidence/v61-branding-qa-2026-12-21.json`,
 `reports/screenshots/v61-branding-contact-sheet.png` and selected
 `reports/screenshots/v61-*.png`. Tests distinguish browser emulation/Playwright
 from native packaging inspection; no screenshot or result is fabricated.
+
+## Icon rasterisation fix (CP-130)
+
+`sips`/ImageIO produced fully transparent blank PNGs for wrappers that embedded
+the approved mark as a nested `data:image/svg+xml` `<image>`, so transparent
+web/PWA icons, macOS iconset/ICNS, Android launcher/PWA icons and the packaged
+macOS app icon were blank. `scripts/build-brand-assets.mjs` now inlines the
+approved mark's vector content with a translate/scale transform into each
+wrapper; originals stay byte-intact (hashes verified by the branding test) and
+the manifest derivative hashes are regenerated.
+
+`branding.test.js` includes a small PNG decoder and **asserts visible pixels +
+approved-orange artwork** for web/maskable/macOS icons, preventing a blank
+regression. Rebuilt: deterministic game reference dist, signed Android debug
+APK (new bytes/hash in evidence), iOS wrapper, macOS packaging ICNS + installed
+app. The actual NSWorkspace system icon for the installed macOS app was rendered
+and visually shows the 53B mascot (`reports/screenshots/v6-brand-icon-macos-system.png`).
+Live Dock hover, PWA home-screen install/relaunch, real screen-reader and
+report/PDF branding remain unverified (BR-09).

@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-21",
+  "finding": "sips/ImageIO rasterised the nested data-URI SVG <image> wrapper as a fully transparent / blank canvas; all transparent icon derivatives and the macOS ICNS rendered blank.",
+  "fix": "scripts/build-brand-assets.mjs now inlines the approved mark vector content with a translate/scale transform instead of nested data-URI image; source masters remain byte-intact and manifest hashes updated.",
+  "nonblankPixelCounts": {
+    "web/icon-192.png": {
+      "width": 192,
+      "height": 192,
+      "visiblePixels": 6314,
+      "orangeArtworkPixels": 5966,
+      "bytes": 4063
+    },
+    "web/icon-512.png": {
+      "width": 512,
+      "height": 512,
+      "visiblePixels": 44080,
+      "orangeArtworkPixels": 41329,
+      "bytes": 14067
+    },
+    "web/favicon-32.png": {
+      "width": 32,
+      "height": 32,
+      "visiblePixels": 202,
+      "orangeArtworkPixels": 200,
+      "bytes": 617
+    },
+    "web/apple-touch-icon-180.png": {
+      "width": 180,
+      "height": 180,
+      "visiblePixels": 32400,
+      "orangeArtworkPixels": 3063,
+      "bytes": 3378
+    },
+    "web/icon-maskable-192.png": {
+      "width": 192,
+      "height": 192,
+      "visiblePixels": 36864,
+      "orangeArtworkPixels": 3487,
+      "bytes": 3604
+    },
+    "web/icon-maskable-512.png": {
+      "width": 512,
+      "height": 512,
+      "visiblePixels": 262144,
+      "orangeArtworkPixels": 23989,
+      "bytes": 12997
+    },
+    "macos/Shall.iconset/icon_256x256.png": {
+      "width": 256,
+      "height": 256,
+      "visiblePixels": 11256,
+      "orangeArtworkPixels": 10598,
+      "bytes": 5810
+    },
+    "macos/Shall.iconset/icon_512x512@2x.png": {
+      "width": 1024,
+      "height": 1024,
+      "visiblePixels": 175074,
+      "orangeArtworkPixels": 163786,
+      "bytes": 36978
+    }
+  },
+  "tests": {
+    "newRegression": "branding.test.js PNG decoder proves visible pixels and approved-orange artwork for web/maskable/macOS icons",
+    "totalTests": 609,
+    "pass": 608,
+    "fail": 0,
+    "skipped": 1
+  },
+  "rebuilds": {
+    "gameReferenceDist": "rebuilt deterministically with fixed PWA icons",
+    "androidApk": {
+      "bytes": 54364,
+      "sha256": "421217015d52171d7e0e83fcb1184f430677be2e7911cbb432765d6e836322b2",
+      "signatureVerified": true,
+      "note": "Final APK after icon fix + service worker cache bump; emulator QA ran on intermediate cf62\u2026 build with same icon fix"
+    },
+    "iosWrapper": "rebuilt; evidence refreshed reports/evidence/v6-reference-ios-build-2026-12-21.json",
+    "macosApp": "reinstalled from packaging template; installed Shall.icns SHA256 5dee1c570ef7b0ee9993c12b1987f280e8824255eb9a4fe02d535a734a60adb4 matches brand derivative 5dee1c570ef7b0ee9993c12b1987f280e8824255eb9a4fe02d535a734a60adb4",
+    "macosSystemIconScreenshot": "reports/screenshots/v6-brand-icon-macos-system.png (NSWorkspace.shared.icon(forFile:) rendered actual app icon; nonblank mascot visible)"
+  },
+  "limits": "NSWorkspace system icon rendered/screenshot; no live Dock hover/cursor screenshot or real PWA home-screen install/relaunch; browser-tab visual/screen-reader/report-PDF remain unverified."
+}

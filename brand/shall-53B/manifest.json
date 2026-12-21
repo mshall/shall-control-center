@@ -83,8 +83,8 @@
         "file": "macos/Shall.icns",
         "format": "icns",
         "source": "shall-53B-mark.svg",
-        "bytes": 31999,
-        "sha256": "cd7c9ec9eb8971cfd044ccbc0e29fbc4657e0a409e3ecc0616cd94fc9ec74ff5"
+        "bytes": 82540,
+        "sha256": "5dee1c570ef7b0ee9993c12b1987f280e8824255eb9a4fe02d535a734a60adb4"
       },
       "macos/Shall.iconset/icon_128x128.png": {
         "file": "macos/Shall.iconset/icon_128x128.png",
@@ -92,8 +92,8 @@
         "height": 128,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 460,
-        "sha256": "809894ad37ed7916c0feac9513ff89b35da74bd17f4f813a51bc2a7fcf1db3c7"
+        "bytes": 2704,
+        "sha256": "8327fab7972578e1eff2a0bdbe6ebfc8f0677d139e43ae77a5ef7b7ecac73d3c"
       },
       "macos/Shall.iconset/icon_128x128@2x.png": {
         "file": "macos/Shall.iconset/icon_128x128@2x.png",
@@ -101,8 +101,8 @@
         "height": 256,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 1318,
-        "sha256": "1d9e24df0cf8c8d2342fe21ffa92b62e8a63d4da65bdea34541e55ff5777fe87"
+        "bytes": 5810,
+        "sha256": "37381dfdbedda0d77a9d35e5d6a5e7b708e157c7fc053de81dc4e68617827121"
       },
       "macos/Shall.iconset/icon_16x16.png": {
         "file": "macos/Shall.iconset/icon_16x16.png",
@@ -110,8 +110,8 @@
         "height": 16,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 171,
-        "sha256": "f6729ba9a947534c9a93bf8ad1683043f166f903b204cd4474296ef342bad7ce"
+        "bytes": 420,
+        "sha256": "1db9b10b3317f6f36ab95c16201227ca79564c17e84c87cbe4fa4dd6ab51e354"
       },
       "macos/Shall.iconset/icon_16x16@2x.png": {
         "file": "macos/Shall.iconset/icon_16x16@2x.png",
@@ -119,8 +119,8 @@
         "height": 32,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 190,
-        "sha256": "51abc832b08fc2caef653cf693e862b715582236d006dcd880579db97da5b99e"
+        "bytes": 617,
+        "sha256": "fb07393124d2d28e801ae0c3805c2820a87e13da3d97b5b916958adcfdb398a8"
       },
       "macos/Shall.iconset/icon_256x256.png": {
         "file": "macos/Shall.iconset/icon_256x256.png",
@@ -128,8 +128,8 @@
         "height": 256,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 1318,
-        "sha256": "1d9e24df0cf8c8d2342fe21ffa92b62e8a63d4da65bdea34541e55ff5777fe87"
+        "bytes": 5810,
+        "sha256": "37381dfdbedda0d77a9d35e5d6a5e7b708e157c7fc053de81dc4e68617827121"
       },
       "macos/Shall.iconset/icon_256x256@2x.png": {
         "file": "macos/Shall.iconset/icon_256x256@2x.png",
@@ -137,8 +137,8 @@
         "height": 512,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 4748,
-        "sha256": "aee2aa0167513dc3a697515d50eca8f399294151e6511b968c6c59e4ccad5c67"
+        "bytes": 14067,
+        "sha256": "948b9dcfe9defa0cc5a4997e28c16a65ec44c0273d4351bf030a004660c1f5f8"
       },
       "macos/Shall.iconset/icon_32x32.png": {
         "file": "macos/Shall.iconset/icon_32x32.png",
@@ -146,8 +146,8 @@
         "height": 32,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 190,
-        "sha256": "51abc832b08fc2caef653cf693e862b715582236d006dcd880579db97da5b99e"
+        "bytes": 617,
+        "sha256": "fb07393124d2d28e801ae0c3805c2820a87e13da3d97b5b916958adcfdb398a8"
       },
       "macos/Shall.iconset/icon_32x32@2x.png": {
         "file": "macos/Shall.iconset/icon_32x32@2x.png",
@@ -155,8 +155,8 @@
         "height": 64,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 245,
-        "sha256": "904493e4a1c874a1b64f9da0efdd202f66f4f02af6a24dedfb3dbe0ef9aa48be"
+        "bytes": 1255,
+        "sha256": "66179fa981c01a9a8745251d001a2c483dde5b7dd0722529c89892ba24cf3f10"
       },
       "macos/Shall.iconset/icon_512x512.png": {
         "file": "macos/Shall.iconset/icon_512x512.png",
@@ -164,8 +164,8 @@
         "height": 512,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 4748,
-        "sha256": "aee2aa0167513dc3a697515d50eca8f399294151e6511b968c6c59e4ccad5c67"
+        "bytes": 14067,
+        "sha256": "948b9dcfe9defa0cc5a4997e28c16a65ec44c0273d4351bf030a004660c1f5f8"
       },
       "macos/Shall.iconset/icon_512x512@2x.png": {
         "file": "macos/Shall.iconset/icon_512x512@2x.png",
@@ -173,8 +173,8 @@
         "height": 1024,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 18478,
-        "sha256": "ac9277fa34614099985f437ef4a06dcc0fddfc41f47dbb4e044a5268103d8e29"
+        "bytes": 36978,
+        "sha256": "681b950b394a31b9b891b6d9af9c89032d161417de317ab3c6842f15d4521660"
       },
       "web/apple-touch-icon-180.png": {
         "file": "web/apple-touch-icon-180.png",
@@ -182,8 +182,8 @@
         "height": 180,
         "background": "#F5F1E9",
         "source": "shall-53B-mark.svg",
-        "bytes": 1018,
-        "sha256": "ada9f4eede33ba3c186476111cec18fcb320d818964dc398995d6b9615660dda"
+        "bytes": 3378,
+        "sha256": "60acc3f6ebb7a31a5c3a973617469d3b79c10a43cd10ef12b01773e0c6897954"
       },
       "web/favicon-16.png": {
         "file": "web/favicon-16.png",
@@ -191,8 +191,8 @@
         "height": 16,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 171,
-        "sha256": "f6729ba9a947534c9a93bf8ad1683043f166f903b204cd4474296ef342bad7ce"
+        "bytes": 420,
+        "sha256": "1db9b10b3317f6f36ab95c16201227ca79564c17e84c87cbe4fa4dd6ab51e354"
       },
       "web/favicon-32.png": {
         "file": "web/favicon-32.png",
@@ -200,8 +200,8 @@
         "height": 32,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 190,
-        "sha256": "51abc832b08fc2caef653cf693e862b715582236d006dcd880579db97da5b99e"
+        "bytes": 617,
+        "sha256": "fb07393124d2d28e801ae0c3805c2820a87e13da3d97b5b916958adcfdb398a8"
       },
       "web/favicon-48.png": {
         "file": "web/favicon-48.png",
@@ -209,8 +209,8 @@
         "height": 48,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 213,
-        "sha256": "82e7ed696a5a96ea8f3ad7b9cca54bc2f69a52ba13051d8e5bea95642d9ee903"
+        "bytes": 977,
+        "sha256": "fa4ffc273a2abdfc23478d4b5f853592ba2d5bb79a0d4619b5c647e7846346a3"
       },
       "web/favicon.ico": {
         "file": "web/favicon.ico",
@@ -221,8 +221,8 @@
           48
         ],
         "source": "shall-53B-mark.svg",
-        "bytes": 628,
-        "sha256": "bcd55aefcef9509db87457caf80cb9aca34342afe534a651dd8da1365631fcae"
+        "bytes": 2068,
+        "sha256": "9e80b9d5920eedb605889d1d2b28c3ed6093058b912873a4c432314d2edae904"
       },
       "web/icon-192.png": {
         "file": "web/icon-192.png",
@@ -230,8 +230,8 @@
         "height": 192,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 818,
-        "sha256": "4cade3ce3e9662e8f6b949cd7d9bfffc4cf72a5a834e7bd3edfb6b268dbdd543"
+        "bytes": 4063,
+        "sha256": "0015e8697420b80482648e3b37d36a0e84e3e12684f07c6d2a0aa0348b6e6b0f"
       },
       "web/icon-512.png": {
         "file": "web/icon-512.png",
@@ -239,8 +239,8 @@
         "height": 512,
         "background": "transparent",
         "source": "shall-53B-mark.svg",
-        "bytes": 4748,
-        "sha256": "aee2aa0167513dc3a697515d50eca8f399294151e6511b968c6c59e4ccad5c67"
+        "bytes": 14067,
+        "sha256": "948b9dcfe9defa0cc5a4997e28c16a65ec44c0273d4351bf030a004660c1f5f8"
       },
       "web/icon-maskable-192.png": {
         "file": "web/icon-maskable-192.png",
@@ -248,8 +248,8 @@
         "height": 192,
         "background": "#F5F1E9",
         "source": "shall-53B-mark.svg",
-        "bytes": 1109,
-        "sha256": "a53c49e38433dcc4b2cdf29cc8883707d6d4ab5dadf098e8a815285d4b67fd63"
+        "bytes": 3604,
+        "sha256": "fa93db532b2190a3c0a49020152b96742e12552ed328bf2bf8031d2ca4d34bd8"
       },
       "web/icon-maskable-512.png": {
         "file": "web/icon-maskable-512.png",
@@ -257,8 +257,8 @@
         "height": 512,
         "background": "#F5F1E9",
         "source": "shall-53B-mark.svg",
-        "bytes": 5721,
-        "sha256": "663baf22c4eac347ea5c16d4946d87f377d58af52285d56a926207900ac762e9"
+        "bytes": 12997,
+        "sha256": "503bbe9fd2d8452edf5c3b11a2f2839e5c49858be92b3cd58e0e0e37796a7286"
       }
     },
     "toolchain": "Node + macOS sips + iconutil"

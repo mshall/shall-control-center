@@ -29,8 +29,8 @@ release signing or Play submission exists.
 
 ## Built artifact (CP-115)
 
-- **Path:** `reports/builds/LanternMeadows-debug.apk` (37,980 bytes, final rebuilt copy)
-- **SHA-256:** `f957d037ffddc1193f589f181807d61cc375eb0c5b5f6382e9e58df2e6b4455c`
+- **Path:** `reports/builds/LanternMeadows-debug.apk` (54,364 bytes after CP-130 icon fix; prior CP-115 build was 37,980 B)
+- **SHA-256:** `421217015d52171d7e0e83fcb1184f430677be2e7911cbb432765d6e836322b2` (current; CP-116 emulator run used prior f957… build)
 - Package `com.shall.controlcenter.lanternmeadows`, versionName `1.0.0`,
   versionCode 1, minSdk 24, targetSdk 35, launchable
   `com.shall.controlcenter.lanternmeadows.MainActivity`.
@@ -73,6 +73,13 @@ No fatal/AndroidRuntime/Chromium console errors in logcat. Evidence
 `reports/evidence/v6-android-emulator-qa-2026-12-21.json`. Updated game footer
 copy and rebuilt the APK; clean reinstall verified installed hash equals
 rebuilt artifact. A `pm clear` was needed to drop old WebView cached assets.
+
+CP-130 rebuilt the APK again after the blank-icon derivative fix (current SHA
+`42121701…22b2`, 54,364 B) and re-ran it offline on the same API 35 emulator:
+First Light rendered at 50 fps · 20.0 ms; six touch-right taps moved the fox and
+the timer advanced (48 fps · 20.8 ms); isolated app log had no fatal/Chromium
+console errors. Evidence `reports/evidence/v6-android-emulator-iconfix-qa-2026-12-21.json`,
+screenshots `v6-android-emulator-fixed-icons{,-moved}.png`. The final APK SHA after the game SW cache bump is `4212170…322b2` (54,364 B); emulator QA above ran on the intermediate `cf62…` icon-fixed build and was not repeated for the cache-name-only change.
 
 ## Still required before claiming mobile release
 
