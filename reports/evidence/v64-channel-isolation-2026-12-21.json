@@ -1,0 +1,783 @@
+{
+  "schemaVersion": 1,
+  "kind": "shall-control-center/v64-channel-isolation",
+  "generatedAt": "2026-12-21T20:10:18.129Z",
+  "verdict": "pass",
+  "label": "VERIFIED_TEST — Stable and Development staging apps launched side by side in one temp HOME on distinct ports; isolated profiles/runtime-config/dataDir/SQLite DB/PID/logs/processes; synthetic data does not cross channels; clean quit; independent restart",
+  "environment": {
+    "platform": "darwin",
+    "osProductVersion": "27.0.1",
+    "osBuildVersion": "26A434",
+    "arch": "arm64",
+    "node": "v24.15.0",
+    "nodeExecutable": "/usr/local/bin/node",
+    "testRunnerPid": 82406
+  },
+  "source": {
+    "branch": "swarm/v64-channel-isolation",
+    "commit": "b1efc9310ce7312c3c1ef4f873c4d1a4ee79b487",
+    "trackedDirty": false,
+    "stagedTest": "apps/local-runtime/test/v64-channel-isolation.test.js"
+  },
+  "commands": {
+    "packageStable": "bash /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-70-channel-isolation/scripts/package-macos-dmg.sh --channel stable --port 60596 --output /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out --node /usr/local/bin/node",
+    "packageDevelopment": "bash /Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-70-channel-isolation/scripts/package-macos-dmg.sh --channel development --port 3996 --output /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out --node /usr/local/bin/node",
+    "openStable": "/usr/bin/open -n -F --env HOME=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home --env PATH=/usr/bin:/bin:/usr/sbin:/sbin --env TMPDIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/tmp --env LANG=en_US.UTF-8 --env PORT=3995 --env SHALL_PORT=3995 --env SHALL_ROOT=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-70-channel-isolation --env SHALL_DATA_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-data --env SHALL_STATE_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-state --env SHALL_RUN_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-run --env SHALL_LOG_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-logs --env SHALL_HOST_CONFIG=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-config \"/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app\"",
+    "openDevelopment": "/usr/bin/open -n -F --env HOME=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home --env PATH=/usr/bin:/bin:/usr/sbin:/sbin --env TMPDIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/tmp --env LANG=en_US.UTF-8 --env PORT=3995 --env SHALL_PORT=3995 --env SHALL_ROOT=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-70-channel-isolation --env SHALL_DATA_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-data --env SHALL_STATE_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-state --env SHALL_RUN_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-run --env SHALL_LOG_DIR=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-logs --env SHALL_HOST_CONFIG=/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-config \"/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app\"",
+    "sqliteWorkspacesStable": "/usr/bin/sqlite3 -readonly \"/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/data/shall-control-center.db\" \"SELECT id || '|' || name FROM workspaces WHERE name LIKE '%v64iso-mxxpllfg-d45f3e%' ORDER BY id;\""
+  },
+  "artifacts": {
+    "baseDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo",
+    "outputDir": {
+      "stable": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out",
+      "development": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out"
+    },
+    "channels": {
+      "stable": {
+        "appPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app",
+        "realAppPath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app",
+        "bundleId": "com.shall.controlcenter.personal",
+        "appName": "Shall Control Center",
+        "version": "3.1.0",
+        "build": "301",
+        "port": 60596,
+        "profileName": "shall-control-center",
+        "app": {
+          "directory": "Shall Control Center.app",
+          "fileCount": 1262,
+          "symlinkCount": 29,
+          "totalBytes": 253447499
+        },
+        "dmg": {
+          "file": "Shall-Control-Center-3.1.0.dmg",
+          "size": 100870340,
+          "sha256": "8c539fcc274497d0536d18cdaf9c52bdab98d3c5e9bd6d27da54b807a87ae473"
+        },
+        "node": {
+          "version": "v24.15.0",
+          "platform": "darwin arm64",
+          "sha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+          "relativePath": "Contents/Helpers/node"
+        },
+        "signing": {
+          "mode": "ad-hoc",
+          "developerId": false,
+          "notarized": false
+        },
+        "verification": {
+          "plistLint": true,
+          "codesignVerified": true,
+          "bundleId": "com.shall.controlcenter.personal",
+          "noPersonalData": true,
+          "structureMissing": [],
+          "dmgHdiutilVerify": true,
+          "dmgAttachCheck": true
+        },
+        "manifestPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/package-manifest.json",
+        "manifestSha256": "632219cf6baaa29b24478df7abdcbd093739d974056f76b593ede3502f77c201",
+        "hostExecutableSha256": "4a535a4e214b7741b2bc9b8bfdf1cea4610673771f8842cf206117ef2b92c910",
+        "launcherSha256": "634ea5f613335c2f1322025fac0d0b4bc98caf9040a1db7b7fdb4335d569f4d6",
+        "plist": {
+          "CFBundleIdentifier": "com.shall.controlcenter.personal",
+          "CFBundleDisplayName": "Shall Control Center",
+          "CFBundleExecutable": "Shall",
+          "ShallChannel": "stable",
+          "ShallProfileName": "shall-control-center",
+          "ShallDefaultPort": 60596,
+          "CFBundleShortVersionString": "3.1.0",
+          "CFBundleVersion": "301",
+          "ShallBundledNodeVersion": "v24.15.0"
+        },
+        "buildMs": 47202,
+        "buildExitStatus": 0,
+        "verifyExitStatus": 0,
+        "verifyJson": {
+          "ok": true,
+          "manifest": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/package-manifest.json",
+          "appFiles": 1262,
+          "symlinks": 29,
+          "totalBytes": 253447499,
+          "plistLint": true,
+          "codesignVerified": true,
+          "dmg": {
+            "file": "Shall-Control-Center-3.1.0.dmg",
+            "size": 100870340,
+            "sha256": "8c539fcc274497d0536d18cdaf9c52bdab98d3c5e9bd6d27da54b807a87ae473"
+          }
+        },
+        "packageInfo": {
+          "schema": 1,
+          "product": "Shall Control Center",
+          "channel": "stable",
+          "appName": "Shall Control Center",
+          "bundleId": "com.shall.controlcenter.personal",
+          "version": "3.1.0",
+          "build": "301",
+          "profileName": "shall-control-center",
+          "port": 60596,
+          "sourceCommit": "b1efc9310ce7312c3c1ef4f873c4d1a4ee79b487",
+          "sourceBranch": "swarm/v64-channel-isolation",
+          "sourceTrackedDirty": false,
+          "bundledNodeVersion": "v24.15.0",
+          "bundledNodePlatform": "darwin arm64",
+          "staging": true,
+          "signing": "ad-hoc",
+          "notarized": false,
+          "developerId": false
+        },
+        "inputs": {
+          "hostSourceSha256": "5f39cc5cf555cb3fbbd91a6f8ac9bc9b4c218fd0faad6faff38b9f8f7a3a9769",
+          "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+          "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+          "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+          "packageLockSha256": "20c06e699f26e030e66984c2d06d565cd78f67f190d1eb517b546d1495c3163f",
+          "packageInfoSha256": "2c6fa33eb6f05be2b00889ddca9cb46c782379625a342a1e3e77a0ad5a3509d7"
+        }
+      },
+      "development": {
+        "appPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app",
+        "realAppPath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app",
+        "bundleId": "com.shall.controlcenter.dev",
+        "appName": "Shall Control Center Dev",
+        "version": "3.1.0",
+        "build": "301",
+        "port": 3996,
+        "profileName": "shall-control-center-dev",
+        "app": {
+          "directory": "Shall Control Center Dev.app",
+          "fileCount": 1262,
+          "symlinkCount": 29,
+          "totalBytes": 253447536
+        },
+        "dmg": {
+          "file": "Shall-Control-Center-Dev-3.1.0.dmg",
+          "size": 99820377,
+          "sha256": "1523b2058c7d8e5c813406b47206584f475e35c2e6d2f9cd109fac46f2a85fe9"
+        },
+        "node": {
+          "version": "v24.15.0",
+          "platform": "darwin arm64",
+          "sha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+          "relativePath": "Contents/Helpers/node"
+        },
+        "signing": {
+          "mode": "ad-hoc",
+          "developerId": false,
+          "notarized": false
+        },
+        "verification": {
+          "plistLint": true,
+          "codesignVerified": true,
+          "bundleId": "com.shall.controlcenter.dev",
+          "noPersonalData": true,
+          "structureMissing": [],
+          "dmgHdiutilVerify": true,
+          "dmgAttachCheck": true
+        },
+        "manifestPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/package-manifest.json",
+        "manifestSha256": "7b2def266cbbf07550d8e3eea68489e67f9c75544325c87c50446df6ead76d96",
+        "hostExecutableSha256": "1b7b245ee620ca48e35d6234b89daa1fce069bffc29f9cb02e18f8c804e241a2",
+        "launcherSha256": "5e75aff089d124c15e489fa6dc930cc0143dbac3d7355fadbf9db6bca5285cac",
+        "plist": {
+          "CFBundleIdentifier": "com.shall.controlcenter.dev",
+          "CFBundleDisplayName": "Shall Control Center Dev",
+          "CFBundleExecutable": "Shall",
+          "ShallChannel": "development",
+          "ShallProfileName": "shall-control-center-dev",
+          "ShallDefaultPort": 3996,
+          "CFBundleShortVersionString": "3.1.0",
+          "CFBundleVersion": "301",
+          "ShallBundledNodeVersion": "v24.15.0"
+        },
+        "buildMs": 33163,
+        "buildExitStatus": 0,
+        "verifyExitStatus": 0,
+        "verifyJson": {
+          "ok": true,
+          "manifest": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/package-manifest.json",
+          "appFiles": 1262,
+          "symlinks": 29,
+          "totalBytes": 253447536,
+          "plistLint": true,
+          "codesignVerified": true,
+          "dmg": {
+            "file": "Shall-Control-Center-Dev-3.1.0.dmg",
+            "size": 99820377,
+            "sha256": "1523b2058c7d8e5c813406b47206584f475e35c2e6d2f9cd109fac46f2a85fe9"
+          }
+        },
+        "packageInfo": {
+          "schema": 1,
+          "product": "Shall Control Center",
+          "channel": "development",
+          "appName": "Shall Control Center Dev",
+          "bundleId": "com.shall.controlcenter.dev",
+          "version": "3.1.0",
+          "build": "301",
+          "profileName": "shall-control-center-dev",
+          "port": 3996,
+          "sourceCommit": "b1efc9310ce7312c3c1ef4f873c4d1a4ee79b487",
+          "sourceBranch": "swarm/v64-channel-isolation",
+          "sourceTrackedDirty": false,
+          "bundledNodeVersion": "v24.15.0",
+          "bundledNodePlatform": "darwin arm64",
+          "staging": true,
+          "signing": "ad-hoc",
+          "notarized": false,
+          "developerId": false
+        },
+        "inputs": {
+          "hostSourceSha256": "5f39cc5cf555cb3fbbd91a6f8ac9bc9b4c218fd0faad6faff38b9f8f7a3a9769",
+          "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+          "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+          "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+          "packageLockSha256": "20c06e699f26e030e66984c2d06d565cd78f67f190d1eb517b546d1495c3163f",
+          "packageInfoSha256": "8da10efd292b5d292762e983587421cfe8aed9e55296dc41a2466048447bacb1"
+        }
+      }
+    }
+  },
+  "launch": {
+    "mechanism": "LaunchServices /usr/bin/open -n -F --env HOME/TMPDIR/PATH ... <staged app>",
+    "ports": {
+      "stable": 60596,
+      "development": 3996
+    },
+    "stablePortIsTempOverride": true,
+    "stablePortReason": "owner installed Stable host/runtime is live on 3995; test never connects to or binds 3995",
+    "developmentUsedDefaultPort3996": true,
+    "sharedTempHome": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home",
+    "sharedTempDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/tmp",
+    "minimalPath": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "ownerListenerPidsOn3995AtStart": [
+      6730
+    ],
+    "ambientDecoyEnv": {
+      "PORT": "3995",
+      "SHALL_PORT": "3995",
+      "SHALL_ROOT": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-70-channel-isolation",
+      "SHALL_DATA_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-data",
+      "SHALL_STATE_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-state",
+      "SHALL_RUN_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-run",
+      "SHALL_LOG_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-logs",
+      "SHALL_HOST_CONFIG": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/decoy-config"
+    },
+    "noSystemNode": {
+      "resolved": false,
+      "exitStatus": 127,
+      "stderr": "env: node: No such file or directory"
+    },
+    "launchToBothHealthyMs": 2019,
+    "stable": {
+      "port": 60596,
+      "health": {
+        "status": "ok",
+        "app": "Shall Control Center",
+        "version": "0.1.0",
+        "dataProfile": {
+          "id": "data",
+          "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/data"
+        },
+        "time": "2026-12-21T20:10:07.349Z"
+      },
+      "brandAppName": "Shall Control Center",
+      "host": {
+        "pid": 11621,
+        "argv": "11621 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/MacOS/ShallHost --config /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/runtime-config"
+      },
+      "runtime": {
+        "pid": 11720,
+        "argv": "11720 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Helpers/node /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 60596",
+        "listenerPids": [
+          11720
+        ],
+        "pidMetadata": {
+          "schema": 1,
+          "pid": 11720,
+          "port": 60596,
+          "requestedPort": 60596,
+          "host": "127.0.0.1",
+          "url": "http://127.0.0.1:60596/",
+          "repoRoot": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Resources/runtime",
+          "entry": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js",
+          "state": "running",
+          "startedAt": "2026-12-21T20:10:06.522Z",
+          "cockpitAutostart": false,
+          "nodePath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Helpers/node",
+          "readyAt": "2026-12-21T20:10:07.294Z"
+        }
+      },
+      "observedConfigPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/runtime-config",
+      "initialHostLogChecks": {
+        "configurationLoadedOwnConfigAndPort": true,
+        "postStartHealthVerified": true,
+        "workspaceLoadedV3": true
+      }
+    },
+    "development": {
+      "port": 3996,
+      "health": {
+        "status": "ok",
+        "app": "Shall Control Center Dev",
+        "version": "0.1.0",
+        "dataProfile": {
+          "id": "data",
+          "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/data"
+        },
+        "time": "2026-12-21T20:10:06.447Z"
+      },
+      "brandAppName": "Shall Control Center Dev",
+      "host": {
+        "pid": 11632,
+        "argv": "11632 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/MacOS/ShallHost --config /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/runtime-config"
+      },
+      "runtime": {
+        "pid": 11686,
+        "argv": "11686 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Helpers/node /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 3996",
+        "listenerPids": [
+          11686
+        ],
+        "pidMetadata": {
+          "schema": 1,
+          "pid": 11686,
+          "port": 3996,
+          "requestedPort": 3996,
+          "host": "127.0.0.1",
+          "url": "http://127.0.0.1:3996/",
+          "repoRoot": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Resources/runtime",
+          "entry": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Resources/runtime/apps/local-runtime/src/server.js",
+          "state": "running",
+          "startedAt": "2026-12-21T20:10:06.000Z",
+          "cockpitAutostart": false,
+          "nodePath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Helpers/node",
+          "readyAt": "2026-12-21T20:10:06.356Z"
+        }
+      },
+      "observedConfigPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/runtime-config",
+      "initialHostLogChecks": {
+        "configurationLoadedOwnConfigAndPort": true,
+        "postStartHealthVerified": true,
+        "workspaceLoadedV3": true
+      }
+    },
+    "decoyPathsUntouched": true
+  },
+  "isolation": {
+    "sharedTempHome": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home",
+    "ownerHomeRealPath": "/Users/shall",
+    "tempHomeRealPath": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home",
+    "portMapping": {
+      "stable": 60596,
+      "development": 3996,
+      "owner3995Untouched": true
+    },
+    "profileNames": {
+      "stable": "shall-control-center",
+      "development": "shall-control-center-dev"
+    },
+    "paths": {
+      "stable": {
+        "stateDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center",
+        "cliConfigPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/cli-profile-config",
+        "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/data",
+        "dbPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/data/shall-control-center.db",
+        "pidFile": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/run/local-runtime.json",
+        "hostLog": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Logs/Shall Control Center/native-host.log",
+        "runtimeLog": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/logs/local-runtime.log"
+      },
+      "development": {
+        "stateDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev",
+        "cliConfigPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/cli-profile-config",
+        "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/data",
+        "dbPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/data/shall-control-center.db",
+        "pidFile": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/run/local-runtime.json",
+        "hostLog": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Logs/Shall Control Center Dev/native-host.log",
+        "runtimeLog": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/logs/local-runtime.log"
+      }
+    },
+    "runtimeConfig": {
+      "stable": {
+        "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/runtime-config",
+        "expectedPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/runtime-config",
+        "mode": "600",
+        "profileDirMode": "700",
+        "values": {
+          "SHALL_ROOT": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Resources/runtime",
+          "SHALL_NODE_BIN": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Helpers/node",
+          "SHALL_PORT": "60596",
+          "SHALL_STATE_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center"
+        },
+        "sha256": "c940be3796485d0dc194b982bb3504eeb5f18a951f648d03f6b76cfdf4b217e9"
+      },
+      "development": {
+        "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/runtime-config",
+        "expectedPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/runtime-config",
+        "mode": "600",
+        "profileDirMode": "700",
+        "values": {
+          "SHALL_ROOT": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Resources/runtime",
+          "SHALL_NODE_BIN": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Helpers/node",
+          "SHALL_PORT": "3996",
+          "SHALL_STATE_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev"
+        },
+        "sha256": "3543cbd705b3e77823f5cc57993df0417b827444361edfc97c2ba0c1b18d5f20"
+      }
+    },
+    "cliProfileConfig": {
+      "stable": {
+        "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/cli-profile-config",
+        "mode": "600",
+        "values": {
+          "SHALL_ROOT": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Resources/runtime",
+          "SHALL_NODE_BIN": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/stable-out/Shall Control Center.app/Contents/Helpers/node",
+          "SHALL_PORT": "60596"
+        },
+        "sha256": "791bba663fe7badbd1514ba2b78d7831b4a780e4947e8948e449f54ce47331a6"
+      },
+      "development": {
+        "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/cli-profile-config",
+        "mode": "600",
+        "values": {
+          "SHALL_ROOT": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Resources/runtime",
+          "SHALL_NODE_BIN": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/development-out/Shall Control Center Dev.app/Contents/Helpers/node",
+          "SHALL_PORT": "3996"
+        },
+        "sha256": "544697ead045e04f85346bba8c7c5ee6f1a7ef88aa1363823f537ff8c1fc2b9a"
+      }
+    },
+    "db": {
+      "stable": {
+        "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/data/shall-control-center.db",
+        "ino": 373218128,
+        "size": 2306048
+      },
+      "development": {
+        "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/data/shall-control-center.db",
+        "ino": 373218052,
+        "size": 2306048
+      }
+    },
+    "logs": {
+      "stable": {
+        "hostLog": {
+          "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Logs/Shall Control Center/native-host.log",
+          "bytes": 1793,
+          "ino": 373217970,
+          "sha256": "60b2f2d716933c118ce9a48fa2ad6890c7ca57da1a5208f8c545bc4040ababa2"
+        },
+        "runtimeLog": {
+          "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/logs/local-runtime.log",
+          "bytes": 67,
+          "ino": 373218086,
+          "sha256": "b7cd383745027f02c7cf23e3de16178da4357a6f265d4665e688f1ea6b6e5560"
+        },
+        "hostLogMentionsOwnConfig": true,
+        "hostLogMentionsOwnPort": true,
+        "hostLogMentionsOtherConfig": false,
+        "runtimeLogMentionsOwnPort": true,
+        "runtimeLogMentionsOtherPort": false
+      },
+      "development": {
+        "hostLog": {
+          "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Logs/Shall Control Center Dev/native-host.log",
+          "bytes": 1827,
+          "ino": 373217973,
+          "sha256": "e8c1e3f22e17283704fb01e4833b65af40e0caf7798512903b6a5b35c49aa892"
+        },
+        "runtimeLog": {
+          "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/logs/local-runtime.log",
+          "bytes": 66,
+          "ino": 373218049,
+          "sha256": "18c272b2d626696230af9bbf420f48965c3aef2e75ab195b17bb70b8accd6938"
+        },
+        "hostLogMentionsOwnConfig": true,
+        "hostLogMentionsOwnPort": true,
+        "hostLogMentionsOtherConfig": false,
+        "runtimeLogMentionsOwnPort": true,
+        "runtimeLogMentionsOtherPort": false
+      }
+    },
+    "processes": {
+      "stable": {
+        "hostPid": 11621,
+        "runtimePid": 11720,
+        "hostCount": 1,
+        "bundledRuntimeCount": 1,
+        "listenerPids": [
+          11720
+        ]
+      },
+      "development": {
+        "hostPid": 11632,
+        "runtimePid": 11686,
+        "hostCount": 1,
+        "bundledRuntimeCount": 1,
+        "listenerPids": [
+          11686
+        ]
+      }
+    },
+    "checks": {
+      "profileNamesDistinct": true,
+      "configPathsDistinct": true,
+      "dataDirsDistinct": true,
+      "dbPathsDistinct": true,
+      "dbInodesDistinct": true,
+      "pidFilesDistinct": true,
+      "hostLogsDistinct": true,
+      "runtimeLogsDistinct": true,
+      "portsDistinct": true,
+      "pidsDistinct": true,
+      "oneHostAndOneBundledRuntimePerChannel": true,
+      "eachListenerBelongsToItsOwnRuntimePid": true,
+      "processArgvReferencesOwnTempAppOnly": true
+    }
+  },
+  "syntheticData": {
+    "tag": "v64iso-mxxpllfg-d45f3e",
+    "stableOnlyToken": "v64iso-mxxpllfg-d45f3e-stable",
+    "developmentOnlyToken": "v64iso-mxxpllfg-d45f3e-dev",
+    "stable": {
+      "workspace": {
+        "id": "w_6886549ba8121d6d",
+        "name": "V6.4 isolation STABLE v64iso-mxxpllfg-d45f3e-stable",
+        "organizationId": "o_caf81a40b0c9df68"
+      },
+      "project": {
+        "id": "p_2872325f",
+        "name": "V6.4 isolation STABLE project v64iso-mxxpllfg-d45f3e-stable",
+        "workspaceId": "w_6886549ba8121d6d"
+      },
+      "dbWorkspaceRows": [
+        "w_6886549ba8121d6d|V6.4 isolation STABLE v64iso-mxxpllfg-d45f3e-stable"
+      ],
+      "dbProjectRows": [
+        "p_2872325f|V6.4 isolation STABLE project v64iso-mxxpllfg-d45f3e-stable"
+      ],
+      "presentInOwnApi": true
+    },
+    "development": {
+      "workspace": {
+        "id": "w_6e4c12f75544f4fd",
+        "name": "V6.4 isolation DEV v64iso-mxxpllfg-d45f3e-dev",
+        "organizationId": "o_0c7248fd986359e8"
+      },
+      "project": {
+        "id": "p_dd245298",
+        "name": "V6.4 isolation DEV project v64iso-mxxpllfg-d45f3e-dev",
+        "workspaceId": "w_6e4c12f75544f4fd"
+      },
+      "dbWorkspaceRows": [
+        "w_6e4c12f75544f4fd|V6.4 isolation DEV v64iso-mxxpllfg-d45f3e-dev"
+      ],
+      "dbProjectRows": [
+        "p_dd245298|V6.4 isolation DEV project v64iso-mxxpllfg-d45f3e-dev"
+      ],
+      "presentInOwnApi": true
+    },
+    "crossChecks": {
+      "stableWorkspacePresentInDevelopmentApi": false,
+      "devWorkspacePresentInStableApi": false,
+      "stableProjectPresentInDevelopmentApi": false,
+      "devProjectPresentInStableApi": false,
+      "developmentGetStableWorkspaceHttpStatus": 404,
+      "stableGetDevWorkspaceHttpStatus": 404,
+      "stableTokenBytesInDevelopmentStateDir": false,
+      "devTokenBytesInStableStateDir": false,
+      "stableHomeTokenMatchesOutsideStableStateDir": 0,
+      "devHomeTokenMatchesOutsideDevStateDir": 0,
+      "stableTokenHomeMatches": [
+        "Library/Application Support/shall-control-center/data/shall-control-center.db-wal"
+      ],
+      "devTokenHomeMatches": [
+        "Library/Application Support/shall-control-center-dev/data/shall-control-center.db-wal"
+      ],
+      "directSqliteIsolation": true
+    }
+  },
+  "quit": {
+    "mechanism": "compiled Swift helper: NSRunningApplication(processIdentifier: hostPid).terminate() — Apple event addressed to the staged host PID only (never bundle-id quit, because the installed Stable app shares the bundle id)",
+    "stable": {
+      "hostPid": 11621,
+      "runtimePid": 11720,
+      "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=11621 bundle=com.shall.controlcenter.personal",
+      "hostExitMs": 437,
+      "listenerClosedMs": 518,
+      "pidMetadataRemoved": true,
+      "hostLogFlags": {
+        "terminationRequested": true,
+        "canonicalStopFinished": true,
+        "stoppedState": true,
+        "removedPidFile": true,
+        "stopConfirmed": true
+      },
+      "healthUnreachable": true,
+      "hostProcessesRemaining": 0,
+      "runtimeProcessesRemaining": 0,
+      "developmentStayedHealthyAfterStableQuit": true
+    },
+    "development": {
+      "hostPid": 11632,
+      "runtimePid": 11686,
+      "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=11632 bundle=com.shall.controlcenter.dev",
+      "hostExitMs": 282,
+      "listenerClosedMs": 359,
+      "pidMetadataRemoved": true,
+      "hostLogFlags": {
+        "terminationRequested": true,
+        "canonicalStopFinished": true,
+        "stoppedState": true,
+        "removedPidFile": true,
+        "stopConfirmed": true
+      },
+      "healthUnreachable": true,
+      "hostProcessesRemaining": 0,
+      "runtimeProcessesRemaining": 0
+    },
+    "bothStopped": true
+  },
+  "restart": {
+    "order": [
+      "stable",
+      "development"
+    ],
+    "stable": {
+      "restartedAlone": true,
+      "healthApp": "Shall Control Center",
+      "dataProfile": {
+        "id": "data",
+        "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center/data"
+      },
+      "ownMarkerPersisted": true,
+      "otherChannelMarkerAbsent": true,
+      "otherChannelWorkspaceGetHttpStatus": 404,
+      "otherChannelProcessesWhileRunning": 0,
+      "otherChannelListenersWhileRunning": 0,
+      "newHostPid": 11903,
+      "newRuntimePid": 11920,
+      "quit": {
+        "hostPid": 11903,
+        "runtimePid": 11920,
+        "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=11903 bundle=com.shall.controlcenter.personal",
+        "hostExitMs": 283,
+        "listenerClosedMs": 365,
+        "pidMetadataRemoved": true,
+        "hostLogFlags": {
+          "terminationRequested": true,
+          "canonicalStopFinished": true,
+          "stoppedState": true,
+          "removedPidFile": true,
+          "stopConfirmed": true
+        },
+        "healthUnreachable": true,
+        "hostProcessesRemaining": 0,
+        "runtimeProcessesRemaining": 0
+      },
+      "otherChannelStateBeforeRestart": {
+        "otherHostLines": 0,
+        "otherNodeLines": 0,
+        "otherListeners": [],
+        "otherPidFileExists": false
+      }
+    },
+    "development": {
+      "restartedAlone": true,
+      "healthApp": "Shall Control Center Dev",
+      "dataProfile": {
+        "id": "data",
+        "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-channel-isolation-4qkopo/home/Library/Application Support/shall-control-center-dev/data"
+      },
+      "ownMarkerPersisted": true,
+      "otherChannelMarkerAbsent": true,
+      "otherChannelWorkspaceGetHttpStatus": 404,
+      "otherChannelProcessesWhileRunning": 0,
+      "otherChannelListenersWhileRunning": 0,
+      "newHostPid": 11980,
+      "newRuntimePid": 12011,
+      "quit": {
+        "hostPid": 11980,
+        "runtimePid": 12011,
+        "targetedQuitStdout": "targeted NSRunningApplication.terminate() pid=11980 bundle=com.shall.controlcenter.dev",
+        "hostExitMs": 282,
+        "listenerClosedMs": 361,
+        "pidMetadataRemoved": true,
+        "hostLogFlags": {
+          "terminationRequested": true,
+          "canonicalStopFinished": true,
+          "stoppedState": true,
+          "removedPidFile": true,
+          "stopConfirmed": true
+        },
+        "healthUnreachable": true,
+        "hostProcessesRemaining": 0,
+        "runtimeProcessesRemaining": 0
+      },
+      "otherChannelStateBeforeRestart": {
+        "otherHostLines": 0,
+        "otherNodeLines": 0,
+        "otherListeners": [],
+        "otherPidFileExists": false
+      }
+    },
+    "bothIndependentRestartsClean": true
+  },
+  "ownerIsolation": {
+    "method": "read-only observation only: ps/lsof/stat(host log), never connected to 3995 and never wrote owner state",
+    "ownerConfigPath": "/Users/shall/Library/Application Support/shall-control-center/runtime-config",
+    "ownerHostLogPath": "/Users/shall/Library/Logs/Shall Control Center/native-host.log",
+    "port3995ListenerPidsBefore": [
+      6730
+    ],
+    "port3995ListenerPidsAfter": [
+      6730
+    ],
+    "port3995ListenerPidsUnchanged": true,
+    "ownerRuntimeProcessLinesBefore": [
+      "6730 /Users/shall/Applications/Shall Control Center.app/Contents/Helpers/node /Users/shall/Applications/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 3995"
+    ],
+    "ownerRuntimeProcessLinesAfter": [
+      "6730 /Users/shall/Applications/Shall Control Center.app/Contents/Helpers/node /Users/shall/Applications/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 3995"
+    ],
+    "ownerHostLinesBefore": [
+      "6703 /Users/shall/Applications/Shall Control Center.app/Contents/MacOS/ShallHost --config /Users/shall/Library/Application Support/shall-control-center/runtime-config"
+    ],
+    "ownerHostLinesAfter": [
+      "6703 /Users/shall/Applications/Shall Control Center.app/Contents/MacOS/ShallHost --config /Users/shall/Library/Application Support/shall-control-center/runtime-config"
+    ],
+    "ownerHostProcessUnchanged": true,
+    "ownerHostLogStatBefore": {
+      "size": 25434,
+      "mtimeNs": "1797882524244968393",
+      "ino": "371260780"
+    },
+    "ownerHostLogStatAfter": {
+      "size": 25434,
+      "mtimeNs": "1797882524244968393",
+      "ino": "371260780"
+    },
+    "ownerHostLogStatUnchanged": true,
+    "ownerHostLogMentionsTempEnvelope": false,
+    "testConnectedToOwnerPort3995": false,
+    "testBoundOrSignaledOwnerPid": false
+  },
+  "tests": {
+    "command": "SHALL_V64_CHANNEL_ISOLATION=1 node --test apps/local-runtime/test/v64-channel-isolation.test.js",
+    "alwaysRunContractTests": 1,
+    "optedInE2eTests": 1,
+    "durationMs": 94812,
+    "note": "This file is opt-in because it launches two real GUI apps through LaunchServices; the default run executes only the contract test."
+  },
+  "limits": [
+    "Ad-hoc signed staging apps only (no Developer ID, no notarization, no Gatekeeper/spctl claim); staging output only, nothing installed into /Applications.",
+    "Verified here: channel profiles/runtime-config/cli-profile-config, dataDir, SQLite DB rows/files, ports, PID metadata, host/runtime logs, per-channel host+runtime processes, HTTP visibility and restart persistence.",
+    "NOT verified / not claimed: macOS Keychain items and credentials, Dock pin persistence, login items, LaunchServices registration/default handler, scheduler/lease/timer state, notification preferences, Swift UserDefaults/native preferences, WKWebView website-data/cache stores, keychain-backed secrets. These remain explicit gaps for D06.",
+    "Shared read-only tool-discovery paths in runtime code still point at ~/Library/Application Support/shall-control-center/tools (Ollama/Go/worktrees) for both channels; not exercised here, and no claim is made that those tools are channel-isolated.",
+    "Both channels used one shared fresh temp HOME in this run (stronger channel-evidence); the real owner HOME and the installed Stable runtime on 3995 were only observed read-only via ps/lsof/stat, never connected to or written.",
+    "Stable was built and launched with an explicit temp port override (not 3995) because the owner Stable runtime was listening on 3995 during the test; the channel plan default remains 3995. Development used 3996 when free (see launch.developmentUsedDefaultPort3996) else a temp override.",
+    "vendor/cezar is uninitialized and not bundled; no live Google auth, remote pairing, model provider or scheduler flow was exercised.",
+    "macOS 27.0.1 arm64 only; only the arm64 slice of the bundled Node runtime was executed. DMG bytes are not claimed bit-reproducible.",
+    "Temp staging directories are removed on a default pass; run with SHALL_V64_CHANNEL_ISOLATION_KEEP=1 to keep them. Evidence JSON records sizes/hashes captured before removal."
+  ],
+  "defectsFixed": [],
+  "tempBaseKept": true
+}
