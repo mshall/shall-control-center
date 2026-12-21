@@ -102,11 +102,14 @@ is_our_bundle() {
   [ -d "$app" ] && [ ! -L "$app" ] || return 1
   plist="$app/Contents/Info.plist"
   [ -f "$plist" ] && [ ! -L "$plist" ] || return 1
-  [ -f "$app/Contents/MacOS/Shall" ] || return 1
   identifier="$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$plist" 2>/dev/null)" || return 1
   executable="$(/usr/bin/plutil -extract CFBundleExecutable raw -o - "$plist" 2>/dev/null)" || return 1
   [ "$identifier" = "com.shall.controlcenter.personal" ] || return 1
-  [ "$executable" = "Shall" ] || return 1
+  case "$executable" in
+    Shall) [ -f "$app/Contents/MacOS/Shall" ] || return 1 ;;
+    ShallHost) [ -f "$app/Contents/MacOS/ShallHost" ] || return 1 ;;
+    *) return 1 ;;
+  esac
   return 0
 }
 
@@ -137,9 +140,18 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 STAGE_APP="$WORK_DIR/Shall Control Center.app"
-cp -R "$SRC" "$STAGE_APP" || die "could not copy the app template into staging"
+EXECUTABLE_NAME="Shall"
+if [ -f "$ROOT/packaging/macos/native/ShallHost.swift" ] && [ -x "$ROOT/scripts/build-macos-native-host.sh" ]; then
+  echo "Building native AppKit/WKWebView host (ad-hoc signed)..."
+  /bin/bash "$ROOT/scripts/build-macos-native-host.sh" --output "$WORK_DIR/native-build" >/dev/null || die "native macOS host build failed"
+  [ -d "$WORK_DIR/native-build/Shall Control Center.app" ] || die "native host build did not produce an app"
+  mv "$WORK_DIR/native-build/Shall Control Center.app" "$STAGE_APP" || die "could not stage native host app"
+  EXECUTABLE_NAME="ShallHost"
+else
+  cp -R "$SRC" "$STAGE_APP" || die "could not copy the app template into staging"
+fi
 
-chmod +x "$STAGE_APP/Contents/MacOS/Shall" || die "could not mark the staged launcher executable"
+chmod +x "$STAGE_APP/Contents/MacOS/$EXECUTABLE_NAME" || die "could not mark the staged launcher executable"
 mkdir -p "$STAGE_APP/Contents/Resources" || die "could not create the staged Resources directory"
 quote_config_value() {
   local value="$1" out="'" i=0 ch
@@ -168,11 +180,19 @@ CONFIG_FILE="$STAGE_APP/Contents/Resources/runtime-config"
   printf 'SHALL_PORT=%s\n' "$CONFIG_PORT_LINE"
 ) > "$CONFIG_FILE" || die "could not write the staged runtime-config"
 chmod 644 "$CONFIG_FILE" || die "could not make the staged runtime-config readable"
+if [ "$EXECUTABLE_NAME" = "ShallHost" ]; then
+  # The profile is added after the build script signs; re-sign the complete staged bundle.
+  codesign --force --timestamp=none --sign - "$STAGE_APP" >/dev/null 2>&1 || die "could not ad-hoc sign the staged native app with its runtime profile"
+fi
 
 # Validate the complete staged bundle, including identity, before replacing.
 /usr/bin/plutil -lint "$STAGE_APP/Contents/Info.plist" >/dev/null || die "staged Info.plist failed plutil -lint"
-/bin/bash -n "$STAGE_APP/Contents/MacOS/Shall" || die "staged launcher failed bash -n"
-[ -x "$STAGE_APP/Contents/MacOS/Shall" ] || die "staged launcher is not executable"
+if [ "$EXECUTABLE_NAME" = "ShallHost" ]; then
+  codesign --verify --deep --strict "$STAGE_APP" >/dev/null 2>&1 || die "staged native app failed codesign verification"
+else
+  /bin/bash -n "$STAGE_APP/Contents/MacOS/Shall" || die "staged launcher failed bash -n"
+fi
+[ -x "$STAGE_APP/Contents/MacOS/$EXECUTABLE_NAME" ] || die "staged launcher is not executable"
 [ -f "$CONFIG_FILE" ] && [ -r "$CONFIG_FILE" ] || die "staged runtime-config is missing or unreadable"
 is_our_bundle "$STAGE_APP" || die "staged bundle identity does not match Shall Control Center"
 
@@ -195,7 +215,7 @@ fi
 
 # Post-move verification; restore the previous bundle if the installed copy is
 # somehow incomplete.
-if ! is_our_bundle "$APP" || [ ! -x "$APP/Contents/MacOS/Shall" ] || [ ! -r "$APP/Contents/Resources/runtime-config" ]; then
+if ! is_our_bundle "$APP" || [ ! -x "$APP/Contents/MacOS/$EXECUTABLE_NAME" ] || [ ! -r "$APP/Contents/Resources/runtime-config" ]; then
   mv "$APP" "$WORK_DIR/failed-install.app" || die "post-install validation failed; could not remove the broken install"
   if [ -n "$BACKUP" ] && [ -e "$BACKUP" ]; then
     mv "$BACKUP" "$APP" || die "post-install validation failed and rollback failed; backup remains at $BACKUP"
