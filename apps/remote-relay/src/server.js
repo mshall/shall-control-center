@@ -4,16 +4,15 @@
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { pathToFileURL } from 'node:url';
-import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
 import { openStore } from '@shall/shall-store';
-import { DeviceService } from '@shall/shall-device';
 import {
   assertPrivateBind, remoteAuth, authorizeRemoteRequest, requiredRemotePermission,
-  verifyRemoteSession, parseCookieHeader, createRemoteSession, REMOTE_SESSION_COOKIE,
+  verifyRemoteSession, parseCookieHeader, REMOTE_SESSION_COOKIE,
 } from '@shall/shall-remote';
+import { registerQrPairingRoutes } from './qr-pairing.js';
 
 export function resolveRuntimeUrl(env = process.env) {
   const raw = env.SHALL_RUNTIME_URL ?? `http://127.0.0.1:${env.SHALL_RUNTIME_PORT ?? 3995}`;
@@ -35,6 +34,21 @@ export function resolveRelayDbPath(env = process.env) {
   return join(root, 'shall-control-center.db');
 }
 
+// V6.2 — the only unauthenticated relay endpoints added for the approval-gated
+// QR bootstrap. Skipped by exact method + path only; the handlers for them are
+// registered before the auth middleware and never call next().
+const PUBLIC_QR_PAIRING_PATHS = new Set([
+  '/api/v1/remote/pair/claim',
+  '/api/v1/remote/pair/status',
+  '/api/v1/remote/pair/complete',
+]);
+
+// Secure cookies are an explicit opt-in for deployments that terminate TLS in
+// front of the relay. Never infer this from request headers (e.g. X-Forwarded-Proto).
+export function resolveRelayCookieSecure(env = process.env) {
+  return env.SHALL_RELAY_COOKIE_SECURE === '1';
+}
+
 const PAIR_PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#181613"><title>Pair with Shall</title>
@@ -45,28 +59,52 @@ const PAIR_PAGE = `<!doctype html>
 main{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:30px 26px;box-shadow:0 24px 70px rgba(50,30,10,.12)}
 .pair-brand{margin-bottom:18px;display:flex;align-items:center}
 h1{font-size:27px;line-height:1.15;letter-spacing:-.035em;margin:0 0 8px;font-family:Georgia,"Times New Roman",serif;font-weight:600}
-p{color:var(--muted);margin:0 0 22px}.row{display:grid;gap:7px;margin:14px 0}label{font-size:13px;font-weight:600}input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;color:var(--text);outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}button{width:100%;border:0;border-radius:12px;padding:14px 16px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:progress}.note{font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:18px}.err{color:var(--err);font-size:14px;min-height:21px;margin-top:10px}.help{font-size:12.5px;color:var(--muted);margin-top:14px}.help summary{cursor:pointer}
+p{color:var(--muted);margin:0 0 22px}.row{display:grid;gap:7px;margin:14px 0}label{font-size:13px;font-weight:600}input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;color:var(--text);outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}button{width:100%;border:0;border-radius:12px;padding:14px 16px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:progress}button.secondary{margin-top:8px;background:transparent;color:var(--text);border:1px solid var(--line);font-weight:600}[hidden]{display:none!important}.note{font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:18px}.err{color:var(--err);font-size:14px;min-height:21px;margin-top:10px}.status{color:var(--muted);font-size:14px;min-height:21px;margin-top:10px}.status:empty{display:none}.help{font-size:12.5px;color:var(--muted);margin-top:14px}.help summary{cursor:pointer}
 </style><style>${shallLogoCss()}</style></head><body><main>
 <div class="pair-brand">${renderShallLogo({ variant: 'mark', size: 'lg', height: 48 })}</div>
 <h1>Pair this device with Shall</h1>
-<p>Pairing lets this browser control the Shall runtime on your Mac over your private network. Your Mac stays the execution host.</p>
+<p>Pairing lets this browser control the Shall runtime on your Mac over your private network. You approve this device on your Mac before it can connect. Your Mac stays the execution host.</p>
 <form id="pair-form">
 <div class="row"><label for="code">Pairing code from your Mac</label><input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="8-character code" maxlength="16" required></div>
 <div class="row"><label for="name">Device name</label><input id="name" name="name" placeholder="My iPhone" maxlength="80" required></div>
 <button type="submit" id="pair-button">Pair this device</button>
+<button type="button" id="pair-cancel" class="secondary" hidden>Cancel</button>
+<div class="status" id="pair-status" role="status" aria-live="polite"></div>
 <div class="err" id="pair-error" role="alert"></div>
 </form>
-<details class="help"><summary>Where do I find the code?</summary><p style="margin-top:8px">On your Mac open Shall → Remote Control → Enable Remote Control, then choose <strong>New pairing code</strong>. Codes are single-use and expire after 15 minutes.</p></details>
+<details class="help"><summary>Where do I find the code?</summary><p style="margin-top:8px">On your Mac open Shall → Remote Control → Enable Remote Control, then choose <strong>New pairing code</strong>, submit it here, and approve the request on your Mac. Codes are single-use and expire after 15 minutes.</p></details>
 <div class="note">Only continue if you initiated this pairing on your own Mac. This page never exposes your projects, files, credentials or local models before pairing.</div>
 </main>
 <script>
-const form=document.getElementById('pair-form');const err=document.getElementById('pair-error');const btn=document.getElementById('pair-button');
+const form=document.getElementById('pair-form');const err=document.getElementById('pair-error');const statusEl=document.getElementById('pair-status');const btn=document.getElementById('pair-button');const cancelBtn=document.getElementById('pair-cancel');
 const initialCode=new URLSearchParams(location.search).get('code');if(initialCode)document.getElementById('code').value=initialCode.toUpperCase();
-form.addEventListener('submit',async(e)=>{e.preventDefault();err.textContent='';btn.disabled=true;btn.textContent='Pairing…';
-try{const res=await fetch('/api/v1/remote/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:document.getElementById('code').value.trim(),name:document.getElementById('name').value.trim()})});
+let run=0;let waiting=false;
+function setBusy(busy){waiting=busy;btn.disabled=busy;btn.textContent=busy?'Waiting for approval…':'Pair this device';cancelBtn.hidden=!busy;}
+function showError(message){err.textContent=message;statusEl.textContent='';setBusy(false);}
+setBusy(false);
+cancelBtn.addEventListener('click',()=>{run+=1;err.textContent='';statusEl.textContent='';setBusy(false);});
+form.addEventListener('submit',async(e)=>{
+e.preventDefault();if(waiting)return;
+err.textContent='';statusEl.textContent='';
+const mine=++run;setBusy(true);
+try{
+const claimRes=await fetch('/api/v1/remote/pair/claim',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:document.getElementById('code').value.trim(),name:document.getElementById('name').value.trim()})});
+const claim=await claimRes.json().catch(()=>({}));
+if(mine!==run)return;
+if(!claimRes.ok||!claim.requestId||!claim.pollToken){showError(claim.error||'Pairing failed. Create a new code on your Mac.');return;}
+history.replaceState(null, '', location.pathname);
+const until=claim.expiresAt?new Date(claim.expiresAt):null;
+statusEl.textContent='Waiting for approval on your Mac…'+(until&&!isNaN(until)?' The request expires at '+until.toLocaleTimeString()+'.':'');
+for(;;){
+const res=await fetch('/api/v1/remote/pair/complete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId:claim.requestId,pollToken:claim.pollToken})});
+if(mine!==run)return;
+if(res.status===200){location.replace('/');return;}
+if(res.status===202){await new Promise(r=>setTimeout(r,2000));if(mine!==run)return;continue;}
 const data=await res.json().catch(()=>({}));
-if(!res.ok){err.textContent=data.error||'Pairing failed. Create a new code on your Mac.';btn.disabled=false;btn.textContent='Pair this device';return}
-location.replace('/');}catch(error){err.textContent='Cannot reach your Mac right now. Check the private network and try again.';btn.disabled=false;btn.textContent='Pair this device'}
+if(mine!==run)return;
+showError(data.error||'Pairing could not be completed. Create a new code on your Mac and try again.');return;
+}
+}catch(error){if(mine!==run)return;showError('Cannot reach your Mac right now. Check the private network and try again.');}
 });
 </script></body></html>`;
 
@@ -79,39 +117,32 @@ function isPublicAsset(path, method) {
  * Build the relay app. Exported for tests; server.js only listens when executed
  * directly.
  */
-export function createRelayApp({ db, runtimeUrl = resolveRuntimeUrl(), fetchImpl = fetch } = {}) {
+export function createRelayApp({ db, runtimeUrl = resolveRuntimeUrl(), fetchImpl = fetch, cookieSecure = false, now } = {}) {
   if (!db) throw new Error('createRelayApp requires the shared store handle');
   const base = new URL(runtimeUrl).origin;
-  const devices = new DeviceService(db);
   const app = new Hono();
 
   // Public: pairing page and minimal PWA assets. Never protected application data.
   app.get('/pair', (c) => c.html(PAIR_PAGE));
 
-  app.post('/api/v1/remote/pair', async (c) => {
-    const body = await c.req.json().catch(() => ({}));
-    const code = String(body.code ?? '').trim().toUpperCase();
-    const name = String(body.name ?? '').trim().slice(0, 80);
-    if (!code || !name) return c.json({ error: 'pairing code and device name are required' }, 400);
-    try {
-      const tokenHash = createHash('sha256').update(code).digest('hex');
-      const pt = db.prepare('SELECT * FROM pairing_tokens WHERE token_hash = ?').get(tokenHash);
-      if (!pt) return c.json({ error: 'invalid pairing code' }, 401);
-      if (pt.used_at) return c.json({ error: 'pairing code already used' }, 401);
-      if (pt.expires_at <= new Date().toISOString()) return c.json({ error: 'pairing code expired' }, 401);
-      const profile = pt.permission_profile ?? 'operator';
-      const enrolled = devices.enroll({
-        code, name, os: 'web', arch: /iPhone|iPad/.test(c.req.header('user-agent') ?? '') ? 'ios' : 'web',
-        agentVersion: 'web-remote/1.0', publicKeyPem: null,
-      });
-      const session = createRemoteSession(db, { deviceId: enrolled.deviceId, permissionProfile: profile });
-      c.header('Set-Cookie', `${REMOTE_SESSION_COOKIE}=${session.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${30 * 24 * 60 * 60}`);
-      return c.json({ paired: true, deviceId: session.deviceId, permissionProfile: session.permissionProfile, expiresAt: session.expiresAt });
-    } catch (error) {
-      const message = String(error.message ?? 'pairing failed');
-      return c.json({ error: message.includes('Pairing code') ? message : 'pairing failed' }, 401);
-    }
+  // V6.2 — the legacy browser route traded a pairing code for a session with no
+  // owner approval. It is retired rather than left as an opt-in bypass: old
+  // cached PWA pages get a clear migration error and never credentials. Node
+  // device-agent enrollment (`POST /api/v1/devices/enroll`, proxied below) is
+  // unchanged, and a code is not consumed by this response.
+  app.post('/api/v1/remote/pair', (c) => {
+    c.header('cache-control', 'no-store');
+    return c.json({
+      error: 'Browser pairing now requires approval on your Mac. Reload this page and use the new pairing flow.',
+      code: 'LEGACY_PAIRING_REMOVED',
+      migrateTo: '/pair',
+    }, 410);
   });
+
+  // V6.2 — approval-gated QR bootstrap. Registered BEFORE the auth middleware
+  // and the handlers never call next(). State lives in the shared `db`; the
+  // relay stays a stateless proxy with no scheduler/queue/runtime of its own.
+  registerQrPairingRoutes(app, { db, cookieSecure, now });
 
   app.use('*', async (c, next) => {
     const method = c.req.method.toUpperCase();
@@ -121,6 +152,9 @@ export function createRelayApp({ db, runtimeUrl = resolveRuntimeUrl(), fetchImpl
     // Legacy Node device-agent enrollment remains signature-bootstrap-free; it
     // consumes a one-time code and returns a keypair/device id (no browser shell).
     if (method === 'POST' && path === '/api/v1/devices/enroll') return next();
+    // Exact method + path only: other methods/variants on these paths still go
+    // through remoteAuth below (and the proxy fails closed for them).
+    if (method === 'POST' && PUBLIC_QR_PAIRING_PATHS.has(path)) return next();
 
     const cookies = parseCookieHeader(c.req.header('cookie'));
     const token = cookies[REMOTE_SESSION_COOKIE];
@@ -133,9 +167,11 @@ export function createRelayApp({ db, runtimeUrl = resolveRuntimeUrl(), fetchImpl
   });
 
   app.use('*', async (c, next) => {
+    const method = c.req.method.toUpperCase();
     const path = c.req.path;
     if (path === '/pair' || path === '/api/v1/remote/pair' || path === '/api/v1/devices/enroll' || path.startsWith('/api/v1/health')) return next();
-    if (isPublicAsset(path, c.req.method.toUpperCase())) return next();
+    if (isPublicAsset(path, method)) return next();
+    if (method === 'POST' && PUBLIC_QR_PAIRING_PATHS.has(path)) return next();
     const profile = c.get('permissionProfile') ?? 'viewer';
     const allowed = authorizeRemoteRequest(profile, c.req.method, path);
     if (!allowed.ok) return c.json({ error: `remote permission denied: ${allowed.required} required`, required: allowed.required, profile }, 403);
@@ -144,6 +180,11 @@ export function createRelayApp({ db, runtimeUrl = resolveRuntimeUrl(), fetchImpl
 
   app.all('*', async (c) => {
     const method = c.req.method;
+    // Fail closed: the three public pairing paths are answered by
+    // registerQrPairingRoutes above and must never reach the authenticated proxy.
+    if (method.toUpperCase() === 'POST' && PUBLIC_QR_PAIRING_PATHS.has(c.req.path)) {
+      return c.json({ error: 'pairing is unavailable' }, 500);
+    }
     const target = `${base}${c.req.path}${new URL(c.req.url).search}`;
     const headers = new Headers();
     for (const [k, v] of c.req.raw.headers) {
@@ -178,7 +219,7 @@ export function startRelay({ env = process.env, db, fetchImpl = fetch } = {}) {
   assertPrivateBind(host);
   const runtimeUrl = resolveRuntimeUrl(env);
   const store = db ?? openStore(resolveRelayDbPath(env));
-  const app = createRelayApp({ db: store, runtimeUrl, fetchImpl });
+  const app = createRelayApp({ db: store, runtimeUrl, fetchImpl, cookieSecure: resolveRelayCookieSecure(env) });
   const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
     console.log(`Shall remote relay → http://${info.address}:${info.port}/ [authenticated; authoritative runtime ${runtimeUrl}]`);
   });
