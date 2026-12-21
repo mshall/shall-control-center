@@ -972,6 +972,7 @@ export function seedFullApplicationState(db, { dataDir }) {
   insert('game_sandbox_wallets', { game_id: 'gp_syn_1', balance_sparks: 3, updated_at: T0 });
   insert('game_sandbox_ledger', { id: 'gsl_syn_1', game_id: 'gp_syn_1', kind: 'earn', sparks: 3, product_id: null, note: 'synthetic sandbox reward', created_at: T0 });
   insert('game_sandbox_entitlements', { game_id: 'gp_syn_1', product_id: 'twilight_frame', source: 'sandbox_purchase', granted_at: T0 });
+  insert('game_build_jobs', { id: 'bld_syn_1', game_id: 'gp_syn_1', target: 'web_reference', status: 'completed', current_step: 3, steps_json: '[{"key":"verify-sources","status":"done"},{"key":"build-web","status":"done"},{"key":"verify-manifest","status":"done"}]', result_json: '{}', error: null, attempt_count: 1, created_at: T0, updated_at: T0, started_at: T0, completed_at: T0 });
 
   insert('commercial_editions', {
     id: 'ce_syn_1', tenant_id: 't_syn', key: 'founder-synthetic', name: 'Founder Synthetic',

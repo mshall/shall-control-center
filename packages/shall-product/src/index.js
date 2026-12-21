@@ -699,3 +699,5 @@ export class InboxService {
 export * from './gameStudio.js';
 
 export * from './permissions.js';
+
+export * from './gameBuilds.js';

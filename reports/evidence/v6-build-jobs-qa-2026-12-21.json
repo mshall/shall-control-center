@@ -1,0 +1,25 @@
+{
+  "gameId": "gp_12e2cce6-9d3",
+  "modalInitialIncludesBoundary": true,
+  "targets": [
+    "web_reference",
+    "ios_simulator"
+  ],
+  "jobs": [
+    {
+      "id": "bld_f96ced64-9c5",
+      "target": "web_reference",
+      "status": "completed",
+      "currentStep": 3,
+      "steps": [
+        "verify-sources:done",
+        "build-web:done",
+        "verify-manifest:done"
+      ],
+      "attemptCount": 1,
+      "output": "verified 5 web build files"
+    }
+  ],
+  "completedVisibleInModal": true,
+  "consoleErrors": []
+}

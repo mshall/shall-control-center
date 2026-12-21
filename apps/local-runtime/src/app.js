@@ -49,7 +49,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, ProactiveScanScheduler, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -77,7 +77,7 @@ const V3_CLIENT = readFileSync(new URL('./v3-client.js', import.meta.url), 'utf8
 
 export function createApp({
   dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
-  codingModelCall, codingAgent: codingAgentOverride, executionRunner, autoStartScheduler = true,
+  codingModelCall, codingAgent: codingAgentOverride, executionRunner, buildRunner, autoStartScheduler = true,
   discoveryOptions, openProvider, ollamaRuntime: ollamaRuntimeOverride,
   proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000),
 } = {}) {
@@ -124,6 +124,8 @@ export function createApp({
   const specs = new SpecService(db);
   const contextGraph = new ContextGraphService(db);
   const gameStudio = new GameStudioService(db, { dataDir: effectiveDataDir });
+  const gameBuilds = new GameBuildService(db, { runner: buildRunner || null });
+  gameBuilds.recoverInterrupted();
   const permissions = new PermissionService(db);
   const activePermissionAborts = new Map();
   function abortPermissionRuns(grantId) { const set = activePermissionAborts.get(grantId); if (!set) return 0; let aborted = 0; for (const controller of [...set]) { try { controller.abort(); aborted++; } catch { /* already aborted */ } } activePermissionAborts.delete(grantId); return aborted; }
@@ -2864,6 +2866,10 @@ export function createApp({
   app.post('/api/v1/game-studio/games/:id/monetization/policy', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setMonetizationPolicy(c.req.param('id'), { sandboxEnabled: body.sandboxEnabled === true, realPaymentsEnabled: body.realPaymentsEnabled === true, adsEnabled: body.adsEnabled === true })); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/games/:id/monetization/earn', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.earnSandboxSparks(c.req.param('id'), { sparks: body.sparks, reason: body.reason ?? 'sandbox play reward' })); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/games/:id/monetization/purchase', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.purchaseSandboxProduct(c.req.param('id'), { productId: body.productId })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/games/:id/builds', (c) => { try { return c.json({ jobs: gameBuilds.listJobs({ gameId: c.req.param('id') }), targets: Object.entries(GAME_BUILD_TARGETS).map(([id, spec]) => ({ id, label: spec.label, steps: spec.steps })) }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/builds', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameBuilds.createJob({ gameId: c.req.param('id'), target: body.target }), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/builds/:id', (c) => { const job = gameBuilds.getJob(c.req.param('id')); return job ? c.json(job) : c.json({ error: 'build job not found' }, 404); });
+  app.post('/api/v1/game-studio/builds/:id/run', (c) => { const job = gameBuilds.getJob(c.req.param('id')); if (!job) return c.json({ error: 'build job not found' }, 404); if (['running','completed'].includes(job.status)) return c.json(job, 202); try { void gameBuilds.runJob(job.id).catch(() => {}); return c.json(gameBuilds.getJob(job.id), 202); } catch (error) { return productError(c, error); } });
 
   // --- V5.0 Proactive Intelligence -------------------------------------------
   app.get('/api/v1/intelligence/scan/status', (c) => c.json(proactiveScheduler ? proactiveScheduler.status() : { enabled: false, running: false, intervalMs: 0, last: null, recent: [] }));
@@ -3580,6 +3586,7 @@ self.addEventListener('fetch', (e) => {
     traceability, objectives, verification,
     proactive, proactiveScheduler,
     gameStudio,
+    gameBuilds,
     permissions,
     missions,
     reality,

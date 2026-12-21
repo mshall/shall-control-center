@@ -318,3 +318,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-066 — Primary tabs own their own drafts and conversation; revocation aborts active Full Admin work
 
 **Status:** Accepted · **Decision:** Composer drafts are keyed by project+conversation+primary tab, and the selected tab/conversation are restored from local storage on reload/project switch (validated against conversations). Active Full Admin runs register an AbortController per grant; revoke aborts chat/provider/coder signals and post-dispatch guards return `permission/grant-revoked-in-flight`. The evidence uses a waiting Manual prompt for continuity and a model stub for revocation; real provider/local-model runs remain unverified.
+
+## ADR-067 — Builds are durable checkpointed jobs for feasible local targets only
+
+**Status:** Accepted · **Decision:** Migration `0053_v6_game_build_jobs` stores ordered build checkpoints for `web_reference` and `ios_simulator` only. Steps advance only after success; startup/explicit recovery marks running jobs interrupted; resume starts at the first incomplete step without repeating done work. Engine and Android builds are not available targets until an installed/verified toolchain and explicit integration exist; no artifact upload/store authority is implied.

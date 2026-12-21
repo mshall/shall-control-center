@@ -39,7 +39,7 @@ external creative-provider integrations remain pending.
 | 31 | Game variants | Pass (web slice) | Classic/Twilight palette + shadow speed, variant switch restarts and persists; QA verified |
 | 32 | Remote Control game review | Partial/Pass (relay proxy) | CP-102 authenticated remote session fetches `/game/` + game.js through relay (`x-shall-runtime`), unauthenticated `/game/` 401; Remote Control view links playable review; real phone review not re-run |
 | 33 | Cost limit enforcement | Pass (non-charging) | CP-096 game budget $0 default, set cap, cost-checks deny above remaining without provider call, events/audit, UI modal; actual paid calls not implemented/enabled |
-| 34 | Build interruption recovery | Pending | No build pipeline |
+| 34 | Build interruption recovery | Pass (checkpointed feasible targets) | CP-105 durable build jobs for web reference and iOS simulator wrapper; interruption leaves completed checkpoints, resume skips them; test covers interrupted→resume/failure, UI runs real web build to 3/3 done |
 | 35 | Complete playable reference game | Partial (web + iOS simulator shell) | CP-097 three-level playable web slice; CP-100 native iOS WKWebView simulator wrapper built/launched; Android, engine builds, device signing/store, monetization pending |
 
 This register is a live document: only mark a test passed after running the actual

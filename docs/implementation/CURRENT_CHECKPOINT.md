@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-105 — V6 durable checkpointed builds with interruption recovery
+
+**Status: private development branch; 601 tests (600 pass, 1 skipped); goal active.**
+
+- Migration `0053_v6_game_build_jobs`: game-scoped target (`web_reference` | `ios_simulator`), queued/running/completed/failed/cancelled/interrupted status, current_step, per-step status/output, result/error, attempt count and timestamps.
+- `GameBuildService` (packages/shall-product): create/list/get jobs; sequential steps with checkpoint persisted only after success; startup `recoverInterrupted()` turns running→interrupted; `markInterrupted` preserves completed checkpoints; `runJob` resumes queued/interrupted/failed from current_step without repeating done steps; in-process running guard; completed jobs unchanged; failure records failed step and error. Default runner executes only `scripts/build-game-reference.mjs` / `scripts/build-lantern-ios.mjs`; injectable runner for tests. Valid targets only; missing game/invalid target fail closed.
+- APIs: GET/POST `/api/v1/game-studio/games/:id/builds`, GET `/api/v1/game-studio/builds/:id`, POST `.../run`. Game card **Builds** modal: target selector, start/resume, checkpoint/output display, polling. createApp accepts `buildRunner` and calls `gameBuilds.recoverInterrupted()` at startup.
+- Evidence: `reports/evidence/v6-build-jobs-qa-2026-12-21.json` + `v6-build-jobs.png`: real Playwright started `web_reference` build via modal; completed with verify-sources/build-web/verify-manifest all done, output `verified 5 web build files`, zero console errors. Product tests `gameBuilds.test.js` (2): simulated interruption after checkpoint 1 resumes from step 1 without repeating step 0; startup recovery; invalid targets; step failure. Docs `docs/guides/V6_BUILD_JOBS.md`. Acceptance 34 updated.
+- Limits: only feasible static web + iOS simulator wrapper builds; no engine/Android builds, no in-flight process cancellation, concurrency guard is in-process (no cross-process lease beyond startup recovery), no artifact upload/signing identity/store publishing.
+
 ## CP-2026-12-21-104 — V6 primary-tab continuity: per-tab drafts, conversation/tab reload persistence, active work
 
 **Status: private development branch; 599 tests (598 pass, 1 skipped); goal active.**
