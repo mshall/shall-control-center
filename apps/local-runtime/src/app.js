@@ -3038,6 +3038,8 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(proactive.setPolicy(c.req.param('id'), body.policy)); } catch (error) { return productError(c, error); }
   });
+  app.get('/api/v1/intelligence/webhook/capabilities', (c) => c.json({ configuredOrigins: [...proactiveWebhook.allowlist], secretConfigured: Boolean(proactiveWebhook.secret), note: 'External webhooks are sent only to these owner-allowlisted origins; the HMAC secret is never returned.' }));
+
   app.post('/api/v1/intelligence/findings/:id/os-notify', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try { const result = await proactiveOsNotifier.notify(c.req.param('id'), { actor: bootstrap.owner.id, dryRun: body?.dryRun === true }); return c.json(result, result.delivered ? 201 : 200); }

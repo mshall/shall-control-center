@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-183 — Proactive webhook allowlist capabilities API + modal display; 758 tests
+
+**Status: goal active round 31; #35/BR-09 still Partial.**
+
+- Added `GET /api/v1/intelligence/webhook/capabilities` returning owner-allowlisted origins + secretConfigured boolean (never the secret value). Proactive **Webhook…** modal now displays configured origins or an explicit "none allowlisted" hint; caps fetch failure falls back to empty list.
+- Extended `v5-proactive-webhook-api.test.js` (caps origins, secretConfigured true, secret value not present in response, UI literals); 2/2 pass. Full suite **758 tests, 757 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-182 — AAB universal APK touch movement on API35 emulator; 758 tests
 
 **Status: goal active round 30; #35 still Partial; BR-09 still Partial.**

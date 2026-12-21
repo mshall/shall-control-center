@@ -1287,8 +1287,12 @@ function openProactiveOsNotifyModal(findingId) {
     try { const r = await post(`/api/v1/intelligence/findings/${encodeURIComponent(findingId)}/os-notify`, { dryRun }); const box = $('#pon-result'); if (box) box.innerHTML = `<pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:26vh;overflow:auto;">${esc(JSON.stringify(r, null, 2))}</pre>`; if (r.delivered) toast('Desktop notification sent.'); else if (r.dryRun) toast('Dry-run preview prepared — no desktop notification sent.'); else if (r.skipped) toast('Already notified — skipped.'); } catch (error) { toast(error.message); }
   };
 }
-function openProactiveWebhookModal(findingId) {
+async function openProactiveWebhookModal(findingId) {
+  let caps = { configuredOrigins: [] };
+  try { caps = await api('/api/v1/intelligence/webhook/capabilities'); } catch { /* fall back to explicit empty allowlist message */ }
+  const origins = Array.isArray(caps.configuredOrigins) ? caps.configuredOrigins : [];
   openModal(`<h2 id="v3-modal-title">Webhook notification</h2><p>Send this active finding only to an owner-allowlisted origin configured on the server (<code>SHALL_PROACTIVE_WEBHOOK_ORIGINS</code>). Dry-run preview sends nothing. This is notification only — no remediation and no arbitrary URL fetch.</p>
+    <div class="muted small" style="margin-bottom:6px;">${origins.length ? 'Owner-allowlisted origins: ' + origins.map((o) => `<code>${esc(o)}</code>`).join(', ') : 'No origins are allowlisted yet — set SHALL_PROACTIVE_WEBHOOK_ORIGINS on the runtime before sending.'}</div>
     <div class="form-row"><label for="pw-url">Owner-allowlisted destination URL</label><input class="input" id="pw-url" placeholder="https://approved.example.invalid/hook" /></div>
     <label class="small"><input type="checkbox" id="pw-dry" checked /> Dry-run preview (no network)</label>
     <div id="pw-result" role="region" aria-live="polite" style="margin-top:8px;"></div>

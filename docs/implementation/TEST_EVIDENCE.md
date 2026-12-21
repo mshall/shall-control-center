@@ -635,3 +635,7 @@ Using bundletool 1.18.1, built a universal APK set from `reports/builds/LanternM
 ### CP-182 — AAB-derived universal APK touch movement on API35 emulator
 
 Reinstalled `/tmp/shall-aab-apks/universal.apk` (from signed AAB) on cold-boot headless AVD `shall_api35`; UIAutomator reported `Move right` bounds `[294,1774][417,1890]`. Issued six `adb shell input tap 355 1832` taps 0.25s apart: timer advanced `0:01 → 0:08`, measured changed `15 fps · 33.3 ms → 36 fps · 27.8 ms`; screenshot `reports/screenshots/v6-aab-emulator-moved.png` shows fox moved right and right-arrow focus outline; `topResumedActivity` MainActivity; no fatal logcat matches. Evidence `reports/evidence/v6-aab-emulator-touch-qa-2026-12-21.json` (`ok=true`). Limits: emulator only; touch smoke only; no physical device, full-level completion, long-run performance/battery/monetization, Play upload/review. Full suite unchanged 758.
+
+### CP-183 — Proactive webhook allowlist capabilities API + modal display
+
+Added `GET /api/v1/intelligence/webhook/capabilities` → `{configuredOrigins, secretConfigured, note}` (never returns the secret value). `openProactiveWebhookModal` (now async) fetches capabilities and shows allowlisted origins or an explicit none-allowlisted hint. Extended `v5-proactive-webhook-api.test.js` with caps assertions (origins, secretConfigured, secret value absent) and UI literals; 2/2 pass. Full suite **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: owner-facing local runtime read; static UI assertions only, no live browser click for this change.
