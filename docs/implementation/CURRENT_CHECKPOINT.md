@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-223/224 — Keychain vault, emergency API and Stable/Dev channel isolation merged
+
+**Status: goal round 37/38 boundary; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified; actual Dock pin manual.**
+
+- w72 Keychain vault: `scripts/macos-keychain-vault.mjs` + Swift helper using Security framework, secrets via stdin, explicit temp keychain scope; 7 tests incl real disposable keychain; not wired to plugin lifecycle yet.
+- w71 emergency API: wired EmergencyControlService/boot schema and all emergency routes with w67 auth gate; DB triggers freeze claims; tests 12. No UI/menu-bar/mobile surface.
+- w70 channel isolation: real Stable+Dev apps/DMGs simultaneous in one temp HOME, separate ports/profiles/config/DBs/pids/logs; cross-channel data absent, clean quit/independent restart, owner app/3995 untouched; 2 tests (1 opt-in default skip). Keychain/pin/login/scheduler sharing remain unverified.
+- Full suite after Keychain+emergency merges **1385 tests, 1381 pass, 0 fail, 4 skipped**; w70 adds default 1 pass + 1 skip verified (counts 1387/1382/5).
+
 ## CP-2026-12-21-222 — V6.5 live UI E2E + 4 real client fixes merged from w68; 1366 tests
 
 **Status: goal round 37; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified; actual Dock pin manual.**
