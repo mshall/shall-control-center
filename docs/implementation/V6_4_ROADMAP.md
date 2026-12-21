@@ -24,7 +24,7 @@
 | ID | Scope | Status |
 |---|---|---|
 | w42 | Google OIDC/PKCE/session identity core + test IdP helpers (new files only) | active |
-| w43 | accounts/identity/session migration `0062` + legacy migration planner/service (new files only) | active |
+| w43 | accounts/identity/session migration `0062` + legacy migration planner/service (new files only) | merged `96afa64` via `b18d68e`/`0421a35`; no HTTP/UI/OIDC wiring |
 | w44 | standalone Stable/Dev packaging + DMG staging (new scripts/tests only) | active |
 | w45 | safe local update staging/backup/rollback (new scripts/tests only) | active |
 | w40 | native menu-bar status integration (Swift, prior V6.3 task) | active |

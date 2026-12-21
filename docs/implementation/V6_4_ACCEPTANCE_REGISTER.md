@@ -7,8 +7,8 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | A01 | Fresh signed-out launch shows no work; profile/Settings/Google sign-in; collapsed/expanded/mobile/keyboard paths | Pending | No auth/principal/UI yet; identity core w42 + migration w43 active |
 | A02 | Actual Google login on intended native host: system auth, returning session, repeat launch, sign-out | Blocked | Needs owner Google Cloud OAuth client IDs/registered redirects + real account; w42 core only |
 | A03 | Cancellation/timeout/denied/offline/missing config/expired/mismatched/late callback no disclosure | Pending | w42 tests planned; host/UI wiring pending |
-| A04 | New user cannot claim old owner; authorized migration preserves counts, idempotent/recovery | Pending | w43 migration service/0062 active; app integration pending |
-| A05 | A/B see only own work across reads/writes/search/counts/files/conversations/games/queues/audit/exports/events | Pending | Bootstrap-owner runtime assumption still present; full isolation not implemented |
+| A04 | New user cannot claim old owner; authorized migration preserves counts, idempotent/recovery | Partial | w43 0062+AccountMigrationService merged (12 tests): one-time local owner proof + injected verified exact issuer+subject, transactional idempotent link/rollback/collision; no HTTP/IdP/UI wiring; pre-migration owner backup verified in isolation (CP-201) |
+| A05 | A/B see only own work across reads/writes/search/counts/files/conversations/games/queues/audit/exports/events | Pending | Migration/principal helper tables merged; runtime endpoints still bootstrap.owner; full isolation not implemented |
 | A06 | Share one synthetic workspace with B only; remove access while open enforces immediately; C excluded | Pending | Membership isolation UI/streams pending |
 | A07 | Switch user mid-stream with draft/detached/pending/job; no flash/stale events/badges/credential inheritance | Pending | Requires auth + account switch lifecycle |
 | A08 | Lock/local unlock/sign out here/everywhere/device revoke/provider removal/recovery/re-auth | Pending | Auth core/session model pending wiring |
@@ -30,7 +30,7 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | U06 | Settings via profile/gear/shortcut/mobile; Arabic/English/light/dark/large text/search/defaults | Pending | V6.2 settings registry pure only; V6.4 account/profile Settings UI pending |
 | O01 | Local-only offline work, expired session, interrupted upload, reconnect/outbox dedupe/privacy | Pending | Partial V6.2 queue; auth/outbox/offline pending |
 | O02 | Resource pressure/battery/game compile on-demand/cooldown/unrelated process safety | Pending | Travel Mode pure only; power profiles not wired |
-| O03 | Safe diagnostic faults/repair preview/safe repairs/bounded errors/unchanged data/redacted output | Pending | w37 evaluator + w41 API/UI active; no apply repairs yet |
+| O03 | Safe diagnostic faults/repair preview/safe repairs/bounded errors/unchanged data/redacted output | Partial | w41 diagnostics API + Settings modal merged (5 tests; temp runtime 6 pass/4 untested); read-only only, no apply repairs/fault injection UI |
 | O04 | Emergency stop each scope: dispatch freeze/in-flight reconciliation/resume/other users untouched | Pending | Not built |
 | O05 | Remote background use/Wi-Fi cellular/offline after quit/wake/trusted device | Blocked | Physical phone/cellular; V6.2 QR relay wired but identity-bound remote pending |
 | O06 | Re-run V6.2 editor/nav/keyboard/queue/progress/workspace + Game Studio/branding regressions | Partial | Full suite 958 green baseline; V6.4 work must preserve; 7-viewport/native matrix pending |

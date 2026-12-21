@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-203/204 — Migration 0062/account migration service and Diagnose Shall API/UI merged; 984 tests
+
+**Status: goal active; V6.4/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
+
+- CP-203: merged w43 (`96afa64`) additive migration `0062_v64_accounts_identity.sql` + `AccountMigrationService` (1000+ lines) + 12 tests. One-time owner proof + injected verified issuer+subject exact link, idempotent resume/collision/rollback/audit, hash-only sessions, principal/membership helpers. Updated six test files migration counts/lists; seeded synthetic new tables in backup roundtrip fixture; pre-migration owner backup restore integrity verified (CP-201). No HTTP/middleware/OIDC/UI wiring yet.
+- CP-204: merged w41 (`d4abe8c`/`97a4e85`) GET /api/v1/runtime/diagnostics + /v3 Runtime diagnostics card/palette modal; read-only collector reports ownership/version/node/port/endpoint/database pass and bundle/startup/crash/instances untested; 5 tests pass. Added health dataProfile from CP-199. No live browser click/screenshot; no writes/repairs.
+- Full suite **984 tests, 983 pass, 0 fail, 1 skipped**. Active V6.4 workers w42/w44/w45: w45 update workflow reported done awaiting merge; w42 auth core and w44 DMG packaging still running. Installed native app still previous build until final rebuild/reinstall.
+
 ## CP-2026-12-21-202 — V6.3 native menu-bar integration merged from w40; 967 tests
 
 **Status: goal active; V6.4/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
