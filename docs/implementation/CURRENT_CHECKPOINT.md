@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-145 — Godot real-keyboard completion seed matrix 11/23/47: 3/3 full completions
+
+**Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
+
+- Parameterized the CP-143/144 QA controller by seed/port/data/output and ran three fresh isolated temp workspaces/games/worlds (seeds **11, 23, 47**), each generated via configured Godot 4.8, exported to Web, loaded in headless Chromium, then driven by the trace-driven 8px valid-cell BFS controller with real Playwright Arrow key holds and per-loop replan. No autoplay code; minimal generated-world scaffold only.
+- All 3 completed: seed 11 exit (554,86) — 163 loops/191 holds/12.79s → final (548.333,153.333) collected 4 done true; seed 23 exit (554,249) — 225 loops/265 holds/17.54s → final (547.255,239.139) collected 4 done true; seed 47 exit (554,155) — 258 loops/298 holds/19.89s → final (548.326,219.431) collected 4 done true. All `realKeyboardCompletion=true`, `completedLog=true`, zero console/page errors; each 4 fireflies/6 walls.
+- Evidence `reports/evidence/v6-godot-web-keyboard-seed-matrix-qa-2026-12-21.json` + screenshots `v6-godot-web-keyboard-seed-{11,23,47}.png`; CP-143/144 evidence preserved. Acceptance 15/35, owner report and V6-09 updated to 3-seed matrix. Tests remain 612.
+- Limits: three seeds only, seed-11 family/config (headless Chromium/SwiftShader); automated real keyboard via QA, not human playtest or accessibility/controller; minimal generated-world Godot scaffold, not full Lantern Meadows parity/audio/localization/engine mobile/desktop/store builds; no sustained stability/latency matrix.
+
 ## CP-2026-12-21-144 — Godot scaffold visible completion panel + real keyboard rerun after template change
 
 **Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**

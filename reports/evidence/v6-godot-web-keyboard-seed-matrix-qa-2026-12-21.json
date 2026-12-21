@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-21",
+  "controller": "trace-driven 8px valid-cell BFS; real Playwright Arrow key holds 18-70ms; replan each loop; direct Chromium export URL; no autoplay code",
+  "seeds": [
+    {
+      "seed": 11,
+      "gameId": "gp_915db29e-5a4",
+      "engineExportRef": "game-projects/gp_915db29e-5a4/godot/build/web",
+      "world": {
+        "fireflies": 4,
+        "walls": 6,
+        "exit": {
+          "x": 554,
+          "y": 86,
+          "w": 58,
+          "h": 58
+        }
+      },
+      "startTrace": {
+        "x": 68,
+        "y": 212,
+        "collected": 0,
+        "done": false,
+        "remaining": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "finalTrace": {
+        "x": 548.333,
+        "y": 153.333,
+        "collected": 4,
+        "done": true,
+        "remaining": []
+      },
+      "loops": 163,
+      "actions": 191,
+      "elapsedMs": 12790,
+      "realKeyboardCompletion": true,
+      "completedLog": true,
+      "consoleErrors": [],
+      "logsTail": [
+        "warning: [.WebGL-0x11400ba5c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+        "log: SHALL_GODOT_PLAYER_MOVED: (75.33333, 212.0)",
+        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 18.2s"
+      ],
+      "screenshot": "reports/screenshots/v6-godot-web-keyboard-seed-11.png"
+    },
+    {
+      "seed": 23,
+      "gameId": "gp_48b9dd96-a01",
+      "engineExportRef": "game-projects/gp_48b9dd96-a01/godot/build/web",
+      "world": {
+        "fireflies": 4,
+        "walls": 6,
+        "exit": {
+          "x": 554,
+          "y": 249,
+          "w": 58,
+          "h": 58
+        }
+      },
+      "startTrace": {
+        "x": 68,
+        "y": 239,
+        "collected": 0,
+        "done": false,
+        "remaining": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "finalTrace": {
+        "x": 547.255,
+        "y": 239.139,
+        "collected": 4,
+        "done": true,
+        "remaining": []
+      },
+      "loops": 225,
+      "actions": 265,
+      "elapsedMs": 17540,
+      "realKeyboardCompletion": true,
+      "completedLog": true,
+      "consoleErrors": [],
+      "logsTail": [
+        "warning: [.WebGL-0x10c00ba5c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+        "log: SHALL_GODOT_PLAYER_MOVED: (71.66666, 235.3333)",
+        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 22.9s"
+      ],
+      "screenshot": "reports/screenshots/v6-godot-web-keyboard-seed-23.png"
+    },
+    {
+      "seed": 47,
+      "gameId": "gp_9b910d43-e21",
+      "engineExportRef": "game-projects/gp_9b910d43-e21/godot/build/web",
+      "world": {
+        "fireflies": 4,
+        "walls": 6,
+        "exit": {
+          "x": 554,
+          "y": 155,
+          "w": 58,
+          "h": 58
+        }
+      },
+      "startTrace": {
+        "x": 68,
+        "y": 293,
+        "collected": 0,
+        "done": false,
+        "remaining": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "finalTrace": {
+        "x": 548.326,
+        "y": 219.431,
+        "collected": 4,
+        "done": true,
+        "remaining": []
+      },
+      "loops": 258,
+      "actions": 298,
+      "elapsedMs": 19888,
+      "realKeyboardCompletion": true,
+      "completedLog": true,
+      "consoleErrors": [],
+      "logsTail": [
+        "warning: [.WebGL-0x10c00ba5c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+        "log: SHALL_GODOT_PLAYER_MOVED: (75.33333, 293.0)",
+        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 25.3s"
+      ],
+      "screenshot": "reports/screenshots/v6-godot-web-keyboard-seed-47.png"
+    }
+  ],
+  "allCompleted": true,
+  "passed": 3,
+  "total": 3,
+  "limits": "Minimal generated-world Godot scaffold only; headless Chromium; automated real keyboard events (not human playtest/accessibility); no full Lantern Meadows parity, engine mobile/desktop/store build or physical-device test"
+}
