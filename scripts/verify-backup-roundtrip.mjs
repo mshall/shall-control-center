@@ -645,7 +645,18 @@ export function seedFullApplicationState(db, { dataDir }) {
     success_criteria_json: '["Synthetic criterion verified"]', owner: 'Synthetic Owner',
     dependencies_json: '[]', risk_assessment: 'Low synthetic risk', budget: '$0 additional',
     deadline: '2026-12-31', status: 'active', evidence: 'Synthetic objective evidence',
+    mission_status: 'active', baseline: 'Synthetic baseline', current_state: 'Synthetic current state',
+    target_state: 'Synthetic target state', autonomy_level: 'L2', workforce_json: '["independent-reviewer"]',
+    authorized_workspaces_json: '["w_alpha"]', authorized_repositories_json: '[]',
+    risk_appetite: 'low', verification_policy: 'Independent verification required',
+    stop_conditions: 'Owner denies further scope', escalation_policy: 'Ask owner',
+    resource_limits_json: '{"maxCorrectionCycles":2,"maxSpendUsd":0}', last_planned_at: T0,
     created_at: T0, updated_at: T0,
+  });
+  insert('mission_events', {
+    id: 'me_syn_1', objective_id: 'obj_syn_1', type: 'created',
+    summary: 'Synthetic mission created', detail_json: '{"missionStatus":"draft"}',
+    actor: 'synthetic-owner', created_at: T0,
   });
   insert('objective_milestones', {
     id: 'ms_syn_1', objective_id: 'obj_syn_1', title: 'Synthetic milestone',

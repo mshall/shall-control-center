@@ -17,6 +17,7 @@ const VIEW_META = {
   progress: ['Progress', 'Evidence-based completion across every execution prompt'],
   actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
   intelligence: ['Proactive', 'Detected findings with evidence, deduplication and explicit response policy'],
+  missions: ['Missions', 'Long-running strategic objectives with lifecycle, bounded autonomy and immutable history'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -34,6 +35,7 @@ const NAV = [
   { id: 'progress', label: 'Progress', icon: '◔' },
   { id: 'actions', label: 'Action Required', icon: '◉', badge: 'actions' },
   { id: 'intelligence', label: 'Proactive', icon: '◈', secondary: true },
+  { id: 'missions', label: 'Missions', icon: '▷', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -257,6 +259,7 @@ async function loadCurrentView() {
     else if (state.view === 'verify') await loadVerify();
     else if (state.view === 'traceability') await loadTraceability();
     else if (state.view === 'intelligence') await loadIntelligence();
+    else if (state.view === 'missions') await loadMissions();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -909,6 +912,66 @@ async function proactiveAction(id, action) {
   } catch (error) { toast(error.message); }
 }
 
+const MISSION_STATUSES = ['draft','assessing','planning','ready','active','monitoring','waiting','blocked','reviewing','verified','completed','suspended','cancelled'];
+async function loadMissions() {
+  const data = await api('/api/v1/missions' + projectQuery());
+  const items = data.missions || [];
+  const cards = items.length ? items.map((m) => `<div class="card" style="margin-bottom:9px;">
+      <div class="row"><span class="status st-${['completed','verified'].includes(m.missionStatus) ? 'done' : ['blocked','suspended'].includes(m.missionStatus) ? 'blocked' : ['active','monitoring','reviewing'].includes(m.missionStatus) ? 'in_progress' : 'pending'}">${esc(m.missionStatus)}</span><strong style="flex:1;">${esc(m.title)}</strong><span class="badge neutral">autonomy ${esc(m.autonomyLevel)}</span></div>
+      <p style="margin:7px 0 5px;color:var(--muted);font-size:12.5px;">${esc(m.businessJustification || 'No business justification recorded')}</p>
+      <div class="muted small"><strong>Scope:</strong> ${esc(m.scope || 'Not specified')} · <strong>Exclusions:</strong> ${esc(m.exclusions || 'None recorded')}</div>
+      <div class="muted small" style="margin-top:4px;"><strong>Baseline:</strong> ${esc(m.baseline || '—')} → <strong>Current:</strong> ${esc(m.currentState || '—')} → <strong>Target:</strong> ${esc(m.targetState || '—')}</div>
+      <div class="muted small" style="margin-top:5px;"><strong>Success criteria:</strong> ${(m.successCriteria || []).map((x) => `<span class="badge neutral">${esc(x)}</span>`).join(' ') || 'None recorded'}</div>
+      <div class="muted small" style="margin-top:5px;"><strong>Verification:</strong> ${esc(m.verificationPolicy || 'Not specified')} · <strong>Stop:</strong> ${esc(m.stopConditions || 'Not specified')} · <strong>Escalation:</strong> ${esc(m.escalationPolicy || 'Not specified')}</div>
+      <div class="muted small" style="margin-top:5px;"><strong>Limits:</strong> ${esc(JSON.stringify(m.resourceLimits || {}))} · <strong>Workforce:</strong> ${esc((m.workforce || []).join(', ') || 'Unassigned')} · <strong>Deadline:</strong> ${esc(m.deadline || '—')}</div>
+      ${m.milestones.length ? `<div class="muted small" style="margin-top:5px;"><strong>Milestones:</strong> ${m.milestones.map((x) => `<span class="badge ${x.status === 'done' ? 'green' : x.status === 'blocked' ? 'red' : 'neutral'}">${esc(x.title)} · ${esc(x.status)}</span>`).join(' ')}</div>` : ''}
+      <details style="margin-top:7px;"><summary class="small muted">History (${m.history?.length ?? 0})</summary>${(m.history || []).map((e) => `<div class="muted small" style="margin-top:4px;"><strong>${esc(e.type)}</strong> · ${esc(e.summary)} <span class="muted">— ${esc(e.actor)} · ${esc(fmtTime(e.createdAt))}</span></div>`).join('')}</details>
+      <div class="row" style="margin-top:9px;"><select class="plain-select" data-mission-to="${esc(m.id)}">${MISSION_STATUSES.map((s) => `<option value="${s}" ${s === m.missionStatus ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="btn small" data-mission-transition="${esc(m.id)}">Apply transition</button><button class="btn small ghost" data-mission-replan="${esc(m.id)}">Replan scope…</button></div>
+    </div>`).join('') : '<div class="empty"><h3>No missions yet</h3><p>A Mission is a long-running, measurable objective with explicit scope, exclusions, budgets, autonomy and stop conditions. This foundation records lifecycle and replanning history; autonomous agent execution is not claimed.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Missions</h2><p>Strategic objectives with lifecycle, bounded autonomy metadata, evidence-gated verification and immutable change history.</p></div><button class="btn primary" data-mission-new>＋ New mission</button></div>${cards}</div>`;
+}
+function openMissionModal() {
+  openModal(`<h2 id="v3-modal-title">New mission</h2><p>Declare the outcome, boundaries and stop conditions. History is append-only; changes after this are recorded with reasons.</p>
+    <div class="form-row"><label for="mission-title">Mission</label><input class="input" id="mission-title" placeholder="Commercial launch readiness" maxlength="240" /></div>
+    <div class="form-row"><label for="mission-just">Business objective</label><input class="input" id="mission-just" placeholder="Why this mission matters" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mission-scope">Scope</label><input class="input" id="mission-scope" placeholder="Authorized scope" /></div><div class="form-row" style="flex:1;"><label for="mission-exclusions">Explicit exclusions</label><input class="input" id="mission-exclusions" placeholder="Out of scope" /></div></div>
+    <div class="form-row"><label for="mission-criteria">Success criteria (one per line)</label><textarea class="input" id="mission-criteria" rows="2"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mission-baseline">Baseline</label><input class="input" id="mission-baseline" /></div><div class="form-row" style="flex:1;"><label for="mission-current">Current state</label><input class="input" id="mission-current" /></div><div class="form-row" style="flex:1;"><label for="mission-target">Target state</label><input class="input" id="mission-target" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mission-autonomy">Autonomy level</label><select class="select" id="mission-autonomy">${['L0','L1','L2','L3','L4','L5','L6'].map((l) => `<option value="${l}" ${l === 'L1' ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="mission-budget">Budget</label><input class="input" id="mission-budget" placeholder="$0 additional" /></div><div class="form-row" style="flex:1;"><label for="mission-deadline">Deadline</label><input class="input" id="mission-deadline" type="date" /></div></div>
+    <div class="form-row"><label for="mission-verification">Verification policy</label><input class="input" id="mission-verification" placeholder="Independent verification required" /></div>
+    <div class="form-row"><label for="mission-stop">Stop conditions</label><input class="input" id="mission-stop" placeholder="Owner denies scope; spend > $0; repeated failures" /></div>
+    <div class="form-actions"><button class="btn" id="mission-cancel">Cancel</button><button class="btn primary" id="mission-save">Create mission</button></div>`);
+  $('#mission-cancel').onclick = closeModal;
+  $('#mission-save').onclick = async () => {
+    if (!state.projectId) { toast('Select an explicit project first.'); return; }
+    const body = {
+      projectId: state.projectId, title: $('#mission-title').value.trim(), businessJustification: $('#mission-just').value.trim() || null,
+      scope: $('#mission-scope').value.trim() || null, exclusions: $('#mission-exclusions').value.trim() || null,
+      successCriteria: $('#mission-criteria').value.split('\n').map((s) => s.trim()).filter(Boolean),
+      baseline: $('#mission-baseline').value.trim() || null, currentState: $('#mission-current').value.trim() || null, targetState: $('#mission-target').value.trim() || null,
+      autonomyLevel: $('#mission-autonomy').value, budget: $('#mission-budget').value.trim() || null, deadline: $('#mission-deadline').value || null,
+      verificationPolicy: $('#mission-verification').value.trim() || null, stopConditions: $('#mission-stop').value.trim() || null,
+    };
+    try { await post('/api/v1/missions', body); closeModal(); await loadMissions(); toast('Mission created in draft.'); } catch (error) { toast(error.message); }
+  };
+  $('#mission-title').focus();
+}
+async function missionTransition(id, to) {
+  const body = { to };
+  if (['verified','completed'].includes(to)) { const ev = prompt('Evidence for this transition (required):'); if (!ev || !ev.trim()) return; body.evidence = ev.trim(); }
+  if (['blocked','suspended','cancelled'].includes(to)) { const note = prompt('Reason for this transition (required):'); if (!note || !note.trim()) return; body.note = note.trim(); }
+  try { await post(`/api/v1/missions/${encodeURIComponent(id)}/transition`, body); await loadMissions(); toast(`Mission moved to ${to}.`); } catch (error) { toast(error.message); }
+}
+async function missionReplan(id) {
+  const reason = prompt('Reason for replanning (required):'); if (!reason || !reason.trim()) return;
+  const current = (await api('/api/v1/missions/' + encodeURIComponent(id))).successCriteria || [];
+  const next = prompt('Updated success criteria (one per line):', current.join('\n')); if (next == null) return;
+  try {
+    await post(`/api/v1/missions/${encodeURIComponent(id)}/replan`, { reason: reason.trim(), changes: { successCriteria: next.split('\n').map((s) => s.trim()).filter(Boolean) } });
+    await loadMissions(); toast('Mission replanned; prior and new scope recorded in history.');
+  } catch (error) { toast(error.message); }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1063,6 +1126,16 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'missions') {
+    if (t.hasAttribute('data-mission-new')) { openMissionModal(); return; }
+    if (t.dataset.missionTransition) {
+      const id = t.dataset.missionTransition;
+      const to = document.querySelector(`[data-mission-to="${id}"]`)?.value;
+      if (to) missionTransition(id, to); return;
+    }
+    if (t.dataset.missionReplan) { missionReplan(t.dataset.missionReplan); return; }
     return;
   }
   if (state.view === 'objectives') {

@@ -45,7 +45,7 @@ import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
-  ProactiveService, STATUS_CATEGORIES, ownerCategoryFor,
+  ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -107,6 +107,7 @@ export function createApp({
   const objectives = new ObjectiveService(db);
   const verification = new VerificationService(db);
   const proactive = new ProactiveService(db);
+  const missions = new MissionService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2731,6 +2732,53 @@ export function createApp({
     try { return c.json(proactive.setPolicy(c.req.param('id'), body.policy)); } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 Missions lifecycle / replanning / immutable history ---------------
+  app.get('/api/v1/missions', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ missions: missions.list({ projectId, missionStatus: c.req.query('missionStatus') ?? null, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/missions', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (body.projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(body.projectId)) return c.json({ error: 'project not found' }, 404);
+    try { return c.json(missions.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/missions/:id', (c) => {
+    const m = missions.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!m || (projectId && m.projectId !== projectId)) return c.json({ error: 'mission not found in the explicit project' }, 404);
+    return c.json(m);
+  });
+  app.patch('/api/v1/missions/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const m = missions.get(c.req.param('id')); if (!m) return c.json({ error: 'mission not found' }, 404);
+      if (body.projectId && body.projectId !== m.projectId) return c.json({ error: 'mission not found in the explicit project' }, 404);
+      const patch = { ...body }; delete patch.projectId;
+      return c.json(missions.update(m.id, patch, { actor: body.actor ?? 'owner' }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/transition', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const m = missions.get(c.req.param('id')); if (!m) return c.json({ error: 'mission not found' }, 404);
+      if (body.projectId && body.projectId !== m.projectId) return c.json({ error: 'mission not found in the explicit project' }, 404);
+      return c.json(missions.transition(m.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/replan', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const m = missions.get(c.req.param('id')); if (!m) return c.json({ error: 'mission not found' }, 404);
+      if (body.projectId && body.projectId !== m.projectId) return c.json({ error: 'mission not found in the explicit project' }, 404);
+      return c.json(missions.replan(m.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/missions/:id/history', (c) => {
+    const m = missions.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!m || (projectId && m.projectId !== projectId)) return c.json({ error: 'mission not found in the explicit project' }, 404);
+    return c.json({ missionId: m.id, history: missions.history(m.id) });
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2775,5 +2823,6 @@ self.addEventListener('fetch', (e) => {
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
     proactive,
+    missions,
   };
 }

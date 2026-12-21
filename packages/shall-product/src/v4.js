@@ -140,7 +140,12 @@ export class ObjectiveService {
     for (const [key, [col, max, required]] of Object.entries(fields)) if (patch[key] !== undefined) { sets.push(`${col} = ?`); args.push(text(patch[key], key, max, required)); }
     if (patch.successCriteria !== undefined) { sets.push('success_criteria_json = ?'); args.push(JSON.stringify(stringList(patch.successCriteria, 'successCriteria'))); }
     if (patch.dependencies !== undefined) { sets.push('dependencies_json = ?'); args.push(JSON.stringify(stringList(patch.dependencies, 'dependencies'))); }
-    if (patch.status !== undefined) { if (!['draft','active','blocked','completed','cancelled'].includes(patch.status)) throw new Error('invalid objective status'); sets.push('status = ?'); args.push(patch.status); }
+    if (patch.status !== undefined) {
+      if (!['draft','active','blocked','completed','cancelled'].includes(patch.status)) throw new Error('invalid objective status');
+      sets.push('status = ?'); args.push(patch.status);
+      // Keep the V5 mission lifecycle aligned when the legacy objective route is used.
+      sets.push('mission_status = ?'); args.push(patch.status);
+    }
     if (patch.status === 'completed' && !(patch.evidence ?? row.evidence)) throw new Error('completing an objective requires evidence');
     if (!sets.length) return this.get(id);
     sets.push('updated_at = ?'); args.push(now(), id);

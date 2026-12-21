@@ -15,6 +15,10 @@ Next V5 waves (see `V5_ADDENDUM_TRACEABILITY.md` for full gap list):
 
 Implemented scan-triggered deduplicated findings, evidence, actions and policy metadata + Proactive UI + migration 0018 (508 tests, 507 pass, 1 skip). Next: scheduled scanner, incident grouping/correlation, notification delivery, create-backlog/auto-remediation within approved policy (explicitly gated), owner assignment, tests for false positives/when conditions disappear, and dark/mobile/Arabic visual QA.
 
+### Missions lifecycle update (CP-039)
+
+Implemented migration 0019 extending objectives in place; validated 13-status lifecycle, evidence/reason gates, immutable append-only history with SQLite triggers, replan before/after history, project-scoped HTTP and Command Center Missions UI (513 tests, 512 pass, 1 skip; browser audit and screenshot). Next: automatic decomposition/planning/agent assignment within bounded autonomy, resource-limit enforcement, scheduled monitoring/forecasting, automatic replanning from confirmed outcomes, mission↔prompt links, and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

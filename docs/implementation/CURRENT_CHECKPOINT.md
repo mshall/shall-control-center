@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-039 — V5.0 Missions lifecycle foundation
+
+**Status: private development branch; 513 tests (512 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0019_missions` extends existing objectives in place with mission lifecycle, baseline/current/target state, autonomy L0–L6, workforce, authorized workspaces/repositories, risk appetite, verification/stop/escalation policy, resource-limit metadata and `last_planned_at`; existing objectives are migrated with initial history events.
+- `mission_events` append-only history (SQLite no-update/no-delete triggers), `MissionService` transitions (13 lifecycle statuses, validation + evidence/reason gates), updates and explicit `replan` capturing before/after scope; legacy objective status stays aligned via ObjectiveService sync.
+- HTTP `/api/v1/missions` CRUD, `/transition`, `/replan`, `/history`; project isolation checks. Command Center **Missions** view with create modal, lifecycle selector/transition, replan-with-reason and history disclosure.
+- Tests: **513 tests, 512 pass, 0 fail, 1 skip**. Browser synthetic audit: UI created mission draft with explicit exclusions, moved draft→assessing, immutable history showed created + status_changed, zero console errors, 1440×1000 zero overflow; evidence `reports/evidence/v5-missions-visual-2026-12-21.json`, `reports/screenshots/v5-missions-light.png`.
+- **Not done:** autonomous mission execution/decomposition/agent assignment, budget/resource enforcement, automated replanning/forecasting, scheduled monitoring; plus remaining V5 capabilities (Prompt Autopilot, Reality Engine, Computer Use/previews/annotation, variants, spec builder, context graph, handoff, compute network, model evolution, templates, Challenger, Product Intelligence, Design Studio, personas, economics, memory, commercial editions, full QA).
+
 ## CP-2026-12-21-038 — V5.0 Proactive Intelligence slice
 
 **Status: private development branch; 508 tests (507 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

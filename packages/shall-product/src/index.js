@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 export * from './v4.js';
 export * from './proactive.js';
+export * from './missions.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',

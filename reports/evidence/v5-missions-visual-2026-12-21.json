@@ -1,0 +1,20 @@
+{
+  "before": {
+    "hasMission": true,
+    "hasExclusions": true,
+    "status": true,
+    "project": "p_03963355",
+    "overflow": 0
+  },
+  "afterMissionStatus": "assessing",
+  "afterHistoryTypes": [
+    "created",
+    "status_changed"
+  ],
+  "afterUi": {
+    "statusText": "assessing",
+    "historyHasCreated": true,
+    "project": "p_03963355"
+  },
+  "consoleErrors": []
+}
