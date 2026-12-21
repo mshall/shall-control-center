@@ -216,6 +216,19 @@ function projectQuery(extra = '') {
   if (extra) for (const [k, v] of Object.entries(extra)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
   const s = q.toString(); return s ? `?${s}` : '';
 }
+function safeDownloadName(value, fallback = 'download') {
+  const name = String(value || '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
+  return name || fallback;
+}
+function downloadBlobText(content, mime, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function listOrNone(items, render, empty = 'None recorded.') {
+  return items && items.length ? items.map(render).join('') : `<div class="muted small">${esc(empty)}</div>`;
+}
 function categoryOf(status, openActions = 0) {
   if (openActions > 0 && status !== 'completed' && status !== 'cancelled') return 'action_required';
   if (status === 'running') return 'in_progress';
@@ -1208,6 +1221,83 @@ async function loadTraceability() {
     ${rows ? `<div class="card" role="region" aria-label="Requirements traceability table" tabindex="0" style="margin-top:10px;overflow-x:auto;"><table class="cmp"><thead><tr><th>Key</th><th>Prompt</th><th>Requirement</th><th>Status</th><th>Agent</th><th>Tests</th><th>Verified by</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty"><h3>No traced requirements yet</h3><p>Attach an explicit requirements list when submitting a prompt to start the matrix.</p></div>'}</div>`;
 }
 
+function proactivePolicyRunLineHtml(r) {
+  if (!r) return '';
+  const counts = r.counts || {};
+  return `<div class="small" style="margin-top:4px;"><span class="badge ${r.status === 'completed' ? 'green' : r.status === 'failed' ? 'red' : 'orange'}">${esc(r.status || 'unknown')}</span> <span class="badge neutral">${r.dryRun ? 'dry run' : 'recorded'}</span> <code>${esc(r.runId || '—')}</code> · examined ${esc(counts.examined ?? 0)} · delivered ${esc(counts.delivered ?? 0)} · previewed ${esc(counts.previewed ?? 0)} · skipped ${esc(counts.skipped ?? 0)} · failed ${esc(counts.failed ?? 0)}${r.finishedAt ? ' · ' + esc(fmtTime(r.finishedAt)) : ''}${r.error ? ' · ' + esc(r.error) : ''}</div>`;
+}
+function proactivePolicyAuditHtml(status, deliveriesData) {
+  if (!status) return '<div class="card" style="margin-bottom:9px;"><strong>Owner-authorized policy delivery</strong><div class="muted small" style="margin-top:4px;">Policy audit status is unavailable on this runtime.</div></div>';
+  const totals = status.totals || {};
+  const recent = (deliveriesData?.deliveries || status.recentDeliveries || []).slice(0, 12);
+  const runs = (status.recentRuns || []).slice(0, 5);
+  const deliveryCards = recent.length ? recent.map((d) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><span class="badge ${d.outcome === 'delivered' ? 'green' : 'red'}">${esc(d.outcome || 'unknown')}</span> <span class="badge neutral">${esc(d.policy || '—')}</span> <span class="badge neutral">${esc(d.channel || '—')}</span> ${esc(d.title || d.findingId || '—')}</div><div class="criterion-evidence">${esc(d.reasonCode || '—')}${d.reason ? ' · ' + esc(d.reason) : ''}${d.projectId ? ' · project ' + esc(d.projectId) : ''}${d.notificationId ? ' · notification ' + esc(d.notificationId) : ''}${d.actionItemId ? ' · action ' + esc(d.actionItemId) : ''}${d.error ? ' · error ' + esc(d.error) : ''}${d.deliveredAt || d.failedAt ? ' · ' + esc(fmtTime(d.deliveredAt || d.failedAt)) : ''}</div></div></div>`).join('') : '<div class="muted small">No policy deliveries audited.</div>';
+  return `<div class="card" style="margin-bottom:9px;"><div class="row"><strong>Owner-authorized policy delivery</strong><span class="badge neutral">manual trigger</span><span class="badge green">delivered ${esc(totals.delivered ?? 0)}</span><span class="badge neutral">notifications ${esc(totals.notifications ?? 0)}</span><span class="badge neutral">actions ${esc(totals.actions ?? 0)}</span><span class="badge ${totals.failed ? 'red' : 'neutral'}">failed ${esc(totals.failed ?? 0)}</span></div>
+    ${status.lastRun ? proactivePolicyRunLineHtml(status.lastRun) : '<div class="muted small" style="margin-top:4px;">No policy run recorded yet. Delivery requires an explicit owner authorization.</div>'}
+    ${runs.length ? `<details style="margin-top:6px;"><summary class="small muted">Recent policy runs (${runs.length})</summary>${runs.map(proactivePolicyRunLineHtml).join('')}</details>` : ''}
+    <details style="margin-top:6px;"><summary class="small muted">Recent policy deliveries (${recent.length})</summary>${deliveryCards}</details>
+    <div class="muted small" style="margin-top:6px;">Runner-wide audit. Runs initiated from this view are project-scoped; no automatic remediation, backlog work item, queued prompt, code change or external delivery is performed.</div></div>`;
+}
+function proactivePolicyResultHtml(r) {
+  const counts = r.counts || {};
+  const decisions = Array.isArray(r.decisions) ? r.decisions : [];
+  const rows = decisions.map((d) => `<tr><td>${esc(d.title || d.findingId || '—')}</td><td>${esc(d.policy || '—')}</td><td>${esc(d.channel || '—')}</td><td><span class="badge ${d.outcome === 'delivered' ? 'green' : d.outcome === 'failed' ? 'red' : d.outcome === 'preview' ? 'blue' : 'neutral'}">${esc(d.outcome || '—')}</span></td><td>${esc(d.reasonCode || '—')}${d.reason ? '<div class="muted small">' + esc(d.reason) + '</div>' : ''}${d.error ? '<div class="muted small">' + esc(d.error) + '</div>' : ''}</td><td>${esc(d.notificationId || d.actionItemId || '—')}</td></tr>`).join('');
+  return `<div class="card" style="margin-top:10px;"><div class="row"><span class="badge ${r.status === 'completed' ? 'green' : r.status === 'failed' ? 'red' : 'orange'}">${esc(r.status || 'unknown')}</span><span class="badge ${r.dryRun ? 'blue' : 'neutral'}">${r.dryRun ? 'dry run — nothing written' : 'recorded run'}</span><code>${esc(r.runId || '—')}</code></div>
+    <div class="muted small" style="margin-top:5px;">examined ${esc(counts.examined ?? 0)} · delivered ${esc(counts.delivered ?? 0)} · notifications ${esc(counts.notifications ?? 0)} · actions ${esc(counts.actions ?? 0)} · skipped ${esc(counts.skipped ?? 0)} · failed ${esc(counts.failed ?? 0)} · already delivered ${esc(counts.alreadyDelivered ?? 0)} · previewed ${esc(counts.previewed ?? 0)}</div>
+    ${decisions.length ? `<details style="margin-top:7px;"><summary class="small muted">Decisions (${decisions.length})</summary><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Finding</th><th>Policy</th><th>Channel</th><th>Outcome</th><th>Reason</th><th>Record id</th></tr></thead><tbody>${rows}</tbody></table></div></details>` : '<div class="muted small" style="margin-top:6px;">No decisions were returned.</div>'}
+    ${r.error ? `<div class="small" style="margin-top:5px;color:var(--red);">${esc(r.error)}</div>` : ''}</div>`;
+}
+function collectProactivePolicyBody(dryRun) {
+  const authorizedPolicies = ['notify', 'recommend', 'create_backlog'].filter((policy) => $(`#proactive-policy-${policy.replace(/_/g, '-')}`)?.checked);
+  if (!authorizedPolicies.length) throw new Error('Select at least one explicitly authorized policy.');
+  const maxRaw = $('#proactive-policy-max-deliveries')?.value.trim() || '';
+  const maxDeliveries = Number(maxRaw);
+  if (!Number.isInteger(maxDeliveries) || maxDeliveries < 0 || maxDeliveries > 100) throw new Error('Max deliveries must be an integer from 0 to 100.');
+  const minSeverity = $('#proactive-policy-min-severity')?.value || 'low';
+  if (!['low', 'medium', 'high', 'critical'].includes(minSeverity)) throw new Error('Invalid minimum severity.');
+  const maxAgeRaw = $('#proactive-policy-max-age-days')?.value.trim() || '';
+  let maxAgeDays = null;
+  if (maxAgeRaw) { maxAgeDays = Number(maxAgeRaw); if (!Number.isInteger(maxAgeDays) || maxAgeDays < 1 || maxAgeDays > 365) throw new Error('Max age days must be blank or an integer from 1 to 365.'); }
+  if (!state.projectId) throw new Error('Select an explicit project first.');
+  return { projectId: state.projectId, authorizedPolicies, limits: { maxDeliveries, minSeverity, maxAgeDays }, dryRun: Boolean(dryRun), trigger: 'manual', actor: 'owner' };
+}
+async function runProactivePolicy(dryRun) {
+  const resultEl = $('#proactive-policy-result');
+  try {
+    const body = collectProactivePolicyBody(dryRun);
+    const r = await post('/api/v1/intelligence/policies/run', body);
+    if (resultEl) resultEl.innerHTML = proactivePolicyResultHtml(r);
+    const counts = r.counts || {};
+    toast(`${r.dryRun ? 'Policy dry run' : 'Policy run'}: ${counts.delivered ?? 0} delivered, ${counts.previewed ?? 0} previewed, ${counts.skipped ?? 0} skipped, ${counts.failed ?? 0} failed.`);
+    if (!r.dryRun) await loadIntelligence();
+  } catch (error) {
+    if (resultEl) resultEl.innerHTML = `<div class="card" style="margin-top:10px;"><span class="badge red">Policy action blocked</span> <span class="small">${esc(error.message)}</span></div>`;
+    toast(error.message);
+  }
+}
+function openProactivePolicyModal() {
+  if (!state.projectId) { toast('Select an explicit project first for policy delivery.'); return; }
+  const project = state.projects.find((p) => p.id === state.projectId);
+  openWideModal(`<h2 id="v3-modal-title">Owner-authorized policy delivery</h2>
+    <p>Manual, project-scoped delivery only. Choose the policies you explicitly authorize for this run. Nothing runs from a scan or in the background; no automatic remediation, backlog work item, queued prompt or code change is performed.</p>
+    <div class="card"><strong>Project scope:</strong> ${esc(project?.name || state.projectId)} · trigger <code>manual</code> · actor <code>owner</code></div>
+    <div class="card" style="margin-top:8px;"><strong>Authorized policies</strong><div class="muted small" style="margin-top:3px;">Only these explicit channels can be used. Remediation options are never offered.</div>
+      <label class="small" style="display:block;margin-top:6px;"><input type="checkbox" id="proactive-policy-notify" /> notify — in-app notification</label>
+      <label class="small" style="display:block;margin-top:4px;"><input type="checkbox" id="proactive-policy-recommend" /> recommend — in-app notification with the recorded recommendation</label>
+      <label class="small" style="display:block;margin-top:4px;"><input type="checkbox" id="proactive-policy-create-backlog" /> create_backlog — linked Action Required review item</label>
+    </div>
+    <div class="setting-grid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));">
+      <div class="form-row"><label for="proactive-policy-max-deliveries">Max deliveries (0–100)</label><input class="input" id="proactive-policy-max-deliveries" type="number" min="0" max="100" step="1" value="10" /></div>
+      <div class="form-row"><label for="proactive-policy-min-severity">Minimum severity</label><select class="select" id="proactive-policy-min-severity"><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="critical">critical</option></select></div>
+      <div class="form-row"><label for="proactive-policy-max-age-days">Max age days (optional, 1–365)</label><input class="input" id="proactive-policy-max-age-days" type="number" min="1" max="365" step="1" placeholder="any age" /></div>
+    </div>
+    <div class="muted small">A dry run applies the same gates and budget but writes no notification, action item or audit row. Already-delivered channels are deduplicated.</div>
+    <div id="proactive-policy-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="proactive-policy-close">Close</button><button class="btn" id="proactive-policy-dry-run">Dry run preview</button><button class="btn primary" id="proactive-policy-run">Run policy delivery</button></div>`);
+  $('#proactive-policy-close').onclick = closeModal;
+  $('#proactive-policy-dry-run').onclick = () => runProactivePolicy(true);
+  $('#proactive-policy-run').onclick = () => runProactivePolicy(false);
+}
 async function loadIntelligence() {
   const ar = currentLocale() === 'ar'; const L = (en, arText) => (ar ? arText : en);
   const severityAr = { critical: 'حرج', high: 'مرتفع', medium: 'متوسط', low: 'منخفض' };
@@ -1215,7 +1305,12 @@ async function loadIntelligence() {
   const actionStatusAr = { open: 'مفتوح', resolved: 'محلول', rejected: 'مرفوض', deferred: 'مؤجل', expired: 'منتهي', created: 'مُنشأ' };
   const runStatusAr = { completed: 'مكتمل', failed: 'فاشل' }; const triggerAr = { scheduled: 'تلقائي', manual: 'يدوي' };
   const statusText = (s) => (ar ? (findingStatusAr[s] ?? s) : s); const actionStatusText = (s) => (ar ? (actionStatusAr[s] ?? s) : s); const runStatusText = (s) => (ar ? (runStatusAr[s] ?? s) : s);
-  const [data, scan] = await Promise.all([api('/api/v1/intelligence/findings' + projectQuery({ status: 'all' })), api('/api/v1/intelligence/scan/status').catch(() => null)]);
+  const [data, scan, policyStatus, policyDeliveriesData] = await Promise.all([
+    api('/api/v1/intelligence/findings' + projectQuery({ status: 'all' })),
+    api('/api/v1/intelligence/scan/status').catch(() => null),
+    api('/api/v1/intelligence/policies/status').catch(() => null),
+    api('/api/v1/intelligence/policies/deliveries?limit=20').catch(() => null),
+  ]);
   const findings = data.findings || [];
   const active = findings.filter((f) => ['open','acknowledged','snoozed'].includes(f.status));
   const cards = active.length ? active.map((f) => `<div class="card" style="margin-bottom:9px;">
@@ -1240,8 +1335,9 @@ async function loadIntelligence() {
   const lastLabel = scan?.last ? (ar ? `آخر فحص ${runStatusText(scan.last.status)} ${fmtTime(scan.last.finishedAt)}: +${scan.last.created} جديد، ${scan.last.updated} مرئي، ${scan.last.resolved} محلول${scan.last.error ? ' · ' + scan.last.error : ''}` : `last ${scan.last.status} ${fmtTime(scan.last.finishedAt)}: +${scan.last.created} new, ${scan.last.updated} seen, ${scan.last.resolved} resolved${scan.last.error ? ' · ' + scan.last.error : ''}`) : L('no background scan yet', 'لا يوجد فحص خلفي بعد');
   const scanNote = scan ? `<div class="row" style="margin-bottom:8px;"><span class="muted small">${esc(backgroundLabel)} · ${esc(lastLabel)}${scan.running ? ' · ' + L('running now', 'قيد التشغيل الآن') : ''}</span><button class="btn small ghost" data-proactive-schedule="toggle">${scan.enabled ? L('Pause background', 'إيقاف الفحص الخلفي مؤقتاً') : L('Resume background', 'استئناف الفحص الخلفي')}</button><button class="btn small ghost" data-proactive-schedule="interval">${L('Interval…', 'الفاصل الزمني…')}</button></div>` : `<div class="muted small" style="margin-bottom:8px;">${L('Background scan status unavailable.', 'حالة الفحص الخلفي غير متاحة.')}</div>`;
   const scanHistory = scan?.recent?.length ? `<details style="margin-bottom:8px;"><summary class="small muted">${L('Scan run history', 'سجل عمليات الفحص')} (${scan.recent.length})</summary>${scan.recent.slice(0, 20).map((r) => `<div class="small" style="margin-top:4px;">${esc(fmtTime(r.finishedAt))} · ${esc(ar ? (triggerAr[r.trigger] ?? r.trigger) : r.trigger)}${r.projectId ? ' · ' + L('project', 'مشروع') + ' ' + esc(r.projectId) : ''} · ${esc(runStatusText(r.status))} · +${r.created}/${r.updated}/${r.resolved}${r.error ? ' · ' + esc(r.error) : ''}</div>`).join('')}</details>` : '';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Proactive</h2><p>Deduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.</p></div><button class="btn primary" data-proactive-scan>${L('Scan now', 'افحص الآن')}</button></div>
-    ${scanNote}${scanHistory}
+  const policyAudit = proactivePolicyAuditHtml(policyStatus, policyDeliveriesData);
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Proactive</h2><p>Deduplicated findings from real records. Detection and response policy are explicit; no fictional activity or automatic remediation is claimed.</p></div><div class="row"><button class="btn" data-proactive-policy-open>${L('Policy delivery…', 'توصيل السياسة…')}</button><button class="btn primary" data-proactive-scan>${L('Scan now', 'افحص الآن')}</button></div></div>
+    ${scanNote}${scanHistory}${policyAudit}
     <div class="filters"><span class="chip active">${L('Active', 'نشطة')} <span class="n">${active.length}</span></span>${['critical','high','medium','low'].map((s) => `<span class="chip">${esc(ar ? (severityAr[s] ?? s) : s)} <span class="n">${counts[s] ?? 0}</span></span>`).join('')}</div>
     ${cards}
     <div class="muted small" style="margin-top:9px;">${L('Response policies', 'سياسات الاستجابة')}: observe · notify · recommend · create_backlog · auto_remediate · remediate_and_verify. ${L('Automatic backlog creation/remediation is outside this slice.', 'إنشاء الأعمال التلقائي والمعالجة التلقائية خارج هذه المرحلة.')}</div></div>`;
@@ -1521,14 +1617,50 @@ function openSpecModal() {
   $('#spec-title').focus();
 }
 
+function graphPreviewBadge(preview) {
+  if (!preview) return '<span class="badge neutral">preview unavailable</span>';
+  return preview.upToDate ? '<span class="badge green">up to date</span>' : '<span class="badge orange">out of date</span>';
+}
+function graphChangesHtml(changes) {
+  const nodes = changes?.nodes || {}; const edges = changes?.edges || {};
+  return `<div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));">
+    <div class="card"><strong>Nodes</strong><div class="muted small" style="margin-top:4px;">created ${esc(nodes.created ?? 0)} · updated ${esc(nodes.updated ?? 0)} · unchanged ${esc(nodes.unchanged ?? 0)} · revived ${esc(nodes.revived ?? 0)}</div></div>
+    <div class="card"><strong>Edges</strong><div class="muted small" style="margin-top:4px;">created ${esc(edges.created ?? 0)} · updated ${esc(edges.updated ?? 0)} · unchanged ${esc(edges.unchanged ?? 0)} · revived ${esc(edges.revived ?? 0)}</div></div>
+  </div>`;
+}
+function openGraphPreviewModal(p) {
+  const changedSources = Array.isArray(p.changedSources) ? p.changedSources : [];
+  const sourceRows = Object.entries(p.sources || {}).filter(([, v]) => v && ((v.created || 0) + (v.updated || 0) + (v.stale || 0) > 0)).map(([name, v]) => `<tr><td><code>${esc(name)}</code></td><td>${esc(v.scanned ?? 0)}</td><td>${esc(v.created ?? 0)}</td><td>${esc(v.updated ?? 0)}</td><td>${esc(v.unchanged ?? 0)}</td><td>${esc(v.stale ?? 0)}</td></tr>`).join('');
+  openWideModal(`<h2 id="v3-modal-title">Context Graph index preview — ${esc(p.mode || 'incremental')}</h2>
+    <p>Read-only dry run. Nothing was written, marked stale, updated or deleted.</p>
+    <div class="row">${graphPreviewBadge(p)}<span class="muted small">${esc(p.nodesSeen ?? 0)} nodes seen · ${esc(p.edgesSeen ?? 0)} edges seen · ${esc(p.staleNodes ?? 0)} stale nodes · ${esc(p.staleEdges ?? 0)} stale edges</span></div>
+    ${graphChangesHtml(p.changes)}
+    <div class="card" style="margin-top:8px;"><strong>Changed sources</strong><div class="row" style="margin-top:5px;">${changedSources.length ? changedSources.map((s) => `<span class="badge neutral"><code>${esc(s)}</code></span>`).join('') : '<span class="muted small">None.</span>'}</div></div>
+    ${sourceRows ? `<div class="card" style="margin-top:8px;overflow-x:auto;"><table class="cmp"><thead><tr><th>Source</th><th>Scanned</th><th>Created</th><th>Updated</th><th>Unchanged</th><th>Stale</th></tr></thead><tbody>${sourceRows}</tbody></table></div>` : ''}
+    <div class="muted small" style="margin-top:9px;">Incremental mode writes only new or changed records. Full mode refreshes every observed record. This preview does not search semantically, embed text or modify inferred links.</div>
+    <div class="form-actions"><button class="btn primary" id="graph-preview-close">Close</button></div>`);
+  $('#graph-preview-close').onclick = closeModal;
+}
+async function previewGraphIndex({ showModal = true } = {}) {
+  if (!state.projectId) return null;
+  const mode = $('#graph-index-mode')?.value === 'full' ? 'full' : 'incremental';
+  try {
+    const p = await api(`/api/v1/context-graph/preview?projectId=${encodeURIComponent(state.projectId)}&mode=${encodeURIComponent(mode)}`);
+    state.graphPreview = p;
+    if (showModal) openGraphPreviewModal(p);
+    return p;
+  } catch (error) { toast(error.message); return null; }
+}
 async function loadGraph() {
   if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>The Context Graph is project-scoped; no cross-project links are indexed or traversed.</p></div></div>'; return; }
   const q = '?projectId=' + encodeURIComponent(state.projectId);
-  const [summary, nodesData, edgesData] = await Promise.all([
+  const [summary, nodesData, edgesData, preview] = await Promise.all([
     api('/api/v1/context-graph/summary' + q),
     api('/api/v1/context-graph/nodes' + q),
     api('/api/v1/context-graph/edges' + q),
+    api(`/api/v1/context-graph/preview?projectId=${encodeURIComponent(state.projectId)}&mode=incremental`).catch(() => null),
   ]);
+  state.graphPreview = preview;
   const nodes = nodesData.nodes || []; const edges = edgesData.edges || [];
   state.graphNodes = nodes;
   const nodeCards = nodes.length ? nodes.map((n) => `<div class="card" style="margin-bottom:7px;">
@@ -1538,9 +1670,9 @@ async function loadGraph() {
       <div class="row" style="margin-top:6px;"><button class="btn small ghost" data-graph-impact="${esc(n.id)}">What is affected?…</button></div>
     </div>`).join('') : '<div class="empty"><h3>Graph is empty</h3><p>Index this project to connect prompts, requirements, acceptance criteria, verification runs/findings, missions, specs and capabilities. Observed relationships come from canonical records; inferred links require evidence.</p></div>';
   const edgeRows = edges.length ? edges.map((e) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(e.fromLabel || e.fromNodeId)} <span class="muted">—${esc(e.relation)}→</span> ${esc(e.toLabel || e.toNodeId)}</div><div class="criterion-evidence">${esc(e.provenance)} · confidence ${esc(e.confidence)}${e.evidence ? ' · ' + esc(e.evidence) : ''}${e.stale ? ' · stale' : ''}</div></div></div>`).join('') : '<div class="muted small">No edges yet.</div>';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Context Graph</h2><p>Project-scoped records and relationships. Observed links come from canonical data; inferred links are explicit evidence-bearing hypotheses.</p></div><button class="btn primary" data-graph-index>Index project</button></div>
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Context Graph</h2><p>Project-scoped records and relationships. Observed links come from canonical data; inferred links are explicit evidence-bearing hypotheses.</p></div><div class="row"><label class="muted small" for="graph-index-mode">Index mode</label><select id="graph-index-mode" class="plain-select"><option value="incremental">incremental</option><option value="full">full</option></select><button class="btn" data-graph-preview>Preview next index</button><button class="btn primary" data-graph-index>Index project</button></div></div>
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));"><div class="card"><div class="muted small">Nodes</div><strong style="font-size:20px;">${summary.nodeCount}</strong></div><div class="card"><div class="muted small">Edges</div><strong style="font-size:20px;">${summary.edgeCount}</strong></div><div class="card"><div class="muted small">Stale nodes</div><strong style="font-size:20px;">${summary.staleNodes}</strong></div><div class="card"><div class="muted small">Stale edges</div><strong style="font-size:20px;">${summary.staleEdges}</strong></div></div>
-    <div class="muted small" style="margin:6px 0 10px;">${summary.lastIndexedAt ? 'Last indexed ' + esc(fmtTime(summary.lastIndexedAt)) : 'Not indexed yet.'} · Node types: ${esc(Object.entries(summary.byType || {}).map(([k, v]) => `${k} ${v}`).join(', ') || 'none')}</div>
+    <div class="row" style="margin:6px 0 10px;"><span class="muted small">${summary.lastIndexedAt ? 'Last content write ' + esc(fmtTime(summary.lastIndexedAt)) : 'Not indexed yet.'} · Node types: ${esc(Object.entries(summary.byType || {}).map(([k, v]) => `${k} ${v}`).join(', ') || 'none')}</span>${graphPreviewBadge(preview)}${preview ? `<span class="muted small">incremental preview: ${esc(preview.nodesSeen ?? 0)} nodes and ${esc(preview.edgesSeen ?? 0)} edges seen${preview.upToDate ? '; no writes planned.' : `; pending changes in ${esc((preview.changedSources || []).length)} source(s).`}</span>` : ''}</div>
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Nodes</div>${nodeCards}</div><div><div class="section-heading muted small">Relationships (${edges.length})</div><div class="card">${edgeRows}</div></div></div></div>`;
 }
 
@@ -1595,7 +1727,7 @@ async function loadTemplates() {
       <p style="margin:7px 0 5px;color:var(--muted);font-size:12.5px;">${esc(t.description || '')}</p>
       <div class="muted small"><strong>Brief:</strong> ${esc(String(t.config.productBrief || '').slice(0, 240))}</div>
       <div class="row" style="margin-top:6px;"><span class="badge neutral">${t.config.requirements?.length ?? 0} requirements</span><span class="badge neutral">${t.config.initialBacklog?.length ?? 0} backlog seeds</span><span class="badge neutral">${t.config.workforce?.length ?? 0} suggested roles</span></div>
-      <div class="row" style="margin-top:9px;"><button class="btn small" data-template-preview="${esc(t.id)}">Preview</button><button class="btn small primary" data-template-use="${esc(t.id)}">Use template…</button></div>
+      <div class="row" style="margin-top:9px;"><button class="btn small" data-template-preview="${esc(t.id)}">Preview</button><button class="btn small" data-template-scaffold="${esc(t.id)}">Starter files</button><button class="btn small primary" data-template-use="${esc(t.id)}">Use template…</button></div>
     </div>`).join('') : '<div class="empty"><h3>No templates</h3><p>No templates are registered.</p></div>';
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Startup Templates</h2><p>Generic company/product foundations with preview, versions, export/import and isolated project creation. Template requirements are suggestions; review the generated draft specification.</p></div></div>${cards}</div>`;
 }
@@ -1604,6 +1736,34 @@ async function templatePreview(id) {
     const p = await api(`/api/v1/templates/${encodeURIComponent(id)}/preview`);
     openModal(`<h2 id="v3-modal-title">Template preview — ${esc(p.template.name)}</h2><p>Preview has no side effects. Instantiating creates one project and one draft specification only; no repository, paid service or external resource is created.</p><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:55vh;overflow:auto;">${esc(JSON.stringify({ category: p.template.category, version: p.template.version, sideEffects: p.sideEffects, note: p.note, wouldCreate: p.wouldCreate, roadmap: p.template.config.roadmap, initialBacklog: p.template.config.initialBacklog, requirements: p.template.config.requirements }, null, 2))}</pre><div class="form-actions"><button class="btn primary" id="template-preview-close">Close</button></div>`);
     $('#template-preview-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+async function templateScaffold(id) {
+  const projectName = prompt('Optional project name for this starter-file preview (leave blank for the template default):', '');
+  if (projectName === null) return;
+  const qs = projectName.trim() ? '?projectName=' + encodeURIComponent(projectName.trim()) : '';
+  try {
+    const p = await api(`/api/v1/templates/${encodeURIComponent(id)}/scaffold${qs}`);
+    const files = Array.isArray(p.files) ? p.files : [];
+    const fileCount = p.validation?.fileCount ?? files.length;
+    const totalBytes = p.validation?.totalBytes ?? files.reduce((sum, f) => sum + (Number(f.bytes) || 0), 0);
+    const fileCards = files.length ? files.map((file) => `<details class="card" style="margin-bottom:6px;padding:9px 11px;"><summary class="small" style="cursor:pointer;"><code>${esc(file.path)}</code> <span class="muted">· ${esc(file.bytes)} bytes</span></summary><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:42vh;overflow:auto;">${esc(file.content)}</pre></details>`).join('') : '<div class="muted small">No starter files were returned.</div>';
+    openWideModal(`<h2 id="v3-modal-title">Starter files — ${esc(p.template?.name || 'Template')}</h2>
+      <p><strong>Preview only — no repository or files were written.</strong> This is a deterministic data-only scaffold; no git init, install, CI or deploy is performed.</p>
+      <div class="row"><span class="badge neutral">v${esc(p.template?.version ?? '—')}</span><span class="badge neutral">${esc(p.template?.category || 'uncategorized')}</span><strong>${esc(p.projectName || '—')}</strong><code>${esc(p.packageName || '—')}</code></div>
+      <div class="row" style="margin-top:6px;"><span class="badge neutral">${esc(fileCount)} files</span><span class="badge neutral">${esc(totalBytes)} bytes</span><span class="badge green">writes: ${esc(p.writes || 'none')}</span><span class="badge green">side effects: ${esc(p.sideEffects || 'none')}</span></div>
+      <div class="muted small" style="margin-top:5px;">Format ${esc(p.format || '—')} · deterministic ${p.deterministic === false ? 'no' : 'yes'} · digest <code>${esc(p.contentDigest || '—')}</code></div>
+      <div class="muted small" style="margin:5px 0 9px;">${esc(p.note || 'Generated files are data only; review before writing or enabling CI.')}</div>
+      <div style="max-height:44vh;overflow:auto;">${fileCards}</div>
+      <div class="form-actions"><button class="btn" id="template-scaffold-close">Close</button><button class="btn primary" id="template-scaffold-download">Download scaffold JSON</button></div>`);
+    $('#template-scaffold-close').onclick = closeModal;
+    $('#template-scaffold-download').onclick = async () => {
+      try {
+        const payload = await api(`/api/v1/templates/${encodeURIComponent(id)}/scaffold/export${qs}`);
+        downloadBlobText(JSON.stringify(payload, null, 2), 'application/json', safeDownloadName(payload.packageName, 'template') + '.scaffold.json');
+        toast('Scaffold JSON download prepared.');
+      } catch (error) { toast(error.message); }
+    };
   } catch (error) { toast(error.message); }
 }
 async function useTemplate(id) {
@@ -1697,7 +1857,7 @@ async function loadVariants() {
       <div class="row"><span class="status st-${g.status === 'selected' ? 'done' : 'in_progress'}">${esc(g.status)}</span><span class="badge neutral">${esc(g.variantType)}</span><strong style="flex:1;">${esc(g.title)}</strong></div>
       <div class="muted small" style="margin-top:5px;">${esc(g.objective)}</div>
       ${g.variants.map((v) => `<div class="criterion" style="margin-top:6px;"><div class="criterion-main"><div class="criterion-title">${esc(v.label)} ${v.status === 'selected' ? '<span class="badge green">selected</span>' : v.status === 'rejected' ? '<span class="badge red">rejected</span>' : ''}</div><div class="criterion-evidence">${esc(v.agentName || 'agent not specified')} · ${esc(v.providerName || 'provider not specified')} · branch ${esc(v.branch || '—')} · worktree ${esc(v.worktreeId || '—')}</div><div class="row" style="margin-top:4px;">${v.measurements.map((m) => `<span class="badge ${m.subjective ? 'orange' : 'blue'}">${esc(m.metric)} ${esc(m.value)}${m.unit ? ' ' + esc(m.unit) : ''}${m.subjective ? ' · subjective' : ''}</span>`).join('') || '<span class="muted small">No measurements yet.</span>'}</div></div>${g.status === 'draft' || g.status === 'comparing' ? `<div class="row" style="margin-top:4px;"><button class="btn small" data-variant-measure="${esc(v.id)}">+ Measurement</button>${v.status === 'rejected' ? '' : `<button class="btn small primary" data-variant-select="${esc(v.id)}">Select…</button>`}</div>` : ''}</div>`).join('') || '<div class="muted small">No candidate variants yet.</div>'}
-      <div class="row" style="margin-top:8px;">${g.status === 'draft' || g.status === 'comparing' ? `<button class="btn small" data-variant-add="${esc(g.id)}">+ Add variant</button>` : ''}<button class="btn small" data-variant-compare="${esc(g.id)}">Compare</button></div>
+      <div class="row" style="margin-top:8px;">${g.status === 'draft' || g.status === 'comparing' ? `<button class="btn small" data-variant-add="${esc(g.id)}">+ Add variant</button>` : ''}<button class="btn small" data-variant-compare="${esc(g.id)}">Compare</button><button class="btn small" data-variant-preview="${esc(g.id)}">Preview</button><button class="btn small" data-variant-diff="${esc(g.id)}">Diff</button><button class="btn small" data-variant-readiness="${esc(g.id)}">Readiness</button><button class="btn small" data-variant-plan="${esc(g.id)}">Worktree plan</button></div>
       ${g.decisions.length ? `<details style="margin-top:6px;"><summary class="small muted">Decisions (${g.decisions.length})</summary>${g.decisions.map((d) => `<div class="muted small" style="margin-top:3px;"><strong>${esc(d.action)}</strong> · ${esc(d.reason)} · ${esc(d.actor)} · ${esc(fmtTime(d.createdAt))}</div>`).join('')}</details>` : ''}
     </div>`).join('') : '<div class="empty"><h3>No variant groups yet</h3><p>Compare multiple independent implementations side by side with actual measurements. Selection is recorded; no branch is merged automatically.</p></div>';
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Variants</h2><p>Parallel candidates with isolated worktrees/branches. Compare actual measured criteria; subjective metrics are flagged. No aggregate score or automatic merge.</p></div><button class="btn primary" data-variant-new>＋ New variant group</button></div>${cards}</div>`;
@@ -1746,6 +1906,152 @@ async function compareVariants(groupId) {
     const c = await api(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/compare`);
     openModal(`<h2 id="v3-modal-title">Variant comparison — ${esc(c.title)}</h2><p>${esc(c.policy)}</p><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:55vh;overflow:auto;">${esc(JSON.stringify(c, null, 2))}</pre><div class="form-actions"><button class="btn primary" id="variant-compare-close">Close</button></div>`);
     $('#variant-compare-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+function variantIssueList(items, empty = 'None recorded.') {
+  const list = Array.isArray(items) ? items : [];
+  return list.length ? `<ul class="small" style="margin:5px 0 0;padding-left:18px;">${list.map((x) => `<li>${typeof x === 'string' ? esc(x) : `<code>${esc(x.code || '')}</code> ${esc(x.message || '')}`}</li>`).join('')}</ul>` : `<div class="muted small">${esc(empty)}</div>`;
+}
+async function openVariantPreview(groupId) {
+  try {
+    const q = new URLSearchParams(); if (state.projectId) q.set('projectId', state.projectId);
+    const p = await api(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/preview?${q.toString()}`);
+    const variants = Array.isArray(p.variants) ? p.variants : [];
+    const cards = variants.length ? variants.map((v) => {
+      const wt = v.worktree || {}; const source = v.source || {}; const preview = v.preview || {}; const ev = v.evidence || {};
+      return `<div class="card" style="margin-bottom:8px;">
+        <div class="row"><span class="badge neutral">${esc(v.status || '—')}</span><strong style="flex:1;">${esc(v.label || v.id || '—')}</strong></div>
+        <div class="muted small" style="margin-top:3px;">${esc(v.agentName || 'agent not specified')} · ${esc(v.providerName || 'provider not specified')}</div>
+        <div class="muted small">Source: branch ${esc(source.branch || '—')} · commit ${esc(source.commitRef || '—')} · worktree ${esc(source.worktreeId || '—')}</div>
+        <div class="muted small">Worktree: linked ${wt.linked ? 'yes' : 'no'} · exists ${wt.exists ? 'yes' : 'no'} · state ${esc(wt.state || '—')} · active ${wt.active ? 'yes' : 'no'} · repository ${esc(wt.repositoryName || '—')} · branch match ${wt.branchMatches ? 'yes' : 'no'} · project match ${wt.projectMatches ? 'yes' : 'no'}</div>
+        <div class="muted small">Preview: ${preview.recorded ? 'URL recorded' : 'not recorded'} · runtime checked ${preview.runtimeChecked ? 'yes' : 'no'}${preview.url ? ' · ' + esc(preview.url) : ''}</div>
+        <div class="row" style="margin-top:5px;"><span class="badge ${ev.evidenceComplete ? 'green' : 'orange'}">evidence ${ev.evidenceComplete ? 'complete' : 'incomplete'}</span><span class="badge neutral">${esc(ev.measurementCount ?? 0)} measurements</span></div>
+        <div class="muted small">Recorded metrics: ${esc((ev.recordedMetrics || []).join(', ') || 'none')} · missing: ${esc((ev.missingMetrics || []).join(', ') || 'none')}</div>
+        <div class="muted small">Required metrics: ${esc((ev.requiredMetrics || []).join(', ') || 'none')} · missing required: ${esc((ev.missingRequiredMetrics || []).join(', ') || 'none')}</div>
+        <div class="small" style="margin-top:5px;"><strong>Recorded-evidence gaps</strong>${variantIssueList(v.gaps, 'No recorded-evidence gaps.')}</div>
+      </div>`;
+    }).join('') : '<div class="muted small">No candidate variants in this group.</div>';
+    openWideModal(`<h2 id="v3-modal-title">Variant preview — ${esc(p.title || 'Variant group')}</h2>
+      <p><strong>Recorded evidence only — no browser preview was executed or verified.</strong> The URL and runtime status are recorded metadata, not live facts.</p>
+      <div class="row"><span class="status st-${p.status === 'selected' ? 'done' : 'in_progress'}">${esc(p.status || '—')}</span><span class="badge neutral">${esc(p.variantType || '—')}</span><span class="muted small">generated from ${esc(p.generatedFrom || 'recorded metadata')}</span></div>
+      <div class="muted small" style="margin:6px 0 8px;">${esc(p.policy || 'Deterministic summary of recorded metadata and measurements only.')}</div>
+      ${cards}<div class="form-actions"><button class="btn primary" id="variant-preview-close">Close</button></div>`);
+    $('#variant-preview-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+function variantDiffHtml(d) {
+  const s = d.summary || {};
+  const metricDiffs = Array.isArray(d.metricDiffs) ? d.metricDiffs : [];
+  const sideText = (side) => side ? `${side.value ?? '—'}${side.unit ? ' ' + side.unit : ''}` : '—';
+  const rows = metricDiffs.map((m) => {
+    const compared = m.status === 'compared';
+    const statusClass = compared ? 'green' : m.status === 'unit_mismatch' || m.status === 'direction_mismatch' ? 'red' : 'orange';
+    return `<tr><td><code>${esc(m.metric || '—')}</code>${m.subjective ? ' <span class="badge orange">subjective</span>' : ''}</td><td><span class="badge ${statusClass}">${esc(m.status || '—')}</span></td><td>${esc(sideText(m.base))}</td><td>${esc(sideText(m.candidate))}</td><td>${compared ? esc(m.delta ?? '—') : '—'}</td><td>${compared ? esc(m.better ?? '—') : 'not comparable'}</td></tr>`;
+  }).join('');
+  const missing = d.missingEvidence || {};
+  const metadata = Array.isArray(d.metadataDiff) ? d.metadataDiff : [];
+  const metadataRows = metadata.map((m) => `<tr><td><code>${esc(m.field || '—')}</code></td><td>${esc(m.base ?? '—')}</td><td>${esc(m.candidate ?? '—')}</td><td>${m.changed ? 'changed' : 'same'}</td></tr>`).join('');
+  const previews = d.previews || {};
+  return `<div class="row" style="margin-top:8px;"><span class="badge green">compared ${esc(s.compared ?? 0)}</span><span class="badge neutral">missing base ${esc(s.missingBase ?? 0)}</span><span class="badge neutral">missing candidate ${esc(s.missingCandidate ?? 0)}</span><span class="badge neutral">missing both ${esc(s.missingBoth ?? 0)}</span><span class="badge orange">unit mismatch ${esc(s.unitMismatch ?? 0)}</span><span class="badge orange">direction mismatch ${esc(s.directionMismatch ?? 0)}</span></div>
+    <div class="muted small" style="margin-top:5px;">${esc(d.base?.label || 'Base')} → ${esc(d.candidate?.label || 'Candidate')} · required metrics: ${esc((d.requiredMetrics || []).join(', ') || 'none recorded')}</div>
+    ${metricDiffs.length ? `<div style="overflow-x:auto;margin-top:8px;"><table class="cmp"><thead><tr><th>Metric</th><th>Status</th><th>Base</th><th>Candidate</th><th>Delta</th><th>Better</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="muted small" style="margin-top:8px;">No metric rows are in scope for this comparison.</div>'}
+    <div class="card" style="margin-top:8px;"><strong>Missing evidence</strong><div class="muted small" style="margin-top:4px;">Base: ${esc((missing.base || []).join(', ') || 'none')} · Candidate: ${esc((missing.candidate || []).join(', ') || 'none')}</div></div>
+    ${metadata.length ? `<details style="margin-top:7px;"><summary class="small muted">Metadata comparison (${metadata.length})</summary><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Field</th><th>Base</th><th>Candidate</th><th>State</th></tr></thead><tbody>${metadataRows}</tbody></table></div></details>` : ''}
+    <div class="muted small" style="margin-top:7px;">Preview runtime check: ${esc(previews.runtimeCheck || 'not_performed')} · source diff performed: ${d.sourceDiff?.performed ? 'yes' : 'no'}${d.sourceDiff?.reason ? ' — ' + esc(d.sourceDiff.reason) : ''}</div>
+    <div class="muted small" style="margin-top:4px;">${esc(d.policy || 'Deterministic recorded-data comparison only.')}</div>`;
+}
+function openVariantDiff(groupId) {
+  const group = (state.variantGroups || []).find((g) => g.id === groupId);
+  const variants = Array.isArray(group?.variants) ? group.variants : [];
+  if (!group || variants.length < 2) { toast('At least two variants are required for a recorded-evidence diff.'); return; }
+  const candidate = variants.some((v) => v.id === group.selectedVariantId) ? group.selectedVariantId : variants[1].id;
+  const base = variants.find((v) => v.id !== candidate)?.id || variants[0].id;
+  const options = (selectedId) => variants.map((v) => `<option value="${esc(v.id)}" ${v.id === selectedId ? 'selected' : ''}>${esc(v.label)} · ${esc(v.status)}</option>`).join('');
+  openWideModal(`<h2 id="v3-modal-title">Variant diff — ${esc(group.title)}</h2>
+    <p>Deterministic comparison of recorded measurements and metadata only. No source files are diffed, no git command is executed and no candidate is automatically adopted.</p>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));">
+      <div class="form-row"><label for="variant-diff-base">Base variant</label><select class="select" id="variant-diff-base">${options(base)}</select></div>
+      <div class="form-row"><label for="variant-diff-candidate">Candidate variant</label><select class="select" id="variant-diff-candidate">${options(candidate)}</select></div>
+      <div class="form-row"><label for="variant-diff-metrics">Required metrics (optional, comma-separated)</label><input class="input" id="variant-diff-metrics" placeholder="usability,test_coverage" /></div>
+    </div>
+    <div class="row"><button class="btn primary" id="variant-diff-run">Show diff</button><span class="muted small">Missing or incomparable measurements never produce a winner.</span></div>
+    <div id="variant-diff-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="variant-diff-close">Close</button></div>`);
+  $('#variant-diff-close').onclick = closeModal;
+  $('#variant-diff-run').onclick = async () => {
+    const baseVariantId = $('#variant-diff-base')?.value; const candidateVariantId = $('#variant-diff-candidate')?.value; const metricsRaw = $('#variant-diff-metrics')?.value.trim() || '';
+    const q = new URLSearchParams(); if (state.projectId) q.set('projectId', state.projectId); q.set('baseVariantId', baseVariantId || ''); if (candidateVariantId) q.set('candidateVariantId', candidateVariantId); if (metricsRaw) q.set('requiredMetrics', metricsRaw);
+    try {
+      const d = await api(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/diff?${q.toString()}`);
+      const box = $('#variant-diff-result'); if (box) box.innerHTML = variantDiffHtml(d);
+    } catch (error) { toast(error.message); }
+  };
+}
+async function openVariantReadiness(groupId) {
+  try {
+    const q = new URLSearchParams(); if (state.projectId) q.set('projectId', state.projectId);
+    const r = await api(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/adoption-readiness?${q.toString()}`);
+    const checks = Array.isArray(r.checks) ? r.checks : [];
+    const checkRows = checks.map((c) => `<tr><td><code>${esc(c.id || '—')}</code></td><td><span class="badge ${c.status === 'pass' ? 'green' : c.status === 'warn' ? 'orange' : 'red'}">${esc(c.status || '—')}</span></td><td>${esc(c.message || '')}</td></tr>`).join('');
+    const target = r.target;
+    const steps = Array.isArray(r.manualSteps) ? r.manualSteps : [];
+    openWideModal(`<h2 id="v3-modal-title">Recorded-evidence readiness — ${esc(r.title || 'Variant group')}</h2>
+      <p><strong>Human-led review only — this gate is not merge or adoption approval.</strong> No conflicts were checked, no tests or commits were verified, and nothing is merged, adopted or changed.</p>
+      <div class="row"><span class="badge ${r.ready ? 'green' : 'red'}">${esc(r.status || (r.ready ? 'ready_for_manual_adoption' : 'blocked'))}</span><span class="badge orange">manual only</span><span class="muted small">required metrics source: ${esc(r.requiredMetricsSource || '—')}</span></div>
+      <div class="muted small" style="margin-top:5px;">Target: ${target ? `${esc(target.label || target.id)} · ${esc(target.status || '—')} · branch ${esc(target.branch || '—')} · commit ${esc(target.commitRef || '—')} · ${esc(target.measurementCount ?? 0)} measurement(s)` : 'none selected'}</div>
+      <div class="row" style="margin-top:6px;">${(r.requiredMetrics || []).length ? (r.requiredMetrics || []).map((m) => `<span class="badge neutral">${esc(m)}</span>`).join('') : '<span class="muted small">No required metrics recorded.</span>'}</div>
+      <div class="card" style="margin-top:8px;"><strong>Blockers (${(r.blockers || []).length})</strong>${variantIssueList(r.blockers, 'No blockers recorded.')}<strong style="display:block;margin-top:8px;">Warnings (${(r.warnings || []).length})</strong>${variantIssueList(r.warnings, 'No warnings recorded.')}</div>
+      ${checkRows ? `<div class="card" style="margin-top:8px;overflow-x:auto;"><table class="cmp"><thead><tr><th>Check</th><th>Status</th><th>Message</th></tr></thead><tbody>${checkRows}</tbody></table></div>` : ''}
+      <div class="card" style="margin-top:8px;"><strong>Manual steps — human · not executed</strong>${steps.length ? `<ol class="small" style="margin:5px 0 0;padding-left:20px;">${steps.map((s) => `<li>${esc(s.action || '')} <span class="muted">— ${esc(s.performedBy || 'human')} · executed ${s.executed ? 'yes' : 'no'}</span></li>`).join('')}</ol>` : '<div class="muted small">No manual steps returned.</div>'}<div class="muted small" style="margin-top:7px;">Integrity aid, not authorization: plan digest <code>${esc(r.planDigest || '—')}</code> (${esc(r.planDigestAlgorithm || 'sha256')}).</div></div>
+      <div class="muted small" style="margin-top:7px;">${esc(r.policy || 'Recorded-evidence gate only. No real preview rendering, source diff, worktree operation or merge execution is performed.')}</div>
+      <div class="form-actions"><button class="btn primary" id="variant-readiness-close">Close</button></div>`);
+    $('#variant-readiness-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+function variantWorktreePlanModalHtml(plan, selectedRepositoryId = '', worktreeRoot = '') {
+  const repositories = Array.isArray(plan.repositoryOptions) && plan.repositoryOptions.length ? plan.repositoryOptions : (plan.repository ? [{ id: plan.repository.id, name: plan.repository.name }] : []);
+  const repoId = selectedRepositoryId || plan.repository?.id || '';
+  const branch = plan.branch || {}; const path = plan.worktreePath || {}; const preview = plan.preview || {};
+  const branchConflicts = branch.conflicts || {};
+  const branchConflictItems = [...(branchConflicts.variants || []).map((v) => ({ code: 'variant', message: `${v.label || v.id}` })), ...(branchConflicts.worktrees || []).map((w) => ({ code: 'worktree', message: `${w.id} · ${w.state}` }))];
+  const pathConflicts = (path.conflicts || []).map((w) => ({ code: 'worktree', message: `${w.id} · ${w.state}` }));
+  const existing = plan.existingWorktree ? `<details style="margin-top:7px;"><summary class="small muted">Existing worktree link</summary><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:25vh;overflow:auto;">${esc(JSON.stringify(plan.existingWorktree, null, 2))}</pre></details>` : '';
+  return `<h2 id="v3-modal-title">Worktree plan — ${esc(plan.label || plan.variantId || 'Variant')}</h2>
+    <p><strong>Suggestion only — nothing created; filesystem/git not checked.</strong> These are deterministic sanitized metadata suggestions, not a branch checkout, relink or execution.</p>
+    <div class="row"><span class="badge ${plan.ready ? 'green' : 'red'}">${plan.ready ? 'ready for manual worktree creation' : 'blocked'}</span><span class="badge neutral">${esc(plan.action || '—')}</span>${plan.alreadyLinked ? '<span class="badge orange">existing link</span>' : ''}<span class="muted small">branch collision: ${branch.collision ? 'yes' : 'no'} · path collision: ${path.collision ? 'yes' : 'no'}</span></div>
+    <div class="setting-grid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));">
+      <div class="card"><div class="muted small">Suggested branch</div><code>${esc(branch.suggested || '—')}</code><div class="muted small">source: ${esc(branch.source || '—')}</div><div class="small" style="margin-top:4px;"><strong>Branch conflicts</strong>${variantIssueList(branchConflictItems, 'No recorded branch conflicts.')}</div></div>
+      <div class="card"><div class="muted small">Suggested worktree path</div><code>${esc(path.suggested || 'Unavailable')}</code><div class="muted small">root: ${esc(path.root || '—')} · source: ${esc(path.rootSource || '—')}</div><div class="small" style="margin-top:4px;"><strong>Path conflicts</strong>${variantIssueList(pathConflicts, 'No recorded path conflicts.')}</div></div>
+    </div>
+    <div class="card" style="margin-top:8px;"><strong>Blockers (${(plan.blockers || []).length})</strong>${variantIssueList(plan.blockers, 'No blockers recorded.')}<strong style="display:block;margin-top:8px;">Warnings (${(plan.warnings || []).length})</strong>${variantIssueList(plan.warnings, 'No warnings recorded.')}</div>
+    <div class="muted small" style="margin-top:7px;">Commit ref: ${esc(plan.commitRef || '—')} · preview recorded: ${preview.recorded ? 'yes' : 'no'} · runtime checked: ${preview.runtimeChecked ? 'yes' : 'no'} · creates preview: ${preview.createsPreview ? 'yes' : 'no'}${preview.url ? ' · ' + esc(preview.url) : ''} · path checked on filesystem: ${path.checkedOnFilesystem ? 'yes' : 'no'}</div>
+    ${existing}
+    <div class="row" style="margin-top:9px;align-items:flex-end;">
+      <div class="form-row" style="flex:1;min-width:180px;"><label for="variant-plan-repository">Repository</label><select class="select" id="variant-plan-repository"><option value="">Select repository…</option>${repositories.map((repo) => `<option value="${esc(repo.id)}" ${repo.id === repoId ? 'selected' : ''}>${esc(repo.name || repo.id)}</option>`).join('')}</select></div>
+      <div class="form-row" style="flex:1;min-width:180px;"><label for="variant-plan-root">Worktree root (optional absolute POSIX path)</label><input class="input" id="variant-plan-root" value="${esc(worktreeRoot)}" placeholder="/absolute/path/.worktrees" /></div>
+      <button class="btn" id="variant-plan-refresh" style="margin-bottom:10px;">Refresh plan</button>
+    </div>
+    <div class="muted small">${esc(plan.policy || 'Metadata-only plan. Checks are against recorded rows only, never the filesystem or git refs.')}</div>
+    <div class="form-actions"><button class="btn primary" id="variant-plan-close">Close</button></div>`;
+}
+function bindVariantPlanModal(groupId) {
+  $('#variant-plan-close').onclick = closeModal;
+  $('#variant-plan-refresh').onclick = async () => {
+    const repositoryId = $('#variant-plan-repository')?.value || ''; const worktreeRoot = $('#variant-plan-root')?.value.trim() || '';
+    const q = new URLSearchParams(); if (state.projectId) q.set('projectId', state.projectId); if (repositoryId) q.set('repositoryId', repositoryId); if (worktreeRoot) q.set('worktreeRoot', worktreeRoot);
+    try {
+      const plan = await api(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/worktree-plan?${q.toString()}`);
+      const box = $('#v3-modal-box'); if (box) { box.innerHTML = variantWorktreePlanModalHtml(plan, repositoryId, worktreeRoot); box.focus({ preventScroll: true }); }
+      bindVariantPlanModal(groupId);
+    } catch (error) { toast(error.message); }
+  };
+}
+async function openVariantWorktreePlan(groupId) {
+  try {
+    const q = new URLSearchParams(); if (state.projectId) q.set('projectId', state.projectId);
+    const plan = await api(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/worktree-plan?${q.toString()}`);
+    openWideModal(variantWorktreePlanModalHtml(plan));
+    bindVariantPlanModal(groupId);
   } catch (error) { toast(error.message); }
 }
 
@@ -1811,17 +2117,84 @@ function openSyntheticResultModal(runId) {
 
 const OUTCOME_TYPES = ['verified_feature','corrected_defect','successful_pull_request','completed_user_journey','verified_requirement'];
 const COST_CLASSES = ['actual_billed','existing_subscription','allocated_subscription','incremental_spend','local_estimated','unavailable'];
+const CAPTURE_SOURCE_KINDS = ['provider_usage_export','provider_invoice','owner_statement'];
+function outcomeMoney(value) { return value === null || value === undefined || value === '' ? '—' : '$' + esc(value); }
+function outcomeProvenanceBadge(u) {
+  const p = u.provenance || {}; const captured = p.mode === 'captured' || p.captured === true;
+  const mode = captured ? 'captured' : 'manual';
+  return `<span class="badge ${captured ? 'blue' : 'neutral'}" data-usage-provenance="${esc(mode)}">${mode}</span>`;
+}
+function outcomeProvenanceDetailsHtml(u) {
+  const p = u.provenance || {}; const captured = p.mode === 'captured' || p.captured === true;
+  if (!captured) return '';
+  const parts = [
+    p.sourceKind ? 'source ' + esc(p.sourceKind) : '',
+    p.sourceReference ? 'ref ' + esc(p.sourceReference) : '',
+    p.lineRef ? 'line ' + esc(p.lineRef) : '',
+    p.sourceUrl ? 'url ' + esc(p.sourceUrl) : '',
+    p.currency && p.sourceAmount != null ? esc(p.sourceAmount) + ' ' + esc(p.currency) : '',
+    p.converted ? '→ USD ' + esc(p.amountUsd) + ' · conversion ' + esc(p.conversionEvidence || 'evidence not recorded') : '',
+    p.capturedAt ? 'captured ' + esc(fmtTime(p.capturedAt)) : '',
+  ].filter(Boolean);
+  return `<div class="muted small" style="margin-top:3px;">Captured provenance · ${parts.join(' · ') || 'details unavailable'}</div>`;
+}
+function outcomeProvenanceSummaryHtml(a) {
+  const p = a.usage?.provenance; if (!p) return '';
+  const kinds = Object.entries(p.capturedBySourceKind || {}).map(([kind, count]) => `${esc(kind)} ${esc(count)}`).join(' · ');
+  return `<div class="card" style="margin-top:8px;"><div class="row"><strong>Usage provenance</strong><span class="badge neutral">manual ${esc(p.manualRecords ?? 0)}</span><span class="badge blue">captured ${esc(p.capturedRecords ?? 0)}</span></div><div class="muted small" style="margin-top:4px;">Paid cost — manual ${outcomeMoney(p.manualPaidCostUsd)} · captured ${outcomeMoney(p.capturedPaidCostUsd)}${kinds ? ' · captured sources: ' + kinds : ''}</div></div>`;
+}
+function outcomeAttributionTable(title, rows, includeModel) {
+  const list = Array.isArray(rows) ? rows : [];
+  const body = list.map((r) => `<tr><td>${esc(r.provider ?? 'unattributed')}${includeModel ? '<div class="muted small">' + esc(r.model ?? 'unattributed') + '</div>' : ''}</td><td>${esc(r.outcomes ?? 0)}</td><td>${esc(r.usageRecords ?? 0)}</td><td>${esc(r.totalTokens ?? 0)}<div class="muted small">${esc(r.tokensInput ?? 0)} in / ${esc(r.tokensOutput ?? 0)} out</div></td><td>${esc(r.recordsWithoutTokenCounts ?? 0)}</td><td>${esc(r.totalRetries ?? 0)} <span class="muted small">avg ${esc(r.averageRetriesPerRecord ?? '—')}</span></td><td>${outcomeMoney(r.paidCostUsd)}</td><td>${outcomeMoney(r.paidCostPerVerifiedOutcome)}</td><td>${esc(r.provenance?.manualRecords ?? 0)} manual / ${esc(r.provenance?.capturedRecords ?? 0)} captured</td></tr>`).join('');
+  return `<div style="margin-top:9px;"><div class="section-heading muted small">${esc(title)}</div>${list.length ? `<div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Provider / model</th><th>Outcomes</th><th>Usage</th><th>Tokens</th><th>No token counts</th><th>Retries</th><th>Paid cost</th><th>Paid / verified outcome</th><th>Provenance</th></tr></thead><tbody>${body}</tbody></table></div>` : '<div class="muted small">No recorded attribution groups.</div>'}</div>`;
+}
+function outcomeRateHtml(x) {
+  if (x.firstPassRate === null || x.firstPassRate === undefined) return '<span class="muted small">— (no first-pass/rework denominator)</span>';
+  return `<strong>${esc(x.firstPassRate)}</strong> <span class="muted small">(${esc(x.firstPassRateDenominator ?? ((x.firstPass ?? 0) + (x.rework ?? 0)))} denominator)</span>`;
+}
+function outcomeMissingSummary(label, m) {
+  if (!m) return '<span class="muted small">—</span>';
+  const reasons = Object.entries(m).filter(([k, v]) => k !== 'total' && typeof v === 'number' && v > 0).map(([k, v]) => `${k} ${v}`).join(', ');
+  return `${esc(m.total ?? 0)}${reasons ? ` <span class="muted small">(${esc(reasons)})</span>` : ''}`;
+}
+function outcomeWorkflowHtml(w) {
+  if (!w) return '';
+  const o = w.outcomes || {}; const wi = w.workItems || {};
+  const cohorts = Object.entries(w.cohorts || {});
+  const items = Array.isArray(w.items) ? w.items : [];
+  const cohortRows = cohorts.map(([name, c]) => `<tr><td><code>${esc(name)}</code></td><td>${esc(c.outcomes ?? 0)}</td><td>${esc(c.workItems ?? 0)}</td><td>${esc(c.usageRecords ?? 0)}</td><td>${esc(c.totalTokens ?? 0)}</td><td>${outcomeMoney(c.paidCostUsd)}</td><td>${outcomeMoney(c.paidCostPerVerifiedOutcome)}</td><td>${esc(c.paidUsageRecords ?? 0)}</td></tr>`).join('');
+  const itemRows = items.map((i) => `<tr><td><code>${esc(i.workItemId || '—')}</code></td><td>${esc(i.title || '—')}</td><td>${esc(i.kind || '—')} · ${esc(i.stage || '—')}</td><td><span class="badge ${i.classification === 'first_pass' ? 'green' : i.classification === 'rework' ? 'orange' : 'neutral'}">${esc(i.classification || '—')}</span></td><td>${esc(i.outcomes ?? 0)}</td><td>${esc(i.usageRecords ?? 0)}</td><td>${esc(i.totalTokens ?? 0)}</td><td>${outcomeMoney(i.paidCostUsd)}</td><td>${outcomeMoney(i.paidCostPerVerifiedOutcome)}</td><td>${esc(i.reworkEvents ?? 0)}</td></tr>`).join('');
+  return `<div class="card" style="margin-top:9px;"><strong>Workflow first-pass / rework join</strong>
+    <div class="setting-grid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
+      <div class="card"><div class="muted small">Outcomes</div><strong>${esc(o.total ?? 0)} total</strong><div class="muted small">linked ${esc(o.linked ?? 0)} · unlinked ${esc(o.unlinked ?? 0)}</div></div>
+      <div class="card"><div class="muted small">Outcome first-pass / rework</div><strong>${esc(o.firstPass ?? 0)} first pass · ${esc(o.rework ?? 0)} rework</strong><div class="muted small">awaiting evidence ${esc(o.awaitingCompletionEvidence ?? 0)}</div><div class="small">first-pass rate: ${outcomeRateHtml(o)}</div></div>
+      <div class="card"><div class="muted small">Work items (distinct linked)</div><strong>${esc(wi.total ?? 0)} total</strong><div class="muted small">first pass ${esc(wi.firstPass ?? 0)} · rework ${esc(wi.rework ?? 0)} · awaiting ${esc(wi.awaitingCompletionEvidence ?? 0)}</div><div class="small">first-pass rate: ${outcomeRateHtml(wi)}</div></div>
+      <div class="card"><div class="muted small">Missing joins (unlinked, excluded from rates)</div><div class="small">Outcome rows: ${outcomeMissingSummary('outcomes', w.missing?.outcomes)}</div><div class="small">Usage rows: ${outcomeMissingSummary('usage', w.missing?.usage)}</div></div>
+    </div>
+    ${cohortRows ? `<div style="overflow-x:auto;margin-top:9px;"><table class="cmp"><thead><tr><th>Cohort</th><th>Outcomes</th><th>Work items</th><th>Usage</th><th>Tokens</th><th>Paid cost</th><th>Paid / verified outcome</th><th>Paid usage records</th></tr></thead><tbody>${cohortRows}</tbody></table></div>` : ''}
+    ${items.length ? `<details style="margin-top:8px;"><summary class="small muted">Linked work items (${items.length})</summary><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Work item</th><th>Title</th><th>Kind · stage</th><th>Classification</th><th>Outcomes</th><th>Usage</th><th>Tokens</th><th>Paid cost</th><th>Paid / verified outcome</th><th>Rework events</th></tr></thead><tbody>${itemRows}</tbody></table></div></details>` : '<div class="muted small" style="margin-top:7px;">No linked work items in this window.</div>'}
+    <div class="muted small" style="margin-top:7px;">${esc(w.basis || 'First-pass/rework is inferred from recorded stage transitions; it is not an explicit per-outcome pass flag.')}</div>
+  </div>`;
+}
+function outcomeJoinsHtml(a) {
+  const joins = a.joins; if (!joins) return '';
+  const attribution = joins.attribution || {};
+  return `<div class="card" style="margin-top:9px;"><strong>Attribution efficiency joins</strong><div class="muted small" style="margin-top:3px;">Group-level joins by exact recorded provider/model strings — not causal or one-to-one outcome/usage matching. Null per-outcome cost stays “—”; subscription and local estimates are never counted as paid.</div>${outcomeAttributionTable('By model', attribution.byModel, true)}${outcomeAttributionTable('By provider', attribution.byProvider, false)}${Array.isArray(joins.limitations) && joins.limitations.length ? `<details style="margin-top:8px;"><summary class="small muted">Join limitations (${joins.limitations.length})</summary><ul class="small" style="margin:5px 0 0;padding-left:18px;">${joins.limitations.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}</div>${outcomeWorkflowHtml(joins.workflow)}`;
+}
 async function loadOutcomes() {
   if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Outcome economics is computed per explicit project.</p></div></div>'; return; }
   const q = projectQuery();
   const [a, oData, uData] = await Promise.all([api('/api/v1/outcome-economics/analytics' + q), api('/api/v1/outcome-economics/outcomes' + q), api('/api/v1/outcome-economics/usage' + q)]);
   const costRows = Object.entries(a.usage.byCostClass).map(([cls, v]) => `<div class="row" style="margin-top:4px;"><span class="badge ${['actual_billed','incremental_spend'].includes(cls) ? 'green' : cls === 'unavailable' ? 'neutral' : 'blue'}">${esc(cls)}</span><span class="growth muted small">${v.count} record(s) · ${v.amountUsd == null ? 'amount unavailable' : '$' + v.amountUsd}</span></div>`).join('');
   const outcomeCards = (oData.outcomes || []).slice(0, 30).map((o) => `<div class="card" style="margin-bottom:6px;"><div class="row"><span class="badge green">${esc(o.outcomeType)}</span><strong style="flex:1;">${esc(o.agent || 'unattributed')}</strong><span class="muted small">${esc(fmtTime(o.occurredAt))}</span></div><div class="muted small">verified by ${esc(o.verifiedBy)} · evidence: ${esc(o.evidence)}</div></div>`).join('') || '<div class="muted small">No verified outcomes recorded.</div>';
-  const usageCards = (uData.usage || []).slice(0, 30).map((u) => `<div class="card" style="margin-bottom:6px;"><div class="row"><span class="badge neutral">${esc(u.costClass)}</span><strong style="flex:1;">${esc(u.agent || 'unattributed')}${u.model ? ' · ' + esc(u.model) : ''}</strong><span class="muted small">${u.amountUsd == null ? 'unavailable' : '$' + esc(u.amountUsd)}</span></div><div class="muted small">tokens ${esc(u.tokensInput ?? '—')} in / ${esc(u.tokensOutput ?? '—')} out · duration ${esc(u.durationMs ?? '—')} ms · retries ${esc(u.retryCount)}${u.allocationMethod ? ' · method: ' + esc(u.allocationMethod) : ''} · evidence: ${esc(u.evidence)}</div></div>`).join('') || '<div class="muted small">No usage records yet.</div>';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Outcome Economics</h2><p>Only verified outcomes count. Actual billed and incremental spend are divided by verified outcomes; subscription/local estimates remain separate. No fabricated costs.</p></div><div class="row"><button class="btn" data-outcome-usage-new>＋ Record usage</button><button class="btn primary" data-outcome-new>＋ Record verified outcome</button></div></div>
+  const usageCards = (uData.usage || []).slice(0, 30).map((u) => `<div class="card" style="margin-bottom:6px;"><div class="row"><span class="badge neutral">${esc(u.costClass)}</span>${outcomeProvenanceBadge(u)}<strong style="flex:1;">${esc(u.agent || 'unattributed')}${u.model ? ' · ' + esc(u.model) : ''}</strong><span class="muted small">${u.amountUsd == null ? 'unavailable' : '$' + esc(u.amountUsd)}</span></div><div class="muted small">tokens ${esc(u.tokensInput ?? '—')} in / ${esc(u.tokensOutput ?? '—')} out · duration ${esc(u.durationMs ?? '—')} ms · retries ${esc(u.retryCount)}${u.allocationMethod ? ' · method: ' + esc(u.allocationMethod) : ''} · evidence: ${esc(u.evidence)}</div>${outcomeProvenanceDetailsHtml(u)}</div>`).join('') || '<div class="muted small">No usage records yet.</div>';
+  const provenanceSummary = outcomeProvenanceSummaryHtml(a);
+  const joinsHtml = outcomeJoinsHtml(a);
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Outcome Economics</h2><p>Only verified outcomes count. Actual billed and incremental spend are divided by verified outcomes; subscription/local estimates remain separate. No fabricated costs.</p></div><div class="row"><button class="btn" data-outcome-capture-new>＋ Capture source</button><button class="btn" data-outcome-usage-new>＋ Record usage</button><button class="btn primary" data-outcome-new>＋ Record verified outcome</button></div></div>
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));"><div class="card"><div class="muted small">Verified outcomes</div><strong style="font-size:22px;">${a.outcomes.totalVerified}</strong></div><div class="card"><div class="muted small">Paid cost / verified outcome</div><strong style="font-size:22px;">${a.paidCostPerVerifiedOutcome == null ? '—' : '$' + a.paidCostPerVerifiedOutcome}</strong></div><div class="card"><div class="muted small">Usage records</div><strong style="font-size:22px;">${a.usage.records}</strong></div><div class="card"><div class="muted small">Total retries</div><strong style="font-size:22px;">${a.usage.totalRetries}</strong></div></div>
     <div class="card" style="margin-top:9px;"><strong>Cost basis:</strong> ${esc(a.paidCostBasis)}</div>
     <div class="card" style="margin-top:8px;"><strong>Cost classes</strong>${costRows}<div class="muted small" style="margin-top:6px;">Tokens: ${esc(a.usage.tokensInput)} in · ${esc(a.usage.tokensOutput)} out · records without token counts: ${esc(a.usage.recordsWithoutTokenCounts)}</div><div class="muted small">${esc(a.dataLimitations.note)}</div></div>
+    ${provenanceSummary}${joinsHtml}
     <div class="setting-grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Verified outcome events</div>${outcomeCards}</div><div><div class="section-heading muted small">Resource usage facts</div>${usageCards}</div></div></div>`;
 }
 function openOutcomeModal() {
@@ -1851,6 +2224,92 @@ function openUsageModal() {
     try { await post('/api/v1/outcome-economics/usage', body); closeModal(); await loadOutcomes(); toast('Usage record saved.'); } catch (error) { toast(error.message); }
   };
   $('#ru-amount').focus();
+}
+
+function outcomeCaptureText(id) { return $(`#${id}`)?.value.trim() || ''; }
+function outcomeCaptureNumber(id, { integer = false } = {}) {
+  const raw = outcomeCaptureText(id); if (raw === '') return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || (integer && !Number.isInteger(value))) throw new Error(`Field ${id} must be a valid ${integer ? 'integer' : 'number'}.`);
+  return value;
+}
+function openOutcomeCaptureModal() {
+  if (!state.projectId) { toast('Select an explicit project first.'); return; }
+  openWideModal(`<h2 id="v3-modal-title">Capture usage source</h2>
+    <p>Capture owner-supplied provider usage, invoice or statement facts as one all-or-nothing batch. No provider data is fetched, no exchange rate is invented and unavailable amounts stay unavailable.</p>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      <div class="form-row"><label for="outcome-capture-source-kind">Source kind</label><select class="select" id="outcome-capture-source-kind">${CAPTURE_SOURCE_KINDS.map((k) => `<option value="${k}">${k}</option>`).join('')}</select></div>
+      <div class="form-row"><label for="outcome-capture-source-ref">Source reference (required)</label><input class="input" id="outcome-capture-source-ref" placeholder="INV-2026-12" /></div>
+      <div class="form-row"><label for="outcome-capture-source-url">Source URL (optional http/s)</label><input class="input" id="outcome-capture-source-url" placeholder="https://…" /></div>
+      <div class="form-row"><label for="outcome-capture-currency">Currency (for monetary rows)</label><input class="input" id="outcome-capture-currency" value="USD" placeholder="USD" /></div>
+      <div class="form-row"><label for="outcome-capture-captured-at">Captured at (optional ISO)</label><input class="input" id="outcome-capture-captured-at" placeholder="2026-12-20T12:00:00Z" /></div>
+    </div>
+    <div class="form-row"><label for="outcome-capture-evidence">Source evidence (required)</label><textarea class="input" id="outcome-capture-evidence" rows="2" placeholder="Invoice PDF + usage export line items; owner statement reference"></textarea></div>
+    <div class="card" style="margin-top:8px;"><strong>Captured usage row</strong><div class="muted small" style="margin-top:2px;">Add one structured row now. Use Additional rows below for a JSON array. Amounts on unavailable rows are omitted; non-USD rows need an explicit USD conversion and evidence.</div>
+      <div class="setting-grid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+        <div class="form-row"><label for="outcome-capture-line-ref">Line ref (required, unique)</label><input class="input" id="outcome-capture-line-ref" value="L1" /></div>
+        <div class="form-row"><label for="outcome-capture-prompt-id">Prompt id (optional)</label><input class="input" id="outcome-capture-prompt-id" /></div>
+        <div class="form-row"><label for="outcome-capture-row-cost-class">Cost class</label><select class="select" id="outcome-capture-row-cost-class">${COST_CLASSES.map((c) => `<option value="${c}">${c}</option>`).join('')}</select></div>
+        <div class="form-row"><label for="outcome-capture-amount">Amount (source currency)</label><input class="input" id="outcome-capture-amount" type="number" step="any" min="0" /></div>
+        <div class="form-row"><label for="outcome-capture-amount-usd">Explicit USD amount</label><input class="input" id="outcome-capture-amount-usd" type="number" step="any" min="0" /></div>
+        <div class="form-row"><label for="outcome-capture-conversion-evidence">Conversion evidence (non-USD)</label><input class="input" id="outcome-capture-conversion-evidence" placeholder="Bank rate / invoice conversion note" /></div>
+        <div class="form-row"><label for="outcome-capture-allocation-method">Allocation method (allocated subscription)</label><input class="input" id="outcome-capture-allocation-method" /></div>
+        <div class="form-row"><label for="outcome-capture-agent">Agent</label><input class="input" id="outcome-capture-agent" /></div>
+        <div class="form-row"><label for="outcome-capture-provider">Provider</label><input class="input" id="outcome-capture-provider" /></div>
+        <div class="form-row"><label for="outcome-capture-model">Model</label><input class="input" id="outcome-capture-model" /></div>
+        <div class="form-row"><label for="outcome-capture-role">Role</label><input class="input" id="outcome-capture-role" /></div>
+        <div class="form-row"><label for="outcome-capture-task-type">Task type</label><input class="input" id="outcome-capture-task-type" /></div>
+        <div class="form-row"><label for="outcome-capture-tokens-in">Tokens input</label><input class="input" id="outcome-capture-tokens-in" type="number" min="0" step="1" /></div>
+        <div class="form-row"><label for="outcome-capture-tokens-out">Tokens output</label><input class="input" id="outcome-capture-tokens-out" type="number" min="0" step="1" /></div>
+        <div class="form-row"><label for="outcome-capture-duration-ms">Duration ms</label><input class="input" id="outcome-capture-duration-ms" type="number" min="0" step="1" /></div>
+        <div class="form-row"><label for="outcome-capture-retry-count">Retries (defaults 0)</label><input class="input" id="outcome-capture-retry-count" type="number" min="0" step="1" /></div>
+        <div class="form-row"><label for="outcome-capture-row-evidence">Row evidence (optional override)</label><input class="input" id="outcome-capture-row-evidence" /></div>
+        <div class="form-row"><label for="outcome-capture-recorded-at">Row recorded at (optional ISO)</label><input class="input" id="outcome-capture-recorded-at" placeholder="2026-12-20T12:00:00Z" /></div>
+      </div>
+    </div>
+    <details style="margin-top:8px;"><summary class="small muted">Additional rows as JSON array (optional)</summary><div class="form-row"><label for="outcome-capture-extra-rows">Rows JSON</label><textarea class="input" id="outcome-capture-extra-rows" rows="3" placeholder='[{"lineRef":"L2","costClass":"actual_billed","amount":1.5}]'></textarea></div><div class="muted small">Rows use the same whitelisted fields as the service capture input; JSON is parsed locally and submitted with this batch. No values are fetched or invented.</div></details>
+    <div id="outcome-capture-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="outcome-capture-close">Close</button><button class="btn primary" id="outcome-capture-save">Capture batch</button></div>`);
+  $('#outcome-capture-close').onclick = closeModal;
+  $('#outcome-capture-save').onclick = async () => {
+    const resultEl = $('#outcome-capture-result');
+    let result;
+    try {
+      const sourceReference = outcomeCaptureText('outcome-capture-source-ref'); if (!sourceReference) throw new Error('Source reference is required.');
+      const evidence = outcomeCaptureText('outcome-capture-evidence'); if (!evidence) throw new Error('Source evidence is required.');
+      const lineRef = outcomeCaptureText('outcome-capture-line-ref'); if (!lineRef) throw new Error('Line reference is required.');
+      const costClass = outcomeCaptureText('outcome-capture-row-cost-class') || 'actual_billed';
+      const row = { lineRef, costClass };
+      if (costClass !== 'unavailable') {
+        const amount = outcomeCaptureNumber('outcome-capture-amount'); if (amount !== undefined) row.amount = amount;
+        const amountUsd = outcomeCaptureNumber('outcome-capture-amount-usd'); if (amountUsd !== undefined) row.amountUsd = amountUsd;
+      }
+      for (const [key, id] of [['promptId', 'outcome-capture-prompt-id'], ['agent', 'outcome-capture-agent'], ['provider', 'outcome-capture-provider'], ['model', 'outcome-capture-model'], ['role', 'outcome-capture-role'], ['taskType', 'outcome-capture-task-type'], ['conversionEvidence', 'outcome-capture-conversion-evidence'], ['allocationMethod', 'outcome-capture-allocation-method'], ['evidence', 'outcome-capture-row-evidence'], ['recordedAt', 'outcome-capture-recorded-at']]) {
+        const value = outcomeCaptureText(id); if (value) row[key] = value;
+      }
+      for (const [key, id] of [['tokensInput', 'outcome-capture-tokens-in'], ['tokensOutput', 'outcome-capture-tokens-out'], ['durationMs', 'outcome-capture-duration-ms'], ['retryCount', 'outcome-capture-retry-count']]) {
+        const value = outcomeCaptureNumber(id, { integer: true }); if (value !== undefined) row[key] = value;
+      }
+      let rows = [row];
+      const extraRaw = outcomeCaptureText('outcome-capture-extra-rows');
+      if (extraRaw) {
+        let extra; try { extra = JSON.parse(extraRaw); } catch { throw new Error('Additional rows must be valid JSON.'); }
+        if (!Array.isArray(extra)) throw new Error('Additional rows must be a JSON array.');
+        rows = rows.concat(extra);
+      }
+      const body = { projectId: state.projectId, sourceKind: outcomeCaptureText('outcome-capture-source-kind'), sourceReference, evidence, rows };
+      const sourceUrl = outcomeCaptureText('outcome-capture-source-url'); if (sourceUrl) body.sourceUrl = sourceUrl;
+      const currency = outcomeCaptureText('outcome-capture-currency'); if (currency) body.currency = currency;
+      const capturedAt = outcomeCaptureText('outcome-capture-captured-at'); if (capturedAt) body.capturedAt = capturedAt;
+      result = await post('/api/v1/outcome-economics/usage/capture', body);
+    } catch (error) {
+      if (resultEl) resultEl.innerHTML = `<div class="card" style="margin-top:10px;"><span class="badge red">Capture blocked</span> <span class="small">${esc(error.message)}</span></div>`;
+      toast(error.message); return;
+    }
+    if (resultEl) resultEl.innerHTML = `<div class="card" style="margin-top:10px;"><div class="row"><span class="badge green">captured</span><strong>Source batch accepted</strong></div><div class="small" style="margin-top:4px;">Inserted ${esc(result.insertedCount ?? 0)} · already existing ${esc(result.existingCount ?? 0)} · source ${esc(result.sourceKind || '—')} · reference ${esc(result.sourceReference || '—')}</div></div>`;
+    toast(`Usage source captured: ${result.insertedCount ?? 0} inserted, ${result.existingCount ?? 0} existing.`);
+    loadOutcomes().catch((error) => toast(error.message));
+  };
 }
 
 const PI_SOURCE_TYPES = ['competitor','review','app_store','pricing_page','publication','regulatory','owner_feedback','other'];
@@ -1931,9 +2390,71 @@ async function loadDesign() {
       ${designPreviewHtml(s)}
       <div class="muted small" style="margin-top:5px;"><strong>Review checks:</strong> ${s.review.checks.map((c) => `<span class="badge ${c.status === 'ok' ? 'green' : c.status === 'warning' ? 'orange' : 'neutral'}">${esc(c.id)}</span>`).join(' ')}</div>
       ${s.annotations.length ? `<details style="margin-top:6px;"><summary class="small muted">Annotations (${s.annotations.length})</summary>${s.annotations.map((a) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(a.comment)}</div><div class="criterion-evidence">${esc(a.status)} · ${esc(a.componentName || a.selector || '')} · ${esc(a.viewport || '')} · ${esc(a.theme)} · ${esc(a.language)}${a.evidence ? ' · ' + esc(a.evidence) : ''}</div></div>${['open','accepted'].includes(a.status) ? `<button class="btn small" data-design-resolve="${esc(a.id)}">Resolve</button>` : ''}</div>`).join('')}</details>` : ''}
-      <div class="row" style="margin-top:9px;"><button class="btn small" data-design-token="${esc(s.id)}">+ Token</button><button class="btn small" data-design-component="${esc(s.id)}">+ Component</button><button class="btn small" data-design-annotation="${esc(s.id)}">+ Annotation</button>${s.status === 'draft' ? `<button class="btn small primary" data-design-approve="${esc(s.id)}">Approve system</button>` : ''}</div>
+      <div class="row" style="margin-top:9px;"><button class="btn small" data-design-token="${esc(s.id)}">+ Token</button><button class="btn small" data-design-component="${esc(s.id)}">+ Component</button><button class="btn small" data-design-annotation="${esc(s.id)}">+ Annotation</button><button class="btn small" data-design-css="${esc(s.id)}">Export CSS</button><button class="btn small" data-design-compare="${esc(s.id)}">Compare with…</button>${s.status === 'draft' ? `<button class="btn small primary" data-design-approve="${esc(s.id)}">Approve system</button>` : ''}</div>
     </div>`).join('') : '<div class="empty"><h3>No design systems yet</h3><p>Create a project-scoped design system with tokens, components and visual annotations. Checks are explicit facts; approval never edits source code or publishes assets.</p></div>';
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Shall Design Studio</h2><p>Design systems, tokens, component inventory and visual annotations. Checks are explicit; no arbitrary design score and no automatic source changes.</p></div><button class="btn primary" data-design-new>＋ New design system</button></div>${cards}</div>`;
+}
+function designCssIssuesHtml(items, empty) {
+  return listOrNone(items, (x) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><code>${esc(x.tokenType || '')}</code> · ${esc(x.name || x.cssName || '—')} <span class="badge ${x.reason === 'dark_value_missing' ? 'orange' : 'neutral'}">${esc(x.reason || 'issue')}</span></div><div class="criterion-evidence">theme ${esc(x.theme || '—')}${x.cssName ? ' · ' + esc(x.cssName) : ''} — ${esc(x.detail || 'No additional detail.')}</div></div></div>`, empty);
+}
+function designTokenDiffHtml(d) {
+  const s = d.summary || {};
+  const added = Array.isArray(d.added) ? d.added : [];
+  const removed = Array.isArray(d.removed) ? d.removed : [];
+  const changed = Array.isArray(d.changed) ? d.changed : [];
+  const tokenRows = (rows) => rows.map((t) => `<tr><td>${esc(t.tokenType)}</td><td><code>${esc(t.name)}</code></td><td>${esc(t.value ?? '—')}</td><td>${esc(t.lightValue ?? '—')}</td><td>${esc(t.darkValue ?? '—')}</td></tr>`).join('');
+  const changedRows = changed.map((c) => `<tr><td>${esc(c.tokenType)}</td><td><code>${esc(c.name)}</code></td><td>${esc((c.fields || []).join(', ') || '—')}</td><td>${(c.fields || []).map((f) => `<div><code>${esc(f)}</code>: ${esc(c.before?.[f] ?? '—')} → ${esc(c.after?.[f] ?? '—')}</div>`).join('') || '—'}</td></tr>`).join('');
+  const noChanges = s.hasChanges === false || (!added.length && !removed.length && !changed.length);
+  return `<div class="row" style="margin-top:8px;"><span class="badge green">added ${esc(s.added ?? 0)}</span><span class="badge red">removed ${esc(s.removed ?? 0)}</span><span class="badge orange">changed ${esc(s.changed ?? 0)}</span><span class="badge neutral">unchanged ${esc(s.unchanged ?? 0)}</span><span class="muted small">before ${esc(s.totalBefore ?? '—')} tokens · after ${esc(s.totalAfter ?? '—')} tokens</span></div>
+    ${noChanges ? '<div class="card" style="margin-top:8px;"><strong>No token value changes</strong><div class="muted small" style="margin-top:4px;">The recorded token values are identical for these snapshots.</div></div>' : ''}
+    ${added.length ? `<div style="margin-top:8px;"><div class="section-heading muted small">Added (${added.length})</div><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Type</th><th>Name</th><th>Value</th><th>Light</th><th>Dark</th></tr></thead><tbody>${tokenRows(added)}</tbody></table></div></div>` : ''}
+    ${removed.length ? `<div style="margin-top:8px;"><div class="section-heading muted small">Removed (${removed.length})</div><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Type</th><th>Name</th><th>Value</th><th>Light</th><th>Dark</th></tr></thead><tbody>${tokenRows(removed)}</tbody></table></div></div>` : ''}
+    ${changed.length ? `<div style="margin-top:8px;"><div class="section-heading muted small">Changed (${changed.length})</div><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Type</th><th>Name</th><th>Fields</th><th>Before → after</th></tr></thead><tbody>${changedRows}</tbody></table></div></div>` : ''}
+    <div class="muted small" style="margin-top:8px;">${esc(d.policy || 'Data-level comparison of recorded token values only.')}</div>`;
+}
+async function openDesignCss(systemId) {
+  try {
+    const payload = await api(`/api/v1/design/systems/${encodeURIComponent(systemId)}/tokens/css${projectQuery()}`);
+    const counts = payload.counts || {}; const css = typeof payload.css === 'string' ? payload.css : '';
+    openWideModal(`<h2 id="v3-modal-title">Design CSS export — ${esc(payload.name || 'Design system')}</h2>
+      <p>Token-level CSS custom-property export only — not a screenshot or visual regression, and never edits source.</p>
+      <div class="row"><span class="badge neutral">tokens ${esc(counts.tokens ?? 0)}</span><span class="badge green">emitted ${esc(counts.emitted ?? 0)}</span><span class="badge ${counts.skipped ? 'orange' : 'neutral'}">skipped ${esc(counts.skipped ?? 0)}</span><span class="badge ${counts.warnings ? 'orange' : 'neutral'}">warnings ${esc(counts.warnings ?? 0)}</span><span class="muted small">${esc(counts.lightDeclarations ?? 0)} light / ${esc(counts.darkDeclarations ?? 0)} dark declarations</span></div>
+      <div class="section-heading muted small" style="margin-top:9px;">Generated CSS</div>
+      <pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:32vh;overflow:auto;">${css ? esc(css) : 'Nothing emitted — no CSS declarations were generated.'}</pre>
+      <details style="margin-top:8px;" ${counts.skipped ? 'open' : ''}><summary class="small muted">Skipped tokens (${esc((payload.skipped || []).length)})</summary>${designCssIssuesHtml(payload.skipped, 'No skipped tokens.')}</details>
+      <details style="margin-top:6px;" ${counts.warnings ? 'open' : ''}><summary class="small muted">Warnings (${esc((payload.warnings || []).length)})</summary>${designCssIssuesHtml(payload.warnings, 'No warnings.')}</details>
+      <div class="muted small" style="margin-top:8px;">${esc(payload.policy || 'CSS values are validated data only; no cascade analysis, visual diff or auto-merge is performed.')}</div>
+      <div class="form-actions"><button class="btn ghost" id="design-css-close">Close</button><button class="btn" id="design-css-copy">Copy CSS</button><button class="btn primary" id="design-css-download">Export CSS file</button></div>`);
+    $('#design-css-close').onclick = closeModal;
+    $('#design-css-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(css); toast('CSS copied.'); }
+      catch { toast('Clipboard is unavailable in this browser.'); }
+    };
+    $('#design-css-download').onclick = () => {
+      downloadBlobText(css, 'text/css;charset=utf-8', safeDownloadName(payload.name || systemId, 'design') + '.css');
+      toast('CSS file download prepared.');
+    };
+  } catch (error) { toast(error.message); }
+}
+function openDesignCompare(systemId) {
+  const otherSystems = (state.designSystems || []).filter((s) => s.id !== systemId);
+  if (!otherSystems.length) { toast('Create another design system in this project to compare token snapshots.'); return; }
+  openWideModal(`<h2 id="v3-modal-title">Compare token snapshots</h2>
+    <p>Token-level snapshot diff only — not a screenshot or visual regression, and never edits source. Nothing is adopted or merged.</p>
+    <div class="form-row"><label for="design-compare-against">Compare with…</label><select class="select" id="design-compare-against">${otherSystems.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.status)}</option>`).join('')}</select></div>
+    <div class="row"><button class="btn primary" id="design-compare-run">Compare tokens</button><span class="muted small">Current snapshot → selected snapshot</span></div>
+    <div id="design-compare-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="design-compare-close">Close</button></div>`);
+  const run = async () => {
+    const against = $('#design-compare-against')?.value; if (!against) return;
+    const q = new URLSearchParams({ against }); if (state.projectId) q.set('projectId', state.projectId);
+    try {
+      const d = await api(`/api/v1/design/systems/${encodeURIComponent(systemId)}/tokens/diff?${q.toString()}`);
+      const box = $('#design-compare-result'); if (box) box.innerHTML = designTokenDiffHtml(d);
+    } catch (error) { toast(error.message); }
+  };
+  $('#design-compare-close').onclick = closeModal;
+  $('#design-compare-run').onclick = run;
 }
 function openDesignSystemModal() {
   openModal(`<h2 id="v3-modal-title">New design system</h2><p>Project-scoped design direction. Protect proprietary licensed assets; do not publish them through the public repository.</p>
@@ -2213,13 +2734,15 @@ function renderSettings() {
 // ---------------------------------------------------------------------------
 // Modals / palette / conversation menu
 // ---------------------------------------------------------------------------
-function openModal(html) {
+function openModal(html, { wide = false } = {}) {
   modalReturnFocus = document.activeElement; state.modalCleanup = null;
   const overlay = $('#v3-modal'); const box = $('#v3-modal-box'); const app = $('#v3-app');
+  box.style.width = wide ? 'min(920px, 96vw)' : '';
   box.innerHTML = html; overlay.hidden = false;
   if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
   box.focus({ preventScroll: true });
 }
+function openWideModal(html) { openModal(html, { wide: true }); }
 function closeModal() {
   const cleanup = state.modalCleanup; state.modalCleanup = null;
   $('#v3-modal').hidden = true; $('#v3-modal-box').innerHTML = '';
@@ -2379,6 +2902,7 @@ function handleViewClick(e) {
     return;
   }
   if (state.view === 'intelligence') {
+    if (t.hasAttribute('data-proactive-policy-open')) { openProactivePolicyModal(); return; }
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveCreateAction) { if (!confirm('Create an Action Required review item from this proactive finding? No code or backlog work is changed automatically.')) return; post(`/api/v1/intelligence/findings/${encodeURIComponent(t.dataset.proactiveCreateAction)}/action`, state.projectId ? { projectId: state.projectId } : {}).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveResolveAction) { openProactiveActionModal(t.dataset.proactiveResolveAction); return; }
@@ -2431,6 +2955,8 @@ function handleViewClick(e) {
   }
   if (state.view === 'design') {
     if (t.hasAttribute('data-design-new')) { openDesignSystemModal(); return; }
+    if (t.dataset.designCss) { openDesignCss(t.dataset.designCss); return; }
+    if (t.dataset.designCompare) { openDesignCompare(t.dataset.designCompare); return; }
     if (t.dataset.designToken) { openDesignTokenModal(t.dataset.designToken); return; }
     if (t.dataset.designComponent) { openDesignComponentModal(t.dataset.designComponent); return; }
     if (t.dataset.designAnnotation) { openDesignAnnotationModal(t.dataset.designAnnotation); return; }
@@ -2452,6 +2978,7 @@ function handleViewClick(e) {
   if (state.view === 'outcomes') {
     if (t.hasAttribute('data-outcome-new')) { openOutcomeModal(); return; }
     if (t.hasAttribute('data-outcome-usage-new')) { openUsageModal(); return; }
+    if (t.hasAttribute('data-outcome-capture-new')) { openOutcomeCaptureModal(); return; }
     return;
   }
   if (state.view === 'synthetic') {
@@ -2465,6 +2992,10 @@ function handleViewClick(e) {
     if (t.dataset.variantAdd) { openVariantAddModal(t.dataset.variantAdd); return; }
     if (t.dataset.variantMeasure) { openVariantMeasureModal(t.dataset.variantMeasure); return; }
     if (t.dataset.variantCompare) { compareVariants(t.dataset.variantCompare); return; }
+    if (t.dataset.variantPreview) { openVariantPreview(t.dataset.variantPreview); return; }
+    if (t.dataset.variantDiff) { openVariantDiff(t.dataset.variantDiff); return; }
+    if (t.dataset.variantReadiness) { openVariantReadiness(t.dataset.variantReadiness); return; }
+    if (t.dataset.variantPlan) { openVariantWorktreePlan(t.dataset.variantPlan); return; }
     if (t.dataset.variantSelect) {
       const why = prompt('Reason for selecting this variant (required):'); if (!why || !why.trim()) return;
       const g = (state.variantGroups || []).find((x) => x.variants.some((v) => v.id === t.dataset.variantSelect));
@@ -2491,6 +3022,7 @@ function handleViewClick(e) {
   }
   if (state.view === 'templates') {
     if (t.dataset.templatePreview) { templatePreview(t.dataset.templatePreview); return; }
+    if (t.dataset.templateScaffold) { templateScaffold(t.dataset.templateScaffold); return; }
     if (t.dataset.templateUse) { useTemplate(t.dataset.templateUse); return; }
     return;
   }
@@ -2510,8 +3042,14 @@ function handleViewClick(e) {
     return;
   }
   if (state.view === 'graph') {
+    if (t.hasAttribute('data-graph-preview')) { previewGraphIndex(); return; }
     if (t.hasAttribute('data-graph-index')) {
-      post('/api/v1/context-graph/index', { projectId: state.projectId }).then((r) => { toast(`Indexed ${r.nodesSeen} nodes and ${r.edgesSeen} edges.`); return loadGraph(); }).catch((error) => toast(error.message)); return;
+      const mode = $('#graph-index-mode')?.value === 'full' ? 'full' : 'incremental';
+      post('/api/v1/context-graph/index', { projectId: state.projectId, mode }).then((r) => {
+        const cn = r.changes?.nodes || {}; const ce = r.changes?.edges || {};
+        toast(`Indexed ${r.nodesSeen} nodes and ${r.edgesSeen} edges (${mode}): nodes +${cn.created ?? 0}/~${cn.updated ?? 0}/=${cn.unchanged ?? 0}; edges +${ce.created ?? 0}/~${ce.updated ?? 0}/=${ce.unchanged ?? 0}.`);
+        return loadGraph();
+      }).catch((error) => toast(error.message)); return;
     }
     if (t.dataset.graphImpact) {
       api(`/api/v1/context-graph/impact?projectId=${encodeURIComponent(state.projectId)}&nodeId=${encodeURIComponent(t.dataset.graphImpact)}&depth=2`).then((r) => {
