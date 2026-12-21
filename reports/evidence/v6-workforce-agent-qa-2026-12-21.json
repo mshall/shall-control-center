@@ -1,0 +1,21 @@
+{
+  "gameId": "gp_a90f014a-7d2",
+  "agent": {
+    "id": "ag_11dd3128",
+    "name": "Architect",
+    "role": "architect"
+  },
+  "agentCount": 6,
+  "options": 7,
+  "assignment": [
+    {
+      "roleSlug": "game_designer",
+      "agentId": "ag_11dd3128",
+      "agentName": "Architect",
+      "assignee": "Architect",
+      "status": "planned"
+    }
+  ],
+  "modalShowsAgent": true,
+  "consoleErrors": []
+}

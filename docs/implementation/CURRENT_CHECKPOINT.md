@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-114 — V6 game workforce role can link to a same-org AgentOrg agent (planning only)
+
+**Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
+
+- Migration `0058_v6_workforce_agent_link`: nullable `agent_id` on assignments + index.
+- `GameStudioService`: `#gameOrgId` via game→project→workspace→org; `listGameAgents(gameId)`; assignment queries left-join agent name; `assignGameRole` accepts optional agentId, validates agent exists and same org, sets agent name as assignee when default, supports clearing to null; views expose agentId/agentName. No work-item assignment/execution created.
+- API GET workforce includes agents; POST assign passes agentId. UI Workforce modal offers Planning slot only / same-org AgentOrg agents dropdown per unassigned role and displays linked agent name.
+- Evidence `reports/evidence/v6-workforce-agent-qa-2026-12-21.json` + `v6-game-workforce-agent.png`: bootstrapped standard agents (6), options=7 incl. slot; linked Game Designer planning role to Architect (ag_11dd3128); assignment agentId/agentName/assignee recorded and modal shows agent; zero console errors. Product test extended for agent link, same-org validation, missing agent, unlink.
+- Limits: optional AgentOrg link remains planning metadata — no work-item assignment, scheduling, execution, payment/hiring or permissions. Link doesn't verify skill fit beyond role/name; UI displays all same-org agents.
+
 ## CP-2026-12-21-113 — V6 play defaults include Audio cue + Cinematic storyboard; all five assets open together
 
 **Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**

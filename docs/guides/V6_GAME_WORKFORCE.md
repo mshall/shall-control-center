@@ -26,6 +26,19 @@ responsibilities (2) and capabilities (3).
 - Game card **Workforce** opens role cards with responsibilities/capabilities
   and Plan/Activate/Deactivate/Remove actions.
 
+## Optional AgentOrg agent link (CP-114)
+
+Migration `0058_v6_workforce_agent_link` adds nullable `agent_id` to assignments.
+`assignGameRole(...,{agentId})` validates the agent exists and belongs to the
+**organization of the game project** (game → project → workspace → org); if
+supplied, the agent name becomes the assignee unless an explicit assignee was
+given. Assignment view exposes `agentId`/`agentName`; `listGameAgents(gameId)`
+returns same-org AgentOrg agents (id/name/role/lifecycle). UI offers a
+"Planning slot only" or same-org agent dropdown per unassigned role and shows
+the linked agent name/status. Clearing the link with `agentId:null` reverts to
+Owner-planned. This still does not create AgentOrg work-item assignments,
+schedules or execution.
+
 ## Verification
 
 Product test `gameWorkforce.test.js`: 12-role seed/idempotence, game-scoped
@@ -35,6 +48,6 @@ Browser QA `reports/evidence/v6-workforce-qa-2026-12-21.json` +
 planned → Owner-planned, activated → active · Owner-planned, zero console
 errors.
 
-**Limits:** no assignment to real AgentOrg agent records, no task dispatch,
+**Limits:** optional same-org AgentOrg link is planning metadata only; no task dispatch,
 permissions, workload/capacity accounting, hiring/payment or role-specific
 prompt templates. Future work must supply that integration explicitly.
