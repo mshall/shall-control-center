@@ -60,6 +60,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-blocked-audit-2026-12-21.json`
 - `reports/evidence/v5-proactive-scheduler-2026-12-21.json`
 - `reports/evidence/v5-proactive-controls-2026-12-21.json`
+- `reports/evidence/v5-proactive-history-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -293,6 +294,12 @@ Migration `0044_proactive_scan_controls` adds `project_id` to scan runs and pers
 **Real browser QA (1s initial interval):** initial enabled true/1000ms; Pause → UI `Background scan disabled` + Resume button, API enabled false and recent count 1 unchanged after 1.3s; Resume → enabled true/1000ms; Interval… 2s → UI `Background scan every 2s`/API 2000ms; manual Scan now added an audit run with trigger manual/projectId and counts (recent 1→2); DB `proactive_scan_settings` row enabled=1 interval_ms=2000; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-controls-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-controls-ui.png`.
 
 **Limits:** still an in-process timer tied to runtime lifetime (not OS daemon); no cron/timezone/working-hours schedule; manual scan still synchronous HTTP and may take as long as the scan; schedule controls are owner-global (not per project); no notifications/backlog/remediation.
+
+## Proactive scan run history UI QA
+
+Proactive view now renders an expandable **Scan run history (N)** from `scan.recent` (latest 20 shown): timestamp, trigger, optional projectId, status, created/updated/resolved counts and error. Re-ran browser controls QA with 1s→pause→resume→2s→manual scan: history summary `Scan run history (2)`; rows `Dec 21, 02:13 PM · manual · project p_867ed653 · completed · +0/1/0` and `… · scheduled · completed · +1/0/0`; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-history-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-history-ui.png`.
+
+**Limits:** history is display-only within Proactive view (no filter/pagination/export/delete); still latest 20 of 100 retained runs; scheduler remains in-process and manual scan synchronous.
 
 ## Remaining V5 gaps after this QA
 

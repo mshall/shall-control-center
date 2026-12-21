@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-086 — Expandable Proactive scan run history in the Proactive view
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (49/500).**
+
+- Proactive UI renders expandable `Scan run history (N)` from `scan.recent` (latest 20 shown): timestamp, trigger, optional projectId, status, created/updated/resolved counts and error. No schema/API change.
+- Re-ran browser QA 1s→pause→resume→2s→manual: history `Scan run history (2)` with manual/project row `+0/1/0` and scheduled row `+1/0/0`; zero errors/overflow. Evidence `reports/evidence/v5-proactive-history-2026-12-21.json` + screenshot `v5-proactive-history-ui.png`.
+- Limits: display-only (no filter/pagination/export/delete); shows latest 20 of 100 retained; scheduler remains in-process, manual synchronous.
+
 ## CP-2026-12-21-085 — Persisted Proactive schedule controls + serialized manual scan audit
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (48/500).**

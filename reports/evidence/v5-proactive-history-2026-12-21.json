@@ -1,0 +1,47 @@
+{
+  "initial": {
+    "enabled": true,
+    "intervalMs": 1000,
+    "recent": 1
+  },
+  "uiPaused": {
+    "hasPaused": true,
+    "hasResume": true,
+    "overflow": 0
+  },
+  "paused": {
+    "enabled": false,
+    "recent": 1
+  },
+  "pausedCountAfterWait": 1,
+  "resumed": {
+    "enabled": true,
+    "intervalMs": 1000
+  },
+  "changed": {
+    "enabled": true,
+    "intervalMs": 2000
+  },
+  "manual": {
+    "beforeRecent": 1,
+    "afterRecent": 2,
+    "last": {
+      "id": "pscan_e3e92cc8-93d",
+      "startedAt": "2026-12-21T10:13:50.458Z",
+      "finishedAt": "2026-12-21T10:13:50.458Z",
+      "status": "completed",
+      "trigger": "manual",
+      "projectId": "p_867ed653",
+      "created": 0,
+      "updated": 1,
+      "resolved": 0,
+      "error": null
+    }
+  },
+  "history": {
+    "summary": "Scan run history (2)",
+    "text": "Scan run history (2)\nDec 21, 02:13 PM · manual · project p_867ed653 · completed · +0/1/0\nDec 21, 02:13 PM · scheduled · completed · +1/0/0",
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

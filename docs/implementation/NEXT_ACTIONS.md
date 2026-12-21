@@ -203,6 +203,10 @@ In-process background scans run on `SHALL_PROACTIVE_SCAN_MS` (default 300000ms) 
 
 Persisted schedule controls (enabled/interval) with Pause/Resume background and Interval… prompt, API schedule route; manual scan now recorded/serialized via scheduler with projectId. Real browser QA verified pause/no new runs, resume, 2s interval and manual audit; backup fixture updated. Next: OS daemon/cron/timezone, per-project schedules, notification/backlog/remediation, dedicated scan-run history UI.
 
+### Proactive history UI update (CP-086)
+
+Proactive view shows expandable Scan run history (latest 20 retained runs) with timestamp, trigger, project, status and counts; browser QA verified manual/project and scheduled rows after pause/resume/interval/manual flow. Next: history filters/export, OS daemon/cron/timezone/per-project schedules, notifications/backlog/remediation.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
