@@ -644,7 +644,9 @@ func _process(delta: float) -> void:
     fps_value = Engine.get_frames_per_second()
     if status == "playing":
         elapsed += delta
-        var direction: Vector2 = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down") + touch_dirs.get("_sum", Vector2.ZERO)
+        var wasd_x := (1.0 if Input.is_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) else 0.0)
+        var wasd_y := (1.0 if Input.is_key_pressed(KEY_S) else 0.0) - (1.0 if Input.is_key_pressed(KEY_W) else 0.0)
+        var direction: Vector2 = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down") + Vector2(wasd_x, wasd_y) + touch_dirs.get("_sum", Vector2.ZERO)
         if direction.length() > 1.0:
             direction = direction.normalized()
         var step: Vector2 = direction * SPEED * delta

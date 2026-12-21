@@ -25,7 +25,7 @@ test('Godot reference builder emits the external query validator and wired pipel
   const main = files['main.gd'];
   const validator = files['external_query.gd'];
   const verify = files['verify_external.gd'];
-  assert.match(main, /const ExternalQuery = preload\("res:\/\/external_query\.gd"\)/);
+  assert.match(main, /const ExternalQuery = preload\("res:\/\/external_query\.gd"\)/); assert.match(main, /Input\.is_key_pressed\(KEY_D\)/); assert.match(main, /Input\.is_key_pressed\(KEY_W\)/); assert.match(main, /Vector2\(wasd_x, wasd_y\)/);
   assert.match(main, /window\.location\.search/);
   assert.match(main, /--shall-query=/);
   assert.match(main, /func load_external_query\(search: String\) -> Dictionary:/);
