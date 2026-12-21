@@ -684,6 +684,18 @@ export function seedFullApplicationState(db, { dataDir }) {
     related_ref: 'pr_syn_1', owner: 'Synthetic Owner', first_detected_at: T0, last_seen_at: T0,
     created_at: T0, updated_at: T0,
   });
+  insert('reality_capabilities', {
+    id: 'rc_syn_1', project_id: 'p_alpha', feature_key: 'synthetic-feature', name: 'Synthetic feature',
+    description: 'Reality engine fixture', business_outcome: 'Synthetic business outcome',
+    claimed_state: 'specified', current_revision: 'synthetic-rev-1', environment: 'synthetic',
+    requirement_ids_json: '[]', created_at: T0, updated_at: T0,
+  });
+  insert('reality_evidence', {
+    id: 're_syn_1', capability_id: 'rc_syn_1', dimension: 'requirements', evidence_type: 'source_reference',
+    reference: 'synthetic/requirements.md', summary: 'Synthetic requirement evidence ✓', observed_at: T0,
+    source_revision: 'synthetic-rev-1', environment: 'synthetic', confidence: 0.9,
+    freshness_ttl_seconds: 31536000, verified_by: 'u_owner', created_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {

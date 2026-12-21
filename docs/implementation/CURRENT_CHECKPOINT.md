@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-040 — V5.0 Engineering Reality Engine foundation
+
+**Status: private development branch; 518 tests (517 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0020_reality_engine` adds `reality_capabilities` and `reality_evidence`. `RealityService` computes capability state from fresh evidence across requirements, implementation, integration, runtime, user journey, business outcome and operational readiness; evidence carries type/reference/time/revision/environment/confidence/TTL and TTL/revision/environment changes mark it stale.
+- Linked unverified prompt requirements cap `verifiedState` at `test_passing` with explicit blockers; claim vs computed verified state are separate; degraded/regressed incidents require a reason and override state until cleared. `SHOW ME PROOF` returns evidence + requirement blockers + freshness; readiness is boolean + reasons + metrics (no arbitrary score).
+- HTTP `/api/v1/reality/capabilities` CRUD, `/evidence`, `/revision`, `/incident`, `/clear-incident`, `/proof`, `/readiness`; Command Center **Reality** UI with new capability, add evidence, evidence disclosure, revision update, incident controls.
+- Tests: **518 tests, 517 pass, 0 fail, 1 skip**. Browser synthetic audit: UI created capability (proposed), added requirement evidence → specified, proof displayed reference, revision change → stale evidence + proposed state, zero console errors, 1440×1000 zero overflow; evidence `reports/evidence/v5-reality-visual-2026-12-21.json`, `reports/screenshots/v5-reality-light.png`.
+- **Not done:** automatic evidence collection/test/screenshot/browser-journey execution, background freshness watcher, Prompt Autopilot, Computer Use/previews/annotation, variants, spec builder, context graph, handoff, compute network, model evolution, templates, Challenger, Product Intelligence, Design Studio, personas, economics, memory, commercial editions, full QA.
+
 ## CP-2026-12-21-039 — V5.0 Missions lifecycle foundation
 
 **Status: private development branch; 513 tests (512 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

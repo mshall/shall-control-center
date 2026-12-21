@@ -46,6 +46,7 @@ import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
+  RealityService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -108,6 +109,7 @@ export function createApp({
   const verification = new VerificationService(db);
   const proactive = new ProactiveService(db);
   const missions = new MissionService(db);
+  const reality = new RealityService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2779,6 +2781,67 @@ export function createApp({
     return c.json({ missionId: m.id, history: missions.history(m.id) });
   });
 
+  // --- V5.0 Engineering Reality Engine ---------------------------------------
+  app.get('/api/v1/reality/capabilities', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ projectId, capabilities: reality.list({ projectId, state: c.req.query('state') ?? null }) });
+  });
+  app.post('/api/v1/reality/capabilities', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(reality.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/reality/capabilities/:id', (c) => {
+    const cap = reality.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!cap || (projectId && cap.projectId !== projectId)) return c.json({ error: 'capability not found in the explicit project' }, 404);
+    return c.json(cap);
+  });
+  app.patch('/api/v1/reality/capabilities/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const cap = reality.get(c.req.param('id')); if (!cap) return c.json({ error: 'capability not found' }, 404);
+      if (body.projectId && body.projectId !== cap.projectId) return c.json({ error: 'capability not found in the explicit project' }, 404);
+      const patch = { ...body }; delete patch.projectId;
+      return c.json(reality.update(cap.id, patch));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/reality/capabilities/:id/evidence', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const cap = reality.get(c.req.param('id')); if (!cap) return c.json({ error: 'capability not found' }, 404);
+      if (body.projectId && body.projectId !== cap.projectId) return c.json({ error: 'capability not found in the explicit project' }, 404);
+      const { projectId: _ignored, ...evidence } = body;
+      return c.json(reality.addEvidence(cap.id, evidence), 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/reality/capabilities/:id/revision', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const cap = reality.get(c.req.param('id')); if (!cap) return c.json({ error: 'capability not found' }, 404);
+      if (body.projectId && body.projectId !== cap.projectId) return c.json({ error: 'capability not found in the explicit project' }, 404);
+      return c.json(reality.setRevision(cap.id, { revision: body.revision, environment: body.environment }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/reality/capabilities/:id/incident', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const cap = reality.get(c.req.param('id')); if (!cap) return c.json({ error: 'capability not found' }, 404);
+      if (body.projectId && body.projectId !== cap.projectId) return c.json({ error: 'capability not found in the explicit project' }, 404);
+      return c.json(reality.reportIncident(cap.id, { state: body.state, reason: body.reason }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/reality/capabilities/:id/clear-incident', (c) => {
+    try { return c.json(reality.clearIncident(c.req.param('id'))); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/reality/capabilities/:id/proof', (c) => {
+    const proof = reality.proof(c.req.param('id')); return proof ? c.json(proof) : c.json({ error: 'capability not found' }, 404);
+  });
+  app.get('/api/v1/reality/readiness', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json(reality.readiness({ projectId })); } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2824,5 +2887,6 @@ self.addEventListener('fetch', (e) => {
     traceability, objectives, verification,
     proactive,
     missions,
+    reality,
   };
 }

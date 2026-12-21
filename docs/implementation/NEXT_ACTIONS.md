@@ -19,6 +19,10 @@ Implemented scan-triggered deduplicated findings, evidence, actions and policy m
 
 Implemented migration 0019 extending objectives in place; validated 13-status lifecycle, evidence/reason gates, immutable append-only history with SQLite triggers, replan before/after history, project-scoped HTTP and Command Center Missions UI (513 tests, 512 pass, 1 skip; browser audit and screenshot). Next: automatic decomposition/planning/agent assignment within bounded autonomy, resource-limit enforcement, scheduled monitoring/forecasting, automatic replanning from confirmed outcomes, mission↔prompt links, and dark/mobile/Arabic QA.
 
+### Engineering Reality Engine update (CP-040)
+
+Implemented migration 0020, evidence-based capability state across 7 dimensions, TTL/revision/environment staleness, requirement blockers, claim vs verified state, SHOW ME PROOF, incident override, boolean readiness, HTTP and Command Center Reality UI (518 tests, 517 pass, 1 skip; browser audit and screenshot). Next: automated evidence collection from test/browser/runtime runs, background freshness watcher tied to git/environment changes, capability↔requirement links in UI, proof redaction policy, and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

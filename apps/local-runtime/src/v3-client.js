@@ -18,6 +18,7 @@ const VIEW_META = {
   actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
   intelligence: ['Proactive', 'Detected findings with evidence, deduplication and explicit response policy'],
   missions: ['Missions', 'Long-running strategic objectives with lifecycle, bounded autonomy and immutable history'],
+  reality: ['Engineering Reality', 'Capability evidence across requirements, implementation, integration, runtime, journey, business and operations'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -36,6 +37,7 @@ const NAV = [
   { id: 'actions', label: 'Action Required', icon: '◉', badge: 'actions' },
   { id: 'intelligence', label: 'Proactive', icon: '◈', secondary: true },
   { id: 'missions', label: 'Missions', icon: '▷', secondary: true },
+  { id: 'reality', label: 'Reality', icon: '◆', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -260,6 +262,7 @@ async function loadCurrentView() {
     else if (state.view === 'traceability') await loadTraceability();
     else if (state.view === 'intelligence') await loadIntelligence();
     else if (state.view === 'missions') await loadMissions();
+    else if (state.view === 'reality') await loadReality();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -972,6 +975,68 @@ async function missionReplan(id) {
   } catch (error) { toast(error.message); }
 }
 
+const REALITY_DIMENSIONS = ['requirements','implementation','integration','runtime','user_journey','business_outcome','operational_readiness'];
+const REALITY_EVIDENCE_TYPES = ['source_reference','commit','git_diff','test_execution','browser_screenshot','browser_trace','synthetic_workflow','api_verification','build_output','review_record','deployment_identifier','runtime_health','business_metric'];
+async function loadReality() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Engineering Reality evaluates capabilities inside one explicitly authorized project.</p></div></div>'; return; }
+  const [data, readiness] = await Promise.all([
+    api('/api/v1/reality/capabilities?projectId=' + encodeURIComponent(state.projectId)),
+    api('/api/v1/reality/readiness?projectId=' + encodeURIComponent(state.projectId)),
+  ]);
+  state.realityCaps = data.capabilities || [];
+  const caps = state.realityCaps.map((cap) => `<div class="card" style="margin-bottom:9px;">
+      <div class="row"><span class="badge ${['degraded','regressed'].includes(cap.state) ? 'red' : cap.state === 'operationally_verified' ? 'green' : cap.state === 'proposed' ? 'neutral' : 'blue'}">${esc(cap.state)}</span><strong style="flex:1;">${esc(cap.name)}</strong><span class="muted small">${esc(cap.featureKey)}</span></div>
+      <div class="muted small" style="margin-top:5px;"><strong>Claimed:</strong> ${esc(cap.claimedState)} · <strong>Verified from fresh evidence:</strong> ${esc(cap.verifiedState)} · <strong>Revision:</strong> ${esc(cap.currentRevision || '—')} · <strong>Fresh evidence:</strong> ${cap.freshness.fresh}/${cap.freshness.total}</div>
+      ${cap.businessOutcome ? `<div class="muted small" style="margin-top:4px;"><strong>Business outcome:</strong> ${esc(cap.businessOutcome)}</div>` : ''}
+      ${cap.requirementBlocked ? `<div class="card" style="margin-top:6px;border-color:#f97316;"><strong>Requirement blocker:</strong> ${cap.blockingRequirements.map((b) => esc(b.key || b.id) + ' (' + esc(b.status || b.reason) + ')').join(', ')}. Verified state is capped until linked requirements are independently verified.</div>` : ''}
+      ${cap.incident ? `<div class="muted small" style="margin-top:5px;color:#ef4444;"><strong>Incident ${esc(cap.incident.state)}:</strong> ${esc(cap.incident.reason || '')}</div>` : ''}
+      ${cap.missingDimensions.length ? `<div class="muted small" style="margin-top:5px;"><strong>Missing fresh evidence:</strong> ${cap.missingDimensions.map((d) => `<span class="badge neutral">${esc(d)}</span>`).join(' ')}</div>` : ''}
+      ${cap.nextStep ? `<div class="muted small" style="margin-top:5px;"><strong>Next evidence step:</strong> ${esc(cap.nextStep.state)}${cap.nextStep.dimension ? ' · ' + esc(cap.nextStep.dimension) : ''}${cap.nextStep.evidenceType ? ' · ' + esc(cap.nextStep.evidenceType) : ''}</div>` : '<div class="muted small" style="margin-top:5px;"><strong>Next step:</strong> none — keep evidence fresh.</div>'}
+      <details style="margin-top:7px;"><summary class="small muted">SHOW ME PROOF — ${cap.evidence.length} evidence item(s)</summary>${cap.evidence.map((e) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(e.dimension)} · ${esc(e.evidenceType)} ${e.stale ? '<span class="badge red">stale</span>' : '<span class="badge green">fresh</span>'}</div><div class="criterion-evidence">${esc(e.reference)}${e.summary ? ' — ' + esc(e.summary) : ''}${e.stale ? ' · ' + esc(e.staleReasons.join(', ')) : ''}</div></div></div>`).join('') || '<div class="muted small">No evidence recorded. Claims remain proposed until proof exists.</div>'}</details>
+      <div class="row" style="margin-top:9px;"><button class="btn small primary" data-reality-evidence="${esc(cap.id)}">+ Evidence</button><button class="btn small ghost" data-reality-revision="${esc(cap.id)}">Set revision…</button><button class="btn small ghost" data-reality-incident="${esc(cap.id)}">Report incident…</button>${cap.incident ? `<button class="btn small" data-reality-clear="${esc(cap.id)}">Clear incident</button>` : ''}</div>
+    </div>`).join('');
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Engineering Reality</h2><p>What is actually verified? State is computed from fresh evidence and linked requirement status — never assigned as an arbitrary score.</p></div><button class="btn primary" data-reality-new>＋ New capability</button></div>
+    <div class="card" style="margin-bottom:12px;"><div class="row"><span class="status st-${readiness.ready ? 'done' : 'blocked'}">${readiness.ready ? 'Ready by fresh evidence' : 'Not ready'}</span></div><div class="muted small" style="margin-top:6px;">${readiness.reasons.length ? readiness.reasons.map((r) => `<div>• ${esc(r)}</div>`).join('') : 'No blocking reasons recorded.'}</div><div class="muted small" style="margin-top:5px;">Fresh evidence is invalidated by TTL, source revision or environment changes; stale claims drop back to their evidenced state.</div></div>
+    ${caps || '<div class="empty"><h3>No capabilities registered</h3><p>Register a feature and add proof across requirements, implementation, integration, runtime, user journey, business outcome and operational readiness.</p></div>'}</div>`;
+}
+function openRealityModal() {
+  openModal(`<h2 id="v3-modal-title">New capability</h2><p>Register the feature and the outcome it should achieve. Its initial verified state is proposed until evidence exists.</p>
+    <div class="form-row"><label for="reality-name">Capability</label><input class="input" id="reality-name" placeholder="Appointment Booking" maxlength="240" /></div>
+    <div class="form-row"><label for="reality-key">Feature key</label><input class="input" id="reality-key" placeholder="appointment-booking" maxlength="160" /></div>
+    <div class="form-row"><label for="reality-outcome">Business outcome</label><input class="input" id="reality-outcome" placeholder="Patients can book without conflicting appointments" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="reality-rev">Current source revision</label><input class="input" id="reality-rev" placeholder="git commit or branch rev" /></div><div class="form-row" style="flex:1;"><label for="reality-env">Environment</label><input class="input" id="reality-env" placeholder="synthetic-test" /></div></div>
+    <div class="form-actions"><button class="btn" id="reality-cancel">Cancel</button><button class="btn primary" id="reality-save">Create capability</button></div>`);
+  $('#reality-cancel').onclick = closeModal;
+  $('#reality-save').onclick = async () => {
+    if (!state.projectId) { toast('Select an explicit project first.'); return; }
+    try {
+      await post('/api/v1/reality/capabilities', { projectId: state.projectId, name: $('#reality-name').value.trim(), featureKey: $('#reality-key').value.trim() || $('#reality-name').value.trim(), businessOutcome: $('#reality-outcome').value.trim() || null, currentRevision: $('#reality-rev').value.trim() || null, environment: $('#reality-env').value.trim() || null });
+      closeModal(); await loadReality(); toast('Capability registered as proposed.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#reality-name').focus();
+}
+function openRealityEvidenceModal(capId) {
+  const cap = (state.realityCaps || []).find((c) => c.id === capId); if (!cap) return;
+  openModal(`<h2 id="v3-modal-title">Add evidence — ${esc(cap.name)}</h2><p>Proof must point to a real authorized artifact. It becomes stale when its TTL expires or the capability revision/environment changes.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="ev-dimension">Dimension</label><select class="select" id="ev-dimension">${REALITY_DIMENSIONS.map((d) => `<option value="${d}">${d}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="ev-type">Evidence type</label><select class="select" id="ev-type">${REALITY_EVIDENCE_TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div></div>
+    <div class="form-row"><label for="ev-ref">Evidence reference (test log, commit, screenshot, workflow, API result…)</label><input class="input" id="ev-ref" placeholder="reports/evidence/booking-journey.json" maxlength="2000" /></div>
+    <div class="form-row"><label for="ev-summary">What this proves</label><input class="input" id="ev-summary" placeholder="Complete synthetic booking journey succeeded" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="ev-ttl">Valid for (seconds)</label><input class="input" id="ev-ttl" type="number" value="604800" min="1" /></div><div class="form-row" style="flex:1;"><label for="ev-conf">Confidence (0–1)</label><input class="input" id="ev-conf" type="number" value="0.8" min="0" max="1" step="0.05" /></div></div>
+    <div class="form-actions"><button class="btn" id="ev-cancel">Cancel</button><button class="btn primary" id="ev-save">Add evidence</button></div>`);
+  $('#ev-cancel').onclick = closeModal;
+  $('#ev-save').onclick = async () => {
+    try {
+      await post(`/api/v1/reality/capabilities/${encodeURIComponent(capId)}/evidence`, { dimension: $('#ev-dimension').value, evidenceType: $('#ev-type').value, reference: $('#ev-ref').value.trim(), summary: $('#ev-summary').value.trim() || null, confidence: Number($('#ev-conf').value), freshnessTtlSeconds: Number($('#ev-ttl').value) });
+      closeModal(); await loadReality(); toast('Evidence recorded.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#ev-ref').focus();
+}
+async function realityPost(path, body, message) {
+  try { await post(path, body); await loadReality(); toast(message); } catch (error) { toast(error.message); }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1126,6 +1191,21 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'reality') {
+    if (t.hasAttribute('data-reality-new')) { openRealityModal(); return; }
+    if (t.dataset.realityEvidence) { openRealityEvidenceModal(t.dataset.realityEvidence); return; }
+    if (t.dataset.realityRevision) {
+      const rev = prompt('New source revision:'); if (rev && rev.trim()) realityPost(`/api/v1/reality/capabilities/${encodeURIComponent(t.dataset.realityRevision)}/revision`, { revision: rev.trim() }, 'Revision updated; earlier evidence is now stale until re-verified.');
+      return;
+    }
+    if (t.dataset.realityIncident) {
+      const st = prompt('Incident state: degraded or regressed', 'degraded'); if (!st || !['degraded','regressed'].includes(st.trim())) return;
+      const why = prompt('Reason for incident (required):'); if (!why || !why.trim()) return;
+      realityPost(`/api/v1/reality/capabilities/${encodeURIComponent(t.dataset.realityIncident)}/incident`, { state: st.trim(), reason: why.trim() }, 'Incident recorded.'); return;
+    }
+    if (t.dataset.realityClear) { realityPost(`/api/v1/reality/capabilities/${encodeURIComponent(t.dataset.realityClear)}/clear-incident`, {}, 'Incident cleared; state recomputed from evidence.'); return; }
     return;
   }
   if (state.view === 'missions') {

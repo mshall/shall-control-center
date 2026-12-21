@@ -1,0 +1,18 @@
+{
+  "created": {
+    "hasName": true,
+    "hasProposed": true,
+    "overflow": 0
+  },
+  "afterEvidence": {
+    "hasSpecified": true,
+    "hasReference": true,
+    "hasProof": true
+  },
+  "afterRevision": {
+    "hasProposed": true,
+    "hasStale": true,
+    "hasRevision": true
+  },
+  "consoleErrors": []
+}
