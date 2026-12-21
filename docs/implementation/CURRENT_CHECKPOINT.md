@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-247 — Latest main installed on both channels; remaining gates external/manual; 1573 tests
+
+**Status: goal round 49; core implementation green; goal blocked on owner/external inputs for actual completion.**
+
+- Rebuilt from `3495cc0`, installed packaged Stable `~/Applications/Shall Control Center.app` and Development `~/Applications/Shall Control Center Dev.app`; both healthy simultaneously: 3995 Stable (1 host + 1 bundled runtime), 3996 Dev (1 host + 1 bundled runtime), distinct profiles/processes; prior apps backed up. (First dev copy path typo corrected from /tmp built output; both now healthy.)
+- Full suite **1573 tests, 1561 pass, 0 fail, 12 skipped**; CP-246 includes opt-in live queue/Goals, updates apply/rollback, connections, shares, my-shares, repair, emergency, sidebar, channel and cold GUI passes; w99 gap review V6.4 3 Passed(A06,O03,O04)+1 Passed*(D01)+16 Partial+7 Pending+3 Blocked, V6.5 0 Passed+7 Partial+2 Pending, 5/40 plugins live.
+- Owner/external blockers unchanged across rounds: real Google OAuth client/account + real login (A02), 33 SaaS live credentials/network and k8s context/Blender install (5/40 only), manual Dock re-pin (Chrome shortcut still actual pin), real macOS notification/screen-recording/screen-reader/native sign-in checks. Feasible code work largely exhausted; no workers active.
+
 ## CP-2026-12-22-246 — Live my-shares, shared execute, final DMG and installed Stable+Dev channels; 1573 tests
 
 **Status: goal round 48; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
