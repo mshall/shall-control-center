@@ -17,5 +17,12 @@
     "attachments": 3,
     "backups": 0
   },
-  "note": "Backup created before V6.4 auth migrations; file mode 0600; outside repo. Counts are inventory only; no content names/tokens included."
+  "note": "Backup created before V6.4 auth migrations; file mode 0600; outside repo. Counts are inventory only; no content names/tokens included.",
+  "restoreVerified": {
+    "checkedAt": "2026-12-21T18:28:07.215Z",
+    "method": "byte-identical copy opened read-only in isolated temp directory",
+    "integrity": "ok",
+    "countsMatch": true,
+    "shaMatches": true
+  }
 }
