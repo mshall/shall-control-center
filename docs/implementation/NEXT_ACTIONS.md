@@ -139,6 +139,10 @@ User raised goal to 500 rounds; round 31 seeded a synthetic project across V5 mo
 
 Router now consumes promoted model champions: live-eligible champion preferred in main decide(), +0.05 boost in role routing after mandatory gates; task category inferred from work-item kind or explicit validated taskCategory; missing champion falls back honestly; route audit records champion metadata. Added 5 tests (574 total, 573 pass, 1 skip). Next: optional UI category selector, richer champion provenance display, real benchmark verification before promotion, plus remaining V5.1/V5.2/V5.3 work.
 
+### Populated dark/mobile QA update (CP-070)
+
+Seeded V5 data audit in dark desktop + dark mobile across 33 views. Fixed Context Graph mobile overflow (card min-width/overflow-wrap) and Traceability scroll-table keyboard focus (`role=region`, label, tabindex). Re-run zero errors/overflow/axe violations; four mobile screenshots + evidence. Next: validation/error states, V4 objectives/verify/traceability populated, screen-reader, Arabic/RTL, tablet/cross-browser.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

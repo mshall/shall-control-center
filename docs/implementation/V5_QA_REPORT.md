@@ -44,6 +44,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`
 - `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`
 - `reports/evidence/v5-qa-populated-2026-12-21.json`
+- `reports/evidence/v5-qa-populated-responsive-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -134,6 +135,22 @@ Seeded a fresh synthetic project through APIs/direct fixture state across: missi
 **Findings fixed:** initial populated run showed one critical `select-name` violation each in **Missions** and **Smart Spec Builder** — transition category selects had no accessible name. Added `aria-label="Transition mission <title>"` and `aria-label="Transition specification <title>"`; re-run clean.
 
 **Limits:** this audits view rendering with synthetic data, not every create/edit/transition flow; Objectives/Verify/Traceability and some older V4/V3 views were not populated in this seed; dark/mobile populated states, validation/error states, actual screen reader and cross-browser checks remain open.
+
+## Populated dark desktop + mobile audit
+
+Re-seeded the same synthetic project and ran axe-core WCAG 2A/AA 2.1 + layout over all 33 views in **refined dark** at 1440×1000 and 390×844.
+
+**Initial mobile findings:**
+- **Context Graph**: 43px internal horizontal overflow at 390px from long, unbreakable node `sourceRef`/metadata strings inside grid cards.
+- **Traceability**: `scrollable-region-focusable` on the horizontally scrollable requirements table card (not keyboard reachable).
+
+**Fixes:**
+- CSS: `.setting-grid > * { min-width: 0; }` and `.view-inner .card { min-width: 0; overflow-wrap: anywhere; }` so grid cards can shrink and long technical metadata wraps.
+- Traceability scroll card: `role="region" aria-label="Requirements traceability table" tabindex="0"`.
+
+**Re-run result:** populated dark desktop and dark mobile — all 33 views each: **0 console errors, 0 document/view overflow, 0 axe violations**. Four dark-mobile populated screenshots published. Evidence: `reports/evidence/v5-qa-populated-responsive-2026-12-21.json`.
+
+**Limits:** view rendering with seeded data only; no validation/error states, screen-reader runtime, Arabic/RTL, touch gestures, tablet/4K or Safari/Firefox coverage.
 
 ## Remaining V5 gaps after this QA
 

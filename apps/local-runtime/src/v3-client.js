@@ -920,7 +920,7 @@ async function loadTraceability() {
       <div class="card"><div class="muted small">Unverified</div><strong style="font-size:20px;">${data.unverified.length}</strong></div>
       <div class="card"><div class="muted small">Missing tests</div><strong style="font-size:20px;">${data.missingTests.length}</strong></div>
     </div>
-    ${rows ? `<div class="card" style="margin-top:10px;overflow-x:auto;"><table class="cmp"><thead><tr><th>Key</th><th>Prompt</th><th>Requirement</th><th>Status</th><th>Agent</th><th>Tests</th><th>Verified by</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty"><h3>No traced requirements yet</h3><p>Attach an explicit requirements list when submitting a prompt to start the matrix.</p></div>'}</div>`;
+    ${rows ? `<div class="card" role="region" aria-label="Requirements traceability table" tabindex="0" style="margin-top:10px;overflow-x:auto;"><table class="cmp"><thead><tr><th>Key</th><th>Prompt</th><th>Requirement</th><th>Status</th><th>Agent</th><th>Tests</th><th>Verified by</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty"><h3>No traced requirements yet</h3><p>Attach an explicit requirements list when submitting a prompt to start the matrix.</p></div>'}</div>`;
 }
 
 async function loadIntelligence() {

@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-070 — Populated dark desktop + mobile QA; mobile graph overflow and traceability focus fixes
+
+**Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (33/500).**
+
+- Seeded project across 18 V5 module areas; axe WCAG 2A/AA 2.1 + layout over all 33 views in refined dark desktop 1440×1000 and dark mobile 390×844.
+- Initial mobile findings: Context Graph 43px internal overflow from long `sourceRef`/metadata strings; Traceability scrollable requirements table not focusable (`scrollable-region-focusable`).
+- Fixed: global `.setting-grid > * { min-width: 0; }` + `.view-inner .card { min-width: 0; overflow-wrap: anywhere; }`; traceability table card now `role=region`/aria-label/tabindex 0.
+- Re-run: populated dark desktop + mobile all 33 views each — 0 errors, 0 overflow, 0 axe violations. Four dark-mobile screenshots; evidence `reports/evidence/v5-qa-populated-responsive-2026-12-21.json`. Limits: render-only, no validation/error/SR/RTL/touch/cross-browser.
+
 ## CP-2026-12-21-069 — Router consumes promoted model champions (main + role routing)
 
 **Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (32/500).**
