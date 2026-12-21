@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-226 — Plugin connection routes + Keychain wiring merged from w73; 1406 tests
+
+**Status: goal round 38; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w73 (`1ecaaf1`) as `8718ab5`: plugin connections GET/status/begin/callback/disconnect/default routes; per-scope macOS Keychain vault with injected factory, gated loopback PKCE provider real exchange, session owner gate; 15 tests incl real temp keychain. Limits: metadata/attempts in-memory only, SameSite=Strict callback blocks top-level provider redirect (binding cookie follow-up), refresh in-process only, 33 SaaS not live.
+- Full suite **1406 tests, 1401 pass, 0 fail, 5 skipped**. Active w74 sidebar UI integration.
+
 ## CP-2026-12-22-225 — Playwright adapter live verified (5/40); 1391 tests green
 
 **Status: goal round 38; V6.5/V6.4 active; real Google unverified; actual Dock pin manual.**
