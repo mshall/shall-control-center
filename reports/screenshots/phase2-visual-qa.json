@@ -1,0 +1,2885 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-21T03:19:03.526Z",
+    "script": "scripts/visual-qa.mjs",
+    "scope": "phase-2 synthetic headless visual QA (worker 6)",
+    "isolatedDataDir": "/tmp/shall-visual-phase2-wB2if7",
+    "dataDirRemovedAfterRun": true,
+    "viewports": {
+      "desktop": {
+        "width": 1440,
+        "height": 1000
+      },
+      "tablet": {
+        "width": 768,
+        "height": 1024
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "playwrightCore": "/tmp/shall-visual/node_modules/playwright-core",
+    "serverEnv": {
+      "SHALL_COCKPIT_AUTOSTART": "0",
+      "SHALL_OWNER_NAME": "QA Synthetic Owner",
+      "SHALL_OWNER_EMAIL": "qa-owner@example.test",
+      "SHALL_PROMPT_POLL_MS": "50"
+    },
+    "total": "Synthetic visual QA — not full acceptance; see complete flag."
+  },
+  "seed": {
+    "projects": {
+      "aurora": {
+        "id": "p_fe4fde53",
+        "name": "Synthetic Aurora QA"
+      },
+      "beacon": {
+        "id": "p_e079a81d",
+        "name": "Synthetic Beacon QA"
+      },
+      "empty": {
+        "id": "p_877f4bf3",
+        "name": "Synthetic Empty QA"
+      }
+    },
+    "prompts": {
+      "submitted": 8,
+      "ids": [
+        "pr_62abdd2a",
+        "pr_026d53c3",
+        "pr_082e8834",
+        "pr_3d599800",
+        "pr_5e53517c",
+        "pr_e7f1cc65",
+        "pr_ebcd8d29",
+        "pr_14e93649"
+      ]
+    },
+    "runCount": 8,
+    "queuedAtSettle": 0,
+    "statuses": {
+      "waiting": 8
+    },
+    "errors": [
+      "No local conversational model is available; this mode does not escalate to a metered API."
+    ],
+    "stepsPerRun": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "lastRunAt": "2026-12-21T03:19:03.800Z",
+    "settled": true
+  },
+  "screenshots": [
+    {
+      "file": "reports/screenshots/phase2-desktop-overview-light.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 125126
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-command-center-light.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 187418
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-command-center-light-full.png",
+      "width": 1440,
+      "height": 1716,
+      "bytes": 257241
+    },
+    {
+      "file": "reports/screenshots/phase2-mixed-bubble-light.png",
+      "width": 877,
+      "height": 68,
+      "bytes": 16963
+    },
+    {
+      "file": "reports/screenshots/phase2-arabic-bubble-light.png",
+      "width": 649,
+      "height": 46,
+      "bytes": 8922
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-command-center-dark.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 186082
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-command-center-dark-full.png",
+      "width": 1440,
+      "height": 1716,
+      "bytes": 255250
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-integrations-light.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 303889
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-integrations-grid-light.png",
+      "width": 1124,
+      "height": 1627,
+      "bytes": 368229
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-integrations-dark.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 290697
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-integrations-saved-light.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 290307
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-empty-light.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 66748
+    },
+    {
+      "file": "reports/screenshots/phase2-tablet-overview-light.png",
+      "width": 768,
+      "height": 1024,
+      "bytes": 66122
+    },
+    {
+      "file": "reports/screenshots/phase2-tablet-command-center-light.png",
+      "width": 768,
+      "height": 1024,
+      "bytes": 134981
+    },
+    {
+      "file": "reports/screenshots/phase2-tablet-command-center-light-full.png",
+      "width": 768,
+      "height": 2069,
+      "bytes": 251390
+    },
+    {
+      "file": "reports/screenshots/phase2-tablet-command-center-light-bottom.png",
+      "width": 768,
+      "height": 1024,
+      "bytes": 119924
+    },
+    {
+      "file": "reports/screenshots/phase2-tablet-command-center-dark.png",
+      "width": 768,
+      "height": 1024,
+      "bytes": 133921
+    },
+    {
+      "file": "reports/screenshots/phase2-tablet-integrations-light.png",
+      "width": 768,
+      "height": 1024,
+      "bytes": 157918
+    },
+    {
+      "file": "reports/screenshots/phase2-tablet-integrations-dark.png",
+      "width": 768,
+      "height": 1024,
+      "bytes": 155433
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-overview-light.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 43277
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-command-center-light.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 75182
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-command-center-light-full.png",
+      "width": 390,
+      "height": 2685,
+      "bytes": 241346
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-command-center-light-bottom.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 67964
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-command-center-dark.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 75006
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-integrations-light.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 95401
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-integrations-dark.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 94421
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-error-cost.png",
+      "width": 1280,
+      "height": 900,
+      "bytes": 76406
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-compose-deeplink-light.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 75059
+    },
+    {
+      "file": "reports/screenshots/phase2-mobile-integrations-deeplink-light.png",
+      "width": 390,
+      "height": 844,
+      "bytes": 92117
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-loading-overview.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 82608
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-loading-thread.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 68965
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-error-thread-http.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 67489
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-error-thread-network.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 68965
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-error-discovery.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 250789
+    },
+    {
+      "file": "reports/screenshots/phase2-desktop-integrations-after-restart-light.png",
+      "width": 1440,
+      "height": 1000,
+      "bytes": 299850
+    }
+  ],
+  "audits": [
+    {
+      "scenario": "overview-light",
+      "viewport": "desktop",
+      "theme": "light",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 1000,
+      "activePanel": "tab-overview",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1000,
+        "width": 1188,
+        "height": 1000
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Overview",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-light",
+      "viewport": "desktop",
+      "theme": "light",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 1716,
+      "activePanel": "tab-compose",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 284,
+        "top": 838,
+        "right": 1408,
+        "bottom": 986,
+        "width": 1124,
+        "height": 148
+      },
+      "composerWrap": {
+        "left": 284,
+        "top": 838,
+        "right": 1408,
+        "bottom": 986,
+        "width": 1124,
+        "height": 148
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 284,
+        "top": 80,
+        "right": 1408,
+        "bottom": 1487.7,
+        "width": 1124,
+        "height": 1407.7
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1715.7,
+        "width": 1188,
+        "height": 1715.7
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-dark",
+      "viewport": "desktop",
+      "theme": "dark",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 1716,
+      "activePanel": "tab-compose",
+      "dataTheme": "dark",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 284,
+        "top": 838,
+        "right": 1408,
+        "bottom": 986,
+        "width": 1124,
+        "height": 148
+      },
+      "composerWrap": {
+        "left": 284,
+        "top": 838,
+        "right": 1408,
+        "bottom": 986,
+        "width": 1124,
+        "height": 148
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 284,
+        "top": 80,
+        "right": 1408,
+        "bottom": 1487.7,
+        "width": 1124,
+        "height": 1407.7
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1715.7,
+        "width": 1188,
+        "height": 1715.7
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "integrations-light",
+      "viewport": "desktop",
+      "theme": "light",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 3580,
+      "activePanel": "tab-integrations",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": -127,
+        "right": 1440,
+        "bottom": 3452.6,
+        "width": 1188,
+        "height": 3579.6
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Integrations",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "integrations-dark",
+      "viewport": "desktop",
+      "theme": "dark",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 3580,
+      "activePanel": "tab-integrations",
+      "dataTheme": "dark",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": -127,
+        "right": 1440,
+        "bottom": 3452.6,
+        "width": 1188,
+        "height": 3579.6
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Integrations",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "empty-compose-light",
+      "viewport": "desktop",
+      "theme": "light",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 1000,
+      "activePanel": "tab-compose",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 284,
+        "top": 147,
+        "right": 1408,
+        "bottom": 295,
+        "width": 1124,
+        "height": 148
+      },
+      "composerWrap": {
+        "left": 284,
+        "top": 147,
+        "right": 1408,
+        "bottom": 295,
+        "width": 1124,
+        "height": 148
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 284,
+        "top": 80,
+        "right": 1408,
+        "bottom": 131,
+        "width": 1124,
+        "height": 51
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1000,
+        "width": 1188,
+        "height": 1000
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Empty QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 1,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "overview-light",
+      "viewport": "tablet",
+      "theme": "light",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "documentScrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 1397,
+      "activePanel": "tab-overview",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 768,
+        "bottom": 261,
+        "width": 768,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 768,
+        "bottom": 1397,
+        "width": 768,
+        "height": 1136
+      },
+      "projectList": {
+        "scrollWidth": 744,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeTabText": "Overview",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-light",
+      "viewport": "tablet",
+      "theme": "light",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "documentScrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 2069,
+      "activePanel": "tab-compose",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 1,
+      "interactiveOverlaps": [
+        {
+          "a": {
+            "tag": "button",
+            "id": null,
+            "cls": "btn",
+            "text": "Cancel"
+          },
+          "b": {
+            "tag": "div",
+            "id": null,
+            "cls": "tiptap ProseMirror",
+            "text": ""
+          },
+          "w": 59.7,
+          "h": 16.3
+        }
+      ],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 14,
+        "top": 858,
+        "right": 754,
+        "bottom": 1010,
+        "width": 740,
+        "height": 152
+      },
+      "composerWrap": {
+        "left": 14,
+        "top": 858,
+        "right": 754,
+        "bottom": 1010,
+        "width": 740,
+        "height": 152
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 14,
+        "top": 333,
+        "right": 754,
+        "bottom": 1853.1,
+        "width": 740,
+        "height": 1520.1
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 768,
+        "bottom": 261,
+        "width": 768,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 768,
+        "bottom": 2069.1,
+        "width": 768,
+        "height": 1808.1
+      },
+      "projectList": {
+        "scrollWidth": 744,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-light-bottom",
+      "viewport": "tablet",
+      "theme": "light",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "documentScrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 2069,
+      "activePanel": "tab-compose",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 14,
+        "top": 824.1,
+        "right": 754,
+        "bottom": 976.1,
+        "width": 740,
+        "height": 152
+      },
+      "composerWrap": {
+        "left": 14,
+        "top": 824.1,
+        "right": 754,
+        "bottom": 976.1,
+        "width": 740,
+        "height": 152
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 14,
+        "top": -712,
+        "right": 754,
+        "bottom": 808.1,
+        "width": 740,
+        "height": 1520.1
+      },
+      "sidebar": {
+        "left": 0,
+        "top": -1045,
+        "right": 768,
+        "bottom": -784,
+        "width": 768,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": -784,
+        "right": 768,
+        "bottom": 1024.1,
+        "width": 768,
+        "height": 1808.1
+      },
+      "projectList": {
+        "scrollWidth": 744,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-dark",
+      "viewport": "tablet",
+      "theme": "dark",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "documentScrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 2069,
+      "activePanel": "tab-compose",
+      "dataTheme": "dark",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 1,
+      "interactiveOverlaps": [
+        {
+          "a": {
+            "tag": "button",
+            "id": null,
+            "cls": "btn",
+            "text": "Cancel"
+          },
+          "b": {
+            "tag": "div",
+            "id": null,
+            "cls": "tiptap ProseMirror",
+            "text": ""
+          },
+          "w": 59.7,
+          "h": 16.3
+        }
+      ],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 14,
+        "top": 858,
+        "right": 754,
+        "bottom": 1010,
+        "width": 740,
+        "height": 152
+      },
+      "composerWrap": {
+        "left": 14,
+        "top": 858,
+        "right": 754,
+        "bottom": 1010,
+        "width": 740,
+        "height": 152
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 14,
+        "top": 333,
+        "right": 754,
+        "bottom": 1853.1,
+        "width": 740,
+        "height": 1520.1
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 768,
+        "bottom": 261,
+        "width": 768,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 768,
+        "bottom": 2069.1,
+        "width": 768,
+        "height": 1808.1
+      },
+      "projectList": {
+        "scrollWidth": 744,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "integrations-light",
+      "viewport": "tablet",
+      "theme": "light",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "documentScrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 6254,
+      "activePanel": "tab-integrations",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 768,
+        "bottom": 261,
+        "width": 768,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 768,
+        "bottom": 6254.1,
+        "width": 768,
+        "height": 5993.1
+      },
+      "projectList": {
+        "scrollWidth": 744,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 744,
+        "scrollLeft": 248,
+        "activeTabText": "Integrations",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "integrations-dark",
+      "viewport": "tablet",
+      "theme": "dark",
+      "innerWidth": 768,
+      "innerHeight": 1024,
+      "documentScrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 6254,
+      "activePanel": "tab-integrations",
+      "dataTheme": "dark",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 768,
+        "bottom": 261,
+        "width": 768,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 768,
+        "bottom": 6254.1,
+        "width": 768,
+        "height": 5993.1
+      },
+      "projectList": {
+        "scrollWidth": 744,
+        "clientWidth": 744,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 744,
+        "scrollLeft": 248,
+        "activeTabText": "Integrations",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "overview-light",
+      "viewport": "mobile",
+      "theme": "light",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "documentScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 1539,
+      "activePanel": "tab-overview",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 261,
+        "width": 390,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 390,
+        "bottom": 1538.5,
+        "width": 390,
+        "height": 1277.5
+      },
+      "projectList": {
+        "scrollWidth": 645,
+        "clientWidth": 366,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 0
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 366,
+        "scrollLeft": 0,
+        "activeTabText": "Overview",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-light",
+      "viewport": "mobile",
+      "theme": "light",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "documentScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 2685,
+      "activePanel": "tab-compose",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 4,
+      "interactiveOverlaps": [
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "button",
+            "id": "attach-btn",
+            "cls": "btn",
+            "text": "+"
+          },
+          "w": 33.9,
+          "h": 15
+        },
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "select",
+            "id": "mode",
+            "cls": "btn",
+            "text": "Ask Plan Execute Review Research Discuss"
+          },
+          "w": 95,
+          "h": 15
+        },
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "select",
+            "id": "priority",
+            "cls": "btn",
+            "text": "low medium high critical"
+          },
+          "w": 86,
+          "h": 15
+        },
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "button",
+            "id": "submit-initiative",
+            "cls": "btn primary",
+            "text": "↑"
+          },
+          "w": 36,
+          "h": 15
+        }
+      ],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 14,
+        "top": 678,
+        "right": 376,
+        "bottom": 830,
+        "width": 362,
+        "height": 152
+      },
+      "composerWrap": {
+        "left": 14,
+        "top": 678,
+        "right": 376,
+        "bottom": 830,
+        "width": 362,
+        "height": 152
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 14,
+        "top": 349,
+        "right": 376,
+        "bottom": 2468.9,
+        "width": 362,
+        "height": 2119.9
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 261,
+        "width": 390,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 390,
+        "bottom": 2684.9,
+        "width": 390,
+        "height": 2423.9
+      },
+      "projectList": {
+        "scrollWidth": 645,
+        "clientWidth": 366,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 0
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 366,
+        "scrollLeft": 8,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-light-bottom",
+      "viewport": "mobile",
+      "theme": "light",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "documentScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 2685,
+      "activePanel": "tab-compose",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 14,
+        "top": 643.9,
+        "right": 376,
+        "bottom": 795.9,
+        "width": 362,
+        "height": 152
+      },
+      "composerWrap": {
+        "left": 14,
+        "top": 643.9,
+        "right": 376,
+        "bottom": 795.9,
+        "width": 362,
+        "height": 152
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 14,
+        "top": -1492,
+        "right": 376,
+        "bottom": 627.9,
+        "width": 362,
+        "height": 2119.9
+      },
+      "sidebar": {
+        "left": 0,
+        "top": -1841,
+        "right": 390,
+        "bottom": -1580,
+        "width": 390,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": -1580,
+        "right": 390,
+        "bottom": 843.9,
+        "width": 390,
+        "height": 2423.9
+      },
+      "projectList": {
+        "scrollWidth": 645,
+        "clientWidth": 366,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 0
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 366,
+        "scrollLeft": 8,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "command-center-dark",
+      "viewport": "mobile",
+      "theme": "dark",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "documentScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 2685,
+      "activePanel": "tab-compose",
+      "dataTheme": "dark",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 4,
+      "interactiveOverlaps": [
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "button",
+            "id": "attach-btn",
+            "cls": "btn",
+            "text": "+"
+          },
+          "w": 33.9,
+          "h": 15
+        },
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "select",
+            "id": "mode",
+            "cls": "btn",
+            "text": "Ask Plan Execute Review Research Discuss"
+          },
+          "w": 95,
+          "h": 15
+        },
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "select",
+            "id": "priority",
+            "cls": "btn",
+            "text": "low medium high critical"
+          },
+          "w": 86,
+          "h": 15
+        },
+        {
+          "a": {
+            "tag": "summary",
+            "id": null,
+            "cls": null,
+            "text": "Action log (4 steps)"
+          },
+          "b": {
+            "tag": "button",
+            "id": "submit-initiative",
+            "cls": "btn primary",
+            "text": "↑"
+          },
+          "w": 36,
+          "h": 15
+        }
+      ],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 14,
+        "top": 678,
+        "right": 376,
+        "bottom": 830,
+        "width": 362,
+        "height": 152
+      },
+      "composerWrap": {
+        "left": 14,
+        "top": 678,
+        "right": 376,
+        "bottom": 830,
+        "width": 362,
+        "height": 152
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 14,
+        "top": 349,
+        "right": 376,
+        "bottom": 2468.9,
+        "width": 362,
+        "height": 2119.9
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 261,
+        "width": 390,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 390,
+        "bottom": 2684.9,
+        "width": 390,
+        "height": 2423.9
+      },
+      "projectList": {
+        "scrollWidth": 645,
+        "clientWidth": 366,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 0
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 366,
+        "scrollLeft": 8,
+        "activeTabText": "Command Center",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "integrations-light",
+      "viewport": "mobile",
+      "theme": "light",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "documentScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 8164,
+      "activePanel": "tab-integrations",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 261,
+        "width": 390,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 390,
+        "bottom": 8164.1,
+        "width": 390,
+        "height": 7903.1
+      },
+      "projectList": {
+        "scrollWidth": 645,
+        "clientWidth": 366,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 0
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 366,
+        "scrollLeft": 616,
+        "activeTabText": "Integrations",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "integrations-dark",
+      "viewport": "mobile",
+      "theme": "dark",
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "documentScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 8164,
+      "activePanel": "tab-integrations",
+      "dataTheme": "dark",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 261,
+        "width": 390,
+        "height": 261
+      },
+      "main": {
+        "left": 0,
+        "top": 261,
+        "right": 390,
+        "bottom": 8164.1,
+        "width": 390,
+        "height": 7903.1
+      },
+      "projectList": {
+        "scrollWidth": 645,
+        "clientWidth": 366,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 0
+      },
+      "tabsNav": {
+        "scrollWidth": 992,
+        "clientWidth": 366,
+        "scrollLeft": 616,
+        "activeTabText": "Integrations",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "loading-overview",
+      "viewport": "desktop",
+      "theme": "dark",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 1000,
+      "activePanel": "tab-overview",
+      "dataTheme": "dark",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1000,
+        "width": 1188,
+        "height": 1000
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Overview",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 0,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    },
+    {
+      "scenario": "integrations-after-restart-light",
+      "viewport": "desktop",
+      "theme": "light",
+      "innerWidth": 1440,
+      "innerHeight": 1000,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "horizontalPageOverflowPx": 0,
+      "documentScrollHeight": 3601,
+      "activePanel": "tab-integrations",
+      "dataTheme": "light",
+      "overflowersCount": 0,
+      "overflowers": [],
+      "clippedCount": 0,
+      "clipped": [],
+      "interactiveOverlapsCount": 0,
+      "interactiveOverlaps": [],
+      "sidebarMainOverlap": null,
+      "composer": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerWrap": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "composerInViewport": true,
+      "thread": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "width": 0,
+        "height": 0
+      },
+      "sidebar": {
+        "left": 0,
+        "top": 0,
+        "right": 252,
+        "bottom": 1000,
+        "width": 252,
+        "height": 1000
+      },
+      "main": {
+        "left": 252,
+        "top": 0,
+        "right": 1440,
+        "bottom": 3600.6,
+        "width": 1188,
+        "height": 3600.6
+      },
+      "projectList": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeProjectText": "Synthetic Aurora QA 0 🗑",
+        "activeProjectVisibleFraction": 1
+      },
+      "tabsNav": {
+        "scrollWidth": 227,
+        "clientWidth": 227,
+        "scrollLeft": 0,
+        "activeTabText": "Integrations",
+        "activeTabVisibleFraction": 1
+      },
+      "threadRuns": 8,
+      "discoveryCards": 11,
+      "personalPathCount": 0,
+      "personalPathInText": 0,
+      "hiddenTemplateUserPathCount": 1,
+      "hiddenTemplateUserPathSample": [
+        "/Users/<user>"
+      ]
+    }
+  ],
+  "scenarios": {
+    "desktop": {
+      "editor": {
+        "tiptap": true,
+        "contentEditable": false,
+        "editorHeight": 0,
+        "composerStatus": ""
+      },
+      "editorActive": {
+        "tiptap": true,
+        "contentEditable": false,
+        "editorHeight": 120,
+        "composerStatus": ""
+      },
+      "thread": {
+        "runs": 8,
+        "waitingBadges": 8,
+        "textLength": 2683,
+        "head": "Synthetic QA · long thread 04: List the questions you would ask before touching an unfamiliar repository. This is synthetic sample content for layout only. waiting for capacity 03:19:03 Cancel No local conversational model is available; this mode does not esca",
+        "emptyCard": false,
+        "composerStatus": "",
+        "threadButtons": [
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel"
+        ]
+      }
+    },
+    "bubbles": {
+      "mixed": {
+        "text": "Synthetic QA · mixed Arabic/English — اشرح بإيجاز كيف يعمل التدفق المحلي، ثم قارن بين وضع Ask ووضع Execute. This is fabricated test content, not a real request. Keep the word verification.",
+        "direction": "ltr",
+        "dirAttribute": null,
+        "whiteSpace": "pre-wrap",
+        "wordBreak": "break-word",
+        "overflowWrap": "normal",
+        "width": 877,
+        "height": 67,
+        "scrollWidth": 875,
+        "clientWidth": 875,
+        "overflowX": "visible"
+      },
+      "arabic": {
+        "text": "ما حالة التحقق من التدفق المحلي؟ هذه بيانات اصطناعية لاختبار العرض فقط، ولا تتضمن أي معلومات حقيقية.",
+        "direction": "ltr",
+        "dirAttribute": null,
+        "whiteSpace": "pre-wrap",
+        "wordBreak": "break-word",
+        "overflowWrap": "normal",
+        "width": 649,
+        "height": 44,
+        "scrollWidth": 647,
+        "clientWidth": 647,
+        "overflowX": "visible"
+      }
+    },
+    "discovery": {
+      "cards": 11,
+      "names": [
+        "DS · DeepSeek Harness",
+        "CL · Claude Code",
+        "CX · OpenAI Codex CLI",
+        "CR · Cursor Agent CLI",
+        "KM · Kimi Code CLI",
+        "OC · OpenCode",
+        "GM · Gemini CLI",
+        "OL · Ollama",
+        "LM · LM Studio",
+        "MX · MLX runtime",
+        "LC · llama.cpp"
+      ],
+      "status": "Read-only discovery complete · 7 installed · 0 enabled. Tick agents, then Save selected agents.",
+      "checked": [],
+      "disabled": [
+        "opencode",
+        "gemini-cli",
+        "lm-studio",
+        "mlx"
+      ],
+      "enabledCards": [],
+      "selectedNotEnabledCards": [],
+      "pathTokens": [
+        "~/.local/bin/claude",
+        "~/.local/bin/codex",
+        "~/.local/bin/cursor-agent",
+        "~/.kimi-code/bin/kimi",
+        "~/Library/Application Support/shall-control-center/tools/ollama/ollama"
+      ]
+    },
+    "saveSelection": {
+      "ui": {
+        "status": "Saved and verified · 1 selected · 1 enabled. Selections persist across restarts; registration and execution permission are separate.",
+        "checked": [
+          "deepseek"
+        ],
+        "deepseekBadge": [
+          "Enabled"
+        ],
+        "deepseekButtons": [
+          "Test connection",
+          "Disable",
+          "Create handoff"
+        ]
+      },
+      "apiDeepseek": {
+        "key": "deepseek",
+        "selected": true,
+        "enabled": true,
+        "installed": true,
+        "status": "handoff_ready"
+      }
+    },
+    "emptyState": {
+      "ui": {
+        "activeProject": "Synthetic Empty QA 0 🗑",
+        "threadText": "No prompts yet in this project. Write one below — runs queue and execute in order.",
+        "threadRuns": 1,
+        "composerStatus": "",
+        "activePanel": "tab-compose"
+      },
+      "auditSummary": {
+        "overflowers": 0,
+        "clipped": 0,
+        "overlaps": 0
+      },
+      "restoredRuns": 8
+    },
+    "tablet": {
+      "editor": {
+        "tiptap": true,
+        "contentEditable": false,
+        "editorHeight": 0,
+        "composerStatus": ""
+      },
+      "editorActive": {
+        "tiptap": true,
+        "contentEditable": false,
+        "editorHeight": 80,
+        "composerStatus": ""
+      },
+      "thread": {
+        "runs": 8,
+        "waitingBadges": 8,
+        "textLength": 2683,
+        "head": "Synthetic QA · long thread 04: List the questions you would ask before touching an unfamiliar repository. This is synthetic sample content for layout only. waiting for capacity 03:19:03 Cancel No local conversational model is available; this mode does not esca",
+        "emptyCard": false,
+        "composerStatus": "",
+        "threadButtons": [
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel"
+        ]
+      },
+      "discovery": {
+        "cards": 11,
+        "names": [
+          "DS · DeepSeek Harness",
+          "CL · Claude Code",
+          "CX · OpenAI Codex CLI",
+          "CR · Cursor Agent CLI",
+          "KM · Kimi Code CLI",
+          "OC · OpenCode",
+          "GM · Gemini CLI",
+          "OL · Ollama",
+          "LM · LM Studio",
+          "MX · MLX runtime",
+          "LC · llama.cpp"
+        ],
+        "status": "Read-only discovery complete · 7 installed · 1 enabled. Tick agents, then Save selected agents.",
+        "checked": [
+          "deepseek"
+        ],
+        "disabled": [
+          "opencode",
+          "gemini-cli",
+          "lm-studio",
+          "mlx"
+        ],
+        "enabledCards": [
+          "deepseek"
+        ],
+        "selectedNotEnabledCards": [],
+        "pathTokens": [
+          "~/.local/bin/claude",
+          "~/.local/bin/codex",
+          "~/.local/bin/cursor-agent",
+          "~/.kimi-code/bin/kimi",
+          "~/Library/Application Support/shall-control-center/tools/ollama/ollama"
+        ]
+      }
+    },
+    "mobile": {
+      "editor": {
+        "tiptap": true,
+        "contentEditable": false,
+        "editorHeight": 0,
+        "composerStatus": ""
+      },
+      "editorActive": {
+        "tiptap": true,
+        "contentEditable": false,
+        "editorHeight": 80,
+        "composerStatus": ""
+      },
+      "thread": {
+        "runs": 8,
+        "waitingBadges": 8,
+        "textLength": 2683,
+        "head": "Synthetic QA · long thread 04: List the questions you would ask before touching an unfamiliar repository. This is synthetic sample content for layout only. waiting for capacity 03:19:03 Cancel No local conversational model is available; this mode does not esca",
+        "emptyCard": false,
+        "composerStatus": "",
+        "threadButtons": [
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel",
+          "Cancel"
+        ]
+      },
+      "discovery": {
+        "cards": 11,
+        "names": [
+          "DS · DeepSeek Harness",
+          "CL · Claude Code",
+          "CX · OpenAI Codex CLI",
+          "CR · Cursor Agent CLI",
+          "KM · Kimi Code CLI",
+          "OC · OpenCode",
+          "GM · Gemini CLI",
+          "OL · Ollama",
+          "LM · LM Studio",
+          "MX · MLX runtime",
+          "LC · llama.cpp"
+        ],
+        "status": "Read-only discovery complete · 7 installed · 1 enabled. Tick agents, then Save selected agents.",
+        "checked": [
+          "deepseek"
+        ],
+        "disabled": [
+          "opencode",
+          "gemini-cli",
+          "lm-studio",
+          "mlx"
+        ],
+        "enabledCards": [
+          "deepseek"
+        ],
+        "selectedNotEnabledCards": [],
+        "pathTokens": [
+          "~/.local/bin/claude",
+          "~/.local/bin/codex",
+          "~/.local/bin/cursor-agent",
+          "~/.kimi-code/bin/kimi",
+          "~/Library/Application Support/shall-control-center/tools/ollama/ollama"
+        ]
+      }
+    },
+    "mobileDeepLinks": [
+      {
+        "hash": "#compose",
+        "activePanel": "tab-compose",
+        "activeTab": "compose",
+        "tabsScrollLeft": 0,
+        "tabsScrollWidth": 992,
+        "tabsClientWidth": 366,
+        "activeTabVisibleFraction": 0.94,
+        "activeTabRect": {
+          "left": 254,
+          "right": 386
+        },
+        "navRect": {
+          "left": 12,
+          "right": 378
+        },
+        "contentReady": true
+      },
+      {
+        "hash": "#integrations",
+        "activePanel": "tab-integrations",
+        "activeTab": "integrations",
+        "tabsScrollLeft": 0,
+        "tabsScrollWidth": 992,
+        "tabsClientWidth": 366,
+        "activeTabVisibleFraction": 0,
+        "activeTabRect": {
+          "left": 763,
+          "right": 860
+        },
+        "navRect": {
+          "left": 12,
+          "right": 378
+        },
+        "contentReady": true
+      },
+      {
+        "hash": "#outcomes",
+        "activePanel": "tab-outcomes",
+        "activeTab": "outcomes",
+        "tabsScrollLeft": 0,
+        "tabsScrollWidth": 992,
+        "tabsClientWidth": 366,
+        "activeTabVisibleFraction": 0,
+        "activeTabRect": {
+          "left": 864,
+          "right": 950
+        },
+        "navRect": {
+          "left": 12,
+          "right": 378
+        },
+        "contentReady": true
+      }
+    ]
+  },
+  "buckets": [
+    {
+      "label": "desktop",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "tablet",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "mobile",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "deep-link",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": [
+        {
+          "status": 500,
+          "url": "/api/v1/cost"
+        }
+      ]
+    },
+    {
+      "label": "mobile-deeplink-compose",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "mobile-deeplink-integrations",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "mobile-deeplink-outcomes",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "state-loading-overview",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "state-loading-thread",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    },
+    {
+      "label": "state-error-http",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": [
+        {
+          "status": 500,
+          "url": "/api/v1/prompts?projectId=p_fe4fde53"
+        }
+      ]
+    },
+    {
+      "label": "state-error-network",
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "pageErrors": [
+        "Failed to fetch"
+      ],
+      "requestFailures": [
+        {
+          "url": "/api/v1/prompts?projectId=p_fe4fde53",
+          "error": "net::ERR_FAILED"
+        }
+      ],
+      "httpErrors": []
+    },
+    {
+      "label": "state-error-discovery",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": [
+        {
+          "status": 500,
+          "url": "/api/v1/agent-integrations/discover"
+        }
+      ]
+    },
+    {
+      "label": "after-restart",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": []
+    }
+  ],
+  "deepLinks": [
+    {
+      "tab": "compose",
+      "ready": true,
+      "ms": 308,
+      "error": null,
+      "hash": "#compose",
+      "activePanel": "tab-compose",
+      "activeNavTab": "compose",
+      "threadRuns": 8,
+      "integrationCards": 0,
+      "modelCards": 0,
+      "kanbanCols": 0,
+      "doraCards": 0,
+      "costCards": 0,
+      "workforceCards": 0,
+      "fleetCards": 0,
+      "sampleText": "Command Center Prompt your workspace — runs queue and execute in order, with every step shown. Synthetic QA · long thread 04: List the quest"
+    },
+    {
+      "tab": "integrations",
+      "ready": true,
+      "ms": 10050,
+      "error": null,
+      "hash": "#integrations",
+      "activePanel": "tab-integrations",
+      "activeNavTab": "integrations",
+      "threadRuns": 8,
+      "integrationCards": 5,
+      "modelCards": 0,
+      "kanbanCols": 0,
+      "doraCards": 0,
+      "costCards": 0,
+      "workforceCards": 0,
+      "fleetCards": 0,
+      "sampleText": "Settings → AI Agents — Discover Installed Agents Discover supported tools through documented commands, configured paths and the Applications"
+    },
+    {
+      "tab": "models",
+      "ready": true,
+      "ms": 437,
+      "error": null,
+      "hash": "#models",
+      "activePanel": "tab-models",
+      "activeNavTab": "models",
+      "threadRuns": 8,
+      "integrationCards": 0,
+      "modelCards": 1,
+      "kanbanCols": 0,
+      "doraCards": 0,
+      "costCards": 0,
+      "workforceCards": 0,
+      "fleetCards": 0,
+      "sampleText": "Local Models No models in the catalog yet — use discovery below. Discover open-source LLMs Live HuggingFace search, ranked for this machine "
+    },
+    {
+      "tab": "kanban",
+      "ready": true,
+      "ms": 188,
+      "error": null,
+      "hash": "#kanban",
+      "activePanel": "tab-kanban",
+      "activeNavTab": "kanban",
+      "threadRuns": 8,
+      "integrationCards": 0,
+      "modelCards": 0,
+      "kanbanCols": 7,
+      "doraCards": 0,
+      "costCards": 0,
+      "workforceCards": 0,
+      "fleetCards": 0,
+      "sampleText": "Kanban Guarded workflow — drag cards between columns Trello-style, or use the move menu. Forward moves into review require evidence, enforce"
+    },
+    {
+      "tab": "outcomes",
+      "ready": true,
+      "ms": 257,
+      "error": null,
+      "hash": "#outcomes",
+      "activePanel": "tab-outcomes",
+      "activeNavTab": "outcomes",
+      "threadRuns": 8,
+      "integrationCards": 0,
+      "modelCards": 0,
+      "kanbanCols": 0,
+      "doraCards": 4,
+      "costCards": 0,
+      "workforceCards": 0,
+      "fleetCards": 0,
+      "sampleText": "Outcomes — delivery metrics Whole-platform view across all projects, computed live from real transition history. A metric with insufficient "
+    },
+    {
+      "tab": "cost",
+      "ready": true,
+      "ms": 3896,
+      "error": null,
+      "hash": "#cost",
+      "activePanel": "tab-cost",
+      "activeNavTab": "cost",
+      "threadRuns": 8,
+      "integrationCards": 0,
+      "modelCards": 0,
+      "kanbanCols": 0,
+      "doraCards": 0,
+      "costCards": 1,
+      "workforceCards": 0,
+      "fleetCards": 0,
+      "sampleText": "Cost — $0 spending posture The platform policy is zero additional spending (ADR-004). This dashboard proves it continuously: what runs free,"
+    },
+    {
+      "tab": "workforce",
+      "ready": true,
+      "ms": 289,
+      "error": null,
+      "hash": "#workforce",
+      "activePanel": "tab-workforce",
+      "activeNavTab": "workforce",
+      "threadRuns": 8,
+      "integrationCards": 0,
+      "modelCards": 0,
+      "kanbanCols": 0,
+      "doraCards": 0,
+      "costCards": 0,
+      "workforceCards": 7,
+      "fleetCards": 0,
+      "sampleText": "Agent Workforce Your configurable AI engineering organization — departments, roles, routing preferences and collaboration. Roles never bind "
+    },
+    {
+      "tab": "fleet",
+      "ready": true,
+      "ms": 245,
+      "error": null,
+      "hash": "#fleet",
+      "activePanel": "tab-fleet",
+      "activeNavTab": "fleet",
+      "threadRuns": 8,
+      "integrationCards": 0,
+      "modelCards": 0,
+      "kanbanCols": 0,
+      "doraCards": 0,
+      "costCards": 0,
+      "workforceCards": 0,
+      "fleetCards": 1,
+      "sampleText": "Agents Your virtual engineering org (9 fixed roles, single coordinator per work item). Bootstrap standard org Reload No agents yet — bootstr"
+    }
+  ],
+  "states": {
+    "errorCost": {
+      "costPolicyText": "Cost data unavailable.",
+      "costAwsChildren": 0,
+      "costProvidersChildren": 0,
+      "costPolicyCards": 1
+    },
+    "loadingOverview": {
+      "intercepted": 1,
+      "statusText": "Loading verified platform state…",
+      "metricCards": 0,
+      "ariaBusy": null,
+      "hasSpinner": false,
+      "recovered": true,
+      "pageErrors": [],
+      "consoleErrors": []
+    },
+    "loadingThread": {
+      "intercepted": 1,
+      "threadChildren": 1,
+      "threadText": "Select or create a project to open its conversations. No prompt is sent until a project is explicitly chosen.",
+      "composerStatus": "Select a project first.",
+      "threadAriaBusy": null,
+      "hasLoadingIndicator": false,
+      "recoveredRuns": 8
+    },
+    "errorHttp": {
+      "threadText": "Synthetic QA error: conversation store unavailable (fabricated).",
+      "threadButtons": [],
+      "threadRole": null,
+      "composerStatus": "Select a project first.",
+      "hasRetry": false,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": []
+    },
+    "errorNetwork": {
+      "threadChildren": 1,
+      "threadText": "Select or create a project to open its conversations. No prompt is sent until a project is explicitly chosen.",
+      "composerStatus": "Select a project first.",
+      "hasErrorUi": true,
+      "consoleErrors": [
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "pageErrors": [
+        "Failed to fetch"
+      ],
+      "requestFailures": [
+        {
+          "url": "/api/v1/prompts?projectId=p_fe4fde53",
+          "error": "net::ERR_FAILED"
+        }
+      ]
+    },
+    "errorDiscovery": {
+      "status": "Discovery failed: Synthetic QA discovery failure (fabricated).",
+      "cards": 0,
+      "gridText": "",
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      ],
+      "pageErrors": []
+    }
+  },
+  "persistence": {
+    "beforeRestart": {
+      "port": 53479,
+      "apiDeepseek": {
+        "key": "deepseek",
+        "selected": true,
+        "enabled": true,
+        "installed": true,
+        "status": "handoff_ready"
+      },
+      "activeProject": "Synthetic Aurora QA"
+    },
+    "afterRestart": {
+      "port": 54311,
+      "apiDeepseek": {
+        "key": "deepseek",
+        "selected": true,
+        "enabled": true,
+        "installed": true,
+        "status": "handoff_ready"
+      },
+      "activeProject": "Synthetic Aurora QA",
+      "projects": [
+        "Synthetic Empty QA",
+        "Synthetic Beacon QA",
+        "Synthetic Aurora QA"
+      ],
+      "promptRuns": 8,
+      "promptStatuses": {
+        "waiting": 8
+      },
+      "ui": {
+        "cards": 11,
+        "names": [
+          "DS · DeepSeek Harness",
+          "CL · Claude Code",
+          "CX · OpenAI Codex CLI",
+          "CR · Cursor Agent CLI",
+          "KM · Kimi Code CLI",
+          "OC · OpenCode",
+          "GM · Gemini CLI",
+          "OL · Ollama",
+          "LM · LM Studio",
+          "MX · MLX runtime",
+          "LC · llama.cpp"
+        ],
+        "status": "Read-only discovery complete · 7 installed · 1 enabled. Tick agents, then Save selected agents.",
+        "checked": [
+          "deepseek"
+        ],
+        "disabled": [
+          "opencode",
+          "gemini-cli",
+          "lm-studio",
+          "mlx"
+        ],
+        "enabledCards": [
+          "deepseek"
+        ],
+        "selectedNotEnabledCards": [],
+        "pathTokens": [
+          "~/.local/bin/claude",
+          "~/.local/bin/codex",
+          "~/.local/bin/cursor-agent",
+          "~/.kimi-code/bin/kimi",
+          "~/Library/Application Support/shall-control-center/tools/ollama/ollama"
+        ]
+      },
+      "deepseekCard": {
+        "checkboxPresent": true,
+        "checked": true,
+        "badge": [
+          "Enabled"
+        ],
+        "buttons": [
+          "Test connection",
+          "Disable",
+          "Create handoff"
+        ]
+      }
+    }
+  },
+  "defects": [],
+  "remainingGaps": [],
+  "complete": true,
+  "serverRuns": [
+    {
+      "port": 53479,
+      "pid": 24617,
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "logHead": "Shall Control Center → http://localhost:53479/ (bound 127.0.0.1)\nError: no such table: cloud_connections\n    at file://~/Documents/Peraonal/Work/_worktrees/shall-control-center/worker-6-visual-qa/apps/local-runtime/src/app.js:346:28\n    at async dispatch (file://~/Documents/Peraonal/Work/_worktrees/shall-control-center/worker-6-visual-qa/node_modules/hono/dist/compose.js:35:11)\n    at async file://~/Documents/Peraonal/Work/_worktrees/shall-control-center/worker-6"
+    },
+    {
+      "port": 54311,
+      "pid": 28922,
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "logHead": "Shall Control Center → http://localhost:54311/ (bound 127.0.0.1)\nShall Control Center received SIGTERM; pausing active runs for recovery…\n"
+    }
+  ]
+}
