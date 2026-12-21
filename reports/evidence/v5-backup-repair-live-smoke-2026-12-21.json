@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "projectId": "p_e4ebf7b8",
+  "refreshCheckboxEnabled": true,
+  "newBackupId": "bkp_2026-12-21T17-43-32-836Z_b5a023",
+  "newBackupStatus": "completed",
+  "newBackupExists": true,
+  "applyResultShown": true,
+  "consoleErrors": [],
+  "limits": [
+    "Live Chromium smoke against a temporary runtime data dir with synthetic stale backup row; encrypted local backup only; no off-device restore drill."
+  ]
+}

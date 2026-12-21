@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-172 — Live browser smoke: encrypted backup repair via Diagnose UI; 754 tests
+
+**Status: goal active round 20; #35/BR-09 still Partial.**
+
+- Live Chromium against scheduler-disabled temp runtime with `SHALL_BACKUP_PASSPHRASE` (>=12) and `SHALL_BACKUP_DIR`, plus a synthetic old completed backup row. Diagnose Shall repair checkbox for refresh_backup was enabled; unchecked requeue and checked refresh; created plan and applied via UI; result showed `executed` and `backupFreshAfter` true; new `bkp_...` completed row and `.shallbak` archive existed; zero console errors; screenshot `reports/screenshots/v5-health-backup-repair-ui.png`.
+- Evidence `reports/evidence/v5-backup-repair-live-smoke-2026-12-21.json`: `ok=true`, `refreshCheckboxEnabled=true`, `newBackupStatus=completed`, `newBackupExists=true`, `consoleErrors=[]`. Limits: temp data; local encrypted backup only, no off-device restore drill.
+
 ## CP-2026-12-21-171 — Operational Trust refresh_backup wired to encrypted backup runner; 754 tests
 
 **Status: goal active round 19; #35/BR-09 still Partial.**
