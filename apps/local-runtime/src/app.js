@@ -86,6 +86,16 @@ import {
 } from '../../../packages/shall-plugins/src/catalog.js';
 import { createCatalogAdapters, LOCAL_IDS as PLUGIN_LOCAL_ADAPTER_IDS } from '../../../packages/shall-plugins/src/adapters.js';
 import { createAdapterRegistry, pluginServiceGate } from '../../../packages/shall-plugins/src/adapter-contract.js';
+// V6.5 §6 credential-gated plugin connection lifecycle + Keychain-backed vault.
+// Direct source imports keep packages/shall-plugins/src/index.js untouched.
+import {
+  createConnectionLifecycle, defineProviderFlow, configureProviderFlow,
+  PROVIDER_FLOW_CONFIGS, CONNECTION_STATUS,
+} from '../../../packages/shall-plugins/src/connection-lifecycle.js';
+import {
+  createCredentialVault, createMemoryCredentialStore,
+} from '../../../packages/shall-plugins/src/secure-store-contract.js';
+import { createMacosKeychainVault } from '../../../scripts/macos-keychain-vault.mjs';
 // V6.4 safe local update engine (sync, local-filesystem only; no network or auto-install).
 import {
   getStatus as getUpdateStatus, checkNow as checkUpdatesNow, previewUpdate as previewUpdates,
@@ -305,6 +315,12 @@ const AUTH_SESSION_TAIL_LENGTH = 8;
 const AUTH_REAUTH_TOKEN_MAX_AGE_MS = 5 * 60 * 1000;
 const AUTH_TEST_IDP_ENV = 'SHALL_AUTH_TEST_IDP';
 const AUTH_TEST_DATA_ENV = 'SHALL_AUTH_TEST_DATA';
+// V6.5 §6 plugin connections — test-only loopback provider gate (same
+// multi-signal shape as the auth test IdP: two explicit env flags, a
+// non-production runtime, isolated data and an injected loopback-only
+// descriptor whose redirect URI is this runtime's own callback route).
+const PLUGIN_CONNECTION_TEST_PROVIDER_ENV = 'SHALL_PLUGIN_CONNECTION_TEST_PROVIDER';
+const PLUGIN_CONNECTION_TEST_DATA_ENV = 'SHALL_PLUGIN_CONNECTION_TEST_DATA';
 const AUTH_CALLBACK_ERROR_STATUS = Object.freeze({
   attempt_expired: 410,
   authorization_denied: 403,
@@ -405,6 +421,22 @@ export function createApp({
   pluginAdapters: pluginAdapterOverride = null,
   pluginHealthTimeoutMs = 2500,
   pluginHealthCacheTtlMs = 30_000,
+  // V6.5 §6 plugin connection lifecycle seams. Production defaults are: the
+  // 8 public PKCE flow placeholders (+ SHALL_PLUGIN_CONNECTION_FLOWS public
+  // clientId/redirectUri overrides), a fail-closed verifier until a provider
+  // hook is supplied, and the macOS Keychain vault on darwin (in-memory
+  // reference on other platforms). No hook receives a real vendor secret.
+  pluginConnectionFlows: pluginConnectionFlowDefinitions = null,
+  pluginConnectionVerify = null,
+  pluginConnectionRefresh = null,
+  pluginConnectionVaultFactory = null,
+  pluginConnectionNow = null,
+  pluginConnectionAttemptTtlMs = null,
+  pluginConnectionRefreshSkewMs = null,
+  pluginConnectionAuditLimit = null,
+  // Test-only loopback provider descriptor; ignored unless the two env flags
+  // + non-production + isolated data + loopback-only descriptor all hold.
+  pluginConnectionTestProvider = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -5877,6 +5909,553 @@ export function createApp({
       return pluginJson(c, { ok: true, result });
     } catch {
       return pluginJsonError(c, 500, 'plugin_action_failed', 'adapter action could not be completed');
+    }
+  });
+
+  // --- V6.5 §6 plugin connection lifecycle + Keychain-backed credential vault --
+  // Contract (host-owned; the pure lifecycle is
+  // packages/shall-plugins/src/connection-lifecycle.js, the vault contract is
+  // secure-store-contract.js and the macOS Keychain backend is
+  // scripts/macos-keychain-vault.mjs):
+  //   GET  /api/v1/plugins/connections?workspaceId=&providerId=&includeDisconnected=1
+  //   GET  /api/v1/plugins/connections/status?workspaceId=
+  //   POST /api/v1/plugins/connections/:provider/begin
+  //   GET  /api/v1/plugins/connections/:provider/callback?code=&state=
+  //   POST /api/v1/plugins/connections/:connectionId/disconnect
+  //   POST /api/v1/plugins/connections/:connectionId/default
+  // Scope always comes from the server: the signed-in principal's legacy
+  // user id (`ownerIdForRequest`) plus an explicit, validated workspaceId
+  // (default: the owner's default active workspace). Request input can never
+  // name another user. In auth-gated mode these paths fall through the
+  // owner-only default-deny (401 signed-out, 423 locked, 403 non-owner); in
+  // legacy mode they are scoped to the bootstrap owner like every V3 API.
+  // SAFE METADATA (records/defaults/audit) and pending attempts live only in
+  // process memory: connection-lifecycle.js has no hydration API and editing
+  // it is outside this workstream's file scope. Credential bundles go only
+  // to the injected vault — never to a record, audit entry, log or response.
+  // No route ever returns an access token (there is no token-export route).
+
+  const pluginConnectionErrorStatus = Object.freeze({
+    configuration_required: 409,
+    invalid_request: 400,
+    unknown_provider: 404,
+    missing_state: 400,
+    state_mismatch: 400,
+    attempt_expired: 410,
+    attempt_replayed: 409,
+    provider_mismatch: 409,
+    callback_mismatch: 400,
+    return_target_mismatch: 403,
+    user_switched: 409,
+    authorization_denied: 403,
+    authorization_failed: 502,
+    identity_unverified: 422,
+    scopes_unverified: 422,
+    no_useful_capability: 422,
+    credential_missing: 409,
+    storage_failed: 503,
+    not_found: 404,
+    not_connected: 409,
+    reconnect_required: 409,
+    credential_expired: 409,
+    refresh_failed: 502,
+    operation_failed: 500,
+  });
+  const pluginConnectionFailure = (code, message, extra = {}) => ({
+    ok: false,
+    code,
+    error: { code, message, remedy: null, retryable: false, details: null },
+    ...extra,
+  });
+  const pluginConnectionVaultFactoryResolved = typeof pluginConnectionVaultFactory === 'function'
+    ? pluginConnectionVaultFactory
+    : ({ userKey, providerId }) => (
+      process.platform === 'darwin'
+        ? createMacosKeychainVault({ userKey, providerId })
+        : createCredentialVault({ store: createMemoryCredentialStore() })
+    );
+  const pluginConnectionVaultSummary = () => (typeof pluginConnectionVaultFactory === 'function'
+    ? { backend: 'injected', persistent: null }
+    : (process.platform === 'darwin'
+      ? { backend: 'macos-keychain', persistent: true }
+      : { backend: 'memory-reference', persistent: false }));
+  const pluginConnectionPersistence = () => ({
+    metadata: 'process-memory',
+    pendingAttempts: 'process-memory',
+    credentials: typeof pluginConnectionVaultFactory === 'function'
+      ? 'injected-vault'
+      : (process.platform === 'darwin' ? 'macos-keychain' : 'memory-reference'),
+  });
+
+  // Public PKCE flow configuration. The 8 merged placeholders stay
+  // unconfigured (clientId/redirectUri blank) unless SHALL_PLUGIN_CONNECTION_FLOWS
+  // supplies ONLY those two public fields as JSON:
+  //   {"github":{"clientId":"<public>","redirectUri":"http://127.0.0.1:<port>/api/v1/plugins/connections/github/callback"}}
+  // Any other field (a client secret) is refused by configureProviderFlow;
+  // invalid entries are ignored and the provider stays unconfigured/fail-closed.
+  const pluginConnectionFlows = new Map();
+  for (const [providerId, flow] of Object.entries(PROVIDER_FLOW_CONFIGS)) pluginConnectionFlows.set(providerId, flow);
+  let pluginConnectionEnvFlows = {};
+  try {
+    const parsed = JSON.parse(String(process.env.SHALL_PLUGIN_CONNECTION_FLOWS ?? '{}'));
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) pluginConnectionEnvFlows = parsed;
+  } catch { /* malformed config leaves every provider unconfigured */ }
+  for (const [providerId, patch] of Object.entries(pluginConnectionEnvFlows)) {
+    const base = pluginConnectionFlows.get(providerId);
+    if (!base || !patch || typeof patch !== 'object' || Array.isArray(patch)) continue;
+    // Only the two public fields are accepted; a secret-like extra field makes
+    // the whole entry invalid (the provider stays unconfigured, fail closed).
+    if (Object.keys(patch).some((key) => key !== 'clientId' && key !== 'redirectUri')) continue;
+    if (typeof patch.clientId !== 'string' || typeof patch.redirectUri !== 'string') continue;
+    try { pluginConnectionFlows.set(providerId, configureProviderFlow(base, { clientId: patch.clientId, redirectUri: patch.redirectUri })); }
+    catch { /* invalid public configuration stays unconfigured */ }
+  }
+  for (const candidate of (Array.isArray(pluginConnectionFlowDefinitions) ? pluginConnectionFlowDefinitions : [])) {
+    try {
+      // defineProviderFlow() emits `scopes.required: []` when no scope is
+      // marked required, but createConnectionLifecycle() re-defines every flow
+      // and rejects an empty required list. Fill an omitted/empty required
+      // list with the requested scopes so injected/host-defined flows stay
+      // accepted; `required` is only validated by the lifecycle (connection
+      // status derives from grantedScopes vs requestedScopes), never used to
+      // decide a grant.
+      let normalized = candidate;
+      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)
+        && candidate.scopes && typeof candidate.scopes === 'object'
+        && Array.isArray(candidate.scopes.requested)
+        && (!Array.isArray(candidate.scopes.required) || candidate.scopes.required.length === 0)) {
+        normalized = { ...candidate, scopes: { ...candidate.scopes, required: [...candidate.scopes.requested] } };
+      }
+      const flow = defineProviderFlow(normalized);
+      pluginConnectionFlows.set(flow.providerId, flow);
+    } catch { /* an invalid injected flow is ignored, never partially trusted */ }
+  }
+
+  // Test-only loopback provider mode: a synthetic OAuth provider the test
+  // suite starts on 127.0.0.1. Enabled only with BOTH env flags +
+  // non-production + isolated data + an injected descriptor whose authorize,
+  // token and userinfo endpoints are loopback http and whose redirectUri is
+  // exactly this runtime's callback route. Outside that gate the descriptor
+  // is ignored (no flow, no verifier, no network).
+  const pluginConnectionTestProviderValid = Boolean(
+    pluginConnectionTestProvider && typeof pluginConnectionTestProvider === 'object' && !Array.isArray(pluginConnectionTestProvider)
+    && typeof pluginConnectionTestProvider.providerId === 'string'
+    && /^[a-z0-9][a-z0-9-]{1,62}$/.test(pluginConnectionTestProvider.providerId)
+    && typeof pluginConnectionTestProvider.clientId === 'string' && pluginConnectionTestProvider.clientId.trim() !== ''
+    && authLoopbackHttpUrl(pluginConnectionTestProvider.authorizationEndpoint)
+    && authLoopbackHttpUrl(pluginConnectionTestProvider.tokenEndpoint)
+    && authLoopbackHttpUrl(pluginConnectionTestProvider.userinfoEndpoint)
+    && authLoopbackHttpUrl(pluginConnectionTestProvider.redirectUri)
+    && (() => {
+      try {
+        return new URL(pluginConnectionTestProvider.redirectUri).pathname
+          === `/api/v1/plugins/connections/${pluginConnectionTestProvider.providerId}/callback`;
+      } catch { return false; }
+    })(),
+  );
+  const pluginConnectionTestMode = Boolean(
+    pluginConnectionTestProviderValid
+    && process.env[PLUGIN_CONNECTION_TEST_PROVIDER_ENV] === '1'
+    && process.env[PLUGIN_CONNECTION_TEST_DATA_ENV] === '1'
+    && authNonProduction && authIsolatedData,
+  );
+  let pluginConnectionTestVerifier = null;
+  if (pluginConnectionTestMode) {
+    const provider = pluginConnectionTestProvider;
+    const requestedScopes = Array.isArray(provider.scopes) && provider.scopes.length > 0 ? provider.scopes : ['account.read'];
+    try {
+      const testFlow = defineProviderFlow({
+        providerId: provider.providerId,
+        displayName: typeof provider.displayName === 'string' && provider.displayName.trim() ? provider.displayName : 'Loopback test provider',
+        authorizationEndpoint: provider.authorizationEndpoint,
+        tokenEndpoint: provider.tokenEndpoint,
+        clientId: provider.clientId,
+        redirectUri: provider.redirectUri,
+        scopes: { requested: requestedScopes, required: requestedScopes },
+        capabilities: Array.isArray(provider.capabilities) && provider.capabilities.length > 0
+          ? provider.capabilities
+          : [{ id: 'account.read', title: 'Read the connected test account', requiresScopes: [requestedScopes[0]] }],
+      });
+      pluginConnectionFlows.set(testFlow.providerId, testFlow);
+      pluginConnectionTestVerifier = async (input) => {
+        const fetchJson = async (url, init) => {
+          const response = await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(5000) });
+          if (!response.ok) {
+            const error = new Error('the loopback test provider request failed');
+            error.code = 'loopback_exchange_failed';
+            throw error;
+          }
+          return response.json();
+        };
+        const token = await fetchJson(provider.tokenEndpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+          body: new URLSearchParams({
+            grant_type: 'authorization_code', code: input.code, redirect_uri: input.redirectUri,
+            client_id: testFlow.clientId, code_verifier: input.codeVerifier,
+          }),
+        });
+        if (!token || typeof token.access_token !== 'string' || !token.access_token) {
+          const error = new Error('the loopback test provider returned no access token');
+          error.code = 'loopback_exchange_failed';
+          throw error;
+        }
+        const profile = await fetchJson(provider.userinfoEndpoint, {
+          headers: { authorization: `Bearer ${token.access_token}`, accept: 'application/json' },
+        });
+        const grantedScopes = typeof token.scope === 'string' ? token.scope.split(/\s+/).filter(Boolean) : [];
+        const expiresIn = Number(token.expires_in);
+        return {
+          identity: {
+            subject: typeof profile?.sub === 'string' ? profile.sub : '',
+            ...(typeof profile?.preferred_username === 'string' ? { username: profile.preferred_username } : {}),
+            ...(typeof profile?.email === 'string' ? { email: profile.email } : {}),
+            ...(typeof profile?.name === 'string' ? { displayName: profile.name } : {}),
+          },
+          grantedScopes,
+          credentials: {
+            accessToken: token.access_token,
+            ...(typeof token.refresh_token === 'string' && token.refresh_token ? { refreshToken: token.refresh_token } : {}),
+            ...(typeof token.token_type === 'string' ? { tokenType: token.token_type } : {}),
+          },
+          ...(Number.isFinite(expiresIn) && expiresIn > 0 ? { expiresIn } : {}),
+        };
+      };
+    } catch { /* invalid test-only flow: leave the gate inert */ }
+  }
+
+  // No default verifier: a callback alone can never connect an account. Until
+  // the host injects pluginConnectionVerify (or the gated loopback test mode
+  // supplies its exchange), every callback fails closed.
+  const pluginConnectionFailClosedVerify = async () => {
+    const error = new Error('No provider verification hook is configured for plugin connections.');
+    error.code = 'verifier_not_configured';
+    throw error;
+  };
+  const pluginConnectionVerifyHook = (typeof pluginConnectionVerify === 'function'
+    || (pluginConnectionVerify && typeof pluginConnectionVerify === 'object' && !Array.isArray(pluginConnectionVerify)))
+    ? pluginConnectionVerify
+    : (pluginConnectionTestVerifier ?? pluginConnectionFailClosedVerify);
+  const pluginConnectionRefreshHook = (typeof pluginConnectionRefresh === 'function'
+    || (pluginConnectionRefresh && typeof pluginConnectionRefresh === 'object' && !Array.isArray(pluginConnectionRefresh)))
+    ? pluginConnectionRefresh
+    : null;
+  const pluginConnectionNowResolved = typeof pluginConnectionNow === 'function' ? pluginConnectionNow : (() => Date.now());
+
+  // One lifecycle per (user, workspace, provider) scope: the merged lifecycle
+  // accepts a single vault while the Keychain vault is scoped per
+  // (userKey, providerId). Records/defaults/attempts of one lifecycle are
+  // isolated by construction and never cross the scope.
+  const pluginConnectionRegistry = new Map();
+  const pluginConnectionKey = (userKey, workspaceId, providerId) => JSON.stringify([userKey, workspaceId, providerId]);
+  const pluginConnectionEntry = ({ userKey, workspaceId, providerId }) => {
+    const flow = pluginConnectionFlows.get(providerId);
+    if (!flow) return null;
+    const key = pluginConnectionKey(userKey, workspaceId, providerId);
+    let entry = pluginConnectionRegistry.get(key);
+    if (entry) return entry;
+    const vault = pluginConnectionVaultFactoryResolved({ userKey, workspaceId, providerId });
+    const options = {
+      flows: [flow],
+      vault,
+      now: pluginConnectionNowResolved,
+      verifyAuthorization: pluginConnectionVerifyHook,
+      ...(pluginConnectionRefreshHook ? { refreshCredential: pluginConnectionRefreshHook } : {}),
+    };
+    if (Number.isInteger(pluginConnectionAttemptTtlMs) && pluginConnectionAttemptTtlMs >= 10_000 && pluginConnectionAttemptTtlMs <= 1_800_000) options.attemptTtlMs = pluginConnectionAttemptTtlMs;
+    if (Number.isInteger(pluginConnectionRefreshSkewMs) && pluginConnectionRefreshSkewMs >= 0 && pluginConnectionRefreshSkewMs <= 600_000) options.refreshSkewMs = pluginConnectionRefreshSkewMs;
+    if (Number.isInteger(pluginConnectionAuditLimit) && pluginConnectionAuditLimit >= 10 && pluginConnectionAuditLimit <= 5000) options.auditLimit = pluginConnectionAuditLimit;
+    const lifecycle = createConnectionLifecycle(options);
+    entry = { userKey, workspaceId, providerId, lifecycle };
+    pluginConnectionRegistry.set(key, entry);
+    return entry;
+  };
+  // state → { entry, windowId, expiresAtMs }. Needed because a provider
+  // callback carries no window id: the attempt-bound window/scope is looked
+  // up from the unguessable single-use state the lifecycle issued at begin.
+  // Entries outlive a consumed attempt so a replay still reports
+  // attempt_replayed (not state_mismatch) until the lifecycle prunes it.
+  const pluginConnectionAttempts = new Map();
+  const pluginConnectionNowMs = () => {
+    const value = pluginConnectionNowResolved();
+    if (value instanceof Date) return value.getTime();
+    const ms = typeof value === 'number' ? value : Date.parse(value);
+    return Number.isFinite(ms) ? ms : Date.now();
+  };
+  const pluginConnectionPruneAttempts = () => {
+    const now = pluginConnectionNowMs();
+    for (const [state, indexed] of pluginConnectionAttempts) {
+      // Mirrors ATTEMPT_RETENTION_MS (1 h) in connection-lifecycle.js: keep the
+      // index until the lifecycle itself has pruned the consumed attempt.
+      if (indexed.expiresAtMs + 60 * 60 * 1000 < now) pluginConnectionAttempts.delete(state);
+    }
+  };
+  // Server-derived connection scope: session/legacy owner id + validated
+  // explicit workspaceId (default: the owner's default active workspace).
+  const pluginConnectionScope = (c, rawWorkspaceId) => {
+    const userKey = ownerIdForRequest(c);
+    if (rawWorkspaceId !== undefined && rawWorkspaceId !== null && rawWorkspaceId !== '') {
+      if (typeof rawWorkspaceId !== 'string') {
+        return { ok: false, status: 400, code: 'invalid_request', message: 'workspaceId must be a string when provided' };
+      }
+      const workspaceId = resolveOwnerWorkspaceId(rawWorkspaceId, userKey);
+      if (!workspaceId) return { ok: false, status: 404, code: 'workspace_not_found', message: 'workspace not found in the owner tenant' };
+      return { ok: true, scope: { userKey, workspaceId } };
+    }
+    let rows = [];
+    try { rows = workspaceLifecycle.list({ ownerId: userKey }); } catch { rows = []; }
+    const workspace = rows.find((row) => row.isDefault === true) ?? rows[0] ?? null;
+    if (!workspace) return { ok: false, status: 409, code: 'workspace_unavailable', message: 'no active workspace is available for this owner' };
+    return { ok: true, scope: { userKey, workspaceId: workspace.id } };
+  };
+  const pluginConnectionFind = (connectionId, scope) => {
+    for (const entry of pluginConnectionRegistry.values()) {
+      if (entry.userKey !== scope.userKey || entry.workspaceId !== scope.workspaceId) continue;
+      const record = entry.lifecycle.getConnection({ connectionId, ...scope });
+      if (record) return { entry, record };
+    }
+    return null;
+  };
+  const pluginConnectionProviderStatus = (scope) => {
+    const summaries = [];
+    for (const flow of pluginConnectionFlows.values()) {
+      const entry = pluginConnectionRegistry.get(pluginConnectionKey(scope.userKey, scope.workspaceId, flow.providerId)) ?? null;
+      let all = [];
+      let defaultConnectionId = null;
+      if (entry) {
+        all = entry.lifecycle.listConnections({ ...scope, providerId: flow.providerId, includeDisconnected: true });
+        defaultConnectionId = entry.lifecycle.getDefaultConnection({ ...scope, providerId: flow.providerId })?.id ?? null;
+      }
+      const active = all.filter((record) => record.status !== CONNECTION_STATUS.DISCONNECTED);
+      const statuses = active.map((record) => record.status);
+      let status = 'Not connected';
+      if (statuses.includes(CONNECTION_STATUS.CONNECTED)) status = CONNECTION_STATUS.CONNECTED;
+      else if (statuses.includes(CONNECTION_STATUS.LIMITED)) status = CONNECTION_STATUS.LIMITED;
+      else if (statuses.includes(CONNECTION_STATUS.RECONNECT_REQUIRED)) status = CONNECTION_STATUS.RECONNECT_REQUIRED;
+      else if (all.length > 0) status = CONNECTION_STATUS.DISCONNECTED;
+      summaries.push({
+        providerId: flow.providerId,
+        providerName: flow.displayName,
+        configured: flow.configured === true,
+        requestedScopes: [...flow.scopes.requested],
+        capabilities: flow.capabilities.map((capability) => ({ id: capability.id, title: capability.title })),
+        status,
+        connected: active.length > 0,
+        activeConnectionCount: active.length,
+        connectionCount: all.length,
+        connectedCount: statuses.filter((s) => s === CONNECTION_STATUS.CONNECTED).length,
+        limitedCount: statuses.filter((s) => s === CONNECTION_STATUS.LIMITED).length,
+        reconnectRequiredCount: statuses.filter((s) => s === CONNECTION_STATUS.RECONNECT_REQUIRED).length,
+        defaultConnectionId,
+      });
+    }
+    return summaries;
+  };
+  const pluginConnectionOutcomeError = (c, outcome) => {
+    const code = outcome?.error?.code ?? 'operation_failed';
+    return pluginJson(c, {
+      ok: false,
+      code,
+      error: outcome?.error ?? { code, message: 'The connection operation failed.', remedy: null, retryable: false, details: null },
+      ...(outcome?.providerId ? { providerId: outcome.providerId } : {}),
+      ...(outcome?.returnTarget ? { returnTarget: outcome.returnTarget } : {}),
+    }, pluginConnectionErrorStatus[code] ?? 500);
+  };
+  const pluginConnectionEscape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+  const pluginConnectionReply = (c, outcome, wantsHtml) => {
+    if (!wantsHtml) return outcome.ok ? pluginJson(c, outcome) : pluginConnectionOutcomeError(c, outcome);
+    const route = outcome?.returnTarget?.route;
+    const safeRoute = typeof route === 'string' && route.startsWith('/') && !route.startsWith('//') && !route.includes('\\') ? route : '/';
+    const code = outcome.ok ? null : (outcome?.error?.code ?? 'operation_failed');
+    const httpStatus = outcome.ok ? 200 : (pluginConnectionErrorStatus[code] ?? 500);
+    const title = outcome.ok ? 'Account connected' : 'Connection not completed';
+    const message = outcome.ok
+      ? `${outcome.status} — connected as ${outcome.connection?.account?.displayName || outcome.connection?.account?.username || outcome.connection?.account?.subject || 'the account'}.`
+      : (outcome?.error?.message ?? 'The connection operation failed.');
+    const detail = outcome.ok ? 'You can close this tab and return to the app.' : `Error code: ${code}`;
+    c.header('cache-control', 'no-store');
+    c.header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
+    return c.html(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${pluginConnectionEscape(title)} — Shall Control Center</title>
+<style>body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:40px 16px;background:#f6f6f4;color:#1c1c1a}main{max-width:560px;margin:0 auto;background:#fff;border:1px solid #ddd;border-radius:14px;padding:28px}h1{font-size:20px;margin:0 0 12px}a{color:#0a5bd3}</style>
+</head><body><main><h1>${pluginConnectionEscape(title)}</h1><p>${pluginConnectionEscape(message)}</p><p>${pluginConnectionEscape(detail)}</p>
+<p><a href="${pluginConnectionEscape(safeRoute)}">Return to Shall Control Center</a></p></main></body></html>`, httpStatus);
+  };
+
+  app.get('/api/v1/plugins/connections', (c) => {
+    try {
+      const resolved = pluginConnectionScope(c, c.req.query('workspaceId'));
+      if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
+      const scope = resolved.scope;
+      const providerFilter = c.req.query('providerId');
+      if (providerFilter !== undefined && !pluginConnectionFlows.has(providerFilter)) {
+        return pluginJsonError(c, 404, 'unknown_provider', 'no provider flow is registered for this provider');
+      }
+      const includeDisconnected = ['1', 'true'].includes(String(c.req.query('includeDisconnected') ?? '').toLowerCase());
+      const connections = [];
+      for (const entry of pluginConnectionRegistry.values()) {
+        if (entry.userKey !== scope.userKey || entry.workspaceId !== scope.workspaceId) continue;
+        if (providerFilter !== undefined && entry.providerId !== providerFilter) continue;
+        connections.push(...entry.lifecycle.listConnections({ ...scope, providerId: entry.providerId, includeDisconnected }));
+      }
+      connections.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+      return pluginJson(c, {
+        ok: true,
+        scope,
+        connections,
+        providers: pluginConnectionProviderStatus(scope),
+        vault: pluginConnectionVaultSummary(),
+        persistence: pluginConnectionPersistence(),
+      });
+    } catch {
+      return pluginJsonError(c, 500, 'connection_list_failed', 'plugin connections could not be listed');
+    }
+  });
+
+  app.get('/api/v1/plugins/connections/status', (c) => {
+    try {
+      const resolved = pluginConnectionScope(c, c.req.query('workspaceId'));
+      if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
+      return pluginJson(c, {
+        ok: true,
+        scope: resolved.scope,
+        providers: pluginConnectionProviderStatus(resolved.scope),
+        vault: pluginConnectionVaultSummary(),
+        persistence: pluginConnectionPersistence(),
+      });
+    } catch {
+      return pluginJsonError(c, 500, 'connection_status_failed', 'plugin connection status could not be read');
+    }
+  });
+
+  app.post('/api/v1/plugins/connections/:provider/begin', async (c) => {
+    const providerId = c.req.param('provider');
+    try {
+      if (!pluginConnectionFlows.has(providerId)) {
+        return pluginJsonError(c, 404, 'unknown_provider', 'no provider flow is registered for this provider');
+      }
+      const parsed = await readPluginJsonBody(c);
+      if (!parsed.ok) return pluginJsonError(c, 400, 'invalid_body', 'request body must be a JSON object');
+      const body = parsed.body;
+      const resolved = pluginConnectionScope(c, body.workspaceId);
+      if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
+      const entry = pluginConnectionEntry({ ...resolved.scope, providerId });
+      if (!entry) return pluginJsonError(c, 404, 'unknown_provider', 'no provider flow is registered for this provider');
+      const outcome = await entry.lifecycle.beginAuthorization({
+        providerId,
+        ...resolved.scope,
+        returnTarget: body.returnTarget,
+        ...(body.scopes === undefined ? {} : { scopes: body.scopes }),
+      });
+      if (!outcome.ok) return pluginConnectionOutcomeError(c, outcome);
+      // Remember which attempt (state) belongs to which scope + originating
+      // window so the callback route can pass the same windowId back. The
+      // state is never logged or echoed in any error; it is already part of
+      // the authorizationUrl the caller must open in the system browser.
+      pluginConnectionPruneAttempts();
+      try {
+        const state = new URL(outcome.authorizationUrl).searchParams.get('state');
+        const expiresAtMs = Date.parse(outcome.expiresAt);
+        if (state && Number.isFinite(expiresAtMs)) {
+          pluginConnectionAttempts.set(state, {
+            entry, windowId: outcome.returnTarget.windowId,
+            returnTarget: outcome.returnTarget, expiresAtMs,
+          });
+        }
+      } catch { /* index is best-effort; the lifecycle remains the state authority */ }
+      return pluginJson(c, outcome);
+    } catch {
+      return pluginJsonError(c, 500, 'connection_begin_failed', 'the plugin connection could not be started');
+    }
+  });
+
+  app.get('/api/v1/plugins/connections/:provider/callback', async (c) => {
+    const providerId = c.req.param('provider');
+    const wantsHtml = (c.req.header('accept') ?? '').includes('text/html');
+    try {
+      pluginConnectionPruneAttempts();
+      const state = c.req.query('state');
+      const indexed = typeof state === 'string' && state ? pluginConnectionAttempts.get(state) : null;
+      let entry = indexed?.entry ?? null;
+      let windowId = indexed?.windowId ?? '';
+      if (!entry) {
+        if (!pluginConnectionFlows.has(providerId)) {
+          return pluginConnectionReply(c, pluginConnectionFailure('unknown_provider', 'no provider flow is registered for this provider'), wantsHtml);
+        }
+        const resolved = pluginConnectionScope(c, undefined);
+        if (!resolved.ok) {
+          return pluginConnectionReply(c, pluginConnectionFailure('invalid_request', resolved.message), wantsHtml);
+        }
+        entry = pluginConnectionEntry({ ...resolved.scope, providerId });
+        windowId = '';
+      }
+      if (!entry) {
+        return pluginConnectionReply(c, pluginConnectionFailure('unknown_provider', 'no provider flow is registered for this provider'), wantsHtml);
+      }
+      // The active user is always the signed-in principal's legacy user id
+      // (bootstrap owner in legacy mode) — never a query/body field.
+      let outcome = await entry.lifecycle.completeAuthorization({
+        callback: c.req.url,
+        windowId,
+        activeUserKey: ownerIdForRequest(c),
+        providerId,
+      });
+      // The lifecycle attaches providerId/returnTarget only to some failures;
+      // once the attempt is identified from the single-use state, surface the
+      // same safe context on every failure so the UI can return to its route.
+      if (!outcome.ok && indexed) {
+        outcome = {
+          ...outcome,
+          providerId: outcome.providerId ?? entry.providerId,
+          returnTarget: outcome.returnTarget ?? indexed.returnTarget,
+        };
+      }
+      return pluginConnectionReply(c, outcome, wantsHtml);
+    } catch {
+      return pluginConnectionReply(c, pluginConnectionFailure('operation_failed', 'the plugin connection callback could not be completed'), wantsHtml);
+    }
+  });
+
+  app.post('/api/v1/plugins/connections/:connectionId/disconnect', async (c) => {
+    const connectionId = c.req.param('connectionId');
+    try {
+      const parsed = await readPluginJsonBody(c);
+      if (!parsed.ok) return pluginJsonError(c, 400, 'invalid_body', 'request body must be a JSON object');
+      const resolved = pluginConnectionScope(c, parsed.body.workspaceId);
+      if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
+      const found = pluginConnectionFind(connectionId, resolved.scope);
+      if (!found) {
+        return pluginConnectionOutcomeError(c, pluginConnectionFailure('not_found',
+          'No connection was found in this user/workspace scope.'));
+      }
+      const outcome = await found.entry.lifecycle.disconnectConnection({ connectionId, ...resolved.scope });
+      if (!outcome.ok) return pluginConnectionOutcomeError(c, outcome);
+      return pluginJson(c, outcome);
+    } catch {
+      return pluginJsonError(c, 500, 'connection_disconnect_failed', 'the plugin connection could not be disconnected');
+    }
+  });
+
+  app.post('/api/v1/plugins/connections/:connectionId/default', async (c) => {
+    const connectionId = c.req.param('connectionId');
+    try {
+      const parsed = await readPluginJsonBody(c);
+      if (!parsed.ok) return pluginJsonError(c, 400, 'invalid_body', 'request body must be a JSON object');
+      const resolved = pluginConnectionScope(c, parsed.body.workspaceId);
+      if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
+      const found = pluginConnectionFind(connectionId, resolved.scope);
+      if (!found) {
+        return pluginConnectionOutcomeError(c, pluginConnectionFailure('not_found',
+          'No connection was found in this user/workspace scope.'));
+      }
+      const outcome = await found.entry.lifecycle.setDefaultConnection({ connectionId, ...resolved.scope });
+      if (!outcome.ok) return pluginConnectionOutcomeError(c, outcome);
+      return pluginJson(c, outcome);
+    } catch {
+      return pluginJsonError(c, 500, 'connection_default_failed', 'the default plugin connection could not be changed');
     }
   });
 
