@@ -17,5 +17,7 @@ jobs:
           node-version: 22
       - name: Install workspace links (no external deps needed for tests)
         run: npm install --no-audit --no-fund
+      - name: Secret scan (current tracked tree)
+        run: node scripts/secret-scan.mjs
       - name: Full test suite (same command as local development)
         run: node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js

@@ -20,6 +20,7 @@ dist/
 *.db-wal
 *.db-shm
 *.sqlite*
+.worktrees/
 data/
 logs/
 *.log

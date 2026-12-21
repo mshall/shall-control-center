@@ -1,23 +1,55 @@
 // shall-execute — dispatch work items to eligible providers (spec §40–§47).
-// Every dispatch passes BOTH gates in code before any provider is invoked:
+//
+// Every dispatch passes these gates in code before any provider is invoked:
 //   1. classification guard (§135) — RESTRICTED content never leaves;
-//   2. policy engine checkExecution (§45–§46) — category B providers must be
-//      eligible AND authenticated; paid categories wait for authorization.
-// The result is captured as a checkpoint with real evidence (§163).
+//   2. provider eligibility + policy engine (§40, §45–§46);
+//   3. an explicit, immutable execution context tied to the item's project;
+//   4. an authorized repository/worktree directory (never process.cwd()).
+//
+// A zero exit code is recorded as an *unverified provider run*. It is not a
+// completion claim and never advances the work item to done.
 
-import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { createHash } from 'node:crypto';
+import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID, createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { DECISION } from '@shall/shall-policy';
 import { guardAiRequest, classifyContent } from '@shall/shall-classification';
+import {
+  createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
+  ExecutionContextError,
+} from './context.js';
 
-function now() { return new Date().toISOString(); }
+export * from './context.js';
+export { DurablePromptScheduler } from './scheduler.js';
+export {
+  LocalCodingAgent, CodingAgentError, ollamaCodingModel, defaultVerificationCommand,
+  validateAllowedArgv, runAllowedCommand, captureWorkspaceSnapshot, validateToolCall, resolveInsideRoot,
+} from './codingAgent.js';
+
+function git(directory, args) {
+  const r = spawnSync('git', ['-C', directory, ...args], { encoding: 'utf8', timeout: 5000 });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+export function collectGitEvidence(directory) {
+  const porcelain = git(directory, ['status', '--porcelain=v1']);
+  const changed = porcelain ? porcelain.split('\n').filter(Boolean).map((line) => line.slice(3)) : [];
+  const diff = git(directory, ['diff', '--no-ext-diff', '--binary']);
+  return {
+    gitRev: git(directory, ['rev-parse', 'HEAD']),
+    branch: git(directory, ['branch', '--show-current']),
+    changedFiles: changed,
+    dirty: changed.length > 0,
+    diffExcerpt: (diff ?? '').slice(0, 20_000),
+    diffHash: createHash('sha256').update(diff ?? '').digest('hex'),
+  };
+}
 
 export class ExecutionService {
   /**
    * @param db canonical store
    * @param policy PolicyEngine
-   * @param runner injectable: async ({provider, prompt, cwd, timeoutMs}) => { output, exitCode, durationMs }
+   * @param runner injectable: async ({provider, prompt, cwd, timeoutMs, signal, context}) => { output, exitCode, durationMs, cancelled? }
    */
   constructor(db, policy, runner = defaultRunner) {
     this.db = db;
@@ -35,11 +67,27 @@ export class ExecutionService {
     return { eligible: true, provider: row };
   }
 
+  #defaultContext(item) {
+    const owner = this.db.prepare(`
+      SELECT u.id FROM users u
+      JOIN org_members m ON m.user_id = u.id
+      JOIN organizations o ON o.id = m.org_id
+      JOIN workspaces w ON w.org_id = o.id
+      JOIN projects p ON p.workspace_id = w.id
+      WHERE p.id = ? AND u.status = 'active'
+      ORDER BY CASE u.role WHEN 'org_owner' THEN 0 ELSE 1 END, u.created_at
+      LIMIT 1`).get(item.project_id);
+    if (!owner) throw new ExecutionContextError('context/owner-missing', 'no active organization member can initiate this execution');
+    return createExecutionContext(this.db, { projectId: item.project_id, mode: 'execute' }, { ownerId: owner.id });
+  }
+
   /**
    * Dispatch a work item to a provider. Returns a durable execution record.
-   * Never throws away evidence: output hash + truncated excerpt are stored.
+   * `completed` here means only that the provider process exited zero; the
+   * `verified` field is always false because no task-specific verification
+   * has been performed by this service.
    */
-  async dispatch({ workItemId, provider = 'codex', category = 'B', channel = 'subscription_provider', timeoutMs = 600_000, cwd }) {
+  async dispatch({ workItemId, provider = 'codex', category = 'B', channel = 'subscription_provider', timeoutMs, context, signal, progress }) {
     const item = this.db.prepare('SELECT * FROM work_items WHERE id = ?').get(workItemId);
     if (!item) throw new Error(`work item not found: ${workItemId}`);
 
@@ -64,27 +112,101 @@ export class ExecutionService {
       return { status: check.decision === DECISION.WAITING ? 'waiting_for_authorized_execution_capacity' : 'blocked', reason: check.reason };
     }
 
+    // Gate 4: explicit, immutable context. A caller-supplied context cannot
+    // name another project: it must match the work item's own project.
+    let ctx;
+    try {
+      ctx = context ?? this.#defaultContext(item);
+      if (ctx.projectId !== item.project_id) {
+        throw new ExecutionContextError('context/project-mismatch', 'work item does not belong to the execution context project');
+      }
+      if (ctx.mode !== 'execute' && ctx.mode !== 'plan') {
+        throw new ExecutionContextError('context/mode-not-executable', `mode '${ctx.mode}' may not execute engineering operations`);
+      }
+      if (ctx.permissionProfile === 'ask-only' || ctx.permissionProfile === 'read-only') {
+        throw new ExecutionContextError('context/permission-denied', `permission profile '${ctx.permissionProfile}' does not permit provider execution`);
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.#audit('execution.blocked_context', { workItemId, reason });
+      return { status: 'blocked', reason };
+    }
+
+    // Gate 5: authorized repository/worktree. No process.cwd() fallback.
+    let target;
+    try {
+      target = resolveExecutionDirectory(this.db, ctx);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.#audit('execution.blocked_directory', { workItemId, executionId: ctx.executionId, reason });
+      return { status: 'blocked', reason, code: error.code ?? 'directory/invalid' };
+    }
+
+    let contextRowId;
+    try {
+      contextRowId = persistExecutionContext(this.db, ctx, { workItemId });
+    } catch (error) {
+      const reason = `could not persist execution context: ${error.message}`;
+      this.#audit('execution.blocked_context', { workItemId, reason });
+      return { status: 'blocked', reason };
+    }
+
     const execId = `ex_${randomUUID().slice(0, 8)}`;
+    const effectiveTimeout = Math.min(timeoutMs ?? ctx.executionPolicy.timeoutMs, ctx.executionPolicy.timeoutMs);
     const prompt = [
-      `You are working on Shall Control Center work item ${item.id}.`,
+      `You are working on Shall Control Center work item ${item.id} in project ${ctx.projectId}.`,
+      `Repository: ${target.repository.name}; worktree: ${target.directory}; branch: ${target.branch ?? 'unknown'}.`,
       `Title: ${item.title}`, '', item.description ?? '', '',
-      'Produce the implementation plan and, where safe, the code. Be concise.',
+      'Produce the implementation in the authorized working directory. Run the relevant tests and report the exact commands and results.',
+      'Only change files inside the authorized working directory. Do not modify credentials, deployment policy or files outside the project.',
     ].join('\n');
-    this.#audit('execution.dispatched', { execId, workItemId, provider, category });
-    const result = await this.runner({ provider, prompt, cwd: cwd ?? process.cwd(), timeoutMs });
+    this.#audit('execution.dispatched', {
+      execId, executionId: ctx.executionId, workItemId, provider, category,
+      projectId: ctx.projectId, repositoryId: ctx.repositoryId, worktreeId: ctx.worktreeId,
+      contextId: contextRowId,
+    });
+    try { progress?.('dispatch', `provider ${provider} in ${target.directory}`); } catch { /* progress must not break dispatch */ }
+
+    let result;
+    try {
+      result = await this.runner({
+        provider, prompt, cwd: target.directory, timeoutMs: effectiveTimeout, signal, context: ctx,
+      });
+    } catch (error) {
+      result = { output: error instanceof Error ? error.message : String(error), exitCode: 1, durationMs: 0 };
+    }
     const outputHash = createHash('sha256').update(result.output ?? '').digest('hex');
+    const cancelled = Boolean(result.cancelled || signal?.aborted);
+    const cpStatus = cancelled ? 'cancelled' : result.exitCode === 0 ? 'unverified' : 'failed';
+    const gitEvidence = collectGitEvidence(target.directory);
+    const summary = {
+      execId, executionId: ctx.executionId, contextId: contextRowId, contextHash: ctx.contextHash,
+      projectId: ctx.projectId, repositoryId: ctx.repositoryId, worktreeId: ctx.worktreeId,
+      directory: target.directory, durationMs: result.durationMs, exitCode: result.exitCode,
+      outputHash, outputExcerpt: (result.output ?? '').slice(0, 2000),
+      verification: 'unverified', git: gitEvidence,
+    };
     this.db.prepare(
-      `INSERT INTO checkpoints (id, work_item_id, provider_id, context_version, status, milestone, summary_json)
-       VALUES (?,?,?,?,?,?,?)`
-    ).run(`cp_${randomUUID().slice(0, 8)}`, workItemId, elig.provider.id, 'v1',
-      result.exitCode === 0 ? 'completed' : 'failed',
-      `dispatch to ${provider}`,
-      JSON.stringify({ execId, durationMs: result.durationMs, exitCode: result.exitCode, outputHash, outputExcerpt: (result.output ?? '').slice(0, 2000) }));
-    this.#audit('execution.completed', { execId, workItemId, exitCode: result.exitCode, durationMs: result.durationMs, outputHash });
+      `INSERT INTO checkpoints (id, work_item_id, agent_id, provider_id, model_id, device_id, context_version, status, milestone,
+         git_rev, branch, worktree, changed_files_json, summary_json)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+    ).run(
+      `cp_${randomUUID().slice(0, 8)}`, workItemId, ctx.agentId, elig.provider.id, null, null, ctx.contextHash, cpStatus,
+      cancelled ? `cancelled dispatch to ${provider}` : result.exitCode === 0 ? `provider exited zero — awaiting task-specific verification` : `dispatch to ${provider} failed`,
+      gitEvidence.gitRev, gitEvidence.branch, target.directory, JSON.stringify(gitEvidence.changedFiles), JSON.stringify(summary),
+    );
+    this.#audit(cancelled ? 'execution.cancelled' : 'execution.completed', {
+      execId, executionId: ctx.executionId, workItemId, exitCode: result.exitCode,
+      durationMs: result.durationMs, outputHash, verified: false,
+    });
+    if (cancelled) return { status: 'cancelled', execId, executionId: ctx.executionId, durationMs: result.durationMs ?? 0 };
     return {
       status: result.exitCode === 0 ? 'completed' : 'failed',
-      execId, durationMs: result.durationMs, exitCode: result.exitCode,
-      outputHash, outputExcerpt: (result.output ?? '').slice(0, 2000),
+      verified: false, verification: 'unverified',
+      execId, executionId: ctx.executionId, contextId: contextRowId, contextHash: ctx.contextHash,
+      directory: target.directory, projectId: ctx.projectId, repositoryId: ctx.repositoryId, worktreeId: ctx.worktreeId,
+      durationMs: result.durationMs, exitCode: result.exitCode, outputHash,
+      outputExcerpt: (result.output ?? '').slice(0, 2000), git: gitEvidence,
     };
   }
   #audit(action, payload) {
@@ -93,22 +215,56 @@ export class ExecutionService {
   }
 }
 
-/** Real provider invocation — provider CLIs in unattended exec mode (verified eligible).
- * Binary names differ from provider kinds (kimi-cli → kimi); PATH includes the
- * user-space install locations so the runner works outside an interactive shell. */
+/** Real provider invocation — provider CLIs in unattended exec mode. */
 const PROVIDER_BIN = { 'kimi-cli': 'kimi', 'cursor-agent': 'cursor-agent', claude: 'claude', codex: 'codex' };
 const EXTRA_PATH = `${process.env.HOME}/.local/bin:${process.env.HOME}/.kimi-code/bin:${process.env.HOME}/Library/Application Support/shall-control-center/tools/bin`;
 
-export function defaultRunner({ provider, prompt, cwd, timeoutMs }) {
+export function defaultRunner({ provider, prompt, cwd, timeoutMs, signal }) {
   return new Promise((resolve) => {
+    if (!cwd || !existsSync(cwd)) {
+      resolve({ output: 'runner refused: authorized working directory is missing', exitCode: 126, durationMs: 0 });
+      return;
+    }
     const started = Date.now();
     const bin = PROVIDER_BIN[provider] ?? provider;
     const args = provider === 'codex' ? ['exec', '--skip-git-repo-check', prompt] : ['-p', prompt];
-    const child = spawn(bin, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PATH: `${EXTRA_PATH}:${process.env.PATH}` } });
+    let child;
+    try {
+      child = spawn(bin, args, {
+        cwd, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32',
+        env: { ...process.env, PATH: `${EXTRA_PATH}:${process.env.PATH}` },
+      });
+    } catch (error) {
+      resolve({ output: `spawn failed: ${error.message}`, exitCode: 127, durationMs: 0 });
+      return;
+    }
     let out = '', err = '', settled = false;
-    const done = (r) => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
-    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} done({ output: out + err, exitCode: 124, durationMs: Date.now() - started }); }, timeoutMs);
-    // Binary missing (ENOENT) or spawn failure must resolve, never throw uncaught (CI runners lack CLIs).
+    const killTree = (sig) => {
+      try {
+        if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, sig);
+        else child.kill(sig);
+      } catch {
+        try { child.kill(sig); } catch { /* already gone */ }
+      }
+    };
+    const done = (r) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      resolve(r);
+    };
+    const onAbort = () => {
+      killTree('SIGTERM');
+      setTimeout(() => killTree('SIGKILL'), 1500).unref?.();
+      done({ output: out + err, exitCode: 130, durationMs: Date.now() - started, cancelled: true });
+    };
+    if (signal?.aborted) { onAbort(); return; }
+    signal?.addEventListener('abort', onAbort, { once: true });
+    const timer = setTimeout(() => {
+      killTree('SIGKILL');
+      done({ output: out + err, exitCode: 124, durationMs: Date.now() - started });
+    }, timeoutMs);
     child.on('error', (e) => done({ output: `spawn failed: ${e.message}`, exitCode: 127, durationMs: Date.now() - started }));
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });

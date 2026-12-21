@@ -1,0 +1,59 @@
+# Shall Control Center — Owner Quick Start
+
+## Start, stop, status
+
+From the existing checkout:
+
+```bash
+cd "/Users/shall/Library/Mobile Documents/com~apple~CloudDocs/Documents/Me/Personal/Work/Control Center/Shall Control Center"
+SHALL_COCKPIT_AUTOSTART=0 node apps/local-runtime/src/server.js
+```
+
+Open `http://localhost:3985/`. The server binds `127.0.0.1` by default and chooses the next free port if 3985 is busy without terminating anything. For the cockpit, omit `SHALL_COCKPIT_AUTOSTART=0` or run `make cockpit`. `make stop` only kills the local-runtime process pattern; verify with `make status`.
+
+Mutable data now lives at `~/Library/Application Support/shall-control-center/data/`. Override only for isolated tests/restores with `SHALL_DATA_DIR=/absolute/path`.
+
+## Workspaces and projects
+
+- DSH workspace **Shall**: `/Users/shall/Documents/Peraonal/Work/Shall`; project reference `Projects/Shall Control Center` is a symlink to the existing checkout.
+- Control Center: `make`/runtime creates or verifies `Shall` and reuses the repo-linked project:
+
+```bash
+node scripts/ensure-shall-workspace.mjs
+```
+
+Run it twice: the second result must say `"changed": false, "idempotent": true`. In the UI, use the sidebar project picker, or create a project with an explicit existing repo path via `POST /api/v1/projects`.
+
+## Chat and execution
+
+1. Select a project in the sidebar. The sidebar choice becomes the explicit `projectId` in the request; the server never substitutes a different active project.
+2. Choose a mode: **Ask** (default; no engineering work item), Plan/Review/Research/Discuss (conversation), or **Execute** (creates a durable work item and requires an authorized repo).
+3. Write in Command Center and press Send. An interrupted or restarted process is resumed by the durable scheduler; completed checkpoints are not replayed.
+4. Cancel queued, waiting or running work from the thread. Running cancels are cooperative and stop the provider/agent process.
+
+## Installed agents and DeepSeek
+
+Open **Integrations** and use **Settings → AI Agents — Discover Installed Agents**. Discovery is read-only. Tick installed agents, press **Save selected agents**, then use **Test connection**, **Enable/Disable**, or **Create handoff** for interactive agents.
+
+DeepSeek Harness is an installed-agent integration with an **honest manual handoff**: create a task package from the composer, open DeepSeek Harness, paste the package, and import the result against the explicit project. No automated DeepSeek execution is claimed.
+
+## Local models and routing
+
+Start the user-space Ollama runtime and verify it:
+
+```bash
+make inference-start
+make inference-status
+```
+
+The discovery card reports Ollama as installed-not-running when the service is down. Local coding runs only through the controlled loop: inspect files, make a real edit, run an allowlisted test/check command, and record git diff + test evidence. A model answer without a verified diff is never accepted.
+
+## Approvals, costs, backups, recovery
+
+- Paid categories C–F remain disabled at $0 additional budget; no silent paid fallback.
+- Review changes at the testing/code_review/approval stage before `done`; a zero exit is not completion.
+- `make backup` needs `SHALL_BACKUP_PASSPHRASE`; `make recovery-check` restores into scratch and verifies.
+- Live state migration: `node scripts/migrate-data-dir.mjs --migrate` (refuses unsafe copies, verifies integrity/counts/hashes and writes a manifest; source is untouched).
+- `make test`, `npm run secret-scan`, and see `docs/implementation/TEST_EVIDENCE.md` for the latest recorded results.
+
+Full limitations are in `docs/implementation/RELEASE_READINESS.md` and `docs/guides/KNOWN_LIMITATIONS.md`.

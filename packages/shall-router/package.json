@@ -13,6 +13,7 @@
   },
   "exports": {
     ".": "./src/index.js",
-    "./roleRouting": "./src/roleRouting.js"
+    "./roleRouting": "./src/roleRouting.js",
+    "./roleSelection": "./src/roleSelection.js"
   }
 }

@@ -6,18 +6,21 @@ Local-first, provider-agnostic, model-agnostic, $0-additional-spending by defaul
 
 ## Status
 
-**Operational (Mode A standalone local).** 78/78 tests green across 13 suites. Verified capabilities:
+**Private development build — safety/execution maturation slice, 2026-12-21.**
 
-- Branded shell + TipTap Command Center + PWA (`make dev` → http://localhost:3985)
-- 3 local models benchmarked with executable Node.js fixtures (qwen3-coder:30b 83/100, qwen2.5-coder:7b 67/100, gpt-oss:20b 50/100)
-- Gated task dispatch to authenticated providers (codex + claude verified), classification + policy + eligibility gates in code
-- Guarded Kanban workflow, approvals with tamper protection, provider-independent engineering memory
-- Mode B private remote relay (device-signature auth, tailnet-only bind)
-- Encrypted backups with verified restoration
+- **215/215 tests pass** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`).
+- Explicit project isolation, fail-closed repository/worktree directories, controlled local coding-agent loop with real diff/test verification, durable leased prompt scheduling/cancellation/recovery, loopback security fence, machine-local runtime state.
+- Read-only installed-agent discovery with persisted checkbox onboarding; DeepSeek Harness is an **honest manual handoff**, not an unattended agent.
+- Many advanced capabilities remain partial/pending (real Cezar scheduler delegation, full legacy API scoping, automatic quota failover, premium/rich chat UI, RTL/visual QA, worktree/claims, live telemetry, rollback). See [`REQUIREMENTS_TRACEABILITY.md`](docs/implementation/REQUIREMENTS_TRACEABILITY.md), [`RELEASE_READINESS.md`](docs/implementation/RELEASE_READINESS.md) and [`KNOWN_LIMITATIONS.md`](docs/guides/KNOWN_LIMITATIONS.md).
+- Repository remains **private**; public distribution is not approved and needs a history/privacy/licensing audit.
+
+Previously documented benchmark observations are historical and machine-specific; they are not universal model rankings and were not rerun in this slice.
 
 See:
+- `docs/guides/OWNER_QUICK_START.md` — launch, explicit projects, modes, agent discovery, handoff, recovery
 - `docs/implementation/CURRENT_CHECKPOINT.md` — where work stands and how to resume
-- `docs/implementation/ACCEPTANCE_REGISTER.md` — evidence per capability
+- `docs/implementation/REQUIREMENTS_TRACEABILITY.md` — reconciled evidence/status for this mission
+- `docs/implementation/TEST_EVIDENCE.md` — automated/live/simulated evidence
 - `docs/guides/PRIVATE_REMOTE_ACCESS.md` — phone/tablet access setup
 - `DELIVERY.md` — delivery record and known limitations
 
@@ -30,6 +33,8 @@ make dev      # start local app at http://localhost:3985
 make test     # automated tests (all suites)
 make backup   # encrypted backup (set SHALL_BACKUP_PASSPHRASE first)
 ```
+
+Mutable SQLite/WAL, attachments and logs live at `~/Library/Application Support/shall-control-center/data/` by default (`SHALL_DATA_DIR` overrides). Legacy `data/` files were left untouched by the verified migration.
 
 ## Principles (non-negotiable)
 

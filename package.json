@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "node apps/local-runtime/src/server.js",
     "doctor": "bash scripts/doctor.sh",
+    "secret-scan": "node scripts/secret-scan.mjs",
     "test": "npm test --workspaces --if-present",
     "migrate": "node packages/shall-store/src/migrate.js"
   },

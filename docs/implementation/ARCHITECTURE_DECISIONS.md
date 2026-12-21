@@ -40,3 +40,31 @@ Additional spending budget $0.00 enforced deterministically in code (policy engi
 The AI Engineering Workforce (WORKFORCE_EXTENSION_SPEC) models ~89 roles in 10 departments as first-class, versioned, owner-editable records — never hard-bound to a provider or model. Routing resolves role → eligible capacity at dispatch time through mandatory gates (privacy classes stay local, per-role local-only flags, classification ceilings, benchmark floors) and then a weighted score over *known* criteria only (unknowns excluded, weights renormalized), with six routing modes (automatic/balanced/max_quality/fast/cost/local_only) and a small role-preference boost. Every decision is persisted with its full human-readable rationale.
 
 Cross-agent coordination uses a durable structured event log (22 types) instead of agent-to-agent free text, with three guardrails enforced in code: dedup keys (a retried publish returns the original row), delegation-depth inheritance capped at 4, and a 200-events-per-item volume cap. Governance hooks read the same log: the Definition-of-Done maker-checker requires REVIEW_APPROVED from a different role than the IMPLEMENTATION_COMPLETED actor. Workload targets (local 40 / kimi 20 / claude 20 / cursor 15 / codex 5) are configuration; actuals are computed from recorded routing decisions, never from claims. Agent runtime instances are created on demand by dispatch — they are not autonomous daemons.
+
+## ADR-006 — Explicit immutable execution context, authorized directory and verified work
+
+**Status:** Accepted · **Date:** 2026-12-21
+
+**Decision.** Prompt execution requires an explicit `projectId`; tenant/organization/workspace/project are derived from the canonical store, and repository/worktree/agent ownership is validated. The resulting context is canonicalized, SHA-256 hashed, frozen and persisted in `execution_contexts` with a hash repeated on checkpoints. The UI's active project is only a navigation preference and is sent as the request's explicit target.
+
+All provider and local-agent runs resolve a repository/worktree through `resolveExecutionDirectory`, which refuses missing/inaccessible directories and has no `process.cwd()` fallback. The running source checkout is refused unless the target is a registered non-main worktree. Provider dispatch records zero-exit as **unverified**. The local coding agent runs a schema-validated tool loop inside the root, with realpath/symlink checks and an argv allowlist, then requires a real git diff plus a passing verification command. `done` remains gated by the existing DoD/review process and is never set by a model/provider response.
+
+**Consequences.** Existing direct `POST /api/v1/execute/:id` callers now need a linked repository row (or explicit repository/worktree ID); unlinked projects safely block. Self-development needs a registered worktree; automated worktree creation is still pending.
+
+## ADR-007 — Durable prompt bridge; Cezar remains authoritative upstream task engine
+
+**Status:** Accepted with known integration gap · **Date:** 2026-12-21
+
+**Decision.** Replace the process-local `promptQueue`/single worker with `DurablePromptScheduler` over `prompt_runs`: atomic queued-row claims (`BEGIN IMMEDIATE`), owner leases, heartbeats, cancellation flags, priority + least-recently-served project fairness, per-project concurrency, expired-lease recovery and checkpoint-based resume dedupe. Prompt runs are the chat-to-execution bridge; they do not create a competing model registry, approvals store or work-item authority.
+
+**Open gap.** This scheduler has not been wired to claim/delegate through the vendored Cezar task scheduler. The repository's earlier claim of "one scheduler" therefore remains an architectural target, not fully verified; do not describe full Cezar integration as done.
+
+## ADR-008 — Machine-local state, fail-closed local network boundary, and honest agent handoff
+
+**Status:** Accepted · **Date:** 2026-12-21
+
+**Decision.** Mutable state defaults to `~/Library/Application Support/shall-control-center/data` (platform-specific resolver, `SHALL_DATA_DIR` override) outside the iCloud source tree. Migration uses consistent SQLite snapshot, integrity checks, table-count equality, attachment SHA-256 verification and a reversible manifest; legacy files stay untouched.
+
+The HTTP server binds loopback by default. Remote binding requires `SHALL_ALLOW_REMOTE=1` and `SHALL_API_TOKEN`. APIs reject untrusted Host/Origin/cross-site mutations and optionally require bearer auth.
+
+Agent discovery is read-only over documented command/config locations and the platform Applications folder. Selection/enabling is explicit, persisted separately from discovery, and never automatic. Providers without an authorized unattended interface (DeepSeek Harness) use a project-scoped structured handoff with owner-initiated open and result import; the system must not fabricate models, quotas or automation for them.

@@ -8,7 +8,11 @@ import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shal
 import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
 import { KnowledgeService, CONTEXT_CATEGORIES } from '@shall/shall-knowledge';
 import { WorkflowService, definitionOfDone } from '@shall/shall-flow';
-import { ExecutionService } from '@shall/shall-execute';
+import {
+  ExecutionService, DurablePromptScheduler, LocalCodingAgent, ollamaCodingModel,
+  createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
+  collectGitEvidence, defaultVerificationCommand, ExecutionContextError,
+} from '@shall/shall-execute';
 import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
@@ -19,17 +23,23 @@ import { assessHardwareFit } from '@shall/shall-inference';
 import { decompose } from '@shall/shall-backlog';
 import { route, latestDecision } from '@shall/shall-router';
 import { routeForRole } from '@shall/shall-router/roleRouting';
+import { selectRoleForTask } from '@shall/shall-router/roleSelection';
 import { WorkforceService } from '@shall/shall-workforce';
 import { CollabService } from '@shall/shall-collab';
 import { PROVIDER_ADAPTERS, evaluateAdapter } from '@shall/shall-providers';
-import { importRepo } from '@shall/shall-onboard';
+import {
+  KNOWN_AGENT_ADAPTERS, discoverInstalledAgents, mergeSelections, saveAgentSelections,
+  listAgentInventory, syncAgentInventory, setAgentEnabled, removeAgentRegistration, HandoffService,
+} from '@shall/shall-providers/discovery';
+import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
 import { spawn } from 'node:child_process';
-import { totalmem, homedir } from 'node:os';
+import { totalmem, homedir, tmpdir } from 'node:os';
 import { statfsSync } from 'node:fs';
-import { mkdirSync, existsSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { randomUUID, createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 
 // Ollama resolution: user-space install preferred (same as Makefile), else PATH.
 const OLLAMA_DEFAULT = join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama/ollama');
@@ -39,24 +49,33 @@ const OLLAMA_ENV = {
   OLLAMA_HOME: process.env.OLLAMA_HOME ?? join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama-home'),
   OLLAMA_HOST: process.env.OLLAMA_HOST ?? '127.0.0.1:11434',
 };
+const SOURCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
-export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
-  mkdirSync(DATA_DIR, { recursive: true });
-  const db = openStore(dbPath ?? join(DATA_DIR, 'shall-control-center.db'));
+export function createApp({
+  dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
+  codingModelCall, codingAgent: codingAgentOverride, executionRunner, autoStartScheduler = true,
+  discoveryOptions, openProvider,
+} = {}) {
+  // Unit tests use an in-memory store; keep their attachment bytes in a
+  // throw-away directory instead of writing into the real machine-local data.
+  const effectiveDataDir = dataDir ?? (dbPath === ':memory:' ? mkdtempSync(join(tmpdir(), 'shall-app-')) : DATA_DIR);
+  mkdirSync(effectiveDataDir, { recursive: true });
+  const db = openStore(dbPath ?? join(effectiveDataDir, 'shall-control-center.db'));
   migrate(db);
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
   const approvals = new ApprovalService(db);
   const knowledge = new KnowledgeService(db);
   const workflow = new WorkflowService(db);
-  const executor = new ExecutionService(db, policy);
+  const executor = new ExecutionService(db, policy, executionRunner);
   const agentOrg = new AgentOrg(db);
   const devices = new DeviceService(db);
   const integrations = new IntegrationsService(db, integrationsRunner ? { runner: integrationsRunner } : {});
   const workforce = new WorkforceService(db);
   const collab = new CollabService(db);
+  const handoffs = new HandoffService(db);
   const workforceSeed = workforce.seed(); // idempotent default org catalogue (§3)
-  const brand = loadBrand(DATA_DIR);
+  const brand = loadBrand(effectiveDataDir);
 
   // First-run: bootstrap the owner from environment or leave for the setup UI.
   const ownerEmail = process.env.SHALL_OWNER_EMAIL || 'owner@shall.local';
@@ -72,6 +91,49 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   }
 
   const app = new Hono();
+
+  // Local API trust fence. Loopback hostnames are the default; any other host
+  // requires explicit configuration. Unsafe browser origins are refused, and
+  // when SHALL_API_TOKEN is set every data API requires that bearer token.
+  const extraHosts = new Set(String(process.env.SHALL_ALLOWED_HOSTS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
+  const trustedOrigins = new Set(String(process.env.SHALL_TRUSTED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+  const loopbackHostname = (name) => name === 'localhost' || name === '::1' || /^127(?:\.\d{1,3}){3}$/.test(name);
+  app.use('*', async (c, next) => {
+    const hostHeader = c.req.header('host') ?? '';
+    if (hostHeader) {
+      let hostname;
+      try { hostname = new URL(`http://${hostHeader}`).hostname.replace(/^\[|\]$/g, '').toLowerCase(); } catch { hostname = ''; }
+      if (!hostname || (!loopbackHostname(hostname) && !extraHosts.has(hostname) && !extraHosts.has(hostHeader.toLowerCase()))) {
+        return c.json({ error: 'host not allowed' }, 403);
+      }
+    }
+    const method = c.req.method.toUpperCase();
+    const origin = c.req.header('origin');
+    if (origin) {
+      let parsed = null;
+      try { parsed = new URL(origin); } catch { /* rejected below */ }
+      const sameOrigin = parsed && hostHeader && parsed.host.toLowerCase() === hostHeader.toLowerCase();
+      if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || (!sameOrigin && !trustedOrigins.has(origin))) {
+        return c.json({ error: 'origin not allowed' }, 403);
+      }
+    }
+    if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && c.req.header('sec-fetch-site') === 'cross-site') {
+      return c.json({ error: 'cross-site request refused' }, 403);
+    }
+    const requiredToken = process.env.SHALL_API_TOKEN;
+    if (requiredToken && c.req.path.startsWith('/api/') && !['/api/v1/health', '/api/v1/readiness'].includes(c.req.path)) {
+      const supplied = c.req.header('authorization')?.startsWith('Bearer ')
+        ? c.req.header('authorization').slice(7)
+        : c.req.header('x-shall-token') ?? '';
+      const a = Buffer.from(supplied), b = Buffer.from(requiredToken);
+      if (a.length !== b.length || !timingSafeEqual(a, b)) return c.json({ error: 'unauthorized' }, 401);
+    }
+    await next();
+    c.header('x-content-type-options', 'nosniff');
+    c.header('x-frame-options', 'SAMEORIGIN');
+    c.header('referrer-policy', 'no-referrer');
+    c.header('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+  });
 
   app.get('/', (c) => c.html(renderShell({ brand, bootstrap })));
 
@@ -125,12 +187,32 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     const body = await c.req.json().catch(() => ({}));
     if (!body.name?.trim()) return c.json({ error: 'a project name is required' }, 400);
     if (!['greenfield', 'existing'].includes(body.kind ?? 'greenfield')) return c.json({ error: 'kind must be greenfield or existing' }, 400);
-    const ws = db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
+    const ws = body.workspaceId
+      ? db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id
+                    JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(body.workspaceId, bootstrap.owner.id)?.id
+      : db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
+    if (!ws) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
+    // Validate an explicitly supplied local repository before writing any rows.
+    if (body.repoPath != null) {
+      try { scanRepo(body.repoPath); } catch (error) { return c.json({ error: `repository rejected: ${error.message}` }, 400); }
+    }
     const id = `p_${randomUUID().slice(0, 8)}`;
     db.prepare('INSERT INTO projects (id, workspace_id, name, kind, description) VALUES (?,?,?,?,?)')
       .run(id, ws, body.name.trim(), body.kind ?? 'greenfield', body.description?.trim() || null);
+    let repository = null;
+    if (body.repoPath != null) {
+      const result = importRepo(db, knowledge, { projectId: id, repoPath: body.repoPath });
+      repository = db.prepare('SELECT * FROM repositories WHERE project_id = ? ORDER BY created_at DESC LIMIT 1').get(id) ?? null;
+      if (body.repoUrl) {
+        db.prepare('UPDATE repositories SET url = ? WHERE id = ?').run(body.repoUrl, repository?.id ?? '');
+        db.prepare('UPDATE projects SET repo_url = ? WHERE id = ?').run(body.repoUrl, id);
+      }
+      if (!repository) return c.json({ error: 'repository link could not be recorded' }, 500);
+      const scanned = result?.scan ? { ...result.scan, repositoryId: repository.id, defaultBranch: result.scan.git?.branch ?? null } : null;
+      repository = { ...repository, scan: scanned };
+    }
     workforce.setSetting('active_project', { id }); // new projects become active immediately
-    return c.json({ project: db.prepare('SELECT * FROM projects WHERE id = ?').get(id) }, 201);
+    return c.json({ project: db.prepare('SELECT * FROM projects WHERE id = ?').get(id), repository }, 201);
   });
 
   app.post('/api/v1/projects/:id/activate', (c) => {
@@ -416,7 +498,13 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     if (guard.decision === 'deny') {
       return c.json({ error: `submission blocked: ${guard.reason}`, dataClass: guard.dataClass }, 422);
     }
-    const project = personalProject();
+    let project;
+    if (body.projectId != null) {
+      project = db.prepare('SELECT * FROM projects WHERE id = ?').get(String(body.projectId));
+      if (!project) return c.json({ error: 'project not found' }, 404);
+    } else {
+      project = personalProject();
+    }
     const id = `wi_${randomUUID().slice(0, 8)}`;
     db.prepare(`INSERT INTO work_items (id, project_id, kind, title, description, acceptance_json, priority, stage, classification)
                 VALUES (?,?,?,?,?,?,?,'backlog',?)`).run(
@@ -435,14 +523,17 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   });
 
   app.get('/api/v1/initiatives', (c) => {
-    const rows = db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' ORDER BY created_at DESC LIMIT 50`).all();
+    const projectId = c.req.query('projectId');
+    const rows = projectId
+      ? db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' AND project_id = ? ORDER BY created_at DESC LIMIT 50`).all(projectId)
+      : db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' ORDER BY created_at DESC LIMIT 50`).all();
     const att = db.prepare('SELECT id, filename, mime, size_bytes FROM attachments WHERE initiative_id = ? ORDER BY created_at');
     return c.json({ initiatives: rows.map((r) => ({ ...r, attachments: att.all(r.id) })) });
   });
 
   // --- Prompt attachments (spec §103): any file type. Bytes on disk under
   // data/attachments/, indexed with sha256 in the canonical store. ---
-  const ATTACH_DIR = join(DATA_DIR, 'attachments');
+  const ATTACH_DIR = join(effectiveDataDir, 'attachments');
   mkdirSync(ATTACH_DIR, { recursive: true });
   const MAX_ATTACHMENT = 25 * 1024 * 1024; // 25 MiB per file
 
@@ -450,167 +541,402 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     const form = await c.req.parseBody().catch(() => null);
     const file = form?.file;
     if (!file || typeof file.arrayBuffer !== 'function') return c.json({ error: 'a file field named "file" is required' }, 400);
+    const projectId = typeof form?.projectId === 'string' ? form.projectId : c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required for attachment ownership' }, 400);
+    const project = db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId);
+    if (!project) return c.json({ error: 'project not found' }, 404);
     const buf = Buffer.from(await file.arrayBuffer());
     if (buf.length === 0) return c.json({ error: 'empty file' }, 400);
     if (buf.length > MAX_ATTACHMENT) return c.json({ error: 'file exceeds the 25 MiB limit' }, 413);
-    const project = personalProject();
     const id = `at_${randomUUID().slice(0, 8)}`;
     const safeName = String(file.name ?? 'file').replace(/[^\w.\- ]+/g, '_').slice(0, 120) || 'file';
     const sha256 = createHash('sha256').update(buf).digest('hex');
     const relPath = join('attachments', `${id}_${safeName}`);
-    writeFileSync(join(DATA_DIR, relPath), buf);
+    writeFileSync(join(effectiveDataDir, relPath), buf);
     const mime = typeof file.type === 'string' && file.type ? file.type : 'application/octet-stream';
     db.prepare(`INSERT INTO attachments (id, project_id, initiative_id, filename, mime, size_bytes, sha256, path)
                 VALUES (?,?,NULL,?,?,?,?,?)`).run(id, project.id, safeName, mime, buf.length, sha256, relPath);
-    return c.json({ id, filename: safeName, mime, sizeBytes: buf.length, sha256 }, 201);
+    return c.json({ id, filename: safeName, mime, sizeBytes: buf.length, sha256, projectId: project.id }, 201);
   });
 
   app.get('/api/v1/attachments/:id/file', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required for attachment ownership' }, 400);
     const row = db.prepare('SELECT * FROM attachments WHERE id = ?').get(c.req.param('id'));
-    if (!row) return c.json({ error: 'attachment not found' }, 404);
-    const abs = join(DATA_DIR, row.path);
+    if (!row || row.project_id !== projectId) return c.json({ error: 'attachment not found' }, 404);
+    const abs = join(effectiveDataDir, row.path);
     if (!existsSync(abs)) return c.json({ error: 'file bytes missing on disk' }, 410);
     return new Response(readFileSync(abs), {
       headers: { 'content-type': row.mime, 'content-disposition': `inline; filename="${row.filename.replace(/"/g, '')}"` },
     });
   });
 
-  // --- Prompt Center: queued prompt runs with a visible action stream. ------
-  // One prompt = one durable run row. A single in-process worker drains the
-  // queue sequentially; every step is appended to steps_json so the UI can
-  // show exactly what happened (Claude Code-style), never a black box.
-  const promptQueue = [];
-  let promptWorker = null;
-
-  const runSteps = {
-    get: (id) => JSON.parse(db.prepare('SELECT steps_json FROM prompt_runs WHERE id = ?').get(id)?.steps_json ?? '[]'),
-    push(id, label, detail = '') {
-      const steps = runSteps.get(id);
-      steps.push({ ts: new Date().toISOString(), label, detail });
-      db.prepare('UPDATE prompt_runs SET steps_json = ? WHERE id = ?').run(JSON.stringify(steps), id);
-    },
+  // --- Prompt Center: durable, cancellable, explicit-context executions. ----
+  // There is no process-local queue. prompt_runs rows are claimed by
+  // DurablePromptScheduler with leases/heartbeats; every run binds an immutable
+  // execution context to an explicitly named project (never the UI's active
+  // navigation state).
+  const readSteps = (id) => JSON.parse(db.prepare('SELECT steps_json FROM prompt_runs WHERE id = ?').get(id)?.steps_json ?? '[]');
+  const pushStep = (id, label, detail = '') => {
+    const steps = readSteps(id);
+    steps.push({ ts: new Date().toISOString(), label, detail });
+    db.prepare('UPDATE prompt_runs SET steps_json = ?, updated_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\',\'now\') WHERE id = ?').run(JSON.stringify(steps), id);
   };
 
-  async function processPromptRun(runId) {
-    const run = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(runId);
-    if (!run || run.status !== 'queued') return;
-    db.prepare("UPDATE prompt_runs SET status='running', started_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").run(runId);
-    const finish = (status, patch = {}) => {
-      db.prepare("UPDATE prompt_runs SET status=?, output_text=?, provider=?, model=?, error=?, completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?")
-        .run(status, patch.output ?? null, patch.provider ?? null, patch.model ?? null, patch.error ?? null, runId);
-    };
+  const moveWorkItem = (runId, wiId, to, evidence) => {
     try {
-      runSteps.push(runId, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority}`);
+      const cur = db.prepare('SELECT stage FROM work_items WHERE id = ?').get(wiId);
+      if (!cur || cur.stage === to) return;
+      if (['done', 'cancelled', 'failed', 'rolled_back'].includes(cur.stage)) return;
+      workflow.transition(wiId, { to, evidence, actor: 'shall-runtime' });
+      pushStep(runId, 'Workflow', `${cur.stage} → ${to}`);
+    } catch (error) {
+      pushStep(runId, 'Workflow note', `${to} not applied: ${error.message}`);
+    }
+  };
 
-      // Step 1: classification gate (§135) — decide where this may run.
+  const pickConversationModel = () => db.prepare(`
+    SELECT m.id, m.identifier, m.provider_id, s.total
+    FROM models m
+    LEFT JOIN model_scores s ON s.model_id = m.id
+      AND s.scored_at = (SELECT MAX(scored_at) FROM model_scores WHERE model_id = m.id)
+    WHERE m.source = 'ollama' AND m.lifecycle IN ('qualified','active')
+    ORDER BY COALESCE(s.total, -1) DESC, m.identifier LIMIT 1`).get() ?? null;
+
+  async function defaultChatModel({ model, messages, signal }) {
+    const timeout = AbortSignal.timeout(180_000);
+    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    const res = await fetch('http://127.0.0.1:11434/api/chat', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, signal: combined,
+      body: JSON.stringify({ model, messages, stream: false, options: { num_ctx: 16_384, temperature: 0.2 } }),
+    });
+    if (!res.ok) throw new Error(`local chat HTTP ${res.status}`);
+    const body = await res.json();
+    return body.message?.content ?? body.response ?? '';
+  }
+  const chatModelCall = codingModelCall ? async (args) => codingModelCall({ ...args, chat: true }) : defaultChatModel;
+
+  const rolePolicy = (projectId) => {
+    const keys = [`project.default_role:${projectId}`, 'default_role', 'engineering.default_role'];
+    for (const key of keys) {
+      try {
+        const v = workforce.getSetting(key);
+        if (typeof v === 'string' && v) return v;
+        if (v && typeof v.role === 'string') return v.role;
+      } catch { /* unset setting */ }
+    }
+    return null;
+  };
+
+  const checkpointForAgent = (run, ctx, wiId, decision, result) => {
+    const model = decision.capacity.modelId
+      ? db.prepare('SELECT id, provider_id FROM models WHERE id = ?').get(decision.capacity.modelId) : null;
+    const cpStatus = result.status === 'verified' ? 'verified' : result.status === 'implemented_unverified' ? 'implemented_unverified' : result.status === 'cancelled' ? 'cancelled' : 'failed';
+    db.prepare(`INSERT INTO checkpoints (id, work_item_id, agent_id, provider_id, model_id, device_id, context_version, status, milestone,
+                  git_rev, branch, worktree, changed_files_json, summary_json)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      `cp_${randomUUID().slice(0, 8)}`, wiId, ctx.agentId, model?.provider_id ?? null, model?.id ?? decision.capacity.modelId ?? null,
+      decision.capacity.deviceId ?? null, ctx.contextHash, cpStatus, 'controlled local coding agent',
+      result.gitRev ?? null, result.branch ?? null, result.directory ?? null, JSON.stringify(result.changedFiles ?? []),
+      JSON.stringify({
+        executionId: ctx.executionId, contextId: ctx.contextHash, projectId: ctx.projectId,
+        repositoryId: ctx.repositoryId, worktreeId: ctx.worktreeId, summary: result.summary ?? null,
+        iterations: result.iterations, toolCalls: result.toolCalls, verification: result.verification,
+        changed: result.changed, diffHash: result.diffHash, diffExcerpt: result.diffExcerpt?.slice(0, 20_000),
+        reason: result.reason ?? null, status: result.status,
+      }),
+    );
+  };
+
+  async function runPromptRun(run, { signal }) {
+    let wiId = null;
+    /**
+     * Worker outcome. The scheduler owns prompt_runs finalization so a late
+     * success can never overwrite an owner cancellation.
+     */
+    async function work() {
+      const cancelled = () => signal.aborted;
+      const ctx = JSON.parse(run.context_json ?? 'null');
+      if (!ctx || ctx.projectId !== run.project_id) throw new Error('run has no valid immutable execution context');
+      pushStep(run.id, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority} · mode ${run.mode}`);
+      pushStep(run.id, 'Context', `project ${ctx.projectId} · repository ${ctx.repositoryId ?? 'none'} · execution ${ctx.executionId}`);
+
       const guard = guardAiRequest({ payload: run.prompt_text, channel: 'local_model', contentClassifier: classifyContent });
-      runSteps.push(runId, 'Classification', `${guard.dataClass} · ${guard.decision === 'deny' ? 'blocked: ' + guard.reason : 'allowed'}`);
-      if (guard.decision === 'deny') return finish('blocked', { error: guard.reason });
+      pushStep(run.id, 'Classification', `${guard.dataClass} · ${guard.decision === 'deny' ? 'blocked: ' + guard.reason : 'allowed'}`);
+      if (guard.decision === 'deny') return { status: 'blocked', error: guard.reason };
+      if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
 
-      // Step 2: durable work item under the run's project.
-      const wiId = `wi_${randomUUID().slice(0, 8)}`;
-      db.prepare(`INSERT INTO work_items (id, project_id, kind, title, description, acceptance_json, priority, stage, classification)
-                  VALUES (?,?,?,?,?,?,'medium','backlog',?)`)
-        .run(wiId, run.project_id, 'initiative', run.prompt_text.slice(0, 80), run.prompt_text,
-          JSON.stringify({ dataClass: guard.dataClass }), guard.dataClass.toLowerCase());
-      db.prepare('UPDATE prompt_runs SET work_item_id = ? WHERE id = ?').run(wiId, runId);
-      db.prepare("UPDATE work_items SET stage='in_progress' WHERE id=?").run(wiId);
-      collab.publish({ type: 'TASK_CREATED', projectId: run.project_id, workItemId: wiId, actorKind: 'human', payload: { title: run.prompt_text.slice(0, 80) } });
-      runSteps.push(runId, 'Work item created', wiId);
+      // Conversational modes are answered without creating engineering work.
+      if (run.mode !== 'execute') {
+        let cap = {};
+        try { cap = JSON.parse(run.capacity_json ?? '{}'); } catch { /* no capacity */ }
+        const modelId = cap.modelIdentifier;
+        if (!modelId) return { status: 'waiting', error: 'No local conversational model is available; this mode does not escalate to a metered API.' };
+        pushStep(run.id, 'Dispatch', `local conversational model "${modelId}" via Ollama chat (read-only)`);
+        const messages = [
+          { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' },
+          { role: 'user', content: `Mode: ${run.mode}\n\n${run.prompt_text}` },
+        ];
+        const started = Date.now();
+        const out = await chatModelCall({ model: modelId, messages, signal, contextWindow: 16_384 });
+        if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+        pushStep(run.id, 'Answered', `${(Date.now() - started) / 1000}s · ${String(out).length} chars · no work item created`);
+        return { status: 'completed', output: String(out).slice(0, 40_000), model: modelId };
+      }
 
-      // Step 3: route through the workforce router (gates + weighted scoring).
-      const decision = routeForRole(db, wiId, 'backend-engineer', {});
-      for (const line of decision.rationale) runSteps.push(runId, 'Routing', line);
+      // Execution mode: explicit project only; create one durable work item with
+      // acceptance criteria and bind it to the run.
+      const criteria = [
+        'Implement the requested change inside the authorized working directory',
+        'Provide task-specific verification evidence (tests, build, lint or typecheck)',
+        'Preserve unrelated user changes and project boundaries',
+      ];
+      // Crash recovery is idempotent: a retried run reuses the work item it
+      // already created instead of creating a second one.
+      const existingItem = run.work_item_id
+        ? db.prepare('SELECT id, project_id, stage FROM work_items WHERE id = ?').get(run.work_item_id) : null;
+      if (existingItem && existingItem.project_id === run.project_id) {
+        wiId = existingItem.id;
+        pushStep(run.id, 'Work item resumed', `${wiId} · attempt ${run.attempts}`);
+      } else {
+        wiId = `wi_${randomUUID().slice(0, 8)}`;
+        db.prepare(`INSERT INTO work_items (id, project_id, kind, title, description, acceptance_json, priority, stage, classification)
+                    VALUES (?,?,?,?,?,?,?,'backlog',?)`).run(
+          wiId, run.project_id, 'initiative', run.prompt_text.slice(0, 80), run.prompt_text,
+          JSON.stringify(criteria), run.priority, guard.dataClass.toLowerCase(),
+        );
+        db.prepare('UPDATE prompt_runs SET work_item_id = ? WHERE id = ?').run(wiId, run.id);
+        db.prepare('UPDATE attachments SET initiative_id = ? WHERE prompt_run_id = ? AND project_id = ?').run(wiId, run.id, run.project_id);
+        collab.publish({ type: 'TASK_CREATED', projectId: run.project_id, workItemId: wiId, actorKind: 'human', payload: { title: run.prompt_text.slice(0, 80), executionId: ctx.executionId } });
+        pushStep(run.id, 'Work item created', `${wiId} · ${criteria.length} acceptance criteria`);
+      }
+
+      // If a previous attempt already committed evidence for this immutable
+      // execution context, resume from that checkpoint — never replay edits.
+      const prior = db.prepare(`SELECT * FROM checkpoints WHERE work_item_id = ? AND context_version = ?
+                                ORDER BY created_at DESC, rowid DESC LIMIT 1`).get(wiId, ctx.contextHash);
+      if (prior) {
+        let summary = {};
+        try { summary = JSON.parse(prior.summary_json || '{}'); } catch { /* legacy checkpoint */ }
+        const priorModelRow = prior.model_id ? db.prepare('SELECT identifier FROM models WHERE id = ?').get(prior.model_id) : null;
+        const priorModel = priorModelRow?.identifier ?? prior.model_id ?? null;
+        const priorProvider = prior.provider_id ? db.prepare('SELECT kind FROM providers WHERE id = ?').get(prior.provider_id)?.kind ?? null : null;
+        pushStep(run.id, 'Checkpoint resumed', `${prior.status} · no duplicate work performed`);
+        if (prior.status === 'verified') return { status: 'completed', output: summary.summary ?? 'Verified implementation checkpoint resumed.', model: priorModel };
+        if (prior.status === 'implemented_unverified') return { status: 'waiting', output: summary.summary ?? null, model: priorModel, error: 'Checkpoint resumed: implementation produced but not verified.' };
+        if (prior.status === 'unverified') {
+          if (summary.git?.changedFiles?.length) return { status: 'waiting', output: summary.outputExcerpt ?? null, provider: priorProvider, error: 'Checkpoint resumed: provider diff awaits tests and review.' };
+          return { status: 'blocked', output: summary.outputExcerpt ?? null, provider: priorProvider, error: 'Checkpoint resumed: provider produced no repository change.' };
+        }
+        if (prior.status === 'cancelled') return { status: 'cancelled', error: 'cancelled by owner', model: priorModel, provider: priorProvider };
+        return { status: 'failed', output: summary.summary ?? summary.outputExcerpt ?? null, model: priorModel, provider: priorProvider, error: summary.reason ?? summary.error ?? 'prior execution checkpoint failed' };
+      }
+
+      let selected;
+      try {
+        selected = selectRoleForTask(db, wiId, {
+          requestedRole: run.requested_role || undefined,
+          agentId: ctx.agentId || undefined,
+          projectPolicyRole: rolePolicy(run.project_id),
+        });
+      } catch (error) {
+        moveWorkItem(run.id, wiId, 'blocked', `Role selection failed: ${error.message}`);
+        return { status: 'blocked', error: error.message };
+      }
+      db.prepare('UPDATE prompt_runs SET role = ? WHERE id = ?').run(selected.role, run.id);
+      pushStep(run.id, 'Role selected', `${selected.role} · ${selected.source} · ${selected.rationale.join('; ')}`);
+
+      const decision = routeForRole(db, wiId, selected.role, {});
+      db.prepare('UPDATE prompt_runs SET capacity_json = ? WHERE id = ?').run(JSON.stringify(decision.capacity), run.id);
+      for (const line of decision.rationale) pushStep(run.id, 'Routing', line);
       if (decision.decision === 'waiting') {
         collab.publish({ type: 'AGENT_BLOCKED', projectId: run.project_id, workItemId: wiId, actorKind: 'system', payload: { reason: 'no eligible capacity' } });
-        db.prepare("UPDATE work_items SET stage='waiting_for_authorized_execution_capacity' WHERE id=?").run(wiId);
-        return finish('waiting', { error: 'No eligible execution capacity — connect a provider (Integrations tab) or start a local model (Models tab).' });
+        moveWorkItem(run.id, wiId, 'waiting_for_authorized_execution_capacity', 'No eligible execution capacity after mandatory routing gates');
+        return { status: 'waiting', error: 'No eligible execution capacity — connect a provider (Integrations tab) or start a local model (Models tab).', capacity: decision.capacity };
       }
 
-      // Step 4: execute — provider CLI via ExecutionService, local via Ollama.
+      let target;
+      try {
+        target = resolveExecutionDirectory(db, ctx);
+      } catch (error) {
+        if (!(error instanceof ExecutionContextError)) throw error;
+        moveWorkItem(run.id, wiId, 'blocked', `Execution directory rejected: ${error.message}`);
+        return { status: 'blocked', error: error.message, code: error.code };
+      }
+      moveWorkItem(run.id, wiId, 'in_progress', `Execution ${ctx.executionId} authorized in ${target.directory} (branch ${target.branch ?? 'unknown'})`);
+      pushStep(run.id, 'Directory authorized', target.directory);
+      if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+
       if (decision.capacity.type === 'provider_cli') {
         const kind = decision.capacity.kind;
-        runSteps.push(runId, 'Dispatch', `provider CLI "${kind}" (subscription, unattended-eligible)`);
-        collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind } });
-        const result = await executor.dispatch({ workItemId: wiId, provider: kind, category: 'B' });
+        pushStep(run.id, 'Dispatch', `provider CLI "${kind}" (subscription, unattended-eligible)`);
+        collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind, executionId: ctx.executionId } });
+        const result = await executor.dispatch({
+          workItemId: wiId, provider: kind, category: 'B', channel: 'subscription_provider', context: ctx, signal,
+          progress: (label, detail) => pushStep(run.id, `Provider ${label}`, detail),
+        });
+        if (result.status === 'cancelled') { moveWorkItem(run.id, wiId, 'cancelled', 'Cancelled by owner during provider execution'); return { status: 'cancelled', error: 'cancelled by owner', provider: kind }; }
         if (result.status === 'completed') {
-          runSteps.push(runId, 'Completed', `exit 0 in ${(result.durationMs / 1000).toFixed(1)}s · sha256 ${result.outputHash.slice(0, 12)}…`);
-          db.prepare("UPDATE work_items SET stage='done' WHERE id=?").run(wiId);
-          collab.publish({ type: 'TASK_COMPLETED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind } });
-          return finish('completed', { output: result.outputExcerpt, provider: kind });
+          pushStep(run.id, 'Provider exited zero', `${(result.durationMs / 1000).toFixed(1)}s · unverified · ${result.git?.changedFiles?.length ?? 0} changed file(s)`);
+          if (result.git?.changedFiles?.length) {
+            moveWorkItem(run.id, wiId, 'code_review', `Provider produced a diff (${result.git.diffHash.slice(0, 12)}); tests and review not yet verified`);
+            collab.publish({ type: 'AGENT_BLOCKED', projectId: run.project_id, workItemId: wiId, actorKind: 'system', payload: { reason: 'awaiting task-specific verification after provider run' } });
+            return { status: 'waiting', output: result.outputExcerpt, provider: kind, error: 'Provider run produced a diff, but a zero exit is not completion. Tests and review are still required.' };
+          }
+          moveWorkItem(run.id, wiId, 'blocked', 'Provider exited zero without a repository change; completion refused');
+          return { status: 'blocked', output: result.outputExcerpt, provider: kind, error: 'Provider exited zero without producing a repository change.' };
         }
-        runSteps.push(runId, 'Dispatch ended', `${result.status}${result.reason ? ': ' + result.reason : ''}`);
         if (result.status === 'blocked' || result.status.startsWith('waiting')) {
-          db.prepare("UPDATE work_items SET stage='waiting_for_authorized_execution_capacity' WHERE id=?").run(wiId);
-          return finish(result.status === 'blocked' ? 'blocked' : 'waiting', { error: result.reason, provider: kind });
+          moveWorkItem(run.id, wiId, result.status.startsWith('waiting') ? 'waiting_for_authorized_execution_capacity' : 'blocked', result.reason ?? 'Dispatch blocked');
+          return { status: result.status.startsWith('waiting') ? 'waiting' : 'blocked', error: result.reason, provider: kind };
         }
-        db.prepare("UPDATE work_items SET stage='failed' WHERE id=?").run(wiId);
-        return finish('failed', { output: result.outputExcerpt, error: `exit ${result.exitCode}`, provider: kind });
+        moveWorkItem(run.id, wiId, 'failed', `Provider dispatch failed: ${result.reason ?? 'exit ' + result.exitCode}`);
+        return { status: 'failed', output: result.outputExcerpt, error: result.reason ?? `exit ${result.exitCode}`, provider: kind };
       }
 
-      // local model path
       const modelId = decision.capacity.identifier;
-      runSteps.push(runId, 'Dispatch', `local model "${modelId}" via Ollama (on-device, private)`);
-      collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId } });
-      const started = Date.now();
-      const res = await fetch('http://127.0.0.1:11434/api/generate', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model: modelId, prompt: run.prompt_text, stream: false }),
+      pushStep(run.id, 'Dispatch', `controlled local coding agent · model "${modelId}" · on-device`);
+      collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId, executionId: ctx.executionId, role: selected.role } });
+      const modelCall = codingModelCall
+        ? async (args) => codingModelCall({ model: modelId, ...args })
+        : async (args) => ollamaCodingModel({ model: modelId, ...args });
+      const agent = codingAgentOverride ?? new LocalCodingAgent({ modelCall });
+      const agentResult = await agent.run({
+        task: run.prompt_text, directory: target.directory, signal,
+        verification: { requiredChange: true },
+        limits: ctx.executionPolicy ?? {},
+        onEvent: (event) => {
+          if (cancelled()) return;
+          if (event.type === 'model_turn') pushStep(run.id, 'Agent turn', `${event.iteration}`);
+          else if (event.type === 'tool_result') pushStep(run.id, `Tool ${event.tool}`, event.ok ? 'ok' : `error: ${event.error}`);
+          else if (event.type === 'finish_refused') pushStep(run.id, 'Finish refused', event.reason);
+          else if (event.type === 'verification_started') pushStep(run.id, 'Verification', event.argv.join(' '));
+          else if (event.type === 'verification_finished') pushStep(run.id, 'Verification result', `exit ${event.exitCode}`);
+        },
       });
-      if (!res.ok) throw new Error(`ollama generate → HTTP ${res.status}`);
-      const out = (await res.json()).response ?? '';
-      runSteps.push(runId, 'Completed', `${(Date.now() - started) / 1000}s · ${out.length} chars`);
-      db.prepare("UPDATE work_items SET stage='done' WHERE id=?").run(wiId);
-      collab.publish({ type: 'TASK_COMPLETED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId } });
-      return finish('completed', { output: out.slice(0, 20000), model: modelId });
-    } catch (err) {
-      runSteps.push(runId, 'Error', err.message);
-      return finish('failed', { error: err.message });
+      checkpointForAgent(run, ctx, wiId, decision, agentResult);
+      const printable = agentResult.summary ?? (agentResult.changedFiles?.length ? `Changed: ${agentResult.changedFiles.join(', ')}` : 'No summary returned');
+      if (agentResult.status === 'cancelled' || cancelled()) {
+        moveWorkItem(run.id, wiId, 'cancelled', 'Cancelled by owner during local coding-agent execution');
+        return { status: 'cancelled', error: 'cancelled by owner', model: modelId, output: printable };
+      }
+      if (agentResult.status === 'verified') {
+        moveWorkItem(run.id, wiId, 'testing', { verification: agentResult.verification, changedFiles: agentResult.changedFiles, contextHash: ctx.contextHash });
+        pushStep(run.id, 'Verified implementation', `${agentResult.changedFiles.length} file(s) changed · ${agentResult.verification.command?.join(' ')} exited 0`);
+        collab.publish({ type: 'AGENT_BLOCKED', projectId: run.project_id, workItemId: wiId, actorKind: 'system', payload: { reason: 'implementation verified by tests; independent review still required' } });
+        return { status: 'completed', output: printable, model: modelId, capacity: decision.capacity };
+      }
+      if (agentResult.status === 'implemented_unverified') {
+        moveWorkItem(run.id, wiId, 'code_review', { changedFiles: agentResult.changedFiles, contextHash: ctx.contextHash, verified: false });
+        return { status: 'waiting', output: printable, model: modelId, error: 'A change was produced but no verification command passed. Review and tests are still required.', capacity: decision.capacity };
+      }
+      moveWorkItem(run.id, wiId, 'failed', `Local coding agent failed: ${agentResult.reason ?? 'verification did not pass'}`);
+      return { status: 'failed', output: printable, model: modelId, error: agentResult.reason ?? (agentResult.verification?.exitCode != null ? `verification exited ${agentResult.verification.exitCode}` : 'coding agent failed'), capacity: decision.capacity };
+    }
+
+    try {
+      return await work();
+    } catch (error) {
+      if (signal.aborted) {
+        if (wiId) moveWorkItem(run.id, wiId, 'cancelled', 'Cancelled by owner');
+        return { status: 'cancelled', error: 'cancelled by owner' };
+      }
+      pushStep(run.id, 'Error', error.message);
+      if (wiId) moveWorkItem(run.id, wiId, 'failed', `Runtime error: ${error.message}`);
+      return { status: 'failed', error: error.message };
     }
   }
 
-  async function drainPromptQueue() {
-    if (promptWorker) return;
-    promptWorker = (async () => {
-      while (promptQueue.length) {
-        const next = promptQueue.shift();
-        db.prepare('UPDATE prompt_runs SET position = ? WHERE id = ?').run(0, next);
-        await processPromptRun(next);
-      }
-      promptWorker = null;
-    })();
-    await promptWorker;
-  }
+  const scheduler = new DurablePromptScheduler({
+    db, worker: runPromptRun,
+    concurrency: Number(process.env.SHALL_PROMPT_CONCURRENCY ?? 2),
+    perProjectConcurrency: Number(process.env.SHALL_PROJECT_CONCURRENCY ?? 1),
+    pollMs: Number(process.env.SHALL_PROMPT_POLL_MS ?? 500),
+    ...schedulerOptions,
+  });
 
   app.post('/api/v1/prompts', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
-    const project = personalProject();
+    if (!body.projectId) return c.json({ error: 'projectId is required; the UI active project is not an execution target' }, 400);
+    let ctx;
+    try {
+      ctx = createExecutionContext(db, {
+        projectId: body.projectId,
+        repositoryId: body.repositoryId,
+        worktreeId: body.worktreeId,
+        branch: body.branch,
+        agentId: body.agentId,
+        sessionId: body.sessionId,
+        conversationId: body.conversationId,
+        permissionProfile: body.permissionProfile,
+        environment: body.environment,
+        executionPolicy: body.executionPolicy,
+        mode: body.mode ?? 'ask',
+      }, { ownerId: bootstrap.owner.id });
+    } catch (error) {
+      return c.json({ error: error.message, code: error.code ?? 'context/invalid' }, 400);
+    }
+    const requestedRole = body.role ?? body.requestedRole ?? null;
+    if (requestedRole != null && (typeof requestedRole !== 'string' || !/^[a-z0-9-]{1,80}$/.test(requestedRole))) {
+      return c.json({ error: 'role must be a valid workforce role slug' }, 400);
+    }
+    const attachmentIds = Array.isArray(body.attachmentIds) ? body.attachmentIds.filter((x) => typeof x === 'string') : [];
+    for (const attachmentId of attachmentIds) {
+      const attachment = db.prepare('SELECT id, project_id FROM attachments WHERE id = ?').get(attachmentId);
+      if (!attachment || attachment.project_id !== ctx.projectId) {
+        return c.json({ error: `attachment '${attachmentId}' does not belong to the explicitly selected project` }, 400);
+      }
+    }
     const id = `pr_${randomUUID().slice(0, 8)}`;
-    db.prepare('INSERT INTO prompt_runs (id, project_id, prompt_text, priority, position) VALUES (?,?,?,?,?)')
-      .run(id, project.id, body.promptText, ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium', promptQueue.length + 1);
-    promptQueue.push(id);
-    drainPromptQueue(); // fire-and-forget; worker guards re-entry
-    return c.json({ id, position: promptQueue.length, projectId: project.id }, 201);
+    const priority = ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium';
+    const position = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(ctx.projectId).c + 1;
+    // Conversational modes bind a local model at enqueue; if none exists they
+    // honestly wait instead of creating a work item or calling a paid API.
+    const capacity = ctx.mode === 'execute' ? null : (() => {
+      const m = pickConversationModel();
+      return m ? { type: 'local_model', identifier: m.identifier, modelId: m.id, modelIdentifier: m.identifier } : null;
+    })();
+    db.prepare(`INSERT INTO prompt_runs
+        (id, project_id, prompt_text, priority, position, mode, requested_role, context_json, capacity_json)
+        VALUES (?,?,?,?,?,?,?,?,?)`).run(
+      id, ctx.projectId, body.promptText, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
+    );
+    persistExecutionContext(db, ctx, { promptRunId: id });
+    const linkAttachment = db.prepare('UPDATE attachments SET prompt_run_id = ? WHERE id = ? AND project_id = ?');
+    for (const attachmentId of attachmentIds) linkAttachment.run(id, attachmentId, ctx.projectId);
+    pushStep(id, 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · priority ${priority}`);
+    scheduler.kick();
+    return c.json({ id, position, projectId: ctx.projectId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
-    const project = personalProject();
-    const rows = db.prepare('SELECT * FROM prompt_runs WHERE project_id = ? ORDER BY created_at ASC LIMIT 200').all(project.id);
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId query parameter is required' }, 400);
+    const project = db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId);
+    if (!project) return c.json({ error: 'project not found' }, 404);
+    const rows = db.prepare('SELECT * FROM prompt_runs WHERE project_id = ? ORDER BY created_at ASC LIMIT 200').all(projectId);
+    const queued = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(projectId).c;
+    const running = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'running'").get(projectId).c;
     return c.json({
-      runs: rows.map((r) => ({ ...r, steps: JSON.parse(r.steps_json) })),
-      queued: promptQueue.length,
+      projectId, runs: rows.map((r) => ({
+        ...r, steps: JSON.parse(r.steps_json || '[]'),
+        attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256, initiative_id FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, projectId),
+      })), queued, running,
     });
   });
 
-  app.post('/api/v1/prompts/:id/cancel', (c) => {
+  app.post('/api/v1/prompts/:id/cancel', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
     const run = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(c.req.param('id'));
     if (!run) return c.json({ error: 'not found' }, 404);
-    if (run.status !== 'queued') return c.json({ error: `cannot cancel a run in status ${run.status}` }, 409);
-    const i = promptQueue.indexOf(run.id);
-    if (i >= 0) promptQueue.splice(i, 1);
-    db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").run(run.id);
-    return c.json({ cancelled: run.id });
+    if (body.projectId && run.project_id !== body.projectId) return c.json({ error: 'not found' }, 404);
+    const result = scheduler.cancel(run.id, body.reason ?? 'cancelled by owner');
+    if (!result.changed) return c.json({ error: `cannot cancel a run in status ${result.status}`, status: result.status }, 409);
+    pushStep(run.id, 'Cancellation', result.cancelling ? 'cancellation requested; stopping in-flight work' : 'cancelled');
+    if (result.cancelling) return c.json({ cancelling: run.id, status: 'cancelling' }, 202);
+    if (run.work_item_id) moveWorkItem(run.id, run.work_item_id, 'cancelled', result.status === 'waiting' ? 'Cancelled while waiting' : 'Cancelled while queued');
+    return c.json({ cancelled: run.id, status: 'cancelled' });
   });
 
   // --- Project deletion: unlink (records only) or delete (records + files).
@@ -623,7 +949,7 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     let filesRemoved = 0;
     if (mode === 'files') {
       for (const a of db.prepare('SELECT path FROM attachments WHERE project_id = ?').all(p.id)) {
-        const abs = join(DATA_DIR, a.path);
+        const abs = join(effectiveDataDir, a.path);
         try { if (existsSync(abs)) { rmSync(abs); filesRemoved++; } } catch { /* count honestly */ }
       }
     }
@@ -641,6 +967,13 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
         del('DELETE FROM audit_events WHERE work_item_id = ?', id);
         del('DELETE FROM notifications WHERE ref_id = ?', id);
       }
+      for (const repo of db.prepare('SELECT id FROM repositories WHERE project_id = ?').all(p.id)) {
+        del('DELETE FROM execution_contexts WHERE repository_id = ?', repo.id);
+        del('DELETE FROM worktrees WHERE repository_id = ?', repo.id);
+      }
+      del('DELETE FROM execution_contexts WHERE project_id = ?', p.id);
+      del('DELETE FROM agent_handoffs WHERE project_id = ?', p.id);
+      del('DELETE FROM project_agent_availability WHERE project_id = ?', p.id);
       del('DELETE FROM attachments WHERE project_id = ?', p.id);
       del('DELETE FROM prompt_runs WHERE project_id = ?', p.id);
       del('DELETE FROM work_items WHERE project_id = ?', p.id);
@@ -813,11 +1146,22 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
   app.post('/api/v1/execute/:workItemId', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      const result = await executor.dispatch({ workItemId: c.req.param('workItemId'), provider: body.provider ?? 'codex', category: body.category ?? 'B' });
+      const item = db.prepare('SELECT id, project_id FROM work_items WHERE id = ?').get(c.req.param('workItemId'));
+      if (!item) return c.json({ error: 'work item not found' }, 404);
+      if (body.projectId && body.projectId !== item.project_id) return c.json({ error: 'work item does not belong to the explicit project' }, 404);
+      const ctx = createExecutionContext(db, {
+        projectId: item.project_id, repositoryId: body.repositoryId, worktreeId: body.worktreeId,
+        agentId: body.agentId, mode: 'execute', permissionProfile: body.permissionProfile,
+        executionPolicy: body.executionPolicy,
+      }, { ownerId: bootstrap.owner.id });
+      const result = await executor.dispatch({
+        workItemId: item.id, provider: body.provider ?? 'codex', category: body.category ?? 'B',
+        context: ctx, progress: () => {},
+      });
       const code = result.status === 'completed' ? 200 : result.status === 'blocked' ? 403 : result.status.startsWith('waiting') ? 202 : 500;
       return c.json(result, code);
     } catch (err) {
-      return c.json({ error: err.message }, 400);
+      return c.json({ error: err.message, code: err.code ?? 'execution/invalid' }, 400);
     }
   });
 
@@ -854,6 +1198,120 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
+  });
+
+  // --- Installed AI agent discovery + checkbox onboarding. ----------------
+  // GET is strictly read-only. Saving checkboxes is a separate POST; newly
+  // discovered agents never become enabled without the owner's selection.
+  const discoverAgents = async () => discoverInstalledAgents({ ...(discoveryOptions ?? {}) });
+  const ensureAgentInventory = async () => {
+    const items = await discoverAgents();
+    syncAgentInventory(db, items); // inventory write only; selections stay 0
+    return items;
+  };
+  app.get('/api/v1/agent-integrations/discover', async (c) => {
+    try {
+      const live = await discoverAgents();
+      return c.json({ agents: mergeSelections(db, live), generatedAt: new Date().toISOString(), readOnly: true });
+    } catch (error) { return c.json({ error: `agent discovery failed: ${error.message}` }, 500); }
+  });
+  app.get('/api/v1/agent-integrations', (c) => c.json({ agents: listAgentInventory(db) }));
+  app.post('/api/v1/agent-integrations/save', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!Array.isArray(body.selected) || !body.selected.every((x) => typeof x === 'string')) {
+      return c.json({ error: 'selected must be an array of discovered agent keys' }, 400);
+    }
+    try {
+      const live = await discoverAgents();
+      const saved = saveAgentSelections(db, body.selected, live);
+      return c.json({
+        agents: saved, verifiedAt: new Date().toISOString(),
+        summary: { selected: saved.filter((a) => a.selected).length, enabled: saved.filter((a) => a.enabled).length },
+      });
+    } catch (error) { return c.json({ error: error.message }, 400); }
+  });
+  app.post('/api/v1/agent-integrations/:key/test', async (c) => {
+    const key = c.req.param('key');
+    if (!KNOWN_AGENT_ADAPTERS.some((a) => a.key === key)) return c.json({ error: 'unknown agent key' }, 404);
+    try {
+      const live = await discoverAgents();
+      const item = live.find((a) => a.key === key);
+      if (!item) return c.json({ error: 'unknown agent key' }, 404);
+      syncAgentInventory(db, [item]);
+      const merged = listAgentInventory(db).find((a) => a.key === key);
+      return c.json({ agent: merged, verifiedAt: item.lastVerifiedAt });
+    } catch (error) { return c.json({ error: error.message }, 500); }
+  });
+  app.post('/api/v1/agent-integrations/:key/enable', (c) => {
+    try { return c.json({ agent: setAgentEnabled(db, c.req.param('key'), true) }); }
+    catch (error) { return c.json({ error: error.message }, 409); }
+  });
+  app.post('/api/v1/agent-integrations/:key/disable', (c) => {
+    try { return c.json({ agent: setAgentEnabled(db, c.req.param('key'), false) }); }
+    catch (error) { return c.json({ error: error.message }, 404); }
+  });
+  app.delete('/api/v1/agent-integrations/:key', (c) => c.json(removeAgentRegistration(db, c.req.param('key'))));
+
+  // --- Honest handoff integration for interactive providers (DeepSeek). ---
+  // These endpoints never claim automation: the owner opens the provider,
+  // carries the structured task package, and explicitly imports the result.
+  app.post('/api/v1/handoffs', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required for a handoff' }, 400);
+    const project = db.prepare('SELECT id FROM projects WHERE id = ?').get(body.projectId);
+    if (!project) return c.json({ error: 'project not found' }, 404);
+    const agentKey = body.agentKey ?? 'deepseek';
+    try {
+      if (!listAgentInventory(db).some((a) => a.key === agentKey)) await ensureAgentInventory();
+      const handoff = handoffs.create({
+        projectId: project.id, agentKey, promptText: body.promptText, mode: body.mode ?? 'ask', repositoryId: body.repositoryId ?? null,
+      });
+      return c.json(handoff, 201);
+    } catch (error) { return c.json({ error: error.message }, 400); }
+  });
+  app.get('/api/v1/handoffs', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required to list handoffs' }, 400);
+    if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ projectId, handoffs: handoffs.list(projectId) });
+  });
+  app.get('/api/v1/handoffs/:id', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required' }, 400);
+    const handoff = handoffs.get(c.req.param('id'), projectId);
+    return handoff ? c.json(handoff) : c.json({ error: 'handoff not found in the explicit project' }, 404);
+  });
+  app.post('/api/v1/handoffs/:id/import', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json(handoffs.importResult(c.req.param('id'), { projectId: body.projectId, resultText: body.resultText })); }
+    catch (error) { return c.json({ error: error.message }, /not found/.test(error.message) ? 404 : 400); }
+  });
+  app.post('/api/v1/handoffs/:id/cancel', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json(handoffs.cancel(c.req.param('id'), body.projectId)); }
+    catch (error) { return c.json({ error: error.message }, /not found/.test(error.message) ? 404 : 409); }
+  });
+  app.post('/api/v1/handoffs/:id/open', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+    const handoff = handoffs.get(c.req.param('id'), body.projectId);
+    if (!handoff) return c.json({ error: 'handoff not found in the explicit project' }, 404);
+    if (handoff.agentKey !== 'deepseek') return c.json({ opened: false, reason: 'direct open is implemented for the DeepSeek Harness handoff only' }, 409);
+    if (openProvider) {
+      try { return c.json(await openProvider('deepseek', handoff)); }
+      catch (error) { return c.json({ opened: false, reason: error.message }, 502); }
+    }
+    if (process.platform !== 'darwin') return c.json({ opened: false, reason: 'direct open is supported on macOS only; open DeepSeek Harness manually' }, 409);
+    const inventory = listAgentInventory(db).find((a) => a.key === 'deepseek');
+    if (!inventory?.installed) return c.json({ opened: false, reason: 'DeepSeek Harness is not installed at the discovered location' }, 409);
+    const opened = await new Promise((resolve) => {
+      const child = spawn('open', ['-a', 'DeepSeek Harness'], { stdio: 'ignore' });
+      child.on('error', () => resolve(false));
+      child.on('close', (code) => resolve(code === 0));
+    });
+    return c.json({ opened, reason: opened ? null : 'macOS did not open DeepSeek Harness' }, opened ? 200 : 502);
   });
 
   // --- Integrations Center (spec §40, §119, §154): commercial LLM providers,
@@ -910,7 +1368,7 @@ export function createApp({ dbPath, integrationsRunner, loginSpawner } = {}) {
     if (await cockpitUp()) return c.json({ running: true, url: cockpitUrl, note: 'already running' });
     if (!cockpitProc) {
       cockpitProc = spawn('npm', ['run', 'dev'], {
-        cwd: join(process.cwd(), 'vendor', 'cezar'),
+        cwd: join(SOURCE_ROOT, 'vendor', 'cezar'),
         env: { ...process.env, CEZ_API_PORT: '5467' },
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: true, // own process group so Stop kills the whole vite tree, not just npm
@@ -1165,5 +1623,6 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match(e.request).then((hit) => hit ?? caches.match('/'))));
 });`, 200, { 'content-type': 'text/javascript' }));
 
-  return { app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap };
+  if (autoStartScheduler) scheduler.start();
+  return { app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge };
 }

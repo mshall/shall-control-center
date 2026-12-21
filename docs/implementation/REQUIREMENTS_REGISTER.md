@@ -1,5 +1,7 @@
 # Requirements Register
 
+> **2026-12-21 reconciliation:** older broad ✅ entries below are historical documentation and are not proof of current maturity. Use `REQUIREMENTS_TRACEABILITY.md` and `TEST_EVIDENCE.md` for this mission's verified/partial/pending status.
+
 Stable IDs map spec sections → phases → tasks. Status: ⬜ not started · 🔄 in progress · ✅ done (evidence required) · ⛔ blocked.
 Reconciled against evidence on 2026-11-27 (CP-023). Sources: IMPLEMENTATION_PROGRESS.md, ACCEPTANCE_REGISTER.md, live API verification.
 

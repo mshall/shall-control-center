@@ -2,8 +2,8 @@
 // must not require redeployment: values are served via /api/v1/brand and can
 // be overridden by data/brand.json at runtime.
 import { readFileSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
+import { homedir } from 'node:os';
 
 const DEFAULT_BRAND = Object.freeze({
   appName: 'Shall Control Center',
@@ -29,4 +29,17 @@ export function loadBrand(dataDir) {
   return DEFAULT_BRAND;
 }
 
-export const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'data');
+/**
+ * Machine-local mutable state lives outside the source checkout (and therefore
+ * outside iCloud-synced folders). SHALL_DATA_DIR is the explicit override used
+ * by tests, operators and isolated restores.
+ */
+export function resolveDataDir(env = process.env) {
+  if (env.SHALL_DATA_DIR) return resolve(env.SHALL_DATA_DIR);
+  const home = homedir();
+  if (process.platform === 'darwin') return join(home, 'Library', 'Application Support', 'shall-control-center', 'data');
+  if (process.platform === 'win32') return join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'shall-control-center', 'data');
+  return join(env.XDG_DATA_HOME || join(home, '.local', 'share'), 'shall-control-center', 'data');
+}
+
+export const DATA_DIR = resolveDataDir();

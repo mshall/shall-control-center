@@ -1,0 +1,65 @@
+{
+  "base": "http://127.0.0.1:3996",
+  "syntheticProjects": [
+    "p_63920626",
+    "p_265d3e18"
+  ],
+  "composeMetrics": {
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "project": "Synthetic Atlas1🗑",
+    "modeOptions": [
+      "ask",
+      "plan",
+      "execute",
+      "review",
+      "research",
+      "discuss"
+    ],
+    "threadText": "اشرح بإيجاز كيف يعمل التدفق المحلي، مع مثال على الكود:\n\n```ts\nconst status = \"verified\";\n```\n\nهذا نص تجريبي اصطناعي.\nwaiting for capacity\n03:07:50\nCancel\nNo local conversational model is available; this mode does not escalate to a metered API.\nAction log (4 steps)"
+  },
+  "discovery": {
+    "cards": 11,
+    "names": [
+      "DS · DeepSeek Harness",
+      "CL · Claude Code",
+      "CX · OpenAI Codex CLI",
+      "CR · Cursor Agent CLI",
+      "KM · Kimi Code CLI",
+      "OC · OpenCode",
+      "GM · Gemini CLI",
+      "OL · Ollama",
+      "LM · LM Studio",
+      "MX · MLX runtime",
+      "LC · llama.cpp"
+    ],
+    "status": "Read-only discovery complete · 7 installed · 0 enabled. Tick agents, then Save selected agents.",
+    "scrollWidth": 1440,
+    "innerWidth": 1440
+  },
+  "saveStatus": "Saved and verified · 1 selected · 1 enabled. Selections persist across restarts; registration and execution permission are separate.",
+  "pathRedacted": true,
+  "mobileMetrics": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "bodyScrollWidth": 390,
+    "cards": 11,
+    "shellWidth": null
+  },
+  "mobileCompose": {
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "active": "tab-compose"
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "mobileErrors": [],
+  "screenshots": [
+    "maturation-desktop-overview-light.png",
+    "maturation-desktop-command-center-light.png",
+    "maturation-desktop-agents-light.png",
+    "maturation-desktop-agents-dark.png",
+    "maturation-mobile-agents-dark.png",
+    "maturation-mobile-command-center-dark.png"
+  ]
+}

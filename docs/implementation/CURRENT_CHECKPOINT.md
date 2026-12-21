@@ -1,5 +1,23 @@
 # Current Checkpoint
 
+## CP-2026-12-21-032 — Safety/execution maturation slice (branch `maturation/safety-foundation-2026-12-21`)
+
+**Status: private development branch; 215/215 tests green; not production/public-release complete.**
+
+Delivered and verified:
+
+- Created/verified DSH workspace `Shall` at `/Users/shall/Documents/Peraonal/Work/Shall`, linked the existing iCloud checkout without copying/moving it, and added a manifest README. DSH durable registry updated once; live window may need reload.
+- Idempotently ensured Control Center internal workspace `Shall` and reused/renamed the legacy repo-linked project (`p_fae147ee`) instead of duplicating; registered `repo_shall_control_center`.
+- Migrated live SQLite/WAL/attachments to `~/Library/Application Support/shall-control-center/data` with verified consistent snapshot, integrity/count checks, 33 attachment hashes and reversible manifest; legacy files untouched. Applied migrations 0011 and 0012.
+- P0-001 explicit project context + UI `projectId`; P0-002 repository/worktree fail-closed directory; P0-003 controlled local coding agent; P0-005 no false completion; P0-006 task/agent/policy role selection; P0-007 cancellation incl. child groups; P0-008 loopback/origin/token fence; P0-009 fixed prompts/attachments/handoffs (legacy APIs partial); P0-010 self-dev source guard (worktree lifecycle pending).
+- Durable prompt scheduler with leases/heartbeats, concurrency/per-project limits, priority/fairness, expired-lease recovery, cancellation and checkpoint resume dedupe. Cezar scheduler delegation remains an unverified architectural gap.
+- Read-only installed-agent discovery, persisted checkbox onboarding, ready-gating; DeepSeek Harness manual handoff create/open/copy/import/cancel with project isolation; Integrations UI section and Ask/Plan/Execute/Review/Research/Discuss mode selector (Ask default creates no work item).
+- Added security/privacy, owner quick start, maturity baseline/plan/traceability/test evidence/release readiness docs, ADR-006..008, CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/LICENSE/CHANGELOG, secret-scan CI, Dependabot, release verification workflow, rendered-shell syntax check.
+
+Evidence: `docs/implementation/TEST_EVIDENCE.md`, `REQUIREMENTS_TRACEABILITY.md`, `MATURITY_BASELINE.md`, `RELEASE_READINESS.md`. Backups: `~/Library/Application Support/shall-control-center/backups/pre-maturation-2026-12-21T064500Z/` and `data-migration-...` manifest.
+
+Next (in order): fix remaining legacy API scope boundaries; worktree lifecycle UI/CLI; live Ollama coding verification; real Cezar scheduler integration; automatic subscription failover/routing matrix; visual/RTL/accessibility QA; then decide license/visibility and do history-aware privacy audit. **Do not publish public.**
+
 **Updated:** 2026-11-27 · **Checkpoint ID:** CP-2026-11-27-031
 
 ## Newly completed (CP-031) — Prompt Center chat + e2e hardening

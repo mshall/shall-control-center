@@ -86,6 +86,16 @@ export const PROVIDER_ADAPTERS = [
       tosNotes: 'Interactive suggestion CLI only — work routed here becomes a queued handoff for the owner.',
     },
   },
+  {
+    kind: 'deepseek-harness', vendor: 'DeepSeek', transport: 'desktop-app', costClass: 'subscription',
+    capabilities: { unattendedExec: false, interactive: true, codeExecution: true, modelSelection: true, streaming: true },
+    compliance: {
+      unattended: 'forbidden',
+      rateLimitRespect: 'DeepSeek Harness controls its own model access and subscription limits; Shall does not extract credentials or call a paid API',
+      identitySpoofing: false, automationDisguised: false,
+      tosNotes: 'Installed DeepSeek Harness is used through an owner-initiated structured handoff until an authorized programmatic interface is configured.',
+    },
+  },
 ];
 
 export function getAdapter(kind) {

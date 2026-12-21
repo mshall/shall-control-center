@@ -1,0 +1,15 @@
+Copyright (c) 2026 Mohamed Shall. All rights reserved.
+
+This repository is private and proprietary. No license or other permission is
+granted to use, copy, modify, distribute, sublicense, publish or create
+derivative works of this repository or its first-party contents, except as
+expressly authorized in writing by the copyright holder.
+
+Third-party components remain under their own licenses. In particular, the
+vendored Cezar foundation is licensed under the MIT License; see NOTICE and
+vendor/cezar/LICENSE. Nothing in this file restricts rights granted by those
+third-party licenses for their respective code.
+
+Adoption of an open-source license for first-party code requires an explicit
+owner decision and compatibility/attribution review. This project has not yet
+been approved for public distribution.

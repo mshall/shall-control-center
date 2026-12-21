@@ -1,5 +1,7 @@
 # Acceptance Register
 
+> **2026-12-21 reconciliation:** this file predates the maturation slice and contains over-broad historical status marks. The evidence-based status for this mission is `REQUIREMENTS_TRACEABILITY.md`; do not cite older ✅ rows without re-verification.
+
 Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending · ✅ verified (evidence linked) · ⚠️ partial · ⛔ blocked.
 
 | Area | Criterion | Status | Evidence |

@@ -119,6 +119,27 @@ export function renderShell({ brand }) {
   .ev { border-left: 3px solid var(--border); padding: 6px 10px; margin-top: 6px; font-size: 13px; }
   .ev.blocker { border-left-color: #e5534b; }
   .ev.review { border-left-color: #d29922; }
+  @media (max-width: 860px) {
+    #app { flex-direction: column; }
+    aside#sidebar { width: 100%; flex: none; height: auto; max-height: none; position: static; padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border); display: block; overflow: visible; }
+    .side-brand { padding-bottom: 6px; border-bottom: none; }
+    #new-project-btn { width: auto; }
+    #project-list { flex-direction: row; max-height: none; overflow-x: auto; gap: 6px; margin-top: 6px; }
+    #project-list .proj { flex: 0 0 auto; }
+    nav#tabs { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin-top: 6px; padding-bottom: 2px; }
+    nav#tabs button { padding: 7px 10px; }
+    nav#tabs button.active { border-left: none; border-bottom: 2px solid var(--accent); padding-left: 10px; }
+    .side-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; }
+    .side-foot select { width: auto; }
+    main { padding: 16px 14px 48px; }
+    .grid { grid-template-columns: 1fr !important; }
+    .card { padding: 14px; min-width: 0; }
+    .int-card .title-row { flex-wrap: wrap; }
+    .int-card .l, .int-card .n, .int-card .vendor { overflow-wrap: anywhere; }
+    #composer > div { flex-wrap: wrap; }
+    #composer #editor { flex: 1 1 100% !important; order: -1; min-width: 0; min-height: 80px; }
+    pre, code { max-width: 100%; }
+  }
 </style>
 <script>
 // Theme init (before paint): stored choice wins; default is dark.
@@ -254,6 +275,10 @@ export function renderShell({ brand }) {
           <input type="file" id="attach-input" multiple style="display:none;">
           <input type="file" id="attach-image" accept="image/*" multiple style="display:none;">
           <div id="editor" style="flex:1;"></div>
+          <select id="mode" class="btn" style="padding:6px 8px;border-radius:10px;" title="Mode — Ask never creates work">
+            <option value="ask" selected>Ask</option><option value="plan">Plan</option><option value="execute">Execute</option>
+            <option value="review">Review</option><option value="research">Research</option><option value="discuss">Discuss</option>
+          </select>
           <select id="priority" class="btn" style="padding:6px 8px;border-radius:10px;" title="Priority">
             <option value="low">low</option><option value="medium" selected>medium</option>
             <option value="high">high</option><option value="critical">critical</option>
@@ -327,7 +352,17 @@ export function renderShell({ brand }) {
 
   <!-- INTEGRATIONS -->
   <section class="panel" id="tab-integrations">
-    <h3 style="margin-top:0;">Integrations — AI Providers</h3>
+    <h3 style="margin-top:0;">Settings → AI Agents — Discover Installed Agents</h3>
+    <p class="sub">Discover supported tools through documented commands, configured paths and the Applications folder only. Discovery is read-only; newly found agents are never enabled until you tick them and press Save. DeepSeek Harness is offered as an honest manual handoff until an authorized unattended interface is configured.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn primary" id="agents-discover">Discover installed agents</button>
+      <button class="btn" id="agents-save">Save selected agents</button>
+      <button class="btn" id="agents-refresh">Refresh discovery</button>
+      <span class="l" id="agents-onboard-status" style="font-size:12.5px;color:var(--muted);"></span>
+    </div>
+    <div class="grid" id="agent-discovery-grid" style="grid-template-columns:repeat(auto-fill,minmax(310px,1fr));margin-top:12px;"></div>
+    <div id="agent-handoff-panel" class="card" style="margin-top:12px;display:none;"></div>
+    <h3 style="margin-top:24px;">Integrations — AI Providers</h3>
     <p class="sub">Connect your commercial LLM subscriptions. Status is live-checked against the actual CLIs — nothing is assumed. Unconnected cards have a complete in-UI sign-in action.</p>
     <div class="grid" id="llm-providers" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));"></div>
     <h3>Integrations — Cloud Providers</h3>
@@ -379,7 +414,11 @@ const loaded = {};
 function showTab(name) {
   tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
-  if (!loaded[name]) { loaded[name] = true; ({ cockpit: loadCockpit, kanban: loadKanban, models: loadModels, fleet: loadFleet, integrations: loadIntegrations, outcomes: loadOutcomes, cost: loadCost, workforce: loadWorkforce })[name]?.(); }
+  if (!loaded[name]) {
+    const loaderName = ({ cockpit: 'loadCockpit', kanban: 'loadKanban', models: 'loadModels', fleet: 'loadFleet', integrations: 'loadIntegrations', outcomes: 'loadOutcomes', cost: 'loadCost', workforce: 'loadWorkforce' })[name];
+    const loader = loaderName && window[loaderName];
+    if (typeof loader === 'function') { loaded[name] = true; loader(); }
+  }
   location.hash = name;
 }
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -402,8 +441,10 @@ setTimeout(() => {
       btn.addEventListener('click', async () => {
         const text = ed.innerText.trim();
         if (!text) return;
+        const proj = document.querySelector('.proj.active')?.dataset.pid;
+        if (!proj) { const st = document.getElementById('composer-status'); if (st) st.textContent = 'Select a project first.'; return; }
         await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ promptText: text, priority: 'medium' }) });
+          body: JSON.stringify({ projectId: proj, mode: document.getElementById('mode')?.value ?? 'ask', promptText: text, priority: 'medium' }) });
         ed.innerText = '';
         location.reload(); // simplest honest refresh of the thread
       });
@@ -444,6 +485,7 @@ async function loadProjects() {
     loadInitiatives();
     showTab(document.querySelector('nav#tabs button.active')?.dataset.tab ?? 'overview');
   }));
+  if (typeof window.loadInitiatives === 'function') window.loadInitiatives();
 }
 
 function deleteProjectModal(id, name) {
@@ -1475,6 +1517,142 @@ function renderLlm(p) {
     '<button class="btn refresh" data-kind="' + esc(p.kind) + '">Refresh status</button></div>' +
     '<div class="connect-panel" id="connect-' + esc(p.kind) + '" style="margin-top:10px;"></div></div>';
 }
+// ---------- AI agent discovery + checkbox onboarding ----------
+let discoveredAgents = [];
+let activeHandoff = null;
+const AGENT_STATUS_CLASS = { available: 'ok', healthy: 'ok', running: 'ok', handoff_ready: 'ok', needs_auth: 'warn', installed_not_running: 'warn', installed: 'warn', unavailable: 'info' };
+const AGENT_COMPAT_LABEL = { compatible: 'Compatible', handoff_only: 'Handoff only', incompatible: 'Incompatible', not_installed: 'Not installed' };
+
+function renderAgentCard(a) {
+  const displayPath = (p) => String(p).replace(/^\\/Users\\/[^/]+/, '~').replace(/^\\/home\\/[^/]+/, '~');
+  const badgeClass = a.enabled ? 'ok' : a.selected ? 'info' : AGENT_STATUS_CLASS[a.healthStatus] ?? 'info';
+  const badgeText = a.enabled ? 'Enabled' : a.selected ? 'Selected · not enabled' : AGENT_COMPAT_LABEL[a.compatibility] ?? a.compatibility;
+  const models = a.availableModels?.length ? a.availableModels.join(', ') : 'none reported';
+  const check = '<input type="checkbox" data-agent-key="' + esc(a.key) + '"' + (a.selected ? ' checked' : '') + (a.installed ? '' : ' disabled') + ' aria-label="Select ' + esc(a.name) + '" style="margin-top:4px;">';
+  return '<div class="card int-card" data-agent-card="' + esc(a.key) + '">' +
+    '<div style="display:flex;gap:10px;align-items:flex-start;">' + check +
+    '<div style="flex:1;min-width:0;">' +
+    '<div class="title-row"><div class="n">' + esc(a.icon ?? '') + ' · ' + esc(a.name) + '</div>' +
+    '<span class="badge ' + badgeClass + '">' + esc(badgeText) + '</span></div>' +
+    '<div class="l" style="font-size:12.5px;">' + esc(a.vendor) + ' · ' + esc(a.version ?? 'version unknown') + ' · ' + esc(a.category) + '</div>' +
+    '<div class="l" style="font-size:12.5px;">Installed: ' + (a.installed ? 'yes' : 'no') + ' · Runtime: ' + esc(a.runtimeStatus) + ' · Auth: ' + esc(a.authStatus) + '</div>' +
+    '<div class="l" style="font-size:12.5px;">Health: ' + esc(a.healthStatus) + ' · Compatibility: ' + esc(a.compatibility) + ' · Cost: ' + esc(a.costCategory) + '</div>' +
+    '<div class="l" style="font-size:12.5px;">Local/remote: ' + esc(a.localOrRemote) + ' · Models: ' + esc(models) + '</div>' +
+    '<div class="l" style="font-size:12.5px;">Modes: ' + esc((a.executionModes ?? []).join(', ')) + ' · Capabilities: ' + esc((a.capabilities ?? []).join(', ')) + '</div>' +
+    '<div class="l" style="font-size:11.5px;">' + esc(a.requiredConfig ?? 'No extra configuration reported.') + '</div>' +
+    '<div class="l" style="font-size:11.5px;">Last verified: ' + esc(a.lastVerifiedAt ?? '—') + (a.installPath ? ' · Path: ' + esc(displayPath(a.installPath)) : '') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+    (a.installed ? '<button class="btn agent-test" data-agent-test="' + esc(a.key) + '">Test connection</button>' : '') +
+    (a.selected && !a.enabled && a.installed ? '<button class="btn agent-enable" data-agent-enable="' + esc(a.key) + '">Enable</button>' : '') +
+    (a.enabled ? '<button class="btn agent-disable" data-agent-disable="' + esc(a.key) + '">Disable</button>' : '') +
+    (a.installed && (a.executionModes ?? []).includes('handoff') ? '<button class="btn agent-handoff" data-agent-handoff="' + esc(a.key) + '">Create handoff</button>' : '') +
+    '</div></div></div></div>';
+}
+function renderAgentDiscovery() {
+  const grid = document.getElementById('agent-discovery-grid');
+  if (!grid) return;
+  grid.innerHTML = discoveredAgents.length
+    ? discoveredAgents.map(renderAgentCard).join('')
+    : '<div class="card"><div class="l">No discovery run yet. Press “Discover installed agents”. Nothing is installed, enabled or sent anywhere by simply opening this tab.</div></div>';
+}
+function setAgentStatus(message) { const el = document.getElementById('agents-onboard-status'); if (el) el.textContent = message; }
+async function loadAgentDiscovery() {
+  setAgentStatus('Discovering installed agents read-only…');
+  try {
+    const res = await fetch('/api/v1/agent-integrations/discover');
+    const data = await res.json();
+    if (!res.ok) { setAgentStatus('Discovery failed: ' + (data.error ?? res.status)); return; }
+    discoveredAgents = data.agents ?? [];
+    renderAgentDiscovery();
+    const installed = discoveredAgents.filter((a) => a.installed).length;
+    setAgentStatus('Read-only discovery complete · ' + installed + ' installed · ' + discoveredAgents.filter((a) => a.enabled).length + ' enabled. Tick agents, then Save selected agents.');
+  } catch (error) { setAgentStatus('Discovery failed: ' + error.message); }
+}
+async function saveSelectedAgents() {
+  const selected = [...document.querySelectorAll('#agent-discovery-grid [data-agent-key]:checked')].map((el) => el.dataset.agentKey);
+  setAgentStatus('Saving ' + selected.length + ' selected agent(s) and verifying connections…');
+  const res = await fetch('/api/v1/agent-integrations/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ selected }) });
+  const data = await res.json();
+  if (!res.ok) { setAgentStatus('Save failed: ' + (data.error ?? res.status)); return; }
+  discoveredAgents = data.agents ?? [];
+  renderAgentDiscovery();
+  setAgentStatus('Saved and verified · ' + data.summary.selected + ' selected · ' + data.summary.enabled + ' enabled. Selections persist across restarts; registration and execution permission are separate.');
+}
+function renderHandoff() {
+  const panel = document.getElementById('agent-handoff-panel');
+  if (!panel || !activeHandoff) return;
+  const h = activeHandoff;
+  const pkg = h.package;
+  panel.style.display = 'block';
+  panel.innerHTML = '<div class="title-row"><div class="n">Manual handoff → ' + esc(h.agentKey) + ' · ' + esc(h.status) + '</div><span class="badge info">Manual · not automated</span></div>' +
+    '<div class="l" style="font-size:12.5px;">Project ' + esc(h.projectId) + ' · handoff ' + esc(h.id) + ' · stored locally. Opening the provider is your action; Shall does not claim unattended execution for this agent.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">' +
+    '<button class="btn primary" id="handoff-open">Open in DeepSeek Harness</button>' +
+    '<button class="btn" id="handoff-copy">Copy task package</button>' +
+    '<button class="btn" id="handoff-cancel">Cancel handoff</button></div>' +
+    '<div class="l" style="font-size:12px;color:var(--muted);margin-top:8px;">Structured task package (format ' + esc(pkg.format) + '):</div>' +
+    '<pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12.5px;max-height:240px;overflow:auto;">' + esc(pkg.task + '\\n\\n' + pkg.instructions.join('\\n')) + '</pre>' +
+    '<div class="l" style="font-size:12px;color:var(--muted);">Authorized result import — paste the provider result below. It is stored only against this explicit project.</div>' +
+    '<textarea id="handoff-result" rows="4" placeholder="Paste the result you received from the provider…" style="width:100%;margin-top:6px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px;font-size:13px;"></textarea>' +
+    '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;"><button class="btn" id="handoff-import">Import result</button><span id="handoff-status" class="l" style="font-size:12px;"></span></div>' +
+    (h.resultText ? '<div class="l" style="font-size:12px;margin-top:8px;white-space:pre-wrap;">Imported result: ' + esc(h.resultText.slice(0, 4000)) + '</div>' : '');
+  const statusEl = document.getElementById('handoff-status');
+  const projectId = document.querySelector('.proj.active')?.dataset.pid;
+  document.getElementById('handoff-copy')?.addEventListener('click', async () => {
+    const text = pkg.task + '\\n\\n' + pkg.instructions.join('\\n');
+    try { await navigator.clipboard.writeText(text); if (statusEl) statusEl.textContent = 'Task package copied.'; }
+    catch { if (statusEl) statusEl.textContent = 'Clipboard unavailable — select the package text above and copy it manually.'; }
+  });
+  document.getElementById('handoff-open')?.addEventListener('click', async () => {
+    const r = await fetch('/api/v1/handoffs/' + encodeURIComponent(h.id) + '/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId }) });
+    const d = await r.json();
+    if (statusEl) statusEl.textContent = d.opened ? 'DeepSeek Harness was opened. Use the copied task package there — automation is not claimed.' : 'Could not open provider: ' + (d.reason ?? r.status);
+  });
+  document.getElementById('handoff-import')?.addEventListener('click', async () => {
+    const resultText = document.getElementById('handoff-result')?.value ?? '';
+    if (!resultText.trim()) { if (statusEl) statusEl.textContent = 'Paste the provider result first.'; return; }
+    const r = await fetch('/api/v1/handoffs/' + encodeURIComponent(h.id) + '/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, resultText }) });
+    const d = await r.json();
+    if (!r.ok) { if (statusEl) statusEl.textContent = 'Import failed: ' + (d.error ?? r.status); return; }
+    activeHandoff = d; renderHandoff();
+  });
+  document.getElementById('handoff-cancel')?.addEventListener('click', async () => {
+    if (h.status !== 'ready') return;
+    const r = await fetch('/api/v1/handoffs/' + encodeURIComponent(h.id) + '/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId }) });
+    const d = await r.json();
+    if (r.ok) { activeHandoff = d; renderHandoff(); } else if (statusEl) statusEl.textContent = d.error ?? 'Cancel failed';
+  });
+}
+async function createAgentHandoff(agentKey) {
+  const projectId = document.querySelector('.proj.active')?.dataset.pid ?? null;
+  if (!projectId) { setAgentStatus('Select a project in the sidebar first — a handoff is bound to an explicit project.'); return; }
+  const promptText = (typeof editorText === 'function' ? editorText() : '').trim();
+  if (!promptText) { setAgentStatus('Write the task in the Command Center composer first, then press Create handoff.'); return; }
+  const res = await fetch('/api/v1/handoffs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, agentKey, promptText }) });
+  const data = await res.json();
+  if (!res.ok) { setAgentStatus('Handoff failed: ' + (data.error ?? res.status)); return; }
+  activeHandoff = data;
+  setAgentStatus('Handoff created for explicit project ' + projectId + ' · manual continuation required.');
+  renderHandoff();
+  document.getElementById('agent-handoff-panel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+async function refreshAgentFromResponse(res, fallbackKey) {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { setAgentStatus('Agent update failed: ' + (data.error ?? res.status)); return; }
+  const updated = data.agent ?? data.agents?.find((a) => a.key === fallbackKey);
+  if (updated) discoveredAgents = discoveredAgents.map((a) => a.key === updated.key ? { ...a, ...updated } : a);
+  renderAgentDiscovery();
+}
+document.getElementById('agents-discover')?.addEventListener('click', loadAgentDiscovery);
+document.getElementById('agents-refresh')?.addEventListener('click', loadAgentDiscovery);
+document.getElementById('agents-save')?.addEventListener('click', saveSelectedAgents);
+document.getElementById('agent-discovery-grid')?.addEventListener('click', async (e) => {
+  const t = e.target.dataset ?? {};
+  if (t.agentTest) await refreshAgentFromResponse(await fetch('/api/v1/agent-integrations/' + encodeURIComponent(t.agentTest) + '/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), t.agentTest);
+  else if (t.agentEnable) await refreshAgentFromResponse(await fetch('/api/v1/agent-integrations/' + encodeURIComponent(t.agentEnable) + '/enable', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), t.agentEnable);
+  else if (t.agentDisable) await refreshAgentFromResponse(await fetch('/api/v1/agent-integrations/' + encodeURIComponent(t.agentDisable) + '/disable', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), t.agentDisable);
+  else if (t.agentHandoff) await createAgentHandoff(t.agentHandoff);
+});
 async function loadIntegrations() {
   try {
     const data = await fetch('/api/v1/integrations').then((r) => r.json());
@@ -1869,20 +2047,32 @@ function renderRun(r) {
     '<div style="display:flex;gap:8px;align-items:center;margin-bottom:4px;">' +
     '<span class="badge ' + cls + '">' + label + '</span>' +
     '<span style="color:var(--muted);font-size:11.5px;">' + esc(String(r.created_at).slice(11, 19)) + via + '</span>' +
-    (r.status === 'queued' ? '<button class="btn" data-cancel="' + esc(r.id) + '" style="padding:2px 10px;font-size:11.5px;">Cancel</button>' : '') +
+    ((r.status === 'queued' || r.status === 'running' || r.status === 'waiting') ? '<button class="btn" data-cancel="' + esc(r.id) + '" style="padding:2px 10px;font-size:11.5px;">Cancel</button>' : '') +
     '</div>' + reply +
     (steps ? '<details style="margin-top:6px;"><summary style="font-size:12px;color:var(--muted);cursor:pointer;">Action log (' + r.steps.length + ' steps)</summary><div style="margin-top:6px;border-left:2px solid var(--border);padding-left:10px;">' + steps + '</div></details>' : '') +
     '</div></div>';
 }
 async function loadThread() {
-  const data = await fetch('/api/v1/prompts').then((r) => r.json());
+  clearTimeout(loadThread._t);
+  const projectId = document.querySelector('.proj.active')?.dataset.pid ?? null;
   const el = document.getElementById('thread');
+  if (!projectId) {
+    el.innerHTML = '<div class="card"><div class="l">Select or create a project to open its conversations. No prompt is sent until a project is explicitly chosen.</div></div>';
+    status('Select a project first.');
+    return;
+  }
+  const response = await fetch('/api/v1/prompts?projectId=' + encodeURIComponent(projectId));
+  const data = await response.json();
+  if (!response.ok) {
+    el.innerHTML = '<div class="card"><div class="l">' + esc(data?.error ?? 'Could not load conversations for this project.') + '</div></div>';
+    return;
+  }
   const wasBottom = Math.abs(el.scrollHeight - el.scrollTop - el.clientHeight) < 60;
   el.innerHTML = data.runs.length
     ? data.runs.slice().reverse().map(renderRun).join('')
     : '<div class="card"><div class="l">No prompts yet in this project. Write one below — runs queue and execute in order.</div></div>';
   el.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', async () => {
-    await fetch('/api/v1/prompts/' + b.dataset.cancel + '/cancel', { method: 'POST' });
+    await fetch('/api/v1/prompts/' + b.dataset.cancel + '/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId }) });
     loadThread();
   }));
   const active = data.queued > 0 || data.runs.some((r) => r.status === 'running' || r.status === 'queued');
@@ -1895,12 +2085,15 @@ loadThread._t = null;
 async function sendPrompt() {
   const promptText = editorText().trim();
   if (!promptText) { status('Write a prompt first.'); return; }
+  const projectId = document.querySelector('.proj.active')?.dataset.pid ?? null;
+  if (!projectId) { status('Select a project first — the active sidebar project is the explicit target for this request.'); return; }
   const attachmentIds = [];
   if (pendingFiles.length) {
     status('Uploading ' + pendingFiles.length + ' attachment(s)\u2026');
     for (const f of pendingFiles) {
       const fd = new FormData();
       fd.append('file', f, f.name);
+      fd.append('projectId', projectId);
       const up = await fetch('/api/v1/attachments', { method: 'POST', body: fd });
       const ub = await up.json();
       if (!up.ok) { status('Attachment failed: ' + (ub.error ?? up.status)); return; }
@@ -1908,7 +2101,10 @@ async function sendPrompt() {
     }
   }
   const res = await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ promptText, priority: document.getElementById('priority').value, attachmentIds }) });
+    body: JSON.stringify({
+      projectId, mode: document.getElementById('mode').value, priority: document.getElementById('priority').value,
+      promptText, attachmentIds,
+    }) });
   const body = await res.json();
   if (!res.ok) { status('Blocked: ' + (body.error ?? res.status)); return; }
   pendingFiles.length = 0;
@@ -1919,6 +2115,10 @@ async function sendPrompt() {
 }
 document.getElementById('submit-initiative').addEventListener('click', sendPrompt);
 
+// Module-scoped tab loaders must be reachable from the classic tab switcher.
+// Expose them explicitly and retry a deep-linked tab once the module is ready.
+Object.assign(window, { loadCockpit, loadKanban, loadModels, loadFleet, loadIntegrations, loadOutcomes, loadCost, loadWorkforce });
+if (location.hash) showTab(location.hash.slice(1));
 window.loadInitiatives = loadThread; // project sidebar (classic script) reloads on project switch
 loadThread();
 </script>

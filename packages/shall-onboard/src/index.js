@@ -9,7 +9,7 @@
 // file contents beyond README/manifests, never follows symlinks out of the
 // repo, and never writes into the scanned repository.
 
-import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, lstatSync, realpathSync, statSync } from 'node:fs';
 import { join, extname, basename, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -124,8 +124,122 @@ export function importRepo(db, knowledge, { projectId, repoPath, classification 
     }));
 
   // Link the project to its repository (Phase 15) — path enables live git status.
+  const existingRepo = db.prepare('SELECT id FROM repositories WHERE project_id = ? AND local_path = ?').get(projectId, scan.root);
+  if (existingRepo) {
+    db.prepare('UPDATE repositories SET url = ?, default_branch = ? WHERE id = ?')
+      .run(scan.git.remote ?? `local://${scan.root}`, scan.git.branch ?? null, existingRepo.id);
+  } else {
+    db.prepare(`INSERT INTO repositories (id, project_id, provider, owner, name, url, default_branch, local_path)
+                VALUES (?,?,?,?,?,?,?,?)`).run(
+      `repo_${randomUUID().slice(0, 8)}`, projectId, scan.git.remote?.includes('github.com') ? 'github' : 'local',
+      null, scan.name, scan.git.remote ?? `local://${scan.root}`, scan.git.branch ?? null, scan.root,
+    );
+  }
   db.prepare('UPDATE projects SET repo_url = ?, repo_path = ? WHERE id = ?')
     .run(scan.git.remote, scan.root, projectId);
 
   return { scan: { ...scan, readmeExcerpt: scan.readmeExcerpt ? `${scan.readmeExcerpt.length} chars captured` : null }, seeded };
+}
+
+/**
+ * Idempotently ensure the internal "Shall" workspace exists and the existing
+ * source checkout is registered as its "Shall Control Center" project.
+ *
+ * - Never creates or moves a source directory.
+ * - Reuses a project already linked to the same repository (so the legacy
+ *   "Personal Engineering" project is moved/renamed, not duplicated).
+ * - Registers the repository row used by explicit execution contexts.
+ */
+export function ensureShallWorkspace(db, { repoPath, repoUrl = null, workspaceName = 'Shall', projectName = 'Shall Control Center' } = {}) {
+  if (!repoPath) throw new Error('repoPath is required');
+  const root = realpathSync(resolve(String(repoPath)));
+  if (!statSync(root).isDirectory() || !existsSync(join(root, '.git'))) throw new Error(`not a git repository: ${root}`);
+  let owner;
+  try {
+    owner = db.prepare(`
+      SELECT u.id AS user_id, o.id AS org_id FROM users u
+      JOIN org_members m ON m.user_id = u.id
+      JOIN organizations o ON o.id = m.org_id
+      WHERE u.status = 'active'
+      ORDER BY CASE u.role WHEN 'org_owner' THEN 0 ELSE 1 END, u.created_at, o.created_at LIMIT 1`).get();
+  } catch { owner = null; }
+  if (!owner) throw new Error('no active owner organization membership exists; bootstrap the owner first');
+
+  let remote = repoUrl;
+  if (!remote) {
+    try { remote = execFileSync('git', ['-C', root, 'config', '--get', 'remote.origin.url'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { /* local-only repo */ }
+  }
+  const existingWs = db.prepare('SELECT * FROM workspaces WHERE org_id = ? AND lower(name) = lower(?) ORDER BY created_at LIMIT 1').get(owner.org_id, workspaceName);
+  let workspace = existingWs;
+  let createdWorkspace = false;
+  if (!workspace) {
+    const id = 'w_shall';
+    const taken = db.prepare('SELECT id FROM workspaces WHERE id = ?').get(id);
+    db.prepare('INSERT INTO workspaces (id, org_id, name) VALUES (?,?,?)').run(taken ? `w_shall_${randomUUID().slice(0, 8)}` : id, owner.org_id, workspaceName);
+    workspace = db.prepare('SELECT * FROM workspaces WHERE org_id = ? AND name = ? ORDER BY rowid DESC LIMIT 1').get(owner.org_id, workspaceName);
+    createdWorkspace = true;
+  }
+
+  // Reuse any project already linked to this checkout in the same organization.
+  let project = db.prepare(`
+    SELECT p.* FROM projects p JOIN workspaces w ON w.id = p.workspace_id
+    WHERE w.org_id = ? AND (
+      p.repo_path = ? OR EXISTS (SELECT 1 FROM repositories r WHERE r.project_id = p.id AND r.local_path = ?)
+    ) ORDER BY p.created_at LIMIT 1`).get(owner.org_id, root, root);
+  let createdProject = false, movedProject = false, renamedProject = false, updatedKind = false;
+  if (!project) {
+    const id = db.prepare('SELECT id FROM projects WHERE id = ?').get('p_shall_control_center') ? `p_shall_${randomUUID().slice(0, 8)}` : 'p_shall_control_center';
+    db.prepare(`INSERT INTO projects (id, workspace_id, name, kind, description, repo_url, repo_path)
+                VALUES (?,?,?,'existing',?,?,?)`).run(
+      id, workspace.id, projectName, 'Shall Control Center dedicated self-development project (existing checkout; no duplicate directory)',
+      remote ?? `local://${root}`, root,
+    );
+    project = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
+    createdProject = true;
+  } else {
+    if (project.workspace_id !== workspace.id) {
+      db.prepare('UPDATE projects SET workspace_id = ? WHERE id = ?').run(workspace.id, project.id);
+      movedProject = true;
+    }
+    if (project.name !== projectName) {
+      db.prepare('UPDATE projects SET name = ? WHERE id = ?').run(projectName, project.id);
+      renamedProject = true;
+    }
+    if (project.kind !== 'existing') {
+      db.prepare("UPDATE projects SET kind = 'existing' WHERE id = ?").run(project.id);
+      updatedKind = true;
+    }
+    if (project.repo_path !== root || (remote && project.repo_url !== remote)) {
+      db.prepare('UPDATE projects SET repo_path = ?, repo_url = COALESCE(?, repo_url) WHERE id = ?').run(root, remote, project.id);
+    }
+    project = db.prepare('SELECT * FROM projects WHERE id = ?').get(project.id);
+  }
+
+  let repository = db.prepare("SELECT * FROM repositories WHERE project_id = ? AND local_path = ? LIMIT 1").get(project.id, root);
+  if (!repository) {
+    let branch = null;
+    try { branch = execFileSync('git', ['-C', root, 'rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { /* no HEAD yet */ }
+    const id = db.prepare('SELECT id FROM repositories WHERE id = ?').get('repo_shall_control_center') ? `repo_${randomUUID().slice(0, 8)}` : 'repo_shall_control_center';
+    db.prepare(`INSERT INTO repositories (id, project_id, provider, owner, name, url, default_branch, local_path)
+                VALUES (?,?,?,?,?,?,?,?)`).run(
+      id, project.id, remote?.includes('github.com') ? 'github' : 'local', null, projectName,
+      remote ?? `local://${root}`, branch, root,
+    );
+    repository = db.prepare('SELECT * FROM repositories WHERE id = ?').get(id);
+  } else if (remote && repository.url !== remote) {
+    db.prepare('UPDATE repositories SET url = ? WHERE id = ?').run(remote, repository.id);
+    repository = db.prepare('SELECT * FROM repositories WHERE id = ?').get(repository.id);
+  }
+
+  const changed = createdWorkspace || createdProject || movedProject || renamedProject || updatedKind;
+  if (changed) {
+    db.prepare('INSERT INTO audit_events (id, action, payload_json) VALUES (?,?,?)').run(
+      `ae_${randomUUID().slice(0, 8)}`, 'workspace.shall_ensured',
+      JSON.stringify({ workspaceId: workspace.id, projectId: project.id, repositoryId: repository.id, root, createdWorkspace, createdProject, movedProject, renamedProject, updatedKind }),
+    );
+  }
+  return {
+    createdWorkspace, createdProject, movedProject, renamedProject, updatedKind, changed,
+    idempotent: !changed, workspace, project, repository,
+  };
 }

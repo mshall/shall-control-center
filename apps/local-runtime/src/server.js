@@ -11,23 +11,33 @@ const cliPort = (() => {
   return Number.isFinite(Number(v)) ? Number(v) : null;
 })();
 const PREFERRED_PORT = Number(cliPort ?? process.env.PORT ?? 3985);
+// Loopback-only by default. Remote binding requires BOTH an explicit opt-in
+// and a bearer token; otherwise the process refuses to start rather than
+// silently exposing an unauthenticated local control plane.
+const HOST = process.env.SHALL_HOST || '127.0.0.1';
+const isLoopback = HOST === 'localhost' || HOST === '::1' || /^127(?:\.\d{1,3}){3}$/.test(HOST);
+if (!isLoopback && (process.env.SHALL_ALLOW_REMOTE !== '1' || !process.env.SHALL_API_TOKEN)) {
+  console.error('Refusing remote bind: set SHALL_ALLOW_REMOTE=1 and SHALL_API_TOKEN=<strong token>, or use SHALL_HOST=127.0.0.1.');
+  process.exit(2);
+}
 
 // Handle port conflicts without terminating unrelated applications (spec §161).
-function portFree(port) {
+function portFree(port, hostname) {
   return new Promise((resolve) => {
     const srv = createServer()
       .once('error', () => resolve(false))
       .once('listening', () => srv.close(() => resolve(true)))
-      .listen(port); // no host: matches the server's any-address bind so conflicts are detected reliably
+      .listen(port, hostname);
   });
 }
 
 let port = PREFERRED_PORT;
-for (let i = 0; i < 20 && !(await portFree(port)); i++) port++;
+for (let i = 0; i < 20 && !(await portFree(port, HOST)); i++) port++;
 
-const { app } = createApp();
-serve({ fetch: app.fetch, port }, (info) => {
-  console.log(`${'Shall Control Center'} → http://localhost:${info.port}/`);
+const { app, scheduler, db } = createApp();
+const server = serve({ fetch: app.fetch, port, hostname: HOST }, (info) => {
+  const displayHost = HOST === '127.0.0.1' ? 'localhost' : HOST === '::1' ? '[::1]' : HOST;
+  console.log(`${'Shall Control Center'} → http://${displayHost}:${info.port}/ (bound ${HOST})`);
   if (info.port !== PREFERRED_PORT) console.log(`(port ${PREFERRED_PORT} was busy — using ${info.port} instead; nothing was terminated)`);
 
   // Auto-start the Cezar cockpit with the shell (owner preference 2026-11-27):
@@ -44,3 +54,18 @@ serve({ fetch: app.fetch, port }, (info) => {
     setInterval(ensureCockpit, 60_000).unref();
   }
 });
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Shall Control Center received ${signal}; pausing active runs for recovery…`);
+  try { await scheduler.stop({ timeoutMs: 5_000 }); } catch { /* best effort */ }
+  server.close(() => {
+    try { db.close(); } catch { /* already closed */ }
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 6_000).unref();
+}
+process.on('SIGINT', () => { shutdown('SIGINT'); });
+process.on('SIGTERM', () => { shutdown('SIGTERM'); });

@@ -1,0 +1,32 @@
+name: release-candidate
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Secret scan
+        run: node scripts/secret-scan.mjs
+      - name: Full test suite
+        run: node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
+      - name: Build source archive (tracked files only)
+        run: git archive --format=tar.gz --prefix=shall-control-center/ -o shall-control-center-source.tar.gz HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shall-control-center-source
+          path: shall-control-center-source.tar.gz
+          retention-days: 14

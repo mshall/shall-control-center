@@ -1,5 +1,21 @@
 # Next Actions
 
+## 2026-12-21 — after safety/execution/discovery slice
+
+1. **Close project-scope gaps** for knowledge, flow/detail/export, outcomes, notifications, collab feed/timeline and legacy project context APIs; add cross-project regression tests as for prompts/attachments/handoffs.
+2. **Worktree lifecycle:** safe create/list/release API/CLI using `git worktree`, non-main branch policy, repo boundary checks, claim/conflict coordination; then self-development flow can use it.
+3. **Verify live local coding** with Ollama running on a synthetic fixture; record real measured model latency/tokens and update evidence honestly.
+4. **Cezar scheduler integration decision:** wire prompt-job claims/delegation through the vendored authoritative scheduler or record a scoped ADR exception; current durable prompt bridge is not full Cezar integration.
+5. **Routing/failover:** finish normalized provider capacity states, automatic failover at safe checkpoints, retry/backoff/circuit breaker, routing mode matrix, task-specific measured quality; keep unknown quotas Unknown and paid fallback disabled.
+6. **UI/visual QA:** browser/Playwright desktop+mobile screenshots, light/dark, RTL/mixed-language, large tables/code/diff, loading/error/offline states; fix measured defects. Current round has only rendered-script syntax evidence.
+7. **Real provider tests:** only with explicit scope and no intentional quota exhaustion; verify a real PR/CI path in an authorized synthetic repo. DeepSeek remains manual handoff until an authorized execution interface is configured.
+8. **Release audit:** keep private; complete history secret/privacy/license audit, owner approves license/visibility, sanitize distribution candidate separately; never rewrite existing history without approval.
+9. **Ops/self-update:** launchd/menu bar, candidate build/health check/rollback, encrypted live backup/off-device restore drill, resource telemetry and execution monitor.
+
+---
+
+Historical next actions (pre-2026-12-21; superseded where conflicting):
+
 All 25 phases + the Workforce extension are delivered (scoreboard: ✅ 26 · 🔄 13 · ⬜ 0 — see REQUIREMENTS_REGISTER.md). What remains is owner-blocked or optional polish:
 
 1. ~~claude re-login~~ **DONE 2026-11-27** — browser OAuth re-login completed via the Control Center connect flow; new expiry 2026-12-25T01:40Z. Next refresh due ~late December.

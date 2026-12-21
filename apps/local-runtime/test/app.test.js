@@ -1,9 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createApp } from '../src/app.js';
 
-function setup() {
-  return createApp({ dbPath: ':memory:' });
+function setup(opts = {}) {
+  const { scheduler, ...rest } = opts;
+  return createApp({
+    dbPath: ':memory:', ...rest,
+    scheduler: { pollMs: 5, heartbeatMs: 500, leaseMs: 5000, monitorMs: 20, ...scheduler },
+  });
+}
+
+function tempGitRepo(label = 'repo') {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), `shall-${label}-`)));
+  execFileSync('git', ['init', '-q'], { cwd: dir });
+  execFileSync('git', ['config', 'user.email', 'test@shall.local'], { cwd: dir });
+  execFileSync('git', ['config', 'user.name', 'Shall Test'], { cwd: dir });
+  writeFileSync(join(dir, 'README.md'), '# fixture\n');
+  execFileSync('git', ['add', 'README.md'], { cwd: dir });
+  execFileSync('git', ['commit', '-qm', 'initial'], { cwd: dir });
+  return dir;
 }
 
 test('shell renders with brand identity and no fabricated metrics', async () => {
@@ -25,7 +44,7 @@ test('health and readiness endpoints', async () => {
   assert.equal(health.app, 'Shall Control Center');
   const readiness = await (await app.request('/api/v1/readiness')).json();
   assert.equal(readiness.ready, true);
-  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs']);
+  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff']);
 });
 
 test('state summary reflects real store counts and $0 policy', async () => {
@@ -114,26 +133,29 @@ test('initiatives: classification guard blocks RESTRICTED, stores drafts', async
 
 test('attachments: upload any file, link to initiative, serve bytes back (§103)', async () => {
   const { app } = setup();
+  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Attachment Project' }) })).json()).project;
   const fd = new FormData();
   fd.append('file', new Blob(['prompt: build the exporter\n'], { type: 'text/plain' }), 'brief.txt');
+  fd.append('projectId', project.id);
   const up = await app.request('/api/v1/attachments', { method: 'POST', body: fd });
   assert.equal(up.status, 201);
   const att = await up.json();
+  assert.equal(att.projectId, project.id);
   assert.equal(att.filename, 'brief.txt');
   assert.equal(att.sizeBytes, 27);
   assert.match(att.sha256, /^[0-9a-f]{64}$/);
 
   const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ promptText: 'Build the exporter from the attached brief', attachmentIds: [att.id] }) })).json();
-  const list = await (await app.request('/api/v1/initiatives')).json();
+    body: JSON.stringify({ projectId: project.id, promptText: 'Build the exporter from the attached brief', attachmentIds: [att.id] }) })).json();
+  const list = await (await app.request(`/api/v1/initiatives?projectId=${project.id}`)).json();
   const ini = list.initiatives.find((i) => i.id === created.id);
   assert.equal(ini.attachments.length, 1);
   assert.equal(ini.attachments[0].filename, 'brief.txt');
 
-  const file = await app.request(`/api/v1/attachments/${att.id}/file`);
+  const file = await app.request(`/api/v1/attachments/${att.id}/file?projectId=${project.id}`);
   assert.equal(file.status, 200);
   assert.equal(await file.text(), 'prompt: build the exporter\n');
-  assert.equal((await app.request('/api/v1/attachments/at_missing/file')).status, 404);
+  assert.equal((await app.request(`/api/v1/attachments/at_missing/file?projectId=${project.id}`)).status, 404);
 });
 
 test('PWA: manifest, icon and service worker served; API never cached', async () => {
@@ -224,19 +246,28 @@ test('workflow API: guarded transitions, board, history, waiting', async () => {
 });
 
 test('execute API: gates enforced, blocked providers never invoked', async () => {
-  const { app, db, bootstrap } = setup();
+  const repo = tempGitRepo('execute');
+  let seenCwd = null;
+  const { app, db } = setup({
+    executionRunner: async ({ cwd }) => { seenCwd = cwd; return { output: 'changed files', exitCode: 0, durationMs: 5 }; },
+  });
   const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Add metrics endpoint' }) })).json();
   // providers exist as catalog rows but are not authenticated in this fresh db → blocked
   const blocked = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   assert.equal(blocked.status, 403);
   assert.match((await blocked.json()).reason, /not authenticated/);
+  db.prepare(`INSERT INTO repositories (id, project_id, provider, name, url, default_branch, local_path)
+              VALUES ('repo_test', ?, 'local', 'fixture', 'local://fixture', 'main', ?)`).run(created.projectId, repo);
   // flip the codex row to authenticated + unattended-eligible and dispatch
   db.prepare("UPDATE providers SET auth_status='authenticated', eligibility_json='{\"unattendedEligible\":true}' WHERE kind='codex'").run();
   const res = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-  // real runner would spawn codex — in tests codex may exist; accept completed/failed but require a durable record
   const body = await res.json();
-  assert.ok(['completed', 'failed'].includes(body.status));
-  assert.ok(db.prepare('SELECT COUNT(*) c FROM checkpoints WHERE work_item_id=?').get(created.id).c === 1);
+  assert.equal(body.status, 'completed');
+  assert.equal(body.verified, false); // a provider zero exit is not verification
+  assert.equal(seenCwd, repo); // runner received the authorized repository, never process.cwd()
+  const cp = db.prepare('SELECT * FROM checkpoints WHERE work_item_id=?').get(created.id);
+  assert.equal(cp.status, 'unverified');
+  assert.equal(cp.summary_json.includes(repo), true);
 }, { timeout: 120_000 });
 
 test('onboarding status reflects real store state honestly', async () => {
@@ -343,31 +374,52 @@ test('projects: create, activate, and initiatives land under the active project'
 test('prompt center: queue, action stream, cancel, and project delete modes', async () => {
   const { app } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
-  // two prompts queue and drain in order
-  const p1 = await (await post('/api/v1/prompts', { promptText: 'Write hello world in Python' })).json();
-  const p2 = await (await post('/api/v1/prompts', { promptText: 'Explain a mutex' })).json();
+  const alpha = (await (await post('/api/v1/projects', { name: 'Alpha Prompts' })).json()).project;
+  // Two execution-mode prompts are durably queued and processed by the scheduler.
+  const p1 = await (await post('/api/v1/prompts', { promptText: 'Write hello world in Python', projectId: alpha.id, mode: 'execute' })).json();
+  const p2 = await (await post('/api/v1/prompts', { promptText: 'Explain a mutex', projectId: alpha.id, mode: 'execute' })).json();
+  assert.equal(p1.projectId, alpha.id);
+  assert.equal(p2.projectId, alpha.id);
   for (let i = 0; i < 100; i++) {
-    const t = await (await app.request('/api/v1/prompts')).json();
+    const t = await (await app.request(`/api/v1/prompts?projectId=${alpha.id}`)).json();
     if (t.queued === 0 && t.runs.every((r) => !['queued', 'running'].includes(r.status))) break;
     await new Promise((r) => setTimeout(r, 50));
   }
-  const t = await (await app.request('/api/v1/prompts')).json();
+  const t = await (await app.request(`/api/v1/prompts?projectId=${alpha.id}`)).json();
   assert.equal(t.runs.length, 2);
   // no providers authenticated in tests → honest waiting state with full action stream
   for (const run of t.runs) {
     assert.equal(run.status, 'waiting');
+    assert.equal(run.project_id, alpha.id);
     const labels = run.steps.map((s) => s.label);
     assert.ok(labels.includes('Classification') && labels.includes('Routing'));
     assert.match(run.error, /capacity|provider/i);
   }
   // work items were created under the project
   assert.ok(t.runs.every((r) => r.work_item_id));
-  // cancel only works on queued runs
+  // Waiting work can be cancelled; once terminal it cannot be cancelled again.
   const done = await post(`/api/v1/prompts/${p1.id}/cancel`);
-  assert.equal(done.status, 409);
+  assert.equal(done.status, 200);
+  assert.equal((await done.json()).status, 'cancelled');
+  assert.equal((await post(`/api/v1/prompts/${p1.id}/cancel`)).status, 409);
+  // Conversation (ask) mode never creates an engineering work item.
+  const ask = await (await post('/api/v1/prompts', { promptText: 'Explain a mutex', projectId: alpha.id })).json();
+  assert.equal(ask.mode, 'ask');
+  for (let i = 0; i < 60; i++) {
+    const r = (await (await app.request(`/api/v1/prompts?projectId=${alpha.id}`)).json()).runs.find((x) => x.id === ask.id);
+    if (r && !['queued', 'running'].includes(r.status)) break;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  const askRun = (await (await app.request(`/api/v1/prompts?projectId=${alpha.id}`)).json()).runs.find((x) => x.id === ask.id);
+  assert.equal(askRun.work_item_id, null);
   // project delete: unlink removes records, reports honestly
   const proj = (await (await post('/api/v1/projects', { name: 'Disposable' })).json()).project;
-  await post('/api/v1/prompts', { promptText: 'anything' });
+  await post('/api/v1/prompts', { promptText: 'anything', projectId: proj.id, mode: 'execute' });
+  for (let i = 0; i < 60; i++) {
+    const cur = await (await app.request(`/api/v1/prompts?projectId=${proj.id}`)).json();
+    if (cur.runs.length && cur.queued === 0 && cur.runs.every((r) => !['queued', 'running'].includes(r.status))) break;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
   const del = await (await app.request(`/api/v1/projects/${proj.id}?mode=unlink`, { method: 'DELETE' })).json();
   assert.equal(del.deleted, proj.id);
   assert.ok(del.workItemsRemoved >= 1);

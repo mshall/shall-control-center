@@ -5,6 +5,10 @@
   "type": "module",
   "description": "Formal provider adapter contract: capabilities, §40 compliance evaluation, and honest status for commercial LLM CLIs and local inference (REQ-015, spec §38-§46)",
   "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./discovery": "./src/discovery.js"
+  },
   "scripts": {
     "test": "node --test test/*.test.js"
   },
