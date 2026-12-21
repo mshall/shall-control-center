@@ -1,0 +1,26 @@
+{
+  "name": "Godot 4.8 full reference project — real macOS desktop app export",
+  "ok": true,
+  "date": "2026-12-21",
+  "project": "Lantern Meadows reference — 3 levels, creative query pipeline, Arabic RTL, audio/mute, world override, touch/mouse + keyboard",
+  "template": { "version": "4.8.stable", "macosWord": "macos.zip", "source": "official Godot_v4.8-stable_export_templates.tpz downloaded to /tmp (not committed); macos.zip installed under $HOME/Library/Application Support/Godot/export_templates/4.8.stable/" },
+  "command": "Godot --headless --path <temp reference project> --export-release macOS build/macos/LanternMeadows.app",
+  "output": {
+    "appPath": "/tmp/godot-mac-export/build/macos/LanternMeadows.app",
+    "bundleBytes": 143145000,
+    "bundleIdentifier": "com.shall.controlcenter.lanternmeadows",
+    "version": "1.0.0",
+    "executable": { "path": "Contents/MacOS/Lantern Meadows", "bytes": 149260672, "sha256": "31bf2616351a5071f90f727daf6c08795440a7f7cc3a6200ae706253b11e6adf" },
+    "pck": { "path": "Contents/Resources/Lantern Meadows.pck", "bytes": 245768, "sha256": "8450285123460ad26887dd6ea64dc81e33da03dc1e7345cbcaf952f6bb791d2e" },
+    "codesignVerified": true,
+    "codesign": "ad-hoc local signature (identity -); codesign --verify --deep --strict reports valid on disk and satisfies designated requirement",
+    "exportPresetIncludes": ["platform=\"Web\"", "platform=\"macOS\""]
+  },
+  "codeWiring": ["GameStudioService.exportGodotMacOS", "POST /api/v1/game-studio/games/:id/godot-macos-export", "Game Studio Export Godot macOS button", "gameStudio.test.js macOS export unit test"],
+  "limits": [
+    "Ad-hoc signed local macOS app only; not Developer ID signed or notarized.",
+    "Bundle lives under /tmp for this evidence run; not committed because the executable exceeds normal repo/GitHub limits.",
+    "Not launched interactively or clicked through; verified bundle files, hashes, Info.plist identity and codesign --verify --deep --strict.",
+    "Android/iOS/Windows/Linux engine exports, store submission, physical-device QA and real monetization remain open; the earlier WebView wrapper AAB/APK is separate from this Godot engine export."
+  ]
+}

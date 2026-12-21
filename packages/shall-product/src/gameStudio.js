@@ -1,12 +1,18 @@
 // V6 Game Studio foundation — project/GDD drafts, engine adapter registry and
 // non-mutating local engine discovery. No engine project is executed or edited.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { buildGodotReferenceFiles } from './godotReference.js';
 
+function writeGodotPresets(dir) {
+  const common = ['runnable=true', 'dedicated_server=false', 'custom_features=""', 'export_filter="all_resources"', 'include_filter="*.ttf,*.txt"', 'exclude_filter="verify.gd,verify_external.gd,verify_world.gd"', 'encryption_include_filters=""', 'encryption_exclude_filters=""', 'encrypt_pck=false', 'encrypt_directory=false', 'script_export_mode=2'];
+  const web = ['[preset.0]', 'name="Web"', 'platform="Web"', ...common, 'export_path="build/web/index.html"', '', '[preset.0.options]', 'custom_template/debug=""', 'custom_template/release=""', 'variant/extensions_support=false', 'variant/thread_support=false', 'vram_texture_compression/for_desktop=true', 'vram_texture_compression/for_mobile=false', 'html/export_icon=true', 'html/custom_html_shell=""', 'html/head_include=""', 'html/canvas_resize_policy=2', 'html/focus_canvas_on_start=true', 'html/experimental_virtual_keyboard=false', 'progressive_web_app/enabled=false', ''].join('\n');
+  const mac = ['[preset.1]', 'name="macOS"', 'platform="macOS"', ...common, 'export_path="build/macos/LanternMeadows.app"', '', '[preset.1.options]', 'custom_template/debug=""', 'custom_template/release=""', 'application/bundle_identifier="com.shall.controlcenter.lanternmeadows"', 'application/short_version="1.0.0"', 'application/version="1.0.0"', 'application/name="Lantern Meadows"', 'codesign/codesign=1', 'codesign/identity="-"', 'codesign/entitlements/allow_jit_code_execution=true', 'codesign/entitlements/allow_unsigned_executable_memory=true', ''].join('\n');
+  writeFileSync(join(dir, 'export_presets.cfg'), web + '\n' + mac);
+}
 const now = () => new Date().toISOString();
 const parse = (value, fallback) => { try { return JSON.parse(value); } catch { return fallback; } };
 const text = (value, name, max = 8000, required = false) => {
@@ -216,13 +222,30 @@ export class GameStudioService {
     const game = this.getGame(gameId); if (!game) throw new Error('game project not found'); if (!this.dataDir) throw new Error('runtime dataDir is not configured for Godot export'); if (game.engine !== 'godot') throw new Error('game engine must be godot to export a Godot web build');
     const configured = this.db.prepare("SELECT * FROM game_engine_registry WHERE adapter_key='godot' AND status='configured' ORDER BY updated_at DESC LIMIT 1").get(); if (!configured) throw new Error('configure a detected Godot engine in the registry before exporting'); if (!game.engineProjectRef) throw new Error('create the Godot project scaffold before exporting');
     const base = resolve(this.dataDir, 'game-projects'); const dir = resolve(this.dataDir, game.engineProjectRef); if (!(dir === base || dir.startsWith(base + sep))) throw new Error('engine export path escapes game data directory'); if (!existsSync(join(dir, 'project.godot'))) throw new Error('Godot project scaffold files are missing; create/refresh the Godot project first');
-    const preset = ['[preset.0]', '', 'name="Web"', 'platform="Web"', 'runnable=true', 'advanced_options=false', 'dedicated_server=false', 'custom_features=""', 'export_filter="all_resources"', 'include_filter="*.ttf,*.txt"', 'exclude_filter="verify.gd,verify_external.gd,verify_world.gd"', 'export_path="build/web/index.html"', 'encryption_include_filters=""', 'encryption_exclude_filters=""', 'encrypt_pck=false', 'encrypt_directory=false', 'script_export_mode=2', '', '[preset.0.options]', '', 'custom_template/debug=""', 'custom_template/release=""', 'variant/extensions_support=false', 'variant/thread_support=false', 'vram_texture_compression/for_desktop=true', 'vram_texture_compression/for_mobile=false', 'html/export_icon=true', 'html/custom_html_shell=""', 'html/head_include=""', 'html/canvas_resize_policy=2', 'html/focus_canvas_on_start=true', 'html/experimental_virtual_keyboard=false', 'progressive_web_app/enabled=false', ''].join('\n'); writeFileSync(join(dir, 'export_presets.cfg'), preset);
+    writeGodotPresets(dir);
     const webDir = join(dir, 'build', 'web'); mkdirSync(webDir, { recursive: true }); const out = join(webDir, 'index.html'); const installPath = configured.install_path || ''; const binary = installPath.endsWith('.app') ? join(installPath, 'Contents', 'MacOS', 'Godot') : (process.env.GODOT_BIN || 'godot');
     const result = this.godotRun(binary, ['--headless', '--path', dir, '--export-release', 'Web', out], { encoding: 'utf8', timeout: 90000 });
     if (result.error) throw new Error(`Godot web export failed to run: ${result.error.message}`); if (result.status !== 0) throw new Error(`Godot web export failed (code ${result.status}): ${String(result.stderr || result.stdout || '').slice(-600)}`);
     for (const required of ['index.html', 'index.js', 'index.wasm', 'index.pck']) if (!existsSync(join(webDir, required))) throw new Error(`Godot web export is missing ${required} (are 4.8 web export templates installed?)`);
     const referenceMode = existsSync(join(dir, 'levels.json')); const exportRoot = game.engineProjectRef.replace(/\/$/, ''); const files = readdirSync(webDir).sort().map((file) => ({ file, bytes: statSync(join(webDir, file)).size })); const ref = `${exportRoot}/build/web`; this.db.prepare('UPDATE game_projects SET engine_export_ref=?, updated_at=? WHERE id=?').run(ref, now(), gameId);
     return { exported: true, target: 'web', mode: referenceMode ? 'godot_reference' : 'godot_scaffold', engineExportRef: ref, engineVersion: configured.version ?? null, files: files.map((f) => f.file), bytes: files.reduce((sum, f) => sum + f.bytes, 0), boundary: referenceMode ? 'Real Godot 4.8 web export of the three-level Lantern Meadows reference project; serve via local HTTP. Still not a store/physical-device build; Arabic/sound/cinematic/touch/FPS parity remains to be verified.' : 'Real Godot 4.8 web export of the minimal local Godot scaffold; serve via local HTTP. Not the Lantern Meadows web/engine reference game, not an Android/iOS/store/release build; requires Godot export templates installed locally.' };
+  }
+
+  /** Export the active Godot project as an ad-hoc signed macOS desktop app using installed templates. */
+  exportGodotMacOS(gameId) {
+    const game = this.getGame(gameId); if (!game) throw new Error('game project not found'); if (!this.dataDir) throw new Error('runtime dataDir is not configured for Godot export'); if (game.engine !== 'godot') throw new Error('game engine must be godot to export a Godot macOS build');
+    const configured = this.db.prepare("SELECT * FROM game_engine_registry WHERE adapter_key='godot' AND status='configured' ORDER BY updated_at DESC LIMIT 1").get(); if (!configured) throw new Error('configure a detected Godot engine in the registry before exporting'); if (!game.engineProjectRef) throw new Error('create the Godot project scaffold before exporting');
+    const base = resolve(this.dataDir, 'game-projects'); const dir = resolve(this.dataDir, game.engineProjectRef); if (!(dir === base || dir.startsWith(base + sep))) throw new Error('engine export path escapes game data directory'); if (!existsSync(join(dir, 'project.godot'))) throw new Error('Godot project scaffold files are missing; create/refresh the Godot project first');
+    writeGodotPresets(dir);
+    const macDir = join(dir, 'build', 'macos'); mkdirSync(macDir, { recursive: true }); const appPath = join(macDir, 'LanternMeadows.app');
+    const installPath = configured.install_path || ''; const binary = installPath.endsWith('.app') ? join(installPath, 'Contents', 'MacOS', 'Godot') : (process.env.GODOT_BIN || 'godot');
+    const result = this.godotRun(binary, ['--headless', '--path', dir, '--export-release', 'macOS', appPath], { encoding: 'utf8', timeout: 120000 });
+    if (result.error) throw new Error(`Godot macOS export failed to run: ${result.error.message}`); if (result.status !== 0) throw new Error(`Godot macOS export failed (code ${result.status}): ${String(result.stderr || result.stdout || '').slice(-600)}`);
+    const required = ['Contents/Info.plist', 'Contents/MacOS/Lantern Meadows', 'Contents/Resources/Lantern Meadows.pck']; for (const rel of required) if (!existsSync(join(appPath, rel))) throw new Error(`Godot macOS export is missing ${rel} (are 4.8 macOS export templates installed?)`);
+    const codesign = spawnSync('codesign', ['--verify', '--deep', '--strict', appPath], { encoding: 'utf8', timeout: 30000 });
+    const files = required.map((rel) => ({ path: rel, bytes: statSync(join(appPath, rel)).size })); const pck = readFileSync(join(appPath, 'Contents/Resources/Lantern Meadows.pck')); const binaryHash = createHash('sha256').update(readFileSync(join(appPath, 'Contents/MacOS/Lantern Meadows'))).digest('hex');
+    const referenceMode = existsSync(join(dir, 'levels.json')); const exportRoot = game.engineProjectRef.replace(/\/$/, ''); const ref = `${exportRoot}/build/macos/LanternMeadows.app`; this.db.prepare('UPDATE game_projects SET engine_export_ref=?, updated_at=? WHERE id=?').run(ref, now(), gameId);
+    return { exported: true, target: 'macos', mode: referenceMode ? 'godot_reference' : 'godot_scaffold', engineExportRef: ref, engineVersion: configured.version ?? null, files, bytes: files.reduce((sum, f) => sum + f.bytes, 0), bundleId: 'com.shall.controlcenter.lanternmeadows', version: '1.0.0', codesignVerified: codesign.status === 0, codesign: 'ad-hoc local (identity -); not Developer ID notarized', pckSha256: createHash('sha256').update(pck).digest('hex'), executableSha256: binaryHash, boundary: 'Real Godot 4.8 macOS desktop app export with ad-hoc signature of the active Godot project (reference or scaffold), verified local bundle; not Developer ID/notarized, not a store-approved release, not Windows/Linux/Android/iOS engine export and not a full game completion proof.' };
   }
 
   #budgetView(gameId) {

@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-184 — Real Godot 4.8 macOS desktop export; 759 tests
+
+**Status: goal active; #35 still Partial (other platforms/store/device/monetization); BR-09 Partial.**
+
+- Installed macOS template from official Godot 4.8 templates outside repo; actual `--export-release macOS` of the full three-level reference project produced `/tmp/godot-mac-export/build/macos/LanternMeadows.app` (143 MB bundle; executable 149,260,672 B sha256 31bf2616…adf; pck 245,768 B sha256 84502851…1d2e), bundle id com.shall.controlcenter.lanternmeadows v1.0.0; `codesign --verify --deep --strict` passed (ad-hoc signature identity -).
+- Added `GameStudioService.exportGodotMacOS` (combined Web+macOS presets, output validation, pck/exe SHA, ad-hoc boundary), runtime route `POST /api/v1/game-studio/games/:id/godot-macos-export`, Game Studio Export Godot macOS button, and a macOS export unit test. New test passes; full suite **759 tests, 758 pass, 0 fail, 1 skipped**. Evidence `reports/evidence/v6-godot-macos-export-2026-12-21.json`.
+- Limits: not Developer ID/notarized; not interactively launched; app not committed (size); Android/iOS/Windows/Linux engine exports still pending.
+
 ## CP-2026-12-21-183 — Proactive webhook allowlist capabilities API + modal display; 758 tests
 
 **Status: goal active round 31; #35/BR-09 still Partial.**
