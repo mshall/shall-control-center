@@ -27,7 +27,7 @@
 | `w23` | Workspace lifecycle service | new `workspaceLifecycle.js` + tests | merged `5a3b3c6`; HTTP/UI wiring pending |
 | `w24` | Durable prompt queue ordering/API | exclusive `app.js` + new test | merged `4a3a646` as `4cd7539`; UI tray + explicit-workspace policy pending |
 | `w25` | Structural rich prompt editor | exclusive `shell.js` + editor helpers/tests | merged `f9642aa` as `af4d1a5`; live browser QA pending |
-| `w26` | Shortcut command registry | new `shortcuts.js` + tests | active swarm |
+| `w26` | Shortcut command registry | new `shortcuts.js` + tests | merged `9eb7d77` as `c397c09`; UI/key listener/Settings wiring pending |
 | `w27` | QR mobile pairing bootstrap | new remote-relay module/tests | merged `a5a0716` as `ad67959`; relay wiring/legacy gate pending |
 | Lead | Baseline, integration, unified nav, settings, mobile/Travel Mode, docs/evidence | main integration checkout | active |
 

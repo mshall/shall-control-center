@@ -18,8 +18,8 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 | Q02 | Reorder/pause/cancel/retry/branch; dependency/stale/parallel semantics | Planned | Queue controls pending |
 | Q03 | Lost ack/reconnect/restart/mobile: no lost accepted prompt or duplicate execution | Planned | Requires idempotent acceptance tests + relay |
 | Q04 | >200 then 10,000 seeded runs: recent/pending/cursor/counts/filter responsive | Partial | w24 newest-edge offset paging + total/hasMore/5 tests; keyset cursor, 10k benchmark and UI responsive filtering pending |
-| K01 | Remap/clear/reset/export/import conflicts, live hints/platform/device | In progress | w26 shortcut registry slice dispatched; UI/global wiring pending |
-| K02 | No accidental send/stop from terminal/code/preview/game/modal/IME/screen reader | Planned | Focus-priority integration/tests pending |
+| K01 | Remap/clear/reset/export/import conflicts, live hints/platform/device | Partial | w26 merged (`c397c09`, 30 tests): pure registry/defaults/conflicts/import-export/device overrides/cheat sheet; no UI/key listener/live hints/Settings yet |
+| K02 | No accidental send/stop from terminal/code/preview/game/modal/IME/screen reader | Planned | w26 pure scope guards exist; global listener/old-handler reconciliation and E2E tests not wired |
 | S01 | Settings relocation audit/canonical destination/migration/deep links/restore/defaults | Planned | Central Settings redesign not started |
 | R01 | iPhone QR scan → Mac approve → PWA resume; phone no compute privileges | Blocked | w27 module merged (`a5a0716`, 17 tests) but not relay-wired; physical iPhone/cellular manual step remains |
 | R02 | Manual pairing, expiry, regenerate, reuse/denied requests, revocation, no pre-enrollment data | Partial | w27 module tests cover expiry/rejection/tamper/reuse/denied requests; relay route wiring + revocation integration pending |

@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-190 — V6.2 shortcut command registry merged from w26; 818 tests
+
+**Status: goal active; V6.2 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-shortcuts` (`9eb7d77`) as `c397c09`: `apps/local-runtime/src/shortcuts.js` + 30 tests + handoff. 21 stable command IDs in 6 categories, platform Mod resolution, scope/focus priorities, duplicate/shift overlap/reserved detection, replace/swap/cancel, restore command/category/defaults, versioned keymap import/export, per-device overrides, cheat sheet data.
+- Limits: pure module only; NO DOM keydown listener/UI/Settings page/live hint updates; existing ad-hoc handlers in v3-client/shell still active and unreconciled; no HTTP/DB persistence. Full suite **818 tests, 817 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-189 — V6.2 prompt queue API pagination/order merged from w24; 788 tests
 
 **Status: goal active; V6.2 active; #35/BR-09 still Partial.**
