@@ -14,6 +14,8 @@
   "exports": {
     ".": "./src/index.js",
     "./roleRouting": "./src/roleRouting.js",
-    "./roleSelection": "./src/roleSelection.js"
+    "./roleSelection": "./src/roleSelection.js",
+    "./failover": "./src/failover.js",
+    "./failoverRouting": "./src/failoverRouting.js"
   }
 }
