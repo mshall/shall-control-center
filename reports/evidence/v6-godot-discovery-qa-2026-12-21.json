@@ -1,0 +1,39 @@
+{
+  "godot": {
+    "adapterKey": "godot",
+    "name": "Godot",
+    "version": "4.8",
+    "installPath": "/Applications/Godot.app",
+    "detectedStatus": "detected"
+  },
+  "beforeDiscovery": [],
+  "discovered": [
+    {
+      "adapterKey": "godot",
+      "status": "detected",
+      "version": "4.8"
+    },
+    {
+      "adapterKey": "unity",
+      "status": "not_detected",
+      "version": null
+    },
+    {
+      "adapterKey": "unreal",
+      "status": "not_detected",
+      "version": null
+    }
+  ],
+  "configured": {
+    "id": "eng_godot_4205882160",
+    "status": "configured",
+    "capabilities": {
+      "adapter": "godot",
+      "automationVerified": false
+    }
+  },
+  "uiBeforeShowsConfigure": true,
+  "uiAfterShowsConfigured": true,
+  "gameTargetsGodot": true,
+  "consoleErrors": []
+}

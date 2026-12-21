@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-118 — V6 real Godot 4.8 engine discovery/registration/configure verified
+
+**Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
+
+- Installed Godot 4.8 (Homebrew cask) locally at `/Applications/Godot.app` (`Godot --version` = 4.8.stable.official). Ran isolated browser/API QA against a temp runtime: engines before discovery empty; `POST /api/v1/game-studio/engines/discover` returned Godot detected v4.8 with installPath `/Applications/Godot.app`, Unity/Unreal not_detected.
+- Configured the detected Godot entry through the real Game Studio UI: card showed v4.8/detected, Configure → status configured; capabilities remain `{adapter:'godot', automationVerified:false}`. Created a game targeting engine `godot` (not auto) successfully.
+- Evidence `reports/evidence/v6-godot-discovery-qa-2026-12-21.json` + `v6-godot-engine-detected.png`; zero console errors. No product/test code change; 605 tests unchanged. Updated acceptance 13/14 to Pass for discovery/registration/missing-engine onboarding with explicit automation/build limits; V6-08/09 and reference docs updated (Godot detected; Unity/Unreal not).
+- Limits: detection + registry + configure only; no Godot project scaffold/import/export, runtime/engine automation or engine-supported playable build verified. This does not make the web reference game an engine project.
+
 ## CP-2026-12-21-117 — V6 new game modals axe accessibility audit: 12 label violations fixed; 0/15 states
 
 **Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
