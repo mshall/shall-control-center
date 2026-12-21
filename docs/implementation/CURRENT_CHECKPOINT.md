@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-143 — Real keyboard closed-loop completion of exported Godot web scaffold (4 fireflies + exit)
+
+**Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
+
+- New QA controller used live `window.__shallGodotTrace` + world.json geometry: 8px valid-cell BFS, align to cell center, real Playwright Arrow key holds (18–70ms), replans each loop; fresh temp workspace/game/world seed 11, real Godot configured, scaffold + Web export, Chromium loaded the temp runtime `/godot-web/<id>/index.html`.
+- Result `reports/evidence/v6-godot-web-real-keyboard-completion-qa-2026-12-21.json` + `reports/screenshots/v6-godot-web-real-keyboard-complete.png`: start `{x:68,y:212,collected:0,done:false,remaining:[0,1,2,3]}` → final `{x:548.333,y:153.333,collected:4,done:true,remaining:[]}`; **163 loops, 189 real Arrow key holds, 12.66s QA elapsed**; console log `SHALL_GODOT_SCAFFOLD_COMPLETE after 17.9s`; marker `SHALL_GODOT_SCAFFOLD_OK`; zero console/page errors. Four generated-world walls/fireflies/exit as in world.json (4 fireflies, 6 walls, exit 554,86,58,58).
+- Supersedes earlier CP-126 limitation note (failed/retry manual completion not claimed); single successful run now verified. Acceptance 15/35, owner report, master V6-09 updated; historical entries preserved. Tests remain 612.
+- Limits: **minimal generated-world Godot scaffold only**; not full Lantern Meadows feature parity/three-level/audio/localization/engine mobile/desktop/store build; controller was deterministic QA automation using telemetry + real keyboard events (not human playtest, not game autoplay code); one successful run, no repeatability matrix; headless Chromium only; performance/WebGL warnings; no full manual/accessibility/controller test.
+
 ## CP-2026-12-21-142 — V5 Model Evolution task-category filter UI and corrected champion-routing copy
 
 **Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
