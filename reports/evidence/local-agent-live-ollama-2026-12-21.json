@@ -1,0 +1,408 @@
+{
+  "schema": "shall.local-agent-live-evidence.v1",
+  "generatedAt": "2026-12-21T03:20:02.339Z",
+  "verdict": "verified",
+  "verdictReasons": [
+    "LocalCodingAgent returned verified with exit 0 and the independent npm test passed with fixture files unchanged"
+  ],
+  "harness": {
+    "script": "scripts/verify-local-agent.mjs",
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "options": {
+      "maxIterations": 6,
+      "maxToolCalls": 24,
+      "commandTimeoutMs": 120000,
+      "watchdogMs": 660000,
+      "port": 0,
+      "keepTemp": false,
+      "ollamaBin": "/Users/shall/Library/Application Support/shall-control-center/tools/ollama/ollama",
+      "ollamaHome": "/Users/shall/Library/Application Support/shall-control-center/tools/ollama-home",
+      "ollamaModels": "/Users/shall/.ollama/models",
+      "out": "reports/evidence/local-agent-live-ollama-2026-12-21.json"
+    },
+    "nodeModulesProduct": "@shall/shall-execute (packages/shall-execute/src/index.js)",
+    "startedAt": "2026-12-21T03:19:46.423Z",
+    "finishedAt": "2026-12-21T03:20:02.339Z",
+    "durationMs": 15916
+  },
+  "runtime": {
+    "provider": "Ollama (existing user-space binary)",
+    "binaryPathArg": "/Users/shall/Library/Application Support/shall-control-center/tools/ollama/ollama",
+    "ollamaHomeArg": "/Users/shall/Library/Application Support/shall-control-center/tools/ollama-home",
+    "ollamaModelsArg": "/Users/shall/.ollama/models",
+    "loopbackOnly": true,
+    "cloudDisabledViaEnv": true,
+    "startedByHarness": true,
+    "startedAt": "2026-12-21T03:19:47.078Z",
+    "readyAt": "2026-12-21T03:19:47.377Z",
+    "startupMs": 299,
+    "endpoint": "http://127.0.0.1:53807",
+    "port": 53807,
+    "version": "0.40.18",
+    "apiVersionResponse": {
+      "version": "0.40.18"
+    },
+    "tags": [
+      {
+        "name": "qwen3-coder:30b",
+        "model": "qwen3-coder:30b",
+        "size": 18556700761,
+        "digest": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+        "modified_at": "2026-11-26T11:52:47.318640712+04:00",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen3moe",
+          "families": [
+            "qwen3moe"
+          ],
+          "parameter_size": "30.5B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 262144,
+          "embedding_length": 2048,
+          "runner": "ggml"
+        }
+      },
+      {
+        "name": "gpt-oss:20b",
+        "model": "gpt-oss:20b",
+        "size": 13793441566,
+        "digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+        "modified_at": "2026-11-26T07:54:21.415243488+04:00",
+        "details": {
+          "parent_model": "dhiltgen/gpt-oss:20b-llamacpp",
+          "format": "gguf",
+          "family": "gpt-oss",
+          "families": [
+            "gpt-oss"
+          ],
+          "parameter_size": "20.9B",
+          "quantization_level": "MXFP4",
+          "context_length": 131072,
+          "embedding_length": 2880,
+          "runner": "llamacpp"
+        }
+      },
+      {
+        "name": "qwen2.5-coder:7b",
+        "model": "qwen2.5-coder:7b",
+        "size": 4683087561,
+        "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "modified_at": "2026-11-26T07:50:23.300837163+04:00",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "context_length": 32768,
+          "embedding_length": 3584,
+          "runner": "ggml"
+        }
+      }
+    ],
+    "modelCount": 3,
+    "selectedModel": {
+      "name": "qwen2.5-coder:7b",
+      "model": "qwen2.5-coder:7b",
+      "size": 4683087561,
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "modified_at": "2026-11-26T07:50:23.300837163+04:00",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen2",
+        "families": [
+          "qwen2"
+        ],
+        "parameter_size": "7.6B",
+        "quantization_level": "Q4_K_M",
+        "context_length": 32768,
+        "embedding_length": 3584,
+        "runner": "ggml"
+      }
+    },
+    "modelSelectionReason": "preferred smallest installed coder model (qwen2.5-coder:7b)",
+    "apiPsAfterRun": {
+      "models": [
+        {
+          "name": "qwen2.5-coder:7b",
+          "model": "qwen2.5-coder:7b",
+          "size": 5635173252,
+          "size_vram": 5635173252,
+          "expires_at": "2026-12-21T07:25:00.042354+04:00",
+          "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364"
+        }
+      ]
+    },
+    "stop": {
+      "requestedAt": "2026-12-21T03:20:02.025Z",
+      "childPid": 26787,
+      "signals": [
+        "SIGTERM"
+      ],
+      "exited": true,
+      "exitCode": 0,
+      "exitSignal": null,
+      "exitAt": "2026-12-21T03:20:02.180Z",
+      "stoppedAt": "2026-12-21T03:20:02.330Z",
+      "processAliveAfterStop": false,
+      "portClosedAfterStop": true,
+      "descendantsBeforeStop": [
+        26911
+      ],
+      "descendantsAliveAfterStop": [],
+      "descendantsSignalled": [],
+      "signalErrors": [],
+      "ok": true
+    },
+    "serverLog": {
+      "highlights": [
+        "time=2026-12-21T07:19:47.113+04:00 level=INFO source=routes.go:2486 msg=\"Ollama cloud disabled: true\"",
+        "time=2026-12-21T07:19:47.116+04:00 level=INFO source=images.go:1033 msg=\"total blobs: 17\"",
+        "time=2026-12-21T07:19:47.118+04:00 level=INFO source=routes.go:2546 msg=\"Listening on 127.0.0.1:53807 (version 0.40.18)\"",
+        "time=2026-12-21T07:19:47.119+04:00 level=INFO source=model_recommendations.go:177 msg=\"model recommendations cache sleep scheduled\" wait=3h44m37.052957441s consecutive_failures=0",
+        "time=2026-12-21T07:19:47.342+04:00 level=INFO source=types.go:32 msg=\"inference compute\" id=0 filter_id=0 library=Metal compute=0.0 name=MTL0 description=\"Apple M5 Pro\" libdirs=\"\" driver=0.0 pci_id=\"\" type=iGPU total=\"51.8 GiB\" available=\"51.8 GiB\"",
+        "time=2026-12-21T07:19:47.342+04:00 level=INFO source=routes.go:2596 msg=\"vram-based default context\" total_vram=\"51.8 GiB\" default_num_ctx=262144",
+        "srv  server_on_li: listening on http://127.0.0.1:53815"
+      ],
+      "errors": [],
+      "totalLines": 345
+    },
+    "serverLogTailOnFailure": null,
+    "envNonSecret": {
+      "OLLAMA_HOST": "127.0.0.1:53807",
+      "OLLAMA_NO_CLOUD": "1",
+      "OLLAMA_HOME": "/Users/shall/Library/Application Support/shall-control-center/tools/ollama-home",
+      "OLLAMA_MODELS": "/Users/shall/.ollama/models"
+    }
+  },
+  "fixture": {
+    "tempRoot": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-local-agent-live-yT8ZHu",
+    "repoDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-local-agent-live-yT8ZHu/repo",
+    "files": {
+      "package.json": "{\n  \"name\": \"shall-local-agent-fixture\",\n  \"version\": \"1.0.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+      "calc.js": "export function add(a, b) {\n  return a - b;\n}\n",
+      "test/calc.test.js": "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { add } from '../calc.js';\n\ntest('add returns the sum of two numbers', () => {\n  assert.equal(add(2, 3), 5);\n});\n"
+    },
+    "initialGitRev": "5cf6bbd2c580b13251ebaf77ca852a2d0dac5062",
+    "branch": "main",
+    "baseline": {
+      "command": [
+        "npm",
+        "test"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "timedOut": false,
+      "error": null,
+      "durationMs": 406,
+      "outputExcerpt": "\n> shall-local-agent-fixture@1.0.0 test\n> node --test\n\n✖ add returns the sum of two numbers (1.525625ms)\nℹ tests 1\nℹ suites 0\nℹ pass 0\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 75.266125\n\n✖ failing tests:\n\ntest at test/calc.test.js:5:1\n✖ add returns the sum of two numbers (1.525625ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  -1 !== 5\n  \n      at TestContext.<anonymous> (file:///private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-local-agent-live-yT8ZHu/repo/test/calc.test.js:6:10)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1201:25)\n      at Test.start (node:internal/test_runner/test:1096:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: -1,\n    expected: 5,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n"
+    },
+    "hashesBefore": {
+      "package.json": "14793fe37ffb3fa6916689a6e8d5a8d0ed3c57b54168065c7973d055e9ed468d",
+      "calc.js": "75cfacb7faac086c50b23ac4b29a709eb8680999e6756f620ca76d42aba07cab",
+      "test/calc.test.js": "99829ca74884d7b0fbd1dc4ca4c48c6fa59ea6f060d7954badb1fc580661fdaa"
+    },
+    "hashesAfter": {
+      "package.json": "14793fe37ffb3fa6916689a6e8d5a8d0ed3c57b54168065c7973d055e9ed468d",
+      "calc.js": "5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+      "test/calc.test.js": "99829ca74884d7b0fbd1dc4ca4c48c6fa59ea6f060d7954badb1fc580661fdaa"
+    },
+    "testFileUnchanged": true,
+    "packageJsonUnchanged": true
+  },
+  "agent": {
+    "task": "In this repository, calc.js exports add(a, b) but it currently returns a - b. The Node test suite in test/calc.test.js expects add(2, 3) === 5.\nSteps:\n1. Inspect calc.js and the test.\n2. Fix add() in calc.js so that it returns a + b. Do not modify the test file or package.json.\n3. Run `npm test` with the run_command tool and confirm that it passes.\n4. Call the finish tool with a short summary of the change and the verification you ran.",
+    "class": "LocalCodingAgent (packages/shall-execute/src/codingAgent.js)",
+    "modelAdapter": "ollamaCodingModel (same module; model + loopback endpoint bound in a modelCall wrapper)",
+    "limits": {
+      "maxIterations": 6,
+      "maxToolCalls": 24,
+      "verification": {
+        "requiredChange": true,
+        "argv": [
+          "npm",
+          "test"
+        ],
+        "timeoutMs": 120000
+      },
+      "overallWatchdogMs": 660000,
+      "contextWindow": 16384
+    },
+    "startedAt": "2026-12-21T03:19:47.389Z",
+    "endedAt": "2026-12-21T03:20:01.242Z",
+    "durationMs": 13853,
+    "watchdogFired": false,
+    "result": {
+      "status": "verified",
+      "reason": null,
+      "summary": "Fixed the add function in calc.js to return the sum of two numbers instead of the difference. Ran npm test to verify the fix.",
+      "iterations": 4,
+      "toolCalls": 3,
+      "changed": true,
+      "changedFiles": [
+        "calc.js"
+      ],
+      "diffHash": "0eb120533b03b13598bf7534dc9dcde5c0f7efbb1c5a3fb022f4092c786d62d4",
+      "diffExcerpt": "diff --git a/calc.js b/calc.js\nindex 29b3851..7d65831 100644\n--- a/calc.js\n+++ b/calc.js\n@@ -1,3 +1,3 @@\n export function add(a, b) {\n-  return a - b;\n+  return a + b;\n }\n",
+      "verification": {
+        "passed": true,
+        "requiredChange": true,
+        "command": [
+          "npm",
+          "test"
+        ],
+        "exitCode": 0,
+        "durationMs": 689,
+        "outputExcerpt": "\n> shall-local-agent-fixture@1.0.0 test\n> node --test\n\n✔ add returns the sum of two numbers (0.816042ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 201.590083\n",
+        "error": null
+      },
+      "gitRev": "5cf6bbd2c580b13251ebaf77ca852a2d0dac5062",
+      "branch": "main",
+      "directory": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-local-agent-live-yT8ZHu/repo"
+    },
+    "events": [
+      {
+        "ts": "2026-12-21T03:19:47.504Z",
+        "type": "model_turn",
+        "iteration": 1,
+        "elapsedMs": 115
+      },
+      {
+        "ts": "2026-12-21T03:19:53.847Z",
+        "type": "tool_result",
+        "tool": "read_file",
+        "ok": true,
+        "elapsedMs": 6458
+      },
+      {
+        "ts": "2026-12-21T03:19:53.847Z",
+        "type": "model_turn",
+        "iteration": 2,
+        "elapsedMs": 6458
+      },
+      {
+        "ts": "2026-12-21T03:19:56.413Z",
+        "type": "tool_result",
+        "tool": "replace_text",
+        "ok": true,
+        "elapsedMs": 9024
+      },
+      {
+        "ts": "2026-12-21T03:19:56.413Z",
+        "type": "model_turn",
+        "iteration": 3,
+        "elapsedMs": 9024
+      },
+      {
+        "ts": "2026-12-21T03:19:58.443Z",
+        "type": "tool_result",
+        "tool": "run_command",
+        "ok": true,
+        "elapsedMs": 11054
+      },
+      {
+        "ts": "2026-12-21T03:19:58.443Z",
+        "type": "model_turn",
+        "iteration": 4,
+        "elapsedMs": 11054
+      },
+      {
+        "ts": "2026-12-21T03:20:00.048Z",
+        "type": "finish_requested",
+        "summary": "Fixed the add function in calc.js to return the sum of two numbers instead of the difference. Ran npm test to verify the fix.",
+        "elapsedMs": 12659
+      },
+      {
+        "ts": "2026-12-21T03:20:00.553Z",
+        "type": "verification_started",
+        "argv": [
+          "npm",
+          "test"
+        ],
+        "elapsedMs": 13164
+      },
+      {
+        "ts": "2026-12-21T03:20:01.242Z",
+        "type": "verification_finished",
+        "exitCode": 0,
+        "durationMs": 689,
+        "elapsedMs": 13853
+      }
+    ],
+    "modelTurns": [
+      {
+        "turn": 1,
+        "startedAt": "2026-12-21T03:19:47.504Z",
+        "durationMs": 6339,
+        "chars": 96,
+        "requestedTool": "read_file",
+        "contentExcerpt": "{\n  \"tool\": \"read_file\",\n  \"args\": {\n    \"path\": \"calc.js\",\n    \"start\": 1,\n    \"end\": 100\n  }\n}"
+      },
+      {
+        "turn": 2,
+        "startedAt": "2026-12-21T03:19:53.847Z",
+        "durationMs": 2564,
+        "chars": 128,
+        "requestedTool": "replace_text",
+        "contentExcerpt": "{\n  \"tool\": \"replace_text\",\n  \"args\": {\n    \"path\": \"calc.js\",\n    \"find\": \"return a - b;\",\n    \"replace\": \"return a + b;\"\n  }\n}"
+      },
+      {
+        "turn": 3,
+        "startedAt": "2026-12-21T03:19:56.413Z",
+        "durationMs": 1042,
+        "chars": 72,
+        "requestedTool": "run_command",
+        "contentExcerpt": "{\n  \"tool\": \"run_command\",\n  \"args\": {\n    \"argv\": [\"npm\", \"test\"]\n  }\n}"
+      },
+      {
+        "turn": 4,
+        "startedAt": "2026-12-21T03:19:58.443Z",
+        "durationMs": 1605,
+        "chars": 182,
+        "requestedTool": "finish",
+        "contentExcerpt": "{\n  \"tool\": \"finish\",\n  \"args\": {\n    \"summary\": \"Fixed the add function in calc.js to return the sum of two numbers instead of the difference. Ran npm test to verify the fix.\"\n  }\n}"
+      }
+    ],
+    "harnessException": null
+  },
+  "independentVerification": {
+    "afterAgentResultStatus": "verified",
+    "command": [
+      "npm",
+      "test"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "durationMs": 521,
+    "outputExcerpt": "\n> shall-local-agent-fixture@1.0.0 test\n> node --test\n\n✔ add returns the sum of two numbers (1.110917ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 112.932875\n",
+    "changedFilesFromSnapshot": [
+      "calc.js"
+    ],
+    "gitStatusPorcelain": " M calc.js",
+    "gitDiffExcerpt": "diff --git a/calc.js b/calc.js\nindex 29b3851..7d65831 100644\n--- a/calc.js\n+++ b/calc.js\n@@ -1,3 +1,3 @@\n export function add(a, b) {\n-  return a - b;\n+  return a + b;\n }\n",
+    "gitDiffExitCode": 0,
+    "untrackedFiles": [],
+    "headBefore": "5cf6bbd2c580b13251ebaf77ca852a2d0dac5062",
+    "headAfter": "5cf6bbd2c580b13251ebaf77ca852a2d0dac5062",
+    "headUnchanged": true,
+    "calcJsContentAfter": "export function add(a, b) {\n  return a + b;\n}\n",
+    "calcJsChanged": true,
+    "testFileUnchanged": true,
+    "packageJsonUnchanged": true
+  },
+  "cleanup": {
+    "tempRoot": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-local-agent-live-yT8ZHu",
+    "kept": false,
+    "removed": true,
+    "error": null
+  },
+  "failures": [],
+  "error": null
+}
