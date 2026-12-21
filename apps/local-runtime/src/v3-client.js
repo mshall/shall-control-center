@@ -1,4 +1,8 @@
 import { renderShallLogo } from '/brand/shall-53B/shall-logo.js';
+import {
+  createAuthorizationContext, createNavigationState, navigationReducer, parseRoute, RouteError,
+  routesEqual, selectAccessibleLabels, selectExperienceTabs, serializeRoute,
+} from './experienceRoute.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
 // authenticated runtime APIs as the desktop and mobile remote clients.
@@ -169,11 +173,10 @@ const MODE_HELP = {
   autonomous: 'Runs the controlled coding loop with workspace-write authorization. Still bounded by policy, classification and verification.',
 };
 const state = {
-  view: (location.hash.slice(1) || 'chat'),
   mode: ['simple', 'professional', 'command'].includes(localStorage.getItem('shall.v3.mode')) ? localStorage.getItem('shall.v3.mode') : 'simple',
-  projects: [], projectId: localStorage.getItem('shall.v3.project') || null,
+  workspaces: [], workspacesError: null, projects: [], projectsWorkspaceId: null, projectsError: null,
   roles: [],
-  conversations: [], conversationId: null, messages: [], chatTimer: null,
+  conversations: [], messages: [], chatTimer: null,
   backlogs: [], backlogItems: [], backlogId: 'all', backlogMode: 'list', backlogCategory: 'all', backlogQuery: '', backlogSelected: new Set(),
   progress: [], progressCounts: { all: 0, in_progress: 0, done: 0, blocked: 0, pending: 0, action_required: 0, cancelled: 0 },
   progressDetails: {}, progressExpanded: new Set(JSON.parse(localStorage.getItem('shall.v3.expanded') || '[]')),
@@ -183,15 +186,25 @@ const state = {
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
   permissionMode: 'auto', permissionGrant: null,
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
-  primaryTab: ['chat','code','game'].includes(localStorage.getItem('shall.v3.primaryTab')) ? localStorage.getItem('shall.v3.primaryTab') : (['code','game'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'chat'),
 };
-if (!location.hash && ['chat','code','game'].includes(state.primaryTab)) state.view = state.primaryTab;
-if (!VIEW_META[state.view]) state.view = 'chat';
+// V6.2: one authoritative navigation state (experienceRoute.js) owns
+// workspaceId + experience + projectId + view (+ conversationId/folderId).
+// state.view / state.primaryTab / state.projectId / state.conversationId are
+// read-only getters derived from `nav.route` so every existing renderer reads
+// the same single source of truth. There is no second active flag.
+let nav = null;
+let navContext = null;
+Object.defineProperties(state, {
+  workspaceId: { get: () => (nav ? nav.route.workspaceId : null) },
+  view: { get: () => (nav ? nav.route.view : 'chat') },
+  primaryTab: { get: () => (nav ? nav.route.experience : 'chat') },
+  projectId: { get: () => (nav ? nav.route.projectId : null) },
+  conversationId: { get: () => (nav ? nav.route.conversationId : null) },
+  folderId: { get: () => (nav ? nav.route.folderId : null) },
+});
 if (!MODE_VISIBLE[state.mode]) state.mode = 'simple';
-if (!MODE_VISIBLE[state.mode].has(state.view)) state.view = 'chat';
 let modalReturnFocus = null;
 let paletteReturnFocus = null;
-let lastViewForBack = 'chat';
 
 function toast(message) {
   const el = $('#v3-toast'); if (!el) return;
@@ -250,11 +263,14 @@ function fmtTime(iso) {
 function conversationStorageKey(projectId = state.projectId) { return `shall.v3.conversation.${projectId || 'none'}`; }
 function rememberConversation(id) { if (!state.projectId) return; if (id) localStorage.setItem(conversationStorageKey(), id); else localStorage.removeItem(conversationStorageKey()); }
 function savedConversation(projectId = state.projectId) { if (!projectId) return null; try { return localStorage.getItem(conversationStorageKey(projectId)); } catch { return null; } }
-function draftKey(tab = state.primaryTab || 'chat') { return `shall.v3.draft.${state.projectId || 'none'}.${state.conversationId || 'new'}.${tab}`; }
-function writeDraftNow(text = $('#v3-input')?.value ?? '', tab = state.primaryTab || 'chat') { if (!tab) return; const key = draftKey(tab); if (text.trim()) localStorage.setItem(key, text); else localStorage.removeItem(key); }
+function draftKey(tab = state.primaryTab || 'chat', projectId = state.projectId, conversationId = state.conversationId) { return `shall.v3.draft.${projectId || 'none'}.${conversationId || 'new'}.${tab}`; }
+function writeDraftNow(text = $('#v3-input')?.value ?? '', tab = state.primaryTab || 'chat', projectId = state.projectId, conversationId = state.conversationId) { if (!tab) return; const key = draftKey(tab, projectId, conversationId); if (text.trim()) localStorage.setItem(key, text); else localStorage.removeItem(key); }
 function saveDraft() {
-  clearTimeout(state.draftTimer); const tab = state.primaryTab || 'chat';
-  state.draftTimer = setTimeout(() => { writeDraftNow($('#v3-input')?.value ?? '', tab); }, 250);
+  clearTimeout(state.draftTimer);
+  // Capture the route values now: the timer must not write the text under a
+  // later route if the owner switches experience/conversation within 250 ms.
+  const tab = state.primaryTab || 'chat', projectId = state.projectId, conversationId = state.conversationId;
+  state.draftTimer = setTimeout(() => { writeDraftNow($('#v3-input')?.value ?? '', tab, projectId, conversationId); }, 250);
 }
 function restoreDraft(tab = state.primaryTab || 'chat') {
   const ta = $('#v3-input'); if (!ta) return;
@@ -315,20 +331,105 @@ function openSidebar() { $('#v3-app').classList.add('sidebar-open'); $('#v3-scri
 function closeSidebar() { $('#v3-app').classList.remove('sidebar-open'); $('#v3-scrim').hidden = true; }
 
 // ---------------------------------------------------------------------------
-// Boot / navigation
+// Boot / navigation — one authoritative experienceRoute state
 // ---------------------------------------------------------------------------
+const WORKSPACE_STORAGE_KEY = 'shall.v3.workspaceId';
+const EXPERIENCE_IDS = ['chat', 'code', 'game'];
+
+function readStored(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function storeValue(key, value) { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* localStorage is only a reload convenience mirror */ } }
+function iconForExperience(id) { return PRIMARY_TABS.find((t) => t.id === id)?.icon || '•'; }
+
+// Build the explicit authorization context ONLY from data the runtime returned
+// for explicit targets: GET /api/v1/workspaces + GET /api/v1/projects?workspaceId=
+// + GET /api/v1/conversations?projectId=. Project ownership comes from the API's
+// workspaceId; nothing is inferred from array order or from a previous choice.
+function authorizationContextFor(workspaceId, projectId, projects, conversations) {
+  return createAuthorizationContext({
+    workspaces: state.workspaces.map((w) => ({ id: w.id, name: w.name ?? w.id })),
+    projects: (projects || []).filter((p) => p && p.id && typeof p.workspaceId === 'string' && p.workspaceId === workspaceId)
+      .map((p) => ({ id: p.id, workspaceId: p.workspaceId, name: p.name ?? p.id })),
+    conversations: (conversations || []).filter((c) => c && c.id && c.projectId === projectId)
+      .map((c) => ({ id: c.id, projectId: c.projectId, folder: c.folder ?? null })),
+    views: Object.keys(VIEW_META),
+  });
+}
+function rebuildNavContext() {
+  navContext = nav ? authorizationContextFor(nav.route.workspaceId, nav.route.projectId, state.projects, state.conversations) : null;
+  return navContext;
+}
+function isWorkspaceAuthorized(id) { return Boolean(id) && state.workspaces.some((w) => w.id === id); }
+
+async function loadWorkspaces() {
+  try {
+    const data = await api('/api/v1/workspaces');
+    state.workspaces = (data.workspaces || []).filter((w) => w && typeof w.id === 'string' && w.id);
+    state.workspacesError = null;
+  } catch (error) {
+    state.workspaces = [];
+    state.workspacesError = 'Could not load workspaces: ' + (error.message || 'unknown error');
+  }
+  return state.workspaces;
+}
+async function fetchProjectsForWorkspace(workspaceId) {
+  // Always explicit: never the legacy unfiltered project list.
+  const data = await api(`/api/v1/projects?workspaceId=${encodeURIComponent(workspaceId)}`);
+  return (data.projects || data || []).filter((p) => p && p.id && p.workspaceId === workspaceId);
+}
+async function loadProjectsForWorkspace(workspaceId) {
+  if (!workspaceId) { state.projects = []; state.projectsWorkspaceId = null; return state.projects; }
+  try {
+    state.projects = await fetchProjectsForWorkspace(workspaceId);
+    state.projectsError = null;
+  } catch (error) {
+    state.projects = [];
+    state.projectsError = 'Could not load projects: ' + (error.message || 'unknown error');
+  }
+  state.projectsWorkspaceId = workspaceId;
+  return state.projects;
+}
+async function fetchConversationsForProject(projectId) {
+  if (!projectId) return [];
+  const data = await api(`/api/v1/conversations?projectId=${encodeURIComponent(projectId)}`);
+  return data.conversations || [];
+}
+async function loadConversations(projectId = state.projectId) {
+  if (!projectId) { state.conversations = []; renderConversationList(); return; }
+  try { state.conversations = await fetchConversationsForProject(projectId); }
+  catch { state.conversations = []; }
+  // The authorized conversation list is part of the route context: rebuild it
+  // after every refresh so a just-created conversation can be adopted by
+  // navigateAction (and an archived one can no longer be validated).
+  if (nav) rebuildNavContext();
+  renderConversationList();
+}
 async function loadProjects() {
-  const data = await api('/api/v1/projects').catch(() => ({ projects: [] }));
-  state.projects = data.projects || data || [];
-  if (state.projectId && !state.projects.some((p) => p.id === state.projectId)) state.projectId = null;
-  if (!state.projectId && state.projects.length) state.projectId = state.projects[0].id;
-  renderProjectLists();
+  if (!nav) return;
+  await loadProjectsForWorkspace(state.workspaceId);
+  rebuildNavContext();
+  renderProjectLists(); renderWorkspacePicker();
+}
+function renderWorkspacePicker() {
+  const sel = $('#v3-workspace-select'); if (!sel) return;
+  if (!state.workspaces.length) {
+    sel.innerHTML = '<option value="">No workspace available</option>';
+    sel.disabled = true; sel.value = '';
+  } else {
+    sel.disabled = false;
+    sel.innerHTML = (state.workspaceId ? '' : '<option value="">Choose a workspace…</option>')
+      + state.workspaces.map((w) => `<option value="${esc(w.id)}">${esc(w.name || w.id)}</option>`).join('');
+    sel.value = state.workspaceId || '';
+  }
+  const status = $('#v3-workspace-status');
+  if (status) status.textContent = state.workspacesError || state.projectsError || '';
 }
 function renderProjectLists() {
   const sel = $('#v3-project-select');
+  if (!sel) return;
   sel.innerHTML = `<option value="">${esc(uiText('allProjects', 'All projects'))}</option>` + state.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
   sel.value = state.projectId || '';
-  $('#v3-projects').innerHTML = state.projects.map((p) => `<button class="project-item ${p.id === state.projectId ? 'active' : ''}" data-project-id="${esc(p.id)}"><span class="project-dot" aria-hidden="true"></span><span>${esc(p.name)}</span></button>`).join('') || '<div class="muted small" style="padding:6px 8px;">No projects yet</div>';
+  const list = $('#v3-projects');
+  if (list) list.innerHTML = state.projects.map((p) => `<button class="project-item ${p.id === state.projectId ? 'active' : ''}" data-project-id="${esc(p.id)}"><span class="project-dot" aria-hidden="true"></span><span>${esc(p.name)}</span></button>`).join('') || '<div class="muted small" style="padding:6px 8px;">No projects in this workspace</div>';
 }
 function renderHeader() {
   const meta = viewMetaFor(state.view);
@@ -336,16 +437,46 @@ function renderHeader() {
   $('#v3-view-subtitle').textContent = meta[1];
   $('#v3-project-select').value = state.projectId || '';
   const modeSelect = $('#v3-mode-select'); if (modeSelect) modeSelect.value = state.mode;
+  const sidebar = $('#v3-sidebar');
+  if (sidebar && nav) sidebar.setAttribute('aria-label', selectAccessibleLabels(nav, navContext).sidebarLandmark);
+  renderWorkspacePicker();
+  renderHeaderExperienceTabs();
 }
 function renderPrimaryTabs() {
   const el = $('#v3-primary-tabs'); if (!el) return;
-  el.innerHTML = PRIMARY_TABS.map((tab) => { const label = currentLocale() === 'ar' ? (PRIMARY_LABELS_AR[tab.id] ?? tab.label) : tab.label; const active = state.primaryTab === tab.id; return `<button class="primary-tab ${active ? 'active' : ''}" data-primary-tab="${tab.id}" aria-current="${active ? 'page' : 'false'}"><span aria-hidden="true">${tab.icon}</span><span>${esc(label)}</span></button>`; }).join('');
+  if (!nav) { el.innerHTML = ''; return; }
+  const labels = selectAccessibleLabels(nav, navContext);
+  el.setAttribute('aria-label', labels.experienceLandmark);
+  el.innerHTML = selectExperienceTabs(nav).map((tab) => {
+    const label = currentLocale() === 'ar' ? (PRIMARY_LABELS_AR[tab.id] ?? tab.label) : tab.label;
+    const accessible = currentLocale() === 'ar' ? label : tab.accessibleLabel;
+    return `<button type="button" class="primary-tab${tab.active ? ' active' : ''}" data-primary-tab="${esc(tab.id)}" data-experience="${esc(tab.id)}"${tab.ariaCurrent ? ` aria-current="${tab.ariaCurrent}"` : ''} aria-label="${esc(accessible)}" title="${esc(tab.description)}"><span aria-hidden="true">${iconForExperience(tab.id)}</span><span>${esc(label)}</span></button>`;
+  }).join('');
 }
-async function switchPrimaryTab(id) { if (!PRIMARY_TABS.some((t) => t.id === id) || state.primaryTab === id) return; clearTimeout(state.draftTimer); writeDraftNow($('#v3-input')?.value ?? '', state.primaryTab); state.primaryTab = id; localStorage.setItem('shall.v3.primaryTab', id); await setView(id); restoreDraft(id); }
+function renderHeaderExperienceTabs() {
+  const el = $('#v3-header-tabs'); if (!el) return;
+  if (!nav) { el.innerHTML = ''; return; }
+  const labels = selectAccessibleLabels(nav, navContext);
+  el.setAttribute('aria-label', labels.experienceLandmark);
+  el.innerHTML = selectExperienceTabs(nav).map((tab) => {
+    const label = currentLocale() === 'ar' ? (PRIMARY_LABELS_AR[tab.id] ?? tab.label) : tab.label;
+    const accessible = currentLocale() === 'ar' ? label : tab.accessibleLabel;
+    return `<button type="button" class="header-experience-tab${tab.active ? ' active' : ''}" data-primary-tab="${esc(tab.id)}"${tab.ariaCurrent ? ` aria-current="${tab.ariaCurrent}"` : ''} aria-label="${esc(accessible)}" title="${esc(tab.description)}"><span aria-hidden="true">${iconForExperience(tab.id)}</span><span class="header-experience-label">${esc(label)}</span></button>`;
+  }).join('');
+}
+async function switchPrimaryTab(id) {
+  if (!EXPERIENCE_IDS.includes(id) || !nav || state.primaryTab === id) return;
+  await navigateAction({ type: 'switchExperience', experience: id, source: 'experience-tab' });
+}
 function renderNav() {
   renderPrimaryTabs();
+  renderHeaderExperienceTabs();
   const visible = MODE_VISIBLE[state.mode] ?? MODE_VISIBLE.simple;
-  $('#v3-nav').innerHTML = NAV.filter((item) => visible.has(item.id)).map((item) => {
+  const navEl = $('#v3-nav'); if (!navEl) return;
+  // Chat / Code / Game Studio are peers in the experience strip above. The
+  // legacy "Chat" view row is filtered out there so the same destination is
+  // not highlighted twice in the sidebar.
+  navEl.innerHTML = NAV.filter((item) => visible.has(item.id) && !EXPERIENCE_IDS.includes(item.id)).map((item) => {
     const badge = item.badge === 'actions' && state.actionCounts > 0 ? `<span class="badge orange">${state.actionCounts}</span>` : '';
     const label = currentLocale() === 'ar' ? (NAV_LABELS_AR[item.id] ?? item.label) : item.label;
     return `<button class="${state.view === item.id ? 'active' : ''}" data-view="${item.id}" aria-current="${state.view === item.id ? 'page' : 'false'}"><span aria-hidden="true">${item.icon}</span><span>${esc(label)}</span>${badge}</button>`;
@@ -361,9 +492,9 @@ async function changeMode(mode) {
   if (!MODE_META[mode]) return;
   state.mode = mode;
   localStorage.setItem('shall.v3.mode', mode);
+  if (nav && !MODE_VISIBLE[mode].has(state.view)) await navigateAction({ type: 'navigate', experience: 'chat', view: 'chat', source: 'mode' });
   renderHeader(); renderNav();
-  if (!MODE_VISIBLE[mode].has(state.view)) await setView('chat');
-  else if (state.view === 'settings') renderSettings();
+  if (state.view === 'settings') renderSettings();
   toast('Experience mode: ' + modeMetaFor(mode).label + '. Conversation, project and tasks are unchanged.');
 }
 function renderConversationList() {
@@ -375,40 +506,287 @@ function renderConversationList() {
     <button class="conversation-main" data-open-conversation="${esc(c.id)}">${c.pinned ? '<span class="conv-pin" aria-label="Pinned">◆</span>' : ''}<span>${esc(c.title)}</span></button>
     <button class="conv-more" data-conversation-menu="${esc(c.id)}" aria-label="Conversation actions">···</button></div>`).join('');
 }
-async function loadConversations() {
-  if (!state.projectId) { state.conversations = []; renderConversationList(); return; }
-  try {
-    const data = await api(`/api/v1/conversations?projectId=${encodeURIComponent(state.projectId)}`);
-    state.conversations = data.conversations || [];
-  } catch { state.conversations = []; }
-  renderConversationList();
-}
 async function selectProject(id) {
-  state.projectId = id || null;
-  if (state.projectId) localStorage.setItem('shall.v3.project', state.projectId); else localStorage.removeItem('shall.v3.project');
-  state.conversationId = savedConversation(id || null); state.messages = []; state.backlogSelected.clear();
-  renderProjectLists(); renderHeader(); closeSidebar();
-  await refreshPermissionState();
-  await loadConversations();
-  if (state.conversationId && !state.conversations.some((c) => c.id === state.conversationId)) { state.conversationId = null; rememberConversation(null); }
-  if (state.view === 'chat') { restoreDraft(); await loadChat(); }
-  else await loadCurrentView();
+  if (!nav) return;
+  state.messages = []; state.backlogSelected.clear();
+  await navigateAction({ type: 'switchProject', projectId: id || null, source: 'project-picker' });
 }
 async function setView(view, { keepSidebar = false } = {}) {
   if (view === 'more') { openSidebar(); return; }
   if (!VIEW_META[view]) view = 'chat';
-  const targetTab = ['chat','code','game'].includes(view) ? view : null;
-  if (targetTab && state.primaryTab !== targetTab && state.view !== view) { clearTimeout(state.draftTimer); writeDraftNow($('#v3-input')?.value ?? '', state.primaryTab); }
-  if (targetTab) { state.primaryTab = targetTab; localStorage.setItem('shall.v3.primaryTab', targetTab); }
-  if (state.view !== view) lastViewForBack = state.view;
-  state.view = view;
-  history.replaceState(null, '', '#' + view);
+  if (!nav) return;
+  const result = await navigateAction({ type: 'navigate', view, source: keepSidebar ? 'sidebar' : 'view' });
+  if (result && !result.changed) await loadCurrentView();
+  if (!keepSidebar) closeSidebar();
+}
+
+function writeRouteUrl(route, mode = 'push') {
+  try {
+    const url = serializeRoute(route, { pathname: location.pathname });
+    if (mode === 'replace') history.replaceState(null, '', url); else history.pushState(null, '', url);
+  } catch { /* validated routes always serialize */ }
+}
+function persistRouteMirror() {
+  if (!nav) return;
+  storeValue(WORKSPACE_STORAGE_KEY, nav.route.workspaceId);
+  storeValue('shall.v3.project', nav.route.projectId || null);
+  storeValue('shall.v3.primaryTab', nav.route.experience);
+}
+function hideNavigationAlert() { const alert = $('#v3-nav-alert'); if (alert) { alert.hidden = true; alert.textContent = ''; } }
+function showNavigationError(error) {
+  const message = (error && (error.message || error.code)) || 'Navigation was rejected.';
+  toast(message);
+  const alert = $('#v3-nav-alert');
+  if (alert) { alert.textContent = message; alert.hidden = false; }
+  renderWorkspacePicker();
+  renderPrimaryTabs(); renderHeaderExperienceTabs(); renderProjectLists();
+}
+function updateRouteStatus() {
+  const el = $('#v3-route-status'); if (!el || !nav) return;
+  el.textContent = selectAccessibleLabels(nav, navContext).currentLocation;
+}
+
+// Apply an accepted route to the rendered shell and load its view.
+async function applyRouteChange(previous, next) {
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer);
-  $('#v3-composer-wrap').hidden = !['chat','code','game'].includes(view);
-  $('#v3-view').className = 'view' + (view === 'chat' ? ' chat-view' : (['code','game'].includes(view) ? ' experience-view' : ''));
-  renderHeader(); renderNav(); closeSidebar();
+  const view = next.view;
+  const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = !EXPERIENCE_IDS.includes(view);
+  const viewEl = $('#v3-view');
+  if (viewEl) viewEl.className = 'view' + (view === 'chat' ? ' chat-view' : (EXPERIENCE_IDS.includes(view) ? ' experience-view' : ''));
+  closeSidebar();
+  renderWorkspacePicker(); renderProjectLists(); renderHeader(); renderNav(); renderConversationList();
+  updateRouteStatus();
+  if (previous && previous.projectId !== next.projectId) await refreshPermissionState();
   await loadCurrentView();
-  if (targetTab) restoreDraft(targetTab);
+  if (EXPERIENCE_IDS.includes(view)) restoreDraft(next.experience);
+  renderConversationList();
+}
+
+// One dispatch path for sidebar/header/palette/keyboard/project/workspace/
+// conversation navigation. Rejections leave the route untouched and surface
+// state.lastError in an inline alert + toast (never a silent fallback).
+async function navigateAction(action) {
+  if (!nav || !navContext) return null;
+  const before = nav;
+  const next = navigationReducer(before, action, navContext);
+  if (next.lastError) { showNavigationError(next.lastError); return null; }
+  if (routesEqual(before.route, next.route)) { nav = next; hideNavigationAlert(); renderHeader(); renderNav(); return { changed: false }; }
+  // Save the active composer text under the OLD route before the getters move.
+  if (before.route.experience !== next.route.experience || before.route.projectId !== next.route.projectId || before.route.conversationId !== next.route.conversationId) {
+    clearTimeout(state.draftTimer);
+    writeDraftNow($('#v3-input')?.value ?? '', before.route.experience, before.route.projectId, before.route.conversationId);
+  }
+  const workspaceChanged = next.route.workspaceId !== before.route.workspaceId;
+  if (workspaceChanged) {
+    await loadProjectsForWorkspace(next.route.workspaceId);
+    state.conversations = [];
+  }
+  if (next.route.projectId && (workspaceChanged || next.route.projectId !== before.route.projectId)) {
+    await loadConversations(next.route.projectId);
+  } else if (!next.route.projectId) {
+    state.conversations = [];
+  }
+  nav = next;
+  rebuildNavContext();
+  persistRouteMirror();
+  hideNavigationAlert();
+  writeRouteUrl(next.route, action.history === 'replace' ? 'replace' : 'push');
+  await applyRouteChange(before.route, next.route);
+  return { changed: true };
+}
+
+// Browser Back/Forward: parse the URL, authorize it against freshly loaded
+// explicit data, then adopt it through the reducer's `sync` action.
+let popstateBusy = false;
+async function handlePopState() {
+  if (!nav || popstateBusy) return;
+  popstateBusy = true;
+  try {
+    const before = nav;
+    let route;
+    try { route = parseRoute(location.href); }
+    catch (error) { showNavigationError(error); writeRouteUrl(before.route, 'replace'); return; }
+    if (!isWorkspaceAuthorized(route.workspaceId)) {
+      showNavigationError({ code: 'workspace/unauthorized', message: `Workspace "${route.workspaceId}" is not available for this route. Your current workspace is unchanged.` });
+      writeRouteUrl(before.route, 'replace'); return;
+    }
+    let projects = state.projects, projectsError = null;
+    if (route.workspaceId !== before.route.workspaceId) {
+      try { projects = await fetchProjectsForWorkspace(route.workspaceId); }
+      catch (error) { projects = []; projectsError = 'Could not load projects: ' + (error.message || 'unknown error'); }
+    }
+    let conversations = [];
+    if (route.projectId) {
+      if (route.projectId === before.route.projectId && route.workspaceId === before.route.workspaceId) conversations = state.conversations;
+      else { try { conversations = await fetchConversationsForProject(route.projectId); } catch { conversations = []; } }
+    }
+    const context = authorizationContextFor(route.workspaceId, route.projectId, projects, conversations);
+    const next = navigationReducer(before, { type: 'sync', route }, context);
+    if (next.lastError) { showNavigationError(next.lastError); writeRouteUrl(before.route, 'replace'); return; }
+    if (before.route.experience !== next.route.experience || before.route.projectId !== next.route.projectId || before.route.conversationId !== next.route.conversationId) {
+      clearTimeout(state.draftTimer);
+      writeDraftNow($('#v3-input')?.value ?? '', before.route.experience, before.route.projectId, before.route.conversationId);
+    }
+    state.projects = projects;
+    state.projectsWorkspaceId = route.workspaceId;
+    state.projectsError = projectsError;
+    state.conversations = conversations;
+    nav = next; navContext = context;
+    persistRouteMirror(); hideNavigationAlert();
+    await applyRouteChange(before.route, next.route);
+  } finally { popstateBusy = false; }
+}
+
+function ensureShellNavigation() {
+  const sidebar = $('#v3-sidebar');
+  if (sidebar && !$('#v3-workspace-picker')) {
+    const box = document.createElement('div');
+    box.id = 'v3-workspace-picker'; box.className = 'side-section';
+    box.innerHTML = '<label class="sr-only" for="v3-workspace-select">Switch workspace</label><select id="v3-workspace-select" class="soft-select" title="Switch workspace" aria-label="Switch workspace"></select><div id="v3-workspace-status" class="muted small" role="status" aria-live="polite"></div>';
+    const anchor = $('#v3-primary-tabs');
+    if (anchor && anchor.parentNode === sidebar) sidebar.insertBefore(box, anchor); else sidebar.insertBefore(box, sidebar.firstChild);
+  }
+  const header = $('#v3-header');
+  if (header && !$('#v3-header-tabs')) {
+    const tabs = document.createElement('nav');
+    tabs.id = 'v3-header-tabs'; tabs.className = 'header-experience-tabs'; tabs.setAttribute('aria-label', 'Primary experiences');
+    const controls = header.querySelector('.topbar-controls');
+    if (controls && controls.parentNode === header) header.insertBefore(tabs, controls); else header.appendChild(tabs);
+  }
+  const main = $('#v3-main');
+  if (main && !$('#v3-nav-alert')) {
+    const alert = document.createElement('div');
+    alert.id = 'v3-nav-alert'; alert.className = 'v3-callout'; alert.setAttribute('role', 'alert'); alert.hidden = true;
+    alert.style.cssText = 'margin:10px 22px 0;';
+    const viewEl = $('#v3-view');
+    if (viewEl && viewEl.parentNode === main) main.insertBefore(alert, viewEl); else main.appendChild(alert);
+  }
+  if (!$('#v3-route-status')) {
+    const status = document.createElement('div');
+    status.id = 'v3-route-status'; status.className = 'sr-only'; status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true');
+    document.body.appendChild(status);
+  }
+  if (!$('#v3-nav-style')) {
+    const style = document.createElement('style'); style.id = 'v3-nav-style';
+    style.textContent = [
+      '#v3-header-tabs { display: none; align-items: center; gap: 3px; }',
+      '#v3-header-tabs button { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.1; cursor: pointer; }',
+      '#v3-header-tabs button.active { background: var(--surface); color: var(--text); border-color: var(--line-strong, var(--line)); }',
+      '.v3-app.collapsed #v3-header-tabs { display: inline-flex; }',
+      '@media (max-width: 980px) { #v3-header-tabs { display: inline-flex; } #v3-header-tabs button { padding: 4px 6px; } #v3-header-tabs .header-experience-label { display: none; } }',
+      '#v3-workspace-picker .soft-select { width: 100%; }',
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+}
+
+function renderNavigationRecovery(error) {
+  hideNavigationAlert();
+  const code = (error && error.code) || 'route/invalid';
+  const message = (error && error.message) || 'This route is not available.';
+  const viewEl = $('#v3-view'); if (!viewEl) return;
+  const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = true;
+  viewEl.className = 'view';
+  const chooser = state.workspaces.length
+    ? `<div class="form-row" style="max-width:360px;margin:12px auto;"><label for="v3-recovery-workspace">Workspace</label><select class="select" id="v3-recovery-workspace">${state.workspaces.map((w) => `<option value="${esc(w.id)}">${esc(w.name || w.id)}</option>`).join('')}</select></div><button class="btn primary" id="v3-recovery-open">Open workspace</button>`
+    : `<p class="muted small">${esc(state.workspacesError || 'No workspace is available yet. Create a workspace with POST /api/v1/workspaces, then reload.')}</p>`;
+  viewEl.innerHTML = `<div class="view-inner"><div class="empty" role="alert">
+    <h3>${code === 'workspace/required' ? 'Choose a workspace' : 'Route unavailable'}</h3>
+    <p>${esc(message)}</p>
+    <p class="muted small">Shall never substitutes another workspace or project. The requested route is kept exactly as written until you choose explicitly.</p>
+    ${chooser}
+    <div class="muted small" style="margin-top:10px;overflow-wrap:anywhere;">Requested: ${esc((location.pathname + location.search + location.hash).slice(0, 400))}</div>
+  </div></div>`;
+  const open = $('#v3-recovery-open');
+  if (open) open.addEventListener('click', () => { const workspaceId = $('#v3-recovery-workspace')?.value; if (workspaceId) chooseWorkspaceExplicitly(workspaceId); });
+  renderPrimaryTabs(); renderHeaderExperienceTabs(); renderWorkspacePicker(); renderProjectLists(); renderConversationList();
+}
+
+// Explicit workspace choice from the picker or the recovery chooser. This is
+// the only place that starts a navigation state from an empty (no nav) boot.
+async function chooseWorkspaceExplicitly(workspaceId) {
+  if (!workspaceId || !isWorkspaceAuthorized(workspaceId)) return;
+  if (nav) { await navigateAction({ type: 'switchWorkspace', workspaceId, source: 'workspace-picker' }); return; }
+  const route = { workspaceId, experience: 'chat', view: 'chat', projectId: null, conversationId: null, folderId: null };
+  history.replaceState(null, '', serializeRoute(route, { pathname: location.pathname }));
+  await startNavigationWithRoute(route, { legacy: false });
+}
+
+async function startNavigationWithRoute(route, { legacy = false } = {}) {
+  let candidate = { ...route };
+  await loadProjectsForWorkspace(candidate.workspaceId);
+  if (legacy) {
+    // Bare /v3 and legacy #view URLs: only an already-saved project that is in
+    // the explicitly loaded, workspace-scoped list may be restored. Missing
+    // saved projects are dropped — never the first project of the list.
+    const savedProject = readStored('shall.v3.project');
+    if (savedProject && state.projects.some((p) => p.id === savedProject && p.workspaceId === candidate.workspaceId)) candidate.projectId = savedProject;
+  }
+  if (candidate.projectId) await loadConversations(candidate.projectId); else state.conversations = [];
+  if (legacy && candidate.projectId) {
+    const savedConv = savedConversation(candidate.projectId);
+    if (savedConv && state.conversations.some((c) => c.id === savedConv && c.projectId === candidate.projectId)) candidate.conversationId = savedConv;
+  }
+  let context;
+  try { context = authorizationContextFor(candidate.workspaceId, candidate.projectId, state.projects, state.conversations); }
+  catch (error) { renderNavigationRecovery(error); return false; }
+  let next;
+  try { next = createNavigationState(candidate, { context, historyLimit: 200 }); }
+  catch (error) { if (error instanceof RouteError) { renderNavigationRecovery(error); return false; } throw error; }
+  nav = next; navContext = context;
+  persistRouteMirror();
+  writeRouteUrl(nav.route, 'replace');
+  renderWorkspacePicker(); renderProjectLists(); renderHeader(); renderNav(); renderConversationList();
+  await applyRouteChange(null, nav.route);
+  return true;
+}
+
+function preferredWorkspaceId() {
+  const saved = readStored(WORKSPACE_STORAGE_KEY);
+  if (saved && isWorkspaceAuthorized(saved)) return saved;
+  return state.workspaces.find((w) => w.isDefault === true)?.id || null;
+}
+function legacyHashView() {
+  const raw = String(location.hash || '').replace(/^#/, '');
+  if (!raw) return null;
+  let view = raw.split('?')[0].split('/').filter(Boolean).pop() || '';
+  try { view = decodeURIComponent(view); } catch { return null; }
+  return Object.prototype.hasOwnProperty.call(VIEW_META, view) ? view : null;
+}
+async function bootNavigation() {
+  await loadWorkspaces();
+  let parsed = null, parseError = null;
+  try { parsed = parseRoute(location.href); }
+  catch (error) { if (error instanceof RouteError) parseError = error; else throw error; }
+  if (parsed) {
+    if (!state.workspaces.length && state.workspacesError) {
+      renderNavigationRecovery({ code: 'workspace/load-failed', message: state.workspacesError });
+      return false;
+    }
+    if (!isWorkspaceAuthorized(parsed.workspaceId)) {
+      renderNavigationRecovery({ code: 'workspace/unauthorized', message: `Workspace "${parsed.workspaceId}" is not available for this route.` });
+      return false;
+    }
+    return startNavigationWithRoute(parsed, { legacy: false });
+  }
+  if (!parseError || parseError.code !== 'workspace/required') {
+    renderNavigationRecovery(parseError || { code: 'route/invalid', message: 'This route could not be read.' });
+    return false;
+  }
+  const workspaceId = preferredWorkspaceId();
+  if (!workspaceId) {
+    renderNavigationRecovery({
+      code: state.workspaces.length ? 'workspace/required' : 'workspace/none',
+      message: state.workspaces.length ? 'Choose a workspace to continue.' : (state.workspacesError || 'No workspace is available yet. Create a workspace with POST /api/v1/workspaces, then reload.'),
+    });
+    return false;
+  }
+  const hashView = legacyHashView();
+  const savedTab = readStored('shall.v3.primaryTab');
+  const experience = hashView && EXPERIENCE_IDS.includes(hashView) ? hashView : (EXPERIENCE_IDS.includes(savedTab) ? savedTab : 'chat');
+  const route = { workspaceId, experience, view: hashView || experience, projectId: null, conversationId: null, folderId: null };
+  return startNavigationWithRoute(route, { legacy: true });
 }
 async function loadCodeWorkspace() {
   const project = (state.projects || []).find((p) => p.id === state.projectId);
@@ -715,16 +1093,28 @@ function scheduleChatPoll() {
   state.chatTimer = setTimeout(() => { if (state.view === 'chat') loadChat({ silent: true }); }, active ? 1600 : 6000);
 }
 async function newChat() {
-  state.conversationId = null; rememberConversation(null); state.messages = []; state.pendingFiles = [];
-  closeSidebar(); await setView('chat');
+  if (!nav) return;
+  rememberConversation(null); state.messages = []; state.pendingFiles = [];
+  closeSidebar();
+  const action = { type: 'navigate', conversationId: null, folderId: null, source: 'new-chat' };
+  if (state.view !== 'chat') { action.experience = 'chat'; action.view = 'chat'; }
+  const result = await navigateAction(action);
+  if (result && !result.changed && state.view === 'chat') renderChat();
   renderConversationList(); restoreDraft();
   const ta = $('#v3-input'); if (ta) ta.focus();
 }
 async function openConversation(id) {
-  state.conversationId = id; rememberConversation(id); closeSidebar();
+  if (!nav) return;
+  closeSidebar();
+  const action = { type: 'navigate', conversationId: id, source: 'conversation-list' };
+  if (state.view !== 'chat') { action.experience = 'chat'; action.view = 'chat'; }
+  const result = await navigateAction(action);
+  if (!result) return;
+  rememberConversation(id);
   await post(`/api/v1/conversations/${encodeURIComponent(id)}/read`, { projectId: state.projectId }).catch(() => {});
+  await loadConversations(state.projectId);
   renderConversationList();
-  if (state.view !== 'chat') await setView('chat'); else await loadChat();
+  if (!result.changed) await loadChat();
 }
 async function sendPrompt() {
   const ta = $('#v3-input'); const text = ta.value.trim(); if (!text) return;
@@ -761,12 +1151,18 @@ async function sendPrompt() {
     };
     const created = await post('/api/v1/prompts', payload);
     state.pendingCommand = null;
-    state.conversationId = created.conversationId || state.conversationId; rememberConversation(state.conversationId);
-    ta.value = ''; autosize(); saveDraft();
+    const createdConversationId = created.conversationId || state.conversationId || null;
+    clearTimeout(state.draftTimer);
+    ta.value = ''; autosize();
     state.pendingFiles = []; renderAttachChips();
-    localStorage.removeItem(draftKey());
-    await loadConversations();
-    if (state.view !== 'chat') { state.primaryTab = 'chat'; await setView('chat'); } else await loadChat({ forceBottom: true });
+    localStorage.removeItem(draftKey(state.primaryTab, state.projectId, state.conversationId));
+    if (createdConversationId) rememberConversation(createdConversationId);
+    await loadConversations(state.projectId);
+    if (createdConversationId && createdConversationId !== state.conversationId) {
+      await navigateAction({ type: 'navigate', ...(state.view !== 'chat' ? { experience: 'chat', view: 'chat' } : {}), conversationId: createdConversationId, source: 'composer' });
+    } else if (state.view !== 'chat') {
+      await navigateAction({ type: 'navigate', experience: 'chat', view: 'chat', source: 'composer' });
+    } else await loadChat({ forceBottom: true });
     toast(created.approvalRequired ? 'Manual proposal submitted — review it in Action Required. Nothing has executed yet.' : queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; }
@@ -2443,9 +2839,10 @@ async function templateScaffold(id) {
 }
 async function useTemplate(id) {
   const name = prompt('Name for the new project:', 'New Template Project'); if (!name || !name.trim()) return;
+  if (!state.workspaceId) { toast('Choose an explicit workspace before creating a project.'); return; }
   try {
-    const r = await post(`/api/v1/templates/${encodeURIComponent(id)}/instantiate`, { name: name.trim(), kind: 'greenfield' });
-    await loadProjects(); state.projectId = r.project.id; renderProjectLists(); renderHeader(); await loadTemplates();
+    const r = await post(`/api/v1/templates/${encodeURIComponent(id)}/instantiate`, { name: name.trim(), kind: 'greenfield', workspaceId: state.workspaceId });
+    await loadProjects(); await selectProject(r.project.id); renderProjectLists(); renderHeader(); await loadTemplates();
     toast(`Project "${r.project.name}" created with draft specification ${r.specification.id}. Template suggestions remain suggestions.`);
   } catch (error) { toast(error.message); }
 }
@@ -3785,6 +4182,13 @@ function closeModal() {
   if (modalReturnFocus?.focus) { try { modalReturnFocus.focus({ preventScroll: true }); } catch { /* element gone */ } }
   modalReturnFocus = null;
 }
+async function forgetConversationRoute(id) {
+  rememberConversation(null);
+  state.messages = [];
+  await loadConversations(state.projectId);
+  const result = await navigateAction({ type: 'navigate', conversationId: null, folderId: null, source: 'conversation-list' });
+  if (result && !result.changed && state.view === 'chat') renderChat();
+}
 function openConversationMenu(id) {
   const c = state.conversations.find((x) => x.id === id); if (!c) return;
   openModal(`<h2 id="v3-modal-title">${esc(c.title)}</h2><p>${c.messageCount} message${c.messageCount === 1 ? '' : 's'} · updated ${esc(fmtTime(c.updatedAt))}</p>
@@ -3794,12 +4198,14 @@ function openConversationMenu(id) {
   $('#conv-close').onclick = closeModal;
   $('#conv-rename').onclick = async () => { const title = prompt('Rename conversation', c.title); if (!title || !title.trim()) return; try { await patch(`/api/v1/conversations/${id}`, { projectId: state.projectId, title: title.trim() }); closeModal(); await loadConversations(); toast('Conversation renamed.'); } catch (e) { toast(e.message); } };
   $('#conv-pin').onclick = async () => { try { await post(`/api/v1/conversations/${id}/${c.pinned ? 'unpin' : 'pin'}`, { projectId: state.projectId }); closeModal(); await loadConversations(); } catch (e) { toast(e.message); } };
-  $('#conv-archive').onclick = async () => { try { await post(`/api/v1/conversations/${id}/archive`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; rememberConversation(null); state.messages = []; renderChat(); } await loadConversations(); toast('Conversation archived.'); } catch (e) { toast(e.message); } };
-  $('#conv-delete').onclick = async () => { if (!confirm('Delete this conversation? It is soft-deleted and can be restored by the owner.')) return; try { await post(`/api/v1/conversations/${id}/delete`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; rememberConversation(null); state.messages = []; renderChat(); } await loadConversations(); toast('Conversation deleted (recoverable).'); } catch (e) { toast(e.message); } };
+  $('#conv-archive').onclick = async () => { try { await post(`/api/v1/conversations/${id}/archive`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) await forgetConversationRoute(id); else await loadConversations(state.projectId); toast('Conversation archived.'); } catch (e) { toast(e.message); } };
+  $('#conv-delete').onclick = async () => { if (!confirm('Delete this conversation? It is soft-deleted and can be restored by the owner.')) return; try { await post(`/api/v1/conversations/${id}/delete`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) await forgetConversationRoute(id); else await loadConversations(state.projectId); toast('Conversation deleted (recoverable).'); } catch (e) { toast(e.message); } };
 }
 function buildPaletteItems() {
   const items = [];
   for (const n of NAV) items.push({ label: `Go to ${n.label}`, kind: 'view', run: () => setView(n.id) });
+  for (const id of EXPERIENCE_IDS) items.push({ label: `Switch experience — ${PRIMARY_TABS.find((t) => t.id === id)?.label || id}`, kind: 'experience', run: () => switchPrimaryTab(id) });
+  for (const w of state.workspaces) items.push({ label: `Switch workspace — ${w.name || w.id}`, kind: 'workspace', run: () => chooseWorkspaceExplicitly(w.id) });
   items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
   items.push({ label: 'Diagnose Shall', kind: 'action', run: () => diagnoseShall() });
@@ -4387,6 +4793,11 @@ function bindStatic() {
   $('#v3-mode').addEventListener('change', (e) => toast(MODE_HELP[e.target.value] || ''));
   $('#v3-queue-mode').addEventListener('change', (e) => { $('#v3-schedule-row').hidden = false; $('#v3-schedule-at').style.display = e.target.value === 'schedule' ? '' : 'none'; });
   $('#v3-primary-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) switchPrimaryTab(b.dataset.primaryTab); });
+  const headerTabs = $('#v3-header-tabs');
+  if (headerTabs) headerTabs.addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) switchPrimaryTab(b.dataset.primaryTab); });
+  const workspaceSelect = $('#v3-workspace-select');
+  if (workspaceSelect) workspaceSelect.addEventListener('change', (e) => chooseWorkspaceExplicitly(e.target.value));
+  window.addEventListener('popstate', () => { handlePopState().catch((error) => showNavigationError(error)); });
   $('#v3-nav').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
   $('#v3-bottom').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
   $('#v3-projects').addEventListener('click', (e) => { const b = e.target.closest('[data-project-id]'); if (b) selectProject(b.dataset.projectId); });
@@ -4565,16 +4976,13 @@ window.addEventListener('appinstalled', () => { pwaInstallPrompt = null; const c
 
 async function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  ensureShellNavigation();
   initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
   await initComposerSelectors();
-  await loadProjects(); await loadRoles();
+  await loadRoles();
+  const booted = await bootNavigation();
+  if (!booted) { renderAttachChips(); return; }
   await refreshPermissionState();
-  renderHeader(); renderNav(); renderConversationList();
-  state.conversationId = savedConversation(state.projectId);
-  await loadConversations();
-  if (state.conversationId && !state.conversations.some((c) => c.id === state.conversationId)) { state.conversationId = null; rememberConversation(null); }
-  $('#v3-composer-wrap').hidden = !['chat','code','game'].includes(state.view);
-  await setView(state.view);
   await refreshBadges();
   renderAttachChips(); restoreDraft();
 }
