@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-144 — Godot scaffold visible completion panel + real keyboard rerun after template change
+
+**Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
+
+- Generated `main.gd` now draws a warm semi-opaque completion panel (146,138,348,92 + border) behind **Lights complete!** and **Press Esc to quit · close and reopen to replay** when `done`; game remains stopped after completion and does not claim persistent save/replay state beyond close/reopen.
+- `gameStudio.test.js` scaffold assertions extended for `if done:`/completion copy/panel rect. Suite remains 612 (611 pass, 1 skip) after full run.
+- Re-exported fresh temp game and reran the CP-143 real keyboard closed-loop QA: same seed 11; start collected 0 → final x548.322 y153.338, collected 4, done true, remaining []; 163 loops, **191 real Arrow key holds**, 12.837s QA, console `SHALL_GODOT_SCAFFOLD_COMPLETE after 18.2s`, zero console/page errors. Screenshot shows readable completion panel over walls.
+- Evidence `reports/evidence/v6-godot-web-completion-overlay-qa-2026-12-21.json` + `v6-godot-web-keyboard-complete-overlay.png`; CP-143 evidence preserved. Acceptance 15/owner report updated. Third successful seed-11 run in this session (one original CP-143 + two after overlay; the intermediate overlay run was 163 loops/188 holds/12.675s, final run 191 holds/12.837s); no multi-seed matrix.
+- Limits: visible overlay is plain Godot fallback-font text and persistent-decor only; no replay button, saved score, sound, animation, localization/RTL, full Lantern Meadows parity, engine mobile/store builds or human playtest; completion verified via QA automated real keyboard events only, not accessibility/controller.
+
 ## CP-2026-12-21-143 — Real keyboard closed-loop completion of exported Godot web scaffold (4 fireflies + exit)
 
 **Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
