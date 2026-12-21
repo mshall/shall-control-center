@@ -1,5 +1,17 @@
 # Current Checkpoint
 
+## CP-2026-12-21-151 — Full three-level Lantern Meadows Godot reference project (core parity increment) + real Godot selftest + real Web export
+
+**Status: goal reopened by user (new goal `goal-598fc364-edae-4346-adb4-4cc2e2ba2281`); 614 tests (613 pass, 1 skipped); #35 still Partial.**
+
+- User correction: previous "complete" was premature; #35, BR-09 and V5 partials remain. New goal active for completion; desktop session is locked with CUA accessibility/screen-recording false, so native Install Shall prompt click and real screen-reader checks are blocked on the locked desktop (requested next; continue non-GUI work meanwhile).
+- New `packages/shall-product/src/godotReference.js` builder + `GameStudioService.createGodotReferenceProject(gameId)` + `POST /api/v1/game-studio/games/:id/godot-reference` + UI button **Create full Godot reference**. Writes separate `game-projects/<id>/godot-reference` (`project.godot`, `main.tscn`, `main.gd`, `verify.gd`, `README.md`, `levels.json`), sets active `engine_project_ref`, clears old `engine_export_ref`. Export detects reference mode via `levels.json` and labels boundary.
+- Reference project initial core parity: **three levels** (meadow/brook/grove with original walls, fireflies, exits, starts), wandering shadows on brook/grove (36/42 speed, twilight 1.55x), stumbles, per-level timer, classic/twilight palettes, ConfigFile save/resume, R/N/V key actions, HUD with title/lights/level/time/stumbles, exit/complete overlays. Parity gaps still listed in README/response: **Arabic UI/localized strings, sound synthesis, external creative/cinematic query pipeline, touch d-pad, FPS HUD**; no store/device builds.
+- Product test +1: reference create/validation, active ref/clear export, files/levels, 3-level shapes, selftest marker, gaps; 614 tests (613 pass, 1 skip). README/owner report/master V6-09/acceptance #35 updated.
+- Real API + Godot QA `reports/evidence/v6-godot-reference-project-qa-2026-12-21.json`: reference create 201, Godot 4.8 configured, real export 201 `mode=godot_reference`, **32,365,522 bytes**; real headless `Godot --headless --path … --script res://verify.gd` exit **0**, `SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=3 completed=3 runComplete=true stumbles=0` with level-complete logs.
+- Real Chromium export QA `reports/evidence/v6-godot-reference-browser-qa-2026-12-21.json` + `v6-godot-reference-first-light.png`: loaded exported reference Web build, trace present (`level 0/meadow`, total 3), real ArrowRight moved x **76 → 150.797** (`movedRight=true`), zero console/page errors; HUD overlap bug caught by screenshot and fixed (two lines). First-light screenshot shows level visuals.
+- Limits: only scripted Godot selftest + one ArrowRight movement on reference build so far — no full real-keyboard three-level playthrough, shadow-hit/variant/save round-trip real browser QA yet; missing Arabic/sound/creative/touch/FPS parity; not a release build. Next increments continue this reference project and other remaining gaps.
+
 ## CP-2026-12-21-150 — Final goal-scope audit: 613 tests (612 pass, 1 skip), 61 live migrations, 42 Pass / 2 Partial / 1 N/A
 
 **Status: goal scope delivered at commit `6a0e5b1`; owner-dependent gaps documented; goal complete.**

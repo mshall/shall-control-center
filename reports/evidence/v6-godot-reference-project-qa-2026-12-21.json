@@ -1,0 +1,61 @@
+{
+  "gameId": "gp_4274e53e-4c0",
+  "reference": {
+    "created": true,
+    "gameId": "gp_4274e53e-4c0",
+    "mode": "godot_reference",
+    "engine": "godot",
+    "engineProjectRef": "game-projects/gp_4274e53e-4c0/godot-reference",
+    "engineVersion": "4.8",
+    "files": [
+      "project.godot",
+      "main.tscn",
+      "main.gd",
+      "verify.gd",
+      "README.md",
+      "levels.json"
+    ],
+    "levels": 3,
+    "engineValidated": false,
+    "parity": "three-level core: fireflies, walls/exit, wandering shadows, stumbles, timer, classic/twilight palettes, ConfigFile save/resume, restart/next/variant keys",
+    "gaps": [
+      "Arabic UI/localized strings",
+      "sound synthesis",
+      "external creative asset/cinematic query pipeline",
+      "touch d-pad",
+      "FPS HUD"
+    ],
+    "boundary": "Real Godot 4 three-level reference game project (separate from the minimal generated-world scaffold); requires actual engine run/verification. This replaces the active Godot project and clears any previous export ref until re-exported."
+  },
+  "exportStatus": 201,
+  "export": {
+    "exported": true,
+    "target": "web",
+    "mode": "godot_reference",
+    "engineExportRef": "game-projects/gp_4274e53e-4c0/godot-reference/build/web",
+    "engineVersion": "4.8",
+    "files": [
+      "index.apple-touch-icon.png",
+      "index.audio.position.worklet.js",
+      "index.audio.worklet.js",
+      "index.html",
+      "index.icon.png",
+      "index.js",
+      "index.pck",
+      "index.png",
+      "index.wasm"
+    ],
+    "bytes": 32365538,
+    "boundary": "Real Godot 4.8 web export of the three-level Lantern Meadows reference project; serve via local HTTP. Still not a store/physical-device build; Arabic/sound/cinematic/touch/FPS parity remains to be verified."
+  },
+  "after": {
+    "engineProjectRef": "game-projects/gp_4274e53e-4c0/godot-reference",
+    "engineExportRef": "game-projects/gp_4274e53e-4c0/godot-reference/build/web"
+  },
+  "projectDir": "/tmp/shall-v3-visual/v6-godot-reference-data/game-projects/gp_4274e53e-4c0/godot-reference",
+  "godotHeadlessSelftest": {
+    "exitCode": 0,
+    "stdout": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=meadow stumbles=0\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=brook stumbles=0\nSHALL_GODOT_REFERENCE_COMPLETE levels=3 stumbles=0\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=grove stumbles=0\nSHALL_GODOT_REFERENCE_SELFTEST_DONE levels=3 completed=3 runComplete=true stumbles=0\n",
+    "stderr": ""
+  }
+}

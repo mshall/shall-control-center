@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, mkdirSync, statSync, writeFileSy
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
+import { buildGodotReferenceFiles } from './godotReference.js';
 
 const now = () => new Date().toISOString();
 const parse = (value, fallback) => { try { return JSON.parse(value); } catch { return fallback; } };
@@ -200,6 +201,16 @@ export class GameStudioService {
     return { created: true, gameId, engine: 'godot', engineProjectRef: ref, engineVersion: configured.version ?? null, files: ['project.godot', 'main.tscn', 'main.gd', 'verify.gd', 'world.json', 'README.md'], worldUsed: worldRef, fireflies: fireflies.length, walls: walls.length, engineValidated: false, boundary: 'Real editable Godot 4 project scaffold using active generated world geometry when pinned; run/verify with the local engine. Not a finished production game, export preset, web/Android/iOS export or store build.' };
   }
 
+  /** Generate the separate full three-level Lantern Meadows reference Godot project. */
+  createGodotReferenceProject(gameId) {
+    const game = this.getGame(gameId); if (!game) throw new Error('game project not found'); if (!this.dataDir) throw new Error('runtime dataDir is not configured for engine scaffolding'); if (game.engine !== 'godot') throw new Error('game engine must be godot to create a Godot reference project'); if (!/^gp_[A-Za-z0-9-]+$/.test(gameId)) throw new Error('invalid game id for engine project');
+    const configured = this.db.prepare("SELECT * FROM game_engine_registry WHERE adapter_key='godot' AND status='configured' ORDER BY updated_at DESC LIMIT 1").get(); if (!configured) throw new Error('configure a detected Godot engine in the registry before creating a Godot reference project');
+    const base = resolve(this.dataDir, 'game-projects'); const gameDir = resolve(base, gameId); const dir = resolve(gameDir, 'godot-reference'); if (!(dir === base || dir.startsWith(base + sep)) || !(gameDir === base || gameDir.startsWith(base + sep))) throw new Error('reference workspace escapes game data directory'); mkdirSync(dir, { recursive: true });
+    const files = buildGodotReferenceFiles({ title: game.name }); for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
+    const ref = `game-projects/${gameId}/godot-reference`; this.db.prepare('UPDATE game_projects SET engine_project_ref=?, engine_export_ref=NULL, updated_at=? WHERE id=?').run(ref, now(), gameId);
+    return { created: true, gameId, mode: 'godot_reference', engine: 'godot', engineProjectRef: ref, engineVersion: configured.version ?? null, files: Object.keys(files), levels: 3, engineValidated: false, parity: 'three-level core: fireflies, walls/exit, wandering shadows, stumbles, timer, classic/twilight palettes, ConfigFile save/resume, restart/next/variant keys', gaps: ['Arabic UI/localized strings', 'sound synthesis', 'external creative asset/cinematic query pipeline', 'touch d-pad', 'FPS HUD'], boundary: 'Real Godot 4 three-level reference game project (separate from the minimal generated-world scaffold); requires actual engine run/verification. This replaces the active Godot project and clears any previous export ref until re-exported.' };
+  }
+
   /** Export the generated minimal Godot scaffold to web using the configured local Godot binary/templates. */
   exportGodotWeb(gameId) {
     const game = this.getGame(gameId); if (!game) throw new Error('game project not found'); if (!this.dataDir) throw new Error('runtime dataDir is not configured for Godot export'); if (game.engine !== 'godot') throw new Error('game engine must be godot to export a Godot web build');
@@ -210,8 +221,8 @@ export class GameStudioService {
     const result = this.godotRun(binary, ['--headless', '--path', dir, '--export-release', 'Web', out], { encoding: 'utf8', timeout: 90000 });
     if (result.error) throw new Error(`Godot web export failed to run: ${result.error.message}`); if (result.status !== 0) throw new Error(`Godot web export failed (code ${result.status}): ${String(result.stderr || result.stdout || '').slice(-600)}`);
     for (const required of ['index.html', 'index.js', 'index.wasm', 'index.pck']) if (!existsSync(join(webDir, required))) throw new Error(`Godot web export is missing ${required} (are 4.8 web export templates installed?)`);
-    const files = readdirSync(webDir).sort().map((file) => ({ file, bytes: statSync(join(webDir, file)).size })); const ref = `game-projects/${gameId}/godot/build/web`; this.db.prepare('UPDATE game_projects SET engine_export_ref=?, updated_at=? WHERE id=?').run(ref, now(), gameId);
-    return { exported: true, target: 'web', engineExportRef: ref, engineVersion: configured.version ?? null, files: files.map((f) => f.file), bytes: files.reduce((sum, f) => sum + f.bytes, 0), boundary: 'Real Godot 4.8 web export of the minimal local Godot scaffold; serve via local HTTP. Not the Lantern Meadows web/engine reference game, not an Android/iOS/store/release build; requires Godot export templates installed locally.' };
+    const referenceMode = existsSync(join(dir, 'levels.json')); const exportRoot = game.engineProjectRef.replace(/\/$/, ''); const files = readdirSync(webDir).sort().map((file) => ({ file, bytes: statSync(join(webDir, file)).size })); const ref = `${exportRoot}/build/web`; this.db.prepare('UPDATE game_projects SET engine_export_ref=?, updated_at=? WHERE id=?').run(ref, now(), gameId);
+    return { exported: true, target: 'web', mode: referenceMode ? 'godot_reference' : 'godot_scaffold', engineExportRef: ref, engineVersion: configured.version ?? null, files: files.map((f) => f.file), bytes: files.reduce((sum, f) => sum + f.bytes, 0), boundary: referenceMode ? 'Real Godot 4.8 web export of the three-level Lantern Meadows reference project; serve via local HTTP. Still not a store/physical-device build; Arabic/sound/cinematic/touch/FPS parity remains to be verified.' : 'Real Godot 4.8 web export of the minimal local Godot scaffold; serve via local HTTP. Not the Lantern Meadows web/engine reference game, not an Android/iOS/store/release build; requires Godot export templates installed locally.' };
   }
 
   #budgetView(gameId) {
