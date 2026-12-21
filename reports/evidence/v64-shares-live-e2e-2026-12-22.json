@@ -1,0 +1,456 @@
+{
+  "kind": "v64-shares-live-e2e",
+  "startedAt": "2026-12-21T22:52:04.706Z",
+  "finishedAt": "2026-12-21T22:52:07.448Z",
+  "ok": true,
+  "branch": "swarm/v64-shares-e2e",
+  "base": "659d33d",
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 50718,
+    "db": "temp SQLite file (real migrations through 0064)",
+    "dataDirIsTemp": true,
+    "authGateConfigured": true,
+    "migrationsHead": "0064_v64_resource_shares",
+    "shareTables": [
+      "shall_resource_share_audit",
+      "shall_resource_shares"
+    ]
+  },
+  "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+  "accounts": {
+    "ownerA": {
+      "accountId": "acc_u_4cb798566bda3165",
+      "userId": "u_4cb798566bda3165",
+      "displayName": "W97 Shares Owner"
+    },
+    "recipientB": {
+      "accountId": "acc_u_w97_shares_second",
+      "userId": "u_w97_shares_second",
+      "displayName": "W97 Shares Recipient"
+    }
+  },
+  "resources": {
+    "workspaceId": "w_8ed7cb4bd1b918e5",
+    "workspaceName": "W97 Shared Workspace",
+    "projectId": "p_cf6970ef",
+    "projectName": "W97 Shared Project",
+    "promptId": "pr_w97_shared",
+    "unsharedWorkspaceId": "w_d5b7d349d1244ad7",
+    "unsharedWorkspaceName": "W97 Unshared Workspace",
+    "unsharedProjectId": "p_aa1a042a",
+    "unsharedProjectName": "W97 Unshared Project"
+  },
+  "checks": {
+    "signInOwnerA": {
+      "landingShown": true,
+      "via": "UI Sign in button → POST /api/v1/auth/google/start → loopback test IdP authorize → callback → /v3",
+      "signedInNameShown": "W97 Shares Owner",
+      "sessionCookieIsHttpOnly": true
+    },
+    "ownerSidebar": {
+      "workspaceOptions": [
+        {
+          "value": "w_8ed7cb4bd1b918e5",
+          "label": "W97 Shared Workspace"
+        },
+        {
+          "value": "w_d5b7d349d1244ad7",
+          "label": "W97 Unshared Workspace"
+        }
+      ],
+      "projectEntries": [
+        "project:p_cf6970ef"
+      ],
+      "projectOptions": [
+        {
+          "value": "",
+          "label": "All projects"
+        },
+        {
+          "value": "p_cf6970ef",
+          "label": "W97 Shared Project"
+        }
+      ]
+    },
+    "settingsSearch": {
+      "query": "sharing",
+      "status": "1 of 16 sections",
+      "cardVisible": true,
+      "title": "Sharing & access"
+    },
+    "loadedShares": {
+      "via": "Use current workspace",
+      "resourceType": "workspace",
+      "resourceId": "w_8ed7cb4bd1b918e5",
+      "status": 200,
+      "cacheControl": "no-store",
+      "activeCount": 0,
+      "requestUrl": "http://127.0.0.1:50718/api/v1/shares?resourceType=workspace&resourceId=w_8ed7cb4bd1b918e5&includeInactive=true"
+    },
+    "createShare": {
+      "status": 201,
+      "cacheControl": "no-store",
+      "requestBody": {
+        "accountId": "acc_u_w97_shares_second",
+        "resourceType": "workspace",
+        "resourceId": "w_8ed7cb4bd1b918e5",
+        "actions": [
+          "read"
+        ],
+        "expiresAt": "2030-01-01T23:04:00.000Z"
+      },
+      "share": {
+        "id": "share_4d59a20752d3701d71",
+        "accountId": "acc_u_w97_shares_second",
+        "resourceType": "workspace",
+        "resourceId": "w_8ed7cb4bd1b918e5",
+        "actions": [
+          "read"
+        ],
+        "expiresAt": "2030-01-01T23:04:00.000Z",
+        "revokedAt": null,
+        "createdBy": "acc_u_4cb798566bda3165",
+        "createdAt": "2026-12-21T22:52:06.016Z",
+        "tenantId": "t_c69c3cf5937607e3",
+        "active": true
+      },
+      "renderedNotice": "OK Share created for acc_u_w97_shares_second (share_4d59a20752d3701d71). Access applies on the next authorization check.",
+      "activeCounts": "Active 1 Expired 0 Revoked 0 1 recorded",
+      "activeRowShowsExactAccountId": true,
+      "activeRowShowsReadAction": true,
+      "activeRowShowsExpiry": true
+    },
+    "duplicateConflict": {
+      "status": 409,
+      "code": "shares/already-exists",
+      "error": "an active share already exists for this account and resource; revoke it first",
+      "detailsShareIdMatches": true,
+      "uiShows": {
+        "http409": true,
+        "code": true,
+        "existingShareId": true,
+        "conflictCopy": true
+      }
+    },
+    "auditCreate": {
+      "status": 200,
+      "cacheControl": "no-store",
+      "responseKeys": [
+        "shareId",
+        "events"
+      ],
+      "events": [
+        {
+          "event": "share_created",
+          "actorAccountId": "acc_u_4cb798566bda3165",
+          "accountId": "acc_u_w97_shares_second"
+        }
+      ],
+      "uiRenderedShareCreated": true,
+      "uiShowsActorAccountId": true
+    },
+    "ownerSecretHygiene": {
+      "domContainsSessionOrSecret": false,
+      "localStorageContainsSessionOrSecret": false,
+      "shareSurfaceAnchorCount": 0,
+      "noPublicLinksCopyShown": true
+    },
+    "signInRecipientB": {
+      "via": "second browser context → real /api/v1/auth/google/start (page origin) → loopback test IdP with test_user=1 → callback → /v3",
+      "signedInNameShown": "W97 Shares Recipient",
+      "separateBrowserContext": true
+    },
+    "bSidebarAfterGrant": {
+      "workspaceOptions": [
+        {
+          "value": "w_8ed7cb4bd1b918e5",
+          "label": "W97 Shared Workspace"
+        }
+      ],
+      "projectEntries": [
+        "project:p_cf6970ef"
+      ],
+      "projectOptions": [
+        {
+          "value": "",
+          "label": "All projects"
+        },
+        {
+          "value": "p_cf6970ef",
+          "label": "W97 Shared Project"
+        }
+      ],
+      "sidebarText": "◐\nع\n⇤\nWorkspace\nCurrent workspace\nW97 Shared Workspace\nCurrent project\nAll projects\nW97 Shared Project\nModes\n◌\nChat\n⌘\nCode\n✦\nGame Studio\nQuick actions\n＋\nNew chat\n⌘N\n⌕\nSearch chats\n⌘K\nWORK\n▾\n◎\nGoals\n↥\nQueue\n1\nQueue: 1\n☰\nBacklog\n◔\nProgress\n◉\nNeeds action\nPROJECTS\n▾\n▸\nW97 Shared Project\nRECENT CONVERSATIONS\n▾\nNo conversations yet\nTOOLS\n▾\n◇\nAgents & Models\n⬡\nPlugins\n◷\nAutomations\n▤\nKnowledge\n▣\nArtifacts\nW97 Shares Recipient\nGoogle · signed in\n⌃\n⚙",
+      "workspaceValue": "w_8ed7cb4bd1b918e5",
+      "projectValue": "p_cf6970ef",
+      "workspaceSelectedLabel": "W97 Shared Workspace",
+      "projectSelectedLabel": "W97 Shared Project"
+    },
+    "bSeamAfterGrant": {
+      "workspaceListIds": [
+        "w_8ed7cb4bd1b918e5"
+      ],
+      "projectListIds": [
+        "p_cf6970ef"
+      ],
+      "uiReadInPage": {
+        "contextStatus": 200,
+        "contextProjectId": "p_cf6970ef",
+        "promptsStatus": 200,
+        "promptTotal": 1,
+        "promptIds": [
+          "pr_w97_shared"
+        ]
+      },
+      "workspaceReadStatus": 200,
+      "writeStatus": 404,
+      "writeCode": "authz/not-found",
+      "promptCountUnchanged": 1,
+      "unsharedWorkspaceStatus": 404,
+      "unsharedWorkspaceCode": "authz/not-found",
+      "unsharedProjectStatus": 404,
+      "unsharedProjectCode": "authz/not-found",
+      "scopedUnsharedStatus": 404,
+      "manageSharesStatus": 403,
+      "manageSharesCode": "shares/forbidden"
+    },
+    "revoke": {
+      "status": 200,
+      "cacheControl": "no-store",
+      "requestBody": {
+        "reason": "w97 live e2e — access no longer needed"
+      },
+      "revokedAt": "2026-12-21T22:52:07.048Z",
+      "uiRowState": "revoked",
+      "uiRevokedCounts": "Active 0 Expired 0 Revoked 1 1 recorded",
+      "uiHidesRevokeButtonForRevoked": true,
+      "auditEventsRendered": [
+        "share_created",
+        "share_revoked"
+      ],
+      "uiShowsReason": true
+    },
+    "ownerListAfterRevoke": {
+      "defaultList": [],
+      "includeInactive": [
+        {
+          "id": "share_4d59a20752d3701d71",
+          "active": false,
+          "revokedAt": "2026-12-21T22:52:07.048Z"
+        }
+      ],
+      "auditEvents": [
+        "share_created",
+        "share_revoked"
+      ],
+      "auditRevokeReason": "w97 live e2e — access no longer needed",
+      "auditRevokeActorAccountId": "acc_u_4cb798566bda3165"
+    },
+    "bAfterRevoke": {
+      "nextContextStatus": 404,
+      "nextContextCode": "authz/not-found",
+      "nextWorkspaceStatus": 404,
+      "workspaceList": [],
+      "projectList": [],
+      "auditStatusForB": 403,
+      "reloadRecoveryHeading": "Route unavailable",
+      "sidebarWorkspaceOptions": 0,
+      "sidebarProjectEntries": 0,
+      "sharedNamesStillVisible": false
+    },
+    "observedShareResponses": [
+      {
+        "method": "GET",
+        "path": "/api/v1/shares",
+        "status": 200,
+        "requestBody": null,
+        "responseKeys": [
+          "shares"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/shares",
+        "status": 201,
+        "requestBody": {
+          "accountId": "acc_u_w97_shares_second",
+          "resourceType": "workspace",
+          "resourceId": "w_8ed7cb4bd1b918e5",
+          "actions": [
+            "read"
+          ],
+          "expiresAt": "2030-01-01T23:04:00.000Z"
+        },
+        "responseKeys": [
+          "share"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares",
+        "status": 200,
+        "requestBody": null,
+        "responseKeys": [
+          "shares"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/shares",
+        "status": 409,
+        "requestBody": {
+          "accountId": "acc_u_w97_shares_second",
+          "resourceType": "workspace",
+          "resourceId": "w_8ed7cb4bd1b918e5",
+          "actions": [
+            "read"
+          ]
+        },
+        "responseKeys": [
+          "error",
+          "code",
+          "details"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares",
+        "status": 200,
+        "requestBody": null,
+        "responseKeys": [
+          "shares"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares/audit",
+        "status": 200,
+        "requestBody": null,
+        "responseKeys": [
+          "shareId",
+          "events"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/shares/share_4d59a20752d3701d71/revoke",
+        "status": 200,
+        "requestBody": {
+          "reason": "w97 live e2e — access no longer needed"
+        },
+        "responseKeys": [
+          "share"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares",
+        "status": 200,
+        "requestBody": null,
+        "responseKeys": [
+          "shares"
+        ],
+        "cacheControl": "no-store"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/shares/audit",
+        "status": 200,
+        "requestBody": null,
+        "responseKeys": [
+          "shareId",
+          "events"
+        ],
+        "cacheControl": "no-store"
+      }
+    ],
+    "console": {
+      "owner": {
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 409 (Conflict)"
+        ],
+        "pageErrors": [],
+        "httpErrors": [
+          "409 POST /api/v1/shares"
+        ],
+        "requestFailures": [
+          "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+        ]
+      },
+      "recipient": {
+        "beforeRevoke": {
+          "consoleErrors": 8,
+          "httpErrors": 8,
+          "endpoints": [
+            "403 GET /api/v1/models",
+            "403 GET /api/v1/workforce/roles",
+            "403 GET /api/v1/conversations",
+            "403 GET /api/v1/permissions/status",
+            "403 GET /api/v1/inbox",
+            "403 GET /api/v1/plugins/adapters/status"
+          ]
+        },
+        "afterRevoke": {
+          "consoleErrors": [
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+            "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+          ],
+          "pageErrors": [],
+          "httpErrors": [
+            "403 GET /api/v1/models",
+            "403 GET /api/v1/workforce/roles",
+            "403 GET /api/v1/models",
+            "403 GET /api/v1/workforce/roles",
+            "403 GET /api/v1/conversations",
+            "403 GET /api/v1/permissions/status",
+            "403 GET /api/v1/inbox",
+            "403 GET /api/v1/plugins/adapters/status",
+            "403 GET /api/v1/models",
+            "403 GET /api/v1/workforce/roles"
+          ],
+          "requestFailures": []
+        },
+        "note": "A read-only recipient's shared workspace/project reads return 200. Existing optional workspace-scoped background refreshes (models, roles, conversations, permissions, inbox, plugin adapters) are not covered by the read-only share and return 403 both before and after revoke; Chromium logs those denied resource reads. There are no JavaScript page errors."
+      }
+    }
+  },
+  "defectsFoundAndFixed": [
+    {
+      "file": "apps/local-runtime/src/v3-client.js",
+      "defect": "Settings → Sharing & access expected the audit response to be {entries} but the real w95 route GET /api/v1/shares/audit returns {shareId, events}. In the live browser a successful audit read was shown as \"The runtime returned an unexpected audit response. No entries are shown.\"",
+      "fix": "loadShareAudit() now reads the real {shareId, events} contract (events first) while still tolerating the legacy {entries} shape the w96 VM tests mock. No other client change was needed: the error envelope {error, code, details.shareId} already maps through api() error.data to shareErrorInfo() (verified live via the real duplicate-share 409).",
+      "verification": "Real browser audit trail rendered share_created then share_revoked after the fix; w96 VM tests still pass."
+    }
+  ],
+  "screenshots": [
+    "v64-shares-live-e2e-owner-duplicate-conflict.png",
+    "v64-shares-live-e2e-owner-share-active.png",
+    "v64-shares-live-e2e-b-shared.png",
+    "v64-shares-live-e2e-owner-revoked-audit.png",
+    "v64-shares-live-e2e-b-after-revoke.png"
+  ],
+  "limits": [
+    "Headless Chromium only (1440×900); no physical display, screen reader, VoiceOver or native WKWebView pass.",
+    "Accounts and identities are the gated loopback test IdP, not a live Google sign-in; all data lives in a fresh temp SQLite file and temp data dir (never the owner runtime/data).",
+    "The share is workspace-scoped with the read action + a far-future expiry; expiry-driven access loss is left to the API tests (v64-shares-api.test.js).",
+    "No public link, email invite or wildcard target is offered; the share surface has no link/invite control and share ids are not bearer tokens.",
+    "One deliberate 409 duplicate-share probe may produce Chromium's standard \"Failed to load resource: 409\" console entry; it is counted separately and is not a JavaScript error.",
+    "A read-only recipient's page still performs existing optional workspace-scoped background refreshes (models, roles, conversations, permissions/inbox, plugin adapter status) that are not covered by the read share and return 403; Chromium logs the denied resource reads but there are no JavaScript page errors and the shared workspace/project read paths are 200."
+  ]
+}
