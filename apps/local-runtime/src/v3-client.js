@@ -13,6 +13,12 @@ import {
   logoMotionSettingState, themeQuickControlState, languageQuickControlState,
   normalizeLogoMotionPreference, LOGO_MOTION_SETTING_KEY,
 } from './logoMotion.js';
+import {
+  createSidebarModel, readSidebarPreferences, writeSidebarPreferences,
+  toggleSidebarGroup, setSidebarRailCollapsed,
+  SIDEBAR_PREFERENCES_KEY, resolveSidebarKey, sidebarDrawerReducer,
+  createSidebarDrawerState, resolveSidebarDrawerFocus,
+} from './sidebarModel.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
 // authenticated runtime APIs as the desktop and mobile remote clients.
@@ -30,6 +36,18 @@ const VIEW_META = {
   chat: ['Chat', 'Think, delegate and verify in one calm workspace'],
   code: ['Code', 'Engineering workspace with projects, execution and evidence'],
   game: ['Game Studio', 'Original games from concept to playable builds'],
+  goals: ['Goals', 'Owner-set outcomes with acceptance criteria and verified progress'],
+  queue: ['Queue', 'Prompts running, queued or waiting in this project'],
+  knowledge: ['Knowledge', 'Project-scoped records that keep agents aligned'],
+  'code-files': ['Files', 'Linked repositories, local paths and isolated worktrees'],
+  'code-changes': ['Changes', 'Prompt-linked change evidence for this project'],
+  'code-tests': ['Tests', 'Recorded verification readiness for this project'],
+  'game-overview': ['Overview', 'Game projects, engines and honest studio checkpoints'],
+  'game-gdd': ['GDD', 'Design documents for each game project'],
+  'game-assets': ['Assets', 'Characters, worlds, animation, audio and cinematics'],
+  'game-builds': ['Builds', 'Checkpointed local build jobs'],
+  'game-play': ['Play', 'Playable slices and preview links'],
+  'game-workforce': ['Workforce', 'Planned production roles for each game'],
   backlog: ['Backlog', 'Every prompt has a home, an owner and a next state'],
   progress: ['Progress', 'Evidence-based completion across every execution prompt'],
   actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
@@ -172,6 +190,11 @@ const MODE_VISIBLE = {
   professional: new Set(['home', 'chat', 'code', 'game', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'commercial', 'remote', 'settings']),
   command: new Set([...NAV.map((item) => item.id), 'code', 'game']),
 };
+// The V6.5 unified sidebar IA exposes these views regardless of the legacy
+// Simple / Professional / Command Center preference. Keep the mode switch from
+// navigating the owner away from a view the sidebar always offers.
+const SIDEBAR_ADDED_VIEWS = ['goals', 'queue', 'knowledge', 'code-files', 'code-changes', 'code-tests', 'game-overview', 'game-gdd', 'game-assets', 'game-builds', 'game-play', 'game-workforce'];
+for (const modeId of Object.keys(MODE_VISIBLE)) for (const viewId of SIDEBAR_ADDED_VIEWS) MODE_VISIBLE[modeId].add(viewId);
 const MODE_HELP = {
   ask: 'Answers only. Does not change files or run tools.',
   think: 'Reasons through a question without side effects.',
@@ -348,8 +371,545 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
   }
   syncQuickControls();
 }
-function openSidebar() { $('#v3-app').classList.add('sidebar-open'); $('#v3-scrim').hidden = false; }
-function closeSidebar() { $('#v3-app').classList.remove('sidebar-open'); $('#v3-scrim').hidden = true; }
+// ---------------------------------------------------------------------------
+// V6.5 unified sidebar — one model, one active destination
+// ---------------------------------------------------------------------------
+// The pure sidebarModel.js module owns the IA and derives active state from the
+// single route (entry.active only when routesEqual(route, entry.route)). This
+// block only renders that model and forwards its actions to navigateAction.
+// Older VM harnesses strip the import and do not inject the module; every path
+// here is feature-detected so they keep exercising the legacy strips.
+let sidebarModuleReady = null;
+let sidebarPreferences = null;
+let sidebarFocusId = null;
+let sidebarDrawerState = null;
+let sidebarModel = null;
+let sidebarOffsets = { pinned: 0, projects: 0, recents: 0 };
+let sidebarUiListenersBound = false;
+
+function sidebarModelAvailable() {
+  if (sidebarModuleReady === null) {
+    sidebarModuleReady = typeof createSidebarModel === 'function'
+      && typeof resolveSidebarKey === 'function'
+      && typeof sidebarDrawerReducer === 'function'
+      && typeof readSidebarPreferences === 'function';
+  }
+  return sidebarModuleReady;
+}
+
+function initSidebarState() {
+  if (!sidebarModelAvailable() || sidebarPreferences) return;
+  let prefs = readSidebarPreferences(localStorage);
+  try {
+    // One collapse flag: migrate the legacy boolean once, then drop it.
+    if (localStorage.getItem(SIDEBAR_PREFERENCES_KEY) == null && localStorage.getItem('shall.v3.collapsed') === '1') {
+      prefs = setSidebarRailCollapsed(prefs, true);
+      writeSidebarPreferences(localStorage, prefs);
+    }
+    localStorage.removeItem('shall.v3.collapsed');
+  } catch { /* storage is a reload convenience mirror only */ }
+  sidebarPreferences = prefs;
+  sidebarDrawerState = createSidebarDrawerState({ width: innerWidth });
+  sidebarFocusId = null;
+  sidebarOffsets = { pinned: 0, projects: 0, recents: 0 };
+}
+
+function ensureSidebarUi() {
+  if (!sidebarModelAvailable()) return;
+  initSidebarState();
+  const sidebar = $('#v3-sidebar'); if (!sidebar) return;
+  if (sidebar.classList && typeof sidebar.classList.add === 'function') sidebar.classList.add('sidebar-model');
+  // The legacy strips are superseded by the grouped model. Remove them so no
+  // second DOM strip can set aria-current (CSS also hides any leftover shell
+  // wrapper whose id is not in the model).
+  for (const sel of ['#v3-primary-tabs', '#v3-new-chat', '#v3-search-open', '#v3-nav', '#v3-projects', '#v3-conversations']) {
+    const el = $(sel);
+    if (el && typeof el.remove === 'function') { try { el.remove(); } catch { /* detached */ } }
+  }
+  let host = $('#v3-sidebar-groups');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'v3-sidebar-groups'; host.className = 'sidebar-groups';
+    host.setAttribute('data-sidebar-model', 'v1');
+    if (typeof sidebar.appendChild === 'function') sidebar.appendChild(host);
+  }
+  let footer = $('#v3-sidebar-footer');
+  if (!footer) {
+    footer = document.createElement('div');
+    footer.id = 'v3-sidebar-footer'; footer.className = 'side-foot sidebar-account';
+    footer.setAttribute('role', 'contentinfo'); footer.setAttribute('aria-label', 'Account');
+    if (typeof sidebar.appendChild === 'function') sidebar.appendChild(footer);
+  }
+  if (!sidebarUiListenersBound) {
+    sidebarUiListenersBound = true;
+    if (typeof sidebar.addEventListener === 'function') {
+      sidebar.addEventListener('click', handleSidebarClick);
+      sidebar.addEventListener('change', handleSidebarChange);
+      sidebar.addEventListener('keydown', handleSidebarKeydown);
+      sidebar.addEventListener('focusin', handleSidebarFocusIn);
+    }
+    window.addEventListener('resize', handleSidebarResize);
+  }
+  const bottom = $('#v3-bottom');
+  if (bottom) {
+    bottom.hidden = true; bottom.setAttribute('aria-hidden', 'true');
+    try { bottom.innerHTML = ''; } catch { /* detached */ }
+  }
+}
+
+function accountFooterHost() {
+  if (sidebarModelAvailable()) {
+    const footer = $('#v3-sidebar-footer'); if (footer) return footer;
+  }
+  return $('.side-foot');
+}
+
+function sidebarCounts() {
+  const q = state.queueCounts || {};
+  const queueCount = (Number(q.running) || 0) + (Number(q.queued) || 0) + (Number(q.waiting) || 0);
+  const progressAll = Number(state.progressCounts && state.progressCounts.all);
+  return {
+    goals: Array.isArray(state.goals) ? state.goals.length : 0,
+    queue: queueCount || (Array.isArray(state.queueItems) ? state.queueItems.length : 0),
+    backlog: Array.isArray(state.backlogItems) ? state.backlogItems.length : 0,
+    progress: Number.isFinite(progressAll) && state.progressCounts && state.progressCounts.all !== undefined ? progressAll : (state.progress ? state.progress.length : 0),
+    needsAction: Number(state.actionCounts) || 0,
+  };
+}
+
+function sidebarInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function sidebarAccountInput() {
+  const a = state.auth || {};
+  if (a.phase === 'signed_in' && a.user) {
+    const name = a.user.name || a.user.email || 'Account';
+    return { signedIn: true, name, email: a.user.email || '', initials: sidebarInitials(name) };
+  }
+  let label = 'Sign in';
+  try { label = accountFooterCopy().title || 'Sign in'; } catch { /* fall back */ }
+  return { signedIn: false, label };
+}
+
+const SIDEBAR_ICONS = {
+  'mode:chat': '◌', 'mode:code': '⌘', 'mode:game': '✦',
+  'quick:new': '＋', 'quick:search': '⌕',
+  'work:goals': '◎', 'work:queue': '↥', 'work:backlog': '☰', 'work:progress': '◔', 'work:needsAction': '◉',
+  'tool:agents': '◇', 'tool:plugins': '⬡', 'tool:automations': '◷', 'tool:knowledge': '▤', 'tool:artifacts': '▣',
+  'modeView:code-files': '▢', 'modeView:code-changes': '⇄', 'modeView:code-tests': '✓',
+  'modeView:game-overview': '◈', 'modeView:game-gdd': '▤', 'modeView:game-assets': '✧',
+  'modeView:game-builds': '▣', 'modeView:game-play': '▶', 'modeView:game-workforce': '☺',
+};
+function sidebarIconFor(entry) {
+  if (SIDEBAR_ICONS[entry.id]) return SIDEBAR_ICONS[entry.id];
+  if (entry.kind === 'conversation') return entry.pinned ? '◆' : '▤';
+  if (entry.kind === 'project') return '▸';
+  if (entry.kind === 'mode' || entry.kind === 'modeView') return '◇';
+  if (entry.kind === 'tool') return '⬡';
+  if (entry.kind === 'work') return '•';
+  if (entry.kind === 'quickAction') return '·';
+  if (entry.kind === 'account') return '◍';
+  return '•';
+}
+
+function sidebarEntryById(id) {
+  if (!sidebarModel || typeof id !== 'string') return null;
+  return sidebarModel.entries.find((entry) => entry.id === id) || null;
+}
+
+function sidebarShortcutText(shortcut) {
+  if (!shortcut || !shortcut.key) return '';
+  return `${shortcut.mod ? '⌘' : ''}${String(shortcut.key).toUpperCase()}`;
+}
+
+function renderSidebarEntryHtml(entry) {
+  const icon = sidebarIconFor(entry);
+  const current = entry.ariaCurrent ? ` aria-current="${esc(entry.ariaCurrent)}"` : '';
+  const view = entry.view ? ` data-view="${esc(entry.view)}"` : '';
+  const kind = entry.kind ? ` data-sidebar-kind="${esc(entry.kind)}"` : '';
+  const command = entry.command ? ` data-sidebar-command="${esc(entry.command)}"` : '';
+  const primary = entry.kind === 'mode' ? ` data-primary-tab="${esc(entry.experience || '')}"` : '';
+  const badge = entry.badge
+    ? `<span class="sidebar-count badge neutral" aria-hidden="true">${esc(entry.badge.text)}</span><span class="sr-only">${esc(entry.badge.ariaLabel)}</span>`
+    : '';
+  const shortcut = entry.shortcut ? `<kbd class="sidebar-shortcut" aria-hidden="true">${esc(sidebarShortcutText(entry.shortcut))}</kbd>` : '';
+  const label = `<span class="sidebar-entry-icon" aria-hidden="true">${icon}</span><span class="sidebar-label">${esc(entry.label)}</span>`;
+  const button = `<button type="button" class="sidebar-entry${entry.kind === 'mode' ? ' sidebar-mode' : ''}${entry.active ? ' active' : ''}" data-sidebar-id="${esc(entry.id)}"${kind}${view}${command}${primary} aria-label="${esc(entry.accessibleLabel || entry.label)}" title="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${current}${entry.disabled ? ' disabled' : ''}>${label}${badge}${shortcut}</button>`;
+  if (entry.kind === 'conversation') {
+    return `<div class="sidebar-conversation-row${entry.active ? ' active' : ''}">${button}<button type="button" class="conv-more sidebar-conversation-more" data-sidebar-conversation-menu="${esc(entry.conversationId || '')}" aria-label="Conversation actions">···</button></div>`;
+  }
+  return button;
+}
+
+function renderSidebarContextHtml(group) {
+  const fields = (group.items || []).map((entry) => {
+    const selectId = entry.kind === 'workspaceSelect' ? 'v3-sidebar-workspace' : 'v3-sidebar-project';
+    const options = (entry.options || []).map((option) => `<option value="${esc(option.value)}"${option.current ? ' selected' : ''}${option.disabled ? ' disabled' : ''}>${esc(option.label)}</option>`).join('');
+    return `<div class="sidebar-context-field"><label class="sr-only" for="${selectId}">${esc(entry.accessibleLabel || entry.label)}</label><select id="${selectId}" class="soft-select sidebar-select" data-sidebar-select="${esc(entry.id)}" aria-label="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${entry.disabled ? ' disabled' : ''}>${options}</select></div>`;
+  }).join('');
+  return `<section class="sidebar-group sidebar-context" data-sidebar-group="context" role="region" aria-labelledby="sidebar-heading-context"><h2 class="sr-only" id="sidebar-heading-context">${esc(group.label)}</h2>${fields}</section>`;
+}
+
+function renderSidebarModesHtml(group) {
+  const buttons = (group.items || []).map((entry) => renderSidebarEntryHtml(entry)).join('');
+  return `<nav class="sidebar-group sidebar-modes" data-sidebar-group="modes" aria-label="${esc(group.ariaLabel || group.label)}"><h2 class="sr-only" id="sidebar-heading-modes">${esc(group.label)}</h2>${buttons}</nav>`;
+}
+
+function renderSidebarQuickHtml(group) {
+  const buttons = (group.items || []).map((entry) => renderSidebarEntryHtml(entry)).join('');
+  return `<div class="sidebar-group sidebar-quick" data-sidebar-group="quickActions" role="group" aria-label="${esc(group.ariaLabel || group.label)}"><h2 class="sr-only" id="sidebar-heading-quickActions">${esc(group.label)}</h2>${buttons}</div>`;
+}
+
+function renderSidebarSectionHtml(group) {
+  const headingId = group.headingId || `sidebar-heading-${group.id}`;
+  const toggle = group.toggle;
+  const toggleHtml = toggle
+    ? `<button type="button" class="sidebar-group-toggle" data-sidebar-toggle="${esc(group.id)}" aria-expanded="${esc(toggle.ariaExpanded)}" aria-controls="${esc(toggle.ariaControls)}" aria-label="${esc(toggle.accessibleLabel)}" tabindex="${toggle.tabIndex}"><span class="sidebar-group-title">${esc(group.label)}</span><span class="sidebar-chevron" aria-hidden="true">▾</span></button>`
+    : `<span class="sidebar-group-title">${esc(group.label)}</span>`;
+  const items = (group.items || []).map((entry) => renderSidebarEntryHtml(entry)).join('');
+  const empty = group.empty && group.emptyMessage ? `<div class="sidebar-empty muted small">${esc(group.emptyMessage)}</div>` : '';
+  const list = group.list;
+  const more = list && list.nextOffset != null
+    ? `<button type="button" class="sidebar-list-more" data-sidebar-more="${esc(group.id)}">Show more <span class="muted">(${Math.max(0, (group.total || 0) - (list.end || 0))} left)</span></button>`
+    : '';
+  const less = list && list.previousOffset != null
+    ? `<button type="button" class="sidebar-list-more" data-sidebar-less="${esc(group.id)}">Show earlier</button>`
+    : '';
+  const body = `<div class="sidebar-group-items" id="${esc(toggle ? toggle.ariaControls : `sidebar-section-${group.id}`)}"${group.collapsed ? ' hidden' : ''}>${items}${empty}${less}${more}</div>`;
+  return `<section class="sidebar-group sidebar-group-${esc(group.id)}" data-sidebar-group="${esc(group.id)}" role="${esc(group.role || 'navigation')}" aria-labelledby="${esc(headingId)}"><h2 class="sidebar-group-heading" id="${esc(headingId)}">${toggleHtml}</h2>${body}</section>`;
+}
+
+function renderSidebarGroupsHtml(model) {
+  const parts = [];
+  for (const group of model.groups) {
+    if (group.id === 'brand' || group.id === 'account' || group.hidden) continue;
+    if (group.id === 'context') parts.push(renderSidebarContextHtml(group));
+    else if (group.id === 'modes') parts.push(renderSidebarModesHtml(group));
+    else if (group.id === 'quickActions') parts.push(renderSidebarQuickHtml(group));
+    else parts.push(renderSidebarSectionHtml(group));
+  }
+  return parts.join('');
+}
+
+function syncSidebarChrome(model) {
+  const app = $('#v3-app');
+  if (app) {
+    app.classList.toggle('collapsed', Boolean(model.rail.collapsed));
+    app.classList.toggle('sidebar-open', Boolean(model.drawer.open));
+  }
+  const sidebar = $('#v3-sidebar');
+  if (sidebar) sidebar.setAttribute('aria-label', model.drawer.ariaLabel || 'Workspace navigation');
+  const collapse = $('#v3-collapse');
+  if (collapse) {
+    collapse.setAttribute('aria-label', `${model.rail.label} (⇤)`);
+    collapse.setAttribute('title', `${model.rail.label} (⌘B)`);
+    collapse.setAttribute('aria-expanded', model.rail.ariaExpanded);
+    collapse.setAttribute('aria-controls', model.rail.controlsId);
+  }
+  const menu = $('#v3-menu');
+  if (menu) {
+    menu.setAttribute('aria-expanded', model.drawer.trigger.ariaExpanded);
+    menu.setAttribute('aria-label', model.drawer.trigger.ariaLabel);
+    menu.setAttribute('aria-controls', model.drawer.trigger.controlsId);
+  }
+  const scrim = $('#v3-scrim'); if (scrim) scrim.hidden = model.drawer.scrimHidden;
+  const main = $('#v3-main');
+  if (main) {
+    if (model.drawer.mainInert) { main.setAttribute('inert', ''); main.setAttribute('aria-hidden', 'true'); }
+    else { main.removeAttribute('inert'); main.removeAttribute('aria-hidden'); }
+  }
+  if (document.body && document.body.style) document.body.style.overflow = model.drawer.bodyScrollLocked ? 'hidden' : '';
+  const brand = model.entries.find((entry) => entry.id === 'brand');
+  if (brand) {
+    const anchor = document.querySelector('#v3-sidebar .brand');
+    if (anchor) {
+      anchor.setAttribute('href', brand.href || '/v3');
+      anchor.setAttribute('aria-label', brand.label || brand.accessibleLabel || 'Shall Control Center');
+      anchor.setAttribute('data-sidebar-id', 'brand');
+      anchor.setAttribute('tabindex', String(brand.tabIndex));
+    }
+  }
+  const account = model.entries.find((entry) => entry.id === 'account');
+  const accountButton = $('#v3-account-button');
+  if (account && accountButton) {
+    accountButton.setAttribute('data-sidebar-id', 'account');
+    accountButton.setAttribute('tabindex', String(account.tabIndex));
+  }
+}
+
+function renderSidebarModel(focusOverride = null) {
+  if (!sidebarModelAvailable() || !nav) return null;
+  const host = $('#v3-sidebar-groups'); if (!host) return null;
+  if (!sidebarDrawerState) sidebarDrawerState = createSidebarDrawerState({ width: innerWidth });
+  // Keep the drawer viewport honest even if a resize event was missed.
+  const resized = sidebarDrawerReducer(sidebarDrawerState, { type: 'setViewport', width: innerWidth });
+  if (resized !== sidebarDrawerState) sidebarDrawerState = resized;
+  const activeBefore = document.activeElement;
+  const activeId = sidebarIdForElement(activeBefore);
+  if (focusOverride) sidebarFocusId = focusOverride;
+  else if (activeId) sidebarFocusId = activeId;
+  const model = createSidebarModel({
+    route: nav.route,
+    workspaces: state.workspaces,
+    projects: state.projects,
+    conversations: state.conversations,
+    counts: sidebarCounts(),
+    preferences: sidebarPreferences,
+    account: sidebarAccountInput(),
+    viewport: sidebarDrawerState ? sidebarDrawerState.viewport : undefined,
+    drawerOpen: Boolean(sidebarDrawerState && sidebarDrawerState.open),
+    focusId: sidebarFocusId || null,
+    offsets: sidebarOffsets,
+  });
+  sidebarModel = model;
+  if (sidebarFocusId && !model.focusOrder.includes(sidebarFocusId)) sidebarFocusId = model.rovingId;
+  host.innerHTML = renderSidebarGroupsHtml(model);
+  syncSidebarChrome(model);
+  const restoreId = focusOverride || activeId;
+  if (restoreId && (focusOverride || (activeBefore && typeof activeBefore.closest === 'function' && activeBefore.closest('#v3-sidebar')))) {
+    focusSidebarTarget(restoreId);
+  }
+  if (sidebarDrawerState && sidebarDrawerState.focusRequest) applySidebarFocusRequest();
+  return model;
+}
+
+function sidebarIdForElement(el) {
+  if (!el) return null;
+  let node = el;
+  const d0 = node.dataset || {};
+  if (!d0.sidebarId && !d0.sidebarToggle && !d0.sidebarSelect && typeof node.closest === 'function') {
+    const holder = node.closest('[data-sidebar-id],[data-sidebar-toggle],[data-sidebar-select]');
+    if (holder) node = holder;
+  }
+  const d = node.dataset || {};
+  if (d.sidebarId) return d.sidebarId;
+  if (d.sidebarToggle) return `toggle:${d.sidebarToggle}`;
+  if (d.sidebarSelect) return d.sidebarSelect;
+  return null;
+}
+
+function sidebarFocusElement(id) {
+  if (!id) return null;
+  if (typeof document.querySelectorAll === 'function') {
+    for (const el of $$('#v3-sidebar [data-sidebar-id], #v3-sidebar [data-sidebar-toggle], #v3-sidebar [data-sidebar-select]')) {
+      if (sidebarIdForElement(el) === id) return el;
+    }
+  }
+  if (id === 'brand') { const anchor = document.querySelector('#v3-sidebar .brand'); if (anchor) return anchor; }
+  if (id === 'account') { const button = $('#v3-account-button'); if (button) return button; }
+  return null;
+}
+
+function focusSidebarTarget(id) {
+  const el = sidebarFocusElement(id);
+  if (el && typeof el.focus === 'function') {
+    try { el.focus({ preventScroll: true }); } catch { try { el.focus(); } catch { /* focus best effort */ } }
+  }
+}
+
+function applySidebarRoving(focusId) {
+  if (typeof document.querySelectorAll !== 'function') return;
+  for (const el of $$('#v3-sidebar [data-sidebar-id], #v3-sidebar [data-sidebar-toggle], #v3-sidebar [data-sidebar-select]')) {
+    const id = sidebarIdForElement(el);
+    if (!id) continue;
+    el.setAttribute('tabindex', id === focusId ? '0' : '-1');
+  }
+  if (focusId === 'brand') { const anchor = document.querySelector('#v3-sidebar .brand'); if (anchor) anchor.setAttribute('tabindex', '0'); }
+}
+
+function sidebarAvailableFocusIds() {
+  const ids = [];
+  if ($('#v3-menu')) ids.push('v3-menu');
+  if ($('#v3-view-title')) ids.push('v3-view-title');
+  if (sidebarModel && sidebarDrawerState && (sidebarDrawerState.viewport === 'desktop' || sidebarDrawerState.open)) ids.push(...sidebarModel.focusOrder);
+  return ids;
+}
+
+function focusElementById(id) {
+  if (!id) return;
+  if (id === 'v3-menu' || id === 'v3-view-title') {
+    const el = $(`#${id}`); if (el && typeof el.focus === 'function') el.focus();
+    return;
+  }
+  focusSidebarTarget(id);
+}
+
+function applySidebarFocusRequest() {
+  if (!sidebarDrawerState || !sidebarDrawerState.focusRequest) return;
+  const revision = sidebarDrawerState.focusRequest.revision;
+  const resolved = resolveSidebarDrawerFocus(sidebarDrawerState, sidebarAvailableFocusIds());
+  if (resolved) {
+    focusElementById(resolved.focusId);
+    if (resolved.restoreScroll) {
+      const host = $('#v3-sidebar-groups');
+      if (host && typeof host.scrollTop === 'number') host.scrollTop = resolved.scrollTop;
+    }
+  }
+  sidebarDrawerState = sidebarDrawerReducer(sidebarDrawerState, { type: 'focusConsumed', revision });
+}
+
+function handleSidebarFocusIn(e) {
+  const id = sidebarIdForElement(e && e.target);
+  if (id) sidebarFocusId = id;
+}
+
+async function runSidebarQuickAction(entry) {
+  const command = entry && entry.command;
+  if (command === 'newChat') { await newChat(); return; }
+  if (command === 'openSearch') { openPalette(); return; }
+  if (command === 'newCodeTask') {
+    if (state.view !== 'code') await navigateAction({ type: 'navigate', experience: 'code', view: 'code', source: 'sidebar-quick' });
+    const input = $('#v3-input'); if (input && typeof input.focus === 'function') input.focus();
+    toast('Describe the code task, then send it to schedule the work.');
+    return;
+  }
+  if (command === 'newGameProject') {
+    if (!state.projectId) { toast('Choose an explicit project first.'); return; }
+    openGameNewModal();
+  }
+}
+
+async function activateSidebarEntry(id) {
+  if (!sidebarModel || typeof id !== 'string') return null;
+  if (id === 'account') { toggleAccountMenu(); return null; }
+  const entry = sidebarEntryById(id);
+  if (!entry) return null;
+  if (entry.kind === 'quickAction') { await runSidebarQuickAction(entry); return null; }
+  if (entry.kind === 'mode') {
+    const result = await navigateAction(entry.action);
+    if (!result) return result;
+    // w68: a shared panel keeps the experience current. Clicking that same
+    // mode must still return to its home view (switchExperience alone no-ops).
+    if (!result.changed && state.primaryTab === entry.experience && !EXPERIENCE_IDS.includes(state.view)) {
+      await navigateAction({ type: 'navigate', experience: entry.experience, view: entry.view, source: 'sidebar' });
+    }
+    return result;
+  }
+  if (entry.action && typeof entry.action.type === 'string') return navigateAction(entry.action);
+  return null;
+}
+
+function toggleSidebarSection(groupId) {
+  if (!sidebarModelAvailable() || !sidebarPreferences) return;
+  sidebarPreferences = toggleSidebarGroup(sidebarPreferences, groupId);
+  writeSidebarPreferences(localStorage, sidebarPreferences);
+  sidebarFocusId = `toggle:${groupId}`;
+  renderSidebarModel(sidebarFocusId);
+  focusSidebarTarget(sidebarFocusId);
+}
+
+function toggleSidebarRail() {
+  if (!sidebarModelAvailable() || !sidebarPreferences) return;
+  sidebarPreferences = setSidebarRailCollapsed(sidebarPreferences, !sidebarPreferences.railCollapsed);
+  writeSidebarPreferences(localStorage, sidebarPreferences);
+  renderSidebarModel();
+  const collapse = $('#v3-collapse'); if (collapse && typeof collapse.focus === 'function') collapse.focus();
+}
+
+function handleSidebarClick(e) {
+  if (!sidebarModel || !e) return;
+  const target = e.target; if (!target || typeof target.closest !== 'function') return;
+  const conversationMenu = target.closest('[data-sidebar-conversation-menu]');
+  if (conversationMenu) { openConversationMenu(conversationMenu.dataset.sidebarConversationMenu); return; }
+  const more = target.closest('[data-sidebar-more]');
+  if (more) {
+    const group = sidebarModel.groups.find((candidate) => candidate.id === more.dataset.sidebarMore);
+    if (group && group.list && group.list.nextOffset != null) { sidebarOffsets[group.id] = group.list.nextOffset; renderSidebarModel(); }
+    return;
+  }
+  const less = target.closest('[data-sidebar-less]');
+  if (less) {
+    const group = sidebarModel.groups.find((candidate) => candidate.id === less.dataset.sidebarLess);
+    if (group && group.list && group.list.previousOffset != null) { sidebarOffsets[group.id] = group.list.previousOffset; renderSidebarModel(); }
+    return;
+  }
+  const toggle = target.closest('[data-sidebar-toggle]');
+  if (toggle) { toggleSidebarSection(toggle.dataset.sidebarToggle); return; }
+  const control = target.closest('[data-sidebar-id]');
+  if (control && String(control.tagName || '').toUpperCase() !== 'SELECT') activateSidebarEntry(control.dataset.sidebarId);
+}
+
+async function handleSidebarChange(e) {
+  const target = e && e.target;
+  if (!target || !target.dataset || !target.dataset.sidebarSelect) return;
+  const entry = sidebarEntryById(target.dataset.sidebarSelect);
+  if (!entry) return;
+  const option = (entry.options || []).find((candidate) => String(candidate.value) === String(target.value));
+  if (!option || !option.action) { renderSidebarModel(); return; }
+  const result = await navigateAction(option.action);
+  if (!result) renderSidebarModel();
+}
+
+function handleSidebarKeydown(e) {
+  if (!sidebarModelAvailable() || !sidebarModel || !e) return;
+  const target = e.target;
+  const tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
+  if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const currentId = sidebarIdForElement(target);
+  const result = resolveSidebarKey(sidebarModel, currentId, e.key, { rtl: Boolean(document.documentElement && document.documentElement.dir === 'rtl') });
+  if (!result || !result.handled) return;
+  if (result.dismiss) {
+    if (sidebarDrawerState && sidebarDrawerState.open) { e.preventDefault?.(); e.stopPropagation?.(); closeSidebar('dismiss'); }
+    return;
+  }
+  const activationKey = e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar' || e.key === 'Space';
+  // Native buttons/links own Enter and Space: the browser synthesises a click
+  // that reaches the delegated handler; calling click() here would double-fire.
+  if (activationKey && (tag === 'BUTTON' || tag === 'A')) return;
+  e.preventDefault?.();
+  if (result.toggleGroup) { toggleSidebarSection(result.toggleGroup); return; }
+  if (result.activate) { const el = sidebarFocusElement(currentId); if (el && typeof el.click === 'function') el.click(); return; }
+  if (result.focusId) {
+    sidebarFocusId = result.focusId;
+    applySidebarRoving(result.focusId);
+    focusSidebarTarget(result.focusId);
+  }
+}
+
+function handleSidebarResize() {
+  if (!sidebarModelAvailable() || !sidebarDrawerState) return;
+  const before = sidebarDrawerState;
+  sidebarDrawerState = sidebarDrawerReducer(before, { type: 'setViewport', width: innerWidth });
+  if (sidebarDrawerState !== before) renderSidebarModel();
+}
+
+function openSidebar() {
+  if (sidebarModelAvailable()) {
+    if (!sidebarDrawerState) sidebarDrawerState = createSidebarDrawerState({ width: innerWidth });
+    const before = sidebarDrawerState;
+    const host = $('#v3-sidebar-groups');
+    sidebarDrawerState = sidebarDrawerReducer(before, {
+      type: 'open', entryId: sidebarFocusId || null, triggerId: 'v3-menu',
+      fallbackId: 'v3-view-title', scrollTop: host && Number.isFinite(Number(host.scrollTop)) ? Number(host.scrollTop) : 0,
+    });
+    if (sidebarDrawerState === before) return;
+    renderSidebarModel();
+    const first = sidebarModel && sidebarModel.focusOrder.find((id) => sidebarFocusElement(id));
+    if (first) { sidebarFocusId = first; focusSidebarTarget(first); }
+    return;
+  }
+  $('#v3-app').classList.add('sidebar-open'); $('#v3-scrim').hidden = false;
+}
+
+function closeSidebar(reason = 'dismiss') {
+  if (sidebarModelAvailable()) {
+    if (sidebarDrawerState && sidebarDrawerState.open) {
+      sidebarDrawerState = sidebarDrawerReducer(sidebarDrawerState, { type: reason === 'navigate' ? 'navigate' : 'dismiss' });
+      renderSidebarModel();
+      return;
+    }
+    const app = $('#v3-app');
+    if (app && app.classList && app.classList.contains('sidebar-open')) app.classList.remove('sidebar-open');
+    const scrim = $('#v3-scrim'); if (scrim) scrim.hidden = true;
+    return;
+  }
+  $('#v3-app').classList.remove('sidebar-open'); $('#v3-scrim').hidden = true;
+}
 
 // ---------------------------------------------------------------------------
 // Boot / navigation — one authoritative experienceRoute state
@@ -432,6 +992,7 @@ async function loadProjects() {
 }
 function renderWorkspacePicker() {
   if (!authContentAllowed()) return;
+  if (sidebarModelAvailable()) return;
   const sel = $('#v3-workspace-select'); if (!sel) return;
   if (!state.workspaces.length) {
     sel.innerHTML = '<option value="">No workspace available</option>';
@@ -448,9 +1009,12 @@ function renderWorkspacePicker() {
 function renderProjectLists() {
   if (!authContentAllowed()) return;
   const sel = $('#v3-project-select');
+  if (sel) {
+    sel.innerHTML = `<option value="">${esc(uiText('allProjects', 'All projects'))}</option>` + state.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+    sel.value = state.projectId || '';
+  }
+  if (sidebarModelAvailable()) { renderSidebarModel(); return; }
   if (!sel) return;
-  sel.innerHTML = `<option value="">${esc(uiText('allProjects', 'All projects'))}</option>` + state.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-  sel.value = state.projectId || '';
   const list = $('#v3-projects');
   if (list) list.innerHTML = state.projects.map((p) => `<button class="project-item ${p.id === state.projectId ? 'active' : ''}" data-project-id="${esc(p.id)}"><span class="project-dot" aria-hidden="true"></span><span>${esc(p.name)}</span></button>`).join('') || '<div class="muted small" style="padding:6px 8px;">No projects in this workspace</div>';
 }
@@ -462,12 +1026,13 @@ function renderHeader() {
   $('#v3-project-select').value = state.projectId || '';
   const modeSelect = $('#v3-mode-select'); if (modeSelect) modeSelect.value = state.mode;
   const sidebar = $('#v3-sidebar');
-  if (sidebar && nav) sidebar.setAttribute('aria-label', selectAccessibleLabels(nav, navContext).sidebarLandmark);
+  if (sidebar && nav && !sidebarModelAvailable()) sidebar.setAttribute('aria-label', selectAccessibleLabels(nav, navContext).sidebarLandmark);
   renderWorkspacePicker();
   renderHeaderExperienceTabs();
 }
 function renderPrimaryTabs() {
   if (!authContentAllowed()) return;
+  if (sidebarModelAvailable()) return;
   const el = $('#v3-primary-tabs'); if (!el) return;
   if (!nav) { el.innerHTML = ''; return; }
   const labels = selectAccessibleLabels(nav, navContext);
@@ -480,6 +1045,7 @@ function renderPrimaryTabs() {
 }
 function renderHeaderExperienceTabs() {
   if (!authContentAllowed()) return;
+  if (sidebarModelAvailable()) return;
   const el = $('#v3-header-tabs'); if (!el) return;
   if (!nav) { el.innerHTML = ''; return; }
   const labels = selectAccessibleLabels(nav, navContext);
@@ -507,6 +1073,7 @@ async function activatePrimaryTab(id) {
 }
 function renderNav() {
   if (!authContentAllowed()) return;
+  if (sidebarModelAvailable()) { renderSidebarModel(); return; }
   renderPrimaryTabs();
   renderHeaderExperienceTabs();
   const visible = MODE_VISIBLE[state.mode] ?? MODE_VISIBLE.simple;
@@ -537,6 +1104,7 @@ async function changeMode(mode) {
 }
 function renderConversationList() {
   if (!authContentAllowed()) return;
+  if (sidebarModelAvailable()) { renderSidebarModel(); return; }
   const el = $('#v3-conversations');
   if (!el) return;
   if (!state.projectId) { el.innerHTML = '<div class="muted small" style="padding:6px 8px;">Choose a project to see conversations</div>'; return; }
@@ -561,7 +1129,7 @@ async function setView(view, { keepSidebar = false } = {}) {
   if (!nav) return;
   const result = await navigateAction({ type: 'navigate', view, source: keepSidebar ? 'sidebar' : 'view' });
   if (result && !result.changed) await loadCurrentView();
-  if (!keepSidebar) closeSidebar();
+  if (!keepSidebar) closeSidebar('navigate');
 }
 
 function writeRouteUrl(route, mode = 'push') {
@@ -602,11 +1170,14 @@ async function applyRouteChange(previous, next) {
     state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null;
     state.goals = []; state.goalsLoaded = false;
   }
+  if (!previous || previous.projectId !== next.projectId || previous.workspaceId !== next.workspaceId) {
+    sidebarOffsets = { pinned: 0, projects: 0, recents: 0 };
+  }
   const view = next.view;
   const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = !EXPERIENCE_IDS.includes(view);
   const viewEl = $('#v3-view');
   if (viewEl) viewEl.className = 'view' + (view === 'chat' ? ' chat-view' : (EXPERIENCE_IDS.includes(view) ? ' experience-view' : ''));
-  closeSidebar();
+  closeSidebar('navigate');
   renderWorkspacePicker(); renderProjectLists(); renderHeader(); renderNav(); renderConversationList();
   updateRouteStatus();
   if (previous && previous.projectId !== next.projectId) await refreshPermissionState();
@@ -694,8 +1265,9 @@ async function handlePopState() {
 }
 
 function ensureShellNavigation() {
+  if (sidebarModelAvailable()) ensureSidebarUi();
   const sidebar = $('#v3-sidebar');
-  if (sidebar && !$('#v3-workspace-picker')) {
+  if (!sidebarModelAvailable() && sidebar && !$('#v3-workspace-picker')) {
     const box = document.createElement('div');
     box.id = 'v3-workspace-picker'; box.className = 'side-section';
     box.innerHTML = '<label class="sr-only" for="v3-workspace-select">Switch workspace</label><select id="v3-workspace-select" class="soft-select" title="Switch workspace" aria-label="Switch workspace"></select><div id="v3-workspace-status" class="muted small" role="status" aria-live="polite"></div>';
@@ -703,7 +1275,7 @@ function ensureShellNavigation() {
     if (anchor && anchor.parentNode === sidebar) sidebar.insertBefore(box, anchor); else sidebar.insertBefore(box, sidebar.firstChild);
   }
   const header = $('#v3-header');
-  if (header && !$('#v3-header-tabs')) {
+  if (!sidebarModelAvailable() && header && !$('#v3-header-tabs')) {
     const tabs = document.createElement('nav');
     tabs.id = 'v3-header-tabs'; tabs.className = 'header-experience-tabs'; tabs.setAttribute('aria-label', 'Primary experiences');
     const controls = header.querySelector('.topbar-controls');
@@ -742,6 +1314,7 @@ function renderNavigationRecovery(error) {
   const code = (error && error.code) || 'route/invalid';
   const message = (error && error.message) || 'This route is not available.';
   const viewEl = $('#v3-view'); if (!viewEl) return;
+  if (sidebarModelAvailable()) { const host = $('#v3-sidebar-groups'); if (host) host.innerHTML = ''; }
   const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = true;
   viewEl.className = 'view';
   const chooser = state.workspaces.length
@@ -857,6 +1430,8 @@ async function loadCodeWorkspace() {
     <div class="muted small" style="margin-top:14px;">Repository, worktree, tests, browser preview and deployment views remain available from the shared navigation. Game Studio is a separate primary tab, not a replacement for engineering work.</div></div>`;
 }
 async function loadGameStudio() {
+  // Any post-action reload from a Game Studio tab stays on that tab.
+  if (typeof state.view === 'string' && state.view.startsWith('game-')) return loadGameSubView(state.view);
   const [gData, eData, pData] = await Promise.all([api('/api/v1/game-studio/games' + projectQuery()), api('/api/v1/game-studio/engines').catch(() => ({ engines: [] })), api('/api/v1/game-studio/creative-providers').catch(() => ({ providers: [] }))]);
   const games = gData.games || []; const engines = eData.engines || []; const providers = pData.providers || [];
   const gameCards = games.length ? games.map((g) => { const gddStatus = g.latestGdd?.status === 'approved' ? 'approved' : 'draft'; const b = g.budget || { monthlyLimitCents: 0, spentCents: 0, remainingCents: 0 }; return `<div class="card v6-game-card"><div class="row"><span class="badge neutral">${esc(g.status)}</span><strong style="flex:1;">${esc(g.name)}</strong><span class="muted small">GDD v${esc(g.latestGdd?.version ?? '—')} · ${esc(g.gddVersionCount ?? 0)} version(s)</span></div><p class="muted small" style="margin:7px 0 5px;">${esc(g.concept)}</p><div class="muted small">${esc((g.platforms || []).join(', ') || 'no platforms')} · engine ${esc(g.engine)} · genre ${esc(g.genre || 'unspecified')}${g.engineProjectRef ? ` · Godot project ${esc(g.engineProjectRef)}` : ''}${g.engineExportRef ? ` · Godot web export ${esc(g.engineExportRef)}` : ''}</div><div class="muted small" style="margin-top:4px;">GDD ${esc(gddStatus)} · budget $${(b.monthlyLimitCents / 100).toFixed(2)} / spent $${(b.spentCents / 100).toFixed(2)} · remaining $${(b.remainingCents / 100).toFixed(2)}${g.workspaceRef ? ` · workspace ${esc(g.workspaceRef)}` : ''}</div><div class="row" style="margin-top:8px;"><button class="btn small" data-game-open="${esc(g.id)}">Open GDD</button><button class="btn small ghost" data-game-gdd="${esc(g.id)}">New GDD draft</button><button class="btn small ghost" data-game-budget="${esc(g.id)}">Budget &amp; cost</button><button class="btn small ghost" data-game-studios="${esc(g.id)}">Creative studios</button><button class="btn small ghost" data-game-monetization="${esc(g.id)}">Monetization sandbox</button><button class="btn small ghost" data-game-builds="${esc(g.id)}">Builds</button><button class="btn small primary" data-game-play="${esc(g.id)}">Play this game</button><button class="btn small ghost" data-game-workforce="${esc(g.id)}">Workforce</button>${g.engine === 'godot' ? `<button class="btn small ghost" data-game-godot="${esc(g.id)}">Create/refresh Godot scaffold</button><button class="btn small ghost" data-game-godot-reference="${esc(g.id)}">Create full Godot reference</button><button class="btn small ghost" data-game-godot-export="${esc(g.id)}">Export Godot web</button><button class="btn small ghost" data-game-godot-macos="${esc(g.id)}">Export Godot macOS</button>${g.engineExportRef ? `<a class="btn small" href="/godot-web/${esc(g.id)}/index.html" target="_blank" rel="noopener">Play Godot web export</a>` : ''}` : ''}</div></div>`; }).join('') : '<div class="empty"><h3>No game projects yet</h3><p>Describe an original game in the shared composer below, or create a project with the guided form. The result is a project record and deterministic GDD draft — not a playable build.</p></div>';
@@ -997,6 +1572,138 @@ async function createGameFromPrompt(text) {
   catch (error) { toast(error.message); return false; }
 }
 
+// ---------------------------------------------------------------------------
+// V6.5 sidebar view renderers (new IA view ids)
+// ---------------------------------------------------------------------------
+function sidebarViewEmptyHtml(title, body, action = '') {
+  return `<div class="view-inner"><div class="empty"><h3>${esc(title)}</h3><p>${esc(body)}</p>${action}</div></div>`;
+}
+function sidebarProjectRequiredHtml(title, body) {
+  return sidebarViewEmptyHtml(title, body, '<button class="btn small" data-view="chat">Open chat</button>');
+}
+
+async function loadGoalsView() {
+  if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Goals', 'Goals are project-scoped outcomes. Pick an explicit project to see its goals.'); return; }
+  await loadGoals({ silent: true });
+  renderGoalsView();
+}
+function renderGoalsView() {
+  const goals = state.goals || [];
+  const cards = goals.map((g) => `<article class="card" style="margin-bottom:8px;padding:12px;">
+    <div class="row">${goalBadgeHtml(g)}<strong style="flex:1;min-width:0;">${esc(g.title || 'Untitled goal')}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+    ${g.objective ? `<p class="muted small" style="margin:6px 0;white-space:pre-wrap;">${esc(g.objective)}</p>` : ''}
+    <div class="muted small">${Array.isArray(g.acceptanceCriteria) ? `${g.acceptanceCriteria.length} acceptance criteria` : 'Acceptance criteria not recorded'} · priority ${esc(g.priority || 'normal')}${g.deadlineAt ? ` · due ${esc(fmtTime(g.deadlineAt))}` : ''}</div>
+    <div class="row" style="margin-top:8px;"><button class="btn small" data-goal-open="${esc(g.id)}">Open goal</button><button class="btn small ghost" data-goal-progress="${esc(g.id)}">Progress &amp; proof</button><button class="btn small ghost" data-goal-edit="${esc(g.id)}">Edit</button></div>
+  </article>`).join('');
+  const empty = `<div class="empty"><h3>No goals yet</h3><p>Set an outcome with measurable acceptance criteria so verified progress can be measured. Goals are separate from individual prompts.</p><button class="btn primary" data-goal-new>＋ New goal</button></div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Goals</h2><p>Owner-set outcomes with acceptance criteria and verified progress. A goal is not completed by an agent's claim alone.</p></div><button class="btn primary" data-goal-new>＋ New goal</button></div>${cards || empty}</div>`;
+}
+
+async function loadQueueView() {
+  if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see the Queue', 'The queue is scoped to the explicit project. Pick one to see running, queued and waiting prompts.'); return; }
+  await loadQueueTray({ silent: true });
+  renderQueueView();
+}
+function renderQueueView() {
+  const rows = state.queueItems || [];
+  const cards = rows.map((row) => `<article class="card" style="margin-bottom:7px;padding:12px;">
+    <div class="row">${queueStatusBadge(row.status)}<strong style="flex:1;min-width:0;">${esc(queueTitle(row))}</strong><span class="muted small">${esc(queueModelLabel(row))}</span></div>
+    ${row.prompt_text ? `<p class="muted small" style="margin:6px 0;white-space:pre-wrap;">${esc(queuePreview(row))}</p>` : ''}
+    <div class="row" style="margin-top:6px;"><span class="muted small">${esc((row.created_at || row.createdAt) ? fmtTime(row.created_at || row.createdAt) : '')}</span><span class="growth"></span><button class="btn small ghost" data-open-progress="${esc(row.id)}">Progress &amp; evidence</button></div>
+  </article>`).join('');
+  const empty = `<div class="empty"><h3>Nothing in the queue</h3><p>Prompts that are running, queued or waiting for local capacity appear here. Use the chat composer's inline queue tray to add, edit, pause or send work.</p></div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Queue</h2><p>${esc(queueCountsText(state.queueCounts))} in this project. The queue is the same durable scheduler the chat tray reads.</p></div><button class="btn small" data-view="chat">Open chat composer</button></div>${cards || empty}</div>`;
+}
+
+async function loadKnowledgeView() {
+  if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Knowledge', 'Knowledge records are project-scoped. Pick an explicit project to see its context.'); return; }
+  const data = await api('/api/v1/knowledge' + projectQuery());
+  const records = Array.isArray(data.records) ? data.records : [];
+  const cards = records.map((r) => `<article class="card" style="margin-bottom:8px;padding:12px;">
+    <div class="row"><span class="badge ${r.verification_status === 'verified' ? 'green' : 'neutral'}">${esc(r.verification_status || 'unverified')}</span><strong>${esc(r.category || 'Knowledge')}</strong><span class="growth muted small">${esc(fmtTime(r.updated_at || r.created_at))}</span></div>
+    <p class="small" style="margin:6px 0;white-space:pre-wrap;">${esc(r.content || '')}</p>
+    ${r.source_uri ? `<div class="muted small" style="overflow-wrap:anywhere;">Source: ${esc(r.source_uri)}</div>` : ''}
+  </article>`).join('');
+  const empty = `<div class="empty"><h3>No knowledge records yet</h3><p>Capture decisions, constraints and domain facts for this project so agents can use owner-approved context. Records stay explicitly unverified until evidence is recorded.</p><button class="btn" data-view="memory">Open Memory</button></div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Knowledge</h2><p>Project-scoped knowledge records with provenance and verification status.</p></div><button class="btn small" data-view="memory">Memory &amp; context</button></div>${cards || empty}</div>`;
+}
+
+async function loadCodeFilesView() {
+  if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Files', 'Repositories and worktrees are project-scoped. Pick an explicit project first.'); return; }
+  const projectId = encodeURIComponent(state.projectId);
+  const [repoData, wtData] = await Promise.all([
+    api(`/api/v1/projects/${projectId}/repositories`),
+    api(`/api/v1/projects/${projectId}/worktrees`).catch(() => ({ worktrees: [] })),
+  ]);
+  const repos = repoData.repositories || [];
+  const worktrees = wtData.worktrees || [];
+  const cards = repos.map((r) => {
+    const mine = worktrees.filter((w) => w.repository_id === r.id || w.repositoryId === r.id);
+    const wts = mine.map((w) => `<div class="criterion" style="margin-top:6px;"><div class="criterion-main"><div class="criterion-title"><code>${esc(w.branch || w.id)}</code></div><div class="criterion-evidence" style="overflow-wrap:anywhere;">${esc(w.path || 'path not recorded')} · ${esc(w.state || 'state unknown')}</div></div><span class="badge neutral">worktree</span></div>`).join('');
+    return `<article class="card" style="margin-bottom:8px;padding:12px;">
+      <div class="row"><span class="badge neutral">${esc(r.provider || 'repository')}</span><strong>${esc(r.name || r.id)}</strong><span class="growth muted small">${esc(r.default_branch || 'default branch not recorded')}</span></div>
+      <div class="muted small" style="margin-top:5px;overflow-wrap:anywhere;">${r.local_path ? `Local path <code>${esc(r.local_path)}</code>` : 'No local path recorded for this repository.'}${r.url ? ` · ${esc(r.url)}` : ''}</div>
+      ${wts || '<div class="muted small" style="margin-top:5px;">No isolated worktrees recorded for this repository.</div>'}
+    </article>`;
+  }).join('');
+  const empty = `<div class="empty"><h3>No linked repositories</h3><p>Repositories, their local paths and isolated worktrees appear here after they are linked to this project. This view only reports repository and worktree metadata the runtime actually stores.</p></div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Files</h2><p>Linked repositories, local paths and isolated worktrees for this project. A full file browser is not exposed by the current runtime.</p></div><button class="btn small" data-view="code">Open Code workspace</button></div>${cards || empty}</div>`;
+}
+
+async function loadCodeChangesView() {
+  if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Changes', 'Change evidence is bound to an explicit project. Pick one to see recent prompt-linked changes.'); return; }
+  const data = await api('/api/v1/prompts' + projectQuery({ limit: '40' }));
+  const runs = (Array.isArray(data.runs) ? data.runs : []).slice(0, 20);
+  const cards = runs.map((r) => `<article class="card" style="margin-bottom:7px;padding:12px;"><div class="row">${statusBadge(categoryOf(r.status), r.status)}<strong style="flex:1;min-width:0;">${esc(r.title || r.prompt_text?.slice(0, 90) || r.id)}</strong><span class="muted small">${esc(fmtTime(r.created_at || r.createdAt))}</span><button class="btn small ghost" data-open-progress="${esc(r.id)}">Progress &amp; evidence</button></div></article>`).join('');
+  const empty = `<div class="empty"><h3>No change evidence yet</h3><p>Prompts that run against this project record their files, tests and evidence in the progress view. This view does not invent a git diff when the runtime has none.</p><button class="btn small" data-view="chat">Open chat</button></div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Changes</h2><p>Prompt-linked change evidence for this project. Open a prompt in Progress for the authoritative files, tests and evidence trail.</p></div><button class="btn small" data-view="progress">Open Progress</button></div>${cards || empty}</div>`;
+}
+
+async function loadCodeTestsView() {
+  if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Tests', 'Verification readiness is always project-scoped. Pick an explicit project first.'); return; }
+  const readiness = await api('/api/v1/verification/readiness?projectId=' + encodeURIComponent(state.projectId));
+  const m = readiness.metrics || {};
+  const ac = m.acceptanceCriteria || {};
+  const runsTotal = Number(m.runsTotal) || 0;
+  const cards = `<div class="setting-grid">
+    <div class="card"><div class="row"><span class="status st-${readiness.ready ? 'done' : 'blocked'}">${readiness.ready ? 'Ready by recorded facts' : 'Not ready'}</span></div><div class="muted small" style="margin-top:8px;">${(readiness.reasons || []).length ? readiness.reasons.map((x) => `<div>• ${esc(x)}</div>`).join('') : 'No blocking reasons recorded.'}</div></div>
+    <div class="card"><div class="muted small">Verification runs</div><strong style="font-size:20px;">${Number(m.runsCompleted) || 0} / ${runsTotal} completed</strong><div class="muted small">${Number(m.findingsVerified) || 0} findings verified · ${Number(m.findingsOpen) || 0} open · ${Number(m.findingsAwaitingVerification) || 0} awaiting verification</div></div>
+    <div class="card"><div class="muted small">Acceptance criteria</div><strong style="font-size:20px;">${Number(ac.verified) || 0} verified</strong><div class="muted small">pending ${Number(ac.pending) || 0} · failed ${Number(ac.failed) || 0} · blocked ${Number(ac.blocked) || 0}</div></div>
+  </div>${runsTotal === 0 ? '<div class="empty" style="margin-top:12px;"><h3>No verification runs yet</h3><p>Independent verification runs record test findings and explicit independence. Start one from Verify Everything.</p></div>' : ''}`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Tests</h2><p>Recorded test and verification readiness for this project. Boolean readiness comes from named evidence — not an arbitrary percentage score.</p></div><button class="btn small" data-view="verify">Open Verify Everything</button></div>${cards}</div>`;
+}
+
+const GAME_SUBVIEW_NOTES = {
+  'game-overview': 'Original games from concept to playable builds. Every state below is recorded by the runtime; nothing here claims engine integration that has not run.',
+  'game-gdd': 'Deterministic GDD drafts and owner approval. Approving a draft records intent — it is not a playable build.',
+  'game-assets': 'Procedural, original, local creative studios. Open a game to create or review characters, worlds, animation, audio and cinematics.',
+  'game-builds': 'Durable checkpointed local build jobs. Interrupted jobs resume from the last completed checkpoint; engine builds require an installed engine and verified integration.',
+  'game-play': 'Playable slices and preview links. Use Play this game after active play defaults are set.',
+  'game-workforce': 'Planned production roles per game. Planning metadata only — no hire, payment or execution claim.',
+};
+async function loadGameSubView(view) {
+  const data = await api('/api/v1/game-studio/games' + projectQuery());
+  const games = data.games || [];
+  const meta = viewMetaFor(view);
+  const cards = games.map((g) => {
+    let actions = '';
+    if (view === 'game-overview') actions = `<button class="btn small" data-game-open="${esc(g.id)}">Open GDD</button><button class="btn small ghost" data-view="game">Open Game Studio</button>`;
+    else if (view === 'game-gdd') actions = `<button class="btn small" data-game-open="${esc(g.id)}">Open GDD v${esc(g.latestGdd?.version ?? '—')}</button><button class="btn small ghost" data-game-gdd="${esc(g.id)}">New GDD draft</button>`;
+    else if (view === 'game-assets') actions = `<button class="btn small" data-game-studios="${esc(g.id)}">Creative studios</button>`;
+    else if (view === 'game-builds') actions = `<button class="btn small" data-game-builds="${esc(g.id)}">Builds &amp; checkpoints</button>`;
+    else if (view === 'game-play') actions = `<button class="btn small primary" data-game-play="${esc(g.id)}">Play this game</button><a class="btn small" href="/game/" target="_blank" rel="noopener">Open reference slice</a>`;
+    else if (view === 'game-workforce') actions = `<button class="btn small" data-game-workforce="${esc(g.id)}">Workforce plan</button>`;
+    return `<article class="card v6-game-card" style="margin-bottom:8px;padding:12px;">
+      <div class="row"><span class="badge neutral">${esc(g.status || 'draft')}</span><strong style="flex:1;min-width:0;">${esc(g.name || 'Untitled game')}</strong><span class="muted small">GDD v${esc(g.latestGdd?.version ?? '—')} · ${esc(g.latestGdd?.status || 'draft')}</span></div>
+      <p class="muted small" style="margin:7px 0 5px;">${esc(g.concept || '')}</p>
+      <div class="muted small">${esc((g.platforms || []).join(', ') || 'no platforms')} · engine ${esc(g.engine || 'auto')}${g.engineProjectRef ? ` · Godot project ${esc(g.engineProjectRef)}` : ''}${g.engineExportRef ? ` · web export ${esc(g.engineExportRef)}` : ''}</div>
+      <div class="row" style="margin-top:8px;">${actions}</div>
+    </article>`;
+  }).join('');
+  const empty = `<div class="empty"><h3>No game projects yet</h3><p>Create a game project to record its GDD, assets, builds, playable slice and workforce plan.</p><button class="btn primary" data-game-new>＋ New game project</button></div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide v6-landing"><div class="view-title-row"><div><h2>${esc(meta[0])}</h2><p>${esc(meta[1])}</p></div><button class="btn small" data-game-new>＋ New game project</button></div><div class="v6-callout" style="margin-bottom:12px;">${esc(GAME_SUBVIEW_NOTES[view] || '')}</div>${cards || empty}</div>`;
+}
+
 async function loadCurrentView() {
   const el = $('#v3-view'); if (!el) return;
   if (!authContentAllowed()) return;
@@ -1006,6 +1713,14 @@ async function loadCurrentView() {
     else if (state.view === 'chat') await loadChat();
     else if (state.view === 'code') await loadCodeWorkspace();
     else if (state.view === 'game') await loadGameStudio();
+    else if (state.view === 'goals') await loadGoalsView();
+    else if (state.view === 'queue') await loadQueueView();
+    else if (state.view === 'knowledge') await loadKnowledgeView();
+    else if (state.view === 'code-files') await loadCodeFilesView();
+    else if (state.view === 'code-changes') await loadCodeChangesView();
+    else if (state.view === 'code-tests') await loadCodeTestsView();
+    else if (state.view === 'game-overview' || state.view === 'game-gdd' || state.view === 'game-assets'
+      || state.view === 'game-builds' || state.view === 'game-play' || state.view === 'game-workforce') await loadGameSubView(state.view);
     else if (state.view === 'backlog') await loadBacklog();
     else if (state.view === 'progress') await loadProgress();
     else if (state.view === 'actions') await loadActions();
@@ -1038,6 +1753,7 @@ async function loadCurrentView() {
     else if (state.view === 'compute') await loadCompute();
     else if (state.view === 'commercial') await loadCommercial();
     localizeRenderedView();
+    if (sidebarModelAvailable()) renderSidebarModel();
   } catch (error) {
     if (!authContentAllowed()) return;
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
@@ -1159,7 +1875,7 @@ function scheduleChatPoll() {
 async function newChat() {
   if (!authContentAllowed() || !nav) return;
   rememberConversation(null); state.messages = []; state.pendingFiles = [];
-  closeSidebar();
+  closeSidebar('navigate');
   const action = { type: 'navigate', conversationId: null, folderId: null, source: 'new-chat' };
   if (state.view !== 'chat') { action.experience = 'chat'; action.view = 'chat'; }
   const result = await navigateAction(action);
@@ -1169,7 +1885,7 @@ async function newChat() {
 }
 async function openConversation(id) {
   if (!nav) return;
-  closeSidebar();
+  closeSidebar('navigate');
   const action = { type: 'navigate', conversationId: id, source: 'conversation-list' };
   if (state.view !== 'chat') { action.experience = 'chat'; action.view = 'chat'; }
   const result = await navigateAction(action);
@@ -1614,6 +2330,7 @@ function renderQueueUi() {
   const html = composerGoalStripHtml() + queueTrayHtml();
   box.innerHTML = html;
   box.hidden = html.length === 0;
+  if (sidebarModelAvailable()) renderSidebarModel();
 }
 
 // --- Data loading: queue + goals ---------------------------------------------
@@ -2314,6 +3031,7 @@ async function loadBacklog() {
   state.backlogs = bs.backlogs || []; state.backlogItems = items.items || [];
   if (state.backlogId !== 'all' && !state.backlogs.some((b) => b.id === state.backlogId)) state.backlogId = 'all';
   renderBacklog();
+  if (sidebarModelAvailable()) renderSidebarModel();
 }
 function filteredBacklogItems() {
   let items = state.backlogItems;
@@ -2464,6 +3182,7 @@ async function loadProgress({ silent = false } = {}) {
   const data = await api('/api/v1/progress' + projectQuery(params));
   state.progress = data.prompts || []; state.progressCounts = data.counts || state.progressCounts;
   renderProgress();
+  if (sidebarModelAvailable()) renderSidebarModel();
   if (silent) el.scrollTop = scrollBefore;
   if (state.view === 'progress') state.progressTimer = setTimeout(() => { if (state.view === 'progress') loadProgress({ silent: true }).catch(() => {}); }, 5000);
 }
@@ -6270,7 +6989,16 @@ function resetWorkspaceMemory() {
   state.backlogs = []; state.backlogItems = []; state.backlogSelected = new Set(); state.progress = []; state.progressDetails = {}; state.progressExpanded = new Set(); state.pendingFiles = [];
   state.permissionGrant = null; state.permissionMode = 'auto';
   nav = null; navContext = null;
+  sidebarModel = null; sidebarFocusId = null;
+  sidebarOffsets = { pinned: 0, projects: 0, recents: 0 };
+  if (sidebarModelAvailable()) {
+    sidebarDrawerState = createSidebarDrawerState({ width: innerWidth });
+    const app = $('#v3-app'); if (app) app.classList.remove('sidebar-open');
+    const scrim = $('#v3-scrim'); if (scrim) scrim.hidden = true;
+    if (document.body && document.body.style) document.body.style.overflow = '';
+  }
   for (const sel of ['#v3-projects', '#v3-conversations', '#v3-primary-tabs', '#v3-header-tabs', '#v3-nav', '#v3-view', '#v3-panel-body', '#v3-attach-chips']) { const el = $(sel); if (el) el.innerHTML = ''; }
+  { const el = $('#v3-sidebar-groups'); if (el) el.innerHTML = ''; }
   for (const sel of ['#v3-project-select', '#v3-agent-select', '#v3-workspace-select']) { const el = $(sel); if (el) el.innerHTML = ''; }
   // Screen-reader live text and status lines can carry the previous project /
   // conversation name; clear them with the visible content on sign-out/lock.
@@ -6366,6 +7094,7 @@ function applyAuthChrome() {
   app.classList.toggle('auth-blocked', blocked);
   app.classList.toggle('auth-signed-in', state.auth.phase === 'signed_in');
   const bottom = $('#v3-bottom'); if (bottom) bottom.hidden = blocked;
+  if (bottom && sidebarModelAvailable()) bottom.hidden = true;
 }
 function renderAccountFooter() {
   const btn = $('#v3-account-button'); if (!btn) return;
@@ -6549,7 +7278,7 @@ function bindAccountUi() {
   window.addEventListener('resize', () => { if (state.auth.menuOpen) positionAccountMenu(); });
 }
 function ensureAccountUi() {
-  const foot = $('.side-foot'); if (!foot) return;
+  const foot = accountFooterHost(); if (!foot) return;
   // The static shell still contains a legacy "Owner / O" placeholder. Remove
   // it before it can be read or shown; v3-style.css hides it until then.
   for (const el of [...foot.querySelectorAll('.avatar, .side-user')]) { try { el.remove(); } catch { /* ignore */ } }
@@ -6730,7 +7459,7 @@ function renderAuthScreen() {
     return;
   }
   const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = true;
-  for (const sel of ['#v3-primary-tabs', '#v3-header-tabs', '#v3-nav', '#v3-projects', '#v3-conversations', '#v3-panel-body']) { const el = $(sel); if (el) el.innerHTML = ''; }
+  for (const sel of ['#v3-primary-tabs', '#v3-header-tabs', '#v3-nav', '#v3-projects', '#v3-conversations', '#v3-panel-body', '#v3-sidebar-groups']) { const el = $(sel); if (el) el.innerHTML = ''; }
   const workspace = $('#v3-workspace-select'); if (workspace) { workspace.innerHTML = '<option value="">Sign in to see workspaces</option>'; workspace.disabled = true; }
   const project = $('#v3-project-select'); if (project) project.innerHTML = '<option value="">Sign in to see projects</option>';
   const agent = $('#v3-agent-select'); if (agent) agent.innerHTML = '';
@@ -7189,13 +7918,14 @@ function handleViewClick(e) {
   if (t.dataset.authAction) { dispatchAuthAction(t.dataset.authAction); return; }
   if (state.auth.blocked) return;
   if (handleGoalActionClick(t)) return;
+  if (t.dataset && t.dataset.goalNew !== undefined) { state.goalCreateContext = { mode: 'next' }; openGoalCreateModal(); return; }
   if (t.dataset.view) { e.preventDefault(); setView(t.dataset.view); return; }
   if (t.dataset.suggestion) { const ta = $('#v3-input'); ta.value = t.dataset.suggestion; autosize(); saveDraft(); ta.focus(); return; }
   if (t.dataset.openConversation !== undefined) { if (t.dataset.openConversation) openConversation(t.dataset.openConversation); return; }
   if (t.dataset.openProgress) { state.progressExpanded.add(t.dataset.openProgress); saveExpanded(); setView('progress').then(() => loadProgressDetail(t.dataset.openProgress, { silent: true })); return; }
   if (t.dataset.cancelPrompt) { cancelPrompt(t.dataset.cancelPrompt); return; }
   if (t.dataset.messageActions) { openConversationMenuForPrompt(t.dataset.messageActions); return; }
-  if (state.view === 'game') {
+  if (state.view === 'game' || (typeof state.view === 'string' && state.view.startsWith('game-'))) {
     if (t.hasAttribute('data-game-new')) { openGameNewModal(); return; }
     if (t.hasAttribute('data-game-engines-discover')) { post('/api/v1/game-studio/engines/discover', {}).then((r) => { const detected = (r.engines || []).filter((e) => e.status !== 'not_detected').length; toast(`Engine discovery complete: ${detected} detected.`); return loadGameStudio(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.gameOpen) { openGameGddModal(t.dataset.gameOpen); return; }
@@ -7716,14 +8446,35 @@ async function openArtifactModal(id) {
 // ---------------------------------------------------------------------------
 // Static event binding
 // ---------------------------------------------------------------------------
-function bindStatic() {
-  bindQueueUi();
+// Old harnesses without the sidebar model only get the legacy strips. In the
+// browser the unified sidebar uses delegated listeners bound by ensureSidebarUi.
+function bindLegacySidebarStatic() {
   $('#v3-new-chat').addEventListener('click', newChat);
   $('#v3-search-open').addEventListener('click', openPalette);
+  $('#v3-primary-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) activatePrimaryTab(b.dataset.primaryTab); });
+  const headerTabs = $('#v3-header-tabs');
+  if (headerTabs) headerTabs.addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) activatePrimaryTab(b.dataset.primaryTab); });
+  const workspaceSelect = $('#v3-workspace-select');
+  if (workspaceSelect) workspaceSelect.addEventListener('change', (e) => chooseWorkspaceExplicitly(e.target.value));
+  $('#v3-nav').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+  $('#v3-bottom').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+  $('#v3-projects').addEventListener('click', (e) => { const b = e.target.closest('[data-project-id]'); if (b) selectProject(b.dataset.projectId); });
+  $('#v3-conversations').addEventListener('click', (e) => {
+    const menu = e.target.closest('[data-conversation-menu]'); if (menu) { openConversationMenu(menu.dataset.conversationMenu); return; }
+    const open = e.target.closest('[data-open-conversation]'); if (open) openConversation(open.dataset.openConversation);
+  });
+}
+function bindStatic() {
+  bindQueueUi();
+  if (!sidebarModelAvailable()) bindLegacySidebarStatic();
   $('#v3-palette-open').addEventListener('click', openPalette);
-  $('#v3-collapse').addEventListener('click', () => { if (innerWidth <= 980) closeSidebar(); else { const a = $('#v3-app'); a.classList.toggle('collapsed'); localStorage.setItem('shall.v3.collapsed', a.classList.contains('collapsed') ? '1' : '0'); } });
+  $('#v3-collapse').addEventListener('click', () => {
+    if (innerWidth <= 980) closeSidebar('dismiss');
+    else if (sidebarModelAvailable()) toggleSidebarRail();
+    else { const a = $('#v3-app'); a.classList.toggle('collapsed'); localStorage.setItem('shall.v3.collapsed', a.classList.contains('collapsed') ? '1' : '0'); }
+  });
   $('#v3-menu').addEventListener('click', openSidebar);
-  $('#v3-scrim').addEventListener('click', closeSidebar);
+  $('#v3-scrim').addEventListener('click', () => closeSidebar('dismiss'));
   const legacyThemeToggle = $('#v3-theme-toggle');
   if (legacyThemeToggle && legacyThemeToggle.hidden !== true && typeof legacyThemeToggle.addEventListener === 'function') {
     legacyThemeToggle.addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); });
@@ -7740,21 +8491,9 @@ function bindStatic() {
   $('#v3-files').addEventListener('change', (e) => { state.pendingFiles.push(...e.target.files); e.target.value = ''; renderAttachChips(); });
   $('#v3-mode').addEventListener('change', (e) => toast(MODE_HELP[e.target.value] || ''));
   $('#v3-queue-mode').addEventListener('change', (e) => { $('#v3-schedule-row').hidden = false; $('#v3-schedule-at').style.display = e.target.value === 'schedule' ? '' : 'none'; });
-  $('#v3-primary-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) activatePrimaryTab(b.dataset.primaryTab); });
-  const headerTabs = $('#v3-header-tabs');
-  if (headerTabs) headerTabs.addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) activatePrimaryTab(b.dataset.primaryTab); });
-  const workspaceSelect = $('#v3-workspace-select');
-  if (workspaceSelect) workspaceSelect.addEventListener('change', (e) => chooseWorkspaceExplicitly(e.target.value));
   window.addEventListener('popstate', () => { handlePopState().catch((error) => showNavigationError(error)); });
-  $('#v3-nav').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
   const modalBox = $('#v3-modal-box');
   if (modalBox) modalBox.addEventListener('click', handleModalGoalClick);
-  $('#v3-bottom').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
-  $('#v3-projects').addEventListener('click', (e) => { const b = e.target.closest('[data-project-id]'); if (b) selectProject(b.dataset.projectId); });
-  $('#v3-conversations').addEventListener('click', (e) => {
-    const menu = e.target.closest('[data-conversation-menu]'); if (menu) { openConversationMenu(menu.dataset.conversationMenu); return; }
-    const open = e.target.closest('[data-open-conversation]'); if (open) openConversation(open.dataset.openConversation);
-  });
   const viewEl = $('#v3-view');
   viewEl.addEventListener('click', handleViewClick);
   viewEl.addEventListener('change', handleViewChange);
@@ -7849,7 +8588,7 @@ function bindStatic() {
     }
     if (e.metaKey && e.key === 'Enter') { e.preventDefault(); sendPrompt(); }
   });
-  if (localStorage.getItem('shall.v3.collapsed') === '1' && innerWidth > 980) $('#v3-app').classList.add('collapsed');
+  if (!sidebarModelAvailable() && localStorage.getItem('shall.v3.collapsed') === '1' && innerWidth > 980) $('#v3-app').classList.add('collapsed');
 }
 function togglePanel() {
   const panel = $('#v3-panel'); panel.hidden = !panel.hidden;
