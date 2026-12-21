@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-230/231 — Queue/Goals live browser E2E + Arabic RTL/settings search merged
+
+**Status: goal round 39; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w81 (`7cf6092`) queue/Goals opt-in live Chromium E2E with real scheduler/gate worker: verified inline edit conflict 409 nothing overwritten/retry, delete tombstone+Undo, send-now busy→Parallel fork independent execution, Goal Draft→Activate→Pause freeze→Resume, progress 50% verified; 13 screenshots; opt-in test 1/1 passes in main. Limits: deterministic test worker, desktop only, no model/network.
+- Merged w80 (`ee0e7d3`) en/ar sidebar labels id-stable + RTL CSS + Settings search 15 sections en/ar; 5 tests; live sidebar E2E rerun passed. No screen reader/native; body copy English.
+- Full suite **1434 tests, 1428 pass, 0 fail, 6 skipped**. Active w78 provider persistence.
+
 ## CP-2026-12-22-229 — Native notification host wiring merged from w79; 1428 tests
 
 **Status: goal round 39; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
