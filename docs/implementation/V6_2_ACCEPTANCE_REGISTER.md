@@ -14,10 +14,10 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 | E01 | Bilingual nested lists/checklist/code/links; Tab/Shift+Tab/Enter/send/undo/redo/copy safe | Partial | w25 merged (`af4d1a5`, 18 tests): structural rich/fallback serialization, list Enter/outdent, Shift+Enter hard break, IME guard, draft persistence; live browser E2E/Tab/undo/code checks pending |
 | E02 | Structure survives draft/provider/storage/render/export/reopen/mobile | Planned | Versioned editor doc + deterministic Markdown pending |
 | E03 | IME/voice/menu/offline/editor-failure/slow boot produce at most one prompt | Partial | w25 merged: single getter, double-submit guard, fallback and late-rich watchdog tests; live slow-boot/voice/menu checks pending |
-| Q01 | Rapid A/B/C then D during upload: visible counts/order/edit/draft protection/attachments | In progress | w24 queue/API slice dispatched; UI tray pending |
+| Q01 | Rapid A/B/C then D during upload: visible counts/order/edit/draft protection/attachments | Partial | w24 merged (`4cd7539`): monotonic position + live queuePosition + API paging; queue tray UI/upload ordering not built |
 | Q02 | Reorder/pause/cancel/retry/branch; dependency/stale/parallel semantics | Planned | Queue controls pending |
 | Q03 | Lost ack/reconnect/restart/mobile: no lost accepted prompt or duplicate execution | Planned | Requires idempotent acceptance tests + relay |
-| Q04 | >200 then 10,000 seeded runs: recent/pending/cursor/counts/filter responsive | In progress | w24 fixes ordering/history; 10k benchmark pending |
+| Q04 | >200 then 10,000 seeded runs: recent/pending/cursor/counts/filter responsive | Partial | w24 newest-edge offset paging + total/hasMore/5 tests; keyset cursor, 10k benchmark and UI responsive filtering pending |
 | K01 | Remap/clear/reset/export/import conflicts, live hints/platform/device | In progress | w26 shortcut registry slice dispatched; UI/global wiring pending |
 | K02 | No accidental send/stop from terminal/code/preview/game/modal/IME/screen reader | Planned | Focus-priority integration/tests pending |
 | S01 | Settings relocation audit/canonical destination/migration/deep links/restore/defaults | Planned | Central Settings redesign not started |

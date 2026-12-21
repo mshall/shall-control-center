@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-189 — V6.2 prompt queue API pagination/order merged from w24; 788 tests
+
+**Status: goal active; V6.2 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-prompt-queue` (`4a3a646`) as `4cd7539`: GET /api/v1/prompts newest-edge paging (limit 1–500 default 200, offset, order asc/desc) + total/hasMore/nextOffset; POST `position` uses MAX+1 per project; queuePosition is live project-relative scheduler rank for queued non-cancel-requested runs; deterministic oldest-workspace default when omitted with explicit non-empty validated. Legacy explicit projectId guard preserved. 5 tests pass.
+- Limits: offset positional not keyset cursor; no historical backfill; shell still prints body.position; no queue tray/edit/reorder UI; POST /projects still defaults when workspaceId omitted (strict V6.2 rejection pending); no 10k benchmark. Full suite **788 tests, 787 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-188 — V6.2 QR pairing bootstrap merged from w27; 17 relay tests
 
 **Status: goal active; V6.2 active; #35/BR-09 still Partial.**
