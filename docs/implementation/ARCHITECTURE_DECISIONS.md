@@ -221,3 +221,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-045 — Unlinked preview annotations may be edited/deleted; linked annotations are immutable from Previews
 
 **Status:** Accepted · **Decision.** `PATCH /api/v1/previews/annotations/:id` revalidates coordinates (both or neither, 0–100), severity and comment and updates an unlinked annotation. `DELETE` removes an unlinked annotation. Once `action_item_id` is linked (CP-077), editing or deleting via Previews returns 400 so the downstream Action Required item is not silently invalidated; no edit history/undo/restore or bulk operation is provided.
+
+
+## ADR-046 — Preview navigate and single CSS click run in isolated headless Chrome under explicit owner action
+
+**Status:** Accepted · **Decision.** Migration `0040_preview_browser_actions` adds `preview_sessions.current_url` and `preview_actions`. Owner-triggered navigate/click require an active/owner_control browser session, absolute http(s) URL on an authorized host, validated selector and Chrome. Each action launches an isolated temporary Chrome profile via CDP, validates final URL host, records action metadata/text snippet, and updates current_url. This is not a persistent stream, multi-step automation, form typing, network-level host interception or agent-initiated computer use.

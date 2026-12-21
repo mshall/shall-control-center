@@ -107,3 +107,31 @@ test('preview captures are owner-triggered, authorized-domain bounded and stored
     await assert.rejects(() => svc.capture(s.id, { url: 'https://synthetic.example.invalid/page' }), /requires an active session/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('preview browser navigate/click uses injected runner only within authorized domains and records actions', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-preview-actions-')); const db = setup(); const calls = [];
+  try {
+    const svc = new PreviewService(db, {
+      dataDir: dir, captureRunner: async ({ filePath }) => writeFileSync(filePath, Buffer.from('png')),
+      actionRunner: async (args) => { calls.push(args); return args.selector ? { url: 'https://synthetic.example.invalid/#settings', title: 'Settings', textSnippet: 'Settings page' } : { url: 'https://synthetic.example.invalid/#chat', title: 'Shall', textSnippet: 'Chat page' }; },
+    });
+    const s = svc.createSession(browserSession());
+    await assert.rejects(() => svc.click(s.id, { selector: 'body' }), /no current URL/);
+    await assert.rejects(() => svc.navigate(s.id, { url: 'https://evil.invalid/' }), /authorized domains/);
+    const navigated = await svc.navigate(s.id, { url: 'https://synthetic.example.invalid/' });
+    assert.equal(navigated.actionType, 'navigate'); assert.equal(navigated.status, 'completed'); assert.equal(navigated.finalUrl, 'https://synthetic.example.invalid/#chat');
+    assert.equal(navigated.title, 'Shall'); assert.equal(navigated.textSnippet, 'Chat page'); assert.equal(calls[0].selector, null);
+    let session = svc.getSession(s.id); assert.equal(session.currentUrl, 'https://synthetic.example.invalid/#chat'); assert.equal(session.actions.length, 1);
+    const clicked = await svc.click(s.id, { selector: '[data-view="settings"]' });
+    assert.equal(clicked.actionType, 'click'); assert.equal(clicked.target, '[data-view="settings"]'); assert.equal(clicked.finalUrl, 'https://synthetic.example.invalid/#settings');
+    assert.equal(calls[1].selector, '[data-view="settings"]'); assert.equal(calls[1].url, 'https://synthetic.example.invalid/#chat');
+    session = svc.getSession(s.id); assert.equal(session.currentUrl, 'https://synthetic.example.invalid/#settings'); assert.equal(session.actions.length, 2); assert.equal(svc.listActions(s.id).length, 2);
+    await assert.rejects(() => svc.click(s.id, { selector: 'a\nb' }), /control characters/);
+    await assert.rejects(() => svc.navigate('missing', { url: 'https://synthetic.example.invalid/' }), /not found/);
+    const evilSvc = new PreviewService(db, { actionRunner: async () => ({ url: 'https://evil.invalid/', title: 'Evil' }) });
+    const evilSession = evilSvc.createSession(browserSession({ authorizedDomains: ['synthetic.example.invalid'] }));
+    await assert.rejects(() => evilSvc.navigate(evilSession.id, { url: 'https://synthetic.example.invalid/' }), /authorized domains/);
+    svc.revoke(s.id, { reason: 'done' });
+    await assert.rejects(() => svc.navigate(s.id, { url: 'https://synthetic.example.invalid/' }), /requires an active session/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

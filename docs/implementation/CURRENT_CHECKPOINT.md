@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-080 — Controlled preview browser actions: navigate + single CSS click via CDP
+
+**Status: private development branch; 576 tests (575 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (43/500).**
+
+- Migration `0040_preview_browser_actions`: `preview_sessions.current_url` + `preview_actions` (navigate/click target, status, final URL, title, text snippet, actor/time). `PreviewService.navigate/click` validate browser session active/owner_control, authorized host, http(s), selector; isolated headless Chrome via CDP temp profile, final URL host rechecked; records action + updates currentUrl.
+- API `POST /api/v1/previews/:id/navigate|click`, `GET …/actions`; UI **Navigate…**/**Click element…**, Current page, Page actions history. Real browser QA: navigate local URL → `…/#chat`, click `[data-view="settings"]` → `…/#settings`, title/text snippet recorded, UI actions (2); unauthorized host 400 with action count unchanged; zero errors/overflow. Evidence `reports/evidence/v5-preview-actions-2026-12-21.json` + screenshot `v5-preview-actions-ui.png`.
+- Limits: one owner-triggered navigate or single selector click per isolated run; no multi-step loop, type/form fill, hover/drag, streaming, screenshot interpretation or agent-initiated computer use; no network-level host blocking beyond URL checks.
+
 ## CP-2026-12-21-079 — Edit/delete unlinked preview annotations with linked-action immutability
 
 **Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (42/500).**

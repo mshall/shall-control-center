@@ -1,8 +1,9 @@
 // V5 Managed Preview / Computer Use — explicit scope, control ownership, manual
 // takeover/handover and append-only events. No UI stream/automation claimed.
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
+import { mkdirSync, rmSync, existsSync, statSync, readFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 
 const now = () => new Date().toISOString();
@@ -33,10 +34,51 @@ function runChromeCapture({ chromePath, url, width, height, filePath, profileDir
     });
   });
 }
+async function runBrowserAction({ chromePath, url, selector = null, timeoutMs = 20000 }) {
+  const profile = mkdtempSync(join(tmpdir(), 'shall-preview-action-')); let child = null; let ws = null; let stderr = ''; let timer = null;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const work = (async () => {
+    child = spawn(chromePath, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-2000); });
+    for (let i = 0; i < 120 && !existsSync(join(profile, 'DevToolsActivePort')); i += 1) { if (child.exitCode != null) break; await sleep(50); }
+    const lines = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n');
+    ws = new WebSocket(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
+    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('preview browser connection failed')); });
+    let seq = 0; const pending = new Map();
+    ws.onmessage = (event) => { const message = JSON.parse(event.data); if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); } };
+    const send = (method, params = {}, sessionId = null) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
+    const { targetId } = await send('Target.createTarget', { url });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId);
+    for (let i = 0; i < 80; i += 1) { const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') break; await sleep(100); }
+    await sleep(300);
+    if (selector) {
+      const expression = `(()=>{try{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return {ok:false,error:'selector not found'};el.click();return {ok:true};}catch(e){return {ok:false,error:'invalid selector: '+e.message};}})()`;
+      const clicked = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
+      if (!clicked.result?.value?.ok) throw new Error(clicked.result?.value?.error || 'preview click failed');
+      await sleep(600);
+      for (let i = 0; i < 40; i += 1) { const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') break; await sleep(100); }
+    }
+    const info = await send('Runtime.evaluate', { expression: 'JSON.stringify({url:location.href,title:document.title,text:(document.body?.innerText||"").slice(0,240)})', returnByValue: true }, sessionId);
+    const parsed = JSON.parse(info.result?.value || '{}');
+    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null };
+  })();
+  try {
+    return await Promise.race([work, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`preview browser action timed out after ${timeoutMs}ms`)), timeoutMs); })]);
+  } catch (error) {
+    throw new Error(`${error.message}${stderr ? ` :: ${stderr.slice(-300)}` : ''}`);
+  } finally {
+    if (timer) clearTimeout(timer); work.catch(() => {});
+    try { ws?.close(); } catch { /* already closed */ }
+    try { child?.kill('SIGKILL'); } catch { /* already gone */ }
+    await sleep(120);
+    try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort cleanup */ }
+  }
+}
 
 export class PreviewService {
-  constructor(db, { dataDir = null, chromePath = process.env.SHALL_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', captureRunner = null } = {}) {
-    this.db = db; this.dataDir = dataDir; this.chromePath = chromePath; this.captureRunner = captureRunner;
+  constructor(db, { dataDir = null, chromePath = process.env.SHALL_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', captureRunner = null, actionRunner = null } = {}) {
+    this.db = db; this.dataDir = dataDir; this.chromePath = chromePath; this.captureRunner = captureRunner; this.actionRunner = actionRunner;
   }
   #row(id) { return this.db.prepare('SELECT * FROM preview_sessions WHERE id = ?').get(id) ?? null; }
   #events(id) {
@@ -46,6 +88,12 @@ export class PreviewService {
   }
   #captures(id) {
     return this.db.prepare('SELECT * FROM preview_captures WHERE session_id = ? ORDER BY captured_at DESC, rowid DESC').all(id).map((r) => this.#captureView(r));
+  }
+  #actions(id) {
+    return this.db.prepare('SELECT * FROM preview_actions WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 100').all(id).map((r) => this.#actionView(r));
+  }
+  #actionView(r) {
+    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, actionType: r.action_type, target: r.target, status: r.status, finalUrl: r.final_url ?? null, title: r.title ?? null, textSnippet: r.text_snippet ?? null, error: r.error ?? null, actor: r.actor, createdAt: r.created_at };
   }
   #captureView(r) {
     return { id: r.id, sessionId: r.session_id, projectId: r.project_id, url: r.url, width: r.width, height: r.height, bytes: r.bytes, capturedAt: r.captured_at, actor: r.actor, createdAt: r.created_at, fileUrl: `/api/v1/previews/captures/${r.id}/file?projectId=${encodeURIComponent(r.project_id)}`, labels: { evidenceType: 'preview_screenshot', liveStream: false }, annotations: this.#captureAnnotations(r.id) };
@@ -63,10 +111,11 @@ export class PreviewService {
       authorizedApplication: row.authorized_application ?? null, authorizedProfile: row.authorized_profile ?? null,
       authorizedDomains: JSON.parse(row.authorized_domains_json || '[]'), allowedOperations: JSON.parse(row.allowed_operations_json || '[]'),
       dataClassification: row.data_classification, status: row.status, controlOwner: row.control_owner, agentName: row.agent_name ?? null,
-      currentOperation: row.current_operation ?? null, startedBy: row.started_by, lastActivityAt: row.last_activity_at,
+      currentOperation: row.current_operation ?? null, currentUrl: row.current_url ?? null, startedBy: row.started_by, lastActivityAt: row.last_activity_at,
       endedAt: row.ended_at ?? null, endedReason: row.ended_reason ?? null, createdAt: row.created_at, updatedAt: row.updated_at,
       labels: { recordType: 'preview_control_state', streamingImplemented: false },
       captures: this.#captures(row.id),
+      actions: this.#actions(row.id),
     };
     if (includeEvents) out.events = this.#events(row.id);
     return out;
@@ -158,6 +207,47 @@ export class PreviewService {
     if (row.status !== 'active' || row.control_owner !== 'agent') throw new Error(`agent cannot operate: session is ${row.status} with control owner ${row.control_owner}`);
     if (!agent || (row.agent_name && row.agent_name !== agent)) throw new Error('agent is not authorized for this preview session');
     return { valid: true, sessionId: id, projectId: row.project_id, agent };
+  }
+  listActions(id) {
+    if (!this.#row(id)) throw new Error('preview session not found');
+    return this.#actions(id);
+  }
+  #browserTarget(row, url) {
+    let target; try { target = new URL(url); } catch { throw new Error('preview URL must be an absolute http(s) URL'); }
+    if (!['http:','https:'].includes(target.protocol)) throw new Error('preview URL must be an absolute http(s) URL');
+    const domains = JSON.parse(row.authorized_domains_json || '[]').map((d) => d.toLowerCase());
+    if (!domains.includes(target.hostname.toLowerCase())) throw new Error('preview URL host is not in this session\'s authorized domains');
+    return target;
+  }
+  #browserSession(id) {
+    const row = this.#row(id); if (!row) throw new Error('preview session not found');
+    if (row.preview_kind !== 'browser') throw new Error('browser actions are supported for browser preview sessions only');
+    if (!['active','owner_control'].includes(row.status)) throw new Error(`preview session is ${row.status}; action requires an active session`);
+    if (!this.actionRunner && !existsSync(this.chromePath)) throw new Error('Chrome executable not found; set SHALL_CHROME_PATH to enable preview actions');
+    return row;
+  }
+  #recordAction(row, actionType, target, actor, result) {
+    const at = now(); const id = `pact_${randomUUID().slice(0, 12)}`;
+    this.db.prepare('INSERT INTO preview_actions (id,session_id,project_id,action_type,target,status,final_url,title,text_snippet,error,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(id, row.id, row.project_id, actionType, target, 'completed', result.url ?? null, result.title ?? null, result.textSnippet ?? null, null, actor || 'owner', at);
+    this.db.prepare('UPDATE preview_sessions SET current_url=?, last_activity_at=?, updated_at=? WHERE id=?').run(result.url ?? row.current_url ?? null, at, at, row.id);
+    return this.#actionView(this.db.prepare('SELECT * FROM preview_actions WHERE id = ?').get(id));
+  }
+  async navigate(id, { url, actor = 'owner', timeoutMs = 20000 } = {}) {
+    const row = this.#browserSession(id); const target = this.#browserTarget(row, url);
+    const result = await (this.actionRunner ?? runBrowserAction)({ chromePath: this.chromePath, url: target.href, selector: null, timeoutMs });
+    if (!result?.url) throw new Error('preview navigation returned no URL');
+    const finalUrl = new URL(result.url); this.#browserTarget(row, finalUrl.href);
+    return this.#recordAction(row, 'navigate', target.href, actor, { ...result, url: finalUrl.href });
+  }
+  async click(id, { selector, actor = 'owner', timeoutMs = 20000 } = {}) {
+    const row = this.#browserSession(id); const sel = text(selector, 'selector', 300, true);
+    if (/[\u0000-\u001f\u007f]/.test(sel)) throw new Error('selector must not contain control characters');
+    if (!row.current_url) throw new Error('preview has no current URL; navigate to an authorized page first');
+    this.#browserTarget(row, row.current_url);
+    const result = await (this.actionRunner ?? runBrowserAction)({ chromePath: this.chromePath, url: row.current_url, selector: sel, timeoutMs });
+    if (!result?.url) throw new Error('preview click returned no URL');
+    const finalUrl = new URL(result.url); this.#browserTarget(row, finalUrl.href);
+    return this.#recordAction(row, 'click', sel, actor, { ...result, url: finalUrl.href });
   }
   listCaptures(id) {
     if (!this.#row(id)) throw new Error('preview session not found');

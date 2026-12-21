@@ -54,6 +54,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-annotation-action-2026-12-21.json`
 - `reports/evidence/v5-preview-multiviewport-2026-12-21.json`
 - `reports/evidence/v5-preview-annotation-edit-2026-12-21.json`
+- `reports/evidence/v5-preview-actions-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -239,6 +240,14 @@ Replaced the capture URL prompt with a modal offering URL, viewport presets (des
 Added **Edit…** (prefilled modal updating comment, severity optional X/Y) and **Delete…** (confirmation) for annotations not linked to an action item; linked annotations refuse edit/delete with HTTP 400. Playwright with a real captured preview containing one editable and one linked annotation: only 1 edit/delete button shown; Edit modal prefill matched values; changed to 55%/45%, high, updated comment and UI/API reflected new values with old comment removed; Delete removed the annotation while linked note stayed and edit/delete buttons became 0; linked PATCH/DELETE → 400; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-annotation-edit-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-annotation-edit-ui.png`.
 
 **Limits:** linked annotations remain immutable from Previews; no history/audit trail of annotation edits, restore/undo, bulk edit/delete or editing after action linking.
+
+## Controlled preview browser actions QA (navigate + click)
+
+Added owner-triggered **Navigate…** and **Click element…** actions driving isolated Chrome headless through the Chrome DevTools Protocol (temporary profile per action; URL host restricted to session-authorized domains; click selector validated; final URL rechecked). New preview actions table records type, target, status, final URL/title/text snippet; UI shows Current page and Page actions history.
+
+**Playwright real run:** navigate default local URL → final `http://127.0.0.1:3949/#chat`, title `Shall Control Center — Workspace`, text snippet captured; Click element with `[data-view="settings"]` → final `…/#settings`, UI Current page updated and Page actions (2) shown. Unauthorized `https://evil.invalid/` navigate → HTTP 400, action count stayed 2; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-actions-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-actions-ui.png`.
+
+**Limits:** one owner-triggered navigate or single CSS click per isolated browser run; no multi-step autonomous loop, typing/form fill, hover/drag, screenshot interpretation, streaming or agent-initiated computer use. No network-level host blocking beyond URL validation (a clicked page could theoretically navigate externally inside the ephemeral profile before recheck); no touch/DPR emulation or desktop/emulator actions. Chrome required.
 
 ## Remaining V5 gaps after this QA
 

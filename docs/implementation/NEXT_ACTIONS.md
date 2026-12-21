@@ -179,6 +179,10 @@ Capture modal now offers desktop/mobile/tablet presets + custom bounded dimensio
 
 Unlinked annotations now Edit… (prefilled modal) and Delete… with confirmation; linked annotations reject edits/deletes 400. Playwright verified prefill/update/delete and linked immutability. Next: edit history/undo/restore, bulk operations, linked-annotation workflow, annotation regions, screenshot interpretation and live preview/automation.
 
+### Preview browser actions update (CP-080)
+
+Added controlled CDP navigate and single CSS-selector click for isolated Chrome headless preview profiles with authorized-domain checks, final-URL recheck, actions audit, currentUrl and UI controls. Real browser QA passed navigate → click → settings. Next: multi-step scripted actions, typing/form fill, network-level domain interception, element highlight/visual feedback, live stream/agent-initiated computer use, desktop/emulator actions.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

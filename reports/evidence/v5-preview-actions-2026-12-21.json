@@ -1,0 +1,50 @@
+{
+  "afterNav": {
+    "currentPage": "http://127.0.0.1:3949/#chat",
+    "hasClickButton": true,
+    "overflow": 0
+  },
+  "afterClick": {
+    "currentPage": "http://127.0.0.1:3949/#settings",
+    "overflow": 0
+  },
+  "actions": [
+    {
+      "id": "pact_32900970-376",
+      "sessionId": "ps_d5c6209b-090",
+      "projectId": "p_c303eddd",
+      "actionType": "click",
+      "target": "[data-view=\"settings\"]",
+      "status": "completed",
+      "finalUrl": "http://127.0.0.1:3949/#settings",
+      "title": "Shall Control Center — Workspace",
+      "textSnippet": "Skip to content\nS\nShall\n⇤\n＋\nNew chat\n⌘N\n⌕\nSearch\n⌘K\n⌂\nHome\n◌\nChat\n☰\nBacklog\n◔\nProgress\n◉\nAction Required\n⚙\nSettings\nPROJECTS\nV5 Preview Browser Action QA\nRECENTS\nNo conversations yet\nO\nOwner\nLocal workspace\n◐\n☰\nSettings\nExperience mode\nProj",
+      "error": null,
+      "actor": "owner",
+      "createdAt": "2026-12-21T10:01:40.959Z"
+    },
+    {
+      "id": "pact_7666da2d-a78",
+      "sessionId": "ps_d5c6209b-090",
+      "projectId": "p_c303eddd",
+      "actionType": "navigate",
+      "target": "http://127.0.0.1:3949/",
+      "status": "completed",
+      "finalUrl": "http://127.0.0.1:3949/#chat",
+      "title": "Shall Control Center — Workspace",
+      "textSnippet": "Skip to content\nS\nShall\n⇤\n＋\nNew chat\n⌘N\n⌕\nSearch\n⌘K\n⌂\nHome\n◌\nChat\n☰\nBacklog\n◔\nProgress\n◉\nAction Required\n⚙\nSettings\nPROJECTS\nV5 Preview Browser Action QA\nRECENTS\nNo conversations yet\nO\nOwner\nLocal workspace\n◐\n☰\nChat\nExperience mode\nProject\n",
+      "error": null,
+      "actor": "owner",
+      "createdAt": "2026-12-21T10:01:39.462Z"
+    }
+  ],
+  "sessionCurrentUrl": "http://127.0.0.1:3949/#settings",
+  "ui": {
+    "hasPageActions": true,
+    "hasSettings": true,
+    "overflow": 0
+  },
+  "badStatus": 400,
+  "actionsAfterBad": 2,
+  "consoleErrors": []
+}
