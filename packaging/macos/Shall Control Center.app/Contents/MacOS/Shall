@@ -1,31 +1,322 @@
 #!/bin/bash
-# Shall Control Center local macOS launcher.
+# Shall Control Center local macOS launcher (interim browser wrapper).
 # It starts/reuses the one detached runtime, then opens the V3 workspace in the
 # default browser. Closing the browser window does NOT stop background tasks.
 # This wrapper owns no duplicate frontend or backend.
 set -euo pipefail
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-APP_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-CONFIG="$APP_ROOT/Contents/Resources/runtime-config"
-if [ ! -f "$CONFIG" ]; then
-  osascript -e 'display alert "Shall Control Center" message "The app is not configured. Run scripts/install-macos-app.sh first." as critical' >/dev/null 2>&1 || true
+umask 077
+PATH="/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH
+
+# Resolve the executable and bundle root without trusting the caller's cwd.
+# Contents/MacOS/<executable> -> two parents up is the .app bundle root.
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [ -L "$SCRIPT_PATH" ]; do
+  LINK_TARGET="$(readlink "$SCRIPT_PATH")" || {
+    printf 'Shall Control Center: cannot resolve launcher symlink: %s\n' "$SCRIPT_PATH" >&2
+    exit 1
+  }
+  case "$LINK_TARGET" in
+    /*) SCRIPT_PATH="$LINK_TARGET" ;;
+    *) SCRIPT_PATH="$(dirname "$SCRIPT_PATH")/$LINK_TARGET" ;;
+  esac
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_PATH")" && pwd)" || {
+  printf 'Shall Control Center: cannot resolve launcher directory.\n' >&2
   exit 1
-fi
-# shellcheck disable=SC1090
-source "$CONFIG"
-NODE_BIN="${SHALL_NODE_BIN:-node}"
-SHALL_ROOT="${SHALL_ROOT:?runtime root missing from app configuration}"
-PORT_VALUE="${SHALL_PORT:-3995}"
-if [ ! -f "$SHALL_ROOT/scripts/shall.mjs" ]; then
-  osascript -e 'display alert "Shall Control Center" message "The configured repository was not found. Re-run the installer." as critical' >/dev/null 2>&1 || true
+}
+APP_ROOT="$(cd -P "$SCRIPT_DIR/../.." && pwd)" || {
+  printf 'Shall Control Center: cannot resolve application bundle root.\n' >&2
   exit 1
-fi
-cd "$SHALL_ROOT"
-"$NODE_BIN" scripts/shall.mjs start --port "$PORT_VALUE" --timeout 30000 >/tmp/shall-macos-app-launch.log 2>&1 || true
-URL="http://127.0.0.1:$PORT_VALUE/v3"
-if curl -fsS --max-time 2 "http://127.0.0.1:$PORT_VALUE/api/v1/health" >/dev/null 2>&1; then
-  /usr/bin/open "$URL"
+}
+case "$SCRIPT_DIR" in
+  "$APP_ROOT"/Contents/MacOS) ;;
+  *)
+    printf 'Shall Control Center: launcher is not inside a Contents/MacOS bundle directory.\n' >&2
+    exit 1
+    ;;
+esac
+case "$(basename "$APP_ROOT")" in
+  *.app) ;;
+  *)
+    printf 'Shall Control Center: application bundle root does not end in .app.\n' >&2
+    exit 1
+    ;;
+esac
+
+# User-scoped launcher log. Never use a fixed shared temporary path.
+if [ -n "${HOME:-}" ]; then
+  LOG_DIR="${HOME}/Library/Application Support/Shall Control Center/Logs"
 else
-  osascript -e 'display alert "Shall Control Center" message "The local runtime did not start. Check /tmp/shall-macos-app-launch.log or run make doctor in the repository." as critical' >/dev/null 2>&1 || true
+  LOG_DIR="$APP_ROOT/Contents/Resources/Logs"
+fi
+if ! mkdir -p "$LOG_DIR" 2>/dev/null; then
+  LOG_DIR="$APP_ROOT/Contents/Resources/Logs"
+  mkdir -p "$LOG_DIR" || {
+    printf 'Shall Control Center: cannot create a launcher log directory.\n' >&2
+    exit 1
+  }
+fi
+LOG_FILE="$LOG_DIR/launcher.log"
+if ! : >> "$LOG_FILE" 2>/dev/null; then
+  printf 'Shall Control Center: cannot write launcher log: %s\n' "$LOG_FILE" >&2
   exit 1
 fi
+log_line() {
+  printf '[%s] %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*" >> "$LOG_FILE"
+}
+show_alert() {
+  if [ "${SHALL_LAUNCHER_DIALOG:-1}" = "0" ]; then
+    return 0
+  fi
+  if [ -x /usr/bin/osascript ]; then
+    if ! /usr/bin/osascript -e 'on run argv' \
+      -e 'display alert "Shall Control Center" message (item 1 of argv) as critical' \
+      -e 'end run' "$1" >> "$LOG_FILE" 2>&1; then
+      log_line "WARN: osascript alert was not displayed."
+    fi
+  else
+    log_line "WARN: /usr/bin/osascript is unavailable; no alert displayed."
+  fi
+}
+fail() {
+  log_line "ERROR: $1"
+  show_alert "$1 (Log: $LOG_FILE)"
+  printf 'Shall Control Center: %s (log: %s)\n' "$1" "$LOG_FILE" >&2
+  exit 1
+}
+
+# Decode one shell-compatible config word without eval/source. This accepts the
+# single-quoted values written by this installer, legacy %q output (including
+# ANSI-C $'...' escapes), and plain words. Expansions are rejected.
+decode_config_word() {
+  local raw="$1" out="" i=0 n c next closed content
+  n=${#raw}
+  while [ "$i" -lt "$n" ]; do
+    c="${raw:$i:1}"
+    case "$c" in
+      "'")
+        i=$((i + 1))
+        closed=0
+        while [ "$i" -lt "$n" ]; do
+          c="${raw:$i:1}"
+          if [ "$c" = "'" ]; then
+            closed=1
+            i=$((i + 1))
+            break
+          fi
+          out+="$c"
+          i=$((i + 1))
+        done
+        [ "$closed" -eq 1 ] || return 1
+        ;;
+      '"')
+        i=$((i + 1))
+        closed=0
+        while [ "$i" -lt "$n" ]; do
+          c="${raw:$i:1}"
+          if [ "$c" = '"' ]; then
+            closed=1
+            i=$((i + 1))
+            break
+          fi
+          if [ "$c" = '\' ]; then
+            i=$((i + 1))
+            [ "$i" -lt "$n" ] || return 1
+            next="${raw:$i:1}"
+            case "$next" in
+              '"' | '\' | '$' | '`') out+="$next" ;;
+              *) out+="\\$next" ;;
+            esac
+            i=$((i + 1))
+          elif [ "$c" = '$' ] || [ "$c" = '`' ]; then
+            return 1
+          else
+            out+="$c"
+            i=$((i + 1))
+          fi
+        done
+        [ "$closed" -eq 1 ] || return 1
+        ;;
+      '\')
+        i=$((i + 1))
+        [ "$i" -lt "$n" ] || return 1
+        out+="${raw:$i:1}"
+        i=$((i + 1))
+        ;;
+      '$')
+        if [ "${raw:$((i + 1)):1}" != "'" ]; then
+          return 1
+        fi
+        i=$((i + 2))
+        content=""
+        closed=0
+        while [ "$i" -lt "$n" ]; do
+          c="${raw:$i:1}"
+          if [ "$c" = "'" ]; then
+            closed=1
+            i=$((i + 1))
+            break
+          fi
+          if [ "$c" = '\' ]; then
+            i=$((i + 1))
+            [ "$i" -lt "$n" ] || return 1
+            next="${raw:$i:1}"
+            case "$next" in
+              "'" | '"' | '?') content+="$next" ;;
+              *) content+="\\$next" ;;
+            esac
+            i=$((i + 1))
+          else
+            content+="$c"
+            i=$((i + 1))
+          fi
+        done
+        [ "$closed" -eq 1 ] || return 1
+        next="$(printf '%b' "$content")"
+        out+="$next"
+        ;;
+      '`' | ' ' | $'\t' | '~' | ';' | '&' | '|' | '<' | '>' | '(' | ')' | '{' | '}' | '*' | '?' | '[' | ']' | '#')
+        return 1
+        ;;
+      *)
+        out+="$c"
+        i=$((i + 1))
+        ;;
+    esac
+  done
+  CONFIG_WORD="$out"
+  return 0
+}
+
+# Only this bundle's own Config path may be read. Reject symlinks that escape
+# the bundle and reject the old accidental ~/Applications/Contents path.
+PLIST="$APP_ROOT/Contents/Info.plist"
+[ -f "$PLIST" ] && [ ! -L "$PLIST" ] || fail "The application bundle has no readable Info.plist: $PLIST"
+BUNDLE_ID="$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$PLIST" 2>> "$LOG_FILE")" || fail "The application bundle Info.plist is not valid."
+BUNDLE_EXECUTABLE="$(/usr/bin/plutil -extract CFBundleExecutable raw -o - "$PLIST" 2>> "$LOG_FILE")" || fail "The application bundle Info.plist has no CFBundleExecutable."
+[ "$BUNDLE_ID" = "com.shall.controlcenter.personal" ] || fail "Refusing to launch: unexpected application bundle identifier: $BUNDLE_ID"
+[ "$BUNDLE_EXECUTABLE" = "Shall" ] || fail "Refusing to launch: unexpected application bundle executable: $BUNDLE_EXECUTABLE"
+RESOURCES_DIR="$APP_ROOT/Contents/Resources"
+[ -d "$RESOURCES_DIR" ] && [ ! -L "$RESOURCES_DIR" ] || fail "The application bundle has no safe Resources directory."
+RESOLVED_RESOURCES="$(cd -P "$RESOURCES_DIR" && pwd)" || fail "The application bundle Resources directory cannot be resolved."
+[ "$RESOLVED_RESOURCES" = "$RESOURCES_DIR" ] || fail "Refusing to read a Resources directory outside the application bundle."
+CONFIG="$RESOURCES_DIR/runtime-config"
+[ -f "$CONFIG" ] && [ ! -L "$CONFIG" ] && [ -r "$CONFIG" ] || fail "The app is not configured. Run scripts/install-macos-app.sh first. (Missing bundle config: $CONFIG)"
+log_line "Launching Shall Control Center from $APP_ROOT"
+
+# Parse the trusted bundle config as data, never as shell code.
+CONFIG_ROOT=""
+CONFIG_NODE=""
+CONFIG_PORT=""
+LINE_NUMBER=0
+while IFS= read -r CONFIG_LINE || [ -n "$CONFIG_LINE" ]; do
+  LINE_NUMBER=$((LINE_NUMBER + 1))
+  case "$CONFIG_LINE" in
+    '' | '#'*) continue ;;
+  esac
+  case "$CONFIG_LINE" in
+    *=*) ;;
+    *) fail "Invalid runtime-config line $LINE_NUMBER: expected KEY=VALUE." ;;
+  esac
+  CONFIG_KEY="${CONFIG_LINE%%=*}"
+  CONFIG_RAW_VALUE="${CONFIG_LINE#*=}"
+  case "$CONFIG_KEY" in
+    SHALL_ROOT | SHALL_NODE_BIN | SHALL_PORT) ;;
+    *) continue ;;
+  esac
+  if ! decode_config_word "$CONFIG_RAW_VALUE"; then
+    fail "Invalid runtime-config value for $CONFIG_KEY at line $LINE_NUMBER."
+  fi
+  CONFIG_VALUE="$CONFIG_WORD"
+  case "$CONFIG_VALUE" in
+    *$'\n'* | *$'\r'*) fail "Invalid runtime-config value for $CONFIG_KEY: control characters are not allowed." ;;
+  esac
+  case "$CONFIG_KEY" in
+    SHALL_ROOT) CONFIG_ROOT="$CONFIG_VALUE" ;;
+    SHALL_NODE_BIN) CONFIG_NODE="$CONFIG_VALUE" ;;
+    SHALL_PORT) CONFIG_PORT="$CONFIG_VALUE" ;;
+  esac
+done < "$CONFIG"
+
+[ -n "$CONFIG_ROOT" ] || fail "runtime-config is missing SHALL_ROOT."
+[ -n "$CONFIG_NODE" ] || fail "runtime-config is missing SHALL_NODE_BIN."
+[ -n "$CONFIG_PORT" ] || CONFIG_PORT="3995"
+case "$CONFIG_NODE" in
+  /*) ;;
+  *) fail "SHALL_NODE_BIN must be an absolute executable path: $CONFIG_NODE" ;;
+esac
+if [ ! -f "$CONFIG_NODE" ] || [ ! -x "$CONFIG_NODE" ]; then
+  fail "The configured Node executable is missing or not executable: $CONFIG_NODE"
+fi
+if [ ! -d "$CONFIG_ROOT" ] || [ ! -f "$CONFIG_ROOT/scripts/shall.mjs" ]; then
+  fail "The configured repository was not found. Re-run the installer. (SHALL_ROOT: $CONFIG_ROOT)"
+fi
+case "$CONFIG_PORT" in
+  '' | *[!0-9]*) fail "Invalid SHALL_PORT in runtime-config: expected an integer from 1 to 65535." ;;
+esac
+if [ "${#CONFIG_PORT}" -gt 5 ] || [ "$((10#$CONFIG_PORT))" -lt 1 ] || [ "$((10#$CONFIG_PORT))" -gt 65535 ]; then
+  fail "Invalid SHALL_PORT in runtime-config: expected an integer from 1 to 65535."
+fi
+CONFIG_PORT="$((10#$CONFIG_PORT))"
+cd "$CONFIG_ROOT" || fail "Cannot enter the configured repository: $CONFIG_ROOT"
+log_line "Using repository $CONFIG_ROOT and Node $CONFIG_NODE (configured port $CONFIG_PORT)"
+
+# Canonical runtime lifecycle CLI path: the profile-config parser owns port
+# selection; --json reports the effective port when the requested one was busy.
+START_OUTPUT=""
+START_STATUS=0
+START_OUTPUT="$("$CONFIG_NODE" scripts/shall.mjs start --profile-config "$CONFIG" --timeout 30000 --json 2>> "$LOG_FILE")" || START_STATUS=$?
+printf '%s\n' "$START_OUTPUT" >> "$LOG_FILE"
+if [ "$START_STATUS" -ne 0 ]; then
+  fail "The local runtime could not be started (exit $START_STATUS). See log: $LOG_FILE"
+fi
+if ! PORT_VALUE="$(printf '%s' "$START_OUTPUT" | "$CONFIG_NODE" -e '
+let s = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (chunk) => { s += chunk; });
+process.stdin.on("end", () => {
+  let result;
+  try { result = JSON.parse(s); } catch (error) { process.exit(2); }
+  if (!result || result.ok !== true) process.exit(3);
+  const port = Number(result.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) process.exit(4);
+  process.stdout.write(String(port));
+});
+' 2>> "$LOG_FILE")"; then
+  fail "Could not read the effective runtime port from scripts/shall.mjs start --json output. See log: $LOG_FILE"
+fi
+log_line "Runtime start succeeded; effective port $PORT_VALUE"
+
+# Bounded loopback health check before opening the browser.
+HEALTH_URL="http://127.0.0.1:$PORT_VALUE/api/v1/health"
+HEALTHY=0
+ATTEMPT=0
+while [ "$ATTEMPT" -lt 10 ]; do
+  if /usr/bin/curl -fsS --connect-timeout 1 --max-time 1 "$HEALTH_URL" >> "$LOG_FILE" 2>&1; then
+    HEALTHY=1
+    break
+  fi
+  ATTEMPT=$((ATTEMPT + 1))
+  if [ "$ATTEMPT" -lt 10 ]; then
+    sleep 0.25
+  fi
+done
+if [ "$HEALTHY" -ne 1 ]; then
+  fail "The local runtime did not pass its health check at $HEALTH_URL. See log: $LOG_FILE"
+fi
+
+OPEN_BIN="${SHALL_OPEN_BIN:-/usr/bin/open}"
+case "$OPEN_BIN" in
+  /*) ;;
+  *) fail "SHALL_OPEN_BIN must be an absolute executable path: $OPEN_BIN" ;;
+esac
+if [ ! -f "$OPEN_BIN" ] || [ ! -x "$OPEN_BIN" ]; then
+  fail "The configured browser opener is missing or not executable: $OPEN_BIN"
+fi
+URL="http://127.0.0.1:$PORT_VALUE/v3"
+if ! "$OPEN_BIN" "$URL" >> "$LOG_FILE" 2>&1; then
+  fail "Could not open the workspace URL: $URL"
+fi
+log_line "Opened $URL"
+printf 'Shall Control Center is running at %s\n' "$URL"
