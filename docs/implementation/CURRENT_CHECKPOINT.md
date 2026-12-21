@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-194 — V6.2 settings registry/relocation inventory merged from w30; 866 tests
+
+**Status: goal active; V6.2/V6.3 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-settings-model` (`9ff256a`) as `4f1892d`: pure `settingsRegistry.js` with 15 sections, 59 definitions (9 current/50 proposed), 39 controls, 9 legacy links; normalized search, deep-link build/parse/resolve, default→owner→workspace→project precedence with elevation clamp/block, reset/reset scope, validation; full_admin deliberately not a settings option. 17 tests pass; inventory handoff records current/proposed/rationale/redundant controls and broken `/classic#settings` link.
+- Limits: no Settings UI render, HTTP persistence, migration, or browser test; proposed definitions are design proposals. Full suite **866 tests, 865 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-193 — V6.2 unified navigation route model merged from w28; 849 tests
 
 **Status: goal active; V6.2/V6.3 active; #35/BR-09 still Partial.**
