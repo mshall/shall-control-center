@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-083 — Retain blocked preview request URLs in action/script audit views
+
+**Status: private development branch; 577 tests (576 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (46/500).**
+
+- Migration `0042_preview_blocked_requests`: `blocked_json` on preview actions and script runs; runners return up to 50 blocked URLs; views expose `blocked: [...]`; Page actions and Script runs history show `blocked N: <first 3 URLs>`.
+- Real Chrome QA re-run: allowed 127.0.0.1 page fetch to `http://localhost:3943/data` (Node control 200) → run.blocked `["http://localhost:3943/data"]`, snippet ended `blocked`, UI showed `blocked 1`; zero errors/overflow. Evidence `reports/evidence/v5-preview-blocked-audit-2026-12-21.json` + screenshot `v5-preview-blocked-audit-ui.png`.
+- Limits: capped URL list per action/run; no dedicated filterable network log, request metadata/timestamps, per-request allowlist UI, or WebSocket/non-HTTP coverage.
+
 ## CP-2026-12-21-082 — Preview browser HTTP(S) host interception via CDP Fetch guard
 
 **Status: private development branch; 577 tests (576 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (45/500).**

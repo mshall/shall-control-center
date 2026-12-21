@@ -138,13 +138,13 @@ test('preview browser navigate/click uses injected runner only within authorized
 
 test('preview script runs validate bounded steps and record completed/failed script evidence', async () => {
   const db = setup(); const calls = [];
-  const svc = new PreviewService(db, { scriptRunner: async (args) => { calls.push(args); return { url: 'https://synthetic.example.invalid/#done', title: 'Done', textSnippet: 'Hello Shall' }; } });
+  const svc = new PreviewService(db, { scriptRunner: async (args) => { calls.push(args); return { url: 'https://synthetic.example.invalid/#done', title: 'Done', textSnippet: 'Hello Shall', blockedRequests: ['https://blocked.example/resource'] }; } });
   const s = svc.createSession(browserSession());
   await assert.rejects(() => svc.runSteps(s.id, { steps: [] }), /1–12 actions/);
   await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'click', selector: 'body' }] }), /requires a current URL/);
   await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'navigate', url: 'https://evil.invalid/' }] }), /authorized domains/);
   const run = await svc.runSteps(s.id, { steps: [{ type: 'navigate', url: 'https://synthetic.example.invalid/form' }, { type: 'fill', selector: '#name', value: 'Shall' }, { type: 'click', selector: '#go' }, { type: 'wait', ms: 100 }] });
-  assert.equal(run.status, 'completed'); assert.equal(run.finalUrl, 'https://synthetic.example.invalid/#done'); assert.equal(run.textSnippet, 'Hello Shall'); assert.equal(run.steps.length, 4); assert.equal(run.steps[1].value, 'Shall');
+  assert.equal(run.status, 'completed'); assert.equal(run.finalUrl, 'https://synthetic.example.invalid/#done'); assert.equal(run.textSnippet, 'Hello Shall'); assert.deepEqual(run.blocked, ['https://blocked.example/resource']); assert.equal(run.steps.length, 4); assert.equal(run.steps[1].value, 'Shall');
   assert.equal(calls[0].startUrl, 'https://synthetic.example.invalid/form'); assert.equal(calls[0].steps[2].type, 'click'); assert.deepEqual(calls[0].allowedHosts, ['synthetic.example.invalid']);
   const session = svc.getSession(s.id); assert.equal(session.currentUrl, 'https://synthetic.example.invalid/#done'); assert.equal(session.scriptRuns.length, 1);
   const waitRun = await svc.runSteps(s.id, { steps: [{ type: 'wait', ms: 20 }] }); assert.equal(waitRun.status, 'completed'); assert.equal(calls[1].startUrl, 'https://synthetic.example.invalid/#done');

@@ -236,3 +236,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-048 — Preview browser HTTP(S) traffic is guarded by CDP Fetch authorized-host checks
 
 **Status:** Accepted · **Decision.** Both preview browser runners attach via CDP, start at about:blank, enable Fetch interception before navigating to targets, and continue only HTTP(S) requests whose hostname is in the session authorized domains; others fail with BlockedByClient. Final URL hostname recheck remains. This adds request-level HTTP(S) domain guarding beyond pre/past URL validation but is not an OS firewall; WebSocket/non-HTTP traffic is not covered, and no per-request allowlist UI or blocked-request audit panel is provided.
+
+
+## ADR-049 — Blocked preview request URLs are retained in action/script audit views, capped per record
+
+**Status:** Accepted · **Decision.** Migration `0042_preview_blocked_requests` adds `blocked_json` to preview actions and script runs. The CDP Fetch guard returns up to 50 denied URLs; views expose `blocked` and UI history shows `blocked N: first-3`. This is an audit summary, not a network log: no methods/headers/timestamps, no filterable panel, no per-request allowlist decisions, and WebSocket/non-HTTP traffic remains uncovered.

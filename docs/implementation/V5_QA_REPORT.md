@@ -57,6 +57,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-actions-2026-12-21.json`
 - `reports/evidence/v5-preview-scripts-2026-12-21.json`
 - `reports/evidence/v5-preview-network-guard-2026-12-21.json`
+- `reports/evidence/v5-preview-blocked-audit-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -266,6 +267,14 @@ Hardened both navigate/click and script runners with CDP `Fetch.enable`: every H
 **Real Chrome QA:** allowed page at `http://127.0.0.1:3943/` clicked a button doing `fetch('http://localhost:3943/data')` (Node control fetch to the same endpoint returned 200). Recorded script run completed with snippet `Network guard QA / Fetch localhost / blocked`, proving the unauthorized-host request was blocked; UI Script runs (1) completed; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-network-guard-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-network-guard-ui.png`. Prior navigate/click and form-script Playwright QA were re-run successfully after the guard change.
 
 **Limits:** guard applies to CDP-intercepted HTTP(S) requests from the preview page; it is not an OS-level firewall, and non-HTTP schemes/WebSocket traffic are not covered by this rule. No per-request allowlist UI or blocked-request log/panel; authorization remains domain-level.
+
+## Preview blocked-request audit QA
+
+Migration `0042_preview_blocked_requests` adds `blocked_json` to preview actions and script runs. Runners now return the blocked URL list (up to 50) alongside count; views expose `blocked: [...]`; Page actions and Script runs history show `blocked N: <first 3 URLs>`.
+
+**Real Chrome QA re-run:** allowed 127.0.0.1 page fetched `http://localhost:3943/data` (Node control fetch 200); script run recorded `blocked: ["http://localhost:3943/data"]` and UI showed `blocked 1`; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-blocked-audit-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-blocked-audit-ui.png`.
+
+**Limits:** audit stores up to 50 denied URLs per action/script run; there is no dedicated filterable network log, request timestamps/methods/headers, per-request allowlist, or WebSocket/non-HTTP coverage.
 
 ## Remaining V5 gaps after this QA
 

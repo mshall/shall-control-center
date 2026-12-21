@@ -75,7 +75,7 @@ async function runBrowserAction({ chromePath, url, selector = null, allowedHosts
     }
     const info = await send('Runtime.evaluate', { expression: 'JSON.stringify({url:location.href,title:document.title,text:(document.body?.innerText||"").slice(0,240)})', returnByValue: true }, sessionId);
     const parsed = JSON.parse(info.result?.value || '{}');
-    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null, blockedRequests: blocked.length };
+    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null, blockedRequests: blocked.slice(0, 50) };
   })();
   try {
     return await Promise.race([work, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`preview browser action timed out after ${timeoutMs}ms`)), timeoutMs); })]);
@@ -136,7 +136,7 @@ async function runBrowserSteps({ chromePath, startUrl, steps, allowedHosts = [],
     }
     const info = await send('Runtime.evaluate', { expression: 'JSON.stringify({url:location.href,title:document.title,text:(document.body?.innerText||"").slice(0,240)})', returnByValue: true }, sessionId);
     const parsed = JSON.parse(info.result?.value || '{}');
-    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null, blockedRequests: blocked.length };
+    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null, blockedRequests: blocked.slice(0, 50) };
   })();
   try {
     return await Promise.race([work, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`preview script timed out after ${timeoutMs}ms`)), timeoutMs); })]);
@@ -170,11 +170,14 @@ export class PreviewService {
   #scriptRuns(id) {
     return this.db.prepare('SELECT * FROM preview_script_runs WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 50').all(id).map((r) => this.#scriptView(r));
   }
+  #blockedList(value) {
+    try { const parsed = JSON.parse(value || '[]'); return Array.isArray(parsed) ? parsed.map(String).slice(0, 50) : []; } catch { return []; }
+  }
   #scriptView(r) {
-    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, steps: JSON.parse(r.steps_json || '[]'), status: r.status, finalUrl: r.final_url ?? null, title: r.title ?? null, textSnippet: r.text_snippet ?? null, error: r.error ?? null, actor: r.actor, createdAt: r.created_at };
+    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, steps: JSON.parse(r.steps_json || '[]'), status: r.status, finalUrl: r.final_url ?? null, title: r.title ?? null, textSnippet: r.text_snippet ?? null, error: r.error ?? null, blocked: this.#blockedList(r.blocked_json), actor: r.actor, createdAt: r.created_at };
   }
   #actionView(r) {
-    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, actionType: r.action_type, target: r.target, status: r.status, finalUrl: r.final_url ?? null, title: r.title ?? null, textSnippet: r.text_snippet ?? null, error: r.error ?? null, actor: r.actor, createdAt: r.created_at };
+    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, actionType: r.action_type, target: r.target, status: r.status, finalUrl: r.final_url ?? null, title: r.title ?? null, textSnippet: r.text_snippet ?? null, error: r.error ?? null, blocked: this.#blockedList(r.blocked_json), actor: r.actor, createdAt: r.created_at };
   }
   #captureView(r) {
     return { id: r.id, sessionId: r.session_id, projectId: r.project_id, url: r.url, width: r.width, height: r.height, bytes: r.bytes, capturedAt: r.captured_at, actor: r.actor, createdAt: r.created_at, fileUrl: `/api/v1/previews/captures/${r.id}/file?projectId=${encodeURIComponent(r.project_id)}`, labels: { evidenceType: 'preview_screenshot', liveStream: false }, annotations: this.#captureAnnotations(r.id) };
@@ -313,7 +316,7 @@ export class PreviewService {
   }
   #recordAction(row, actionType, target, actor, result) {
     const at = now(); const id = `pact_${randomUUID().slice(0, 12)}`;
-    this.db.prepare('INSERT INTO preview_actions (id,session_id,project_id,action_type,target,status,final_url,title,text_snippet,error,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(id, row.id, row.project_id, actionType, target, 'completed', result.url ?? null, result.title ?? null, result.textSnippet ?? null, null, actor || 'owner', at);
+    this.db.prepare('INSERT INTO preview_actions (id,session_id,project_id,action_type,target,status,final_url,title,text_snippet,error,blocked_json,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, row.id, row.project_id, actionType, target, 'completed', result.url ?? null, result.title ?? null, result.textSnippet ?? null, null, JSON.stringify(result.blockedRequests || []), actor || 'owner', at);
     this.db.prepare('UPDATE preview_sessions SET current_url=?, last_activity_at=?, updated_at=? WHERE id=?').run(result.url ?? row.current_url ?? null, at, at, row.id);
     return this.#actionView(this.db.prepare('SELECT * FROM preview_actions WHERE id = ?').get(id));
   }
@@ -366,11 +369,11 @@ export class PreviewService {
       if (!result?.url) throw new Error('preview script returned no URL');
       this.#browserTarget(row, result.url);
     } catch (error) {
-      this.db.prepare('INSERT INTO preview_script_runs (id,session_id,project_id,steps_json,status,error,actor,created_at) VALUES (?,?,?,?,?,?,?,?)').run(`pscript_${randomUUID().slice(0, 12)}`, row.id, row.project_id, JSON.stringify(normalized), 'failed', String(error.message).slice(0, 4000), actor || 'owner', now());
+      this.db.prepare('INSERT INTO preview_script_runs (id,session_id,project_id,steps_json,status,error,blocked_json,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?)').run(`pscript_${randomUUID().slice(0, 12)}`, row.id, row.project_id, JSON.stringify(normalized), 'failed', String(error.message).slice(0, 4000), '[]', actor || 'owner', now());
       throw error;
     }
     const at = now(); const runId = `pscript_${randomUUID().slice(0, 12)}`;
-    this.db.prepare('INSERT INTO preview_script_runs (id,session_id,project_id,steps_json,status,final_url,title,text_snippet,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(runId, row.id, row.project_id, JSON.stringify(normalized), 'completed', result.url, result.title ?? null, result.textSnippet ?? null, actor || 'owner', at);
+    this.db.prepare('INSERT INTO preview_script_runs (id,session_id,project_id,steps_json,status,final_url,title,text_snippet,blocked_json,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(runId, row.id, row.project_id, JSON.stringify(normalized), 'completed', result.url, result.title ?? null, result.textSnippet ?? null, JSON.stringify(result.blockedRequests || []), actor || 'owner', at);
     this.db.prepare('UPDATE preview_sessions SET current_url=?, last_activity_at=?, updated_at=? WHERE id=?').run(result.url, at, at, row.id);
     return this.#scriptView(this.db.prepare('SELECT * FROM preview_script_runs WHERE id = ?').get(runId));
   }

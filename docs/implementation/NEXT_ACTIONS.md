@@ -191,6 +191,10 @@ Added bounded 1–12 step JSON preview scripts (navigate/click/fill/wait) in one
 
 CDP Fetch guard now blocks preview HTTP(S) requests to hosts outside authorized domains during navigate/click and script runs; runners start at about:blank before enabling the guard; final URL still checked. Real QA: cross-host localhost fetch shown blocked (control 200). Next: toggle/allowlist per request, blocked-request audit UI, WebSocket/non-HTTP policy, loops/conditions and scheduled/agent runs.
 
+### Preview blocked-request audit update (CP-083)
+
+Blocked URLs (up to 50) now retained in preview action/script run views and shown as `blocked N` in history; QA confirmed blocked array + UI. Next: filterable network log with request metadata, per-request allowlist decisions, WebSocket/non-HTTP policy, loops/conditions and scheduled runs.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
