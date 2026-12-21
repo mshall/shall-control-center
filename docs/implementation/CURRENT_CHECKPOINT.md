@@ -2,7 +2,7 @@
 
 ## CP-2026-12-21-097 — V6 playable reference game: Lantern Meadows web vertical slice
 
-**Status: private development branch; 591 tests (590 pass, 1 skipped); goal active.**
+**Status: private development branch; 591 tests (590 pass, 1 skipped); goal active. Commits de1ffc9 + 695db9b (tracked validated dist).**
 
 - Added original local web game at `/game/` (source `game/reference/src`, deterministic dist + SHA manifest built by `scripts/build-game-reference.mjs`; runtime loader `gameReference.js` validates missing/corrupt files; Game Studio links "Play reference slice"). No external assets, network, ads or paid calls.
 - Gameplay: Canvas 2D original fox/lantern, keyboard arrows/WASD + touch D-pad, hedge collision, firefly collection, unlocked beacon/exit completion, shadow chaser with stumble recovery; three distinct levels First Light/Babbling Brook/Moonlit Grove (3/4/5 fireflies; walls and shadows differ); Classic/Twilight variants change palette and shadow speed and restart the run.
