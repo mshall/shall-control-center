@@ -1,0 +1,21 @@
+{
+  "name": "Pre-V6.4 consistent owner data backup (read-only copy; no live data modified)",
+  "ok": true,
+  "createdAt": "2026-12-21T18:27:07.444Z",
+  "sourceDataProfile": "default",
+  "backupFile": "~/Library/Application Support/shall-control-center/backups/pre-v64-2026-12-21T18-27-07.424Z.db",
+  "bytes": 2318336,
+  "sha256": "5779cd6cf214befbd5100ef0d09e3529772780f9431f545fe0fd6e2dbd34d62e",
+  "integrity": "ok",
+  "counts": {
+    "workspaces": 2,
+    "projects": 6,
+    "prompt_runs": 0,
+    "game_projects": 0,
+    "approvals": 0,
+    "devices": 3,
+    "attachments": 3,
+    "backups": 0
+  },
+  "note": "Backup created before V6.4 auth migrations; file mode 0600; outside repo. Counts are inventory only; no content names/tokens included."
+}

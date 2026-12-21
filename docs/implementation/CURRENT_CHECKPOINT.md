@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-201 — Pre-V6.4 consistent owner backup (no live data modified)
+
+**Status: goal active; V6.4 active.**
+
+- Created a consistent SQLite backup of the live owner runtime database outside the repo at `~/Library/Application Support/shall-control-center/backups/pre-v64-2026-12-21T18-27-07.424Z.db` (mode 0600, 2,318,336 B, SHA-256 prefix `5779cd6cf214befb`), `PRAGMA integrity_check = ok`. Inventory counts only: 2 workspaces, 6 projects, 0 prompt_runs, 0 game_projects, 0 approvals, 3 devices, 3 attachments. No content/names/tokens exported into git; live data untouched.
+- Evidence `reports/evidence/v64-owner-pre-migration-backup-2026-12-21.json`. This is the recovery baseline before any V6.4 auth/membership migration; migrations must first dry-run on synthetic/fixture DBs.
+
 ## CP-2026-12-21-200 — V6.4 addendum merged into roadmap/acceptance baseline; identity/packaging/update swarm dispatched
 
 **Status: goal active; V6.4 active; V6.3/V6.2 active; #35/BR-09 Partial. No V6.4 row Passed.**
