@@ -21,17 +21,20 @@
 //     "Not configured" with no connect button + the 1 gated loopback provider),
 //     the real vault/persistence summary and the empty account list;
 //   - Begin connect POSTs /begin, then the browser really navigates top-level to
-//     a DIFFERENT-SITE loopback provider (http://localhost:<port>): the
-//     SameSite=Strict session cookie is NOT sent on the redirect, the narrow
-//     HttpOnly SameSite=Lax binding cookie IS, the callback completes and the
-//     returned HTML page links back to /v3 with pluginConnection markers;
+//     the gated loopback provider (http://localhost:<port> while the runtime is
+//     127.0.0.1, so Sec-Fetch-Site is cross-site): the narrow HttpOnly
+//     SameSite=Lax binding cookie is sent; Chromium also sends the Strict
+//     session cookie on this loopback→loopback navigation, so a separate
+//     binding-only step clears the session cookie while the provider holds
+//     /authorize to prove the Lax-only admission path in a real browser;
 //   - following that link reloads fresh status: the Connections tab opens, the
 //     UI shows the Connected account + Default account badge, the success
 //     banner, the Disconnect… button and the attempt snapshot is cleared;
 //   - Disconnect… opens the native confirm, then revocations instructions are
 //     shown and the account history row reads Disconnected;
-//   - a real provider deny (error=access_denied) returns to /v3 and the UI
-//     shows the denied banner from the same-origin referrer's safe error code;
+//   - a real provider deny (error=access_denied) returns to /v3 via the HTML
+//     return link's allow-listed pluginConnectionCode and the UI shows the
+//     denied banner (document.referrer stays empty: Referrer-Policy no-referrer);
 //   - a replayed callback URL is refused 409 attempt_replayed in the browser;
 //     an unknown state is refused 400 state_mismatch;
 //   - no state / code / token / cookie value ever appears in the DOM, web
@@ -316,12 +319,21 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
         fix: "Added '/v3/sidebarModel.js' to authPublicPaths (one-line addition; no other app.js change).",
         verified: 'Signed-out GET /v3/sidebarModel.js now 200 while data routes stay 401; the real landing renders and its Sign in with Google button completes the loopback IdP sign-in in Chromium.',
       },
+      {
+        id: 'callback-return-outcome-code',
+        file: 'apps/local-runtime/src/app.js',
+        severity: 'correctness / UX (real denied attempt showed the generic retry banner)',
+        symptom: 'After a real provider denial, following the callback HTML return link showed the conservative retry banner instead of the denied banner: the link carried no outcome code and the callback response sends Referrer-Policy: no-referrer, so document.referrer was empty.',
+        cause: 'pluginConnectionReply returned the bare returnTarget route; the client could only recover the error from document.referrer, which the no-referrer policy suppresses.',
+        fix: 'pluginConnectionReply now uses pluginConnectionHtmlReturnRoute, which appends pluginConnectionCode=<allow-listed error code> (keys of pluginConnectionErrorStatus) to the HTML return link for failed outcomes only; success links are unchanged and no state/code/token is ever appended.',
+        verified: 'Real denied return renders data-plugin-connection-result="denied" with data-plugin-connection-code="authorization_denied" and the denied message; replay (attempt_replayed) and wrong-state (state_mismatch) links carry their allow-listed codes; the success link still has no pluginConnectionCode; return markers are stripped after finalize; document.referrer stays empty and Referrer-Policy remains no-referrer.',
+      },
     ],
     limits: [
       'Headless Chromium only at 1440x900; no physical display, screen reader, VoiceOver or native WKWebView pass.',
       'The IdP and OAuth provider are the gated loopback test seams (SHALL_AUTH_TEST_* / SHALL_PLUGIN_CONNECTION_TEST_*), not a vendor; no vendor network or real Keychain was used. The connection lifecycle, HTTP routes, auth gate, cookies, redirects and UI are real.',
       'The loopback provider is addressed as http://localhost:<port> while the runtime is http://127.0.0.1:<port>, so Sec-Fetch-Site reports cross-site. Measured in Chromium 161: it STILL sends the SameSite=Strict session cookie on this loopback→loopback top-level navigation (all loopback hosts behave as same-site for cookie inclusion). The natural success path is therefore session-admitted; a dedicated binding-only step clears the session cookie during a held provider authorize and proves the SameSite=Lax binding-cookie admission path in the real browser (session absent, binding present, 200, real token exchange).',
-      'The callback HTML return link carries pluginConnection=return + provider only, not the lifecycle outcome code (the known w78/w82 limit). A denied attempt therefore relies on document.referrer. Measured: the callback response sends Referrer-Policy: no-referrer, so document.referrer is empty and the returned UI shows the conservative retry banner instead of the denied banner (no false success). If a same-origin callback-shaped referrer is present, the allow-listed mapping shows denied (route-fulfilled probe asserted); a follow-up should append a safe pluginConnectionCode=authorization_denied (or relax no-referrer for the callback link).',
+      'A real provider denial previously returned to the conservative retry banner because the callback HTML return link carried no outcome code and the callback response sends Referrer-Policy: no-referrer (empty document.referrer). Fixed: failed outcomes now append the allow-listed pluginConnectionCode to the HTML return link (success links unchanged); the real browser shows the denied banner and strips the code from the URL. Referrer-Policy stays no-referrer; the client referrer fallback is unchanged but no longer needed for this flow.',
       'Revocation is instructions-only: the gated test flow has no https revocation URL, so the revocation panel shows the provider default instructions and no external link. The local credential is removed from the injected vault by the real disconnect route.',
       'The test ends after the UI-visible disconnect/denied/replay states; it does not apply updates, touch the owner data dir or the login Keychain.',
       'No oauth token, authorization code, state, verifier, session cookie or binding cookie value is written to the evidence JSON or console output by this test (asserted in secretHygiene).',
@@ -805,7 +817,7 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     assert.equal(returnUrl.searchParams.get('view'), 'plugins');
     assert.equal(returnUrl.searchParams.get('pluginConnection'), 'return');
     assert.equal(returnUrl.searchParams.get('pluginConnectionProvider'), PROVIDER_ID);
-    assert.equal(returnUrl.searchParams.get('pluginConnectionCode'), null, 'KNOWN LIMIT: callback HTML link carries no outcome code');
+    assert.equal(returnUrl.searchParams.get('pluginConnectionCode'), null, 'success links do not carry an outcome code (success comes from fresh status + snapshot)');
     assert.equal(returnUrl.searchParams.get('workspaceId'), ws);
     const callbackHtml = await page.content();
     await recordDomSample('callback-success');
@@ -997,11 +1009,15 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     const replayHtml = await replayPage.content();
     const replaySecretsLeak = [...secrets].some((s) => replayHtml.includes(s));
     assert.equal(replaySecretsLeak, false, 'replay HTML contains no secret value');
+    const replayReturnHref = await replayPage.getByRole('link', { name: 'Return to Shall Control Center' }).getAttribute('href');
+    assert.equal(new URL(replayReturnHref, base).searchParams.get('pluginConnection'), 'return');
+    assert.equal(new URL(replayReturnHref, base).searchParams.get('pluginConnectionCode'), 'attempt_replayed');
     await replayPage.close();
     evidence.checks.replay = {
       status: 409,
       heading: 'Connection not completed',
       errorCodeShown: 'attempt_replayed',
+      callbackLinkOutcomeCode: 'attempt_replayed',
       tokenExchangeCountUnchanged: true,
       connectionCountStill: 1,
       noSecretInHtml: true,
@@ -1062,8 +1078,8 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     };
 
     // =====================================================================
-    // 7. Denied flow: provider denies (error=access_denied) → HTML return →
-    //    same-origin referrer safe error → denied banner.
+    // 7. Denied flow: provider denies (error=access_denied) → HTML return link
+    //    carries allow-listed pluginConnectionCode=authorization_denied → denied banner.
     // =====================================================================
     trace('disconnected; denied flow begin');
     await settleNetwork(page);
@@ -1086,32 +1102,38 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     assert.equal(deniedCallbackReq.secFetchSite, 'cross-site');
     t.diagnostic(`denied callback request cookies: session=${deniedCallbackReq.hasSessionCookie} binding=${deniedCallbackReq.hasBindingCookie}`);
     await shot('denied-callback', { fullPage: true });
+    await recordDomSample('denied-callback');
     const deniedReturnLink = page.getByRole('link', { name: 'Return to Shall Control Center' });
     const deniedReturnHref = await deniedReturnLink.getAttribute('href');
-    assert.equal(new URL(deniedReturnHref, base).searchParams.get('pluginConnection'), 'return');
-    assert.equal(new URL(deniedReturnHref, base).searchParams.get('pluginConnectionCode'), null);
+    const deniedReturnParams = new URL(deniedReturnHref, base).searchParams;
+    assert.equal(deniedReturnParams.get('pluginConnection'), 'return');
+    assert.equal(deniedReturnParams.get('pluginConnectionProvider'), PROVIDER_ID);
+    assert.equal(deniedReturnParams.get('pluginConnectionCode'), 'authorization_denied',
+      'the callback HTML return link carries the allow-listed failure outcome code');
 
     trace('denied callback loaded; click return');
     await deniedReturnLink.click();
-    await page.waitForSelector('[data-plugin-connection-result]', { state: 'visible', timeout: 30000 });
+    await page.waitForSelector('[data-plugin-connection-result="denied"]', { state: 'visible', timeout: 30000 });
     await page.waitForFunction((id) => Boolean(document.querySelector(`[data-plugin-connection-provider="${id}"]`)), PROVIDER_ID, { timeout: 30000 });
-    const deniedResult = page.locator('[data-plugin-connection-result]').first();
+    const deniedResult = page.locator('[data-plugin-connection-result="denied"]').first();
     const deniedResultKind = await deniedResult.getAttribute('data-plugin-connection-result');
     const deniedResultCode = await deniedResult.getAttribute('data-plugin-connection-code');
     const deniedResultText = (await deniedResult.innerText()).replace(/\s+/g, ' ').trim();
+    const deniedResultMessage = (await deniedResult.locator('p').first().innerText()).trim();
     const deniedReferrer = await page.evaluate(() => document.referrer);
     const deniedCallbackHeader = ui.callbackResponseHeaders.filter((h) => h.status === 403).pop() || null;
-    assert.equal(deniedReferrer, '', 'Referrer-Policy: no-referrer suppresses document.referrer from the callback HTML page');
+    assert.equal(deniedReferrer, '', 'Referrer-Policy: no-referrer still suppresses document.referrer (the outcome no longer depends on it)');
     assert.ok(deniedCallbackHeader, 'the denied callback HTML response was observed');
     assert.equal(deniedCallbackHeader.referrerPolicy, 'no-referrer');
-    // KNOWN LIMIT (measured in the real browser): the callback HTML link has no
-    // outcome code and the callback response sends Referrer-Policy: no-referrer,
-    // so document.referrer is empty. The UI cannot tell this denial from an
-    // unconfirmed attempt and shows the conservative retry banner.
-    assert.equal(deniedResultKind, 'retry', 'KNOWN LIMIT: a denied attempt returns to a conservative retry banner, not the denied banner');
-    assert.equal(deniedResultCode, null);
-    assert.match(deniedResultText, /The connection was not completed for Fixture Loopback OAuth Provider\. No new account is connected\. Begin connect to try again\./);
+    assert.equal(deniedResultKind, 'denied', 'the real denied return now shows the denied banner');
+    assert.equal(deniedResultCode, 'authorization_denied');
+    assert.equal(deniedResultMessage, 'Authorization was denied at the provider. No account was connected. You can try again.');
     assert.match(deniedResultText, /Try again/);
+    const deniedUrlAfterReturn = new URL(page.url());
+    assert.equal(deniedUrlAfterReturn.searchParams.get('view'), 'plugins');
+    assert.equal(deniedUrlAfterReturn.searchParams.has('pluginConnection'), false);
+    assert.equal(deniedUrlAfterReturn.searchParams.has('pluginConnectionProvider'), false);
+    assert.equal(deniedUrlAfterReturn.searchParams.has('pluginConnectionCode'), false, 'return markers including the outcome code are stripped after finalize');
     const cardsAfterDenied = await readConnections();
     const testCardAfterDenied = cardsAfterDenied.find((c) => c.providerId === PROVIDER_ID);
     assert.equal(testCardAfterDenied.statusKind, 'disconnected', 'still only the disconnected history after a denied attempt');
@@ -1119,59 +1141,25 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     assert.equal(vaultStore.size, 0);
     await scrollTop();
     await shot('denied', { fullPage: true });
-    await recordDomSample('denied-retry');
+    await recordDomSample('denied');
     evidence.checks.denied = {
       callbackStatus: 403, callbackHeading: 'Connection not completed', callbackErrorCodeOnCallbackPage: 'authorization_denied',
       callbackRequestHadBindingCookie: true, callbackRequestSecFetchSite: 'cross-site',
       callbackRequestHadSessionCookie: deniedCallbackReq.hasSessionCookie,
       tokenExchangeCountUnchanged: true, vaultSecretCount: 0, activeConnections: 0,
+      callbackLinkOutcomeCode: 'authorization_denied',
+      callbackLinkCarriesAllowListedCodeOnly: true,
       uiResultAfterReturn: deniedResultKind, uiResultCodeAfterReturn: deniedResultCode,
-      uiMessageAfterReturn: deniedResultText,
+      uiMessageAfterReturn: deniedResultMessage,
       tryAgainOffered: true,
       documentReferrerEmpty: deniedReferrer === '',
       callbackReferrerPolicy: deniedCallbackHeader.referrerPolicy,
-      callbackLinkOutcomeCode: null,
-      limitObserved: 'Callback HTML return link carries no outcome code and the callback response sends Referrer-Policy: no-referrer, so document.referrer is empty: the UI falls back to the conservative retry banner after a real provider denial (no false success, but no explicit denied message).',
+      returnMarkersStrippedAfterDenied: true,
+      deniedBannerFromOutcomeCode: true,
     };
 
     // =====================================================================
-    // 8. Client referrer-mapping probe: IF the browser sent a same-origin
-    //    callback-shaped referrer (safe error query only), the allow-listed
-    //    mapping shows the denied banner. This isolates the client logic from
-    //    the no-referrer policy measured above.
-    // =====================================================================
-    trace('denied return (retry) verified; referrer probe');
-    const deniedReturnUrl = new URL(deniedReturnHref, base).href;
-    const referrerProbeUrl = `${base}/api/v1/plugins/connections/${PROVIDER_ID}/callback?error=access_denied`;
-    const probeHref = deniedReturnUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    const referrerRoute = (route) => route.fulfill({
-      status: 200, contentType: 'text/html; charset=utf-8',
-      headers: { 'referrer-policy': 'unsafe-url' },
-      body: `<!doctype html><html><head><title>Referrer probe</title></head><body><a id="probe-return" href="${probeHref}">probe return</a></body></html>`,
-    });
-    await context.route(referrerProbeUrl, referrerRoute);
-    const fallbackPage = await context.newPage();
-    attach(fallbackPage);
-    await fallbackPage.goto(referrerProbeUrl, { waitUntil: 'domcontentloaded' });
-    await fallbackPage.locator('#probe-return').click();
-    await fallbackPage.waitForSelector('[data-plugin-connection-result="denied"]', { state: 'visible', timeout: 30000 });
-    const fallbackResult = fallbackPage.locator('[data-plugin-connection-result="denied"]').first();
-    assert.equal(await fallbackResult.getAttribute('data-plugin-connection-code'), 'authorization_denied');
-    const fallbackText = (await fallbackResult.innerText()).replace(/\s+/g, ' ').trim();
-    assert.match(fallbackText, /Authorization was denied at the provider\. No account was connected\. You can try again\./);
-    const fallbackReferrer = await fallbackPage.evaluate(() => document.referrer);
-    assert.match(fallbackReferrer, new RegExp(`/api/v1/plugins/connections/${PROVIDER_ID}/callback\\?error=access_denied$`));
-    await fallbackPage.close();
-    await context.unroute(referrerProbeUrl, referrerRoute);
-    evidence.checks.deniedReferrerFallback = {
-      resultKind: 'denied', resultCode: 'authorization_denied',
-      message: 'Authorization was denied at the provider. No account was connected. You can try again.',
-      tryAgainOffered: true,
-      note: 'Probe document was route-fulfilled at a same-origin callback-shaped URL with Referrer-Policy: unsafe-url, then location.assign to the real return URL. This proves the client safe-error mapping; the real callback flow above showed retry because the runtime response sends Referrer-Policy: no-referrer.',
-    };
-
-    // =====================================================================
-    // 9. Wrong-state callback (tampered state) is refused 400 state_mismatch.
+    // 8. Wrong-state callback (tampered state) is refused 400 state_mismatch.
     // =====================================================================
     trace('fallback probe done; wrong state');
     const wrongStateUrl = new URL(deniedCallbackUrl);
@@ -1185,9 +1173,13 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
     assert.match(wrongText, /Error code: state_mismatch/);
     assert.equal(loop.state.tokenRequests.length, 1, 'wrong state attempts no token exchange');
     assert.equal(vaultStore.size, 0);
+    const wrongReturnHref = await wrongPage.getByRole('link', { name: 'Return to Shall Control Center' }).getAttribute('href');
+    assert.equal(new URL(wrongReturnHref, base).searchParams.get('pluginConnectionCode'), 'state_mismatch',
+      'the error HTML return link carries the allow-listed state_mismatch outcome code');
     await wrongPage.close();
     evidence.checks.wrongState = {
       status: 400, heading: 'Connection not completed', errorCodeShown: 'state_mismatch',
+      callbackLinkOutcomeCode: 'state_mismatch',
       tokenExchangeCountUnchanged: true, noCredentialStored: true,
     };
 
@@ -1316,7 +1308,7 @@ test('V6.5 connections live E2E — real Chromium + gated loopback auth IdP + ga
 
     evidence.screenshots = [...screenshots];
     evidence.ok = true;
-    t.diagnostic(`V65 connections live E2E ok — browser ${evidence.browser}; ${cardsBefore.length} provider cards; connected+default; denied→retry limit; replay; wrong state; binding-only; ${secretList.length} secret values checked; screenshots ${screenshots.length}`);
+    t.diagnostic(`V65 connections live E2E ok — browser ${evidence.browser}; ${cardsBefore.length} provider cards; connected+default; denied banner via return-link code; replay; wrong state; binding-only; ${secretList.length} secret values checked; screenshots ${screenshots.length}`);
   } catch (error) {
     evidence.ok = false;
     // Strip any query string (it can carry state/code) before an error message enters evidence.
