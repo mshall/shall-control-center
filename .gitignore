@@ -49,3 +49,6 @@ downloads/
 
 # Local simulator wrapper build output (sources + build script are tracked)
 game/reference/ios/build/
+
+# Local Android manual build temp directory (sources/assets + reports/builds APK are tracked)
+game/reference/android/LanternMeadows/build/

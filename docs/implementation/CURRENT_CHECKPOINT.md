@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-115 — V6 real Android debug APK built, ad-hoc signed and verified (no device run)
+
+**Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
+
+- Installed Android cmdline-tools + platform 35 + build-tools 35 locally (no SDK download by project script). Extended `scripts/build-lantern-android.mjs` to use direct `aapt2`/`javac --release 17`/`d8`/`zipalign`/`apksigner` pipeline when available; it still never downloads an SDK and reports missing tools. Added manifest package attribute required by aapt2. Handled anonymous inner class in d8 input.
+- Built real debug APK `reports/builds/LanternMeadows-debug.apk` (37,980 bytes, SHA-256 `aabdb8b4735ae58bee7b3365d331fedd7d77f0835bfe314f0c776749d8eca717`): package/version/minSdk24/targetSdk35 verified by aapt2 badging, launchable MainActivity, label Lantern Meadows, icon res/drawable/ic_launcher.png; apksigner v2/v3 verified; `aapt2 dump permissions` shows no permissions/Internet; zip includes AndroidManifest.xml, classes.dex and assets/www game files.
+- Evidence `reports/evidence/v6-reference-android-build-2026-12-21.json`: `status=debug_apk_built`, `apkBuilt=true`, `signatureVerified=true`, `hasInternetPermission=false`, `deviceRun=false`, `emulatorRun=false`; gradle/adb remain absent (manual pipeline used). Updated `v6-android-wrapper.test.js` to validate APK existence/hash/size/zip entries/evidence. Docs `V6_ANDROID_WRAPPER.md`, game README, acceptance 28 -> **Pass (debug APK; no device run)**.
+- Limits: no emulator/device execution, no release signing/store bundle/store submission, no real-device performance; debug key only; no Gradle wrapper build verified.
+
 ## CP-2026-12-21-114 — V6 game workforce role can link to a same-org AgentOrg agent (planning only)
 
 **Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**

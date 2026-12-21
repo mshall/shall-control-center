@@ -2,20 +2,41 @@
   "name": "LanternMeadows Android WebView wrapper",
   "bundleId": "com.shall.controlcenter.lanternmeadows",
   "version": "1.0.0",
-  "status": "prepared_toolchain_missing",
-  "apkBuilt": false,
+  "status": "debug_apk_built",
+  "apkBuilt": true,
+  "apkPath": "reports/builds/LanternMeadows-debug.apk",
+  "apkBytes": 37980,
+  "apkSha256": "aabdb8b4735ae58bee7b3365d331fedd7d77f0835bfe314f0c776749d8eca717",
+  "packageId": "com.shall.controlcenter.lanternmeadows",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minSdk": 24,
+  "targetSdk": 35,
+  "launchableActivity": "com.shall.controlcenter.lanternmeadows.MainActivity",
+  "signing": "debug ad-hoc keystore (not release/store signing)",
+  "signatureVerified": true,
+  "permissions": "package: com.shall.controlcenter.lanternmeadows\n",
+  "hasInternetPermission": false,
+  "deviceRun": false,
+  "emulatorRun": false,
   "tools": {
     "gradle": false,
     "adb": false,
-    "androidHome": false,
+    "androidHome": true,
     "java": true,
-    "sdkmanager": false
+    "javac": true,
+    "keytool": true,
+    "zip": true,
+    "sdkmanager": true,
+    "aapt2": true,
+    "d8": true,
+    "apksigner": true,
+    "zipalign": true,
+    "androidJar": true
   },
   "missingTools": [
     "gradle",
-    "adb",
-    "androidHome",
-    "sdkmanager"
+    "adb"
   ],
   "source": "game/reference/android/LanternMeadows",
   "bundledFiles": [
@@ -30,5 +51,5 @@
     "icon-512.png"
   ],
   "manifestHasInternetPermission": false,
-  "boundary": "No APK is claimed. Actual build requires Gradle + Android SDK/build-tools and an explicit build run; no SDK was downloaded."
+  "boundary": "Debug APK built, ad-hoc signed and verified locally. No emulator/device run, release signing, Play submission or device performance claim."
 }

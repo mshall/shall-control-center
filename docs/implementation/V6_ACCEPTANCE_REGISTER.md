@@ -33,7 +33,7 @@ external creative-provider integrations remain pending.
 | 25 | English/Arabic game presentation | Pass (machine-authored) | Arabic title/HUD/instructions + RTL verified; native-speaker review pending |
 | 26 | Offline behavior | Pass (web slice) | Dedicated service worker cache, controller/ready, offline reload with zero failed requests |
 | 27 | Performance measurements | Pass (headless Chrome) | Real rAF metrics ~60 fps / 16.67 ms avg over ~200 frames; actual low-end/mobile device matrix pending |
-| 28 | Android build | Partial — source prepared, no APK | CP-109 offline Android WebView wrapper source/Gradle project/assets prepared with no INTERNET permission and local interception; Gradle/adb/ANDROID_HOME/sdkmanager absent, so no APK built or claimed |
+| 28 | Android build | Pass (signed debug APK built; no device run) | CP-109 source/assets; CP-115 real 37,980-byte debug APK built with Android SDK 35 tools, ad-hoc signed, apksigner v2/v3 verified, no INTERNET permission; emulator/device/release/store pending |
 | 29 | iOS project/build | Pass (simulator wrapper) | CP-100 WKWebView native shell source + build script; ad-hoc arm64 iOS 17 simulator app built, installed/launched on booted iPhone 18 Pro, screenshot shows playable 60 fps; device signing/App Store not attempted |
 | 30 | Monetization sandbox | Pass (local virtual sparks) | CP-102 sandbox default off; virtual sparks earn/spend/ledger/entitlements; real payments/ads forced off and rejected; purchase insufficient/duplicate rules + UI QA |
 | 31 | Game variants | Pass (web slice) | Classic/Twilight palette + shadow speed, variant switch restarts and persists; QA verified |
