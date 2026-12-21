@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-193 — V6.2 unified navigation route model merged from w28; 849 tests
+
+**Status: goal active; V6.2/V6.3 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-navigation` (`5ec538d`) as `0d5a3b0`: pure `experienceRoute.js` with frozen canonical route, query/hash deep-link parse/serialize, strict authorization validation, navigation reducer (sidebar/header/search/palette/keyboard/history/workspace/project switches, per-experience retained state), snapshot restore, exactly-one-active tab descriptors. 12 tests pass.
+- Limits: not wired into v3-client/sidebar/header; no HTTP authorization changes; no folder CRUD/aggregate/localized labels yet. Full suite **849 tests, 848 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-192 — V6.2 workspace API (w31) + V6.3 macOS lifecycle baseline merged; 837 tests
 
 **Status: goal active; V6.2/V6.3 active; #35/BR-09 still Partial; no V6.3 scenario Passed yet.**

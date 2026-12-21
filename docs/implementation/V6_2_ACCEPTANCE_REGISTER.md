@@ -9,7 +9,7 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 | W03 | Reject missing/mismatched execution targets; isolate search/memory/attachments/events/exports/costs/approvals | Partial | w31 merged (`0046b9b`): owner workspace routes + explicit non-empty validation/filter; omitted workspaceId fallback still allowed; full isolation audit pending |
 | W04 | Nested folders, move/duplicate, cycle rejection, restore, provenance | Planned | Folder/conversation organization not started |
 | W05 | Authorized All Workspaces totals and explicit targets; permission changes | Planned | All Workspaces aggregate not started |
-| N01 | Reach all destinations from sidebar/header/palette/keyboard/search/progress/deep link/history; one active | Partial | V6.1 tabs exist; unified single route model not started |
+| N01 | Reach all destinations from sidebar/header/palette/keyboard/search/progress/deep link/history; one active | Partial | w28 merged (`0d5a3b0`, 12 tests): canonical route/deep-link/reducer/active-tab helper; v3-client/sidebar wiring pending |
 | N02 | Switch experiences during streaming/build/editing/draft; no stop/cross-context | Planned | Needs route + view state work |
 | E01 | Bilingual nested lists/checklist/code/links; Tab/Shift+Tab/Enter/send/undo/redo/copy safe | Partial | w25 merged (`af4d1a5`, 18 tests): structural rich/fallback serialization, list Enter/outdent, Shift+Enter hard break, IME guard, draft persistence; live browser E2E/Tab/undo/code checks pending |
 | E02 | Structure survives draft/provider/storage/render/export/reopen/mobile | Planned | Versioned editor doc + deterministic Markdown pending |
