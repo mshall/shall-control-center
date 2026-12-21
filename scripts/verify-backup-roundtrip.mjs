@@ -1102,6 +1102,19 @@ insert('goal_usage', { id: 'guse_syn_1', goal_id: 'goal_syn_a', amount_usd: 1.5,
 insert('goal_events', { id: 'gevt_syn_1', goal_id: 'goal_syn_a', type: 'paused', actor_user_id: 'u_owner', revision_number: 2, detail_json: '{}', created_at: T0 });
 insert('goal_attachments', { id: 'gatt_syn_1', goal_id: 'goal_syn_a', prompt_run_id: 'pr_syn_1', conversation_id: null, attached_by: 'u_owner', attached_at: T0 });
 
+  // --- V6.4 explicit resource shares + append-only share audit (synthetic only) --
+  insert('shall_resource_shares', {
+    id: 'share_syn_1', tenant_id: 't_syn', account_id: 'acc_u_engineer', resource_type: 'project',
+    resource_id: 'p_beta', actions_json: JSON.stringify(['read']), expires_at: '2027-01-01T00:00:00.000Z',
+    revoked_at: null, created_by: 'acc_u_owner', created_at: T0,
+  });
+  insert('shall_resource_share_audit', {
+    id: 'shra_syn_1', at: T0, event: 'share_created', share_id: 'share_syn_1', tenant_id: 't_syn',
+    account_id: 'acc_u_engineer', resource_type: 'project', resource_id: 'p_beta',
+    actor_account_id: 'acc_u_owner',
+    detail_json: JSON.stringify({ actions: ['read'], expiresAt: '2027-01-01T00:00:00.000Z' }),
+  });
+
   return {
     ids: {
       tenant: 't_syn', owner: 'u_owner', org: 'o_syn', workspace: 'w_syn',
