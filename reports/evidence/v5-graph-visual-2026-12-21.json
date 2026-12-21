@@ -1,0 +1,10 @@
+{
+  "indexed": {
+    "hasPrompt": true,
+    "hasRequirement": true,
+    "hasEdge": true,
+    "overflow": 0
+  },
+  "impactModal": true,
+  "consoleErrors": []
+}

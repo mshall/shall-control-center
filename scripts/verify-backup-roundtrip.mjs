@@ -749,6 +749,25 @@ export function seedFullApplicationState(db, { dataDir }) {
     changed_by: 'u_owner', change_reason: 'created', created_at: T0,
   });
 
+  insert('context_nodes', {
+    id: 'cn_syn_1', project_id: 'p_alpha', node_type: 'prompt', source_id: 'pr_syn_1',
+    label: 'Synthetic prompt node', summary: 'Synthetic context node', source_ref: 'prompt:pr_syn_1',
+    metadata_json: '{"status":"completed"}', observed: 1, stale: 0,
+    first_seen_at: T0, last_seen_at: T0,
+  });
+  insert('context_nodes', {
+    id: 'cn_syn_2', project_id: 'p_alpha', node_type: 'requirement', source_id: 'req_syn_1',
+    label: 'R1: Synthetic requirement node', summary: 'Synthetic requirement', source_ref: 'prompt_requirement:req_syn_1',
+    metadata_json: '{"status":"verified"}', observed: 1, stale: 0,
+    first_seen_at: T0, last_seen_at: T0,
+  });
+  insert('context_edges', {
+    id: 'ce_syn_1', project_id: 'p_alpha', from_node_id: 'cn_syn_1', to_node_id: 'cn_syn_2',
+    relation: 'contains', provenance: 'observed', confidence: 1.0,
+    evidence: 'Synthetic containment', source_ref: 'context-graph:index', stale: 0,
+    first_seen_at: T0, last_seen_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

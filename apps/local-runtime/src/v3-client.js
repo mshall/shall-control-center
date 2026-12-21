@@ -23,6 +23,7 @@ const VIEW_META = {
   handoffs: ['Context Handoff', 'Versioned portable context packages for continuing work with another qualified agent'],
   memory: ['Memory', 'Owner-controlled preferences with scope, provenance, approval and immutable versions'],
   specs: ['Smart Spec Builder', 'Structured, classified specifications with review workflow and mission conversion'],
+  graph: ['Context Graph', 'Project-scoped observed and inferred relationships with evidence, provenance and impact analysis'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -46,6 +47,7 @@ const NAV = [
   { id: 'handoffs', label: 'Handoff', icon: '⇄', secondary: true },
   { id: 'memory', label: 'Memory', icon: '▤', secondary: true },
   { id: 'specs', label: 'Spec Builder', icon: '✎', secondary: true },
+  { id: 'graph', label: 'Context Graph', icon: '⊞', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -275,6 +277,7 @@ async function loadCurrentView() {
     else if (state.view === 'handoffs') await loadHandoffs();
     else if (state.view === 'memory') await loadMemory();
     else if (state.view === 'specs') await loadSpecs();
+    else if (state.view === 'graph') await loadGraph();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1184,6 +1187,29 @@ function openSpecModal() {
   $('#spec-title').focus();
 }
 
+async function loadGraph() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>The Context Graph is project-scoped; no cross-project links are indexed or traversed.</p></div></div>'; return; }
+  const q = '?projectId=' + encodeURIComponent(state.projectId);
+  const [summary, nodesData, edgesData] = await Promise.all([
+    api('/api/v1/context-graph/summary' + q),
+    api('/api/v1/context-graph/nodes' + q),
+    api('/api/v1/context-graph/edges' + q),
+  ]);
+  const nodes = nodesData.nodes || []; const edges = edgesData.edges || [];
+  state.graphNodes = nodes;
+  const nodeCards = nodes.length ? nodes.map((n) => `<div class="card" style="margin-bottom:7px;">
+      <div class="row"><span class="badge neutral">${esc(n.nodeType)}</span><strong style="flex:1;">${esc(n.label)}</strong>${n.stale ? '<span class="badge red">stale</span>' : '<span class="badge green">observed</span>'}</div>
+      ${n.summary ? `<div class="muted small" style="margin-top:4px;">${esc(n.summary)}</div>` : ''}
+      <div class="muted small" style="margin-top:3px;"><code>${esc(n.sourceRef || n.sourceId)}</code>${Object.keys(n.metadata || {}).length ? ' · ' + esc(JSON.stringify(n.metadata)) : ''}</div>
+      <div class="row" style="margin-top:6px;"><button class="btn small ghost" data-graph-impact="${esc(n.id)}">What is affected?…</button></div>
+    </div>`).join('') : '<div class="empty"><h3>Graph is empty</h3><p>Index this project to connect prompts, requirements, acceptance criteria, verification runs/findings, missions, specs and capabilities. Observed relationships come from canonical records; inferred links require evidence.</p></div>';
+  const edgeRows = edges.length ? edges.map((e) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(e.fromLabel || e.fromNodeId)} <span class="muted">—${esc(e.relation)}→</span> ${esc(e.toLabel || e.toNodeId)}</div><div class="criterion-evidence">${esc(e.provenance)} · confidence ${esc(e.confidence)}${e.evidence ? ' · ' + esc(e.evidence) : ''}${e.stale ? ' · stale' : ''}</div></div></div>`).join('') : '<div class="muted small">No edges yet.</div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Context Graph</h2><p>Project-scoped records and relationships. Observed links come from canonical data; inferred links are explicit evidence-bearing hypotheses.</p></div><button class="btn primary" data-graph-index>Index project</button></div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));"><div class="card"><div class="muted small">Nodes</div><strong style="font-size:20px;">${summary.nodeCount}</strong></div><div class="card"><div class="muted small">Edges</div><strong style="font-size:20px;">${summary.edgeCount}</strong></div><div class="card"><div class="muted small">Stale nodes</div><strong style="font-size:20px;">${summary.staleNodes}</strong></div><div class="card"><div class="muted small">Stale edges</div><strong style="font-size:20px;">${summary.staleEdges}</strong></div></div>
+    <div class="muted small" style="margin:6px 0 10px;">${summary.lastIndexedAt ? 'Last indexed ' + esc(fmtTime(summary.lastIndexedAt)) : 'Not indexed yet.'} · Node types: ${esc(Object.entries(summary.byType || {}).map(([k, v]) => `${k} ${v}`).join(', ') || 'none')}</div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Nodes</div>${nodeCards}</div><div><div class="section-heading muted small">Relationships (${edges.length})</div><div class="card">${edgeRows}</div></div></div></div>`;
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1338,6 +1364,18 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'graph') {
+    if (t.hasAttribute('data-graph-index')) {
+      post('/api/v1/context-graph/index', { projectId: state.projectId }).then((r) => { toast(`Indexed ${r.nodesSeen} nodes and ${r.edgesSeen} edges.`); return loadGraph(); }).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.graphImpact) {
+      api(`/api/v1/context-graph/impact?projectId=${encodeURIComponent(state.projectId)}&nodeId=${encodeURIComponent(t.dataset.graphImpact)}&depth=2`).then((r) => {
+        openModal(`<h2 id="v3-modal-title">Impact analysis</h2><p>Observed links are derived from canonical records; inferred links are explicit hypotheses and not proven dependencies.</p><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:55vh;overflow:auto;">${esc(JSON.stringify({ root: r.root.label, affectedNodes: r.affectedNodes.map((n) => ({ label: n.label, nodeType: n.nodeType, via: n.via })), edges: r.edges.map((e) => ({ from: e.fromLabel, relation: e.relation, to: e.toLabel, provenance: e.provenance, confidence: e.confidence })), provenanceSummary: r.provenanceSummary, excludedStaleEdges: r.excludedStaleEdges, note: r.note }, null, 2))}</pre><div class="form-actions"><button class="btn primary" id="graph-impact-close">Close</button></div>`);
+        $('#graph-impact-close').onclick = closeModal;
+      }).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'specs') {

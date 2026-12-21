@@ -39,6 +39,10 @@ Implemented migration 0023, scoped memory entries/versions, explicit/inferred ap
 
 Implemented migration 0024, 26 sections, six requirement classifications, review workflow, owner-only approval gate, immutable versions, mission conversion restricted to owner_requested scope + exclusions, HTTP and Spec Builder UI (530 tests, 529 pass, 1 skip; browser audit and screenshot). Next: AI-assisted draft/classification with explicit provenance, export, collaborative comments, derived dependency UI field, prompt/backlog conversion and dark/mobile/Arabic QA.
 
+### Context Graph update (CP-045)
+
+Implemented migration 0025, on-demand project indexing from canonical records, observed/inferred provenance/evidence, explicit links, stale flags, impact BFS and literal search, HTTP and Context Graph UI (533 tests, 532 pass, 1 skip; browser audit and screenshot). Next: event-driven incremental indexing, interactive visual canvas/filters, semantic query interpretation, conversation/memory/handoff/plugin nodes, saved views and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

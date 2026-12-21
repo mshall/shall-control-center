@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -115,6 +115,7 @@ export function createApp({
   const sessionHandoffs = new SessionHandoffService(db);
   const memory = new MemoryService(db);
   const specs = new SpecService(db);
+  const contextGraph = new ContextGraphService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2994,6 +2995,32 @@ export function createApp({
     } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 Universal Context Graph -------------------------------------------
+  app.post('/api/v1/context-graph/index', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(contextGraph.index({ projectId: body.projectId })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/context-graph/summary', (c) => {
+    try { return c.json(contextGraph.summary({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/context-graph/nodes', (c) => {
+    try { return c.json({ projectId: c.req.query('projectId'), nodes: contextGraph.nodes({ projectId: c.req.query('projectId'), nodeType: c.req.query('nodeType') ?? null, query: c.req.query('q') ?? null, includeStale: c.req.query('includeStale') === '1' }) }); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/context-graph/nodes/:id', (c) => { const n = contextGraph.node(c.req.param('id')); return n ? c.json(n) : c.json({ error: 'node not found' }, 404); });
+  app.get('/api/v1/context-graph/edges', (c) => {
+    try { return c.json({ projectId: c.req.query('projectId'), edges: contextGraph.edges({ projectId: c.req.query('projectId'), fromNodeId: c.req.query('fromNodeId') ?? null, toNodeId: c.req.query('toNodeId') ?? null, relation: c.req.query('relation') ?? null, provenance: c.req.query('provenance') ?? null, includeStale: c.req.query('includeStale') === '1' }) }); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/context-graph/search', (c) => {
+    try { return c.json(contextGraph.search({ projectId: c.req.query('projectId'), q: c.req.query('q') })); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/context-graph/links', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(contextGraph.link(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/context-graph/impact', (c) => {
+    try { return c.json(contextGraph.impact({ projectId: c.req.query('projectId'), nodeId: c.req.query('nodeId'), depth: c.req.query('depth') ?? 2 })); } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3040,6 +3067,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs,
+    autopilot, sessionHandoffs, memory, specs, contextGraph,
   };
 }

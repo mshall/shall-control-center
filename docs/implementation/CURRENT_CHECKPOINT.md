@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-045 — V5.0 Universal Context Graph foundation
+
+**Status: private development branch; 533 tests (532 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0025_context_graph` (`context_nodes`, `context_edges`). `ContextGraphService.index` derives observed project-scoped graph from prompt runs, acceptance criteria, prompt requirements, verification runs/findings, objectives/missions, specifications/spec requirements and reality capabilities; idempotent re-index; stale observed nodes/edges flagged; explicit links with 13 relations, observed/inferred provenance, confidence, evidence (required for inferred), node-in-project validation; impact BFS depth 1–4, literal search, summary.
+- HTTP `/api/v1/context-graph` index/summary/nodes/edges/search/links/impact; Command Center **Context Graph** UI: index project, node/edge list with provenance/stale markers, per-node impact modal.
+- Tests: **533 tests, 532 pass, 0 fail, 1 skip**. Browser synthetic audit: indexed project graph with prompt/requirement/criteria; relationships rendered; impact modal showed affected nodes and provenance summary; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-graph-visual-2026-12-21.json`, `reports/screenshots/v5-graph-light.png`.
+- **Not done:** automatic/event-driven incremental indexing, conversations/memories/handoffs/plugin nodes, interactive graph canvas/filters/saved views, semantic natural-language queries, runtime/business proof impact, cross-project sharing; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, compute network, model evolution, templates, Challenger, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-044 — V5.0 Smart Spec Builder foundation
 
 **Status: private development branch; 530 tests (529 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
