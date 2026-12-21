@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-134 — iOS wrapper gets actool-compiled approved 53B AppIcon; simulator home-screen icon and relaunch verified
+
+**Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**
+
+- `scripts/build-lantern-ios.mjs` now builds `Assets.xcassets/AppIcon.appiconset` from the approved 53B 1024 derivative, compiles via `xcrun actool` for iphonesimulator 17.0 (iphone+ipad), copies `Assets.car`, `AppIcon60x60@2x.png`, `AppIcon76x76@2x~ipad.png` into the app, adds `CFBundleIconName`, `CFBundleIcons`, `CFBundleIcons~ipad` to Info.plist and records `appIcon` metadata (Assets.car 50,552 bytes) in build evidence.
+- Rebuilt ad-hoc simulator app and installed on booted iPhone 18 Pro simulator (96BBA52A…). Terminated to home screen; screenshot `reports/screenshots/v6-ios-home-icon.png` shows the Lantern Meadows icon with approved orange 53B mascot (iOS truncates label). Re-launched (pid 96365) and screenshot `v6-ios-app-launched.png` shows First Light at **60 fps · 16.7 ms**. Evidence `reports/evidence/v6-ios-app-icon-qa-2026-12-21.json`; `v6-reference-ios-build-2026-12-21.json` refreshed.
+- iOS static test extended for actool/AppIcon/Assets.car/CFBundleIconName/evidence; acceptance 29 note updated; owner report mobile gap updated. Tests remain 610 (609 pass, 1 skip).
+- Limits: simulator-only ad-hoc app with home-screen AppIcon; no physical device provisioning, App Store submission/icon review, or Android equivalent icon screenshot (Android launcher icon was rebuilt in CP-130 but not home-screen captured).
+
 ## CP-2026-12-21-133 — PWA installability/offline QA: zero Chrome installability errors, nonblank manifest primary icon, offline shell relaunch
 
 **Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**

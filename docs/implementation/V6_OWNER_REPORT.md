@@ -25,7 +25,7 @@
 - Creative Studios: procedural **Character / World / Animation / Audio / Cinematic** assets, versions, check/approval, safe SVG import, local WebAudio preview, query play bindings (`world/character/anim/audio/cine`) and persisted five-asset play defaults + **Play this game**.
 - Workforce planning: 12 game production roles, per-game assignments, optional same-org AgentOrg agent link; explicitly planning metadata only.
 - Monetization: local virtual-sparks sandbox with purchases/entitlements; real payments/ads disabled.
-- Durable checkpointed web/iOS-simulator build jobs; real **Android debug APK** built/ad-hoc signed (54,364 B after icon fix; v2/v3 verified, no permissions) and launched offline on an API 35 arm64 emulator with touch-right movement verified (46–47 fps). **iOS simulator WKWebView** wrapper built/launched.
+- Durable checkpointed web/iOS-simulator build jobs; real **Android debug APK** built/ad-hoc signed (54,364 B after icon fix; v2/v3 verified, no permissions) and launched offline on an API 35 arm64 emulator with touch-right movement verified (46–47 fps). **iOS simulator WKWebView** wrapper built/launched; **CP-134** added approved 53B AppIcon asset catalog (Assets.car 50,552 B, actool-compiled), observed on the iPhone 18 Pro simulator home screen and re-launched at 60 fps.
 - **Lantern Meadows** original web reference: 3 levels, keyboard/touch, save/restore, audio, EN/AR, variants, offline PWA, measured FPS, deterministic tracked dist; Android/iOS wrappers bundle the same game.
 
 ### Branding and accessibility
@@ -37,7 +37,7 @@
 | Area | What is still missing / unverified |
 |---|---|
 | Reference game #35 | Full feature-parity **Godot** version of Lantern Meadows is not built; the Godot scaffold is a minimal generated-world demo, not the complete web slice. No Unity/Unreal projects or automation. No full manual-input completion evidence (scripted selftest + real ArrowRight movement/trace only). |
-| Mobile | Android is debug-signed/emulator-verified only — no physical devices, multiple API levels, release bundle, signing/store submission, battery/thermal/performance matrix. iOS is simulator-only ad-hoc, no device provisioning/App Store/asset-catalog icon. |
+| Mobile | Android is debug-signed/emulator-verified only — no physical devices, multiple API levels, release bundle, signing/store submission, battery/thermal/performance matrix. iOS is simulator-only ad-hoc with a verified home-screen AppIcon, but no device provisioning, App Store submission or physical-device testing. |
 | Remote review | Relay auth is verified in-process; no physical phone rerun, NAT/TLS/mobile network conditions. |
 | Engine production | No export presets/builds for Android/iOS/desktop from Godot; no automated human-like playthrough; real engine C#/GDScript production pipeline or Unity/Unreal integration absent. |
 | Models/providers | Only local read-only ask/AUTO and one Full Admin coding edit verified; no paid provider/API calls, no provider CLI dispatch, no device execution, no real multi-model exhaustion. |

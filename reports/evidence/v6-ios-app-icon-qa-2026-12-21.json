@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-21",
+  "simulator": "iPhone 18 Pro (96BBA52A-4039-4BFA-B89E-0D71B40D9854)",
+  "bundleId": "com.shall.controlcenter.lanternmeadows",
+  "appIcon": {
+    "name": "AppIcon",
+    "source": "brand/shall-53B/derivatives/macos/Shall.iconset/icon_512x512@2x.png",
+    "assetsCarBytes": 50552,
+    "compiledPngs": [
+      "AppIcon60x60@2x.png",
+      "AppIcon76x76@2x~ipad.png"
+    ]
+  },
+  "homeScreen": "Installed app terminated to home screen; screenshot shows Lantern Meadows app icon with approved 53B orange mascot; label truncated as LanternMea\u2026 by iOS",
+  "screenshots": {
+    "home": "reports/screenshots/v6-ios-home-icon.png",
+    "launched": "reports/screenshots/v6-ios-app-launched.png"
+  },
+  "launch": {
+    "simctlLaunchPid": 96365,
+    "rendered": "Lantern Meadows First Light at 60 fps \u00b7 16.7 ms"
+  },
+  "limits": "iOS 17+ simulator and ad-hoc shell only; no physical device provisioning, App Store submission or app-store icon review."
+}

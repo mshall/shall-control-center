@@ -439,3 +439,7 @@ Fetched GitHub API README HTML (`Accept: application/vnd.github.html+json`) for 
 ### V6 PWA installability/offline (CP-133)
 
 Persistent Chrome profile on isolated temp runtime: manifest errors [], Chrome `Page.getInstallabilityErrors` → **[]**, `Page.getManifestIcons` primary icon 2,803 B (144×144 nonblank 53B mascot) saved `v6-pwa-manifest-icon.png`. After SW-ready online reload, context offline reload succeeded: title `Shall Control Center — Workspace`, branded shell sidebar/tabs/logo loaded (`v6-pwa-offline-shell.png`); 4 expected offline `/api/` `ERR_INTERNET_DISCONNECTED` console entries, no page errors. Evidence `reports/evidence/v6-pwa-installability-qa-2026-12-21.json`. BR-09 remains Partial (actual home-screen install UI click + real screen-reader unverified). Tests unchanged 610 (609 pass, 1 skip).
+
+### V6 iOS simulator AppIcon (CP-134)
+
+iOS build script now compiles `AppIcon.appiconset` from the approved 53B 1024 derivative with `xcrun actool` into `Assets.car` (50,552 B) + AppIcon PNGs and adds `CFBundleIconName`/`CFBundleIcons` keys. Installed on iPhone 18 Pro simulator; home-screen screenshot `v6-ios-home-icon.png` shows the approved orange mascot icon; relaunch pid 96365 renders First Light at 60 fps · 16.7 ms (`v6-ios-app-launched.png`). Evidence `reports/evidence/v6-ios-app-icon-qa-2026-12-21.json`; build evidence refreshed; iOS static test extended. Tests remain 610 (609 pass, 1 skip). Limits: simulator-only ad-hoc app; no physical device/Apple App Store submission/icon review.

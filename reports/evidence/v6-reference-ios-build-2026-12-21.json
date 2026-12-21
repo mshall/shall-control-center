@@ -6,7 +6,7 @@
   "target": "arm64-apple-ios17.0-simulator",
   "source": "game/reference/ios/LanternMeadows/LanternMeadowsApp.swift",
   "executableBytes": 98896,
-  "executableSha256": "ca3270344330eda83f7b0cca83fe74308ab1b3abf008563d6b2cb6c7b9452de5",
+  "executableSha256": "adc0b0fe6a267dd4a5eea8886c9e27443d9b1796d216e0f140e224ac44b988e0",
   "bundledFiles": [
     "index.html",
     "game.js",
@@ -16,8 +16,20 @@
     "build-manifest.json",
     "icon.svg",
     "icon-192.png",
-    "icon-512.png"
+    "icon-512.png",
+    "Assets.car",
+    "AppIcon60x60@2x.png",
+    "AppIcon76x76@2x~ipad.png"
   ],
+  "appIcon": {
+    "name": "AppIcon",
+    "source": "brand/shall-53B/derivatives/macos/Shall.iconset/icon_512x512@2x.png",
+    "assetsCarBytes": 50552,
+    "compiledPngs": [
+      "AppIcon60x60@2x.png",
+      "AppIcon76x76@2x~ipad.png"
+    ]
+  },
   "signed": "ad-hoc simulator only",
   "limits": [
     "simulator build only; no device provisioning/signing",
