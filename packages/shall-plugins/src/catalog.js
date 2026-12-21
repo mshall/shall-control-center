@@ -91,7 +91,7 @@ const configV = (evidence) => Object.freeze({ state: 'configuration-required', l
 
 const VERIFICATION = {
   ollama: liveV('Live-read verified on this machine: Ollama CLI and local server 0.40.25 answered on 127.0.0.1:11434; GET /api/tags returned 4 installed models (gpt-oss:20b, qwen2.5-coder:7b, qwen2.5:0.5b, ...).'),
-  playwright: configV('Default runtime: playwright-core is not installed in this repository, so execution returns missing_tool. A live probe passed when playwrightModulePath + playwrightExecutablePath were configured (cached playwright-core 1.66.0 + Chromium headless shell 1260): HTTP 200, title and console error captured. Out-of-the-box state stays configuration-required.'),
+  playwright: liveV('Live verified 2026-12-22 on macOS with the default repo runtime: pinned playwright-core 1.66.1 resolved from the workspace install and launched cached Chromium revision 1260 with no module or executable override. Real local HTTP probe returned HTTP 200 with the expected title and text excerpt, captured a console error and wrote a PNG screenshot; a temp file:// page also passed and unapproved origins were policy-denied. Fresh machines need Chromium for that version (npx playwright-core install chromium); npm ci installs playwright-core only and downloads no browser.'),
   git: liveV('Live-read verified on macOS: status and diff executed against an approved temporary git repository; repo outside the approved root was refused.'),
   sqlite: liveV('Live-read verified with node:sqlite: schema of a temporary database was read through a read-only connection.'),
   docker: liveV('Live-read verified on this machine: Docker engine 29.9.3 answered bounded read-only docker info and docker ps calls.'),

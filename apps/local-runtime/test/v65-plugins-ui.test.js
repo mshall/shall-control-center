@@ -184,15 +184,15 @@ test('V6.5 plugins UI: all 40 catalog rows render grouped with chips, counts and
   assert.equal(model.layouts.find((l) => l.active).id, 'list');
   assert.equal(model.counts.catalogTotal, 40);
   assert.equal(model.counts.runtimeReported, 0);
-  assert.equal(model.counts.catalogByStatus['live-verified'], 4);
-  assert.equal(model.counts.catalogByStatus['configuration-required'], 36);
+  assert.equal(model.counts.catalogByStatus['live-verified'], 5);
+  assert.equal(model.counts.catalogByStatus['configuration-required'], 35);
   assert.equal(model.detail, null);
   assert.equal(model.empty, null);
-  assert.match(model.snapshotNote, /Live verified 4 · Configuration required 36/);
+  assert.match(model.snapshotNote, /Live verified 5 · Configuration required 35/);
 
-  // Snapshot-derived states: 4 ready (no sign-in local tools) + 36 configuration required.
+  // Snapshot-derived states: 5 ready (no sign-in local tools) + 35 configuration required.
   const ready = model.cards.filter((c) => c.state.id === 'ready').map((c) => c.id).sort();
-  assert.deepEqual(ready, ['docker', 'git', 'ollama', 'sqlite']);
+  assert.deepEqual(ready, ['docker', 'git', 'ollama', 'playwright', 'sqlite']);
   assert.ok(model.cards.filter((c) => c.state.id === 'configuration-required').every((c) => c.state.source === 'catalog-snapshot'));
   assert.ok(model.cards.every((c) => c.state.source === 'catalog-snapshot'));
 
@@ -228,9 +228,9 @@ test('V6.5 plugins UI: all 40 catalog rows render grouped with chips, counts and
   assert.match(html, /id="shall-pd-count" role="status" aria-live="polite" aria-atomic="true">Showing 40 of 40 plugins\./);
   assert.match(html, /Offline catalog snapshot as of 2026-12-21/);
   assert.ok(!html.includes('<svg'), 'no raw SVG icons');
-  // Card buttons for the four snapshot-ready tools are invokable; the other 36 are setup CTAs.
-  assert.equal(model.cards.filter((c) => c.primaryAction.intent === 'invoke').length, 4);
-  assert.equal(model.cards.filter((c) => c.primaryAction.intent === 'setup').length, 36);
+  // Card buttons for the five snapshot-ready tools are invokable; the other 35 are setup CTAs.
+  assert.equal(model.cards.filter((c) => c.primaryAction.intent === 'invoke').length, 5);
+  assert.equal(model.cards.filter((c) => c.primaryAction.intent === 'setup').length, 35);
   assert.equal(model.cards.find((c) => c.id === 'git').primaryAction.label, 'Show worktree status');
   assert.equal(model.cards.find((c) => c.id === 'github').primaryAction.label, 'Set up to list accessible repositories');
 });

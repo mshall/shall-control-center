@@ -439,7 +439,7 @@ test('localToolEnv strips secret-like environment variables before spawning loca
 // Playwright — policy when module missing; optional live probe with configured module
 // ---------------------------------------------------------------------------
 
-test('playwright: missing module is missing_tool; URL approval, scheme and screenshot policy enforced first', async (t) => {
+test('playwright: URL approval, scheme and screenshot policy enforced first; injected missing loader is missing_tool', async (t) => {
   const dir = tmp(t);
   const defaultHealth = await createPlaywrightAdapter().healthCheck({});
   if (!defaultHealth.ok) {
@@ -464,10 +464,13 @@ test('playwright: missing module is missing_tool; URL approval, scheme and scree
   const needsDir = await invokeAdapter(adapter, 'run', { url: 'https://example.com/', screenshot: true }, { approvedOrigins: ['https://example.com'] });
   assert.equal(needsDir.error.code, 'invalid_request');
 
-  const allowedButNoModule = await invokeAdapter(adapter, 'run', { url: 'https://example.com/' }, { approvedOrigins: ['https://example.com'] });
+  // Use the adapter's dependency-injection hook so the missing-module path stays deterministic
+  // whether or not the repo-installed browser cache is present on this machine.
+  const noModule = createPlaywrightAdapter({ loadModule: async () => null });
+  const allowedButNoModule = await invokeAdapter(noModule, 'run', { url: 'https://example.com/' }, { approvedOrigins: ['https://example.com'] });
   assert.equal(allowedButNoModule.ok, false);
-  assert.ok(['missing_tool', 'adapter_error'].includes(allowedButNoModule.error.code), allowedButNoModule.error.code);
-  if (!defaultHealth.ok) assert.equal(allowedButNoModule.error.code, 'missing_tool');
+  assert.equal(allowedButNoModule.error.code, 'missing_tool');
+  assert.match(allowedButNoModule.error.message, /configured loader/);
 
   // A configured module path that does not exist is reported, not silently ignored.
   const badModule = await invokeAdapter(adapter, 'run', { url: 'https://example.com/' }, { approvedOrigins: ['https://example.com'], playwrightModulePath: path.join(dir, 'no-playwright-here') });
