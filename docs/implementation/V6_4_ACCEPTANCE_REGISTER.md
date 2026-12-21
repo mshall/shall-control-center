@@ -29,7 +29,7 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | U05 | Four isolated project windows with split/detach/restore/safe drag-drop/unchanged target | Pending | Native single window only |
 | U06 | Settings via profile/gear/shortcut/mobile; Arabic/English/light/dark/large text/search/defaults | Partial | w47 merged: profile/gear/Cmd+, opens Account & Login, 390x844 mobile smoke; V6.2 registry not wired, new account content English only, no full light/dark/Arabic/large-text matrix |
 | O01 | Local-only offline work, expired session, interrupted upload, reconnect/outbox dedupe/privacy | Pending | Partial V6.2 queue; auth/outbox/offline pending |
-| O02 | Resource pressure/battery/game compile on-demand/cooldown/unrelated process safety | Pending | Travel Mode pure only; power profiles not wired |
+| O02 | Resource pressure/battery/game compile on-demand/cooldown/unrelated process safety | Partial | w65 pure resourceProfiles 16 tests: 8 profiles, caps/hysteresis/cooldown, owned idle model release, AC keep-awake; not wired scheduler/model/OS, no live power facts |
 | O03 | Safe diagnostic faults/repair preview/safe repairs/bounded errors/unchanged data/redacted output | Partial | w41 diagnostics API/UI merged + live installed runtime report 6 pass/4 untested after parent-state fix; read-only only, no apply repairs/fault injection UI |
 | O04 | Emergency stop each scope: dispatch freeze/in-flight reconciliation/resume/other users untouched | Pending | Not built |
 | O05 | Remote background use/Wi-Fi cellular/offline after quit/wake/trusted device | Blocked | Physical phone/cellular; V6.2 QR relay wired but identity-bound remote pending |

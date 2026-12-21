@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-219 — Resource profiles merged; full suite 1283 green (transient CLI flake rerun)
+
+**Status: goal round 35; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified.**
+
+- Merged w65 pure `resourceProfiles.js` + 16 tests: 8 presets, real-fact caps, hysteresis/cooldown, owned idle model release only, explicit AC keep-awake; not wired.
+- After w64 merge a first full run hit known intermittent live CLI spawn flake (`v63-diagnostics-api` exited-during-start); immediate full rerun passed **1283 tests, 1280 pass, 0 fail, 3 skipped**. Corrected CP-218 counts. Active w60,w61,w62,w63,w66.
+
 ## CP-2026-12-21-218 — V6.4 notification policy core merged from w64; 1267 tests
 
 **Status: goal round 35; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified.**
