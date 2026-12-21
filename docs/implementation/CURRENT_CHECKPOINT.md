@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-195 — V6.3 runtime profile/single-runtime CLI merged from w32; 869 tests
+
+**Status: goal active; V6.3/V6.2 active; #35/BR-09 still Partial; no V6.3 acceptance row Passed yet.**
+
+- Merged w32 (`2bbcd6d`) as `d6d91fd`: safe runtime-config parser (KEY=VALUE, single/double quotes, legacy %q and $'...', no eval), validates SHALL_ROOT/SHALL_NODE_BIN/SHALL_PORT, precedence explicit --port > profile SHALL_PORT > env PORT > 3985, all commands attach profile; metadata/command/health identity preserved. New tests 3 pass; ops-cli 6 pass. Read-only status using installed legacy config reported healthy pid 84072 on 3995 root active repo, leaving runtime untouched.
+- Limits: profile does not set host/data dir; caller must keep same SHALL_DATA_DIR/run env for duplicate protection; different data dirs independent; no unmanaged-server detection; installer/launcher integration w34, native host w33 pending. Full suite **869 tests, 868 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-194 — V6.2 settings registry/relocation inventory merged from w30; 866 tests
 
 **Status: goal active; V6.2/V6.3 active; #35/BR-09 still Partial.**

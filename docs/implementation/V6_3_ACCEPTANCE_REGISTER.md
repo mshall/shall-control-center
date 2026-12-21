@@ -11,9 +11,9 @@ Baseline: `maturation/safety-foundation-2026-12-21`, integration `0046b9b`; no V
 | 05 | Cmd+W with running synthetic task preserves work when background enabled; background disabled safe handling | Pending | w33 + background setting; synthetic isolated runtime |
 | 06 | Cmd+Q during work options; Cancel intact; confirmed quit stays stopped beyond recovery interval | Pending | w33 quit flow + w32 stop; bounded recovery test |
 | 07 | After genuine full quit, reopen via actual pinned icon without Terminal; interactive Chat/Code/Game Studio | Blocked | Final owner acceptance; needs correct Dock pin + observed cold launch; current pin still old Chrome app |
-| 08 | Healthy existing service reused; different HTTP-200 service on expected port rejected untouched | Pending | existing CLI identity tests + w32 profile; add specific fake-service test |
-| 09 | Configured 3995 and CLI default 3985 cannot create duplicate services on one data profile | Pending | w32 profile precedence/lock tests |
-| 10 | Missing Node/config, moved checkout, stale PID/lock, slow startup, unavailable dependency, timeout each give useful recovery | Pending | w32/w33/w34 tests + diagnostics |
+| 08 | Healthy existing service reused; different HTTP-200 service on expected port rejected untouched | Partial | w32 profile/identity tests cover reuse + metadata/command identity; specific different HTTP-200 service on expected port needs added evidence |
+| 09 | Configured 3995 and CLI default 3985 cannot create duplicate services on one data profile | Partial | w32 merged (`d6d91fd`, 3 tests): profile 3995 wins over 3985, healthy existing 3995 reused even caller requests 3985 (exit 3, no spawn); installed legacy config status verified |
+| 10 | Missing Node/config, moved checkout, stale PID/lock, slow startup, unavailable dependency, timeout each give useful recovery | Partial | w32 parser/validation tests cover bad config/missing root/node/ports/stale PID/locks; native launch failure UI (w33) + diagnostics (w37) pending |
 | 11 | Bounded recovery from isolated crash incl. crash loop and intentional stop; no duplicated prompt/external action | Pending | Not built yet; recovery policy + tests |
 | 12 | Login startup enabled/disabled/approval pending/start minimized; distinguish simulation from real sign-in | Pending | Not built yet; real sign-in manual observation required for Passed |
 | 13 | Interrupted task recovery, revoked permission, unsent draft restore, no Full Admin revival | Pending | existing runtime guards partly; V6.3 recovery verification outstanding |

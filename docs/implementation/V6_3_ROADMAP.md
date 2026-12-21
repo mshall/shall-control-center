@@ -18,7 +18,7 @@ After a deliberate full Quit, one click on the correct pinned Dock icon must sta
 
 | ID | Workstream | Exclusive ownership | Status |
 |---|---|---|---|
-| w32 | Runtime profile/precedence + single-runtime CLI | `scripts/shall.mjs` + new tests/handoff | active |
+| w32 | Runtime profile/precedence + single-runtime CLI | `scripts/shall.mjs` + new tests/handoff | merged `2bbcd6d` as `d6d91fd` |
 | w33 | Native Swift/AppKit WKWebView host + build script | new `packaging/macos/native/**`, `scripts/build-macos-native-host.sh` + test/handoff | active |
 | w34 | Launcher bundle-root fix + safe staging installer | packaging launcher/installer/README + new tests/handoff | active |
 | Lead | baseline/roadmap, integration, actual staged/installed app, Dock/one-click acceptance, evidence | main checkout | active |
