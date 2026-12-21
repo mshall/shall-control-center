@@ -151,11 +151,29 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
   let mountPoint = '';
   let hostPid = 0;
   let runtimePid = 0;
-  let quitSwift = '';
+  let port = 0;
+  let realApp = '';
   let home = '';
+  const quitSwift = join(base, 'quit-target.swift');
+  writeFileSync(quitSwift, SWIFT_QUIT);
+
+  // macOS ships ps at /bin/ps (there is no /usr/bin/ps).
+  const psLines = () => {
+    const listed = run('/bin/ps', ['-axww', '-o', 'pid=,command=']);
+    return listed.stdout.split('\n').map((line) => line.trim()).filter(Boolean);
+  };
+  const listenerPids = () => {
+    if (!port) return [];
+    const listed = run('/usr/sbin/lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t']);
+    if (listed.status !== 0) return [];
+    return [...new Set(listed.stdout.split('\n').map((line) => Number(line.trim())).filter(Boolean))];
+  };
+  const hostLines = () => (realApp ? psLines().filter((line) => line.includes(`${realApp}/Contents/MacOS/ShallHost`)) : []);
+  const runtimeLines = () => (realApp ? psLines().filter((line) => line.includes(`${realApp}/Contents/Helpers/node`)) : []);
+
   try {
     const outputDir = join(base, 'out');
-    const port = await findFreePort();
+    port = await findFreePort();
     const stable = channelPlan('stable', { port: String(port) });
 
     // Real Stable app + DMG build, isolated on a free loopback port. The port
@@ -210,7 +228,7 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
     assert.equal(detach.status, 0, `hdiutil detach failed: ${detach.stderr}`);
     mounted = false;
 
-    const realApp = realpathSync(coldApp);
+    realApp = realpathSync(coldApp);
     const codesign = run('/usr/bin/codesign', ['--verify', '--deep', '--strict', coldApp]);
     assert.equal(codesign.status, 0, `cold copy codesign failed: ${codesign.stderr}`);
 
@@ -245,18 +263,6 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
       coldApp,
     ], { timeout: 30_000 });
     assert.equal(opened.status, 0, `open failed: ${opened.stderr}\n${opened.stdout}`);
-
-    const psLines = () => {
-      const listed = run('/usr/bin/ps', ['-axww', '-o', 'pid=,command=']);
-      return listed.stdout.split('\n').map((line) => line.trim()).filter(Boolean);
-    };
-    const listenerPids = () => {
-      const listed = run('/usr/sbin/lsof', ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-t']);
-      if (listed.status !== 0) return [];
-      return [...new Set(listed.stdout.split('\n').map((line) => Number(line.trim())).filter(Boolean))];
-    };
-    const hostLines = () => psLines().filter((line) => line.includes(`${realApp}/Contents/MacOS/ShallHost`));
-    const runtimeLines = () => psLines().filter((line) => line.includes(`${realApp}/Contents/Helpers/node`));
 
     try {
       const health = await waitFor(async () => {
@@ -335,8 +341,6 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
 
       // Apple event quit addressed to this PID only: the installed Stable app
       // uses the same bundle id and must never be the target of the quit.
-      quitSwift = join(base, 'quit-target.swift');
-      writeFileSync(quitSwift, SWIFT_QUIT);
       const quit = run('/usr/bin/swift', [quitSwift, String(hostPid)], { timeout: 120_000 });
       assert.equal(quit.status, 0, `targeted Apple-event quit failed: ${quit.stderr}\n${quit.stdout}`);
       assert.match(quit.stdout, new RegExp(`targeted NSRunningApplication\\.terminate\\(\\) pid=${hostPid} bundle=com\\.shall\\.controlcenter\\.personal`));
@@ -363,15 +367,43 @@ test('V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Ap
     }
   } finally {
     try {
-      if (hostPid && pidAlive(hostPid) && quitSwift && existsSync(quitSwift)) {
-        run('/usr/bin/swift', [quitSwift, String(hostPid)], { timeout: 30_000 });
-        await sleep(1500);
+      // If an assertion failed before the PIDs were recorded, rediscover only
+      // processes whose argv points at this test's own cold app copy.
+      if (!hostPid) {
+        const remainingHosts = hostLines();
+        if (remainingHosts.length === 1) hostPid = Number(remainingHosts[0].split(/\s+/)[0]) || 0;
       }
-      if (hostPid && pidAlive(hostPid)) { try { process.kill(hostPid, 'SIGTERM'); } catch { /* already gone */ } }
-      if (runtimePid && pidAlive(runtimePid)) { try { process.kill(runtimePid, 'SIGTERM'); } catch { /* already gone */ } }
+      if (!runtimePid) {
+        const remainingListeners = listenerPids();
+        for (const candidate of remainingListeners) {
+          const line = psLines().find((entry) => entry.trim().split(/\s+/)[0] === String(candidate)) ?? '';
+          if (line.includes(`${realApp}/Contents/Helpers/node`) && line.includes('apps/local-runtime/src/server.js')) {
+            runtimePid = candidate;
+            break;
+          }
+        }
+      }
+      if (hostPid && pidAlive(hostPid) && existsSync(quitSwift)) {
+        run('/usr/bin/swift', [quitSwift, String(hostPid)], { timeout: 30_000 });
+        await waitFor(() => !pidAlive(hostPid), { timeoutMs: 10_000, intervalMs: 200, label: 'host exit during cleanup' }).catch(() => {});
+      }
+      if (hostPid && pidAlive(hostPid)) {
+        try { process.kill(hostPid, 'SIGTERM'); } catch { /* already gone */ }
+        await sleep(500);
+      }
+      if (hostPid && pidAlive(hostPid)) { try { process.kill(hostPid, 'SIGKILL'); } catch { /* already gone */ } }
+      if (runtimePid && pidAlive(runtimePid)) {
+        try { process.kill(runtimePid, 'SIGTERM'); } catch { /* already gone */ }
+        await sleep(500);
+      }
+      if (runtimePid && pidAlive(runtimePid)) { try { process.kill(runtimePid, 'SIGKILL'); } catch { /* already gone */ } }
       if (mounted && mountPoint) run('/usr/bin/hdiutil', ['detach', mountPoint, '-force'], { timeout: 30_000 });
     } finally {
-      rmSync(base, { recursive: true, force: true });
+      if ((!hostPid || !pidAlive(hostPid)) && (!runtimePid || !pidAlive(runtimePid))) {
+        rmSync(base, { recursive: true, force: true });
+      } else {
+        process.stderr.write(`cold test cleanup incomplete; kept ${base} for inspection\n`);
+      }
     }
   }
 });
