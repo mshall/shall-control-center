@@ -1,0 +1,894 @@
+{
+  "kind": "v64-emergency-e2e",
+  "startedAt": "2026-12-21T22:14:33.625Z",
+  "finishedAt": "2026-12-21T22:14:40.239Z",
+  "ok": true,
+  "branch": "swarm/v64-emergency-e2e",
+  "baseCommit": "01fabc8c0c28544c6c575df48e70db09f94936c7",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v64-emergency-e2e"
+  },
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "dataDirIsTemp": true,
+    "db": ":memory:",
+    "dynamicPort": true,
+    "autoStartScheduler": true,
+    "scheduler": {
+      "concurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 20,
+      "leaseMs": 60000,
+      "heartbeatMs": 5000,
+      "monitorMs": 30000
+    },
+    "workerSeam": "createApp({ scheduler: { worker } }) — real DurablePromptScheduler; the deterministic inner worker holds the run, observes the real prompt_runs.cancel_requested flag via bounded DB polling, then waits for the test to release the observed cancel (no model/provider/tool/network call)",
+    "port": 54834
+  },
+  "fixture": {
+    "workspaceId": "w_27bd0197231f7a81",
+    "projectId": "p_094e15fa",
+    "goalId": "goal_6344a0e165f2396920",
+    "runA": "pr_4802c45e",
+    "pause": {
+      "projectId": "p_b542a9c7",
+      "goalId": "goal_d5e8748428b4ff4373",
+      "p2": "pr_2bff7f9d",
+      "q1": "pr_31ed5ae1",
+      "q2": "pr_a3222f76"
+    },
+    "stopA": "emg_b2c358ff2e2ca90fee",
+    "stopB": "emg_4b4366669b1f837369"
+  },
+  "checks": {
+    "topbarOpen": {
+      "exists": true,
+      "inTopbar": true,
+      "visible": true,
+      "label": "⛔\nEmergency",
+      "ariaLabel": "Open emergency controls",
+      "triggerAttr": "topbar",
+      "modalTitle": "Emergency controls",
+      "modalWide": "min(920px, 96vw)"
+    },
+    "controlMatrix": {
+      "optionCount": 7,
+      "labels": [
+        "Stop Current Task",
+        "Stop Agent",
+        "Pause Workspace",
+        "Pause All Authorized Jobs",
+        "Stop Paid Operations",
+        "Revoke Remote Access",
+        "Stop All Managed Execution"
+      ],
+      "matrix": [
+        {
+          "control": "stop_current_task",
+          "label": "Stop Current Task",
+          "scopes": [
+            "task"
+          ],
+          "scopeLabels": [
+            "Task"
+          ],
+          "summary": "What this control does — scope: Task Stops one current task (task id = prompt run id or work item id). Freezes the task and its work item, cancels queued sibling prompts, requests ",
+          "irreversible": "Cancelled queued prompts and the running attempt cannot be restored by resume; fenced leases need a new lease token. Checkpoints are preserved but not re-run."
+        },
+        {
+          "control": "stop_agent",
+          "label": "Stop Agent",
+          "scopes": [
+            "agent"
+          ],
+          "scopeLabels": [
+            "Agent"
+          ],
+          "summary": "What this control does — scope: Agent Stops one agent: freezes the agent, cancels matched queued prompts, requests cancellation of its running prompts, pauses attached goals, fence",
+          "irreversible": "Released assignments need manual reassignment. Resume restores only the agent lifecycle status — not cancelled prompts, paused goals, leases or assignments."
+        },
+        {
+          "control": "pause_workspace",
+          "label": "Pause Workspace",
+          "scopes": [
+            "workspace"
+          ],
+          "scopeLabels": [
+            "Workspace"
+          ],
+          "summary": "What this control does — scope: Workspace Pauses one workspace: freezes dispatch, requests cancellation of running prompts, keeps queued/waiting prompts queued, pauses all goals, f",
+          "irreversible": "Running attempts cancelled by this stop stay cancelled and fenced leases need new tokens. Resume re-opens dispatch but does not requeue cancelled prompts or resume paused goals."
+        },
+        {
+          "control": "pause_all_authorized_jobs",
+          "label": "Pause All Authorized Jobs",
+          "scopes": [
+            "account"
+          ],
+          "scopeLabels": [
+            "Account"
+          ],
+          "summary": "What this control does — scope: Account Pauses every job this account may manage: freezes dispatch in each authorized workspace, requests cancellation of running prompts, keeps que",
+          "irreversible": "Cancelled running attempts and fenced leases stay that way after resume; paused goals need an explicit Goal resume. Account scope covers only workspaces this account can manage now."
+        },
+        {
+          "control": "stop_paid_operations",
+          "label": "Stop Paid Operations",
+          "scopes": [
+            "account",
+            "workspace",
+            "project",
+            "agent"
+          ],
+          "scopeLabels": [
+            "Account",
+            "Workspace",
+            "Project",
+            "Agent"
+          ],
+          "summary": "What this control does — scope: Account Stops paid operations in the chosen scope: freezes paid-only dispatch, cancels paid queued prompts, flags paid running prompts, pauses budge",
+          "irreversible": "Revoked spending authorizations and disabled paid categories are never re-issued by resume. Paid work cancelled now needs a new explicit authorization and requeue."
+        },
+        {
+          "control": "revoke_remote_access",
+          "label": "Revoke Remote Access",
+          "scopes": [
+            "account",
+            "workspace",
+            "project",
+            "agent"
+          ],
+          "scopeLabels": [
+            "Account",
+            "Workspace",
+            "Project",
+            "Agent"
+          ],
+          "summary": "What this control does — scope: Account Revokes remote access in the chosen scope: revokes in-scope remote sessions and invalidates unused pairing codes. It does not freeze dispatc",
+          "irreversible": "This stop cannot be resumed. Revoked sessions stay revoked and pairing codes stay invalid — new pairing is required. Local device execution and leases keep working (revoke the device separately to stop them)."
+        },
+        {
+          "control": "stop_all_managed_execution",
+          "label": "Stop All Managed Execution",
+          "scopes": [
+            "account",
+            "workspace",
+            "project",
+            "agent"
+          ],
+          "scopeLabels": [
+            "Account",
+            "Workspace",
+            "Project",
+            "Agent"
+          ],
+          "summary": "What this control does — scope: Account Stops all managed execution in the chosen scope: freezes dispatch, cancels queued work, requests cancellation of running prompts, pauses goa",
+          "irreversible": "Cancelled work is not requeued by resume; leases, spending authorizations, paid categories and released assignments are not restored, and paused goals need a separate Goal resume."
+        }
+      ]
+    },
+    "requested": {
+      "notice": "Stop Current Task: requested — NOT confirmed yet. 1 in-flight prompt run(s) are pending; the runtime must acknowledge cancellation or the run must leave running before this is confirmed.",
+      "cardText": "Stop Current Task requested — awaiting confirmation Scope Task pr_4802c45e Requested Dec 22, 02:14 AM Reason V64 emergency E2E — stop the gated running prompt Checkpoints 0 preserved Requested — not confirmed. 1 in-flight prompt run(s) are pending: pr_4802c45e. Only a runtime acknowledgement or the run leaving running confirms this stop. Irreversible effects (1) — these are not undone by resume Reconcile Confirm stop Acknowledge runtime cancel… Resume… Audit trail Effects report",
+      "banner": {
+        "hidden": false,
+        "text": "⛔ Emergency stop active — Stop Current Task · Task pr_4802c45e · requested — awaiting confirmation · 1 pending Open emergency controls",
+        "ariaLive": "polite",
+        "role": "status",
+        "openButton": true
+      },
+      "createRequestBody": {
+        "control": "stop_current_task",
+        "scope": {
+          "type": "task",
+          "id": "pr_4802c45e"
+        },
+        "reason": "V64 emergency E2E — stop the gated running prompt",
+        "idempotencyKey": "string"
+      },
+      "db": {
+        "promptStatus": "running",
+        "cancelRequested": 1,
+        "goalState": "paused"
+      },
+      "api": {
+        "stopId": "emg_b2c358ff2e2ca90fee",
+        "status": "requested",
+        "pending": [
+          "pr_4802c45e"
+        ],
+        "irreversibleCount": 1,
+        "freezeScopes": [
+          {
+            "kind": "task",
+            "id": "pr_4802c45e"
+          }
+        ]
+      },
+      "effectsIrreversibleCount": 1,
+      "dispatchAllowed": false,
+      "dispatchedBlockers": [
+        {
+          "stopId": "emg_b2c358ff2e2ca90fee",
+          "control": "stop_current_task",
+          "status": "requested"
+        }
+      ]
+    },
+    "confirmWhilePending": {
+      "httpStatus": 409,
+      "notice": "Stop is still requested — not confirmed. 1 in-flight prompt run(s) have not acknowledged cancellation; confirm once they stop or explicitly acknowledge/force resume.",
+      "apiStatusAfter": "requested",
+      "pending": [
+        "pr_4802c45e"
+      ]
+    },
+    "acknowledge": {
+      "screenText": "Acknowledge runtime cancellation Stop Current Task · Task pr_4802c45e · requested — awaiting confirmation Runtime acknowledgement only — not a cancel button Send this only when this execution host has actually observed the cancel flag for the pending work. It records that observation and may move the stop from requested to confirmed. It does not cancel anything itself; the runtime cannot prove a w",
+      "untickedPosts": 0,
+      "postsAfterTick": 1,
+      "requestBody": {
+        "ack": true
+      },
+      "notice": "Stop Current Task: acknowledged by the runtime — stop is now confirmed.",
+      "apiStatus": "confirmed",
+      "confirmedAt": "2026-12-21T22:14:37.151Z"
+    },
+    "confirmed": {
+      "cardText": "Stop Current Task confirmed Scope Task pr_4802c45e Requested Dec 22, 02:14 AM Confirmed Dec 22, 02:14 AM Reason V64 emergency E2E — stop the gated running prompt Checkpoints 0 preserved Irreversible effects (1) — these are not undone by resume Reconcile Resume… Audit trail Effects report",
+      "banner": {
+        "hidden": false,
+        "text": "⛔ Emergency stop active — Stop Current Task · Task pr_4802c45e · confirmed Open emergency controls"
+      }
+    },
+    "resumed": {
+      "notice": "Stop Current Task: resumed — this stop's dispatch freeze is lifted; other active stops may still block dispatch. Irreversible effects remain; 1 paused goal(s) still need an explicit Goal resume.",
+      "requestBody": {
+        "reason": "V64 emergency E2E — resume after confirmed stop"
+      },
+      "apiStatus": "resumed",
+      "goalsRequiringResume": [
+        "goal_6344a0e165f2396920"
+      ],
+      "goalState": "paused",
+      "irreversibleCount": 1,
+      "bannerHidden": true,
+      "dispatchAllowed": true,
+      "cardText": "Stop Current Task resumed Scope Task pr_4802c45e Requested Dec 22, 02:14 AM Confirmed Dec 22, 02:14 AM Resumed Dec 22, 02:14 AM · V64 emergency E2E — resume after confirmed stop Reason V64 emergency E2E — stop the gated running prompt Checkpoints 0 preserved Goals still paused (1). After the freeze is lifted, these goals need an explicit Goal resume: goal_6344a0e165f2396920 Irreversible effects (1) — these are not undone by resume Audit trail Effects report"
+    },
+    "workspacePause": {
+      "stopId": "emg_4b4366669b1f837369",
+      "requestedPending": [
+        "pr_2bff7f9d"
+      ],
+      "confirmedStatus": "confirmed",
+      "notice": "Pause Workspace: confirmed — the runtime reports no pending in-flight target.",
+      "queuedPreserved": [
+        "pr_31ed5ae1",
+        "pr_a3222f76"
+      ],
+      "queueRowsAfterRequest": {
+        "q1": "pr_31ed5ae1",
+        "q2": "pr_a3222f76"
+      },
+      "frozenIdleWindowMs": 700,
+      "schedulerPollMs": 20,
+      "tickFailedBefore": 5,
+      "tickFailedAfter": 38,
+      "startedBefore": 2,
+      "startedAfter": 2,
+      "workerStarted": [
+        "pr_4802c45e",
+        "pr_2bff7f9d"
+      ],
+      "goalState": "paused",
+      "dispatchAllowed": false
+    },
+    "audit": {
+      "stopId": "emg_4b4366669b1f837369",
+      "apiEventCount": 4,
+      "apiEvents": [
+        "requested",
+        "dispatch_frozen",
+        "awaiting_confirmation",
+        "confirmed"
+      ],
+      "uiItemCount": 4,
+      "uiItems": [
+        "#1 requested Dec 22, 02:14 AM",
+        "#2 dispatch_frozen Dec 22, 02:14 AM",
+        "#3 awaiting_confirmation Dec 22, 02:14 AM",
+        "#4 confirmed Dec 22, 02:14 AM"
+      ],
+      "mirrorNote": true,
+      "canonicalMirrorRows": 4
+    },
+    "effectsReport": {
+      "apiStopCount": 2,
+      "apiIrreversibleCount": 2,
+      "apiCheckpointsPreserved": 0,
+      "uiItems": 2,
+      "uiText": "Effects report Hide effects Aggregate irreversible effects across visible stops (includeResumed=true): 2 stop(s), 2 irreversible effect(s), 0 checkpoint(s) preserved. Resume does not undo these. Pause Workspace · Workspace w_27bd0197231f7a81 · prompt_run pr_2bff7f9d — cancel_requested · reversal: explicit_requeue_requi"
+    },
+    "workspaceResume": {
+      "status": "resumed",
+      "goalState": "paused",
+      "goalsRequiringResume": [
+        "goal_d5e8748428b4ff4373"
+      ],
+      "dispatchAllowedAfter": true
+    },
+    "queueClaimsAfterGoalResume": {
+      "goalState": "active",
+      "started": [
+        "pr_4802c45e",
+        "pr_2bff7f9d",
+        "pr_a3222f76"
+      ],
+      "q1Status": "queued",
+      "q2Status": "running"
+    },
+    "desktopConsole": {
+      "pageErrors": 0,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "serverErrors": [
+        "409 POST /api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/confirm"
+      ],
+      "requestFailures": 0,
+      "expected409ConfirmUrl": "http://127.0.0.1:54834/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/confirm",
+      "httpResponses": [
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "",
+          "status": 201
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "pathname": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/confirm",
+          "search": "",
+          "status": 409
+        },
+        {
+          "method": "POST",
+          "pathname": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/acknowledge",
+          "search": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "pathname": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/resume",
+          "search": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=true&limit=100",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "",
+          "status": 201
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "pathname": "/api/v1/emergency/stops/emg_4b4366669b1f837369/confirm",
+          "search": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops/emg_4b4366669b1f837369/audit",
+          "search": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/effects",
+          "search": "?includeResumed=true&limit=100",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "pathname": "/api/v1/emergency/stops/emg_4b4366669b1f837369/resume",
+          "search": "",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "pathname": "/api/v1/emergency/stops",
+          "search": "?includeResumed=false&limit=100",
+          "status": 200
+        }
+      ]
+    },
+    "mobile390": {
+      "trigger": {
+        "exists": true,
+        "visible": true,
+        "inTopbar": true,
+        "width": 33,
+        "height": 32,
+        "labelDisplay": "none",
+        "ariaLabel": "Open emergency controls",
+        "innerWidth": 390,
+        "scrollWidth": 390
+      },
+      "labels": [
+        "Stop Current Task",
+        "Stop Agent",
+        "Pause Workspace",
+        "Pause All Authorized Jobs",
+        "Stop Paid Operations",
+        "Revoke Remote Access",
+        "Stop All Managed Execution"
+      ],
+      "matrix": [
+        {
+          "control": "stop_current_task",
+          "label": "Stop Current Task",
+          "scopes": [
+            "task"
+          ],
+          "scopeLabels": [
+            "Task"
+          ]
+        },
+        {
+          "control": "stop_agent",
+          "label": "Stop Agent",
+          "scopes": [
+            "agent"
+          ],
+          "scopeLabels": [
+            "Agent"
+          ]
+        },
+        {
+          "control": "pause_workspace",
+          "label": "Pause Workspace",
+          "scopes": [
+            "workspace"
+          ],
+          "scopeLabels": [
+            "Workspace"
+          ]
+        },
+        {
+          "control": "pause_all_authorized_jobs",
+          "label": "Pause All Authorized Jobs",
+          "scopes": [
+            "account"
+          ],
+          "scopeLabels": [
+            "Account"
+          ]
+        },
+        {
+          "control": "stop_paid_operations",
+          "label": "Stop Paid Operations",
+          "scopes": [
+            "account",
+            "workspace",
+            "project",
+            "agent"
+          ],
+          "scopeLabels": [
+            "Account",
+            "Workspace",
+            "Project",
+            "Agent"
+          ]
+        },
+        {
+          "control": "revoke_remote_access",
+          "label": "Revoke Remote Access",
+          "scopes": [
+            "account",
+            "workspace",
+            "project",
+            "agent"
+          ],
+          "scopeLabels": [
+            "Account",
+            "Workspace",
+            "Project",
+            "Agent"
+          ]
+        },
+        {
+          "control": "stop_all_managed_execution",
+          "label": "Stop All Managed Execution",
+          "scopes": [
+            "account",
+            "workspace",
+            "project",
+            "agent"
+          ],
+          "scopeLabels": [
+            "Account",
+            "Workspace",
+            "Project",
+            "Agent"
+          ]
+        }
+      ],
+      "layout": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390,
+        "boxWidth": 350,
+        "boxLeft": 20,
+        "boxRight": 370,
+        "boxScrollWidth": 348,
+        "boxClientWidth": 348
+      },
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "serverErrors": 0
+    },
+    "zeroPageErrors": true,
+    "emergencyRequests": [
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/emergency/stops",
+        "body": {
+          "control": "stop_current_task",
+          "scope": {
+            "type": "task",
+            "id": "pr_4802c45e"
+          },
+          "reason": "V64 emergency E2E — stop the gated running prompt",
+          "idempotencyKey": "ui-ce912e9d-20d3-415b-8dc0-7b00926063be"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/confirm",
+        "body": {}
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/acknowledge",
+        "body": {
+          "ack": true
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/resume",
+        "body": {
+          "reason": "V64 emergency E2E — resume after confirmed stop"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=true&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/emergency/stops",
+        "body": {
+          "control": "pause_workspace",
+          "scope": {
+            "type": "workspace",
+            "id": "w_27bd0197231f7a81"
+          },
+          "reason": "V64 emergency E2E — pause the workspace, keep queued prompts",
+          "idempotencyKey": "ui-e0dd0180-d6f9-4765-9ebd-c85b0f67b7d7"
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/emergency/stops/emg_4b4366669b1f837369/confirm",
+        "body": {}
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops/emg_4b4366669b1f837369/audit"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/effects?includeResumed=true&limit=100"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/emergency/stops/emg_4b4366669b1f837369/resume",
+        "body": {}
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/emergency/stops?includeResumed=false&limit=100"
+      }
+    ],
+    "emergencyResponses": [
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "pathname": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/confirm",
+        "search": "",
+        "status": 409
+      },
+      {
+        "method": "POST",
+        "pathname": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/acknowledge",
+        "search": "",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "pathname": "/api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/resume",
+        "search": "",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=true&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "",
+        "status": 201
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "pathname": "/api/v1/emergency/stops/emg_4b4366669b1f837369/confirm",
+        "search": "",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops/emg_4b4366669b1f837369/audit",
+        "search": "",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/effects",
+        "search": "?includeResumed=true&limit=100",
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "pathname": "/api/v1/emergency/stops/emg_4b4366669b1f837369/resume",
+        "search": "",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      },
+      {
+        "method": "GET",
+        "pathname": "/api/v1/emergency/stops",
+        "search": "?includeResumed=false&limit=100",
+        "status": 200
+      }
+    ]
+  },
+  "defectsFound": [],
+  "console": {
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "expectedConsoleEntries": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "serverErrors": [
+      "409 POST /api/v1/emergency/stops/emg_b2c358ff2e2ca90fee/confirm"
+    ],
+    "requestFailures": []
+  },
+  "limits": [
+    "Headless Chromium only (desktop 1440×900 and mobile 390×844 emulation); no physical phone, screen reader, VoiceOver or native WKWebView pass.",
+    "The scheduler is real and the DB rows are real, but the inner worker is a deterministic gate installed via createApp({ scheduler: { worker } }) — no model inference, provider, tool or network call is executed and no model output is claimed.",
+    "Scheduler monitorMs is set to 30000 (hence the real per-run abort monitor does not race the UI): the deterministic worker observes the real cancel_requested flag by bounded DB polling, holds the run while the requested/acknowledge steps are driven, and the test then explicitly completes the cancel. This is the same flag the production monitor aborts on.",
+    "The pause_workspace freeze/claim proof is a bounded idle window (~700 ms; pollMs 20, lane free, two queued prompts, scheduler.tick_failed audit rows counted) plus checkDispatch + DB freeze-scope assertions — not an unbounded wait.",
+    "The 409 confirm-while-pending check is a deliberate real HTTP 409; Chromium logs one standard \"Failed to load resource … 409\" console entry for it (pageErrors remain 0, and no other console error is accepted).",
+    "Auth is the unconfigured local runtime (single-owner local mode), the same mode the w86 UI and w71 emergency API handoffs exercise; configured-auth/role/cross-tenant emergency access is covered by v64-emergency-api.test.js, not re-run in the browser here.",
+    "No app.js, v3-client.js, v3-style.css or other product file was edited by this workstream."
+  ],
+  "screenshots": [
+    "v64-emergency-e2e-desktop.png",
+    "v64-emergency-e2e-review.png",
+    "v64-emergency-e2e-requested.png",
+    "v64-emergency-e2e-confirmed.png",
+    "v64-emergency-e2e-resumed.png",
+    "v64-emergency-e2e-mobile-390.png"
+  ]
+}
