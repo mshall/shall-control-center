@@ -119,6 +119,10 @@ Added Tab focus trap in modal container; Playwright verified wrap both direction
 
 Playwright focus-trap sweep over all 20 V5 modals: 20/20 pass (focus inside, both-direction wrap, Escape return to trigger), zero page errors. Evidence `v5-qa-modal-keyboard-all-2026-12-21.json`. Next: palette focus trap, screen-reader/announcements, validation error states, populated acceptance, Arabic/RTL.
 
+### Command palette keyboard update (CP-065)
+
+Added palette Tab containment, background inert/aria-hidden, focus return and modal-open Cmd+K guard; Playwright pass (19 focusables, wrap both directions, Escape restore, page errors 0). Evidence `v5-qa-palette-keyboard-2026-12-21.json`. Next: screen-reader/typeahead announcements, validation error states, populated acceptance, Arabic/RTL and remaining real-integration gaps.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

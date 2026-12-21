@@ -41,6 +41,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-axe-modals-2026-12-21.json`
 - `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json`
 - `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`
+- `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -100,6 +101,14 @@ Extended the Playwright check to all 20 V5 modal forms audited above (seeded syn
 **Result: 20/20 pass, 0 page errors** — including missions (15 focusables), commercial edition (29), plugins create (17), synthetic persona (14) and compute node (14). Evidence: `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`.
 
 **Limit:** boundary-wrap and Escape return verified programmatically; full tab sequence not recorded for every control, no screen-reader/announcement testing, palette focus trap not covered, and no validation-error states.
+
+## Command palette keyboard/focus verification
+
+Added palette focus containment in `v3-client.js`: opening marks `#v3-app` inert and `aria-hidden` while the palette dialog is open; Tab/Shift+Tab cycles between the palette input and visible command buttons; closing restores the background and returns focus to the opener; Cmd/Ctrl+K is ignored while a modal is already open.
+
+**Playwright result:** 19 palette focusables (input + 18 commands); input → commands → input cycle stays inside; Shift+Tab from input wraps to last command (17); Tab from last wraps to input; Escape closes, clears `inert`/`aria-hidden`, and returns focus to `#v3-palette-open`; Cmd+K over an open modal leaves palette closed and modal open. Evidence: `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`.
+
+**Limit:** one command set/viewport verified; no screen-reader, typeahead announcement or palette error-state audit.
 
 ## Remaining V5 gaps after this QA
 

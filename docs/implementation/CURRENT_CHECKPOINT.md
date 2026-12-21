@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-065 — Command palette keyboard containment + background inert
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- `openPalette` now captures return focus and marks `#v3-app` inert/aria-hidden; `closePalette` restores background and returns focus to opener. Added palette Tab/Shift+Tab containment across input + visible command buttons; Cmd/Ctrl+K is ignored while a modal is open.
+- Playwright: 19 palette focusables, full forward cycle inside and returns to input; Shift+Tab input→last (17), Tab last→input; Escape closes and restores inert/aria-hidden and focus to `#v3-palette-open`; Cmd+K over open modal leaves palette closed and modal open. Evidence `reports/evidence/v5-qa-palette-keyboard-2026-12-21.json`.
+- Limits: one command set/viewport; no screen-reader or typeahead announcement audit. Live runtime restarted; 569 tests (568 pass, 1 skip).
+
 ## CP-2026-12-21-064 — V5 all-modal keyboard focus-trap sweep (20/20 pass)
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**

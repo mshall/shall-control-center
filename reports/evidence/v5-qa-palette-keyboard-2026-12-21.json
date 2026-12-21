@@ -1,0 +1,65 @@
+{
+  "initial": {
+    "activeId": "v3-palette-input",
+    "appInert": true,
+    "appAriaHidden": "true"
+  },
+  "focusIds": [
+    "v3-palette-input",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17"
+  ],
+  "shiftWrap": "17",
+  "tabWrap": "v3-palette-input",
+  "sequence": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "v3-palette-input"
+  ],
+  "afterCycle": "v3-palette-input",
+  "allInside": true,
+  "afterEscape": {
+    "paletteHidden": true,
+    "appInert": false,
+    "ariaHidden": null,
+    "returnedToTrigger": true
+  },
+  "modalGuard": {
+    "paletteHidden": true,
+    "modalHidden": false
+  },
+  "pageErrors": [],
+  "pass": true
+}

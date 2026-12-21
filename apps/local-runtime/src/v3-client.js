@@ -119,6 +119,7 @@ if (!VIEW_META[state.view]) state.view = 'chat';
 if (!MODE_VISIBLE[state.mode]) state.mode = 'simple';
 if (!MODE_VISIBLE[state.mode].has(state.view)) state.view = 'chat';
 let modalReturnFocus = null;
+let paletteReturnFocus = null;
 let lastViewForBack = 'chat';
 
 function toast(message) {
@@ -1845,10 +1846,17 @@ function renderPalette() {
   $('#v3-palette-list').innerHTML = items.length ? `<div class="palette-group-label">Actions</div>` + items.map((i, idx) => `<button class="palette-item" data-palette-index="${idx}"><span>${esc(i.label)}</span><span class="kind">${esc(i.kind)}</span></button>`).join('') : '<div class="empty" style="padding:24px;"><p>No matching command.</p></div>';
 }
 function openPalette() {
+  paletteReturnFocus = document.activeElement;
   state.paletteItems = buildPaletteItems(); state.paletteVisible = state.paletteItems;
   $('#v3-palette').hidden = false; const input = $('#v3-palette-input'); input.value = ''; renderPalette(); input.focus();
+  const app = $('#v3-app'); if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
 }
-function closePalette() { $('#v3-palette').hidden = true; }
+function closePalette() {
+  $('#v3-palette').hidden = true;
+  const app = $('#v3-app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
+  if (paletteReturnFocus?.focus) { try { paletteReturnFocus.focus({ preventScroll: true }); } catch { /* element gone */ } }
+  paletteReturnFocus = null;
+}
 async function runPaletteIndex(index) {
   const item = state.paletteVisible?.[index]; if (!item) return;
   closePalette(); await item.run();
@@ -2339,6 +2347,14 @@ function bindStatic() {
     else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
   });
   $('#v3-palette').addEventListener('click', (e) => { if (e.target.id === 'v3-palette') closePalette(); });
+  $('#v3-palette').addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const focusables = [...$('#v3-palette').querySelectorAll('input:not([disabled]), button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0]; const last = focusables[focusables.length - 1]; const active = document.activeElement;
+    if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+  });
   $('#v3-palette-input').addEventListener('input', renderPalette);
   $('#v3-palette-input').addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closePalette(); return; }
@@ -2351,7 +2367,7 @@ function bindStatic() {
   $('#v3-palette-list').addEventListener('click', (e) => { const b = e.target.closest('[data-palette-index]'); if (b) runPaletteIndex(Number(b.dataset.paletteIndex)); });
   document.addEventListener('keydown', (e) => {
     const meta = e.metaKey || e.ctrlKey;
-    if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#v3-palette').hidden) openPalette(); else closePalette(); return; }
+    if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('#v3-palette').hidden) closePalette(); else if ($('#v3-modal').hidden) openPalette(); return; }
     if (meta && e.key.toLowerCase() === 'b') { e.preventDefault(); $('#v3-collapse').click(); return; }
     if (meta && e.key.toLowerCase() === 'n') { e.preventDefault(); newChat(); return; }
     if (meta && e.altKey && ['1', '2', '3'].includes(e.key)) {
