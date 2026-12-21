@@ -1,0 +1,12 @@
+{
+  "name": "shall-godot-reference-keyboard-qa",
+  "private": true,
+  "type": "module",
+  "description": "Real keyboard end-to-end QA for the three-level Lantern Meadows Godot reference project",
+  "scripts": {
+    "qa": "node run.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
