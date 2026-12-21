@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-157 — Android WebView wrapper release-signed with owner-approved external keystore; 743 tests
+
+**Status: new goal active; 743 tests (742 pass, 1 skipped); #35/BR-09 still Partial.**
+
+- Owner approved release/signing/paid scope (item 9). Generated an owner-managed 4096-bit RSA PKCS#12 release keystore and credentials **outside the repository** (`~/.shall-control-center/android-release/`, env mode 600); no key material in repo, evidence or chat.
+- Added `scripts/build-lantern-android-release.mjs` (also verified `build-lantern-android.mjs` debug path remains intact). Builds via SDK 35 direct tools, signs with `apksigner` env-based credentials, records cert digest and v2/v3 verification.
+- **Artifact:** `reports/builds/LanternMeadows-release.apk` 66,829 B, SHA-256 `7cb8e80a1fb548392a45efc2509ecc0f896552a43d335b206f11702a0a1e40c8`; signer certificate SHA-256 `4fe074f18a40bd4fb13353c500976451d9728b8c41b07115f7ab1eeb66a428d5`; `apksigner verify --verbose --print-certs`: v2 true, v3 true, v1 false; no INTERNET permission; package/version/min24/target35/MainActivity verified.
+- Evidence `reports/evidence/v6-reference-android-release-2026-12-21.json`, `game/reference/android/LanternMeadows/android-release-build-evidence.json`; new `apps/local-runtime/test/v6-android-release.test.js` passes and asserts external-key signing/no debug key/no store/device claims. Full suite **743 tests, 742 pass, 0 fail, 1 skipped**.
+- Limits: release-signed **WebView wrapper APK** only; no engine export, Play Store submission/AAB, physical-device run, or real monetization. BR-09 OS Accessibility/Screen Recording permission still false; CUA Chrome window read still blocked. Goal paused state cleared by round 5.
+
 ## CP-2026-12-21-156 — Swarm wave 1–3: 22 exclusive workers integrated; V5 gaps + Godot reference parity expanded; 742 tests
 
 **Status: new goal active; 742 tests (741 pass, 1 skipped); #35/BR-09 still Partial.**

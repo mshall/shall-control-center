@@ -83,10 +83,16 @@ screenshots `v6-android-emulator-fixed-icons{,-moved}.png`. The final APK SHA af
 
 CP-138 replaced the plain legacy launcher with an Android **adaptive icon**: `mipmap-anydpi-v26/ic_launcher.xml` uses approved maskable-512 as `@drawable/ic_launcher_foreground` plus `@color/ic_launcher_background` #F5F1E9; pre-26 fallback is approved icon-192 in `mipmap-xxxhdpi`. Final APK 62,733 B SHA `db48d4e1…62e6`, aapt2 badging reports `res/mipmap-anydpi-v26/ic_launcher.xml`; installed/launched on API35 emulator (TotalTime 1501ms) and home-screen dock adaptive icon screenshot `v6-android-adaptive-home-icon.png` shows the approved mascot.
 
+## Release-signed wrapper APK (CP-157)
+
+Owner-approved release signing uses a keystore **outside the repository** (`~/.shall-control-center/android-release/shall-release.p12`, env file `~/.shall-control-center/android-release.env`, mode 600). Run `node scripts/build-lantern-android-release.mjs`; it reads `SHALL_ANDROID_RELEASE_KEYSTORE`, `SHALL_ANDROID_RELEASE_KEY_ALIAS`, `SHALL_ANDROID_RELEASE_STORE_PASSWORD` and `SHALL_ANDROID_RELEASE_KEY_PASSWORD` (or an env file), never prints key material, and never downloads an SDK.
+
+Evidence `reports/evidence/v6-reference-android-release-2026-12-21.json`: `status=release_apk_built`, APK `reports/builds/LanternMeadows-release.apk` **66,829 B**, SHA-256 `7cb8e80a1fb548392a45efc2509ecc0f896552a43d335b206f11702a0a1e40c8`, `signatureVerified=true` (v2 + v3; v1 false), signer certificate SHA-256 `4fe074f18a40bd4fb13353c500976451d9728b8c41b07115f7ab1eeb66a428d5`, no INTERNET permission, no device/emulator run, no store submission/monetization. This signs the same WebView wrapper content as the debug APK; it is not a Godot/Unity/Unreal engine export, physical-device QA, Play Store release or paid-capacity enablement. Keep the external keystore backed up; losing it prevents future updates signed with the same identity.
+
 ## Still required before claiming mobile release
 
 Verify on physical devices, more Android versions, audio/save/offline toggles
-and performance/battery/thermal; produce a release-signed app bundle, store
-listing/submission and privacy review. Until then Android is **debug APK
-emulator-verified — physical-device/store/release pending**; no physical
-device, release/store or real-device performance claim is made.
+and performance/battery/thermal; produce a Play-ready app bundle (the current release-signed artifact is a wrapper APK),
+store listing/submission and privacy review. Until then Android is **debug APK
+emulator-verified + release-signed wrapper APK locally verified — physical-device/store pending**; no physical
+device, store submission or real-device performance claim is made.
