@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-131 — Branded print-ready owner report at `/reports/owner` + Settings link + Chromium PDF export
+
+**Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**
+
+- Added `ownerReport.js` + runtime route `GET /reports/owner`: print-ready HTML with approved `logo-light/logo-dark` picture, nonblank favicon/icon links, live counts from local SQLite (projects, game projects, active local models, detected engines, queued/running prompts, applied migrations), honest boundary text, next owner checkpoints, `@media print`/A4 CSS and Print / save as PDF button. Settings added **Owner report** card/link. No new dependency; no fabricated readiness.
+- Added `v6-owner-report.test.js` (1): 200 HTML, no-store, approved logo/favicon routes, print CSS/button, all count labels, boundary text, owner report docs link, no old legacy S logo. README 610 tests.
+- Browser QA from temp copy of live DB (`reports/evidence/v6-owner-report-qa-2026-12-21.json`): `/reports/owner` 200, title `Shall Control Center — owner report`, approved logo img loaded, boundary/count text present, Settings link found, zero console errors; screenshot `reports/screenshots/v6-owner-report-desktop.png`. Chromium `page.pdf` exported `reports/exports/v6-owner-report-2026-12-21.pdf` (136,874 B, 2 pages, pypdf text confirms owner report/counts/boundaries); counts shown 6 projects, 0 games, 3 active models, 1 detected engine, 60 migrations.
+- Acceptance BR-09 still **Partial** — report/PDF branding now verified; actual browser-tab install/PWA relaunch, real screen-reader and GitHub README render remain. Owner report updates tests 610 and CP-131.
+- Limits: report counts are a live snapshot, not acceptance/quality proof; Chrome PDF only (not native report designer/server-side PDF); Arabic/report localisation and real GitHub rendering not covered.
+
 ## CP-2026-12-21-130 — CRITICAL branding fix: blank sips data-URI icon derivatives replaced with nonblank inline-vector icons; rebuilt APK/app/PWA; regression test
 
 **Status: private development branch; 609 tests (608 pass, 1 skipped); goal active.**

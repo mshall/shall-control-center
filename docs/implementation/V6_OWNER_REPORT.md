@@ -5,7 +5,7 @@
 
 ## Snapshot
 
-- **Tests:** 609 total, **608 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Tests:** 610 total, **609 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
 - **Migrations:** 60 applied on live runtime (`0001`–`0060`); readiness shows 60.
 - **V6 acceptance register:** 45 rows — **42 Pass, 2 Partial (#35, BR-09), 0 Pending, 1 N/A (BR-10)**. "Pass" often means the scoped capability is verified with explicit limits recorded in the register; it is not a claim that every adjacent production concern is solved.
 - **Live runtime:** `http://127.0.0.1:3995/` (restart: `node scripts/shall.mjs restart --port 3995 --timeout 30000 --json`).
@@ -29,7 +29,7 @@
 - **Lantern Meadows** original web reference: 3 levels, keyboard/touch, save/restore, audio, EN/AR, variants, offline PWA, measured FPS, deterministic tracked dist; Android/iOS wrappers bundle the same game.
 
 ### Branding and accessibility
-- Only the three owner-approved 53B masters; shared `ShallLogo` resolver, themes, deterministic derivatives (web icons, maskable, ICO, ICNS, native resources), PWA/SW migration; pairing/remote assets. **CP-130 fixed blank sips data-URI icon derivatives**: PNG pixel regression test proves visible approved-orange artwork; web/PWA/Android/macOS icons rebuilt, installed macOS system icon verified via NSWorkspace, final Android APK rerun offline on API35 emulator.
+- Only the three owner-approved 53B masters; shared `ShallLogo` resolver, themes, deterministic derivatives (web icons, maskable, ICO, ICNS, native resources), PWA/SW migration; pairing/remote assets. **CP-130 fixed blank sips data-URI icon derivatives**: PNG pixel regression test proves visible approved-orange artwork; web/PWA/Android/macOS icons rebuilt, installed macOS system icon verified via NSWorkspace, final Android APK rerun offline on API35 emulator. **CP-131 branded owner report / print-to-PDF** is served at `/reports/owner` with the approved logo, live store counts, honest boundaries and Settings link; Chromium PDF export was 2 pages/136,874 B.
 - V5 shell/view axe audits were 0 violations across prior view states; **V6 modal axe audit**: 5 newer game modals in light desktop, dark desktop, dark mobile — 15 states, fixed 12 `select-name` issues, re-audit 0 violations.
 
 ## Honest remaining gaps
@@ -44,7 +44,7 @@
 | Workforce | Roles/assignments/AgentOrg links are planning metadata only — no work-item dispatch, scheduling, execution, hiring/payment, workload/capacity accounting. |
 | Creative/audio/cinematic | Procedural original specs/previews only; no production-quality AI/3D/audio/cinematic rendering, sample library, engine export or full cinematic sequence. |
 | Monetization/store | Virtual-sparks sandbox only; no real payments, ads, store listing, purchase verification, licensing/subscription/tax. |
-| Branding | BR-09 packaged macOS app system icon now verified via NSWorkspace render (CP-130); actual browser-tab install/PWA relaunch, real screen-reader, GitHub README render and report/PDF branding not verified; BR-10 other-OS native icons N/A here. Windows/Linux packaging not built. |
+| Branding | BR-09 packaged macOS app system icon verified via NSWorkspace (CP-130) and branded owner report/PDF export verified (CP-131); actual browser-tab install/PWA relaunch, real screen-reader and GitHub README render still unverified; BR-10 other-OS native icons N/A here. Windows/Linux packaging not built. |
 | V5 modules | V5 roadmap still lists partial modules (proactive automation, missions execution, reality collection, autopilot execution, semantics/embeddings, commerce endpoints, preview streams/loop automation, compute worker install/enrollment, etc.). |
 
 ## Owner decisions needed before claiming final delivery

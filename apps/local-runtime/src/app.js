@@ -25,6 +25,7 @@ import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { loadBranding } from './branding.js';
 import { loadGameReference } from './gameReference.js';
+import { renderOwnerReportHtml } from './ownerReport.js';
 import { renderShell } from './shell.js';
 import { renderV3Shell } from './v3-shell.js';
 import QRCode from 'qrcode';
@@ -3568,6 +3569,9 @@ export function createApp({
       const game = gameStudio.getGame(gameId); if (!game?.engineExportRef) return c.json({ error: 'Godot web export not found' }, 404); const base = resolve(effectiveDataDir, 'game-projects'); const dir = resolve(effectiveDataDir, game.engineExportRef); if (!(dir === base || dir.startsWith(base + sep))) return c.json({ error: 'not found' }, 404); const filePath = resolve(dir, file); if (!(filePath === dir || filePath.startsWith(dir + sep)) || !existsSync(filePath)) return c.json({ error: 'not found' }, 404);
       const ext = file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.wasm') ? 'application/wasm' : file.endsWith('.png') ? 'image/png' : file.endsWith('.json') ? 'application/json' : 'application/octet-stream'; return c.body(readFileSync(filePath), 200, { 'content-type': ext, 'cache-control': 'no-store' });
     } catch { return c.json({ error: 'not found' }, 404); }
+  });
+  app.get('/reports/owner', (c) => {
+    try { const count = (sql) => db.prepare(sql).get()?.c ?? 0; const counts = { projects: count('SELECT COUNT(*) c FROM projects'), games: gameStudio.listGames().length, activeLocalModels: count("SELECT COUNT(*) c FROM models WHERE source='ollama' AND lifecycle IN ('active','qualified')"), detectedEngines: gameStudio.listEngines().filter((e) => e.status !== 'not_detected').length, queuedPrompts: count("SELECT COUNT(*) c FROM prompt_runs WHERE status='queued'"), runningPrompts: count("SELECT COUNT(*) c FROM prompt_runs WHERE status='running'"), migrations: count('SELECT COUNT(*) c FROM schema_migrations') }; return c.body(renderOwnerReportHtml({ brand, counts, generatedAt: new Date().toISOString() }), 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); } catch (error) { return c.json({ error: error.message }, 400); }
   });
   app.get('/game', (c) => c.redirect('/game/', 302));
   const gameIconRoutes = { '/game/icon.svg': ['/icon.svg', 'image/svg+xml; charset=utf-8'], '/game/icon-192.png': ['/assets/brand/icon-192.png', 'image/png'], '/game/icon-512.png': ['/assets/brand/icon-512.png', 'image/png'] };

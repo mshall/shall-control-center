@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "title": "Shall Control Center \u2014 owner report",
+  "report": {
+    "bodyHasLogoName": true,
+    "bodyHasBoundary": true,
+    "bodyHasCounts": true,
+    "logoLoaded": true
+  },
+  "pdf": {
+    "bytes": 136874,
+    "pages": 2,
+    "path": "reports/exports/v6-owner-report-2026-12-21.pdf"
+  },
+  "settingsLink": 1,
+  "consoleErrors": [],
+  "screenshot": "reports/screenshots/v6-owner-report-desktop.png",
+  "boundary": "Report/PDF branding verified in Chromium from copied live DB; actual browser-tab/PWA install/relaunch, screen-reader and GitHub README render remain unverified."
+}
