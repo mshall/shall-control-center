@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-055 — V5.0 Shall Design Studio foundation
+
+**Status: private development branch; 560 tests (559 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0033_design_studio` (`design_systems`, `design_tokens`, `design_components`, `design_annotations`). `DesignStudioService`: project-scoped directions, token types with light/dark values, component inventory with a11y/RTL/source refs, visual annotations (page/component/selector/viewport/theme/language/evidence/status), explicit review checklist + boolean readyForReview, approve status, JSON token export with no licensed assets.
+- HTTP `/api/v1/design`; Command Center/Professional **Design Studio** UI: create system, add token/component/annotation, resolve annotation, approve, checklist display.
+- Tests: **560 tests, 559 pass, 0 fail, 1 skip**. Browser synthetic audit: created system, color token light/dark, Button component with accessibility/RTL/source, annotation resolved, review cleared, system approved; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-design-visual-2026-12-21.json`, `reports/screenshots/v5-design-light.png`.
+- **Not done:** live preview/screenshot annotation tools, layout generation, visual regression/diff comparisons, design-to-code application, component reuse suggestions, design-tool integrations, asset sharing/publication; plus remaining V5 capabilities (Computer Use/previews/annotation, compute network, commercial editions, full QA).
+
 ## CP-2026-12-21-054 — V5.0 Product Intelligence foundation
 
 **Status: private development branch; 558 tests (557 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

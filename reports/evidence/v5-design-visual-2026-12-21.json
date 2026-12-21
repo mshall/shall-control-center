@@ -1,0 +1,15 @@
+{
+  "before": {
+    "hasWarning": true,
+    "hasAnnotationOpen": true,
+    "hasTokens": true
+  },
+  "after": {
+    "hasApproved": true,
+    "hasClear": true,
+    "hasComponent": true,
+    "hasDirection": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

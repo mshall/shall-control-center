@@ -31,6 +31,7 @@ const VIEW_META = {
   synthetic: ['Synthetic Journeys', 'Synthetic personas and evidence-bearing journey results, explicitly not human research'],
   outcomes: ['Outcome Economics', 'Verified outcomes, classed usage costs and no fabricated cost-per-outcome'],
   market: ['Product Intelligence', 'Source-tracked market observations and reviewable opportunity backlog'],
+  design: ['Shall Design Studio', 'Design systems, tokens, component inventory and visual annotations with explicit review checks'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -62,6 +63,7 @@ const NAV = [
   { id: 'synthetic', label: 'Synthetic Journeys', icon: '☺', secondary: true },
   { id: 'outcomes', label: 'Outcomes', icon: '◫', secondary: true },
   { id: 'market', label: 'Product Intel', icon: '◍', secondary: true },
+  { id: 'design', label: 'Design Studio', icon: '✧', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -79,7 +81,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -299,6 +301,7 @@ async function loadCurrentView() {
     else if (state.view === 'synthetic') await loadSynthetic();
     else if (state.view === 'outcomes') await loadOutcomes();
     else if (state.view === 'market') await loadMarket();
+    else if (state.view === 'design') await loadDesign();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1593,6 +1596,66 @@ function openMarketOpportunityModal() {
   $('#mip-title').focus();
 }
 
+const DESIGN_TOKEN_TYPES = ['color','typography','spacing','radius','motion','shadow','other'];
+async function loadDesign() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Design systems are project-scoped.</p></div></div>'; return; }
+  const data = await api('/api/v1/design/systems' + projectQuery());
+  const systems = data.systems || []; state.designSystems = systems;
+  const cards = systems.length ? systems.map((s) => `<div class="card" style="margin-bottom:10px;">
+      <div class="row"><span class="status st-${s.status === 'approved' ? 'done' : 'in_progress'}">${esc(s.status)}</span><strong style="flex:1;">${esc(s.name)}</strong><span class="badge ${s.review.readyForReview ? 'green' : 'orange'}">${s.review.readyForReview ? 'review checks clear' : 'review attention'}</span></div>
+      <div class="muted small" style="margin-top:5px;">${esc(s.direction || 'No design direction recorded')}</div>
+      <div class="row" style="margin-top:6px;">${s.tokens.map((t) => `<span class="badge neutral">${esc(t.name)}${t.lightValue || t.darkValue ? ' · ' + esc(t.lightValue || t.darkValue) + (t.darkValue ? '/' + esc(t.darkValue) : '') : ' · ' + esc(t.value || '')}</span>`).join('') || '<span class="muted small">No tokens.</span>'}</div>
+      <div class="muted small" style="margin-top:5px;"><strong>Components:</strong> ${s.components.map((c) => esc(c.name) + ' (' + esc(c.status) + ')').join(', ') || 'none'}</div>
+      <div class="muted small" style="margin-top:5px;"><strong>Review checks:</strong> ${s.review.checks.map((c) => `<span class="badge ${c.status === 'ok' ? 'green' : c.status === 'warning' ? 'orange' : 'neutral'}">${esc(c.id)}</span>`).join(' ')}</div>
+      ${s.annotations.length ? `<details style="margin-top:6px;"><summary class="small muted">Annotations (${s.annotations.length})</summary>${s.annotations.map((a) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(a.comment)}</div><div class="criterion-evidence">${esc(a.status)} · ${esc(a.componentName || a.selector || '')} · ${esc(a.viewport || '')} · ${esc(a.theme)} · ${esc(a.language)}${a.evidence ? ' · ' + esc(a.evidence) : ''}</div></div>${['open','accepted'].includes(a.status) ? `<button class="btn small" data-design-resolve="${esc(a.id)}">Resolve</button>` : ''}</div>`).join('')}</details>` : ''}
+      <div class="row" style="margin-top:9px;"><button class="btn small" data-design-token="${esc(s.id)}">+ Token</button><button class="btn small" data-design-component="${esc(s.id)}">+ Component</button><button class="btn small" data-design-annotation="${esc(s.id)}">+ Annotation</button>${s.status === 'draft' ? `<button class="btn small primary" data-design-approve="${esc(s.id)}">Approve system</button>` : ''}</div>
+    </div>`).join('') : '<div class="empty"><h3>No design systems yet</h3><p>Create a project-scoped design system with tokens, components and visual annotations. Checks are explicit facts; approval never edits source code or publishes assets.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Shall Design Studio</h2><p>Design systems, tokens, component inventory and visual annotations. Checks are explicit; no arbitrary design score and no automatic source changes.</p></div><button class="btn primary" data-design-new>＋ New design system</button></div>${cards}</div>`;
+}
+function openDesignSystemModal() {
+  openModal(`<h2 id="v3-modal-title">New design system</h2><p>Project-scoped design direction. Protect proprietary licensed assets; do not publish them through the public repository.</p>
+    <div class="form-row"><label for="ds-name">Name</label><input class="input" id="ds-name" placeholder="Shall Warm Neutral" maxlength="160" /></div>
+    <div class="form-row"><label for="ds-desc">Description</label><input class="input" id="ds-desc" /></div>
+    <div class="form-row"><label for="ds-direction">Design direction</label><textarea class="input" id="ds-direction" rows="2" placeholder="Warm neutral light theme, soft charcoal dark theme, accessible contrast, RTL/Arabic support"></textarea></div>
+    <div class="form-actions"><button class="btn" id="ds-cancel">Cancel</button><button class="btn primary" id="ds-save">Create system</button></div>`);
+  $('#ds-cancel').onclick = closeModal;
+  $('#ds-save').onclick = async () => { try { await post('/api/v1/design/systems', { projectId: state.projectId, name: $('#ds-name').value.trim(), description: $('#ds-desc').value.trim() || null, direction: $('#ds-direction').value.trim() || null }); closeModal(); await loadDesign(); toast('Design system created.'); } catch (error) { toast(error.message); } };
+  $('#ds-name').focus();
+}
+function openDesignTokenModal(systemId) {
+  openModal(`<h2 id="v3-modal-title">Add design token</h2><p>Color tokens need both light and dark values for the checklist to pass.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="dt-type">Token type</label><select class="select" id="dt-type">${DESIGN_TOKEN_TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="dt-name">Name</label><input class="input" id="dt-name" placeholder="brand.primary" /></div></div>
+    <div class="form-row"><label for="dt-value">Value (generic, optional for colors)</label><input class="input" id="dt-value" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="dt-light">Light value</label><input class="input" id="dt-light" /></div><div class="form-row" style="flex:1;"><label for="dt-dark">Dark value</label><input class="input" id="dt-dark" /></div></div>
+    <div class="form-actions"><button class="btn" id="dt-cancel">Cancel</button><button class="btn primary" id="dt-save">Save token</button></div>`);
+  $('#dt-cancel').onclick = closeModal;
+  $('#dt-save').onclick = async () => { try { await post(`/api/v1/design/systems/${encodeURIComponent(systemId)}/tokens`, { tokenType: $('#dt-type').value, name: $('#dt-name').value.trim(), value: $('#dt-value').value.trim() || null, lightValue: $('#dt-light').value.trim() || null, darkValue: $('#dt-dark').value.trim() || null }); closeModal(); await loadDesign(); toast('Design token saved.'); } catch (error) { toast(error.message); } };
+  $('#dt-name').focus();
+}
+function openDesignComponentModal(systemId) {
+  openModal(`<h2 id="v3-modal-title">Add component</h2><p>Record accessibility and RTL notes; missing notes are explicitly flagged in review checks.</p>
+    <div class="form-row"><label for="dc-name">Component name</label><input class="input" id="dc-name" placeholder="Button" /></div>
+    <div class="form-row"><label for="dc-purpose">Purpose</label><input class="input" id="dc-purpose" /></div>
+    <div class="form-row"><label for="dc-a11y">Accessibility notes</label><input class="input" id="dc-a11y" placeholder="Focus ring, contrast, touch target" /></div>
+    <div class="form-row"><label for="dc-rtl">RTL notes</label><input class="input" id="dc-rtl" placeholder="Mirrored layout/interaction" /></div>
+    <div class="form-row"><label for="dc-source">Source reference</label><input class="input" id="dc-source" placeholder="packages/design/Button.tsx" /></div>
+    <div class="form-actions"><button class="btn" id="dc-cancel">Cancel</button><button class="btn primary" id="dc-save">Save component</button></div>`);
+  $('#dc-cancel').onclick = closeModal;
+  $('#dc-save').onclick = async () => { try { await post(`/api/v1/design/systems/${encodeURIComponent(systemId)}/components`, { name: $('#dc-name').value.trim(), purpose: $('#dc-purpose').value.trim() || null, accessibilityNotes: $('#dc-a11y').value.trim() || null, rtlNotes: $('#dc-rtl').value.trim() || null, sourceRef: $('#dc-source').value.trim() || null }); closeModal(); await loadDesign(); toast('Component saved.'); } catch (error) { toast(error.message); } };
+  $('#dc-name').focus();
+}
+function openDesignAnnotationModal(systemId) {
+  openModal(`<h2 id="v3-modal-title">Add visual annotation</h2><p>Attach natural-language feedback to a page, component or selector. No automatic source identification is claimed.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="da-page">Page URL</label><input class="input" id="da-page" placeholder="http://127.0.0.1:…" /></div><div class="form-row" style="flex:1;"><label for="da-component">Component</label><input class="input" id="da-component" /></div><div class="form-row" style="flex:1;"><label for="da-selector">Selector (optional)</label><input class="input" id="da-selector" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="da-viewport">Viewport</label><input class="input" id="da-viewport" placeholder="390x844" /></div><div class="form-row" style="flex:1;"><label for="da-theme">Theme</label><select class="select" id="da-theme"><option value="light">light</option><option value="dark">dark</option><option value="system">system</option><option value="other">other</option></select></div><div class="form-row" style="flex:1;"><label for="da-language">Language</label><input class="input" id="da-language" value="en" /></div></div>
+    <div class="form-row"><label for="da-comment">Annotation comment</label><textarea class="input" id="da-comment" rows="2" placeholder="Make this table more premium, reduce unnecessary borders, align numeric values…"></textarea></div>
+    <div class="form-row"><label for="da-evidence">Evidence reference</label><input class="input" id="da-evidence" placeholder="Screenshot id/path" /></div>
+    <div class="form-actions"><button class="btn" id="da-cancel">Cancel</button><button class="btn primary" id="da-save">Save annotation</button></div>`);
+  $('#da-cancel').onclick = closeModal;
+  $('#da-save').onclick = async () => { try { await post(`/api/v1/design/systems/${encodeURIComponent(systemId)}/annotations`, { pageUrl: $('#da-page').value.trim() || null, componentName: $('#da-component').value.trim() || null, selector: $('#da-selector').value.trim() || null, viewport: $('#da-viewport').value.trim() || null, theme: $('#da-theme').value, language: $('#da-language').value.trim() || 'en', comment: $('#da-comment').value.trim(), evidence: $('#da-evidence').value.trim() || null }); closeModal(); await loadDesign(); toast('Design annotation recorded.'); } catch (error) { toast(error.message); } };
+  $('#da-comment').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1749,6 +1812,15 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'design') {
+    if (t.hasAttribute('data-design-new')) { openDesignSystemModal(); return; }
+    if (t.dataset.designToken) { openDesignTokenModal(t.dataset.designToken); return; }
+    if (t.dataset.designComponent) { openDesignComponentModal(t.dataset.designComponent); return; }
+    if (t.dataset.designAnnotation) { openDesignAnnotationModal(t.dataset.designAnnotation); return; }
+    if (t.dataset.designResolve) { post(`/api/v1/design/annotations/${encodeURIComponent(t.dataset.designResolve)}/status`, { status: 'resolved' }).then(() => loadDesign()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.designApprove) { if (!confirm('Approve this design system? This records approval only; no source files are edited and no assets are published.')) return; post(`/api/v1/design/systems/${encodeURIComponent(t.dataset.designApprove)}/approve`, { actor: 'owner' }).then(() => loadDesign()).catch((error) => toast(error.message)); return; }
     return;
   }
   if (state.view === 'market') {

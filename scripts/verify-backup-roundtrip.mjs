@@ -877,6 +877,28 @@ export function seedFullApplicationState(db, { dataDir }) {
     created_at: T0, updated_at: T0,
   });
 
+  insert('design_systems', {
+    id: 'ds_syn_1', project_id: 'p_alpha', name: 'Synthetic Design System',
+    description: 'Synthetic design system fixture', direction: 'Warm calm neutral', status: 'draft',
+    created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('design_tokens', {
+    id: 'dt_syn_1', system_id: 'ds_syn_1', token_type: 'color', name: 'brand.primary',
+    light_value: '#123456', dark_value: '#abcdef', description: 'Synthetic brand token',
+    created_at: T0, updated_at: T0,
+  });
+  insert('design_components', {
+    id: 'dc_syn_1', system_id: 'ds_syn_1', name: 'Synthetic Button', purpose: 'Synthetic action control',
+    status: 'planned', accessibility_notes: 'Synthetic focus notes', rtl_notes: 'Synthetic RTL notes',
+    source_ref: 'synthetic/Button.tsx', created_at: T0, updated_at: T0,
+  });
+  insert('design_annotations', {
+    id: 'da_syn_1', system_id: 'ds_syn_1', project_id: 'p_alpha', page_url: 'http://127.0.0.1/synthetic',
+    component_name: 'Synthetic Button', selector: '.button', viewport: '390x844', theme: 'light', language: 'en',
+    comment: 'Synthetic annotation', status: 'open', evidence: 'Synthetic screenshot reference', created_by: 'u_owner',
+    created_at: T0, updated_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

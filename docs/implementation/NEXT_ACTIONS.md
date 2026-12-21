@@ -79,6 +79,10 @@ Implemented migration 0031, evidence-bearing verified outcomes, classed usage fa
 
 Implemented migration 0032, source-bound observations with review state, opportunity backlog with owner decisions, landscape/summary disclaimers, HTTP and Product Intelligence UI (558 tests, 557 pass, 1 skip; browser audit and screenshot). Next: approved research connectors with currentness/reliability checks, historical diff tracking, opportunity-to-backlog flow and dark/mobile/Arabic QA.
 
+### Design Studio update (CP-055)
+
+Implemented migration 0033, design systems/tokens/components/annotations, explicit review checklist, approval/export and Design Studio UI (560 tests, 559 pass, 1 skip; browser audit and screenshot). Next: live preview/screenshot annotation tools, visual comparisons/regressions, design-to-code application, component reuse suggestions, design-tool integrations and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

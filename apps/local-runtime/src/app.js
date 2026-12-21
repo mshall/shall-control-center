@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -124,6 +124,7 @@ export function createApp({
   const syntheticUsers = new SyntheticUserService(db);
   const outcomeEconomics = new OutcomeEconomicsService(db);
   const productIntelligence = new ProductIntelligenceService(db);
+  const designStudio = new DesignStudioService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3278,6 +3279,18 @@ export function createApp({
   app.get('/api/v1/product-intelligence/summary', (c) => { try { return c.json(productIntelligence.summary({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/product-intelligence/landscape', (c) => { try { return c.json(productIntelligence.landscape({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); } });
 
+  // --- V5.0 Shall Design Studio ------------------------------------------------
+  app.get('/api/v1/design/systems', (c) => { try { return c.json({ systems: designStudio.listSystems({ projectId: c.req.query('projectId') }) }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/design/systems', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.createSystem(body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/design/systems/:id', (c) => { const s = designStudio.getSystem(c.req.param('id')); const projectId = c.req.query('projectId') ?? null; if (!s || (projectId && s.projectId !== projectId)) return c.json({ error: 'design system not found in the explicit project' }, 404); return c.json(s); });
+  app.post('/api/v1/design/systems/:id/approve', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.approveSystem(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/design/systems/:id/tokens', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addToken(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/design/systems/:id/components', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addComponent(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/design/components/:id/update', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.updateComponent(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/design/systems/:id/annotations', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addAnnotation(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/design/annotations/:id/status', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.updateAnnotation(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/design/systems/:id/tokens/export', (c) => { try { return c.json(designStudio.exportTokens(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3324,6 +3337,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio,
   };
 }

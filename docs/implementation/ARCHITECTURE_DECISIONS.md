@@ -176,3 +176,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-035 — Product Intelligence keeps source-bound observations unverified until reviewed and never auto-creates mandatory work
 
 **Status:** Accepted · **Decision.** Migration `0032_product_intelligence` stores sources, source-bound observations and reviewable opportunities. URLs must be absolute http(s) and unique per project; observations default `unverified` and need explicit review; landscape notes that missing evidence is not proof of absence; opportunity acceptance/rejection needs an owner rationale and never automatically creates tasks. No web scraping/monitoring or automatic currentness verification is implemented; entries are manually/API recorded.
+
+## ADR-036 — Design Studio is an explicit inventory/checklist and annotation record, not automatic design generation or source mutation
+
+**Status:** Accepted · **Decision.** Migration `0033_design_studio` stores design systems, tokens (light/dark values), component inventory and visual annotations. Review checks are explicit facts with boolean readiness; no arbitrary score. Approval records status only and never edits source files or publishes assets. Export contains recorded token values only. Live preview rendering, screenshot annotation capture, layout generation, visual regression/diff, design-to-code edits and tool integrations are not implemented.
