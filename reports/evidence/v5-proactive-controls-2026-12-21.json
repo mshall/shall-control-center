@@ -1,0 +1,42 @@
+{
+  "initial": {
+    "enabled": true,
+    "intervalMs": 1000,
+    "recent": 1
+  },
+  "uiPaused": {
+    "hasPaused": true,
+    "hasResume": true,
+    "overflow": 0
+  },
+  "paused": {
+    "enabled": false,
+    "recent": 1
+  },
+  "pausedCountAfterWait": 1,
+  "resumed": {
+    "enabled": true,
+    "intervalMs": 1000
+  },
+  "changed": {
+    "enabled": true,
+    "intervalMs": 2000
+  },
+  "manual": {
+    "beforeRecent": 1,
+    "afterRecent": 2,
+    "last": {
+      "id": "pscan_71d8f255-ada",
+      "startedAt": "2026-12-21T10:12:21.625Z",
+      "finishedAt": "2026-12-21T10:12:21.625Z",
+      "status": "completed",
+      "trigger": "manual",
+      "projectId": "p_01e2866f",
+      "created": 0,
+      "updated": 1,
+      "resolved": 0,
+      "error": null
+    }
+  },
+  "consoleErrors": []
+}

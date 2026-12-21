@@ -110,7 +110,10 @@ export function createApp({
   const objectives = new ObjectiveService(db);
   const verification = new VerificationService(db);
   const proactive = new ProactiveService(db);
-  const proactiveScheduler = Number(proactiveScanIntervalMs) > 0 ? new ProactiveScanScheduler({ service: proactive, db, intervalMs: Number(proactiveScanIntervalMs) }) : null;
+  const savedProactiveSchedule = db.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
+  const effectiveProactiveInterval = savedProactiveSchedule?.interval_ms ?? Number(proactiveScanIntervalMs);
+  const proactiveScheduler = Number(effectiveProactiveInterval) > 0 ? new ProactiveScanScheduler({ service: proactive, db, intervalMs: Number(effectiveProactiveInterval) }) : null;
+  const proactiveScheduleInitiallyEnabled = savedProactiveSchedule ? Boolean(savedProactiveSchedule.enabled) : Number(effectiveProactiveInterval) > 0;
   const missions = new MissionService(db);
   const reality = new RealityService(db);
   const autopilot = new AutopilotService(db);
@@ -2746,11 +2749,31 @@ export function createApp({
 
   // --- V5.0 Proactive Intelligence -------------------------------------------
   app.get('/api/v1/intelligence/scan/status', (c) => c.json(proactiveScheduler ? proactiveScheduler.status() : { enabled: false, running: false, intervalMs: 0, last: null, recent: [] }));
+  app.post('/api/v1/intelligence/scan/schedule', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!proactiveScheduler) return c.json({ error: 'proactive scheduler is disabled' }, 400);
+    try {
+      const current = proactiveScheduler.status();
+      const enabled = typeof body.enabled === 'boolean' ? body.enabled : current.enabled;
+      const intervalMs = body.intervalMs == null ? current.intervalMs : Number(body.intervalMs);
+      if (!Number.isInteger(intervalMs) || intervalMs < 50 || intervalMs > 86400000) return c.json({ error: 'scan intervalMs must be an integer between 50 and 86400000' }, 400);
+      const status = proactiveScheduler.configure({ enabled, intervalMs });
+      db.prepare("INSERT INTO proactive_scan_settings (id,enabled,interval_ms,updated_at) VALUES ('default',?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled, interval_ms=excluded.interval_ms, updated_at=excluded.updated_at").run(enabled ? 1 : 0, intervalMs, new Date().toISOString());
+      return c.json(status);
+    } catch (error) { return productError(c, error); }
+  });
   app.post('/api/v1/intelligence/scan', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const projectId = body.projectId ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
-    try { return c.json(proactive.scan({ projectId })); } catch (error) { return productError(c, error); }
+    try {
+      if (proactiveScheduler) {
+        const run = await proactiveScheduler.runOnce({ trigger: 'manual', projectId });
+        if (run.status === 'failed') return c.json({ error: run.error || 'proactive scan failed' }, 500);
+        return c.json({ ...run, scannedAt: run.finishedAt });
+      }
+      return c.json(proactive.scan({ projectId }));
+    } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/intelligence/findings', (c) => {
     const projectId = c.req.query('projectId') ?? null;
@@ -3402,7 +3425,7 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match(e.request).then((hit) => hit ?? caches.match('/'))));
 });`, 200, { 'content-type': 'text/javascript' }));
 
-  if (autoStartScheduler) { scheduler.start(); proactiveScheduler?.start(); }
+  if (autoStartScheduler) { scheduler.start(); if (proactiveScheduler && proactiveScheduleInitiallyEnabled) proactiveScheduler.start(); }
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,

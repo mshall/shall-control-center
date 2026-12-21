@@ -73,6 +73,9 @@ test('proactive scan scheduler persists completed/failed runs and can run/stop b
   const scheduler = new ProactiveScanScheduler({ service: svc, db, intervalMs: 20, now: () => clock });
   const first = await scheduler.runOnce(); assert.equal(first.status, 'completed'); assert.ok(first.created >= 1); assert.equal(scheduler.status().last.status, 'completed'); assert.equal(scheduler.status().recent.length, 1); assert.equal(scheduler.status().enabled, false);
   clock = new Date('2026-12-21T00:01:00.000Z'); const second = await scheduler.runOnce(); assert.equal(second.status, 'completed'); assert.equal(scheduler.status().recent.length, 2);
-  scheduler.start(); assert.equal(scheduler.status().enabled, true); await new Promise((resolve) => setTimeout(resolve, 85)); scheduler.stop(); assert.equal(scheduler.status().enabled, false); assert.ok(scheduler.status().recent.length >= 3);
+  const manual = await scheduler.runOnce({ trigger: 'manual', projectId: 'p1' }); assert.equal(manual.trigger, 'manual'); assert.equal(manual.projectId, 'p1'); assert.equal(scheduler.status().recent.length, 3);
+  scheduler.start(); assert.equal(scheduler.status().enabled, true); await new Promise((resolve) => setTimeout(resolve, 85)); scheduler.stop(); assert.equal(scheduler.status().enabled, false); assert.ok(scheduler.status().recent.length >= 4);
+  scheduler.configure({ enabled: false, intervalMs: 75 }); assert.equal(scheduler.status().enabled, false); assert.equal(scheduler.status().intervalMs, 75); assert.throws(() => scheduler.configure({ intervalMs: 10 }), /between 50 and 86400000/);
+  scheduler.configure({ enabled: true, intervalMs: 50 }); assert.equal(scheduler.status().enabled, true); scheduler.stop(); assert.equal(scheduler.status().enabled, false);
   const bad = new ProactiveScanScheduler({ service: { scan() { throw new Error('synthetic scan down'); } }, db, intervalMs: 1000 }); const failed = await bad.runOnce(); assert.equal(failed.status, 'failed'); assert.match(failed.error, /synthetic scan down/); assert.equal(bad.status().last.status, 'failed');
 });

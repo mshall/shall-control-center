@@ -59,6 +59,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-network-guard-2026-12-21.json`
 - `reports/evidence/v5-preview-blocked-audit-2026-12-21.json`
 - `reports/evidence/v5-proactive-scheduler-2026-12-21.json`
+- `reports/evidence/v5-proactive-controls-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -284,6 +285,14 @@ Added `ProactiveScanScheduler` (`SHALL_PROACTIVE_SCAN_MS`, default 300000ms) sta
 **Real runtime QA with `SHALL_PROACTIVE_SCAN_MS=1000`:** early status enabled true, last null; after 1.4s status last completed with started/finished timestamps, trigger scheduled, created 1; UI `Background scan every 1s · last completed Dec 21, 02:10 PM: +0 new, 1 seen, 0 resolved`; zero console errors/overflow. Unit test covers completed runs, two background ticks, stop, and failed scan persistence. Evidence: `reports/evidence/v5-proactive-scheduler-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-scheduler-ui.png`.
 
 **Limits:** in-process `setInterval` (unref timer) tied to runtime lifetime, not an OS daemon/service; minimum interval 50ms, no UI schedule editor or pause control, no run-now serialization with the manual scan endpoint, no notifications/backlog/remediation from background scans.
+
+## Proactive schedule controls + manual scan serialization QA
+
+Migration `0044_proactive_scan_controls` adds `project_id` to scan runs and persisted `proactive_scan_settings` (enabled, interval_ms). `ProactiveScanScheduler.configure` changes interval/enabled state and restarts or stops the timer; startup reads saved schedule before env default. API `POST /api/v1/intelligence/scan/schedule` validates interval 50–86400000ms and persists. Manual `POST /intelligence/scan` now goes through the same scheduler (`trigger: manual`, projectId recorded) and returns 404 before scheduling for missing project. UI adds Pause background/Resume background, Interval… prompt and reflects saved interval.
+
+**Real browser QA (1s initial interval):** initial enabled true/1000ms; Pause → UI `Background scan disabled` + Resume button, API enabled false and recent count 1 unchanged after 1.3s; Resume → enabled true/1000ms; Interval… 2s → UI `Background scan every 2s`/API 2000ms; manual Scan now added an audit run with trigger manual/projectId and counts (recent 1→2); DB `proactive_scan_settings` row enabled=1 interval_ms=2000; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-controls-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-controls-ui.png`.
+
+**Limits:** still an in-process timer tied to runtime lifetime (not OS daemon); no cron/timezone/working-hours schedule; manual scan still synchronous HTTP and may take as long as the scan; schedule controls are owner-global (not per project); no notifications/backlog/remediation.
 
 ## Remaining V5 gaps after this QA
 

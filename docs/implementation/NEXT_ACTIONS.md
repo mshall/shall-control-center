@@ -199,6 +199,10 @@ Blocked URLs (up to 50) now retained in preview action/script run views and show
 
 In-process background scans run on `SHALL_PROACTIVE_SCAN_MS` (default 300000ms) with persisted completed/failed run audit, `/intelligence/scan/status` and Proactive UI status line. Real 1s-interval runtime QA passed. Next: OS/service daemon, UI schedule/pause, serializing manual + background scans, notification delivery, backlog/remediation policies.
 
+### Proactive schedule controls update (CP-085)
+
+Persisted schedule controls (enabled/interval) with Pause/Resume background and Interval… prompt, API schedule route; manual scan now recorded/serialized via scheduler with projectId. Real browser QA verified pause/no new runs, resume, 2s interval and manual audit; backup fixture updated. Next: OS daemon/cron/timezone, per-project schedules, notification/backlog/remediation, dedicated scan-run history UI.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -941,6 +941,8 @@ export function seedFullApplicationState(db, { dataDir }) {
     created: 1, updated: 0, resolved: 0,
   });
 
+  insert('proactive_scan_settings', { id: 'default', enabled: 1, interval_ms: 300000, updated_at: T0 });
+
   insert('compute_nodes', {
     id: 'cn_syn_1', owner_user_id: 'u_owner', name: 'Synthetic compute node', os: 'macOS', arch: 'arm64',
     cpu_cores: 8, memory_gb: 16, gpu: 'Apple Silicon synthetic', local_runtimes_json: '["ollama"]',

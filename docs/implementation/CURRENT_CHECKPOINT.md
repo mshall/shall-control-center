@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-085 — Persisted Proactive schedule controls + serialized manual scan audit
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (48/500).**
+
+- Migration `0044_proactive_scan_controls`: `proactive_scan_runs.project_id` + `proactive_scan_settings` (enabled, interval_ms). Scheduler `configure` validates interval 50–86400000ms, restarts/stops timer; startup uses saved enabled/interval before env default. API `POST /api/v1/intelligence/scan/schedule` persists; manual scan now uses scheduler.runOnce (`trigger: manual`, projectId recorded; missing project precheck 404). UI Pause/Resume background + Interval… prompt.
+- Real browser QA (1s → pause → resume → 2s → manual): paused API false and recent count unchanged after 1.3s; interval changed to 2000ms/UI `every 2s`; manual run added trigger manual/projectId and recent 1→2; DB settings row enabled=1 interval=2000; zero errors/overflow. Evidence `reports/evidence/v5-proactive-controls-2026-12-21.json` + screenshot `v5-proactive-controls-ui.png`.
+- Fixed backup fixture: new `proactive_scan_settings` row required; suite green after.
+- Limits: in-process timer not OS daemon; no cron/timezone/working-hours; manual scan synchronous; controls owner-global; no notifications/backlog/remediation.
+
 ## CP-2026-12-21-084 — In-process scheduled Proactive scans with persisted run audit/status UI
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (47/500).**

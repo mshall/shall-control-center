@@ -246,3 +246,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-050 — Proactive scanning uses an in-process interval timer with persisted run audit, not an OS daemon
 
 **Status:** Accepted · **Decision.** `ProactiveScanScheduler` in `proactive.js` runs `ProactiveService.scan({})` on an unref `setInterval` (default 300000ms via `SHALL_PROACTIVE_SCAN_MS`; min 50ms), starting with runtime `autoStartScheduler`. Migration `0043_proactive_scan_runs` stores completed/failed records (latest 100); `/api/v1/intelligence/scan/status` and Proactive UI show interval/last run. The timer lives with the runtime process, is not an OS service/daemon, has no UI schedule/pause, manual scans are not recorded in the run table, and background scans still create findings only (no notifications/backlog/remediation).
+
+
+## ADR-051 — Proactive scan schedule is persisted and manual scans share the scheduler audit
+
+**Status:** Accepted · **Decision.** Migration `0044_proactive_scan_controls` adds project_id to proactive_scan_runs and a single proactive_scan_settings row (enabled, interval_ms). Scheduler.configure validates interval 50–86400000ms, stops/restarts the in-process timer and persists via API `POST /api/v1/intelligence/scan/schedule`; startup reads saved settings before env default. Manual POST /intelligence/scan now uses scheduler.runOnce(trigger manual, projectId) and records project id, with missing-project 404 precheck. UI Pause/Resume and Interval… controls exist; still no OS daemon/cron/timezone/per-project schedule and scans remain synchronous.

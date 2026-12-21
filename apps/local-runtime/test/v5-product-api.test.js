@@ -29,6 +29,7 @@ test('V5 Proactive Intelligence HTTP: project-scoped scan, findings, policy and 
     assert.equal((await req(app, '/api/v1/intelligence/scan', { method: 'POST', body: { projectId: 'missing' } })).status, 404);
     const rescan = await req(app, '/api/v1/intelligence/scan', { method: 'POST', body: { projectId: project.id } });
     assert.equal(rescan.body.created, 0);
+    const manualRuns = runtime.proactiveScheduler.status().recent; assert.ok(manualRuns.some((r) => r.trigger === 'manual' && r.projectId === project.id && r.status === 'completed'));
     const policy = await req(app, `/api/v1/intelligence/findings/${finding.id}/policy`, { method: 'PATCH', body: { policy: 'recommend' } });
     assert.equal(policy.status, 200); assert.equal(policy.body.responsePolicy, 'recommend');
     assert.equal((await req(app, `/api/v1/intelligence/findings/${finding.id}`, { method: 'PATCH', body: { action: 'dismiss' } })).body.status, 'dismissed');
