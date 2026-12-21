@@ -358,6 +358,110 @@ export function removeAgentRegistration(db, key) {
 // Honest manual handoff workflow (DeepSeek Harness and any interactive agent)
 // ---------------------------------------------------------------------------
 
+// Contract for exporting one stored handoff as a portable Markdown document.
+// The export covers the handoff record only: it never adds repository paths,
+// workspace paths, filesystem locations, credentials or provider session data.
+export const HANDOFF_EXPORT_MIME = 'text/markdown; charset=utf-8';
+export const HANDOFF_EXPORT_MAX_BYTES = 1_000_000;
+
+// Single-line metadata is rendered inside a Markdown code span whose backtick
+// delimiter is longer than any run in the value, so project names and similar
+// stored text cannot open a heading, link, table or HTML block.
+function handoffInlineCode(value, fallback = 'not recorded') {
+  const text = typeof value === 'string' ? value : value == null ? '' : String(value);
+  const singleLine = text
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!singleLine) return fallback;
+  const longest = (singleLine.match(/`+/g) ?? []).reduce((n, run) => Math.max(n, run.length), 0);
+  const delimiter = '`'.repeat(longest + 1);
+  const pad = singleLine.startsWith('`') || singleLine.endsWith('`') ? ' ' : '';
+  return `${delimiter}${pad}${singleLine}${pad}${delimiter}`;
+}
+
+// Verbatim handoff content is placed in a fenced code block whose closing
+// fence is longer than any backtick run inside it, and always starts on its
+// own line. Embedded ``` or longer runs therefore cannot close the block.
+function handoffFencedBlock(value) {
+  const body = typeof value === 'string' ? value : String(value ?? '');
+  const longest = (body.match(/`+/g) ?? []).reduce((n, run) => Math.max(n, run.length), 0);
+  const fence = '`'.repeat(Math.max(3, longest + 1));
+  const lineBreak = body.endsWith('\n') ? '' : '\n';
+  return `${fence}\n${body}${lineBreak}${fence}`;
+}
+
+function buildHandoffMarkdown(row) {
+  let pkg;
+  try {
+    pkg = JSON.parse(row.task_package_json);
+  } catch {
+    throw new Error('handoff task package is unreadable');
+  }
+  if (!pkg || typeof pkg !== 'object' || Array.isArray(pkg)) throw new Error('handoff task package is unreadable');
+
+  const project = pkg.project && typeof pkg.project === 'object' && !Array.isArray(pkg.project) ? pkg.project : {};
+  const task = typeof pkg.task === 'string' ? pkg.task : '';
+  const instructions = Array.isArray(pkg.instructions)
+    ? pkg.instructions.filter((line) => typeof line === 'string')
+    : [];
+  const scopeWarning = typeof pkg.scopeWarning === 'string' && pkg.scopeWarning.trim()
+    ? pkg.scopeWarning
+    : 'No scope warning was recorded in this task package.';
+  const hasResult = typeof row.result_text === 'string';
+
+  const lines = [
+    `# Manual handoff — ${handoffInlineCode(row.id, 'handoff')}`,
+    '',
+    '> **Manual handoff — no automation.** This document records an owner-initiated, interactive handoff exported from Shall Control Center. Shall did not execute this task in the provider and does not claim automated access to it. The owner opens the provider, carries the task over by hand and imports the result explicitly.',
+    '',
+    '## Details',
+    '',
+    `- **Handoff id:** ${handoffInlineCode(row.id)}`,
+    `- **Format:** ${handoffInlineCode(pkg.format)}`,
+    `- **Status:** ${handoffInlineCode(row.status)}`,
+    `- **Provider:** ${handoffInlineCode(pkg.provider ?? row.agent_key)}`,
+    `- **Mode:** ${handoffInlineCode(pkg.mode)}`,
+    `- **Project id:** ${handoffInlineCode(row.project_id)}`,
+    `- **Project name:** ${handoffInlineCode(project.name)}`,
+    `- **Created at:** ${handoffInlineCode(pkg.createdAt ?? row.created_at)}`,
+    `- **Updated at:** ${handoffInlineCode(row.updated_at)}`,
+    `- **Imported at:** ${row.imported_at ? handoffInlineCode(row.imported_at) : 'not imported'}`,
+    '',
+    '## Task',
+    '',
+    'The owner-authored task is reproduced verbatim below.',
+    '',
+    handoffFencedBlock(task),
+    '',
+    '## Instructions',
+    '',
+    ...(instructions.length
+      ? instructions.map((line, index) => `${index + 1}. ${handoffInlineCode(line)}`)
+      : ['No instructions were recorded in this task package.']),
+    '',
+    '## Scope warning',
+    '',
+    handoffFencedBlock(scopeWarning),
+    '',
+    '## Imported result',
+    '',
+    ...(hasResult
+      ? [
+        'The owner-imported result is reproduced verbatim below. It was supplied by the owner and has not been executed, verified or endorsed by Shall Control Center.',
+        '',
+        handoffFencedBlock(row.result_text),
+      ]
+      : ['No result has been imported for this handoff.']),
+    '',
+    '---',
+    '',
+    'Exported from the stored handoff record only. The exporter adds no repository path, workspace path, filesystem location, credential or provider session data. Sections marked verbatim contain owner-supplied text and may contain anything the owner or the provider wrote.',
+    '',
+  ];
+  return lines.join('\n');
+}
+
 export class HandoffService {
   constructor(db) { this.db = db; }
 
@@ -406,18 +510,77 @@ export class HandoffService {
     return this.db.prepare('SELECT * FROM agent_handoffs WHERE project_id = ? ORDER BY created_at DESC LIMIT 100').all(projectId).map((r) => this.#view(r));
   }
 
-  importResult(id, { projectId, resultText }) {
+  summary(projectId) {
+    if (!projectId) throw new Error('projectId is required for a handoff summary');
+    const counts = { ready: 0, imported: 0, cancelled: 0 };
+    const latest = { createdAt: null, updatedAt: null, importedAt: null };
+    let total = 0;
+    const rows = this.db.prepare(`
+      SELECT status, COUNT(*) AS count,
+             MAX(created_at) AS latest_created_at,
+             MAX(updated_at) AS latest_updated_at,
+             MAX(imported_at) AS latest_imported_at
+      FROM agent_handoffs
+      WHERE project_id = ?
+      GROUP BY status
+    `).all(projectId);
+    for (const row of rows) {
+      const count = Number(row.count);
+      total += count;
+      if (Object.hasOwn(counts, row.status)) counts[row.status] = count;
+      if (row.latest_created_at && (!latest.createdAt || row.latest_created_at > latest.createdAt)) latest.createdAt = row.latest_created_at;
+      if (row.latest_updated_at && (!latest.updatedAt || row.latest_updated_at > latest.updatedAt)) latest.updatedAt = row.latest_updated_at;
+      if (row.latest_imported_at && (!latest.importedAt || row.latest_imported_at > latest.importedAt)) latest.importedAt = row.latest_imported_at;
+    }
+    return { projectId, total, counts, latest };
+  }
+
+  exportMarkdown(id, { projectId } = {}) {
+    if (!projectId) throw new Error('projectId is required to export a handoff');
+    const row = this.db.prepare('SELECT * FROM agent_handoffs WHERE id = ?').get(id);
+    if (!row || row.project_id !== projectId) throw new Error('handoff not found in the explicit project');
+    const markdown = buildHandoffMarkdown(row);
+    const bytes = Buffer.byteLength(markdown, 'utf8');
+    if (bytes > HANDOFF_EXPORT_MAX_BYTES) {
+      throw new Error(`handoff export exceeds the ${HANDOFF_EXPORT_MAX_BYTES} byte limit (${bytes} bytes)`);
+    }
+    const safeId = String(row.id).replace(/[^A-Za-z0-9._-]/g, '_');
+    return {
+      filename: `shall-handoff-${safeId}.md`,
+      mime: HANDOFF_EXPORT_MIME,
+      markdown,
+      bytes,
+      sha256: createHash('sha256').update(markdown, 'utf8').digest('hex'),
+    };
+  }
+
+  importResult(id, { projectId, resultText, replace = false }) {
     const row = this.db.prepare('SELECT * FROM agent_handoffs WHERE id = ?').get(id);
     if (!row || row.project_id !== projectId) throw new Error('handoff not found in the explicit project');
     if (row.status === 'cancelled') throw new Error('cannot import a cancelled handoff');
     if (typeof resultText !== 'string' || !resultText.trim()) throw new Error('resultText is required');
     if (resultText.length > 500_000) throw new Error('resultText exceeds the 500,000 character limit');
+    // Re-importing the exact same text is a no-op (no new audit event, no new
+    // imported_at). Replacing an existing result with different text must be
+    // an explicit owner decision so the audit trail remains trustworthy.
+    if (row.status === 'imported' && typeof row.result_text === 'string') {
+      if (row.result_text === resultText) return this.get(id, projectId);
+      if (replace !== true) throw new Error('handoff already has an imported result; pass replace: true to replace it');
+    }
     const nowIso = new Date().toISOString();
+    const previousSha256 = row.status === 'imported' && typeof row.result_text === 'string'
+      ? createHash('sha256').update(row.result_text).digest('hex')
+      : null;
     this.db.prepare("UPDATE agent_handoffs SET result_text = ?, status = 'imported', imported_at = ?, updated_at = ? WHERE id = ?")
       .run(resultText, nowIso, nowIso, id);
+    const auditPayload = {
+      id, projectId, chars: resultText.length,
+      sha256: createHash('sha256').update(resultText).digest('hex'),
+      replaced: previousSha256 !== null,
+    };
+    if (previousSha256 !== null) auditPayload.previousSha256 = previousSha256;
     this.db.prepare('INSERT INTO audit_events (id, action, payload_json) VALUES (?,?,?)').run(
-      `ae_${randomUUID().slice(0, 8)}`, 'handoff.result_imported',
-      JSON.stringify({ id, projectId, chars: resultText.length, sha256: createHash('sha256').update(resultText).digest('hex') }),
+      `ae_${randomUUID().slice(0, 8)}`, 'handoff.result_imported', JSON.stringify(auditPayload),
     );
     return this.get(id, projectId);
   }
