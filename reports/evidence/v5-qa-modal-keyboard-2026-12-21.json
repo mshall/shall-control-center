@@ -1,0 +1,41 @@
+{
+  "initial": {
+    "activeId": "oe-agent",
+    "modalHidden": false
+  },
+  "initialInside": true,
+  "focusIds": [
+    "oe-type",
+    "oe-agent",
+    "oe-provider",
+    "oe-model",
+    "oe-role",
+    "oe-task",
+    "oe-evidence",
+    "oe-verifier",
+    "oe-cancel",
+    "oe-save"
+  ],
+  "shiftTabFromFirst": "oe-save",
+  "wrapForward": "oe-type",
+  "sequence": [
+    "oe-agent",
+    "oe-provider",
+    "oe-model",
+    "oe-role",
+    "oe-task",
+    "oe-evidence",
+    "oe-verifier",
+    "oe-cancel",
+    "oe-save",
+    "oe-type"
+  ],
+  "afterCycle": "oe-type",
+  "afterEscape": {
+    "modalHidden": true,
+    "returnedToTrigger": true,
+    "focusedTag": "BUTTON",
+    "focusedText": "＋ Record verified outcome"
+  },
+  "pass": true
+}

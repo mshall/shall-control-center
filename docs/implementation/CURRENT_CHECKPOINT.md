@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-063 — V5 modal keyboard focus trap + verification
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- Added Tab focus trap to `#v3-modal` in `v3-client.js`: focusables limited to visible modal controls; Shift+Tab at first / Tab at last wrap within modal; zero focusables refocus modal box.
+- Playwright verification on Record verified outcome modal: 10 focusables; Shift+Tab first→last, Tab last→first, full cycle stays inside and returns to first; Escape closes and returns focus to trigger (`pass:true`). Evidence `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json`.
+- Limits: one modal verified; no screen-reader, palette focus trap, validation/error announcements or all-modal keyboard sweep. Live runtime restarted; 569 tests (568 pass, 1 skip).
+
 ## CP-2026-12-21-062 — V5 open-modal axe audit (20 modal forms)
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**

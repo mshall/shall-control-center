@@ -2329,6 +2329,15 @@ function bindStatic() {
   });
   // modal/palette backdrop + Escape
   $('#v3-modal').addEventListener('click', (e) => { if (e.target.id === 'v3-modal') closeModal(); });
+  $('#v3-modal').addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const box = $('#v3-modal-box');
+    const focusables = [...box.querySelectorAll('button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+    if (!focusables.length) { e.preventDefault(); box.focus(); return; }
+    const first = focusables[0]; const last = focusables[focusables.length - 1]; const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === box)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+  });
   $('#v3-palette').addEventListener('click', (e) => { if (e.target.id === 'v3-palette') closePalette(); });
   $('#v3-palette-input').addEventListener('input', renderPalette);
   $('#v3-palette-input').addEventListener('keydown', (e) => {

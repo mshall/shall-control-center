@@ -39,6 +39,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-modes-2026-12-21.json`
 - `reports/evidence/v5-qa-axe-2026-12-21.json`
 - `reports/evidence/v5-qa-axe-modals-2026-12-21.json`
+- `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -78,6 +79,18 @@ Audited open modal states with axe-core using the same WCAG 2A/AA 2.1 tags, in C
 **Result:** 0 violation nodes / 0 violation types in all 20 open modal states. Each modal title was present via the shared `role="dialog"` container, and Escape closed the modal during the audit.
 
 **Limits:** empty form defaults only (no validation error states, populated form controls, dropdown-open states, toast/error states or confirmation dialogs); light desktop only; no manual keyboard focus-trap test or screen-reader check. Evidence: `reports/evidence/v5-qa-axe-modals-2026-12-21.json`.
+
+## Modal keyboard focus-trap verification
+
+Added an explicit Tab focus trap to `#v3-modal` in `v3-client.js`. Playwright verification on the **Record verified outcome** modal (10 focusable controls):
+
+- modal opens with focus inside (`#oe-agent`);
+- Shift+Tab from the first control (`#oe-type`) wraps to the last (`#oe-save`);
+- Tab from the last control wraps to the first (`#oe-type`);
+- a full 10-Tab cycle visits only modal controls and returns to the first;
+- Escape closes the modal and returns focus to the invoking `＋ Record verified outcome` trigger.
+
+Evidence: `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json` (`pass: true`). **Limit:** one modal/tab sequence verified; not all 20 modals, no screen-reader test, palette focus trap or validation/error announcements.
 
 ## Remaining V5 gaps after this QA
 

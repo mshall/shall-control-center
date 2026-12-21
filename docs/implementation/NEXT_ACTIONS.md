@@ -111,6 +111,10 @@ axe-core audit across all 33 views in light desktop, dark desktop and dark mobil
 
 axe-core audit of 20 open V5 modal forms (seeded synthetic data where needed): zero violations. Evidence `v5-qa-axe-modals-2026-12-21.json`. Next: validation-error/toast/dropdown states, manual keyboard focus-trap/screen-reader checks, populated data acceptance and Arabic/RTL localization.
 
+### Modal keyboard update (CP-063)
+
+Added Tab focus trap in modal container; Playwright verified wrap both directions, full cycle containment and Escape focus return on Record verified outcome modal (569 tests, 568 pass, 1 skip). Next: keyboard sweep across all modals/palette, screen-reader and validation error announcement checks, Arabic/RTL, populated acceptance.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
