@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "projectId": "p_d2898a58",
+  "receivedCount": 1,
+  "webhook": {
+    "dryRunPreview": true,
+    "delivered": true,
+    "receivedBody": {
+      "event": "proactive.finding",
+      "version": 1,
+      "finding": {
+        "id": "pf_live_webhook",
+        "projectId": "p_d2898a58",
+        "category": "test",
+        "severity": "high",
+        "title": "Live webhook finding",
+        "summary": "Synthetic live UI fixture",
+        "status": "open",
+        "evidence": []
+      },
+      "policy": "notify",
+      "automaticRemediation": false,
+      "note": "Owner-authorized external notification of an active proactive finding. No automatic remediation was performed.",
+      "requestedBy": "u_6c68c49c21023d08",
+      "at": "2026-12-21T17:32:45.715Z"
+    }
+  },
+  "repair": {
+    "hasPreview": true,
+    "hasRequeue": true
+  },
+  "consoleErrors": [],
+  "limits": [
+    "Live Chromium smoke against a temporary runtime data dir; synthetic finding fixture inserted locally; no live production data.",
+    "Webhook was delivered to a local HTTP receiver; no third-party endpoint. Repair preview only; no apply/rollback was executed in this smoke."
+  ]
+}

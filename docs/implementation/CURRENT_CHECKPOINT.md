@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-168 — Live browser smoke: Proactive webhook modal + repair preview; 753 tests
+
+**Status: goal active round 16; #35/BR-09 still Partial.**
+
+- Live Chromium against temporary runtime with `SHALL_ENABLE_HEALTH_REPAIRS=1` and a local allowlisted webhook receiver. Proactive finding **Webhook…** modal: dry-run preview (no network), then uncheck dry-run and send → one real local HTTP delivery, result JSON `"delivered": true`. Screenshot `reports/screenshots/v5-proactive-webhook-ui.png`.
+- Diagnose Shall → repair **Preview** returned requeue plan details in modal; screenshot `reports/screenshots/v5-health-repair-ui.png`. No apply/rollback executed in this smoke.
+- Evidence `reports/evidence/v5-ops-ui-live-smoke-2026-12-21.json`: `ok=true`, `receivedCount=1`, `consoleErrors=[]`. Limits: temporary runtime data; synthetic finding fixture; local receiver; preview only.
+
 ## CP-2026-12-21-167 — Live browser smoke: Design contrast + Synthetic journey UI; 753 tests
 
 **Status: goal active round 15; #35/BR-09 still Partial.**
