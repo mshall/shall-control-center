@@ -4269,7 +4269,8 @@ export function createApp({
     if (env.SHALL_DATA_DIR) {
       const parentPaths = resolveRuntimePaths({ ...env, SHALL_DATA_DIR: undefined });
       const parentPid = readRuntimePidFile(parentPaths.pidFile);
-      if (parentPid.exists && (!existsSync(paths.pidFile) || paths.pidFile === parentPaths.pidFile)) {
+      const parentIsThisProcess = parentPid.exists && !parentPid.error && parentPid.metadata && Number(parentPid.metadata.pid) === process.pid;
+      if (parentIsThisProcess && (!existsSync(paths.pidFile) || paths.pidFile === parentPaths.pidFile)) {
         statePaths = parentPaths;
         pidInfo = parentPid;
       }
