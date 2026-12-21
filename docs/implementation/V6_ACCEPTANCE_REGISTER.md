@@ -1,7 +1,8 @@
 # Shall Control Center V6.0 — mandatory acceptance register
 
-All 35 V6 end-to-end tests are tracked here. Current statuses are honest: most are
-not started because the required capability does not exist yet.
+All 35 V6 end-to-end tests are tracked here. Current statuses are honest.
+CP-097 delivers a playable web reference slice; native engine/mobile/store and
+external creative-provider integrations remain pending.
 
 | Test | Scenario | Status | Evidence / blocker |
 |---|---|---|---|
@@ -24,22 +25,22 @@ not started because the required capability does not exist yet.
 | 17 | Character creation/import | Pending | Character Studio not implemented |
 | 18 | Animation apply/check | Pending | Animation Studio not implemented |
 | 19 | World/environment build | Pending | World Studio not implemented |
-| 20 | Gameplay movement/interaction/completion | Pending | No playable game |
-| 21 | Three distinct levels | Pending | No level generation |
-| 22 | Save and restore | Pending | No game |
-| 23 | Game UI | Pending | No game |
-| 24 | Audio | Pending | No audio studio/game |
-| 25 | English/Arabic game presentation | Pending | No game localization |
-| 26 | Offline behavior | Pending | No game |
-| 27 | Performance measurements | Pending | No game/runtime |
-| 28 | Android build | Pending | No engine/build pipeline |
-| 29 | iOS project/build | Pending | No engine/build pipeline |
+| 20 | Gameplay movement/interaction/completion | Pass (web slice) | CP-097 Lantern Meadows: keyboard/touch movement, firefly collect, shadow stumble, exit completion verified |
+| 21 | Three distinct levels | Pass (web slice) | First Light / Babbling Brook / Moonlit Grove with distinct walls/fireflies/shadow; QA all_complete |
+| 22 | Save and restore | Pass (web slice) | localStorage reload restores position/collected/level; offline reload also verified |
+| 23 | Game UI | Pass (web slice) | Canvas + HUD (level/fireflies/time/stumbles/FPS), keyboard + touch D-pad, mute/reset/next/restart; screenshots |
+| 24 | Audio | Pass (web synthesis; QA events) | WebAudio collect/complete/stumble tones; context running, soundEvents and mute persist verified; no external samples, subjective quality unverified |
+| 25 | English/Arabic game presentation | Pass (machine-authored) | Arabic title/HUD/instructions + RTL verified; native-speaker review pending |
+| 26 | Offline behavior | Pass (web slice) | Dedicated service worker cache, controller/ready, offline reload with zero failed requests |
+| 27 | Performance measurements | Pass (headless Chrome) | Real rAF metrics ~60 fps / 16.67 ms avg over ~200 frames; actual low-end/mobile device matrix pending |
+| 28 | Android build | Pending | adb/gradle absent; no Android wrapper/toolchain build exists; web slice is offline-capable PWA |
+| 29 | iOS project/build | Pending | Xcode 27.2 + iPhoneSimulator SDK present, but no iOS wrapper project/signing/build or device verification yet |
 | 30 | Monetization sandbox | Pending | Not implemented |
-| 31 | Game variants | Pending | Not implemented |
+| 31 | Game variants | Pass (web slice) | Classic/Twilight palette + shadow speed, variant switch restarts and persists; QA verified |
 | 32 | Remote Control game review | Pending | V5 remote control exists; Game Studio review not implemented |
 | 33 | Cost limit enforcement | Pass (non-charging) | CP-096 game budget $0 default, set cap, cost-checks deny above remaining without provider call, events/audit, UI modal; actual paid calls not implemented/enabled |
 | 34 | Build interruption recovery | Pending | No build pipeline |
-| 35 | Complete playable reference game | Pending | No playable game/build claimed |
+| 35 | Complete playable reference game | Partial (web slice complete) | CP-097 complete three-level playable web reference with save/audio/localization/offline/perf; engine/native mobile/store/monetization builds pending |
 
 This register is a live document: only mark a test passed after running the actual
 scenario and recording evidence here and in `TEST_EVIDENCE.md`.

@@ -21,6 +21,7 @@ the rest of V6 remains planned and tracked honestly.
 | V6.1 BR | Owner-approved 53B branding across shell, PWA/mobile/remote, shared ShallLogo resolver, deterministic icon derivatives, migration and visual QA | Delivered for web/PWA/remote pairing/macOS icon resource (CP-094); real Dock/Finder, actual installed PWA/device and report-export surfaces pending/unverified |
 | V6.1 Permissions | V6 Auto/Manual/Full Admin backend authority, scoped expiring grants, expiry/revocation/audit, explicit local model selection | Prompt/composer/API/worker gate implemented + tested (CP-095); Manual proposal approval workflow, in-flight provider revocation and actual local-model execution run pending |
 | V6.1 Game production | GDD approval/traceability, isolated design workspace, creative provider catalogue, $0-default budgets and cost-check denial | Implemented + browser QA (CP-096); actual asset generation/import, engine project/build, paid provider and playable reference game pending |
+| V6.1 Reference game | Lantern Meadows playable web slice: 3 levels, keyboard/touch, save/restore, audio, EN/AR, variants, PWA offline, measured FPS | Implemented + Playwright QA (CP-097); engine/native Android/iOS builds, store/monetization and real-device matrix pending |
 
 ## Near-term order
 

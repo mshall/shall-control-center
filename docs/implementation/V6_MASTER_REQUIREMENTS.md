@@ -21,8 +21,8 @@ listed as pending/partial and are not claimed complete.
 | V6-10 | Creative provider marketplace (3D, character, animation, audio, visuals, assets, licenses) | §19 | Partial — local procedural canvas/WebAudio + catalogued unconnected providers; no external marketplace/import/generation (CP-096) |
 | V6-11 | Game production workforce roles, Character/World/Asset/Animation/Cinematic/Audio studios | §20–§28 | Pending |
 | V6-12 | Gameplay, levels, AI/NPC, UI/UX, multiplayer/backend, economy, monetization | §29–§35 | Pending |
-| V6-13 | Automated playtesting, live playable preview, mobile performance, builds and store publishing | §36–§41 | Pending |
-| V6-14 | One-prompt-to-playable-game vertical slice with checkpoints and owner approvals | §42–§44 | Pending — only concept→project/deterministic GDD scaffold exists; no playable build claimed |
+| V6-13 | Automated playtesting, live playable preview, mobile performance, builds and store publishing | §36–§41 | Partial — real Playwright playthrough/mobile touch/offline/FPS evidence for web reference slice; engine builds/store publishing/device matrix pending (CP-097) |
+| V6-14 | One-prompt-to-playable-game vertical slice with checkpoints and owner approvals | §42–§44 | Partial — deterministic GDD/approval plus feasible complete web reference game; one-prompt-to-engine build remains pending (CP-097) |
 | V6-15 | Resource-aware production, remote Game Studio, Night Shift and cost/subscription governance | §44–§47 | Partial — $0-default game budgets, non-charging cost-check enforcement and events; remote Game Studio/Night Shift/subscription governance pending (CP-096) |
 | V6-16 | Source control/asset recovery, binary strategy and explicit storage/cost implications | §49 | Pending |
 | V6-17 | V6 acceptance tests 01–35, visual quality acceptance and final evidence report | §50–§54 | Pending — register created; most tests not run because capability absent |

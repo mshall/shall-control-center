@@ -1,5 +1,16 @@
 # Current Checkpoint
 
+## CP-2026-12-21-097 — V6 playable reference game: Lantern Meadows web vertical slice
+
+**Status: private development branch; 591 tests (590 pass, 1 skipped); goal active.**
+
+- Added original local web game at `/game/` (source `game/reference/src`, deterministic dist + SHA manifest built by `scripts/build-game-reference.mjs`; runtime loader `gameReference.js` validates missing/corrupt files; Game Studio links "Play reference slice"). No external assets, network, ads or paid calls.
+- Gameplay: Canvas 2D original fox/lantern, keyboard arrows/WASD + touch D-pad, hedge collision, firefly collection, unlocked beacon/exit completion, shadow chaser with stumble recovery; three distinct levels First Light/Babbling Brook/Moonlit Grove (3/4/5 fireflies; walls and shadows differ); Classic/Twilight variants change palette and shadow speed and restart the run.
+- UX/systems: HUD level/fireflies/time/stumbles/measured FPS; save/restore localStorage (position/collected/level/completed/time/stumble/settings) with periodic/pagehide save; WebAudio synthesized collect/complete/stumble cues + persisted mute; EN/AR localized UI/RTL (world not mirrored); pause-free responsive mobile layout; `/game/sw.js` cache `shall-game-lantern-v1` precaches game files + game-scoped icons, cache-first offline.
+- Evidence: `reports/evidence/v6-game-reference-qa-2026-12-21.json` + 8 screenshots. Playwright verified real keyboard movement (76,190→153.5,152.5), firefly f0 + audio events (context running), reload restore, all 3 levels to all_complete, distinct level geometry/shadow, 60 fps/16.67 ms avg/191-200 frames, Classic→Twilight reset, Arabic title/HUD+RTL, mute toggle, service worker controller/ready, offline reload with no failed requests, mobile D-pad moved player, zero console errors, zero external requests.
+- Added `v6-game-reference.test.js` (1 test) covering byte-identical src/dist, manifest hashes, no external URLs/network calls, routes/MIME/manifest, missing/corrupt build failure. Docs: `docs/guides/V6_REFERENCE_GAME.md`, `game/reference/README.md`.
+- Honest limits: web slice only; Android adb/gradle absent; Xcode 27.2 simulator SDK present but no iOS wrapper project/signing/build; Godot/Unity/Unreal not detected and no engine project/build; no real-device performance matrix, store submission, monetization/ads, multiplayer or native-speaker review of Arabic; procedural art/audio not production asset pipeline.
+
 ## CP-2026-12-21-096 — V6 Game Studio production foundation: GDD approval, workspace scaffold, creative catalogue, budgets
 
 **Status: private development branch; 590 tests (589 pass, 1 skipped); goal active.**

@@ -24,6 +24,7 @@ import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { loadBranding } from './branding.js';
+import { loadGameReference } from './gameReference.js';
 import { renderShell } from './shell.js';
 import { renderV3Shell } from './v3-shell.js';
 import QRCode from 'qrcode';
@@ -144,6 +145,7 @@ export function createApp({
   const workforceSeed = workforce.seed(); // idempotent default org catalogue (§3)
   const brand = loadBrand(effectiveDataDir);
   const branding = loadBranding();
+  const gameReference = loadGameReference();
 
   // First-run: bootstrap the owner from environment or leave for the setup UI.
   const ownerEmail = process.env.SHALL_OWNER_EMAIL || 'owner@shall.local';
@@ -3484,6 +3486,12 @@ export function createApp({
   }));
 
   for (const [route, asset] of branding.assets) {
+    app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
+  }
+  app.get('/game', (c) => c.redirect('/game/', 302));
+  const gameIconRoutes = { '/game/icon.svg': ['/icon.svg', 'image/svg+xml; charset=utf-8'], '/game/icon-192.png': ['/assets/brand/icon-192.png', 'image/png'], '/game/icon-512.png': ['/assets/brand/icon-512.png', 'image/png'] };
+  for (const [gameRoute, [brandRoute, gameType]] of Object.entries(gameIconRoutes)) { const asset = branding.assets.get(brandRoute); if (!asset) throw new Error(`Game reference icon source missing: ${brandRoute}`); app.get(gameRoute, (c) => c.body(asset.bytes, 200, { 'content-type': gameType, 'cache-control': 'no-cache' })); }
+  for (const [route, asset] of gameReference.files) {
     app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
   }
 

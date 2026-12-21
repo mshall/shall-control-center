@@ -1,0 +1,172 @@
+{
+  "version": "1.0.0",
+  "title": "Lantern Meadows — Shall",
+  "canvasCount": 1,
+  "initial": {
+    "levelIndex": 0,
+    "levelTitle": "First Light",
+    "language": "en",
+    "variant": "classic",
+    "muted": false,
+    "status": "playing"
+  },
+  "langSelect": "en",
+  "variantSelect": "classic",
+  "initialMetrics": {
+    "version": "1.0.0",
+    "fps": 58.7,
+    "frameMsAvg": 17.03,
+    "frameMsMax": 27.7,
+    "frames": 55,
+    "levelLoadMs": 0
+  },
+  "realMovement": true,
+  "beforePlayer": {
+    "x": 76,
+    "y": 190
+  },
+  "afterPlayer": {
+    "x": 153.5049999999999,
+    "y": 152.51500000000016
+  },
+  "collected": {
+    "version": "1.0.0",
+    "saveUpdatedAt": "2026-12-21T10:51:15.466Z",
+    "variant": "classic",
+    "language": "en",
+    "muted": false,
+    "audioState": "running",
+    "soundEvents": 2,
+    "levelIndex": 0,
+    "levelId": "meadow",
+    "levelTitle": "First Light",
+    "fireflies": [
+      "f0"
+    ],
+    "firefliesTotal": 3,
+    "completedLevels": [],
+    "stumbles": 0,
+    "elapsedMs": 2178,
+    "runComplete": false,
+    "status": "playing",
+    "player": {
+      "x": 166,
+      "y": 108
+    }
+  },
+  "audioAfterCollect": {
+    "audioState": "running",
+    "soundEvents": 2
+  },
+  "saveRestored": true,
+  "restored": {
+    "levelIndex": 0,
+    "fireflies": [
+      "f0"
+    ],
+    "player": {
+      "x": 166,
+      "y": 108
+    }
+  },
+  "completed1": {
+    "status": "complete",
+    "completedLevels": [
+      0
+    ]
+  },
+  "level2": {
+    "levelIndex": 1,
+    "levelId": "brook",
+    "levelTitle": "Babbling Brook",
+    "telemetry": "Babbling Brook",
+    "firefliesTotal": 4,
+    "walls": 5,
+    "hasShadow": true
+  },
+  "completed2": {
+    "status": "complete",
+    "completedLevels": [
+      0,
+      1
+    ]
+  },
+  "level3": {
+    "levelIndex": 2,
+    "levelId": "grove",
+    "levelTitle": "Moonlit Grove",
+    "firefliesTotal": 5,
+    "hasShadow": true
+  },
+  "completed3": {
+    "status": "all_complete",
+    "completedLevels": [
+      0,
+      1,
+      2
+    ],
+    "runComplete": true
+  },
+  "final": {
+    "status": "all_complete",
+    "runComplete": true,
+    "completedLevels": [
+      0,
+      1,
+      2
+    ]
+  },
+  "threeDistinctLevels": true,
+  "perf": {
+    "version": "1.0.0",
+    "fps": 60,
+    "frameMsAvg": 16.67,
+    "frameMsMax": 16.8,
+    "frames": 197,
+    "levelLoadMs": 0.1
+  },
+  "perfOk": true,
+  "mute": {
+    "muteBefore": false,
+    "muteAfter": true,
+    "muteRestored": false
+  },
+  "variantAfterSwitch": {
+    "variant": "twilight",
+    "levelIndex": 0,
+    "completedLevels": [],
+    "bodyVariant": "twilight"
+  },
+  "arabic": {
+    "lang": "ar",
+    "hasArabicTitle": true,
+    "hasArabicHud": true,
+    "dir": "rtl"
+  },
+  "swReady": {
+    "controller": true,
+    "ready": true
+  },
+  "offline": {
+    "online": false,
+    "variant": "twilight",
+    "levelIndex": 0,
+    "language": "en",
+    "status": "playing"
+  },
+  "mobile": {
+    "dpadDisplay": "grid",
+    "touchMoved": true,
+    "mobileBeforePlayer": {
+      "x": 76,
+      "y": 190
+    },
+    "mobileAfterPlayer": {
+      "x": 131.00500000000002,
+      "y": 190
+    }
+  },
+  "externalRequests": [],
+  "failedRequests": [],
+  "consoleErrors": []
+}
