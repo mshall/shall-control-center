@@ -294,6 +294,10 @@ Browser QA `reports/evidence/v6-character-animation-qa-2026-12-21.json`: generat
 
 Browser QA `reports/evidence/v6-audio-binding-qa-2026-12-21.json`: Bound Chime audio asset created, UI `Play with audio` link exposed `/game/?audio=…`, game loaded `hasAudioCue=true` / 3 frames, focused keyboard + moved/teleported onto a firefly → f0 collected, soundEvents=1, audioState=running; zero console errors. Existing reference test extended; dist rebuilt. Limits: URL-query cue only; only collect uses custom cue; no engine audio bank/persisted default.
 
+### V6 game workforce planning (CP-112)
+
+**605 tests, 604 pass, 0 fail, 1 skipped** after adding `gameWorkforce.test.js` (12-role seed/idempotence, game-scoped assignment/update/validation/removal). Browser QA `reports/evidence/v6-workforce-qa-2026-12-21.json`: 12 roles, planning boundary text, Game Designer planned → `Owner-planned`, then activated (`active · Owner-planned`); zero console errors; screenshot `v6-game-workforce.png`. Limits: planning metadata only — no AgentOrg/task execution, hiring/payment/permissions/workload.
+
 After the V3.0 foundation + plugin/artifact registries + command idempotency + factual briefing: **497 tests, 496 pass, 0 fail, 1 skipped** on the local repository (`vendor/cezar` submodule test skipped because the local checkout links the frozen vendor directory). Added tests: `packages/shall-product/test/product.test.js` (8), `apps/local-runtime/test/v3-product-api.test.js` (4), `apps/local-runtime/test/v3-remote-relay.test.js` (2), `packages/shall-remote/test/session.test.js` (2), `packages/shall-execute/test/scheduler-v3.test.js` (3), `packages/shall-plugins/test/plugins.test.js` (3), `packages/shall-artifacts/test/artifacts.test.js` (1), plus V3 browser audit (`reports/evidence/v3-visual-2026-12-21.json`, `v3-extras-visual-2026-12-21.json`): rich chat table/diff/callout/tasks, 0 axe violations, progress rows collapsed by default (0 open), mobile 390/390 no overflow, palette 18 commands, plugins/artifacts lifecycle UI, 0 console errors. Pure module tests are synthetic; remote UI is not a physical-device away-from-home test.
 
 ## Full automated suite

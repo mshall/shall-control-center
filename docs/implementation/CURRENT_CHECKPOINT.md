@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-112 — V6 game production workforce roles + per-game planning assignments
+
+**Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
+
+- Migration `0056_v6_game_workforce`: `game_workforce_roles` + `game_workforce_assignments` (unique game/role, status planned/active/inactive, assignee/notes). 12 seeded roles (Game Director, Producer, Game Designer, Narrative Designer, Gameplay Engineer, Technical Artist, Character Artist, Environment Artist, Animator, Audio Designer, QA Tester, Release Manager) each with discipline/description/responsibilities/capabilities.
+- `GameStudioService`: idempotent seed/list roles with game-scoped assignment view, list assignments, assign/upsert with validation, remove. APIs GET roles, GET game workforce, POST assign/remove. Game card **Workforce** modal lists role details and Plan/Activate/Deactivate/Remove; explicit planning-only boundary.
+- Evidence `reports/evidence/v6-workforce-qa-2026-12-21.json` + `v6-game-workforce.png`: 12 roles, planning boundary, Game Designer planned then activated as `active · Owner-planned`, zero console errors. Product test `gameWorkforce.test.js` covers seed/idempotence, assignment/update, validation, removal. Docs `docs/guides/V6_GAME_WORKFORCE.md`; V6-11 updated.
+- Limits: planning metadata only — not linked to AgentOrg agents/tasks, no hiring/payment/scheduling/execution/permissions/workload or game-specific prompt templates; actual roles are not claimed to be working.
+
 ## CP-2026-12-21-111 — V6 generated Audio Studio cue bound into reference gameplay
 
 **Status: private development branch; 604 tests (603 pass, 1 skipped); goal active.**

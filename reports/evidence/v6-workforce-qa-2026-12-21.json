@@ -1,0 +1,22 @@
+{
+  "gameId": "gp_061879b2-1b2",
+  "initialRoleCount": 12,
+  "initialBoundary": true,
+  "hasGameDesigner": true,
+  "planned": [
+    {
+      "roleSlug": "game_designer",
+      "status": "planned",
+      "assignee": "Owner-planned"
+    }
+  ],
+  "afterActivate": [
+    {
+      "roleSlug": "game_designer",
+      "status": "active",
+      "assignee": "Owner-planned"
+    }
+  ],
+  "modalShowsActive": true,
+  "consoleErrors": []
+}
