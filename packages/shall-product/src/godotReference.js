@@ -1,6 +1,8 @@
 // Full three-level Lantern Meadows reference game intended for real Godot 4.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { GODOT_REFERENCE_EXTERNAL_QUERY_GD } from './godotReferenceQuery.js';
+import { GODOT_REFERENCE_EXTERNAL_VERIFY_GD } from './godotReferenceExternalVerify.js';
 const ARABIC_FONT = fileURLToPath(new URL('../../../assets/fonts/NotoSansArabic-Regular.ttf', import.meta.url));
 const ARABIC_FONT_OFL = fileURLToPath(new URL('../../../assets/fonts/NotoSansArabic-OFL.txt', import.meta.url));
 // This is a separate, explicit project mode; failure/differences from the web
@@ -23,13 +25,14 @@ const SPEED = 150.0
 const PLAYER_R = 11.0
 const SAVE_PATH = "user://shall_lantern_reference_v1.cfg"
 const PALETTES = {
-    "classic": {"bg": "#efe1c4", "ground": "#e2cfa8", "wall": "#5c6b43", "wall_top": "#7a8a5b", "ink": "#3b2b1d", "firefly": "#ffd166", "player": "#c96b32", "exit": "#88663b", "shadow": "#463754"},
-    "twilight": {"bg": "#101827", "ground": "#172237", "wall": "#28453f", "wall_top": "#386158", "ink": "#f1e7d8", "firefly": "#ffe39a", "player": "#f19253", "exit": "#6f6b52", "shadow": "#7460a0"},
+    "classic": {"bg": "#efe1c4", "ground": "#e2cfa8", "wall": "#5c6b43", "wall_top": "#7a8a5b", "ink": "#3b2b1d", "firefly": "#ffd166", "player": "#c96b32", "lantern": "#ffb347", "exit": "#88663b", "shadow": "#463754"},
+    "twilight": {"bg": "#101827", "ground": "#172237", "wall": "#28453f", "wall_top": "#386158", "ink": "#f1e7d8", "firefly": "#ffe39a", "player": "#f19253", "lantern": "#ffd08a", "exit": "#6f6b52", "shadow": "#7460a0"},
 }
 const I18N = {
     "en": {"lights": "Lights", "level": "Level", "time": "Time", "stumbles": "Stumbles", "controls": "Arrows/WASD move · R restart · N next · V variant · L language · M mute · Esc quit", "levelComplete": "Level complete — press N for the next meadow, R to restart.", "allComplete": "Reference slice complete — all three levels cleared. N replays; R resets.", "shadowHit": "A shadow brushed the lantern. Back to the path start.", "variantChanged": "Variant changed — a fresh run begins.", "fps": "fps"},
     "ar": {"lights": "اليراعات", "level": "المستوى", "time": "الوقت", "stumbles": "التعثرات", "controls": "الأسهم/WASD للتحرك · R إعادة · N التالي · V النمط · L اللغة · M كتم · Esc خروج", "levelComplete": "اكتمل المستوى — اضغط N للمرج التالي، وR لإعادة المستوى.", "allComplete": "اكتملت اللعبة المرجعية — أُنجزت المستويات الثلاثة. N يعيد اللعب وR يعيد التعيين.", "shadowHit": "لمس الظل الفانوس. العودة إلى بداية الطريق.", "variantChanged": "تغير النمط — تبدأ جولة جديدة.", "fps": "إطار/ث"},
 }
+const ExternalQuery = preload("res://external_query.gd")
 var LEVELS = JSON.parse_string(LEVELS_JSON)
 var save_enabled := true
 var variant := "classic"
@@ -50,6 +53,25 @@ var status := "playing"
 var shadow_pos := Vector2.ZERO
 var has_shadow := false
 var message := ""
+var draw_count := 0
+var external_status: Dictionary = {}
+var external_audio: Dictionary = {}
+var has_external_audio := false
+var external_audio_plays := 0
+var external_animation: Dictionary = {}
+var has_external_animation := false
+var animation_time := 0.0
+var external_cinematic: Dictionary = {}
+var has_external_cinematic := false
+var cinematic_active := false
+var cinematic_panel := 0
+var cinematic_time := 0.0
+var cinematic_finished := false
+var cinematic_dismissed := false
+var external_character: Dictionary = {}
+var has_external_character := false
+var external_character_loaded := false
+var external_character_texture: ImageTexture = null
 
 func _setup_font() -> void:
     if ResourceLoader.exists("res://NotoSansArabic-Regular.ttf"):
@@ -68,6 +90,7 @@ func _setup_font() -> void:
 func _ready() -> void:
     _setup_font()
     _load_game()
+    load_external_query(_query_string())
     print("SHALL_GODOT_REFERENCE_OK: " + GAME_TITLE)
     _publish_trace()
     set_process(true)
@@ -252,15 +275,232 @@ func _stumble() -> void:
     _save_game()
     _publish_trace()
 
+func _trace_state() -> Dictionary:
+    var remaining: Array = []
+    for i in range(_fireflies().size()):
+        if not collected.has(i):
+            remaining.append(i)
+    var animation_clip = null
+    if has_external_animation:
+        animation_clip = str(external_animation["clip"])
+    var cinematic_scene = null
+    if has_external_cinematic:
+        cinematic_scene = str(external_cinematic["scene"])
+    return {
+        "x": player.x, "y": player.y, "level": level_index, "levelId": str(_level()["id"]),
+        "collected": collected.size(), "total": _fireflies().size(), "stumbles": stumbles,
+        "status": status, "done": run_complete, "remaining": remaining, "completed": completed.size(),
+        "variant": variant, "language": language, "fps": fps_value, "soundEvents": sound_events,
+        "muted": muted, "external": external_status, "externalAudioPlays": external_audio_plays,
+        "hasCharacter": has_external_character, "characterLoaded": external_character_loaded,
+        "animationClip": animation_clip,
+        "animationFrames": external_animation.get("keyframes", []).size() if has_external_animation else 0,
+        "hasAudioCue": has_external_audio,
+        "audioCueFrames": external_audio.get("frequencies", []).size() if has_external_audio else 0,
+        "hasCinematic": has_external_cinematic,
+        "cinematicShots": external_cinematic.get("panels", []).size() if has_external_cinematic else 0,
+        "cinematicScene": cinematic_scene, "cinematicActive": cinematic_active,
+        "cinematicPanel": cinematic_panel, "cinematicFinished": cinematic_finished,
+        "cinematicDismissed": cinematic_dismissed, "animationTime": animation_time,
+        "draws": draw_count,
+    }
+
 func _publish_trace() -> void:
     if Engine.has_singleton("JavaScriptBridge"):
         var js = Engine.get_singleton("JavaScriptBridge")
-        var rem := ""
-        for i in range(_fireflies().size()):
-            if not collected.has(i):
-                rem += str(i) + ","
-        var total = _fireflies().size()
-        js.eval("window.__shallGodotReferenceTrace = {x: %.3f, y: %.3f, level: %d, levelId: '%s', collected: %d, total: %d, stumbles: %d, status: '%s', done: %s, remaining: [%s], completed: %s, variant: '%s', language: '%s', fps: %.1f, soundEvents: %d, muted: %s};" % [player.x, player.y, level_index, str(_level()["id"]), collected.size(), total, stumbles, status, str(run_complete).to_lower(), rem, str(completed.size()), variant, language, fps_value, sound_events, str(muted).to_lower()])
+        js.eval("window.__shallGodotReferenceTrace = " + JSON.stringify(_trace_state()) + ";")
+
+func _query_string() -> String:
+    if Engine.has_singleton("JavaScriptBridge"):
+        var js = Engine.get_singleton("JavaScriptBridge")
+        var value = js.eval("(typeof window !== 'undefined' && window.location) ? window.location.search : ''")
+        if typeof(value) == TYPE_STRING:
+            return str(value)
+    for arg in OS.get_cmdline_user_args():
+        if str(arg).begins_with("--shall-query="):
+            return str(arg).substr("--shall-query=".length())
+    return ""
+
+func _load_character_texture(spec: Dictionary) -> bool:
+    var image := Image.new()
+    var long_side := maxf(float(spec.get("width", 100.0)), float(spec.get("height", 100.0)))
+    var scale := clampf(128.0 / maxf(long_side, 1.0), 0.0625, 8.0)
+    var err := image.load_svg_from_string(str(spec["svg"]), scale)
+    if err != OK or image.is_empty():
+        return false
+    if image.get_width() > 2048 or image.get_height() > 2048:
+        return false
+    var texture := ImageTexture.create_from_image(image)
+    if texture == null:
+        return false
+    external_character_texture = texture
+    return true
+
+func load_external_query(search: String) -> Dictionary:
+    var parsed: Dictionary = ExternalQuery.parse_query(search)
+    external_status = {}
+    external_audio = {}
+    has_external_audio = false
+    external_animation = {}
+    has_external_animation = false
+    animation_time = 0.0
+    external_cinematic = {}
+    has_external_cinematic = false
+    cinematic_active = false
+    cinematic_panel = 0
+    cinematic_time = 0.0
+    cinematic_finished = false
+    cinematic_dismissed = false
+    external_character = {}
+    has_external_character = false
+    external_character_loaded = false
+    external_character_texture = null
+    for channel in ["audio", "anim", "cine", "character"]:
+        var entry: Dictionary = parsed[channel]
+        if not entry.get("present", false):
+            external_status[channel] = "absent"
+            continue
+        if not entry.get("ok", false):
+            external_status[channel] = "rejected"
+            external_status[channel + "Reason"] = str(entry.get("reason", "invalid"))
+            continue
+        var spec: Dictionary = entry["spec"]
+        if channel == "audio":
+            external_audio = spec
+            has_external_audio = true
+            external_status[channel] = "accepted"
+        elif channel == "anim":
+            external_animation = spec
+            has_external_animation = true
+            external_status[channel] = "accepted"
+        elif channel == "cine":
+            external_cinematic = spec
+            has_external_cinematic = true
+            cinematic_active = true
+            external_status[channel] = "accepted"
+        elif channel == "character":
+            external_character = spec
+            has_external_character = true
+            external_character_loaded = _load_character_texture(spec)
+            external_status[channel] = "loaded" if external_character_loaded else "load_failed"
+    print("SHALL_GODOT_REFERENCE_EXTERNAL_QUERY " + JSON.stringify(external_status))
+    _publish_trace()
+    queue_redraw()
+    return external_status
+
+func _play_external_audio() -> bool:
+    if not has_external_audio or muted:
+        return false
+    var rate := 22050
+    var freqs: Array = external_audio["frequencies"]
+    var slot := (float(external_audio["durationMs"]) / 1000.0) / float(freqs.size())
+    var count := int(slot * float(rate))
+    if count <= 0:
+        return false
+    var attack := 0.012
+    var waveform := str(external_audio["waveform"])
+    var data := PackedByteArray()
+    data.resize(count * freqs.size() * 2)
+    for n in range(freqs.size()):
+        var freq := float(freqs[n])
+        for i in range(count):
+            var t := float(i) / float(rate)
+            var phase := fmod(t * freq, 1.0)
+            var value := 0.0
+            if waveform == "triangle":
+                value = 1.0 - 4.0 * abs(phase - 0.5)
+            elif waveform == "sawtooth":
+                value = 2.0 * phase - 1.0
+            elif waveform == "square":
+                value = 1.0 if phase < 0.5 else -1.0
+            else:
+                value = sin(TAU * phase)
+            var env := 0.0001
+            if t < attack:
+                env = 0.0001 + (0.05 - 0.0001) * (t / attack)
+            else:
+                env = 0.05 * pow(0.0001 / 0.05, (t - attack) / maxf(0.001, slot - attack))
+            data.encode_s16((n * count + i) * 2, int(clamp(value * environment_volume(env), -1.0, 1.0) * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = rate
+    stream.stereo = false
+    stream.data = data
+    sound_events += 1
+    external_audio_plays += 1
+    if AudioServer.get_driver_name() == "Dummy":
+        return true
+    var ap := AudioStreamPlayer.new()
+    add_child(ap)
+    ap.stream = stream
+    ap.volume_db = -3.0
+    ap.finished.connect(ap.queue_free)
+    ap.play()
+    return true
+
+func _animation_transform() -> Dictionary:
+    var defaults := {"scaleX": 1.0, "scaleY": 1.0, "translateX": 0.0, "translateY": 0.0, "rotate": 0.0}
+    var out: Dictionary = defaults.duplicate()
+    if not has_external_animation:
+        return out
+    var duration := maxf(0.001, float(external_animation["durationMs"]) / 1000.0)
+    var t := fmod(animation_time, duration) / duration
+    var frames: Array = external_animation["keyframes"]
+    var a: Dictionary = frames[0]
+    var b: Dictionary = frames[frames.size() - 1]
+    for i in range(frames.size() - 1):
+        if t >= float(frames[i]["at"]) and t <= float(frames[i + 1]["at"]):
+            a = frames[i]
+            b = frames[i + 1]
+            break
+    var span := float(b["at"]) - float(a["at"])
+    var f := 0.0
+    if span > 0.0:
+        f = clampf((t - float(a["at"])) / span, 0.0, 1.0)
+    for key in defaults.keys():
+        var av = a.get(key, null)
+        var da: float = float(defaults[key]) if av == null else float(av)
+        var bv = b.get(key, null)
+        var db: float = da if bv == null else float(bv)
+        out[key] = da + (db - da) * f
+    return out
+
+func _draw_player(palette: Dictionary) -> void:
+    var tr := _animation_transform()
+    draw_set_transform(player + Vector2(float(tr["translateX"]), float(tr["translateY"])), deg_to_rad(float(tr["rotate"])), Vector2(float(tr["scaleX"]), float(tr["scaleY"])))
+    if external_character_loaded and external_character_texture != null:
+        draw_texture_rect(external_character_texture, Rect2(-23, -23, 46, 46), false)
+        draw_circle(Vector2(10, 8), 6.0 + sin(animation_time * 1000.0 / 170.0) * 0.8, Color(palette["lantern"]))
+    else:
+        draw_circle(Vector2.ZERO, 12.0, Color(palette["player"]))
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_cinematic(palette: Dictionary) -> void:
+    var panels: Array = external_cinematic["panels"]
+    if cinematic_panel < 0 or cinematic_panel >= panels.size():
+        return
+    var panel: Dictionary = panels[cinematic_panel]
+    var box := Rect2(56, 104, 528, 128)
+    var box_color := Color(palette["bg"])
+    box_color.a = 0.96
+    draw_rect(box, box_color)
+    draw_rect(box, Color(palette["wall_top"]), false, 2.0)
+    var ink := Color(palette["ink"])
+    var shot_label := str(panel["shot"])
+    if float(panel["shot"]) == floorf(float(panel["shot"])):
+        shot_label = str(int(panel["shot"]))
+    draw_string(ui_font, Vector2(72, 127), "%s · SHOT %s · %s" % [str(external_cinematic["scene"]).to_upper(), shot_label, str(panel["camera"])], HORIZONTAL_ALIGNMENT_LEFT, 496, 10, ink)
+    draw_string(ui_font, Vector2(72, 152), str(panel["title"]), HORIZONTAL_ALIGNMENT_LEFT, 496, 19, ink)
+    draw_multiline_string(ui_font, Vector2(72, 174), str(panel["caption"]), HORIZONTAL_ALIGNMENT_LEFT, 496, 13, 2, ink)
+    var duration := maxf(0.001, float(panel["durationMs"]) / 1000.0)
+    var ratio := clampf(cinematic_time / duration, 0.0, 1.0)
+    var track := ink
+    track.a = 0.18
+    draw_rect(Rect2(72, 214, 496, 4), track)
+    draw_rect(Rect2(72, 214, 496.0 * ratio, 4), Color(palette["firefly"]))
+    var hint := ink
+    hint.a = 0.8
+    draw_string(ui_font, Vector2(72, 228), "C dismiss · %d/%d" % [cinematic_panel + 1, panels.size()], HORIZONTAL_ALIGNMENT_LEFT, 496, 9, hint)
 
 func _tone(freq: float, duration: float, waveform: String, volume: float) -> void:
     if muted:
@@ -303,6 +543,8 @@ func environment_volume(volume: float) -> float:
     return clamp(volume, 0.0, 0.5)
 
 func _cue_collect(index: int) -> void:
+    if has_external_audio and _play_external_audio():
+        return
     _tone(880.0 + index * 130.0, 0.13, "sine", 0.055)
     _tone(1320.0 + index * 100.0, 0.10, "triangle", 0.035)
 
@@ -366,6 +608,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
             _save_game()
             _signal("toggle_mute")
             print("SHALL_GODOT_REFERENCE_MUTE " + str(muted))
+        elif event.keycode == KEY_C:
+            if has_external_cinematic and cinematic_active:
+                cinematic_active = false
+                cinematic_dismissed = true
+                print("SHALL_GODOT_REFERENCE_CINEMATIC_DISMISSED")
         elif event.keycode == KEY_L:
             language = "ar" if language == "en" else "en"
             message = ""
@@ -379,6 +626,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
             _signal("toggle_variant")
 
 func _process(delta: float) -> void:
+    animation_time += delta
+    if has_external_cinematic and cinematic_active:
+        cinematic_time += delta
+        var panels: Array = external_cinematic["panels"]
+        while cinematic_active and cinematic_panel < panels.size():
+            var panel_duration := maxf(0.001, float(panels[cinematic_panel]["durationMs"]) / 1000.0)
+            if cinematic_time < panel_duration:
+                break
+            cinematic_time -= panel_duration
+            cinematic_panel += 1
+            if cinematic_panel >= panels.size():
+                cinematic_panel = panels.size() - 1
+                cinematic_time = 0.0
+                cinematic_active = false
+                cinematic_finished = true
     fps_value = Engine.get_frames_per_second()
     if status == "playing":
         elapsed += delta
@@ -418,6 +680,7 @@ func _exit_tree() -> void:
     _save_game()
 
 func _draw() -> void:
+    draw_count += 1
     var p = PALETTES[variant]
     draw_rect(Rect2(0, 0, 640, 460), Color(p["bg"]))
     draw_rect(Rect2(16, 52, 608, 296), Color(p["ground"]))
@@ -436,10 +699,12 @@ func _draw() -> void:
             draw_circle(_fireflies()[i], 9.0, Color(p["firefly"]))
     if has_shadow:
         draw_circle(shadow_pos, 11.0, Color(p["shadow"]))
-    draw_circle(player, 12.0, Color(p["player"]))
+    _draw_player(p)
     draw_string(ui_font, Vector2(20, 22), "%s  |  %s: %d/%d  |  %s %d/%d  |  %s %.1fs  |  %s: %d" % [_level_title(), _t("lights"), collected.size(), _fireflies().size(), _t("level"), level_index + 1, LEVELS.size(), _t("time"), elapsed, _t("stumbles"), stumbles], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(p["ink"]))
     draw_string(ui_font, Vector2(20, 43), _t("controls"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(p["ink"]))
     draw_string(ui_font, Vector2(500, 43), "%d %s · %.1f ms" % [int(fps_value), _t("fps"), 1000.0 / fps_value if fps_value > 0.0 else 0.0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(p["ink"]))
+    if has_external_cinematic and cinematic_active:
+        _draw_cinematic(p)
     if status == "complete" or status == "all_complete":
         draw_rect(Rect2(66, 140, 508, 86), Color(p["bg"]))
         draw_rect(Rect2(66, 140, 508, 86), Color(p["wall_top"]), false, 1.5)
@@ -511,6 +776,6 @@ func _run() -> void:
     await process_frame
     quit(0 if passed else 1)
 `;
-  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network or external art is used.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, M toggles synthesized sound cues, Esc quits.\n\nHeadless logic self-test: \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE.\n\nKnown parity gaps in this reference port: no external creative asset/cinematic query pipeline. Touch/mouse d-pad added in a lower strip; Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout and synthesized sine/triangle/sawtooth cues with M mute are included. It is a real Godot reference game project, not a store/release build.\n`;
-  return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'verify.gd': verifyGd, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n', 'NotoSansArabic-Regular.ttf': readFileSync(ARABIC_FONT), 'NotoSansArabic-OFL.txt': readFileSync(ARABIC_FONT_OFL) };
+  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network access; optional creative payloads arrive only through the page URL query or \`--shall-query\` and are validated locally.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, M toggles synthesized sound cues, C dismisses the opening storyboard overlay when active, Esc quits.\n\nHeadless self-tests:\n- \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE\n- \`godot --headless --path . --script res://verify_external.gd\` → SHALL_GODOT_REFERENCE_EXTERNAL_SELFTEST_DONE failures=0\n\nExternal creative query pipeline (same field boundaries as game/reference/src/game.js, plus stricter size/UTF-8 checks):\n- Web export reads \`window.location.search\` through JavaScriptBridge; desktop/headless builds accept \`-- --shall-query=<query>\`; tests may call \`load_external_query(search)\`.\n- \`audio\`: base64url(JSON) {waveform: sine|triangle|square|sawtooth, durationMs: 80..4000, frequencies: 1..8 values in 80..4000}. Replaces the default two-tone collect cue with one sequential synthesized cue and counts one soundEvent.\n- \`anim\`: base64url(JSON) {clip: idle|hop|glide, durationMs: 120..6000, keyframes: 2..32 with at 0..1 and optional numeric scaleX, scaleY, translateX, translateY, rotate}. Keyframes are sorted, interpolated and applied to the player drawing.\n- \`cine\`: base64url(JSON) {scene: arrival|lantern|shadow, panels: 1..6 of {title <=160, caption <=200, durationMs: 200..10000, shot, camera <=80}}. Opens as a non-blocking sequential storyboard overlay with title, caption, scene/shot/camera, progress and C-to-dismiss.\n- \`character\`: base64url(SVG), 30..40000 chars, same script/event-handler/href/foreignObject/image/iframe/object/embed/style/animate/use/url()/external-scheme denylist as the web, plus control-character and intrinsic-size checks (max 1024px per side). Rasterized locally with Image.load_svg_from_string and drawn at 46x46 with the lantern; decode failure falls back to the classic player circle.\n- Unknown query keys are ignored and query content is never executed. Status values: absent, accepted, rejected (+Reason), loaded or load_failed. window.__shallGodotReferenceTrace exposes external, hasAudioCue, audioCueFrames, externalAudioPlays, animationClip, animationFrames, hasCharacter, characterLoaded, hasCinematic, cinematicShots, cinematicScene, cinematicActive, cinematicPanel, cinematicFinished, cinematicDismissed and draws.\n\nKnown parity gaps in this reference port: the web reference's generated \`world\` query override is not ported; the web UI's HTML buttons/selects are replaced by keyboard/touch controls; Arabic mixed-direction layout polish is not done; the synthesized audio envelope approximates the web's attack/decay shape; unlike the web, \`anim\` also applies to the default player circle and \`cine\` shows a sequential panel overlay rather than only flashing the first panel for 5 seconds. Touch/mouse d-pad is in a lower strip; Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout and synthesized sine/triangle/square/sawtooth cues with M mute are included. It is a real Godot reference game project, not a store/release build.\n`;
+  return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'external_query.gd': GODOT_REFERENCE_EXTERNAL_QUERY_GD, 'verify.gd': verifyGd, 'verify_external.gd': GODOT_REFERENCE_EXTERNAL_VERIFY_GD, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n', 'NotoSansArabic-Regular.ttf': readFileSync(ARABIC_FONT), 'NotoSansArabic-OFL.txt': readFileSync(ARABIC_FONT_OFL) };
 }

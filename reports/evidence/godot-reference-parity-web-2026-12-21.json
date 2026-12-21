@@ -1,0 +1,417 @@
+{
+  "area": "godot-reference-external-query-pipeline",
+  "mode": "web_export_chrome_headless",
+  "generatedAt": "2026-12-21T15:41:18.735Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "godotBinary": "/Applications/Godot.app/Contents/MacOS/Godot",
+    "chromeBinary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "playwrightCore": "/tmp/shall-godot-visual/node_modules/playwright-core",
+    "playwrightCoreVersion": "1.66.1",
+    "godotVersion": "4.8.stable.official.6b1d9928d",
+    "chromeVersion": "Google Chrome 159.0.8154.108"
+  },
+  "checks": [
+    {
+      "label": "Godot --import exits 0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "label": "Godot Web export exits 0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "label": "Web export contains index.html/index.js/index.wasm/index.pck",
+      "ok": true
+    },
+    {
+      "label": "valid query: all four channels accepted/loaded",
+      "ok": true,
+      "detail": "{\"anim\":\"accepted\",\"audio\":\"accepted\",\"character\":\"loaded\",\"cine\":\"accepted\"}"
+    },
+    {
+      "label": "valid query: audio cue accepted with 3 frequencies",
+      "ok": true
+    },
+    {
+      "label": "valid query: hop animation accepted with 3 keyframes",
+      "ok": true
+    },
+    {
+      "label": "valid query: cinematic overlay opens on first panel",
+      "ok": true
+    },
+    {
+      "label": "valid query: SVG character rasterized/loaded",
+      "ok": true
+    },
+    {
+      "label": "valid query: three-level game state intact",
+      "ok": true
+    },
+    {
+      "label": "C key dismisses the cinematic overlay in the web export",
+      "ok": true
+    },
+    {
+      "label": "collecting a firefly through real keyboard input works",
+      "ok": true,
+      "detail": "collected=1 x=148.9 y=115.0 afterUp=117.5"
+    },
+    {
+      "label": "external audio cue plays on collect (trace counter)",
+      "ok": true,
+      "detail": "externalAudioPlays=1 soundEvents=1"
+    },
+    {
+      "label": "invalid query: every channel rejected with reason",
+      "ok": true,
+      "detail": "{\"anim\":\"rejected\",\"animReason\":\"invalid_base64_chars\",\"audio\":\"rejected\",\"audioReason\":\"invalid_base64_chars\",\"character\":\"rejected\",\"characterReason\":\"invalid_base64_chars\",\"cine\":\"rejected\",\"cineReason\":\"invalid_base64_chars\"}"
+    },
+    {
+      "label": "invalid query: no external asset state leaks",
+      "ok": true
+    },
+    {
+      "label": "invalid query: game still running on the meadow level",
+      "ok": true
+    },
+    {
+      "label": "invalid query: render loop keeps advancing after rejected payloads",
+      "ok": true,
+      "detail": "draws 4 -> 20"
+    },
+    {
+      "label": "no query: all channels absent",
+      "ok": true
+    },
+    {
+      "label": "no query: baseline three-level game still starts",
+      "ok": true
+    },
+    {
+      "label": "no uncaught page errors in any page",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "label": "no console errors in any page",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "pages": [
+    {
+      "name": "valid_query",
+      "queryParams": [
+        "audio",
+        "anim",
+        "cine",
+        "character"
+      ],
+      "traceAtOpening": {
+        "animationClip": "hop",
+        "animationFrames": 3,
+        "animationTime": 0.35,
+        "audioCueFrames": 3,
+        "characterLoaded": true,
+        "cinematicActive": true,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": "arrival",
+        "cinematicShots": 2,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 5,
+        "external": {
+          "anim": "accepted",
+          "audio": "accepted",
+          "character": "loaded",
+          "cine": "accepted"
+        },
+        "externalAudioPlays": 0,
+        "fps": 4,
+        "hasAudioCue": true,
+        "hasCharacter": true,
+        "hasCinematic": true,
+        "language": "en",
+        "level": 0,
+        "levelId": "meadow",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "x": 76,
+        "y": 190
+      },
+      "traceAfterDismiss": {
+        "animationClip": "hop",
+        "animationFrames": 3,
+        "animationTime": 0.786733333333334,
+        "audioCueFrames": 3,
+        "characterLoaded": true,
+        "cinematicActive": false,
+        "cinematicDismissed": true,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": "arrival",
+        "cinematicShots": 2,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 30,
+        "external": {
+          "anim": "accepted",
+          "audio": "accepted",
+          "character": "loaded",
+          "cine": "accepted"
+        },
+        "externalAudioPlays": 0,
+        "fps": 4,
+        "hasAudioCue": true,
+        "hasCharacter": true,
+        "hasCinematic": true,
+        "language": "en",
+        "level": 0,
+        "levelId": "meadow",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "x": 76,
+        "y": 190
+      },
+      "traceAfterCollect": {
+        "animationClip": "hop",
+        "animationFrames": 3,
+        "animationTime": 2.03896666666666,
+        "audioCueFrames": 3,
+        "characterLoaded": true,
+        "cinematicActive": false,
+        "cinematicDismissed": true,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": "arrival",
+        "cinematicShots": 2,
+        "collected": 1,
+        "completed": 0,
+        "done": false,
+        "draws": 105,
+        "external": {
+          "anim": "accepted",
+          "audio": "accepted",
+          "character": "loaded",
+          "cine": "accepted"
+        },
+        "externalAudioPlays": 1,
+        "fps": 55,
+        "hasAudioCue": true,
+        "hasCharacter": true,
+        "hasCinematic": true,
+        "language": "en",
+        "level": 0,
+        "levelId": "meadow",
+        "muted": false,
+        "remaining": [
+          1,
+          2
+        ],
+        "soundEvents": 1,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "x": 148.850006103516,
+        "y": 115.015014648438
+      }
+    },
+    {
+      "name": "invalid_query",
+      "trace": {
+        "animationClip": null,
+        "animationFrames": 0,
+        "animationTime": 0.8864,
+        "audioCueFrames": 0,
+        "characterLoaded": false,
+        "cinematicActive": false,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": null,
+        "cinematicShots": 0,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 20,
+        "external": {
+          "anim": "rejected",
+          "animReason": "invalid_base64_chars",
+          "audio": "rejected",
+          "audioReason": "invalid_base64_chars",
+          "character": "rejected",
+          "characterReason": "invalid_base64_chars",
+          "cine": "rejected",
+          "cineReason": "invalid_base64_chars"
+        },
+        "externalAudioPlays": 0,
+        "fps": 2,
+        "hasAudioCue": false,
+        "hasCharacter": false,
+        "hasCinematic": false,
+        "language": "en",
+        "level": 0,
+        "levelId": "meadow",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "x": 76,
+        "y": 190
+      }
+    },
+    {
+      "name": "no_query",
+      "trace": {
+        "animationClip": null,
+        "animationFrames": 0,
+        "animationTime": 0.390033333333333,
+        "audioCueFrames": 0,
+        "characterLoaded": false,
+        "cinematicActive": false,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": null,
+        "cinematicShots": 0,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 4,
+        "external": {
+          "anim": "absent",
+          "audio": "absent",
+          "character": "absent",
+          "cine": "absent"
+        },
+        "externalAudioPlays": 0,
+        "fps": 1,
+        "hasAudioCue": false,
+        "hasCharacter": false,
+        "hasCinematic": false,
+        "language": "en",
+        "level": 0,
+        "levelId": "meadow",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "x": 76,
+        "y": 190
+      }
+    }
+  ],
+  "screenshots": [
+    "reports/screenshots/godot-reference-parity-web-2026-12-21-opening.png",
+    "reports/screenshots/godot-reference-parity-web-2026-12-21-playing.png",
+    "reports/screenshots/godot-reference-parity-web-2026-12-21-invalid-fallback.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "result": "PASS",
+  "export": {
+    "command": [
+      "godot",
+      "--headless",
+      "--path",
+      "<tmp>",
+      "--export-release",
+      "Web",
+      "<tmp>/build/web/index.html"
+    ],
+    "exitCode": 0,
+    "durationMs": 2794,
+    "stdoutTail": "[  82% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://main.tscn.remap\u001b[39m\u001b[0m\n[  82% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://.godot/global_script_class_cache.cfg\u001b[39m\u001b[0m\n[  82% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://.godot/uid_cache.bin\u001b[39m\u001b[0m\n[  82% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://project.binary\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1msavepack\u001b[22m\n\u001b[0m",
+    "files": [
+      {
+        "name": "index.apple-touch-icon.png",
+        "bytes": 11928
+      },
+      {
+        "name": "index.audio.position.worklet.js",
+        "bytes": 2968
+      },
+      {
+        "name": "index.audio.worklet.js",
+        "bytes": 7298
+      },
+      {
+        "name": "index.html",
+        "bytes": 5459
+      },
+      {
+        "name": "index.icon.png",
+        "bytes": 5687
+      },
+      {
+        "name": "index.js",
+        "bytes": 282807
+      },
+      {
+        "name": "index.pck",
+        "bytes": 170896
+      },
+      {
+        "name": "index.png",
+        "bytes": 21443
+      },
+      {
+        "name": "index.wasm",
+        "bytes": 32012415
+      }
+    ]
+  },
+  "server": {
+    "bind": "127.0.0.1",
+    "port": 57340,
+    "singleThreadedExport": true
+  },
+  "durationMs": 18071,
+  "summary": {
+    "checks": 20,
+    "passed": 20,
+    "failed": 0
+  }
+}

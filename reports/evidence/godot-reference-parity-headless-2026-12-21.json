@@ -1,0 +1,153 @@
+{
+  "area": "godot-reference-external-query-pipeline",
+  "generatedAt": "2026-12-21T15:41:17.301Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "godotVersion": "4.8.stable.official.6b1d9928d",
+    "godotBinary": "/Applications/Godot.app/Contents/MacOS/Godot"
+  },
+  "scope": "headless Godot 4.8: parser validation + main-scene integration + CLI --shall-query loading",
+  "result": "PASS",
+  "summary": {
+    "commands": 5,
+    "passed": 5,
+    "failed": 0
+  },
+  "commands": [
+    {
+      "name": "import",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-parity-headless-Kf6W9y",
+        "--import"
+      ],
+      "exitCode": 0,
+      "durationMs": 1816,
+      "expectedPattern": null,
+      "patternMatched": true,
+      "scriptErrors": [],
+      "externalStatus": null,
+      "stdoutTail": "[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | Executing pre-reimport operations...\u001b[39m\u001b[0m\n[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | NotoSansArabic-Regular.ttf\u001b[39m\u001b[0m\n[  50% ] \u001b[90m\u001b[1mreimport\u001b[22m | Finalizing Asset Import...\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1mreimport\u001b[22m\n\u001b[0m\n[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | Started (Re)Importing Assets (1 steps)\u001b[39m\u001b[0m\n[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | Executing post-reimport operations...\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1mreimport\u001b[22m\n\u001b[0m\n[   0% ] \u001b[90m\u001b[1mloading_editor_layout\u001b[22m | Started Loading editor (5 steps)\u001b[39m\u001b[0m\n[   0% ] \u001b[90m\u001b[1mloading_editor_layout\u001b[22m | Loading editor layout...\u001b[39m\u001b[0m\n[  16% ] \u001b[90m\u001b[1mloading_editor_layout\u001b[22m | Loading docks...\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1mloading_editor_layout\u001b[22m\n\u001b[0m",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "legacy_selftest",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-parity-headless-Kf6W9y",
+        "--script",
+        "res://verify.gd"
+      ],
+      "exitCode": 0,
+      "durationMs": 248,
+      "expectedPattern": "/SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=3 completed=3 runComplete=true .*shadowHit=true/",
+      "patternMatched": true,
+      "scriptErrors": [],
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Parity QA\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=meadow stumbles=0\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=brook stumbles=0\nSHALL_GODOT_REFERENCE_COMPLETE levels=3 stumbles=0\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=grove stumbles=0\nSHALL_GODOT_REFERENCE_SELFTEST_DONE levels=3 completed=3 runComplete=true stumbles=1 soundEvents=32 shadowHit=true",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "external_selftest",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-parity-headless-Kf6W9y",
+        "--script",
+        "res://verify_external.gd"
+      ],
+      "exitCode": 0,
+      "durationMs": 245,
+      "expectedPattern": "/SHALL_GODOT_REFERENCE_EXTERNAL_SELFTEST_DONE failures=0/",
+      "patternMatched": true,
+      "scriptErrors": [],
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Parity QA\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"accepted\",\"audio\":\"accepted\",\"character\":\"loaded\",\"cine\":\"accepted\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"rejected\",\"animReason\":\"anim_keyframes\",\"audio\":\"rejected\",\"audioReason\":\"audio_waveform\",\"character\":\"rejected\",\"characterReason\":\"character_unsafe_svg\",\"cine\":\"rejected\",\"cineReason\":\"cine_panels\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_SELFTEST_DONE failures=0",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "cli_valid_query",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-parity-headless-Kf6W9y",
+        "--quit-after",
+        "3",
+        "--",
+        "--shall-query=?audio=eyJ3YXZlZm9ybSI6InNxdWFyZSIsImR1cmF0aW9uTXMiOjI0MCwiZnJlcXVlbmNpZXMiOls0NDAsNjYwLDg4MF19&anim=eyJjbGlwIjoiaG9wIiwiZHVyYXRpb25NcyI6MTAwMCwia2V5ZnJhbWVzIjpbeyJhdCI6MCwidHJhbnNsYXRlW…[1108 chars]"
+      ],
+      "exitCode": 0,
+      "durationMs": 255,
+      "expectedPattern": "/SHALL_GODOT_REFERENCE_EXTERNAL_QUERY \\{[^\\n]*\"audio\":\"accepted\"[^\\n]*\"character\":\"loaded\"[^\\n]*\"cine\":\"accepted\"[^\\n]*\\}/",
+      "patternMatched": true,
+      "scriptErrors": [],
+      "externalStatus": {
+        "anim": "accepted",
+        "audio": "accepted",
+        "character": "loaded",
+        "cine": "accepted"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"accepted\",\"audio\":\"accepted\",\"character\":\"loaded\",\"cine\":\"accepted\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Parity QA",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "cli_invalid_query",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-parity-headless-Kf6W9y",
+        "--quit-after",
+        "3",
+        "--",
+        "--shall-query=?audio=!!!!&anim=!!!!&cine=!!!!&character=!!!!"
+      ],
+      "exitCode": 0,
+      "durationMs": 248,
+      "expectedPattern": "/SHALL_GODOT_REFERENCE_EXTERNAL_QUERY \\{[^\\n]*\"audio\":\"rejected\"[^\\n]*\"characterReason\":\"invalid_base64_chars\"[^\\n]*\\}/",
+      "patternMatched": true,
+      "scriptErrors": [],
+      "externalStatus": {
+        "anim": "rejected",
+        "animReason": "invalid_base64_chars",
+        "audio": "rejected",
+        "audioReason": "invalid_base64_chars",
+        "character": "rejected",
+        "characterReason": "invalid_base64_chars",
+        "cine": "rejected",
+        "cineReason": "invalid_base64_chars"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"rejected\",\"animReason\":\"invalid_base64_chars\",\"audio\":\"rejected\",\"audioReason\":\"invalid_base64_chars\",\"character\":\"rejected\",\"characterReason\":\"invalid_base64_chars\",\"cine\":\"rejected\",\"cineReason\":\"invalid_base64_chars\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Parity QA",
+      "stderrTail": "",
+      "ok": true
+    }
+  ],
+  "knownGaps": [
+    "world= generated-world query override from the web reference is not ported",
+    "Arabic mixed-direction layout polish is not part of this workstream",
+    "synthesized audio envelope approximates the web WebAudio attack/decay shape",
+    "anim applies to the default player circle too; cine is a sequential overlay with C-dismiss"
+  ]
+}
