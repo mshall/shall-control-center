@@ -2,15 +2,19 @@
 // Reversible migration of mutable state out of the iCloud-synced source tree
 // into the machine-local application-support directory.
 //
-// The legacy files are never deleted or modified. A consistent SQLite snapshot
-// is taken with VACUUM INTO, both databases are integrity-checked and their
-// table counts compared before the target becomes live. Attachment bytes are
-// copied and individually SHA-256 verified.
+// Safety properties:
+// - legacy files are never modified or deleted;
+// - source and target schema are validated before anything is published;
+// - database, attachments, migrations and manifest are prepared in a private
+//   staging directory, then published together (single directory rename when
+//   the target is new; DB is published last for an existing target directory);
+// - a target without a verified manifest/attachments is never reported as
+//   successfully migrated.
 import {
-  copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { createHash } from 'node:crypto';
-import { dirname, join, relative, resolve } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { resolveDataDir } from '../apps/local-runtime/src/brand.js';
@@ -25,18 +29,57 @@ const targetDir = resolve(arg('--target') ?? resolveDataDir());
 const applyMigrations = argv.includes('--migrate');
 const sourceDb = join(sourceDir, 'shall-control-center.db');
 const targetDb = join(targetDir, 'shall-control-center.db');
+const manifestPath = join(targetDir, 'data-migration-manifest.json');
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+const REQUIRED_SCHEMA = {
+  schema_migrations: ['version'],
+  tenants: ['id', 'slug', 'name'],
+  organizations: ['id', 'tenant_id', 'name'],
+  workspaces: ['id', 'org_id', 'name'],
+  projects: ['id', 'workspace_id', 'name', 'kind'],
+  prompt_runs: ['id', 'project_id', 'prompt_text', 'status'],
+  attachments: ['id', 'project_id', 'filename', 'path', 'sha256'],
+  repositories: ['id', 'project_id', 'name', 'local_path'],
+  providers: ['id', 'kind', 'auth_status'],
+  work_items: ['id', 'project_id', 'stage'],
+};
+
+function validateSchema(db, label) {
+  const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name));
+  for (const [table, requiredColumns] of Object.entries(REQUIRED_SCHEMA)) {
+    if (!tables.has(table)) throw new Error(`${label} schema is missing required table '${table}'`);
+    const cols = new Set(db.prepare(`PRAGMA table_info("${table}")`).all().map((r) => r.name));
+    for (const col of requiredColumns) {
+      if (!cols.has(col)) throw new Error(`${label} schema table '${table}' is missing required column '${col}'`);
+    }
+  }
+  if (db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c < 1) {
+    throw new Error(`${label} schema has no applied migration records`);
+  }
+}
 
 function tableCounts(dbPath) {
   const db = new DatabaseSync(dbPath, { readOnly: true });
   try {
     const integrity = db.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
     if (integrity.length !== 1 || integrity[0] !== 'ok') throw new Error(`integrity_check failed for ${dbPath}: ${integrity.join('; ')}`);
+    validateSchema(db, dbPath);
     const names = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((r) => r.name);
     const counts = {};
     for (const name of names) counts[name] = db.prepare(`SELECT COUNT(*) c FROM "${name.replaceAll('"', '""')}"`).get().c;
     return { integrity: 'ok', counts };
   } finally { db.close(); }
+}
+
+function countFiles(dir) {
+  if (!existsSync(dir)) return 0;
+  let n = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) throw new Error(`refusing symlink in attachment tree: ${entry.name}`);
+    n += entry.isDirectory() ? countFiles(join(dir, entry.name)) : entry.isFile() ? 1 : 0;
+  }
+  return n;
 }
 
 function copyAttachments(src, dst) {
@@ -48,6 +91,7 @@ function copyAttachments(src, dst) {
       const from = join(dir, entry.name);
       const rel = relative(src, from);
       const to = join(dst, rel);
+      if (entry.isSymbolicLink()) throw new Error(`refusing to migrate symlink attachment: ${rel}`);
       if (entry.isDirectory()) { mkdirSync(to, { recursive: true }); visit(from); }
       else if (entry.isFile()) {
         const fromHash = sha256(from), toHash = existsSync(to) ? sha256(to) : null;
@@ -56,8 +100,6 @@ function copyAttachments(src, dst) {
         } else copyFileSync(from, to);
         if (sha256(to) !== fromHash) throw new Error(`attachment copy hash mismatch: ${rel}`);
         files++; bytes += statSync(to).size;
-      } else if (entry.isSymbolicLink()) {
-        throw new Error(`refusing to migrate symlink attachment: ${rel}`);
       }
     }
   };
@@ -66,60 +108,102 @@ function copyAttachments(src, dst) {
 }
 
 if (!existsSync(sourceDb)) throw new Error(`legacy database not found: ${sourceDb}`);
-mkdirSync(targetDir, { recursive: true });
-const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-const backupDir = join(dirname(targetDir), 'backups', `data-migration-${stamp}`);
-mkdirSync(backupDir, { recursive: true });
-const manifestPath = join(targetDir, 'data-migration-manifest.json');
+if (sourceDir === targetDir) throw new Error('source and target data directories must differ');
+mkdirSync(dirname(targetDir), { recursive: true });
 
+// Idempotent path: only accept an already-published target if it is a coherent
+// verified migration, not a half-published directory from an interrupted run.
 if (existsSync(targetDb)) {
   const check = tableCounts(targetDb);
-  const attachments = existsSync(join(targetDir, 'attachments')) ? readdirSync(join(targetDir, 'attachments')).length : 0;
-  console.log(JSON.stringify({ target: targetDir, alreadyMigrated: true, integrity: check.integrity, tables: Object.keys(check.counts).length, attachmentTopLevelEntries: attachments, manifestPath: existsSync(manifestPath) ? manifestPath : null }, null, 2));
+  if (!existsSync(manifestPath)) throw new Error(`target database exists without migration manifest: ${manifestPath}; refusing to report success`);
+  let manifest;
+  try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); }
+  catch { throw new Error('migration manifest is unreadable or invalid JSON'); }
+  if (manifest?.reversible !== true || manifest?.target?.dataDir !== targetDir) throw new Error('migration manifest does not describe this target');
+  const actualFiles = countFiles(join(targetDir, 'attachments'));
+  const expectedFiles = Number(manifest.attachments?.files ?? 0);
+  if (actualFiles < expectedFiles) throw new Error(`migration manifest expects ${expectedFiles} attachments but only ${actualFiles} exist`);
+  console.log(JSON.stringify({
+    target: targetDir, alreadyMigrated: true, integrity: check.integrity, tables: Object.keys(check.counts).length,
+    attachmentFiles: actualFiles, manifestPath,
+  }, null, 2));
   process.exit(0);
 }
 
-// 1) Consistent snapshot + explicit backup copy in app-support backups.
-const sdb = new DatabaseSync(sourceDb);
-let before;
+const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+const backupDir = join(dirname(targetDir), 'backups', `data-migration-${stamp}`);
+const stageDir = join(dirname(targetDir), `.${basename(targetDir)}.stage-${process.pid}-${randomUUID().slice(0, 8)}`);
+const stageDb = join(stageDir, 'shall-control-center.db');
+const stageAttachments = join(stageDir, 'attachments');
+const stageManifest = join(stageDir, 'data-migration-manifest.json');
+let published = false;
+
 try {
-  const check = sdb.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
-  if (check.length !== 1 || check[0] !== 'ok') throw new Error(`legacy DB integrity_check failed: ${check.join('; ')}`);
-  before = tableCounts(sourceDb);
-  const backupDb = join(backupDir, 'legacy-consistent.sqlite');
-  sdb.exec(`VACUUM INTO '${backupDb.replaceAll("'", "''")}'`);
-  const tmpTarget = `${targetDb}.tmp-${process.pid}`;
-  sdb.exec(`VACUUM INTO '${tmpTarget.replaceAll("'", "''")}'`);
-  sdb.close();
-  const targetCheck = tableCounts(tmpTarget);
+  // 1) Validate and snapshot the source before creating any target artifacts.
+  const sdb = new DatabaseSync(sourceDb);
+  let before;
+  try {
+    const check = sdb.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
+    if (check.length !== 1 || check[0] !== 'ok') throw new Error(`legacy DB integrity_check failed: ${check.join('; ')}`);
+    validateSchema(sdb, 'legacy DB');
+    before = tableCounts(sourceDb);
+    mkdirSync(backupDir, { recursive: true });
+    mkdirSync(stageDir, { recursive: true });
+    const backupDb = join(backupDir, 'legacy-consistent.sqlite');
+    sdb.exec(`VACUUM INTO '${backupDb.replaceAll("'", "''")}'`);
+    sdb.exec(`VACUUM INTO '${stageDb.replaceAll("'", "''")}'`);
+  } finally { try { sdb.close(); } catch { /* already closed */ } }
+
+  const stagedCheck = tableCounts(stageDb);
   for (const [name, count] of Object.entries(before.counts)) {
-    if (targetCheck.counts[name] !== count) throw new Error(`table count mismatch for ${name}: ${count} != ${targetCheck.counts[name]}`);
+    if (stagedCheck.counts[name] !== count) throw new Error(`table count mismatch for ${name}: ${count} != ${stagedCheck.counts[name]}`);
   }
-  renameSync(tmpTarget, targetDb);
-} catch (error) {
-  try { sdb.close(); } catch { /* already closed */ }
-  throw error;
-}
 
-// 2) Attachments: copy + hash verify (source is untouched).
-const attachments = copyAttachments(join(sourceDir, 'attachments'), join(targetDir, 'attachments'));
+  // 2) Attachments are copied into staging and hash-verified; a symlink or
+  // conflicting existing target fails before anything is published.
+  const attachments = copyAttachments(join(sourceDir, 'attachments'), stageAttachments);
 
-// 3) Optionally apply versioned migrations to the target after the verified copy.
-let migrationsApplied = [];
-if (applyMigrations) {
-  const db = openStore(targetDb);
-  try { migrationsApplied = migrate(db); } finally { db.close(); }
+  // 3) Apply versioned migrations to the staged DB only.
+  let migrationsApplied = [];
+  if (applyMigrations) {
+    const db = openStore(stageDb);
+    try { migrationsApplied = migrate(db); } finally { db.close(); }
+  }
+  const after = tableCounts(stageDb);
+  const manifest = {
+    migratedAt: new Date().toISOString(),
+    source: { dataDir: sourceDir, db: sourceDb, dbSha256: sha256(sourceDb), counts: before.counts, untouched: true },
+    target: { dataDir: targetDir, db: targetDb, dbSha256: sha256(stageDb), counts: after.counts },
+    backup: { dir: backupDir, db: join(backupDir, 'legacy-consistent.sqlite'), notes: 'A pre-change backup is retained separately.' },
+    attachments,
+    migrationsApplied,
+    reversible: true,
+    rollback: 'Stop Shall, set SHALL_DATA_DIR to the source data directory (or restore the backup), and restart. Source files were not modified or deleted.',
+  };
+  writeFileSync(stageManifest, JSON.stringify(manifest, null, 2));
+
+  // 4) Publish. New target: one atomic directory rename. Existing non-empty
+  // target directory: verify/copy attachments first, publish DB, then manifest;
+  // remove the just-published DB if manifest publication fails.
+  if (!existsSync(targetDir)) {
+    renameSync(stageDir, targetDir);
+    published = true;
+  } else {
+    if (existsSync(targetDb)) throw new Error('target database appeared during migration; refusing to overwrite');
+    copyAttachments(stageAttachments, join(targetDir, 'attachments'));
+    renameSync(stageDb, targetDb);
+    try { renameSync(stageManifest, manifestPath); }
+    catch (error) { rmSync(targetDb, { force: true }); throw error; }
+    rmSync(stageDir, { recursive: true, force: true });
+    published = true;
+  }
+
+  console.log(JSON.stringify({
+    target: targetDir, alreadyMigrated: false, integrityBefore: before.integrity, integrityAfter: after.integrity,
+    tables: Object.keys(after.counts).length, attachments, migrationsApplied, backupDir, manifestPath,
+  }, null, 2));
+} finally {
+  if (!published && existsSync(stageDir)) {
+    try { rmSync(stageDir, { recursive: true, force: true }); } catch { /* best-effort cleanup of our private staging dir */ }
+  }
 }
-const after = tableCounts(targetDb);
-const manifest = {
-  migratedAt: new Date().toISOString(),
-  source: { dataDir: sourceDir, db: sourceDb, dbSha256: sha256(sourceDb), counts: before.counts, untouched: true },
-  target: { dataDir: targetDir, db: targetDb, dbSha256: sha256(targetDb), counts: after.counts },
-  backup: { dir: backupDir, db: join(backupDir, 'legacy-consistent.sqlite'), notes: 'Pre-existing pre-change backup is also retained separately.' },
-  attachments,
-  migrationsApplied,
-  reversible: true,
-  rollback: 'Stop Shall, set SHALL_DATA_DIR to the source data directory (or restore the backup), and restart. Source files were not modified or deleted.',
-};
-writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
-console.log(JSON.stringify({ target: targetDir, alreadyMigrated: false, integrityBefore: before.integrity, integrityAfter: after.integrity, tables: Object.keys(after.counts).length, attachments, migrationsApplied, backupDir, manifestPath }, null, 2));
