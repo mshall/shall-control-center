@@ -2958,6 +2958,52 @@ async function diagnoseShall() {
   } catch (error) { toast(error.message); }
 }
 
+// V6.3 Diagnose Shall — the pure ten-check runtime evaluator report.
+const RUNTIME_DIAGNOSTIC_BADGES = { pass: 'green', warn: 'orange', fail: 'red', untested: 'neutral' };
+const RUNTIME_DIAGNOSTIC_LABELS = { pass: 'Pass', warn: 'Warning', fail: 'Fail', untested: 'Untested' };
+let runtimeDiagnosticsRequest = 0;
+
+function renderRuntimeDiagnostics(report) {
+  const overall = report?.overall || {};
+  const counts = report?.counts || {};
+  const overallBadge = overall.status === 'ready' ? 'green' : overall.status === 'needs_attention' ? 'orange' : 'neutral';
+  const overallLabel = overall.label || (overall.status === 'ready' ? 'Ready' : overall.status === 'needs_attention' ? 'Needs attention' : 'Untested');
+  const checks = Array.isArray(report?.checks) ? report.checks : [];
+  const checkHtml = checks.map((check) => {
+    const status = Object.prototype.hasOwnProperty.call(RUNTIME_DIAGNOSTIC_LABELS, check.status) ? check.status : 'untested';
+    const remediation = check.remediation && typeof check.remediation === 'object'
+      ? `<div class="criterion-evidence" style="margin-top:4px;"><strong>${esc(check.remediation.summary || 'Manual follow-up')}</strong>${(Array.isArray(check.remediation.steps) ? check.remediation.steps : []).map((step) => `<div>• ${esc(step)}</div>`).join('')}<div class="muted small">Manual action only — diagnostics never applies it automatically.</div></div>` : '';
+    const details = check.details && Object.keys(check.details).length
+      ? `<details class="small" style="margin-top:4px;"><summary class="muted" style="cursor:pointer;">Observed facts</summary><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:22vh;overflow:auto;">${esc(JSON.stringify(check.details, null, 2))}</pre></details>` : '';
+    return `<div class="criterion" style="margin-top:6px;"><div class="criterion-main"><div class="criterion-title"><span class="badge ${RUNTIME_DIAGNOSTIC_BADGES[status]}">${esc(RUNTIME_DIAGNOSTIC_LABELS[status])}</span> ${esc(check.title || check.id || '')}</div><div class="criterion-evidence">${esc(check.summary || '')}</div>${remediation}${details}</div></div>`;
+  }).join('') || '<div class="muted small">No checks were returned.</div>';
+  const limits = Array.isArray(report?.limits) ? report.limits : [];
+  return `<div class="row" style="flex-wrap:wrap;gap:6px;"><span class="badge ${overallBadge}">${esc(overallLabel)}</span><span class="badge neutral">Pass ${esc(counts.pass ?? 0)}</span><span class="badge orange">Warning ${esc(counts.warn ?? 0)}</span><span class="badge red">Fail ${esc(counts.fail ?? 0)}</span><span class="badge neutral">Untested ${esc(counts.untested ?? 0)}</span><span class="muted small">Captured ${esc(fmtTime(report?.capturedAt))}</span></div><p style="margin-top:6px;">${esc(overall.summary || 'No summary was returned.')}</p><div class="muted small">Read-only. Nothing is started, stopped, repaired or restarted from this panel.</div><div class="section-heading muted small" style="margin-top:8px;">Checks</div>${checkHtml}<div class="muted small" style="margin-top:8px;">Untested means the evidence was not observed by this runtime. It is not a pass.</div>${limits.length ? `<details class="small" style="margin-top:8px;"><summary class="muted" style="cursor:pointer;">Report limits</summary>${limits.map((limit) => `<div class="muted small">• ${esc(limit)}</div>`).join('')}</details>` : ''}`;
+}
+
+function openRuntimeDiagnostics() {
+  runtimeDiagnosticsRequest += 1;
+  openModal(`<h2 id="v3-modal-title">Runtime diagnostics</h2><p class="muted small">Read-only checks collected by this local runtime. Nothing is started, stopped, repaired or restarted from this panel.</p><div id="runtime-diagnostics-body" role="region" aria-live="polite"><div class="muted small">Collecting read-only runtime facts…</div></div><div class="form-actions"><button class="btn" id="runtime-diagnostics-refresh">Refresh</button><button class="btn primary" id="runtime-diagnostics-close">Close</button></div>`);
+  $('#runtime-diagnostics-close').onclick = closeModal;
+  $('#runtime-diagnostics-refresh').onclick = () => refreshRuntimeDiagnostics();
+  refreshRuntimeDiagnostics();
+}
+async function refreshRuntimeDiagnostics() {
+  const requestId = ++runtimeDiagnosticsRequest;
+  const body = $('#runtime-diagnostics-body'); if (!body) return;
+  body.innerHTML = '<div class="muted small">Collecting read-only runtime facts…</div>';
+  try {
+    const report = await api('/api/v1/runtime/diagnostics');
+    if (requestId !== runtimeDiagnosticsRequest) return;
+    const box = $('#runtime-diagnostics-body');
+    if (box) box.innerHTML = renderRuntimeDiagnostics(report);
+  } catch (error) {
+    if (requestId !== runtimeDiagnosticsRequest) return;
+    const box = $('#runtime-diagnostics-body');
+    if (box) box.innerHTML = `<div class="badge red">Unavailable</div><p class="muted small">${esc(error.message || 'Runtime diagnostics could not be collected.')}</p>`;
+  }
+}
+
 const VARIANT_TYPES = ['ui_design','architecture_design','code_implementation','performance_optimization','product_workflow','documentation','business_proposal'];
 const VARIANT_METRICS = ['visual_quality','usability','accessibility','functional_correctness','acceptance_criteria','performance','maintainability','component_reuse','test_coverage','implementation_complexity','incremental_cost','execution_time'];
 async function loadVariants() {
@@ -4148,6 +4194,7 @@ function renderSettings() {
       <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div></div>
       <div class="card setting-card"><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card"><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
+      <div class="card setting-card"><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button></div>
       <div class="card setting-card"><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
       <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
       <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
@@ -4209,6 +4256,7 @@ function buildPaletteItems() {
   items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
   items.push({ label: 'Diagnose Shall', kind: 'action', run: () => diagnoseShall() });
+  items.push({ label: 'Runtime diagnostics', kind: 'action', run: () => openRuntimeDiagnostics() });
   for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
   items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
   items.push({ label: 'Show items waiting for my decision', kind: 'filter', run: () => setView('actions') });
@@ -4643,6 +4691,7 @@ function handleViewClick(e) {
     if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
     if (t.dataset.modeSet) { changeMode(t.dataset.modeSet); return; }
     if (t.id === 'v3-diagnose') { diagnoseShall(); return; }
+    if (t.id === 'v3-runtime-diagnostics') { openRuntimeDiagnostics(); return; }
     if (t.id === 'v3-reload') { location.reload(); return; }
   }
 }
