@@ -131,9 +131,9 @@ function requireText(value, name, max = 200) {
   return trimmed;
 }
 
-function normalizeScopeList(value, name) {
-  if (!Array.isArray(value) || value.length === 0 || value.length > 100) {
-    invalid(`${name} must be a non-empty array of at most 100 scope tokens.`);
+function normalizeScopeList(value, name, { allowEmpty = false } = {}) {
+  if (!Array.isArray(value) || value.length > 100 || (!allowEmpty && value.length === 0)) {
+    invalid(`${name} must be ${allowEmpty ? 'an array' : 'a non-empty array'} of at most 100 scope tokens.`);
   }
   const out = [];
   for (const entry of value) {
@@ -250,7 +250,12 @@ export function defineProviderFlow(input = {}) {
   const scopesInput = input.scopes;
   if (!scopesInput || typeof scopesInput !== 'object' || Array.isArray(scopesInput)) invalid('scopes must be an object with requested and required lists.');
   const requested = normalizeScopeList(scopesInput.requested, 'scopes.requested');
-  const required = scopesInput.required === undefined ? [] : normalizeScopeList(scopesInput.required, 'scopes.required');
+  // A flow does not have to mark any scope as required: omitted or empty
+  // `required` is valid and normalizes to []. Non-empty lists keep exactly the
+  // same validation as requested scopes (tokens, length, membership).
+  const required = scopesInput.required === undefined
+    ? []
+    : normalizeScopeList(scopesInput.required, 'scopes.required', { allowEmpty: true });
   for (const scope of required) {
     if (!requested.includes(scope)) invalid(`scopes.required entry "${scope}" must also be listed in scopes.requested.`);
   }
@@ -919,6 +924,10 @@ export function createConnectionLifecycle(options = {}) {
   // -------------------------------------------------------------------------
 
   async function completeAuthorization(args = {}) {
+    // Populated once the state resolves to an attempt. Thrown ConnectionErrors
+    // below then keep the same safe providerId/returnTarget context as the
+    // returned failure outcomes so a caller can always route the user back.
+    let attemptContext = null;
     try {
       const now = clock();
       pruneAttempts(now);
@@ -939,6 +948,7 @@ export function createConnectionLifecycle(options = {}) {
       const attempt = attempts.get(attemptId);
       const base = { providerId: attempt.providerId, userKey: attempt.userKey, workspaceId: attempt.workspaceId, attemptId: attempt.id };
       const withTarget = (outcome) => ({ ...outcome, providerId: attempt.providerId, returnTarget: { ...attempt.returnTarget } });
+      attemptContext = { providerId: attempt.providerId, returnTarget: { ...attempt.returnTarget } };
 
       if (attempt.status !== 'pending') {
         recordAudit('authorization_rejected', { ...base, reason: 'attempt_replayed' });
@@ -1209,7 +1219,13 @@ export function createConnectionLifecycle(options = {}) {
       });
       return { ok: true, status, connection: publicRecord(record), returnTarget: { ...attempt.returnTarget }, providerId: attempt.providerId };
     } catch (error) {
-      return outcomeFromError(error);
+      const outcome = outcomeFromError(error);
+      if (!attemptContext || outcome.ok) return outcome;
+      return {
+        ...outcome,
+        providerId: outcome.providerId ?? attemptContext.providerId,
+        returnTarget: outcome.returnTarget ?? attemptContext.returnTarget,
+      };
     }
   }
 

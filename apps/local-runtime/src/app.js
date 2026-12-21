@@ -299,6 +299,11 @@ async function probeRuntimeHealth(healthUrl) {
 // Additive only: legacy bootstrap-owner routes keep their current behavior.
 // ---------------------------------------------------------------------------
 const AUTH_BINDING_COOKIE = 'shall_auth_binding';
+// V6.5 §6: narrow, attempt-bound browser cookie that lets a provider's
+// top-level redirect reach the loopback callback when the SameSite=Strict
+// session cookie is not sent. Path-scoped so it never reaches other APIs.
+const PLUGIN_CONNECTION_BINDING_COOKIE = 'shall_plugin_connection_binding';
+const PLUGIN_CONNECTION_BINDING_PATH = '/api/v1/plugins/connections';
 const AUTH_SESSION_COOKIE = 'shall_web_session';
 const AUTH_RETURN_TARGETS = Object.freeze(['/v3']);
 const AUTH_GOOGLE_ISSUERS = Object.freeze(['accounts.google.com', 'https://accounts.google.com']);
@@ -1060,28 +1065,55 @@ export function createApp({
       const isPublicPath = authPublicPaths.has(path) || authPublicApiPaths.has(path) || isAuthRoute;
       if (!isPublicPath) {
         const token = getCookie(c, AUTH_SESSION_COOKIE);
-        if (!token) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
-        let context;
-        try { context = principalAuthz.resolveSession(token); }
-        catch (error) {
-          // A server-confirmed lock keeps its cookie and is distinguishable from
-          // an ordinary sign-out: 423 + session/locked on data routes (the auth
-          // lifecycle routes keep their documented 401/w54 contract).
-          const lockedRow = authSessionRowByToken(token);
-          if (authIsLockedSessionRow(lockedRow)) {
-            c.header('cache-control', 'no-store');
-            return c.json({ ...authLockedSessionBody(lockedRow), error: 'session is locked; re-authenticate with Google' }, 423);
+        let context = null;
+        let sessionFailure = token ? null : { status: 401, code: 'auth/not-signed-in', message: 'not signed in' };
+        if (token) {
+          try { context = principalAuthz.resolveSession(token); }
+          catch (error) {
+            // A server-confirmed lock keeps its cookie and is distinguishable from
+            // an ordinary sign-out: 423 + session/locked on data routes (the auth
+            // lifecycle routes keep their documented 401/w54 contract).
+            const lockedRow = authSessionRowByToken(token);
+            if (authIsLockedSessionRow(lockedRow)) {
+              c.header('cache-control', 'no-store');
+              return c.json({ ...authLockedSessionBody(lockedRow), error: 'session is locked; re-authenticate with Google' }, 423);
+            }
+            const status = Number.isInteger(error?.status) ? error.status : 401;
+            if (status === 401) clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+            sessionFailure = {
+              status,
+              code: error?.code ?? 'session/invalid',
+              message: status === 401 ? 'not signed in' : (error?.message ?? 'authentication failed'),
+            };
           }
-          const status = Number.isInteger(error?.status) ? error.status : 401;
-          if (status === 401) clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
-          return authGateDeny(c, status, error?.code ?? 'session/invalid',
-            status === 401 ? 'not signed in' : (error?.message ?? 'authentication failed'));
+          if (!context && !sessionFailure) {
+            sessionFailure = { status: 401, code: 'auth/not-signed-in', message: 'not signed in' };
+          }
         }
-        c.set('authContext', context);
-        c.set('principal', context.principal);
-        c.set('authSession', context.session);
-        const denied = await authGateAuthorizeRequest(c, context);
-        if (denied) return denied;
+        if (context) {
+          c.set('authContext', context);
+          c.set('principal', context.principal);
+          c.set('authSession', context.session);
+          const denied = await authGateAuthorizeRequest(c, context);
+          if (denied) return denied;
+        } else {
+          // V6.5 §6: a provider's top-level redirect back to the loopback
+          // callback does not carry the SameSite=Strict session cookie. Admit
+          // that one GET route only with a valid attempt-bound binding cookie:
+          // the state must resolve to a live index entry and sha256(cookie)
+          // must match the hash stored at begin. The callback handler/lifecycle
+          // still verify state, provider, window, active user, identity and
+          // scopes exactly as before. A resolved-but-locked session (423), a
+          // non-owner session (403) and other session failures never fall back
+          // to the binding cookie.
+          const boundAttempt = sessionFailure && sessionFailure.status === 401
+            ? pluginConnectionCallbackBindingAdmission(c)
+            : null;
+          if (!boundAttempt) {
+            return authGateDeny(c, sessionFailure.status, sessionFailure.code, sessionFailure.message);
+          }
+          c.set('pluginConnectionBindingAttempt', boundAttempt);
+        }
       }
     }
     await next();
@@ -5927,12 +5959,18 @@ export function createApp({
   // user id (`ownerIdForRequest`) plus an explicit, validated workspaceId
   // (default: the owner's default active workspace). Request input can never
   // name another user. In auth-gated mode these paths fall through the
-  // owner-only default-deny (401 signed-out, 423 locked, 403 non-owner); in
-  // legacy mode they are scoped to the bootstrap owner like every V3 API.
+  // owner-only default-deny (401 signed-out, 423 locked, 403 non-owner), with
+  // one narrow exception: the GET callback may instead present its begin-issued,
+  // state-bound HttpOnly SameSite=Lax binding cookie (Path
+  // /api/v1/plugins/connections) because a provider's top-level redirect does
+  // not carry the SameSite=Strict session cookie. Locked/non-owner sessions
+  // never fall back to that cookie, and the lifecycle still verifies state,
+  // provider, window, active user, identity and scopes. In legacy mode all
+  // paths are scoped to the bootstrap owner like every V3 API.
   // SAFE METADATA (records/defaults/audit) and pending attempts live only in
-  // process memory: connection-lifecycle.js has no hydration API and editing
-  // it is outside this workstream's file scope. Credential bundles go only
-  // to the injected vault — never to a record, audit entry, log or response.
+  // process memory: no durable metadata/hydration store is wired yet.
+  // Credential bundles go only to the injected vault — never to a record,
+  // audit entry, log or response.
   // No route ever returns an access token (there is no token-export route).
 
   const pluginConnectionErrorStatus = Object.freeze({
@@ -6012,21 +6050,7 @@ export function createApp({
   }
   for (const candidate of (Array.isArray(pluginConnectionFlowDefinitions) ? pluginConnectionFlowDefinitions : [])) {
     try {
-      // defineProviderFlow() emits `scopes.required: []` when no scope is
-      // marked required, but createConnectionLifecycle() re-defines every flow
-      // and rejects an empty required list. Fill an omitted/empty required
-      // list with the requested scopes so injected/host-defined flows stay
-      // accepted; `required` is only validated by the lifecycle (connection
-      // status derives from grantedScopes vs requestedScopes), never used to
-      // decide a grant.
-      let normalized = candidate;
-      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)
-        && candidate.scopes && typeof candidate.scopes === 'object'
-        && Array.isArray(candidate.scopes.requested)
-        && (!Array.isArray(candidate.scopes.required) || candidate.scopes.required.length === 0)) {
-        normalized = { ...candidate, scopes: { ...candidate.scopes, required: [...candidate.scopes.requested] } };
-      }
-      const flow = defineProviderFlow(normalized);
+      const flow = defineProviderFlow(candidate);
       pluginConnectionFlows.set(flow.providerId, flow);
     } catch { /* an invalid injected flow is ignored, never partially trusted */ }
   }
@@ -6190,6 +6214,54 @@ export function createApp({
       if (indexed.expiresAtMs + 60 * 60 * 1000 < now) pluginConnectionAttempts.delete(state);
     }
   };
+  // The browser binding is a random 32-byte value set as an HttpOnly,
+  // SameSite=Lax cookie at begin. Only its SHA-256 hash is kept, bound to the
+  // state-indexed attempt; no raw cookie/state value is ever logged or
+  // rendered. Comparison is constant-time over the fixed-length digest.
+  const pluginConnectionBindingDigest = (value) => createHash('sha256').update(String(value)).digest();
+  const pluginConnectionBindingMatches = (indexed, cookieValue) => {
+    if (!indexed || !Buffer.isBuffer(indexed.bindingHash)
+      || typeof cookieValue !== 'string' || !cookieValue) return false;
+    const supplied = pluginConnectionBindingDigest(cookieValue);
+    return supplied.length === indexed.bindingHash.length && timingSafeEqual(supplied, indexed.bindingHash);
+  };
+  // Auth-gate predicate for the one provider-callback GET route. It never
+  // replaces the lifecycle's own state/provider/window/user/identity/scope
+  // checks: it only proves this browser started the attempt identified by the
+  // (still single-use, TTL-checked) state. Every other route, and any state
+  // without a matching cookie, remains 401 while signed out.
+  const pluginConnectionCallbackBindingAdmission = (c) => {
+    if (c.req.method.toUpperCase() !== 'GET') return null;
+    if (!/^\/api\/v1\/plugins\/connections\/[^/]+\/callback$/.test(c.req.path)) return null;
+    const state = c.req.query('state');
+    if (typeof state !== 'string' || !state) return null;
+    pluginConnectionPruneAttempts();
+    const indexed = pluginConnectionAttempts.get(state) ?? null;
+    if (!indexed) return null;
+    return pluginConnectionBindingMatches(indexed, getCookie(c, PLUGIN_CONNECTION_BINDING_COOKIE)) ? indexed : null;
+  };
+  const pluginConnectionBindingCookieSecure = (c, providerId) => {
+    if (authCookieSecure) return true;
+    try { if (new URL(c.req.url).protocol === 'https:') return true; } catch { /* ignore */ }
+    try {
+      if (new URL(pluginConnectionFlows.get(providerId)?.redirectUri ?? '').protocol === 'https:') return true;
+    } catch { /* ignore */ }
+    return false;
+  };
+  const pluginConnectionClearBindingCookie = (c, providerId) => setCookie(c, PLUGIN_CONNECTION_BINDING_COOKIE, '', {
+    path: PLUGIN_CONNECTION_BINDING_PATH, httpOnly: true, sameSite: 'Lax',
+    secure: pluginConnectionBindingCookieSecure(c, providerId), maxAge: 0,
+  });
+  // Outcomes that consumed/terminated the lifecycle attempt clear THIS
+  // attempt's binding cookie (only when the presented cookie still matches its
+  // hash). Failures that leave the attempt pending (provider_mismatch,
+  // callback_mismatch, return_target_mismatch, ...) keep it for the legitimate
+  // callback; a state that is unknown at the gate never clears anything.
+  const pluginConnectionAttemptConsumedCodes = new Set([
+    'attempt_replayed', 'attempt_expired', 'user_switched', 'authorization_denied', 'authorization_failed',
+    'identity_unverified', 'scopes_unverified', 'no_useful_capability', 'credential_missing', 'storage_failed',
+    'operation_failed',
+  ]);
   // Server-derived connection scope: session/legacy owner id + validated
   // explicit workspaceId (default: the owner's default active workspace).
   const pluginConnectionScope = (c, rawWorkspaceId) => {
@@ -6356,16 +6428,30 @@ export function createApp({
       // state is never logged or echoed in any error; it is already part of
       // the authorizationUrl the caller must open in the system browser.
       pluginConnectionPruneAttempts();
+      let bindingValue = null;
+      let bindingExpiresAtMs = null;
       try {
         const state = new URL(outcome.authorizationUrl).searchParams.get('state');
         const expiresAtMs = Date.parse(outcome.expiresAt);
         if (state && Number.isFinite(expiresAtMs)) {
+          bindingValue = randomBytes(32).toString('base64url');
           pluginConnectionAttempts.set(state, {
             entry, windowId: outcome.returnTarget.windowId,
             returnTarget: outcome.returnTarget, expiresAtMs,
+            bindingHash: pluginConnectionBindingDigest(bindingValue),
           });
+          bindingExpiresAtMs = expiresAtMs;
         }
       } catch { /* index is best-effort; the lifecycle remains the state authority */ }
+      if (bindingValue) {
+        // Narrow Path: the binding is only sent to the connections API, never
+        // to other APIs or static assets. Max-Age mirrors the attempt TTL.
+        setCookie(c, PLUGIN_CONNECTION_BINDING_COOKIE, bindingValue, {
+          path: PLUGIN_CONNECTION_BINDING_PATH, httpOnly: true, sameSite: 'Lax',
+          secure: pluginConnectionBindingCookieSecure(c, providerId),
+          maxAge: Math.max(1, Math.ceil((bindingExpiresAtMs - pluginConnectionNowMs()) / 1000)),
+        });
+      }
       return pluginJson(c, outcome);
     } catch {
       return pluginJsonError(c, 500, 'connection_begin_failed', 'the plugin connection could not be started');
@@ -6396,11 +6482,17 @@ export function createApp({
         return pluginConnectionReply(c, pluginConnectionFailure('unknown_provider', 'no provider flow is registered for this provider'), wantsHtml);
       }
       // The active user is always the signed-in principal's legacy user id
-      // (bootstrap owner in legacy mode) — never a query/body field.
+      // (bootstrap owner in legacy mode) — never a query/body field. When the
+      // gate admitted this callback only via the state-bound binding cookie
+      // (no Strict session was sent on the top-level redirect), the active
+      // user is the authenticated user that began the attempt.
+      const activeUserKey = c.get('authContext')
+        ? ownerIdForRequest(c)
+        : (indexed?.entry?.userKey ?? ownerIdForRequest(c));
       let outcome = await entry.lifecycle.completeAuthorization({
         callback: c.req.url,
         windowId,
-        activeUserKey: ownerIdForRequest(c),
+        activeUserKey,
         providerId,
       });
       // The lifecycle attaches providerId/returnTarget only to some failures;
@@ -6412,6 +6504,11 @@ export function createApp({
           providerId: outcome.providerId ?? entry.providerId,
           returnTarget: outcome.returnTarget ?? indexed.returnTarget,
         };
+      }
+      const bindingCookie = getCookie(c, PLUGIN_CONNECTION_BINDING_COOKIE);
+      const attemptConsumed = outcome.ok || pluginConnectionAttemptConsumedCodes.has(outcome?.error?.code ?? '');
+      if (indexed && attemptConsumed && pluginConnectionBindingMatches(indexed, bindingCookie)) {
+        pluginConnectionClearBindingCookie(c, providerId);
       }
       return pluginConnectionReply(c, outcome, wantsHtml);
     } catch {
