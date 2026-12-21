@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-208 — Standalone Stable/Dev packaging + DMG staging merged from w44; 1022 tests
+
+**Status: goal active; V6.5/V6.4 active; live Google login and real vendor accounts unverified.**
+
+- Merged w44 (`b2b4ce1`) as `919acb8`: scripts/package-macos-dmg.sh + v64-package-helpers.mjs stage native app + bundled Node >=22.5 + runtime/remote-relay packages/brand/editor assets/prod node_modules; channel separation Stable com.shall.controlcenter.personal port 3995 vs Dev com.shall.controlcenter.dev port 3996; bundle-relative launcher writes per-channel runtime-config in ~/Library/Application Support; ad-hoc codesign; DMG UDZO + Applications link + sha256 manifest verify; 6 tests pass including Development temp app/DMG real runtime start via bundled Node with system Node absent in PATH + isolated port, health/brand/dev /v3 assets, stop; Stable staging app built (not started).
+- Limits: packaging stage only (not Developer ID/notarized); GUI WKWebView window cold launch from packaged Stable DMG not yet observed; vendor/cezar submodule uninitialized not bundled; bundled Node arm64 build machine binary; DMG not reproducible byte-identical across runs. Full suite **1022 tests, 1021 pass, 0 fail, 1 skipped**.
+- Active V6.5 workers w48 Goals, w49 plugins, w50 logo motion; V6.4 w46 auth runtime/w47 profile UI active.
+
 ## CP-2026-12-21-207 — V6.5 addendum merged into roadmap/40-plugin matrix; queue/Goals/plugin/logo workers dispatched
 
 **Status: goal active; V6.5/V6.4/V6.3 active. No V6.5 category Passed; live verified plugins 0/40 at baseline.**

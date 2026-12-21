@@ -14,12 +14,12 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | A08 | Lock/local unlock/sign out here/everywhere/device revoke/provider removal/recovery/re-auth | Pending | Auth core/session model pending wiring |
 | A09 | Agent execution cannot inherit another user’s repo/credentials/shell/privileges/budget; safe blocked states | Pending | Requires per-user execution isolation |
 | A10 | Same identity via authorized phone; pairing required; revocation; other Google account denied | Blocked | Physical phone/cellular + identity-bound remote session pending |
-| D01 | Stable staging install cold-launch with checkout unavailable and no system Node in PATH | Pending | w44 packaging/DMG active; native app currently depends on source checkout + system Node |
+| D01 | Stable staging install cold-launch with checkout unavailable and no system Node in PATH | Partial | w44 merged (6 tests): Dev temp app+DMG starts using bundled Node without system node in PATH on isolated port; Stable staging app built but not yet cold-launched from packaged app/DMG; source-free WKWebView window smoke pending |
 | D02 | Real pinned Dock path: Cmd+Q wait, click pin, one window/runtime | Blocked/Partial | V6.3 installed app LaunchServices cold reopen verified, but Dock pin still old Chrome shortcut; manual re-pin pending |
 | D03 | Rapid clicks + CLI/relay startup/healthy/stale/occupied/unrelated service: no duplicate/kill | Partial | Runtime profile/single-runtime CLI + native tests; full Dock/relay combo pending |
 | D04 | Red close/hide/minimize/reopen/active-task quit/cancel/checkpoint/full quit with background settings | Pending | Native static/isolated quit smoke; physical Cmd+W/Cmd+Q + active-task dialogs not verified |
 | D05 | Login startup enabled/disabled/approval pending/minimized/manual launch; real login separate | Pending | Startup policy pure model exists; no host/SMAppService wiring; no real sign-in test |
-| D06 | Stable/Dev isolation DB/port/Keychain/resource/preferences/pins/scheduler | Pending | w44 channel packaging active; no Dev installed app yet |
+| D06 | Stable/Dev isolation DB/port/Keychain/resource/preferences/pins/scheduler | Partial | w44: distinct bundle IDs/names/profiles/ports (Stable 3995, Dev 3996)/logs/config proven in temp Dev e2e; Keychain namespace/pin/scheduler isolation & installed Dev app not yet verified |
 | D07 | Isolated crash recovery/bounded failures/no duplicate/resume uncertain effects | Pending | Recovery pure policy only; host auto-recovery not wired |
 | D08 | Successful staged upgrade/incompatible refusal/failed migration/rollback/channel consent | Partial | w45 local update engine merged (18 tests): staging/sha256/channel/consent/gates/backup/rollback/crash recovery/failure quarantine; no app UI/HTTP/host wiring, no real app-bundle update install |
 | U01 | Quick Chat hotkey works, conflicts, focus/lock/user/workspace/privacy/permission respected | Pending | Not built |
