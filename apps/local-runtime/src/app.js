@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -118,6 +118,7 @@ export function createApp({
   const contextGraph = new ContextGraphService(db);
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
+  const modelEvolution = new ModelEvolutionService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3118,6 +3119,30 @@ export function createApp({
     } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 Intelligent Model Evolution ---------------------------------------
+  app.get('/api/v1/model-evolution/reviews', (c) => c.json({ reviews: modelEvolution.listReviews({ taskCategory: c.req.query('taskCategory') ?? null, status: c.req.query('status') ?? null }) }));
+  app.post('/api/v1/model-evolution/reviews', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(modelEvolution.createReview(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/model-evolution/reviews/:id', (c) => { const r = modelEvolution.getReview(c.req.param('id')); return r ? c.json(r) : c.json({ error: 'model evolution review not found' }, 404); });
+  app.post('/api/v1/model-evolution/reviews/:id/measurements', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(modelEvolution.recordMeasurement(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/model-evolution/reviews/:id/evaluate', (c) => { try { return c.json(modelEvolution.evaluate(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/model-evolution/reviews/:id/promote', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(modelEvolution.promote(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/model-evolution/champions', (c) => c.json({ champions: modelEvolution.champions() }));
+  app.post('/api/v1/model-evolution/champions/:category/rollback', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(modelEvolution.rollback(c.req.param('category'), { actor: body.actor ?? 'owner', reason: body.reason })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/model-evolution/events', (c) => c.json({ events: modelEvolution.events({ taskCategory: c.req.query('taskCategory') ?? null }) }));
+  app.get('/api/v1/model-evolution/summary', (c) => c.json(modelEvolution.summary()));
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3164,6 +3189,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution,
   };
 }

@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-049 — V5.0 Intelligent Model Evolution foundation
+
+**Status: private development branch; 543 tests (542 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0028_model_evolution` (`model_evolution_reviews`, `model_evolution_measurements`, `model_champions`, append-only `model_promotion_events` with triggers). `ModelEvolutionService` gates (source/identity, compatibility, license, storage), required measured metrics, rule-based recommendations (`not_qualified`, `insufficient_evidence`, `promote` only zero regressions + ≥2 improvements, else `keep_champion`), manual promotion per task category with previous champion for rollback, reason-required rollback, immutable promotion history.
+- HTTP `/api/v1/model-evolution`; Command Center/Professional **Model Evolution** UI: create comparison, add required measurements, evaluate, promote, rollback.
+- Tests: **543 tests, 542 pass, 0 fail, 1 skip**. Browser synthetic audit: created candidate, added five required measurements with evidence, evaluated `promote` (wins 4, ties 1), promoted with previous champion retained, rolled back with reason; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-modelevolution-visual-2026-12-21.json`, `reports/screenshots/v5-modelevolution-light.png`.
+- **Not done:** router consumption of recorded champions, automated qualification benchmark execution, automatic license/source verification, model update discovery/download/load/remove, automatic configuration rollback; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, compute network, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-048 — V5.0 Startup Templates foundation
 
 **Status: private development branch; 540 tests (539 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

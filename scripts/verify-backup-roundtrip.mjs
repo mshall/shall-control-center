@@ -788,6 +788,29 @@ export function seedFullApplicationState(db, { dataDir }) {
     created_by: 'u_owner', created_at: T0, updated_at: T0,
   });
 
+  insert('model_evolution_reviews', {
+    id: 'mev_syn_1', task_category: 'code_generation', champion_identifier: 'synthetic-champion',
+    candidate_identifier: 'synthetic-candidate', candidate_version: '1.0', license_name: 'Apache-2.0',
+    license_suitable: 1, source_verified: 1, compatibility: 'compatible', storage_verified: 1,
+    status: 'evaluated', recommendation: 'promote', summary: 'Synthetic measured recommendation',
+    evaluated_at: T0, created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('model_evolution_measurements', {
+    id: 'mem_syn_1', review_id: 'mev_syn_1', metric: 'functional_quality', champion_value: 0.8,
+    candidate_value: 0.9, unit: 'ratio', higher_is_better: 1, sample_size: 20,
+    evidence: 'Synthetic measured evidence ✓', measured_at: T0, created_at: T0,
+  });
+  insert('model_promotion_events', {
+    id: 'mpe_syn_1', task_category: 'code_generation', type: 'promote',
+    from_identifier: 'synthetic-champion', to_identifier: 'synthetic-candidate',
+    review_id: 'mev_syn_1', actor: 'u_owner', evidence: 'Synthetic measured recommendation', created_at: T0,
+  });
+  insert('model_champions', {
+    task_category: 'code_generation', model_identifier: 'synthetic-candidate',
+    previous_model_identifier: 'synthetic-champion', review_id: 'mev_syn_1',
+    promoted_at: T0, updated_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

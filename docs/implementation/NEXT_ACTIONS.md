@@ -55,6 +55,10 @@ Injected approved scoped memory (`resolve(projectId)`) into local conversational
 
 Implemented migration 0027, five built-in generic templates, custom version/duplicate/export/import, side-effect-free preview, instantiate project + DRAFT spec with non-owner suggestions, HTTP and Templates UI (540 tests, 539 pass, 1 skip; browser audit and screenshot). Next: guided custom template editor, generated docs/CI/repo templates under explicit approval, backlog seed conversion, workforce assignment, share/import review and dark/mobile/Arabic QA.
 
+### Model Evolution update (CP-049)
+
+Implemented migration 0028, gate/measurement/evaluation rules, manual per-category champion promotion with rollback and append-only events, HTTP and Model Evolution UI (543 tests, 542 pass, 1 skip; browser audit and screenshot). Next: wire recorded champions into routing policy with explicit config/feature flag, build isolated benchmark execution and evidence ingestion, automatic source/license checks, update discovery and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

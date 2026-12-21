@@ -152,3 +152,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-029 — Startup templates are generic, versioned guidance; instantiation creates only a project and draft spec
 
 **Status:** Accepted · **Decision.** Migration `0027_startup_templates` stores versioned template rows and project template linkage. Built-ins contain generic engineering guidance only; custom templates are versioned/duplicable/export-importable. Preview is side-effect-free. Instantiation creates a project and a draft specification; template requirements default to `suggested_improvement`/`derived_technical_dependency` and are not owner-approved scope. No repository, files, CI, docs, workforce or external services are created; roadmap/backlog arrays are returned as suggestions only.
+
+## ADR-030 — Model Evolution records measured recommendations and rollback history; router adoption is not claimed
+
+**Status:** Accepted · **Decision.** Migration `0028_model_evolution` stores reviews, measurements, champions and append-only promotion events. Evaluation derives `not_qualified` from missing gates, `insufficient_evidence` from missing required metrics, and `promote` only when zero required metrics regress and at least two improve. Promotion is manual and rollback requires a reason. The runtime router does not consume `model_champions` in this slice, and no benchmark harness, automatic license/source inspection, download/load/remove or configuration rollback is implemented. Measurements and gate checks are manually recorded evidence.

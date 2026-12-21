@@ -26,6 +26,7 @@ const VIEW_META = {
   graph: ['Context Graph', 'Project-scoped observed and inferred relationships with evidence, provenance and impact analysis'],
   challenger: ['Challenger', 'Independent critical review of decisions, assumptions and completion claims'],
   templates: ['Startup Templates', 'Reusable company/product templates with preview, versions and project instantiation'],
+  modelevolution: ['Model Evolution', 'Champion vs Challenger qualification with measured comparisons, promotion and rollback'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -52,6 +53,7 @@ const NAV = [
   { id: 'graph', label: 'Context Graph', icon: '⊞', secondary: true },
   { id: 'challenger', label: 'Challenger', icon: '⚔', secondary: true },
   { id: 'templates', label: 'Templates', icon: '▦', secondary: true },
+  { id: 'modelevolution', label: 'Model Evolution', icon: '△', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -69,7 +71,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -284,6 +286,7 @@ async function loadCurrentView() {
     else if (state.view === 'graph') await loadGraph();
     else if (state.view === 'challenger') await loadChallenges();
     else if (state.view === 'templates') await loadTemplates();
+    else if (state.view === 'modelevolution') await loadModelEvolution();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1287,6 +1290,67 @@ async function useTemplate(id) {
   } catch (error) { toast(error.message); }
 }
 
+const MODEL_CATEGORIES = ['code_generation','architecture_analysis','testing','debugging','documentation','general'];
+const MODEL_REQ_METRICS = [['functional_quality','Functional quality'],['tool_reliability','Tool reliability'],['task_quality','Task quality'],['latency_ms','Latency (ms)'],['memory_gb','Memory (GB)']];
+async function loadModelEvolution() {
+  const [rData, cData] = await Promise.all([api('/api/v1/model-evolution/reviews'), api('/api/v1/model-evolution/champions')]);
+  const reviews = rData.reviews || []; const champions = cData.champions || []; state.modelReviews = reviews;
+  const board = champions.length ? champions.map((c) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="badge neutral">${esc(c.task_category)}</span><strong style="flex:1;">${esc(c.model_identifier)}${c.model_version ? ' · ' + esc(c.model_version) : ''}</strong></div><div class="muted small">Previous: ${esc(c.previous_model_identifier || 'none')} · review ${esc(c.review_id || '—')} · promoted ${esc(fmtTime(c.promoted_at))}</div>${c.previous_model_identifier ? `<div class="row" style="margin-top:6px;"><button class="btn small ghost" data-model-rollback="${esc(c.task_category)}">Rollback…</button></div>` : ''}</div>`).join('') : '<div class="empty"><p>No champion has been promoted yet. Evaluate a challenger against the incumbent and promote by task category when the measured evidence supports it.</p></div>';
+  const cards = reviews.length ? reviews.map((r) => `<div class="card" style="margin-bottom:10px;">
+      <div class="row"><span class="status st-${r.status === 'promoted' ? 'done' : r.status === 'evaluated' ? 'in_progress' : 'pending'}">${esc(r.status)}</span><span class="badge ${r.recommendation === 'promote' ? 'green' : r.recommendation === 'not_qualified' ? 'red' : r.recommendation === 'keep_champion' ? 'orange' : 'neutral'}">${esc(r.recommendation)}</span><strong style="flex:1;">${esc(r.taskCategory)}</strong></div>
+      <p style="margin:7px 0 5px;font-size:13px;"><strong>Champion:</strong> ${esc(r.championIdentifier)}${r.championVersion ? ' (' + esc(r.championVersion) + ')' : ''} → <strong>Challenger:</strong> ${esc(r.candidateIdentifier)}${r.candidateVersion ? ' (' + esc(r.candidateVersion) + ')' : ''}</p>
+      <div class="muted small">Source/identity ${r.sourceVerified ? '✓' : '✗'} · compatibility ${esc(r.compatibility)} · license ${r.licenseSuitable ? '✓' : '✗'} ${esc(r.licenseName || '')} · storage ${r.storageVerified ? '✓' : '✗'} · context ${esc(r.contextWindow || '—')} · tools ${esc(r.toolSupport || '—')}</div>
+      <div class="row" style="margin-top:6px;">${r.measurements.map((m) => `<span class="badge ${m.candidateBetter ? 'green' : m.tie ? 'neutral' : 'red'}">${esc(m.metric)} ${esc(m.championValue)} → ${esc(m.candidateValue)}</span>`).join('') || '<span class="muted small">No measurements yet.</span>'}</div>
+      ${r.summary ? `<div class="muted small" style="margin-top:6px;">${esc(r.summary)}</div>` : ''}
+      <div class="row" style="margin-top:8px;">${r.status === 'draft' || r.status === 'evaluated' ? `<button class="btn small" data-model-measure="${esc(r.id)}">Add measurements…</button>` : ''}${r.status === 'draft' || r.status === 'evaluated' ? `<button class="btn small primary" data-model-evaluate="${esc(r.id)}">Evaluate</button>` : ''}${r.status === 'evaluated' && r.recommendation === 'promote' ? `<button class="btn small primary" data-model-promote="${esc(r.id)}">Promote challenger</button>` : ''}</div>
+    </div>`).join('') : '<div class="empty"><h3>No Champion vs Challenger reviews yet</h3><p>Record candidate identity, compatibility, license and storage gates, add measured results (not just a newer version), evaluate and promote only by task category with rollback history.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Model Evolution</h2><p>Champion vs Challenger. Recommendations require measured evidence and qualified gates; promotion is manual by task category. This records preference only — it does not change model routing or download/remove models.</p></div><button class="btn primary" data-model-new>＋ New comparison</button></div>
+    <div class="section-heading muted small">Champions</div>${board}<div class="section-heading muted small" style="margin-top:12px;">Challenger reviews</div>${cards}</div>`;
+}
+function openModelReviewModal() {
+  openModal(`<h2 id="v3-modal-title">New Champion vs Challenger review</h2><p>Verify identity/source, compatibility, license, storage and measured evidence before any promotion. This does not download or remove models.</p>
+    <div class="form-row"><label for="mev-category">Task category</label><select class="select" id="mev-category">${MODEL_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mev-champ">Champion identifier</label><input class="input" id="mev-champ" placeholder="qwen3-coder:30b" /></div><div class="form-row" style="flex:1;"><label for="mev-champ-v">Champion version</label><input class="input" id="mev-champ-v" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mev-cand">Challenger identifier</label><input class="input" id="mev-cand" placeholder="qwen3-coder:next" /></div><div class="form-row" style="flex:1;"><label for="mev-cand-v">Challenger version</label><input class="input" id="mev-cand-v" /></div></div>
+    <div class="form-row"><label for="mev-source">Candidate source (inventory/runtime/source URL)</label><input class="input" id="mev-source" placeholder="ollama installed inventory" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mev-license">License</label><input class="input" id="mev-license" placeholder="Apache-2.0" /></div><div class="form-row" style="flex:1;"><label for="mev-compat">Hardware/runtime compatibility</label><select class="select" id="mev-compat"><option value="unknown">unknown</option><option value="compatible">compatible</option><option value="incompatible">incompatible</option></select></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mev-context">Context window</label><input class="input" id="mev-context" type="number" placeholder="32768" /></div><div class="form-row" style="flex:1;"><label for="mev-tools">Tool support summary</label><input class="input" id="mev-tools" placeholder="structured tools supported" /></div></div>
+    <label class="small muted" style="display:block;"><input type="checkbox" id="mev-source-ok" /> Candidate source/identity verified</label>
+    <label class="small muted" style="display:block;"><input type="checkbox" id="mev-license-ok" /> License suitability confirmed</label>
+    <label class="small muted" style="display:block;"><input type="checkbox" id="mev-storage-ok" /> Required storage verified available</label>
+    <div class="form-actions"><button class="btn" id="mev-cancel">Cancel</button><button class="btn primary" id="mev-save">Create review</button></div>`);
+  $('#mev-cancel').onclick = closeModal;
+  $('#mev-save').onclick = async () => {
+    try {
+      await post('/api/v1/model-evolution/reviews', { taskCategory: $('#mev-category').value, championIdentifier: $('#mev-champ').value.trim(), championVersion: $('#mev-champ-v').value.trim() || null, candidateIdentifier: $('#mev-cand').value.trim(), candidateVersion: $('#mev-cand-v').value.trim() || null, candidateSource: $('#mev-source').value.trim() || null, licenseName: $('#mev-license').value.trim() || null, licenseSuitable: $('#mev-license-ok').checked, sourceVerified: $('#mev-source-ok').checked, storageVerified: $('#mev-storage-ok').checked, compatibility: $('#mev-compat').value, contextWindow: $('#mev-context').value ? Number($('#mev-context').value) : null, toolSupport: $('#mev-tools').value.trim() || null });
+      closeModal(); await loadModelEvolution(); toast('Challenger review created.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#mev-champ').focus();
+}
+function openModelMeasureModal(reviewId) {
+  openModal(`<h2 id="v3-modal-title">Add measured results</h2><p>Record champion and challenger measurements for the required metrics. Evidence is required. Latency and memory are lower-is-better.</p>
+    ${MODEL_REQ_METRICS.map(([m, label]) => `<div class="row"><div class="form-row" style="flex:1;"><label for="mm-${m}-c">${esc(label)} — champion</label><input class="input" id="mm-${m}-c" type="number" step="any" /></div><div class="form-row" style="flex:1;"><label for="mm-${m}-n">${esc(label)} — challenger</label><input class="input" id="mm-${m}-n" type="number" step="any" /></div></div>`).join('')}
+    <div class="form-row"><label for="mm-evidence">Measured evidence reference / notes (required)</label><textarea class="input" id="mm-evidence" rows="2" placeholder="Benchmark run id, sample count and measured output summary"></textarea></div>
+    <div class="form-row"><label for="mm-sample">Sample size (optional)</label><input class="input" id="mm-sample" type="number" min="1" /></div>
+    <div class="form-actions"><button class="btn" id="mm-cancel">Cancel</button><button class="btn primary" id="mm-save">Save measurements</button></div>`);
+  $('#mm-cancel').onclick = closeModal;
+  $('#mm-save').onclick = async () => {
+    const evidence = $('#mm-evidence').value.trim(); if (!evidence) { toast('Evidence is required.'); return; }
+    const sampleRaw = $('#mm-sample').value.trim(); let count = 0;
+    try {
+      for (const [m] of MODEL_REQ_METRICS) {
+        const a = document.getElementById('mm-' + m + '-c').value, b = document.getElementById('mm-' + m + '-n').value;
+        if (a === '' || b === '') continue;
+        await post(`/api/v1/model-evolution/reviews/${encodeURIComponent(reviewId)}/measurements`, { metric: m, championValue: Number(a), candidateValue: Number(b), evidence, sampleSize: sampleRaw ? Number(sampleRaw) : null });
+        count++;
+      }
+      if (!count) { toast('Enter at least one measured pair.'); return; }
+      closeModal(); await loadModelEvolution(); toast(`Recorded ${count} measurement(s).`);
+    } catch (error) { toast(error.message); }
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1441,6 +1505,22 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'modelevolution') {
+    if (t.hasAttribute('data-model-new')) { openModelReviewModal(); return; }
+    if (t.dataset.modelMeasure) { openModelMeasureModal(t.dataset.modelMeasure); return; }
+    if (t.dataset.modelEvaluate) {
+      post(`/api/v1/model-evolution/reviews/${encodeURIComponent(t.dataset.modelEvaluate)}/evaluate`, {}).then((r) => { toast('Evaluation: ' + r.recommendation); return loadModelEvolution(); }).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.modelPromote) {
+      if (!confirm('Promote this challenger to the recorded champion for its task category? The previous champion is retained for rollback. This does not change routing or download/remove models.')) return;
+      post(`/api/v1/model-evolution/reviews/${encodeURIComponent(t.dataset.modelPromote)}/promote`, { actor: 'owner' }).then(() => { toast('Challenger promoted with rollback history.'); return loadModelEvolution(); }).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.modelRollback) {
+      const why = prompt('Reason for rolling back to the previous champion (required):'); if (!why || !why.trim()) return;
+      post(`/api/v1/model-evolution/champions/${encodeURIComponent(t.dataset.modelRollback)}/rollback`, { actor: 'owner', reason: why.trim() }).then(() => { toast('Rolled back to previous champion.'); return loadModelEvolution(); }).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'templates') {

@@ -15,6 +15,7 @@ export * from './specs.js';
 export * from './contextGraph.js';
 export * from './challenger.js';
 export * from './templates.js';
+export * from './modelEvolution.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',

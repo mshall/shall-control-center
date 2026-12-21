@@ -1,0 +1,24 @@
+{
+  "created": {
+    "hasCandidate": true,
+    "hasDraft": true,
+    "hasInsufficient": true,
+    "overflow": 0
+  },
+  "measured": {
+    "hasFunctional": true,
+    "hasLatency": true,
+    "hasEvidenceButton": true
+  },
+  "evaluated": {
+    "hasPromoteButton": true,
+    "hasSummary": true
+  },
+  "promoted": {
+    "hasChampion": true,
+    "hasPrevious": true,
+    "hasRollback": true
+  },
+  "rolledBack": true,
+  "consoleErrors": []
+}
