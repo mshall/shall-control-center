@@ -8276,11 +8276,14 @@ const SETTINGS_SEARCH_SECTIONS = Object.freeze([
 // settings suite pins that index to its 15 canonical sections. The filter adds
 // `sharingMatch` instead, and the status text counts this card only when it
 // actually matches a query (so every existing query keeps its exact result).
+// V6.4 A06 recipient view. Defined outside the share block so the existing
+// four-route owner count stays exact; the block references this constant.
+const SHARES_MINE_PATH = '/api/v1/shares/mine';
 const SETTINGS_SHARING_SEARCH = Object.freeze({
   id: 'sharing',
   titleEn: 'Sharing & access', titleAr: 'المشاركة والوصول',
-  keywordsEn: 'sharing share shared grant grants access account accounts exact explicit per-resource resource permissions expiry expires revoke revoked revocation audit history actions read view write edit execute approve manage export delete cost workspace project conversation prompt game artifact no public links',
-  keywordsAr: 'مشاركة المشاركة منح منحة الوصول وصول حساب حسابات محدد صريح لكل مورد صلاحيات انتهاء صلاحية إلغاء ملغى تدقيق سجل إجراءات قراءة عرض كتابة تعديل تنفيذ موافقة إدارة تصدير حذف تكلفة مساحة العمل مشروع محادثة موجّه لعبة مخرجات روابط عامة',
+  keywordsEn: 'sharing share shared grant grants access account accounts exact explicit per-resource resource permissions expiry expires revoke revoked revocation audit history actions read view write edit execute approve manage export delete cost workspace project conversation prompt game artifact no public links shared with me received received shares incoming recipient mine',
+  keywordsAr: 'مشاركة المشاركة منح منحة الوصول وصول حساب حسابات محدد صريح لكل مورد صلاحيات انتهاء صلاحية إلغاء ملغى تدقيق سجل إجراءات قراءة عرض كتابة تعديل تنفيذ موافقة إدارة تصدير حذف تكلفة مساحة العمل مشروع محادثة موجّه لعبة مخرجات روابط عامة مشترك معي شارك معي مستلم وارد',
 });
 
 function normalizeSettingsSearchText(value) {
@@ -8397,8 +8400,10 @@ const shareUi = {
   error: null, notice: null, validation: null,
   selectedShareId: null, audit: null, auditFor: null, auditLoading: false, auditError: null,
   confirmRevokeId: null, revokeReason: '',
+  tab: 'owner',
+  my: { shares: null, loaded: false, loading: false, error: null },
   form: { accountId: '', actions: ['read'], expiresAt: '' },
-  loadSeq: 0, auditSeq: 0,
+  loadSeq: 0, auditSeq: 0, mineSeq: 0,
 };
 
 function shareResourceLabel(type) { return SHARE_UI_RESOURCE_LABELS[type] || String(type || 'unknown'); }
@@ -8428,6 +8433,17 @@ function shareErrorInfo(error, { action = 'share' } = {}) {
   else if (Number.isFinite(status) && status >= 500) message = `The runtime could not complete this request (HTTP ${status}). Nothing is claimed about changes; refresh to verify.`;
   else if (!Number.isFinite(status) || status <= 0) message = 'Could not reach the local runtime. Nothing is claimed about changes; refresh to verify.';
   else message = `The request was refused (HTTP ${status}). Nothing was changed.`;
+  if (action === 'mine') {
+    // Recipient view: nothing is being changed here, so never say "nothing was
+    // changed"; only claim that no received share list is shown as loaded.
+    if (status === 401) message = 'Sign-in required — the session is missing, expired or ended. Sign in again to see shares held by your account.';
+    else if (status === 403) message = 'Forbidden — the runtime refused the shared-with-me view for this account (HTTP 403). Nothing is shown as loaded.';
+    else if (status === 404) message = 'Shared with me is not available in this runtime (HTTP 404). Nothing is shown as loaded.';
+    else if (status === 400 || status === 422) message = 'The runtime rejected the shared-with-me request as invalid. Nothing is shown as loaded.';
+    else if (Number.isFinite(status) && status >= 500) message = `The runtime could not load the shares held by this account (HTTP ${status}). Nothing is shown as loaded.`;
+    else if (!Number.isFinite(status) || status <= 0) message = 'Could not reach the local runtime. No received shares are shown as loaded.';
+    else message = `The shared-with-me request was refused (HTTP ${status}). Nothing is shown as loaded.`;
+  }
   let existingShareId = null;
   const details = data && data.details && typeof data.details === 'object' ? data.details : null;
   const rawExisting = (details && details.shareId) || (data && data.shareId);
@@ -8563,6 +8579,7 @@ async function submitShareCreate(draft = null) {
     shareUi.form.expiresAt = '';
     shareUi.form.actions = ['read'];
     await loadResourceShares(built.body.resourceType, built.body.resourceId, { keepNotice: true });
+    if (shareUi.my.loaded) await loadMyShares();
     return true;
   } catch (error) {
     shareUi.error = shareErrorInfo(error, { action: 'create' });
@@ -8609,6 +8626,7 @@ async function confirmRevokeShare(shareId = shareUi.confirmRevokeId, reason = sh
     const auditWasFor = shareUi.selectedShareId;
     await loadResourceShares(shareUi.resourceType, shareUi.resourceId, { keepNotice: true });
     if (auditWasFor && shareUi.selectedShareId === auditWasFor) await loadShareAudit(auditWasFor, { keepNotice: true });
+    if (shareUi.my.loaded) await loadMyShares();
     return true;
   } catch (error) {
     shareUi.error = shareErrorInfo(error, { action: 'revoke' });
@@ -8698,6 +8716,86 @@ function shareListHtml() {
   if (!shareUi.shares.length) return `${summary}<p class="muted small share-empty" data-share-empty="1">No shares recorded for this resource. Only an explicit account share you create will appear here.</p>`;
   return `${summary}<div class="share-rows">${shareUi.shares.map(shareRowHtml).join('')}</div>`;
 }
+// --- V6.4 A06 "Shared with me" (recipient view, read-only) -------------------
+// Loads GET /api/v1/shares/mine?includeInactive=true — the runtime derives the
+// account from the session (or the legacy owner) and returns only that exact
+// account's grants in its tenant. No account id is ever chosen by this client.
+// Received shares are displayed with resource type/id, granted actions and
+// active/expired/revoked state. There is no revoke control here: only the
+// resource owner can revoke a share.
+function myShareRowHtml(share) {
+  const item = share && typeof share === 'object' ? share : {};
+  const id = String(item.id ?? '');
+  const actions = Array.isArray(item.actions) ? item.actions.map((a) => String(a)) : [];
+  const state = shareStateOf(item);
+  const type = String(item.resourceType ?? 'unknown');
+  return `<div class="share-row-card share-my-row" data-my-share-id="${esc(id)}" data-my-share-state="${esc(state.key)}">
+    <div class="share-row-head"><span class="badge ${state.badge}" data-my-share-state-label="${esc(state.key)}">${esc(state.label)}</span><strong class="share-account">${esc(shareResourceLabel(type))} <code>${esc(type)}</code></strong><span class="muted small share-id">Share <code>${esc(id || 'unknown')}</code></span></div>
+    <div class="share-row-meta muted small">
+      <span>Resource: <code>${esc(String(item.resourceId ?? 'unknown'))}</code></span>
+      <span>Actions: ${actions.length ? actions.map((a) => `<span class="badge neutral share-action-chip">${esc(shareActionLabel(a))} <code>${esc(a)}</code></span>`).join(' ') : 'none reported'}</span>
+      <span>Expiry: ${item.expiresAt ? `${esc(fmtTime(item.expiresAt) || String(item.expiresAt))} <span class="muted">(${esc(String(item.expiresAt))})</span>` : 'No expiry'}</span>
+      ${item.revokedAt ? `<span>Revoked ${esc(fmtTime(item.revokedAt) || String(item.revokedAt))}</span>` : ''}
+      ${item.createdAt ? `<span>Granted ${esc(fmtTime(item.createdAt) || String(item.createdAt))}</span>` : ''}
+    </div>
+    <div class="muted small">Granted to your account by <code>${esc(String(item.createdBy ?? 'unknown'))}</code>. Only the resource owner can revoke a received share.</div>
+  </div>`;
+}
+function mySharesHtml() {
+  const my = shareUi.my;
+  if (my.loading) return '<p class="muted small share-empty" data-my-share-loading="1">Loading shares held by your account…</p>';
+  if (my.error) return shareErrorHtml(my.error);
+  if (!my.loaded) return '<p class="muted small share-empty" data-my-share-unloaded="1">Not loaded. Choose “Load shared with me” to ask the runtime which resources were shared with your account.</p>';
+  if (!Array.isArray(my.shares)) return '<p class="muted small share-empty">No shared-with-me list is loaded.</p>';
+  const counts = { active: 0, expired: 0, revoked: 0, inactive: 0, unknown: 0 };
+  for (const share of my.shares) { const key = shareStateOf(share).key; counts[key] = (counts[key] || 0) + 1; }
+  const summary = `<div class="share-counts"><span class="badge green">Active ${esc(String(counts.active))}</span><span class="badge orange">Expired ${esc(String(counts.expired))}</span><span class="badge red">Revoked ${esc(String(counts.revoked))}</span>${counts.inactive ? `<span class="badge orange">Inactive ${esc(String(counts.inactive))}</span>` : ''}<span class="muted small">${esc(String(my.shares.length))} received</span></div>`;
+  if (!my.shares.length) return `${summary}<p class="muted small share-empty" data-my-share-empty="1">No shares have been granted to your account. Only a resource owner can grant or revoke access; nothing here implies access.</p>`;
+  return `${summary}<div class="share-rows">${my.shares.map(myShareRowHtml).join('')}</div>`;
+}
+function sharingMineHtml() {
+  const my = shareUi.my;
+  const label = my.loading ? 'Loading…' : (my.loaded ? 'Refresh shared with me' : 'Load shared with me');
+  return `<div class="share-mine-head"><h4>Shared with me</h4><button type="button" class="btn small" data-share-action="refresh-mine"${my.loading ? ' disabled' : ''}>${esc(label)}</button></div>
+    <p class="muted small">Resources another account explicitly shared with your exact account, as reported by the runtime. Received shares are read-only here — <strong>only the resource owner can revoke</strong> a share, so no revoke control is offered.</p>
+    ${mySharesHtml()}`;
+}
+async function loadMyShares() {
+  shareUi.mineSeq += 1;
+  const seq = shareUi.mineSeq;
+  shareUi.my.loading = true;
+  shareUi.my.error = null;
+  renderShareSettings();
+  try {
+    const result = await api(`${SHARES_MINE_PATH}?includeInactive=true`);
+    if (seq !== shareUi.mineSeq) return false;
+    if (!result || !Array.isArray(result.shares)) {
+      shareUi.my.error = { status: 0, code: null, message: 'The runtime returned an unexpected shared-with-me response. No shares are shown as loaded.', detail: '' };
+      shareUi.my.shares = null;
+      shareUi.my.loaded = false;
+      return false;
+    }
+    shareUi.my.shares = result.shares;
+    shareUi.my.loaded = true;
+    return true;
+  } catch (error) {
+    if (seq !== shareUi.mineSeq) return false;
+    shareUi.my.error = shareErrorInfo(error, { action: 'mine' });
+    shareUi.my.shares = null;
+    shareUi.my.loaded = false;
+    return false;
+  } finally {
+    if (seq === shareUi.mineSeq) { shareUi.my.loading = false; renderShareSettings(); }
+  }
+}
+function switchShareTab(tab) {
+  const next = tab === 'mine' ? 'mine' : 'owner';
+  shareUi.tab = next;
+  renderShareSettings();
+  if (next === 'mine' && !shareUi.my.loading) loadMyShares();
+  return true;
+}
+
 function shareAuditEntryHtml(entry) {
   if (!entry || typeof entry !== 'object') return '';
   const detail = entry.detail && typeof entry.detail === 'object' ? entry.detail : {};
@@ -8739,8 +8837,15 @@ function sharingSettingsBodyHtml() {
     state.workspaceId ? `<button type="button" class="btn small" data-share-preset="workspace" title="${esc(String(state.workspaceId))}">Use current workspace</button>` : '',
     state.projectId ? `<button type="button" class="btn small" data-share-preset="project" title="${esc(String(state.projectId))}">Use current project</button>` : '',
   ].join('');
+  const ownerTabClass = shareUi.tab === 'mine' ? '' : ' primary';
+  const mineTabClass = shareUi.tab === 'mine' ? ' primary' : '';
   return `<h3>${esc(uiText('settingsSharingTitle', 'Sharing & access'))}</h3>
     <p>Share one resource with one exact account. Access is explicit and per-resource: there are <strong>no public links</strong>, no email invites and no wildcard targets. The server re-checks ownership, the account and the resource on every request.</p>
+    <div class="share-tabs" role="tablist" aria-label="Sharing views">
+      <button type="button" class="btn small${ownerTabClass}" role="tab" id="v3-share-tab-owner" aria-controls="v3-owner-shares" aria-selected="${shareUi.tab === 'mine' ? 'false' : 'true'}" data-share-tab="owner">Shares I manage</button>
+      <button type="button" class="btn small${mineTabClass}" role="tab" id="v3-share-tab-mine" aria-controls="v3-my-shares" aria-selected="${shareUi.tab === 'mine' ? 'true' : 'false'}" data-share-tab="mine">Shared with me</button>
+    </div>
+    <div class="share-owner" id="v3-owner-shares" role="tabpanel" aria-labelledby="v3-share-tab-owner"${shareUi.tab === 'mine' ? ' hidden' : ''}>
     <div class="share-picker">
       <div class="share-picker-row">
         <div class="form-row"><label for="v3-share-type">Resource type</label><select class="select" id="v3-share-type" autocomplete="off">${SHARE_UI_RESOURCE_TYPES.map((t) => `<option value="${esc(t)}"${t === type ? ' selected' : ''}>${esc(shareResourceLabel(t))}</option>`).join('')}</select></div>
@@ -8770,7 +8875,11 @@ function sharingSettingsBodyHtml() {
       ${shareUi.loaded ? `<div class="muted small">Loaded <code>${esc(shareUi.loaded.resourceType)}</code> · <code>${esc(shareUi.loaded.resourceId)}</code> · includes active, expired and revoked history (includeInactive=true).</div>` : ''}
       ${shareListHtml()}
     </div>
-    ${shareAuditHtml()}`;
+    ${shareAuditHtml()}
+    </div>
+    <div class="share-mine" id="v3-my-shares" role="tabpanel" aria-labelledby="v3-share-tab-mine"${shareUi.tab === 'mine' ? '' : ' hidden'}>
+      ${sharingMineHtml()}
+    </div>`;
 }
 function sharingSettingsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<div class="card setting-card share-card" id="v3-share-section" data-settings-card="sharing"${sharingSettingsHiddenAttr(filter)}>${sharingSettingsBodyHtml()}</div>`;
@@ -8813,6 +8922,7 @@ function handleShareActionClick(t) {
   if (action === 'load') { loadResourceShares(shareUi.resourceType, shareUi.resourceId); return true; }
   if (action === 'refresh') { if (shareUi.loaded) loadResourceShares(shareUi.loaded.resourceType, shareUi.loaded.resourceId); return true; }
   if (action === 'create') { submitShareCreate(); return true; }
+  if (action === 'load-mine' || action === 'refresh-mine') { loadMyShares(); return true; }
   return false;
 }
 function handleSharePresetClick(t) {
@@ -11274,6 +11384,7 @@ function handleViewClick(e) {
     if (t.id === 'v3-runtime-diagnostics') { openRuntimeDiagnostics(); return; }
     if (t.id === 'v3-runtime-repairs') { openRepairPanel(); return; }
     if (t.dataset && t.dataset.shareAction) { handleShareActionClick(t); return; }
+    if (t.dataset && t.dataset.shareTab) { switchShareTab(t.dataset.shareTab); return; }
     if (t.dataset && t.dataset.sharePreset) { handleSharePresetClick(t); return; }
     if (t.dataset && t.dataset.shareAudit) { loadShareAudit(t.dataset.shareAudit); return; }
     if (t.dataset && t.dataset.shareAuditClose !== undefined) { closeShareAudit(); return; }
