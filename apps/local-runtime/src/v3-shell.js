@@ -1,4 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
+import { renderLogoMotionSvg, logoMotionCss, logoMotionVariantCss, logoMotionHeadScript, logoMotionClientScript } from './logoMotion.js';
+const SHALL_LOGO_LIGHT_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-logo-light.svg', import.meta.url), 'utf8');
+const SHALL_LOGO_DARK_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-logo-dark.svg', import.meta.url), 'utf8');
+const SHALL_LOGO_MARK_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-mark.svg', import.meta.url), 'utf8');
 // Shall Control Center — V3.0 premium conversation workspace shell.
 // Static skeleton; the same authenticated runtime APIs power this shell and
 // the legacy dashboard at "/". Styles/client are served from separate files
@@ -18,7 +23,8 @@ export function renderV3Shell({ brand } = {}) {
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png" />
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon-180.png" />
 <link rel="stylesheet" href="/v3/style.css" />
-<style>${shallLogoCss()}</style>
+<style>${shallLogoCss()}${logoMotionCss()}${logoMotionVariantCss()}</style>
+<script>${logoMotionHeadScript()}</script>
 <script>
 (function () {
   try {
@@ -37,8 +43,8 @@ export function renderV3Shell({ brand } = {}) {
   <aside id="v3-sidebar" class="sidebar" aria-label="Workspace navigation">
     <div class="side-head">
       <a class="brand" href="/v3">
-        <span class="brand-wordmark">${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span>
-        <span class="brand-compact">${renderShallLogo({ variant: 'mark', size: 'md', height: 28, customAssets: brand?.logo?.assets })}</span>
+        <span class="brand-wordmark">${renderLogoMotionSvg(SHALL_LOGO_LIGHT_SVG, { idPrefix: 'shall-lm-brand-light', variant: 'light', label: 'Shall' })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}<span hidden aria-hidden="true" data-shall-logo-static-fallback>${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span></span>
+        <span class="brand-compact">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-brand-mark', variant: 'mark', decorative: true })}</span>
       </a>
       <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar (⇤)">⇤</button>
     </div>
@@ -64,7 +70,7 @@ export function renderV3Shell({ brand } = {}) {
   <main id="v3-main" class="main">
     <header id="v3-header" class="topbar">
       <button class="icon-btn mobile-only" id="v3-menu" aria-label="Open navigation">☰</button>
-      <span class="topbar-mobile-logo">${renderShallLogo({ variant: 'mark', size: 'sm', height: 24, customAssets: brand?.logo?.assets })}</span>
+      <span class="topbar-mobile-logo">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-mobile-mark', variant: 'mark', decorative: true })}</span>
       <div class="topbar-title">
         <h1 id="v3-view-title">Chat</h1>
         <div id="v3-view-subtitle" class="subtitle">Think, delegate and verify in one calm workspace</div>
@@ -148,6 +154,7 @@ export function renderV3Shell({ brand } = {}) {
 </div>
 <div id="v3-toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <noscript>Shall requires JavaScript. The legacy dashboard remains available at <a href="/">/</a>.</noscript>
+<script>${logoMotionClientScript()}</script>
 <script type="module" src="/v3/client.js"></script>
 </body>
 </html>`;
