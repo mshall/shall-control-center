@@ -7,10 +7,23 @@ const nowIso = () => new Date().toISOString();
 const parse = (value, fallback) => { try { return JSON.parse(value); } catch { return fallback; } };
 const SEVERITY_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 const POLICIES = ['observe','notify','recommend','create_backlog','auto_remediate','remediate_and_verify'];
+const DELIVERABLE_POLICIES = Object.freeze(['notify', 'recommend', 'create_backlog']);
+const POLICY_CHANNEL = Object.freeze({ notify: 'notification', recommend: 'notification', create_backlog: 'action' });
+const NOTIFICATION_SEVERITY = Object.freeze({ critical: 'critical', high: 'warning', medium: 'info', low: 'info' });
+const POLICY_RUN_ACTION = 'proactive.policy_run';
+const POLICY_DELIVERY_ACTION = 'proactive.policy_delivery';
+const MAX_EXAMINED_FINDINGS = 500;
+export const DEFAULT_POLICY_LIMITS = Object.freeze({ maxDeliveries: 10, minSeverity: 'low', maxAgeDays: null });
 const text = (value, name, max = 4000, required = false) => {
   if (value == null && !required) return null;
   if (typeof value !== 'string' || (required && !value.trim()) || value.length > max) throw new Error(`${name} must be text of at most ${max} characters`);
   return value.trim();
+};
+const inTransaction = (db, fn) => {
+  if (typeof db.isTransaction === 'boolean' && db.isTransaction) return fn();
+  db.exec('BEGIN IMMEDIATE');
+  try { const out = fn(); db.exec('COMMIT'); return out; }
+  catch (error) { db.exec('ROLLBACK'); throw error; }
 };
 
 export class ProactiveService {
@@ -202,6 +215,262 @@ export class ProactiveService {
     if (!POLICIES.includes(policy)) throw new Error(`policy must be one of ${POLICIES.join(', ')}`);
     this.db.prepare('UPDATE proactive_findings SET response_policy=?, updated_at=? WHERE id=?').run(policy, nowIso(), id);
     return this.get(id);
+  }
+}
+
+// Policy-driven delivery — owner-authorized, bounded, audited, in-app only.
+// A stored response_policy never delivers on its own: an owner must invoke
+// runOnce with an explicit authorizedPolicies allowlist and (optionally)
+// limits. Only an in-app notification or an Action Required review item is
+// produced. No prompt, work item, code change or remediation is ever executed:
+// auto_remediate / remediate_and_verify are refused as not implemented.
+// Audit lives in the existing audit_events table (`proactive.policy_run` for
+// each run, `proactive.policy_delivery` for each delivery/failure) so this
+// increment needs no migration. A successful delivery uses the deterministic
+// audit id `pdel_<channel>_<findingId>`, which is also the idempotency key.
+export class ProactivePolicyRunner {
+  constructor({ service, db = null, now = () => new Date() } = {}) {
+    if (!service || typeof service.get !== 'function' || typeof service.linkFindingAction !== 'function') throw new Error('ProactivePolicyRunner requires a proactive service');
+    this.service = service; this.db = db || service.db;
+    if (!this.db) throw new Error('ProactivePolicyRunner requires a database handle');
+    this.now = now;
+  }
+  #limits(limits) {
+    if (limits == null) limits = {};
+    if (typeof limits !== 'object' || Array.isArray(limits)) throw new Error('limits must be an object');
+    for (const key of Object.keys(limits)) if (!['maxDeliveries', 'minSeverity', 'maxAgeDays'].includes(key)) throw new Error(`unknown limit: ${key}`);
+    const maxDeliveries = limits.maxDeliveries === undefined ? DEFAULT_POLICY_LIMITS.maxDeliveries : limits.maxDeliveries;
+    if (!Number.isInteger(maxDeliveries) || maxDeliveries < 0 || maxDeliveries > 100) throw new Error('limits.maxDeliveries must be an integer between 0 and 100');
+    const minSeverity = limits.minSeverity === undefined ? DEFAULT_POLICY_LIMITS.minSeverity : limits.minSeverity;
+    if (typeof minSeverity !== 'string' || !(minSeverity in SEVERITY_ORDER)) throw new Error('limits.minSeverity must be one of critical, high, medium, low');
+    const maxAgeDays = limits.maxAgeDays === undefined ? DEFAULT_POLICY_LIMITS.maxAgeDays : limits.maxAgeDays;
+    if (maxAgeDays !== null && (!Number.isInteger(maxAgeDays) || maxAgeDays < 1 || maxAgeDays > 365)) throw new Error('limits.maxAgeDays must be an integer between 1 and 365 or null');
+    return { maxDeliveries, minSeverity, maxAgeDays };
+  }
+  #authorized(authorizedPolicies) {
+    if (!Array.isArray(authorizedPolicies)) throw new Error('authorizedPolicies must be an array of owner-authorized policies');
+    const out = [];
+    for (const policy of authorizedPolicies) {
+      if (policy === 'auto_remediate' || policy === 'remediate_and_verify') throw new Error(`policy ${policy} is not implemented: automatic remediation is refused`);
+      if (!DELIVERABLE_POLICIES.includes(policy)) throw new Error(`authorizedPolicies entries must be one of ${DELIVERABLE_POLICIES.join(', ')}`);
+      if (!out.includes(policy)) out.push(policy);
+    }
+    return out;
+  }
+  #findingIds(findingIds) {
+    if (!Array.isArray(findingIds)) throw new Error('findingIds must be an array of finding ids');
+    const ids = [];
+    for (const raw of findingIds) {
+      if (typeof raw !== 'string' || !raw.trim() || raw.length > 160) throw new Error('findingIds entries must be non-empty text of at most 160 characters');
+      const id = raw.trim();
+      if (!ids.includes(id)) ids.push(id);
+    }
+    return ids;
+  }
+  #candidates({ projectId, findingIds }) {
+    if (findingIds !== undefined) return findingIds.map((id) => this.db.prepare('SELECT * FROM proactive_findings WHERE id = ?').get(id) ?? { __missingId: id });
+    let sql = "SELECT * FROM proactive_findings WHERE status IN ('open','acknowledged','snoozed')";
+    const args = [];
+    if (projectId) { sql += ' AND project_id = ?'; args.push(projectId); }
+    sql += " ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, last_seen_at DESC, id ASC LIMIT ?";
+    args.push(MAX_EXAMINED_FINDINGS);
+    return this.db.prepare(sql).all(...args);
+  }
+  #gate(row, { projectId, authorized, limits, atMs }) {
+    if (row.__missingId) return { outcome: 'skipped', reasonCode: 'not_found', reason: `Finding ${row.__missingId} does not exist.` };
+    if (projectId && row.project_id !== projectId) return { outcome: 'skipped', reasonCode: 'outside_project', reason: 'Finding is not in the explicitly requested project.' };
+    if (!['open', 'acknowledged', 'snoozed'].includes(row.status)) return { outcome: 'skipped', reasonCode: 'inactive_status', reason: `Finding status is ${row.status}; only active findings are eligible.` };
+    if (row.status === 'snoozed' && row.snoozed_until && Date.parse(row.snoozed_until) > atMs) return { outcome: 'skipped', reasonCode: 'snoozed_until_due', reason: `Finding is snoozed until ${row.snoozed_until}.` };
+    const policy = row.response_policy;
+    if (policy === 'observe') return { outcome: 'skipped', reasonCode: 'policy_observe', reason: 'Policy observe never delivers.' };
+    if (policy === 'auto_remediate' || policy === 'remediate_and_verify') return { outcome: 'skipped', reasonCode: 'auto_remediation_not_implemented', reason: 'Automatic remediation is not implemented and was not performed; owner review is required.' };
+    if (!DELIVERABLE_POLICIES.includes(policy)) return { outcome: 'skipped', reasonCode: 'unsupported_policy', reason: `Policy ${policy} is not supported for delivery.` };
+    if (!authorized.includes(policy)) return { outcome: 'skipped', reasonCode: 'policy_not_authorized', reason: `Owner did not authorize policy ${policy} for this run.` };
+    if (SEVERITY_ORDER[row.severity] > SEVERITY_ORDER[limits.minSeverity]) return { outcome: 'skipped', reasonCode: 'below_min_severity', reason: `Severity ${row.severity} is below the minimum ${limits.minSeverity}.` };
+    if (limits.maxAgeDays !== null) {
+      const lastSeen = Date.parse(row.last_seen_at);
+      if (!Number.isFinite(lastSeen) || atMs - lastSeen > limits.maxAgeDays * 86400000) return { outcome: 'skipped', reasonCode: 'stale_last_seen', reason: `Finding was not seen within the last ${limits.maxAgeDays} day(s).` };
+    }
+    if (!row.project_id) return { outcome: 'skipped', reasonCode: 'project_scope_required', reason: 'Delivery requires a project-scoped finding so the notification or action can be attributed.' };
+    const channel = POLICY_CHANNEL[policy];
+    if (this.db.prepare('SELECT id FROM audit_events WHERE id = ?').get(`pdel_${channel}_${row.id}`)) return { outcome: 'skipped', reasonCode: 'already_delivered', reason: `A ${channel} delivery for this finding already exists; deduplicated.` };
+    if (channel === 'action' && row.action_item_id) return { outcome: 'skipped', reasonCode: 'already_linked_action', reason: `Finding is already linked to action item ${row.action_item_id}.` };
+    return { outcome: 'eligible', channel };
+  }
+  #evidenceSummary(evidence, max = 1200) {
+    const joined = (Array.isArray(evidence) ? evidence : []).map((item) => JSON.stringify(item)).join('; ');
+    return joined.length > max ? `${joined.slice(0, max - 1)}…` : joined;
+  }
+  #notificationBody(finding, policy) {
+    const lines = [
+      `Owner policy '${policy}' matched proactive finding ${finding.id} (${finding.category}, ${finding.severity}).`,
+      finding.summary ? `Summary: ${finding.summary}` : null,
+      policy === 'recommend' && finding.recommendedResponse ? `Recommended response: ${finding.recommendedResponse}` : null,
+      `Evidence: ${this.#evidenceSummary(finding.evidence) || 'none recorded'}`,
+      'No automatic remediation was performed; review the finding to decide the response.',
+    ];
+    return lines.filter(Boolean).join('\n').slice(0, 2000);
+  }
+  #actionDetail(finding, policy) {
+    const evidence = (Array.isArray(finding.evidence) ? finding.evidence : []).map((item) => JSON.stringify(item)).join('\n').slice(0, 2000);
+    return [
+      `Proactive finding: ${finding.title}`,
+      `Severity: ${finding.severity}`,
+      `Category: ${finding.category}`,
+      `Policy: ${policy} (owner-authorized Action Required conversion)`,
+      `Technical impact: ${finding.technicalImpact || '—'}`,
+      `Business impact: ${finding.businessImpact || '—'}`,
+      `Recommended response: ${finding.recommendedResponse || '—'}`,
+      'Evidence:',
+      evidence || '—',
+      'No automatic remediation, backlog work item, queued prompt or code change was performed.',
+    ].join('\n').slice(0, 4000);
+  }
+  #deliver(run, row, policy, channel, at) {
+    const finding = this.service.get(row.id);
+    if (!finding) return { outcome: 'skipped', reasonCode: 'not_found', reason: `Finding ${row.id} no longer exists.`, notificationId: null, actionItemId: null, error: null };
+    const evidence = Array.isArray(finding.evidence) ? finding.evidence : [];
+    const deliveryKey = `pdel_${channel}_${row.id}`;
+    const reason = channel === 'notification'
+      ? `Owner-authorized '${policy}' policy: in-app notification delivered; no automatic remediation performed.`
+      : `Owner-authorized '${policy}' policy: Action Required review item created; no automatic remediation or backlog work item performed.`;
+    try {
+      const created = inTransaction(this.db, () => {
+        if (this.db.prepare('SELECT id FROM audit_events WHERE id = ?').get(deliveryKey)) return { duplicate: true };
+        let notificationId = null; let actionItemId = null;
+        if (channel === 'notification') {
+          notificationId = `nt_pr_${randomUUID().slice(0, 12)}`;
+          this.db.prepare('INSERT INTO notifications (id,type,severity,title,body,ref_id,created_at) VALUES (?,?,?,?,?,?,?)')
+            .run(notificationId, 'proactive_finding', NOTIFICATION_SEVERITY[row.severity] ?? 'info', `Proactive finding: ${finding.title}`.slice(0, 240), this.#notificationBody(finding, policy), row.project_id, at);
+        } else {
+          actionItemId = `act_${randomUUID().slice(0, 12)}`;
+          this.db.prepare('INSERT INTO action_items (id,project_id,prompt_id,title,kind,detail,requested_by,options_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+            .run(actionItemId, row.project_id, null, `Review proactive finding: ${finding.title}`.slice(0, 240), 'review', this.#actionDetail(finding, policy), 'proactive_policy', JSON.stringify(['investigate', 'acknowledge', 'dismiss']), at);
+          this.service.linkFindingAction(row.id, actionItemId);
+        }
+        this.db.prepare('INSERT INTO audit_events (id,ts,project_id,action,payload_json) VALUES (?,?,?,?,?)').run(deliveryKey, at, row.project_id, POLICY_DELIVERY_ACTION, JSON.stringify({
+          runId: run.runId, findingId: row.id, fingerprint: row.fingerprint, projectId: row.project_id, category: row.category, severity: row.severity, title: row.title,
+          policy, channel, outcome: 'delivered', reasonCode: 'policy_delivery', reason, evidence, notificationId, actionItemId, actor: run.actor,
+          findingStatusBefore: row.status, findingStatusAfter: row.status, deliveredAt: at,
+        }));
+        return { duplicate: false, notificationId, actionItemId };
+      });
+      if (created.duplicate) return { outcome: 'skipped', reasonCode: 'already_delivered', reason: `A ${channel} delivery for this finding already exists; deduplicated.`, notificationId: null, actionItemId: null, error: null };
+      return { outcome: 'delivered', reasonCode: 'policy_delivery', reason, notificationId: created.notificationId, actionItemId: created.actionItemId, error: null };
+    } catch (error) {
+      const message = String(error?.message ?? error ?? 'delivery failed').slice(0, 500);
+      const failedKey = `pfail_${randomUUID().slice(0, 12)}`;
+      try {
+        this.db.prepare('INSERT INTO audit_events (id,ts,project_id,action,payload_json) VALUES (?,?,?,?,?)').run(failedKey, at, row.project_id, POLICY_DELIVERY_ACTION, JSON.stringify({
+          runId: run.runId, findingId: row.id, fingerprint: row.fingerprint, projectId: row.project_id, category: row.category, severity: row.severity, title: row.title,
+          policy, channel, outcome: 'failed', reasonCode: 'delivery_failed', reason: message, error: message, evidence, notificationId: null, actionItemId: null,
+          actor: run.actor, findingStatusBefore: row.status, findingStatusAfter: row.status, deliveredAt: null, failedAt: at,
+        }));
+      } catch { /* the failed decision is still returned to the caller */ }
+      return { outcome: 'failed', reasonCode: 'delivery_failed', reason: message, notificationId: null, actionItemId: null, error: message };
+    }
+  }
+  #recordRun(run) {
+    this.db.prepare('INSERT INTO audit_events (id,ts,project_id,action,payload_json) VALUES (?,?,?,?,?)').run(run.runId, run.finishedAt, run.projectId ?? null, POLICY_RUN_ACTION, JSON.stringify(run));
+  }
+  runOnce({ trigger = 'manual', projectId = null, findingIds, authorizedPolicies, limits = {}, dryRun = false, actor = 'owner' } = {}) {
+    const scopeProject = projectId || null;
+    if (scopeProject && (typeof scopeProject !== 'string' || !this.db.prepare('SELECT id FROM projects WHERE id = ?').get(scopeProject))) throw new Error('project not found');
+    const authorized = this.#authorized(authorizedPolicies);
+    const lim = this.#limits(limits);
+    const trig = text(trigger ?? 'manual', 'trigger', 60, true);
+    const actorText = text(actor ?? 'owner', 'actor', 120, true);
+    if (typeof dryRun !== 'boolean') throw new Error('dryRun must be a boolean');
+    const ids = findingIds === undefined ? undefined : this.#findingIds(findingIds);
+    const startedAt = this.now().toISOString();
+    const atMs = Date.parse(startedAt);
+    const runId = `prun_${randomUUID().slice(0, 12)}`;
+    const run = {
+      runId, trigger: trig, projectId: scopeProject, actor: actorText, dryRun, authorizedPolicies: authorized, limits: lim,
+      startedAt, finishedAt: null, status: 'completed', error: null,
+      counts: { examined: 0, delivered: 0, notifications: 0, actions: 0, skipped: 0, failed: 0, alreadyDelivered: 0, previewed: 0 },
+      decisions: [],
+    };
+    try {
+      let attempts = 0;
+      for (const row of this.#candidates({ projectId: scopeProject, findingIds: ids })) {
+        const missing = row.__missingId;
+        const base = missing
+          ? { findingId: missing, fingerprint: null, title: null, category: null, severity: null, policy: null, status: null, projectId: null }
+          : { findingId: row.id, fingerprint: row.fingerprint, title: row.title, category: row.category, severity: row.severity, policy: row.response_policy, status: row.status, projectId: row.project_id ?? null };
+        const gate = this.#gate(row, { projectId: scopeProject, authorized, limits: lim, atMs });
+        if (gate.outcome !== 'eligible') {
+          run.decisions.push({ ...base, channel: null, outcome: 'skipped', reasonCode: gate.reasonCode, reason: gate.reason, notificationId: null, actionItemId: null, error: null });
+          continue;
+        }
+        if (attempts >= lim.maxDeliveries) {
+          run.decisions.push({ ...base, channel: gate.channel, outcome: 'skipped', reasonCode: 'run_limit_reached', reason: `Run limit maxDeliveries=${lim.maxDeliveries} reached.`, notificationId: null, actionItemId: null, error: null });
+          continue;
+        }
+        if (dryRun) {
+          attempts++;
+          run.decisions.push({ ...base, channel: gate.channel, outcome: 'preview', reasonCode: 'dry_run', reason: `Dry run: ${gate.channel} would be delivered under policy ${base.policy}.`, notificationId: null, actionItemId: null, error: null });
+          continue;
+        }
+        attempts++;
+        const result = this.#deliver(run, row, base.policy, gate.channel, startedAt);
+        if (result.outcome === 'skipped') attempts = Math.max(0, attempts - 1);
+        run.decisions.push({ ...base, channel: gate.channel, ...result });
+      }
+      run.finishedAt = this.now().toISOString();
+      for (const decision of run.decisions) {
+        if (decision.outcome === 'delivered') {
+          run.counts.delivered++;
+          if (decision.channel === 'notification') run.counts.notifications++;
+          if (decision.channel === 'action') run.counts.actions++;
+        } else if (decision.outcome === 'failed') run.counts.failed++;
+        else if (decision.outcome === 'preview') run.counts.previewed++;
+        else if (decision.outcome === 'skipped') {
+          run.counts.skipped++;
+          if (decision.reasonCode === 'already_delivered') run.counts.alreadyDelivered++;
+        }
+      }
+      run.counts.examined = run.decisions.length;
+      if (run.counts.failed > 0) run.status = (run.counts.delivered + run.counts.previewed) > 0 ? 'partial' : 'failed';
+      if (!dryRun) this.#recordRun(run);
+      return run;
+    } catch (error) {
+      run.finishedAt = this.now().toISOString();
+      run.status = 'failed';
+      run.error = String(error?.message ?? error ?? 'policy run failed').slice(0, 500);
+      run.counts.examined = run.decisions.length;
+      if (!dryRun) { try { this.#recordRun(run); } catch { /* run status is still returned */ } }
+      return run;
+    }
+  }
+  listDeliveries({ findingId = null, outcome = null, limit = 50 } = {}) {
+    const cap = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 500) : 50;
+    const rows = this.db.prepare('SELECT id, ts, project_id, payload_json FROM audit_events WHERE action = ? ORDER BY ts DESC, rowid DESC').all(POLICY_DELIVERY_ACTION);
+    const out = [];
+    for (const row of rows) {
+      const payload = parse(row.payload_json, {});
+      if (findingId && payload.findingId !== findingId) continue;
+      if (outcome && payload.outcome !== outcome) continue;
+      out.push({ id: row.id, ts: row.ts, ...payload });
+      if (out.length >= cap) break;
+    }
+    return out;
+  }
+  status({ limit = 20 } = {}) {
+    const cap = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 20;
+    const view = (row) => ({ id: row.id, ts: row.ts, ...parse(row.payload_json, {}) });
+    const runs = this.db.prepare('SELECT id, ts, project_id, payload_json FROM audit_events WHERE action = ? ORDER BY ts DESC, rowid DESC LIMIT ?').all(POLICY_RUN_ACTION, cap).map(view);
+    const deliveries = this.db.prepare('SELECT id, ts, project_id, payload_json FROM audit_events WHERE action = ? ORDER BY ts DESC, rowid DESC LIMIT ?').all(POLICY_DELIVERY_ACTION, cap).map(view);
+    const totals = { delivered: 0, notifications: 0, actions: 0, failed: 0 };
+    for (const row of this.db.prepare('SELECT payload_json FROM audit_events WHERE action = ?').all(POLICY_DELIVERY_ACTION)) {
+      const payload = parse(row.payload_json, {});
+      if (payload.outcome === 'delivered') {
+        totals.delivered++;
+        if (payload.channel === 'notification') totals.notifications++;
+        if (payload.channel === 'action') totals.actions++;
+      } else if (payload.outcome === 'failed') totals.failed++;
+    }
+    return { lastRun: runs[0] ?? null, recentRuns: runs, recentDeliveries: deliveries, totals };
   }
 }
 
