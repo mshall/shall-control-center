@@ -1,0 +1,288 @@
+{
+  "area": "godot-reference-polish",
+  "workstream": "godot-polish (worker-18)",
+  "mode": "headless_godot_4_8",
+  "generatedAt": "2026-12-21T16:08:12.061Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "godotVersion": "4.8.stable.official.6b1d9928d",
+    "godotBinary": "/Applications/Godot.app/Contents/MacOS/Godot"
+  },
+  "scope": "real Godot 4.8 headless: legacy 3-level selftest, external pipeline selftest, world validator selftest, world CLI valid/invalid runs",
+  "result": "PASS",
+  "summary": {
+    "commands": 9,
+    "passed": 9,
+    "failed": 0
+  },
+  "commands": [
+    {
+      "name": "import",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--import"
+      ],
+      "exitCode": 0,
+      "durationMs": 2109,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": null,
+      "externalStatus": null,
+      "stdoutTail": "[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | Executing pre-reimport operations...\u001b[39m\u001b[0m\n[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | NotoSansArabic-Regular.ttf\u001b[39m\u001b[0m\n[  50% ] \u001b[90m\u001b[1mreimport\u001b[22m | Finalizing Asset Import...\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1mreimport\u001b[22m\n\u001b[0m\n[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | Started (Re)Importing Assets (1 steps)\u001b[39m\u001b[0m\n[   0% ] \u001b[90m\u001b[1mreimport\u001b[22m | Executing post-reimport operations...\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1mreimport\u001b[22m\n\u001b[0m\n[   0% ] \u001b[90m\u001b[1mloading_editor_layout\u001b[22m | Started Loading editor (5 steps)\u001b[39m\u001b[0m\n[   0% ] \u001b[90m\u001b[1mloading_editor_layout\u001b[22m | Loading editor layout...\u001b[39m\u001b[0m\n[  16% ] \u001b[90m\u001b[1mloading_editor_layout\u001b[22m | Loading docks...\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1mloading_editor_layout\u001b[22m\n\u001b[0m",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "legacy_selftest",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--script",
+        "res://verify.gd"
+      ],
+      "exitCode": 0,
+      "durationMs": 256,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 3,
+        "reason": "",
+        "status": "absent"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"\",\"status\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=meadow stumbles=0\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=brook stumbles=0\nSHALL_GODOT_REFERENCE_COMPLETE levels=3 stumbles=0\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=grove stumbles=0\nSHALL_GODOT_REFERENCE_SELFTEST_DONE levels=3 completed=3 runComplete=true stumbles=1 soundEvents=32 shadowHit=true rtlDpad=true touchRelease=true",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "external_selftest",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--script",
+        "res://verify_external.gd"
+      ],
+      "exitCode": 0,
+      "durationMs": 250,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 3,
+        "reason": "",
+        "status": "absent"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"\",\"status\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"\",\"status\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"accepted\",\"audio\":\"accepted\",\"character\":\"loaded\",\"cine\":\"accepted\"}\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"\",\"status\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"rejected\",\"animReason\":\"anim_keyframes\",\"audio\":\"rejected\",\"audioReason\":\"audio_waveform\",\"character\":\"rejected\",\"characterReason\":\"character_unsafe_svg\",\"cine\":\"rejected\",\"cineReason\":\"cine_panels\"}\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"\",\"status\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_SELFTEST_DONE failures=0",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "world_selftest",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--script",
+        "res://verify_world.gd"
+      ],
+      "exitCode": 0,
+      "durationMs": 253,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 3,
+        "reason": "",
+        "status": "absent"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "SHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":1,\"reason\":\"\",\"status\":\"loaded\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_COMPLETE levels=1 stumbles=0\nSHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=generated stumbles=0\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"world_start_outside\",\"status\":\"rejected\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"invalid_base64_chars\",\"status\":\"rejected\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":1,\"reason\":\"\",\"status\":\"loaded\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"accepted\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"\",\"status\":\"absent\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_WORLD_SELFTEST_DONE failures=0",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "cli_valid_world",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--quit-after",
+        "3",
+        "--",
+        "--shall-query=?world=eyJzZWVkIjoxNywic3RhcnQiOnsieCI6MTAwLCJ5IjoyMDB9LCJleGl0Ijp7IngiOjUyMCwieSI6MTQwLCJ3Ijo2MiwiaCI6NjR9LCJ3YWxscyI6W1szMDAsODAsMjQsMTIwXSxbMzAwLDI0MCwyNCwxMDBdXSwiZmlyZWZsaWVzIjpbWzE2MCwxNjBdLFsyNjAsMjQ…[257 chars]"
+      ],
+      "exitCode": 0,
+      "durationMs": 256,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 1,
+        "reason": "",
+        "status": "loaded"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":1,\"reason\":\"\",\"status\":\"loaded\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "cli_invalid_world_b64",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--quit-after",
+        "3",
+        "--",
+        "--shall-query=?world=!!!!"
+      ],
+      "exitCode": 0,
+      "durationMs": 250,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 3,
+        "reason": "invalid_base64_chars",
+        "status": "rejected"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"invalid_base64_chars\",\"status\":\"rejected\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "cli_out_of_bounds_world",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--quit-after",
+        "3",
+        "--",
+        "--shall-query=?world=eyJzZWVkIjoxNywic3RhcnQiOnsieCI6NSwieSI6MjAwfSwiZXhpdCI6eyJ4Ijo1MjAsInkiOjE0MCwidyI6NjIsImgiOjY0fSwid2FsbHMiOltbMzAwLDgwLDI0LDEyMF0sWzMwMCwyNDAsMjQsMTAwXV0sImZpcmVmbGllcyI6W1sxNjAsMTYwXSxbMjYwLDI0MF0…[255 chars]"
+      ],
+      "exitCode": 0,
+      "durationMs": 258,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 3,
+        "reason": "world_start_outside",
+        "status": "rejected"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"world_start_outside\",\"status\":\"rejected\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "cli_no_fireflies_world",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--quit-after",
+        "3",
+        "--",
+        "--shall-query=?world=eyJzZWVkIjoxNywic3RhcnQiOnsieCI6MTAwLCJ5IjoyMDB9LCJleGl0Ijp7IngiOjUyMCwieSI6MTQwLCJ3Ijo2MiwiaCI6NjR9LCJ3YWxscyI6W1szMDAsODAsMjQsMTIwXSxbMzAwLDI0MCwyNCwxMDBdXSwiZmlyZWZsaWVzIjpbXSwic2hhZG93Ijp0cnVlfQ"
+      ],
+      "exitCode": 0,
+      "durationMs": 254,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 3,
+        "reason": "world_no_fireflies",
+        "status": "rejected"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"world_no_fireflies\",\"status\":\"rejected\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+      "stderrTail": "",
+      "ok": true
+    },
+    {
+      "name": "cli_wall_size_world",
+      "command": [
+        "godot",
+        "--headless",
+        "--path",
+        "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-polish-headless-W6pam0",
+        "--quit-after",
+        "3",
+        "--",
+        "--shall-query=?world=eyJzZWVkIjoxNywic3RhcnQiOnsieCI6MTAwLCJ5IjoyMDB9LCJleGl0Ijp7IngiOjUyMCwieSI6MTQwLCJ3Ijo2MiwiaCI6NjR9LCJ3YWxscyI6W1szMDAsODAsNzAwLDEyMF1dLCJmaXJlZmxpZXMiOltbMTYwLDE2MF0sWzI2MCwyNDBdLFs0NzAsMjAwXV0sInN…[236 chars]"
+      ],
+      "exitCode": 0,
+      "durationMs": 258,
+      "failedChecks": [],
+      "scriptErrors": [],
+      "world": {
+        "levels": 3,
+        "reason": "world_wall_size",
+        "status": "rejected"
+      },
+      "externalStatus": {
+        "anim": "absent",
+        "audio": "absent",
+        "character": "absent",
+        "cine": "absent"
+      },
+      "stdoutTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_REFERENCE_ARABIC_FONT_OK\nSHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"world_wall_size\",\"status\":\"rejected\"}\nSHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}\nSHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+      "stderrTail": "",
+      "ok": true
+    }
+  ],
+  "knownRemainingDifferences": [
+    "synthesized audio envelope approximates the web WebAudio attack/decay shape",
+    "anim applies to the default player circle too; cine is a sequential overlay with C-dismiss instead of a single flash message",
+    "web HTML buttons/selects are replaced by keyboard/touch controls (d-pad mirrors to the right in Arabic)"
+  ]
+}
