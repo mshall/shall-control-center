@@ -78,6 +78,9 @@ import {
 import {
   EmergencyControlService, EmergencyControlError, EMERGENCY_CONTROL_SCOPES,
 } from '../../../packages/shall-product/src/emergencyControl.js';
+// V6.4 O03 safe repair routes: collector + executor over the pure planner.
+// Direct source import keeps the planner/executor files additive and merged-safe.
+import { createRepairService, REPAIR_API_LIMITS } from './repairExecutor.js';
 import { PluginService } from '@shall/shall-plugins';
 // V6.5 plugin discover/action API: direct source imports of the merged offline
 // catalog, adapter set and registry/contract (the package index stays untouched).
@@ -450,6 +453,15 @@ export function createApp({
   // Test-only loopback provider descriptor; ignored unless the two env flags
   // + non-production + isolated data + loopback-only descriptor all hold.
   pluginConnectionTestProvider = null,
+  // V6.4 O03 safe repair collector/executor seams. Production derives every
+  // root from this profile's dataDir, backup dir and CLI paths; tests inject
+  // temp roots, a fixed clock, pid liveness and synthetic diagnostics so they
+  // never read or write a live owner profile.
+  repairRoots = null,
+  repairNow = null,
+  repairPolicy = null,
+  repairDiagnostics = null,
+  repairIsPidAlive = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -814,6 +826,16 @@ export function createApp({
     // instance-owner-only default deny, or authorized non-owner members could
     // never stop their own task or workspace.
     if (path === '/api/v1/emergency' || path.startsWith('/api/v1/emergency/')) return null;
+
+    // ---- V6.4 O03 repair preview/apply/audit -------------------------------
+    // These routes observe profile directories and mutate allow-listed files;
+    // they are strictly instance-owner-only. A signed-in non-owner is denied
+    // here (signed-out requests already got 401 from the session gate).
+    if (path === '/api/v1/repairs' || path.startsWith('/api/v1/repairs/')) {
+      if (authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/route-not-wired',
+        'repair controls are restricted to the instance owner');
+    }
 
     // ---- workspaces ---------------------------------------------------------
     if (path === '/api/v1/workspaces') {
@@ -8111,6 +8133,108 @@ export function createApp({
     return { schemaVersion: RUNTIME_DIAGNOSTICS_SCHEMA_VERSION, capturedAt, expected, observed };
   }
 
+  // --- V6.4 O03 safe repair API: collector + executor over the pure planner ---
+  // The planner is pure; this host collects read-only observations from the
+  // real profile roots, maps the read-only diagnostics report onto known
+  // repair issue codes, and requires an explicit fingerprint-bound owner
+  // confirmation before the executor re-observes and applies ready actions.
+  const repairCliPaths = resolveRuntimePaths(process.env);
+  const defaultRepairRoots = {
+    dataDir: runtimeDataDir,
+    backupDir: effectiveBackupDir,
+    runDir: repairCliPaths.runDir,
+    logDir: repairCliPaths.logDir,
+    cacheDir: join(runtimeDataDir, 'cache'),
+    tempDir: join(runtimeDataDir, 'tmp'),
+  };
+  const effectiveRepairRoots = { ...defaultRepairRoots };
+  if (repairRoots && typeof repairRoots === 'object' && !Array.isArray(repairRoots)) {
+    for (const key of Object.keys(defaultRepairRoots)) {
+      if (typeof repairRoots[key] === 'string') effectiveRepairRoots[key] = repairRoots[key];
+    }
+  }
+  const repairService = createRepairService({
+    roots: effectiveRepairRoots,
+    ...(typeof repairNow === 'function' ? { now: repairNow } : {}),
+    ...(repairPolicy && typeof repairPolicy === 'object' ? { policy: repairPolicy } : {}),
+    ...(typeof repairIsPidAlive === 'function' ? { isPidAlive: repairIsPidAlive } : {}),
+    diagnostics: async (requestUrl) => {
+      if (typeof repairDiagnostics === 'function') return repairDiagnostics(requestUrl);
+      const snapshot = await collectRuntimeDiagnosticsSnapshot(requestUrl);
+      const report = evaluateRuntimeDiagnostics(snapshot);
+      const validation = validateRuntimeDiagnosticsReport(report);
+      return validation.valid ? report : null;
+    },
+  });
+  const repairJson = (c, payload, status = 200) => {
+    c.header('cache-control', 'no-store');
+    return c.json(payload, status);
+  };
+  const readRepairJsonBody = async (c) => {
+    const declared = Number(c.req.header('content-length'));
+    if (Number.isFinite(declared) && declared > REPAIR_API_LIMITS.maxJsonBodyBytes) return { ok: false, tooLarge: true };
+    let raw;
+    try { raw = await c.req.text(); } catch { return { ok: false }; }
+    if (typeof raw !== 'string') return { ok: false };
+    if (raw.length > REPAIR_API_LIMITS.maxJsonBodyBytes) return { ok: false, tooLarge: true };
+    if (raw.trim() === '') return { ok: true, body: {} };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false };
+      return { ok: true, body: parsed };
+    } catch { return { ok: false }; }
+  };
+
+  // Read-only preview: never writes a file, never creates the audit database.
+  app.post('/api/v1/repairs/preview', async (c) => {
+    const parsed = await readRepairJsonBody(c);
+    if (!parsed.ok) {
+      return repairJson(c, {
+        ok: false, code: parsed.tooLarge ? 'repair/body-too-large' : 'repair/invalid-body',
+        error: parsed.tooLarge ? 'repair request body is too large' : 'repair request body must be a JSON object',
+      }, parsed.tooLarge ? 413 : 400);
+    }
+    try {
+      const result = await repairService.preview({ requestUrl: c.req.url });
+      return repairJson(c, result.body, result.status);
+    } catch {
+      return repairJson(c, { ok: false, error: 'repair preview unavailable', code: 'repair/preview-failed' }, 500);
+    }
+  });
+
+  // Apply: explicit confirmation + the preview fingerprint are required. The
+  // executor re-observes, creates/verifies its own backups and applies only
+  // planner-ready allow-listed actions; a stale fingerprint is refused.
+  app.post('/api/v1/repairs/apply', async (c) => {
+    const parsed = await readRepairJsonBody(c);
+    if (!parsed.ok) {
+      return repairJson(c, {
+        ok: false, code: parsed.tooLarge ? 'repair/body-too-large' : 'repair/invalid-body',
+        error: parsed.tooLarge ? 'repair request body is too large' : 'repair request body must be a JSON object',
+      }, parsed.tooLarge ? 413 : 400);
+    }
+    try {
+      const result = await repairService.apply(parsed.body, { requestUrl: c.req.url });
+      return repairJson(c, result.body, result.status);
+    } catch {
+      return repairJson(c, { ok: false, error: 'repair apply failed', code: 'repair/apply-failed' }, 500);
+    }
+  });
+
+  // Append-only audit trail (newest first). Optional ?limit=1..200 and
+  // ?planFingerprint=<64 hex>. Reading never creates the audit database.
+  app.get('/api/v1/repairs/audit', (c) => {
+    try {
+      const result = repairService.audit({
+        limit: c.req.query('limit'),
+        planFingerprint: c.req.query('planFingerprint'),
+      });
+      return repairJson(c, result.body, result.status);
+    } catch {
+      return repairJson(c, { ok: false, error: 'repair audit unavailable', code: 'repair/audit-failed' }, 500);
+    }
+  });
+
   app.get('/api/v1/runtime/diagnostics', async (c) => {
     try {
       const snapshot = await collectRuntimeDiagnosticsSnapshot(c.req.url);
@@ -8666,6 +8790,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     emergencyControl,
+    repairService,
     accountMigration,
     principalAuthz,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
