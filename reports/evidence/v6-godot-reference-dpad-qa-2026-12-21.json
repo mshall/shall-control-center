@@ -1,0 +1,129 @@
+{
+  "gameId": "gp_5a6d5093-b31",
+  "touch": {
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 768
+    },
+    "touchButton": {
+      "x": 196.8,
+      "y": 704.5565217391304
+    },
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 25,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "afterTouch": {
+      "x": 263.495,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "touchMovedRight": true,
+    "consoleErrors": []
+  },
+  "mouse": {
+    "canvas": {
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 768
+    },
+    "rightButton": {
+      "x": 196.8,
+      "y": 704.5565217391304
+    },
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 32,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "afterMouse": {
+      "x": 240.995,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 56,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "mouseMovedRight": true,
+    "consoleErrors": []
+  },
+  "logsTail": [
+    "warning: [.WebGL-0x10c00b96c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+    "log: OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+    "log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+    "log: SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+    "log: SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference",
+    "warning: [.WebGL-0x10c00ba4400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0x10c00ba6e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ]
+}

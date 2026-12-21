@@ -13,7 +13,7 @@ const LEVELS = [
 
 export function buildGodotReferenceFiles({ title = 'Lantern Meadows' } = {}) {
   const safeTitle = String(title).replace(/[^\p{L}\p{N} .,:;!?()\-]/gu, ' ').trim() || 'Lantern Meadows';
-  const projectGodot = ['config_version=5', '', '[application]', `config/name=${JSON.stringify(safeTitle)}`, 'run/main_scene="res://main.tscn"', 'config/features=PackedStringArray("4.8", "GL Compatibility")', '', '[display]', 'window/size/viewport_width=640', 'window/size/viewport_height=360', 'window/size/window_width_override=960', 'window/size/window_height_override=540', 'window/stretch/mode="canvas_items"', '', '[rendering]', 'renderer/rendering_method="gl_compatibility"', 'renderer/rendering_method.mobile="gl_compatibility"', ''].join('\n');
+  const projectGodot = ['config_version=5', '', '[application]', `config/name=${JSON.stringify(safeTitle)}`, 'run/main_scene="res://main.tscn"', 'config/features=PackedStringArray("4.8", "GL Compatibility")', '', '[display]', 'window/size/viewport_width=640', 'window/size/viewport_height=460', 'window/size/window_width_override=960', 'window/size/window_height_override=690', 'window/stretch/mode="canvas_items"', '', '[rendering]', 'renderer/rendering_method="gl_compatibility"', 'renderer/rendering_method.mobile="gl_compatibility"', ''].join('\n');
   const mainScene = ['[gd_scene load_steps=2 format=3]', '', '[ext_resource type="Script" path="res://main.gd" id="1"]', '', '[node name="Main" type="Node2D"]', 'script = ExtResource("1")', ''].join('\n');
   const levelsJson = JSON.stringify(JSON.stringify(LEVELS));
   const mainGd = `extends Node2D
@@ -38,6 +38,7 @@ var fps_value := 0.0
 var muted := false
 var sound_events := 0
 var ui_font: Font = ThemeDB.fallback_font
+var touch_dirs: Dictionary = {}
 var level_index := 0
 var player := Vector2(76, 190)
 var collected: Array = []
@@ -313,6 +314,47 @@ func _cue_complete(all_done: bool) -> void:
         for f in [660.0, 880.0]:
             _tone(f, 0.18, "triangle", 0.06)
 
+func _dpad_rects() -> Dictionary:
+    return {"up": Rect2(62, 370, 54, 32), "left": Rect2(28, 406, 54, 32), "down": Rect2(62, 406, 54, 32), "right": Rect2(96, 406, 54, 32)}
+
+func _dpad_at(pos: Vector2) -> Vector2:
+    if _dpad_rects()["up"].has_point(pos):
+        return Vector2(0, -1)
+    if _dpad_rects()["down"].has_point(pos):
+        return Vector2(0, 1)
+    if _dpad_rects()["left"].has_point(pos):
+        return Vector2(-1, 0)
+    if _dpad_rects()["right"].has_point(pos):
+        return Vector2(1, 0)
+    return Vector2.ZERO
+
+func _refresh_touch() -> void:
+    var acc := Vector2.ZERO
+    for d in touch_dirs.values():
+        acc += d
+    if acc.length() > 1.0:
+        acc = acc.normalized()
+    touch_dirs["_sum"] = acc
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        var key = "t%d" % event.index
+        if event.pressed:
+            var d = _dpad_at(event.position)
+            if d != Vector2.ZERO:
+                touch_dirs[key] = d
+        else:
+            touch_dirs.erase(key)
+        _refresh_touch()
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            var md = _dpad_at(get_viewport().get_mouse_position())
+            if md != Vector2.ZERO:
+                touch_dirs["m"] = md
+        else:
+            touch_dirs.erase("m")
+        _refresh_touch()
+
 func _unhandled_key_input(event: InputEvent) -> void:
     if event.pressed and not event.echo:
         if event.keycode == KEY_R:
@@ -340,8 +382,10 @@ func _process(delta: float) -> void:
     fps_value = Engine.get_frames_per_second()
     if status == "playing":
         elapsed += delta
-        var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-        var step := direction * SPEED * delta
+        var direction: Vector2 = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down") + touch_dirs.get("_sum", Vector2.ZERO)
+        if direction.length() > 1.0:
+            direction = direction.normalized()
+        var step: Vector2 = direction * SPEED * delta
         var nx = player.x + step.x
         if not _blocked(Vector2(nx, player.y)):
             player.x = nx
@@ -375,7 +419,7 @@ func _exit_tree() -> void:
 
 func _draw() -> void:
     var p = PALETTES[variant]
-    draw_rect(Rect2(0, 0, 640, 360), Color(p["bg"]))
+    draw_rect(Rect2(0, 0, 640, 460), Color(p["bg"]))
     draw_rect(Rect2(16, 52, 608, 296), Color(p["ground"]))
     for w in _walls():
         draw_rect(Rect2(w.position.x + 3, w.position.y + 5, w.size.x, w.size.y), Color(0.08, 0.06, 0.04, 0.16))
@@ -404,7 +448,27 @@ func _draw() -> void:
     elif message != "":
         draw_rect(Rect2(76, 326, 488, 26), Color(p["bg"]))
         draw_string(ui_font, Vector2(86, 344), message, HORIZONTAL_ALIGNMENT_LEFT, 468, 12, Color(p["ink"]))
+    var dp = _dpad_rects()
+    for dir in ["up", "left", "down", "right"]:
+        var rect: Rect2 = dp[dir]
+        var active = touch_dirs.values().has({"up": Vector2(0, -1), "down": Vector2(0, 1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}[dir])
+        draw_rect(rect, Color(1.0, 1.0, 1.0, 0.45) if active else Color(0.25, 0.2, 0.15, 0.14))
+        draw_rect(rect, Color(p["wall_top"]), false, 1.5)
+        var cc = rect.get_center()
+        var tri := PackedVector2Array()
+        if dir == "up":
+            tri = PackedVector2Array([cc + Vector2(0, -7), cc + Vector2(8, 6), cc + Vector2(-8, 6)])
+        elif dir == "down":
+            tri = PackedVector2Array([cc + Vector2(0, 7), cc + Vector2(-8, -6), cc + Vector2(8, -6)])
+        elif dir == "left":
+            tri = PackedVector2Array([cc + Vector2(-7, 0), cc + Vector2(6, -8), cc + Vector2(6, 8)])
+        else:
+            tri = PackedVector2Array([cc + Vector2(7, 0), cc + Vector2(-6, 8), cc + Vector2(-6, -8)])
+        draw_colored_polygon(tri, Color(p["ink"]))
+    draw_string(ui_font, Vector2(180, 400), "Touch / mouse: hold the arrow buttons to move" if language == "en" else "اللمس / الماوس: استمر بالضغط على الأسهم للتحرك", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(p["ink"]))
+    draw_string(ui_font, Vector2(180, 425), "M mute · L language · V variant · R restart · N next", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(p["ink"]))
 `;
+
   const verifyGd = `extends SceneTree
 func _init() -> void:
     _run.call_deferred()
@@ -438,6 +502,6 @@ func _run() -> void:
     await process_frame
     quit(0 if passed else 1)
 `;
-  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network or external art is used.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, M toggles synthesized sound cues, Esc quits.\n\nHeadless logic self-test: \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE.\n\nKnown parity gaps in this reference port: no external creative asset/cinematic query pipeline, no touch d-pad. Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout and synthesized sine/triangle/sawtooth cues with M mute are included. It is a real Godot reference game project, not a store/release build.\n`;
+  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network or external art is used.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, M toggles synthesized sound cues, Esc quits.\n\nHeadless logic self-test: \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE.\n\nKnown parity gaps in this reference port: no external creative asset/cinematic query pipeline. Touch/mouse d-pad added in a lower strip; Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout and synthesized sine/triangle/sawtooth cues with M mute are included. It is a real Godot reference game project, not a store/release build.\n`;
   return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'verify.gd': verifyGd, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n', 'NotoSansArabic-Regular.ttf': readFileSync(ARABIC_FONT), 'NotoSansArabic-OFL.txt': readFileSync(ARABIC_FONT_OFL) };
 }

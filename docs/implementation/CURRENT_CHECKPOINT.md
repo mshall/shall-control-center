@@ -1,5 +1,16 @@
 # Current Checkpoint
 
+## CP-2026-12-21-154 — Godot reference touch/mouse d-pad in lower 100px control strip; real touch + desktop mouse movement QA
+
+**Status: new goal active; 614 tests (613 pass, 1 skipped); #35 still Partial.**
+
+- Reference viewport changed to **640×460** (960×690 window; 360px world + 100px lower control strip) so d-pad does not cover gameplay; drew four arrow buttons `up(62,370,54,32)`, `left(28,406,54,32)`, `down(62,406,54,32)`, `right(96,406,54,32)` with active highlight via touched directions, plus localized Touch/mouse + key hints.
+- Input: `_dpad_at()` hit tests; `_unhandled_input()` handles `InputEventScreenTouch` (touch index dictionary) and mouse left `InputEventMouseButton` using `get_viewport().get_mouse_position()` (raw event.position did not hit in Web mouse QA; viewport mouse position fixed it); movement sums keyboard vector + normalized `touch_dirs["_sum"]`, so keyboard remains unaffected. Typed Vector2 inference parse error caught/fixed by real Godot run.
+- Real Godot 4.8 headless selftest exit **0** with same `levels=3 completed=3 runComplete=true stumbles=0 soundEvents=32`, zero stderr.
+- Real Chromium QA `reports/evidence/v6-godot-reference-dpad-qa-2026-12-21.json` + `v6-godot-reference-touch.png`: touch context hold on right button moved x **76→263.495**, desktop context mouse hold moved x **76→240.995**; both zero console errors. Refreshed browser QA still collected a light/soundEvents=2/Arabic/mute/FPS with zero errors; English/Arabic/muted/touch screenshots refreshed.
+- Product test extended for `_dpad_at`/ScreenTouch/MouseButton/get_mouse_position/touch_dirs and removal of touch gap; suite 614 (613 pass, 1 skip). Owner report/master V6-09/acceptance #35 updated.
+- Limits: touch/mouse tested at one button each (right hold), no diagonal/multi-touch/long-route edge case; mouse hold not proven in a `hasTouch` context (desktop context works); control-strip changes canvas height/world layout vs earlier 640×360 screenshots; **external creative asset/cinematic query pipeline** and Arabic mixed-direction layout polish remain; full real-keyboard 3-level/save/variant/shadow QA, engine mobile/desktop/store/release builds remain; BR-09 native/screen-reader blocked on locked desktop.
+
 ## CP-2026-12-21-153 — Godot reference synthesized audio cues + saved M mute; real Web collect/soundEvents/mute QA
 
 **Status: new goal active; 614 tests (613 pass, 1 skipped); #35 still Partial.**
