@@ -24,7 +24,7 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | D08 | Successful staged upgrade/incompatible refusal/failed migration/rollback/channel consent | Partial | w45 local update engine merged (18 tests): staging/sha256/channel/consent/gates/backup/rollback/crash recovery/failure quarantine; no app UI/HTTP/host wiring, no real app-bundle update install |
 | U01 | Quick Chat hotkey works, conflicts, focus/lock/user/workspace/privacy/permission respected | Pending | Not built |
 | U02 | Dock actions + menu-bar commands with realistic jobs/locked/no-account | Pending | w40 native menu-bar worker active; Dock actions not built |
-| U03 | Native notifications auth/refusal/actions/grouping/quiet hours/stale/account switch | Pending | Not built; existing proactive notification API/UI only |
+| U03 | Native notifications auth/refusal/actions/grouping/quiet hours/stale/account switch | Partial | w64 pure policy 36 tests covers prefs/quiet hours/DST/dedupe/grouping/digest/actions/stale/account switch/opaque lock-screen; not wired to OS UNUserNotificationCenter/DB/UI |
 | U04 | Finder selection, screenshot preview/cancel/redaction/denial; no passive capture | Pending | Not built; macOS OS permissions manual |
 | U05 | Four isolated project windows with split/detach/restore/safe drag-drop/unchanged target | Pending | Native single window only |
 | U06 | Settings via profile/gear/shortcut/mobile; Arabic/English/light/dark/large text/search/defaults | Partial | w47 merged: profile/gear/Cmd+, opens Account & Login, 390x844 mobile smoke; V6.2 registry not wired, new account content English only, no full light/dark/Arabic/large-text matrix |

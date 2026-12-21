@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-218 — V6.4 notification policy core merged from w64; 1267 tests
+
+**Status: goal round 35; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified.**
+
+- Merged w64 (`e342375`) pure `notificationPolicy.js` + 36 tests: scoped preferences, quiet hours with IANA timezone/DST, dedupe/grouping/digest, permission opt-in, authorization recheck, opaque action IDs/minimal lock-screen copy, stale rejection, account-switch clearing, bounded serialization. Not wired to runtime routes/Swift/UNUserNotificationCenter/UI/DB.
+- Full suite **1267 tests, 1264 pass, 0 fail, 3 skipped**. Wave-5 workers w60–w63,w65,w66 active.
+
 ## CP-2026-12-21-216/217 — Wave-4 parallel merges complete; full suite 1231 green
 
 **Status: goal round 34; V6.5/V6.4 active; real Google login unverified; live verified vendors 4/40; plugin/update/auth UI wiring pending.**
