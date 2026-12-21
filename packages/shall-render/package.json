@@ -1,0 +1,19 @@
+{
+  "name": "@shall/shall-render",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Safe, typed, versioned message-block schema, Markdown parser and HTML renderer core for rich responses (v1)",
+  "license": "UNLICENSED",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
