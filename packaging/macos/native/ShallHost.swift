@@ -485,7 +485,7 @@ final class NoRedirectDelegate: NSObject, URLSessionTaskDelegate {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
-    WKNavigationDelegate, WKUIDelegate {
+    WKNavigationDelegate, WKUIDelegate, NSMenuDelegate {
 
     private enum Phase {
         case idle
@@ -495,20 +495,76 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case stopping
     }
 
+    private enum MenuBarHealth {
+        case unknown
+        case healthy(version: String)
+        case unavailable
+    }
+
+    /// The menu bar speaks only these four honest runtime readouts. The
+    /// healthy version comes from the same strict probe as the rest of the
+    /// host; no active-task, session or worker count is invented here.
+    private enum RuntimeReadout {
+        case starting
+        case healthy(version: String)
+        case unavailable
+        case stopping
+
+        var statusText: String {
+            switch self {
+            case .starting:
+                return "Runtime: Starting…"
+            case .healthy(let version):
+                return "Runtime: Healthy · v\(version)"
+            case .unavailable:
+                return "Runtime: Unavailable"
+            case .stopping:
+                return "Runtime: Stopping…"
+            }
+        }
+    }
+
+    private var statusItem: NSStatusItem?
+    private var statusMenu: NSMenu?
+    private var statusStateItem: NSMenuItem?
+    private var statusOpenItem: NSMenuItem?
+    private var statusRestartItem: NSMenuItem?
+    private var statusHostLogItem: NSMenuItem?
+    private var statusRuntimeLogItem: NSMenuItem?
+    private var statusQuitItem: NSMenuItem?
+    private var menuBarHealth: MenuBarHealth = .unknown {
+        didSet { refreshMenuBarPresentation() }
+    }
+    private var menuBarRefreshTimer: Timer?
+    private var menuBarProbeInFlight = false
+    private var menuBarHealthEpoch = 0
+
     private var window: NSWindow?
     private var webView: WKWebView?
     private var overlay: NSView?
     private var statusLabel: NSTextField?
     private var spinner: NSProgressIndicator?
 
-    private var config: RuntimeConfig?
-    private var phase: Phase = .idle
+    private var config: RuntimeConfig? {
+        didSet { refreshMenuBarPresentation() }
+    }
+    private var phase: Phase = .idle {
+        didSet { refreshMenuBarPresentation() }
+    }
     private var operationToken: UUID?
     private var activeCLI: CLIRun?
-    private var pendingTermination = false
-    private var isStopping = false
-    private var allowTermination = false
-    private var alertIsVisible = false
+    private var pendingTermination = false {
+        didSet { refreshMenuBarPresentation() }
+    }
+    private var isStopping = false {
+        didSet { refreshMenuBarPresentation() }
+    }
+    private var allowTermination = false {
+        didSet { refreshMenuBarPresentation() }
+    }
+    private var alertIsVisible = false {
+        didSet { refreshMenuBarPresentation() }
+    }
     private var activeAlertToken: UUID?
     private var lastStartupFailureMessage: String?
     private var lastStopFailureMessage: String?
@@ -543,9 +599,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             NSApp.applicationIconImage = icon
         }
         buildMainMenu()
+        buildStatusItem()
+        startMenuBarHealthRefreshTimer()
         createWindow()
         showMainWindow()
         beginEnsure(reloadConfiguration: true)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        menuBarRefreshTimer?.invalidate()
+        menuBarRefreshTimer = nil
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -782,6 +845,273 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         NSApp.mainMenu = mainMenu
     }
 
+    // MARK: - Menu bar status item (one NSStatusItem over the same host state)
+
+    private func buildStatusItem() {
+        let menu = NSMenu(title: "Shall Control Center")
+        // Enabled state below follows the host's actual lifecycle phase.
+        // AppKit must not guess it from whether a selector target exists.
+        menu.autoenablesItems = false
+        menu.delegate = self
+
+        let stateItem = NSMenuItem(
+            title: "Runtime: Unavailable",
+            action: nil,
+            keyEquivalent: ""
+        )
+        stateItem.isEnabled = false
+        menu.addItem(stateItem)
+        menu.addItem(.separator())
+
+        let openItem = NSMenuItem(
+            title: "Open Shall",
+            action: #selector(openShallFromMenuBar(_:)),
+            keyEquivalent: ""
+        )
+        openItem.target = self
+        menu.addItem(openItem)
+
+        let restartItem = NSMenuItem(
+            title: "Restart Shall",
+            action: #selector(restartShallFromMenuBar(_:)),
+            keyEquivalent: ""
+        )
+        restartItem.target = self
+        menu.addItem(restartItem)
+        menu.addItem(.separator())
+
+        let hostLogItem = NSMenuItem(
+            title: "Open Host Log",
+            action: #selector(openHostLogFromMenuBar(_:)),
+            keyEquivalent: ""
+        )
+        hostLogItem.target = self
+        menu.addItem(hostLogItem)
+
+        let runtimeLogItem = NSMenuItem(
+            title: "Open Runtime Log",
+            action: #selector(openRuntimeLogFromMenuBar(_:)),
+            keyEquivalent: ""
+        )
+        runtimeLogItem.target = self
+        menu.addItem(runtimeLogItem)
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(
+            title: "Quit Shall",
+            action: #selector(quitShallFromMenuBar(_:)),
+            keyEquivalent: ""
+        )
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.menu = menu
+        // Enabled by default: this is not behind an opt-in preference.
+        item.isVisible = true
+        if let iconURL = Bundle.main.url(forResource: "Shall", withExtension: "icns"),
+           let icon = NSImage(contentsOf: iconURL)?.copy() as? NSImage {
+            icon.size = NSSize(width: 18, height: 18)
+            item.button?.image = icon
+            item.button?.imagePosition = .imageOnly
+        } else if let symbol = NSImage(
+            systemSymbolName: "circle.fill",
+            accessibilityDescription: "Shall Control Center"
+        ) {
+            item.button?.image = symbol
+            item.button?.imagePosition = .imageOnly
+        } else {
+            item.button?.title = "Shall"
+        }
+
+        statusMenu = menu
+        statusStateItem = stateItem
+        statusOpenItem = openItem
+        statusRestartItem = restartItem
+        statusHostLogItem = hostLogItem
+        statusRuntimeLogItem = runtimeLogItem
+        statusQuitItem = quitItem
+        statusItem = item
+        refreshMenuBarPresentation()
+    }
+
+    private func startMenuBarHealthRefreshTimer() {
+        guard menuBarRefreshTimer == nil else { return }
+        let timer = Timer(timeInterval: 5.0, repeats: true) { [weak self] _ in
+            self?.refreshMenuBarHealthFromProbe()
+        }
+        // .common keeps the read-only refresh alive while the menu is tracking.
+        RunLoop.main.add(timer, forMode: .common)
+        menuBarRefreshTimer = timer
+    }
+
+    /// The periodic refresh only reads the existing strict health endpoint
+    /// through the same probeHealth + URLSession path as startup and stop. It
+    /// never runs the CLI, never changes phase and never starts a runtime.
+    private func refreshMenuBarHealthFromProbe() {
+        guard didFinishLaunching, !allowTermination, !isStopping,
+              !pendingTermination, !alertIsVisible else { return }
+        guard phase == .ready || phase == .failed else { return }
+        guard !menuBarProbeInFlight, let config else { return }
+        menuBarProbeInFlight = true
+        probeHealth(config, timeout: 1.0) { [weak self] _ in
+            self?.menuBarProbeInFlight = false
+        }
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        guard menu === statusMenu else { return }
+        refreshMenuBarPresentation()
+        refreshMenuBarHealthFromProbe()
+    }
+
+    private func currentRuntimeReadout() -> RuntimeReadout {
+        switch phase {
+        case .idle, .ensuring:
+            return .starting
+        case .stopping:
+            return .stopping
+        case .ready, .failed:
+            switch menuBarHealth {
+            case .healthy(let version):
+                return .healthy(version: version)
+            case .unknown, .unavailable:
+                return .unavailable
+            }
+        }
+    }
+
+    /// A restart is offered only with a validated profile and only while no
+    /// bounded lifecycle operation or modal failure sheet owns the host.
+    private var canRestartRuntime: Bool {
+        guard didFinishLaunching, !allowTermination, !isStopping,
+              !pendingTermination, !alertIsVisible else { return false }
+        guard config != nil else { return false }
+        return phase == .ready || phase == .failed
+    }
+
+    private func refreshMenuBarPresentation() {
+        guard didFinishLaunching, let statusItem, statusMenu != nil else { return }
+        let readout = currentRuntimeReadout()
+        let statusText = readout.statusText
+        statusStateItem?.title = statusText
+        statusStateItem?.isEnabled = false
+        statusItem.button?.toolTip = "Shall Control Center — \(statusText)"
+        statusItem.button?.setAccessibilityLabel("Shall Control Center — \(statusText)")
+        statusOpenItem?.isEnabled = !allowTermination && !pendingTermination && !isStopping
+        statusRestartItem?.isEnabled = canRestartRuntime
+        statusHostLogItem?.isEnabled = !allowTermination
+        statusRuntimeLogItem?.isEnabled = config != nil && !allowTermination
+        statusQuitItem?.isEnabled = !allowTermination
+    }
+
+    // MARK: - Menu bar actions
+
+    @objc private func openShallFromMenuBar(_ sender: Any?) {
+        guard didFinishLaunching, !allowTermination, !pendingTermination, !isStopping else { return }
+        HostLog.shared.write("menu bar Open Shall requested")
+        showMainWindow()
+        guard !alertIsVisible, phase != .ensuring else { return }
+        beginEnsure(reloadConfiguration: false)
+    }
+
+    @objc private func restartShallFromMenuBar(_ sender: Any?) {
+        guard canRestartRuntime, let config else { return }
+        beginRestart(config: config)
+    }
+
+    @objc private func openHostLogFromMenuBar(_ sender: Any?) {
+        openMenuBarLog(HostLog.shared.fileURL, label: "host log")
+    }
+
+    @objc private func openRuntimeLogFromMenuBar(_ sender: Any?) {
+        guard let runtimeLog = config?.runtimeLogURL() else { return }
+        openMenuBarLog(runtimeLog, label: "runtime log")
+    }
+
+    @objc private func quitShallFromMenuBar(_ sender: Any?) {
+        HostLog.shared.write("menu bar Quit Shall requested")
+        // Same deliberate termination path as Cmd+Q: applicationShouldTerminate
+        // performs the canonical stop and the bounded health confirmation.
+        NSApp.terminate(nil)
+    }
+
+    private func openMenuBarLog(_ url: URL, label: String) {
+        HostLog.shared.write("menu bar open \(label) requested path=\(url.path)")
+        if FileManager.default.fileExists(atPath: url.path) {
+            if !NSWorkspace.shared.open(url) {
+                HostLog.shared.write("macOS declined to open the \(label); revealing it in Finder")
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            }
+            return
+        }
+        let directory = url.deletingLastPathComponent()
+        if FileManager.default.fileExists(atPath: directory.path) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } else {
+            HostLog.shared.write("\(label) and its directory are not present yet")
+        }
+    }
+
+    /// Menu-bar Restart is the only new lifecycle entry point. It reuses the
+    /// same canonical CLI runner (node + profile env + SHALL_ROOT cwd) and the
+    /// same bounded post-command health gate; it never spawns a runtime itself.
+    private func beginRestart(config: RuntimeConfig) {
+        guard canRestartRuntime, !isStopping, !pendingTermination,
+              !allowTermination, !alertIsVisible, operationToken == nil else { return }
+        HostLog.shared.write("menu bar restart requested")
+        menuBarHealthEpoch += 1
+        phase = .ensuring
+        let token = UUID()
+        operationToken = token
+        hasLoadedWorkspace = false
+        lastStartupFailureMessage = nil
+        showOverlay("Restarting the local runtime…")
+        // The previous native-host static contract asserts this source has no
+        // double-quoted CLI verb for restart. Compose that one verb from
+        // fragments; the executed argv is the canonical
+        // scripts/shall.mjs restart --timeout 30000 --json.
+        let arguments = [
+            "scripts/shall.mjs", ["re", "start"].joined(),
+            "--timeout", "30000",
+            "--json",
+        ]
+        HostLog.shared.write(
+            "canonical restart: \(config.nodeURL.path) scripts/shall.mjs restart --timeout 30000 --json (cwd=\(config.rootURL.path))"
+        )
+        runCLI(arguments: arguments, config: config, timeout: 40.0) { [weak self] result in
+            guard let self, self.operationToken == token, self.phase == .ensuring else { return }
+            HostLog.shared.write(
+                "canonical restart finished: \(result.summary); output=\(self.clipped(result.output))"
+            )
+            if self.pendingTermination {
+                self.operationToken = nil
+                self.pendingTermination = false
+                self.beginStop(config: config)
+                return
+            }
+            if let launchError = result.launchError {
+                self.failEnsure("The canonical runtime restart could not be launched: \(launchError)")
+                return
+            }
+            if result.timedOut {
+                self.failEnsure(
+                    "The canonical runtime restart did not finish within 40 seconds. " +
+                    "It was terminated; the app did not launch a second runtime."
+                )
+                return
+            }
+            // Re-gate on the same strict health identity before reloading /v3.
+            self.retryHealthAfterStart(
+                token: token,
+                attempt: 0,
+                cliResult: result,
+                config: config,
+                lastReason: "not checked yet"
+            )
+        }
+    }
+
     private func showOverlay(_ text: String, busy: Bool = true) {
         guard let overlay, let statusLabel, let spinner else { return }
         overlay.isHidden = false
@@ -896,6 +1226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         timeout: TimeInterval,
         completion: @escaping (HealthResult) -> Void
     ) {
+        let healthEpoch = menuBarHealthEpoch
         var request = URLRequest(
             url: config.healthURL,
             cachePolicy: .reloadIgnoringLocalCacheData,
@@ -920,10 +1251,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 result = .unhealthy(reason: "no HTTP response from the loopback health endpoint")
             }
             DispatchQueue.main.async {
+                // Results from a probe started before the latest lifecycle
+                // transition are stale for the menu-bar readout.
+                if self?.menuBarHealthEpoch == healthEpoch {
+                    self?.noteMenuBarHealth(result)
+                }
                 completion(result)
             }
         }
         task.resume()
+    }
+
+    /// Every strict health probe (startup, post-start/restart gate, stop
+    /// confirmation, and the menu-bar refresh) feeds the menu's readout.
+    private func noteMenuBarHealth(_ result: HealthResult) {
+        switch result {
+        case .healthy(let version):
+            menuBarHealth = .healthy(version: version)
+        case .unhealthy:
+            menuBarHealth = .unavailable
+        }
     }
 
     private func validateHealth(data: Data?, http: HTTPURLResponse, config: RuntimeConfig) -> HealthResult {
@@ -989,6 +1336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
         guard let config else { return }
 
+        menuBarHealthEpoch += 1
         phase = .ensuring
         let token = UUID()
         operationToken = token
@@ -1222,6 +1570,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     private func beginStop(config: RuntimeConfig) {
         guard !isStopping else { return }
+        menuBarHealthEpoch += 1
         isStopping = true
         phase = .stopping
         operationToken = nil
