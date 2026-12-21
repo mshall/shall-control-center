@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-123 — V6 exported Godot web build accepts real ArrowRight input; state marker emitted; selftest still passes
+
+**Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**
+
+- `main.gd` now records `start_position`/`moved_reported` and prints `SHALL_GODOT_PLAYER_MOVED: <pos>` once the player moves >5 from start; product test asserts the marker/fields. No change to self-test objective logic.
+- Chromium QA against the real exported Godot web build: focused canvas, pressed/hold ArrowRight 700ms via Playwright; page console logged `SHALL_GODOT_PLAYER_MOVED: (75.33333, 212.0)`; title Godot Web Trial, canvas 1, zero page/app console errors; refreshed export bytes 32,306,341 (pck 5,676 B because script change). Evidence `reports/evidence/v6-godot-web-export-qa-2026-12-21.json` (arrowMovedMarker=true) + updated screenshot `v6-godot-web-export-play.png`.
+- Re-ran scaffold selftest QA: Godot 4.8 headless marker/self-test exit 0, output now includes player-moved line and `SHALL_GODOT_SELFTEST_DONE done=true collected=4`; zero browser console errors; evidence `v6-godot-scaffold-selftest-qa-2026-12-21.json` refreshed. Tests remain 607 (no new test count).
+- Limits: real keyboard movement tested, not full completion via manual input; scripted selftest drives completion; minimal generated-world Godot demo only; Chromium only; no export matrix/store; WebGL performance warnings remain.
+
 ## CP-2026-12-21-122 — V6 real Godot 4.8 Web export of the minimal scaffold launched in Chromium
 
 **Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**

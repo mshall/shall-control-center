@@ -1,7 +1,7 @@
 {
-  "gameId": "gp_e9bebed7-371",
+  "gameId": "gp_b3b80784-5c0",
   "engine": "godot",
-  "engineProjectRef": "game-projects/gp_e9bebed7-371/godot",
+  "engineProjectRef": "game-projects/gp_b3b80784-5c0/godot",
   "configuredGodot": "configured",
   "cardShowsGodotRef": true,
   "worldName": "Godot Lantern World",
@@ -38,7 +38,7 @@
     "args": [
       "--headless",
       "--path",
-      "<temp>/game-projects/gp_e9bebed7-371/godot",
+      "<temp>/game-projects/gp_b3b80784-5c0/godot",
       "--quit-after",
       "8"
     ],
@@ -52,7 +52,7 @@
     "exitCode": 0,
     "timedOut": false,
     "doneOk": true,
-    "outputTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_SCAFFOLD_OK: Godot Lantern Trial\nSHALL_GODOT_SCAFFOLD_COMPLETE after 0.1s\nSHALL_GODOT_SELFTEST_DONE done=true collected=4\n"
+    "outputTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_SCAFFOLD_OK: Godot Lantern Trial\nSHALL_GODOT_PLAYER_MOVED: (242.0, 279.0)\nSHALL_GODOT_SCAFFOLD_COMPLETE after 0.1s\nSHALL_GODOT_SELFTEST_DONE done=true collected=4\n"
   },
   "consoleErrors": []
 }
