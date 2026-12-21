@@ -95,6 +95,10 @@ import {
 import {
   createCredentialVault, createMemoryCredentialStore,
 } from '../../../packages/shall-plugins/src/secure-store-contract.js';
+import {
+  createConnectionMetadataStore, CONNECTION_STORE_FORMAT, CONNECTION_STORE_VERSION,
+  CONNECTION_STORE_FILENAME,
+} from '../../../packages/shall-plugins/src/connection-store.js';
 import { createMacosKeychainVault } from '../../../scripts/macos-keychain-vault.mjs';
 // V6.4 safe local update engine (sync, local-filesystem only; no network or auto-install).
 import {
@@ -439,6 +443,10 @@ export function createApp({
   pluginConnectionAttemptTtlMs = null,
   pluginConnectionRefreshSkewMs = null,
   pluginConnectionAuditLimit = null,
+  // V6.5 provider persistence: override the safe metadata JSON path (default:
+  // <profile data dir>/plugin-connections.json). The `:memory:` DB with no
+  // explicit dataDir keeps the old process-memory behaviour (unit tests).
+  pluginConnectionMetadataFile = null,
   // Test-only loopback provider descriptor; ignored unless the two env flags
   // + non-production + isolated data + loopback-only descriptor all hold.
   pluginConnectionTestProvider = null,
@@ -5967,10 +5975,13 @@ export function createApp({
   // never fall back to that cookie, and the lifecycle still verifies state,
   // provider, window, active user, identity and scopes. In legacy mode all
   // paths are scoped to the bootstrap owner like every V3 API.
-  // SAFE METADATA (records/defaults/audit) and pending attempts live only in
-  // process memory: no durable metadata/hydration store is wired yet.
+  // SAFE METADATA (public records/defaults/redacted audit) and a HASH-ONLY
+  // pending-attempt index are hydrated at boot from a 0600 JSON file under the
+  // profile data dir and written after every mutating connection route (the
+  // `:memory:` DB with no explicit dataDir keeps process-memory only).
   // Credential bundles go only to the injected vault — never to a record,
-  // audit entry, log or response.
+  // audit entry, log, persisted file or response. State/nonce/PKCE verifier,
+  // authorization codes and cookies are never persisted.
   // No route ever returns an access token (there is no token-export route).
 
   const pluginConnectionErrorStatus = Object.freeze({
@@ -6017,13 +6028,46 @@ export function createApp({
     : (process.platform === 'darwin'
       ? { backend: 'macos-keychain', persistent: true }
       : { backend: 'memory-reference', persistent: false }));
-  const pluginConnectionPersistence = () => ({
-    metadata: 'process-memory',
-    pendingAttempts: 'process-memory',
-    credentials: typeof pluginConnectionVaultFactory === 'function'
+  // V6.5 provider persistence: connection records, defaults, the redacted audit
+  // and a HASH-ONLY pending-attempt index survive restarts in a 0600 JSON file
+  // under the profile data dir. Never credentials: those live only in the
+  // injected vault (macOS Keychain by default) under the stable conn_… id.
+  // A `:memory:` DB with no explicit dataDir is the throw-away unit-test
+  // shape, so it keeps the previous process-memory behaviour. Passing an
+  // explicit dataDir or pluginConnectionMetadataFile enables the file store.
+  const pluginConnectionMetadataFileResolved = typeof pluginConnectionMetadataFile === 'string' && pluginConnectionMetadataFile.trim()
+    ? resolve(pluginConnectionMetadataFile)
+    : null;
+  const pluginConnectionMetadataEnabled = pluginConnectionMetadataFileResolved !== null
+    || !(dbPath === ':memory:' && dataDir === undefined);
+  const pluginConnectionMetadataPath = pluginConnectionMetadataEnabled
+    ? (pluginConnectionMetadataFileResolved ?? join(effectiveDataDir, CONNECTION_STORE_FILENAME))
+    : null;
+  let pluginConnectionMetadataStore = null;
+  if (pluginConnectionMetadataPath) {
+    try { pluginConnectionMetadataStore = createConnectionMetadataStore({ filePath: pluginConnectionMetadataPath }); }
+    catch { pluginConnectionMetadataStore = null; }
+  }
+  const pluginConnectionStoreHealth = { loaded: false, degraded: false, code: null };
+  const pluginConnectionPersistence = () => {
+    const credentials = typeof pluginConnectionVaultFactory === 'function'
       ? 'injected-vault'
-      : (process.platform === 'darwin' ? 'macos-keychain' : 'memory-reference'),
-  });
+      : (process.platform === 'darwin' ? 'macos-keychain' : 'memory-reference');
+    if (!pluginConnectionMetadataStore) {
+      return { metadata: 'process-memory', pendingAttempts: 'process-memory', credentials };
+    }
+    return {
+      metadata: 'json-file',
+      pendingAttempts: 'json-file-hash-index',
+      credentials,
+      store: {
+        format: CONNECTION_STORE_FORMAT,
+        version: CONNECTION_STORE_VERSION,
+        loaded: pluginConnectionStoreHealth.loaded,
+        degraded: pluginConnectionStoreHealth.degraded,
+      },
+    };
+  };
 
   // Public PKCE flow configuration. The 8 merged placeholders stay
   // unconfigured (clientId/redirectUri blank) unless SHALL_PLUGIN_CONNECTION_FLOWS
@@ -6199,7 +6243,10 @@ export function createApp({
   // up from the unguessable single-use state the lifecycle issued at begin.
   // Entries outlive a consumed attempt so a replay still reports
   // attempt_replayed (not state_mismatch) until the lifecycle prunes it.
+  // Keyed by SHA-256(state) — never by the raw state value — so the same index
+  // can be exported to the 0600 metadata file without persisting the state.
   const pluginConnectionAttempts = new Map();
+  const pluginConnectionStateHash = (value) => createHash('sha256').update(String(value)).digest('hex');
   const pluginConnectionNowMs = () => {
     const value = pluginConnectionNowResolved();
     if (value instanceof Date) return value.getTime();
@@ -6208,11 +6255,18 @@ export function createApp({
   };
   const pluginConnectionPruneAttempts = () => {
     const now = pluginConnectionNowMs();
-    for (const [state, indexed] of pluginConnectionAttempts) {
+    let removed = 0;
+    for (const [stateHash, indexed] of pluginConnectionAttempts) {
       // Mirrors ATTEMPT_RETENTION_MS (1 h) in connection-lifecycle.js: keep the
       // index until the lifecycle itself has pruned the consumed attempt.
-      if (indexed.expiresAtMs + 60 * 60 * 1000 < now) pluginConnectionAttempts.delete(state);
+      if (indexed.expiresAtMs + 60 * 60 * 1000 < now) {
+        pluginConnectionAttempts.delete(stateHash);
+        removed += 1;
+      }
     }
+    // Cleanup is durable: the next read no longer sees the expired attempt.
+    if (removed > 0 && pluginConnectionMetadataStore) pluginConnectionPersist();
+    return removed;
   };
   // The browser binding is a random 32-byte value set as an HttpOnly,
   // SameSite=Lax cookie at begin. Only its SHA-256 hash is kept, bound to the
@@ -6225,20 +6279,47 @@ export function createApp({
     const supplied = pluginConnectionBindingDigest(cookieValue);
     return supplied.length === indexed.bindingHash.length && timingSafeEqual(supplied, indexed.bindingHash);
   };
+  // V6.5 persistence hardening: a binding-cookie admission is bound to the
+  // session + account that STARTED the attempt, re-checked live at admission.
+  // A logged-out / locked session (revoked_at is set by both), an expired
+  // session, a re-authenticated (replaced) session, a disabled account, or a
+  // session for a different account can no longer complete an in-flight
+  // attempt through the Lax cookie alone. The normal Strict-session path keeps
+  // its existing 423 locked / 403 non-owner behaviour.
+  const pluginConnectionOriginSessionValid = (indexed) => {
+    if (!authRouteGateEnabled) return true; // legacy runtime: no session exists
+    if (!indexed || typeof indexed.sessionId !== 'string' || !indexed.sessionId) return false;
+    if (typeof indexed.accountId !== 'string' || !indexed.accountId) return false;
+    try {
+      const row = db.prepare('SELECT * FROM shall_account_sessions WHERE id = ?').get(indexed.sessionId);
+      if (!row || row.revoked_at) return false;
+      if (row.account_id !== indexed.accountId) return false;
+      const nowMs = authNowMs();
+      if (nowMs >= Date.parse(row.absolute_expires_at) || nowMs >= Date.parse(row.idle_expires_at)) return false;
+      const account = db.prepare(`SELECT a.status AS account_status, a.user_id AS user_id, u.status AS user_status
+        FROM shall_accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ?`).get(row.account_id);
+      if (!account || account.account_status !== 'active' || account.user_status !== 'active') return false;
+      if (account.user_id !== indexed.entry.userKey) return false;
+      return true;
+    } catch { return false; }
+  };
   // Auth-gate predicate for the one provider-callback GET route. It never
   // replaces the lifecycle's own state/provider/window/user/identity/scope
   // checks: it only proves this browser started the attempt identified by the
-  // (still single-use, TTL-checked) state. Every other route, and any state
-  // without a matching cookie, remains 401 while signed out.
+  // (still single-use, TTL-checked) state AND that the originating session /
+  // account is still live (not revoked, locked, timed out or switched).
+  // Every other route, and any state without a matching cookie, remains 401
+  // while signed out.
   const pluginConnectionCallbackBindingAdmission = (c) => {
     if (c.req.method.toUpperCase() !== 'GET') return null;
     if (!/^\/api\/v1\/plugins\/connections\/[^/]+\/callback$/.test(c.req.path)) return null;
     const state = c.req.query('state');
     if (typeof state !== 'string' || !state) return null;
     pluginConnectionPruneAttempts();
-    const indexed = pluginConnectionAttempts.get(state) ?? null;
+    const indexed = pluginConnectionAttempts.get(pluginConnectionStateHash(state)) ?? null;
     if (!indexed) return null;
-    return pluginConnectionBindingMatches(indexed, getCookie(c, PLUGIN_CONNECTION_BINDING_COOKIE)) ? indexed : null;
+    if (!pluginConnectionBindingMatches(indexed, getCookie(c, PLUGIN_CONNECTION_BINDING_COOKIE))) return null;
+    return pluginConnectionOriginSessionValid(indexed) ? indexed : null;
   };
   const pluginConnectionBindingCookieSecure = (c, providerId) => {
     if (authCookieSecure) return true;
@@ -6262,6 +6343,171 @@ export function createApp({
     'identity_unverified', 'scopes_unverified', 'no_useful_capability', 'credential_missing', 'storage_failed',
     'operation_failed',
   ]);
+
+  // --- V6.5 provider persistence: safe metadata file hydrate / save ---------
+  // Scopes whose lifecycle entry could not be created at boot (for example a
+  // vault factory that threw) are kept verbatim in the next saved document so
+  // a transient failure never silently discards their metadata.
+  const pluginConnectionUnrestoredScopes = [];
+  const pluginConnectionBuildMetadataDocument = () => {
+    const now = pluginConnectionNowMs();
+    const scopes = [];
+    const includedScopes = new Set();
+    for (const entry of pluginConnectionRegistry.values()) {
+      try {
+        includedScopes.add(pluginConnectionKey(entry.userKey, entry.workspaceId, entry.providerId));
+        scopes.push({
+          userKey: entry.userKey, workspaceId: entry.workspaceId, providerId: entry.providerId,
+          state: entry.lifecycle.exportState(),
+        });
+      } catch { /* one unreadable lifecycle must not block persisting the rest */ }
+    }
+    for (const preserved of pluginConnectionUnrestoredScopes) {
+      const key = pluginConnectionKey(preserved.userKey, preserved.workspaceId, preserved.providerId);
+      if (!includedScopes.has(key)) scopes.push(preserved);
+    }
+    const attempts = [];
+    for (const [stateHash, indexed] of pluginConnectionAttempts) {
+      if (!indexed || !indexed.entry) continue;
+      if (!(indexed.expiresAtMs + 60 * 60 * 1000 >= now)) continue;
+      attempts.push({
+        attemptId: indexed.attemptId,
+        stateHash,
+        providerId: indexed.entry.providerId,
+        userKey: indexed.entry.userKey,
+        workspaceId: indexed.entry.workspaceId,
+        windowId: indexed.windowId,
+        route: indexed.returnTarget?.route ?? '/',
+        createdAt: new Date(indexed.createdAtMs ?? indexed.expiresAtMs).toISOString(),
+        expiresAt: new Date(indexed.expiresAtMs).toISOString(),
+        bindingHash: Buffer.from(indexed.bindingHash).toString('hex'),
+        sessionId: indexed.sessionId ?? null,
+        accountId: indexed.accountId ?? null,
+      });
+    }
+    return {
+      format: CONNECTION_STORE_FORMAT,
+      version: CONNECTION_STORE_VERSION,
+      updatedAt: new Date(now).toISOString(),
+      scopes,
+      attempts,
+    };
+  };
+  let pluginConnectionPersisting = false;
+  const pluginConnectionPersist = () => {
+    if (!pluginConnectionMetadataStore || pluginConnectionPersisting) return false;
+    pluginConnectionPersisting = true;
+    try {
+      pluginConnectionMetadataStore.save(pluginConnectionBuildMetadataDocument());
+      pluginConnectionStoreHealth.degraded = false;
+      pluginConnectionStoreHealth.code = null;
+      return true;
+    } catch {
+      pluginConnectionStoreHealth.degraded = true;
+      pluginConnectionStoreHealth.code = 'store_write_failed';
+      return false;
+    } finally {
+      pluginConnectionPersisting = false;
+    }
+  };
+  const pluginConnectionFilterStateToScope = (state, { userKey, workspaceId, providerId }) => ({
+    ...state,
+    connections: Array.isArray(state.connections)
+      ? state.connections.filter((record) => record && typeof record === 'object'
+        && record.providerId === providerId && record.scope
+        && record.scope.userKey === userKey && record.scope.workspaceId === workspaceId)
+      : [],
+    defaults: Array.isArray(state.defaults)
+      ? state.defaults.filter((row) => row && typeof row === 'object'
+        && row.providerId === providerId && row.userKey === userKey && row.workspaceId === workspaceId)
+      : [],
+    attempts: Array.isArray(state.attempts)
+      ? state.attempts.filter((row) => row && typeof row === 'object'
+        && row.providerId === providerId && row.userKey === userKey && row.workspaceId === workspaceId)
+      : [],
+  });
+  const pluginConnectionHydrateFromStore = () => {
+    if (!pluginConnectionMetadataStore) return;
+    const loaded = pluginConnectionMetadataStore.load();
+    pluginConnectionStoreHealth.loaded = loaded.ok === true;
+    if (!loaded.ok) {
+      // Fail safe: corrupt / unreadable / symlinked / oversized store → start
+      // with no persisted metadata and report the degradation. Never partially
+      // trust a damaged file.
+      pluginConnectionStoreHealth.degraded = true;
+      pluginConnectionStoreHealth.code = loaded.code ?? 'store_unreadable';
+      return;
+    }
+    const now = pluginConnectionNowMs();
+    const hydratedHashes = new Map();
+    for (const scopeEntry of loaded.state.scopes) {
+      if (!pluginConnectionFlows.has(scopeEntry.providerId)) continue;
+      let entry;
+      try {
+        entry = pluginConnectionEntry({
+          userKey: scopeEntry.userKey, workspaceId: scopeEntry.workspaceId, providerId: scopeEntry.providerId,
+        });
+      } catch {
+        pluginConnectionUnrestoredScopes.push(scopeEntry);
+        continue;
+      }
+      if (!entry) continue;
+      let result;
+      try {
+        result = entry.lifecycle.hydrateState(pluginConnectionFilterStateToScope(scopeEntry.state, scopeEntry));
+      } catch { continue; }
+      if (!result.ok) continue;
+      hydratedHashes.set(
+        pluginConnectionKey(scopeEntry.userKey, scopeEntry.workspaceId, scopeEntry.providerId),
+        new Set(result.attemptStateHashes ?? []),
+      );
+      // A restored record claims Connected/Limited: verify its vault bundle on
+      // the first connections read (never during this synchronous boot).
+      if (result.restored.connections > 0) entry.needsVaultReconcile = true;
+    }
+    for (const raw of loaded.state.attempts) {
+      const key = pluginConnectionKey(raw.userKey, raw.workspaceId, raw.providerId);
+      const entry = pluginConnectionRegistry.get(key);
+      const hashes = hydratedHashes.get(key);
+      if (!entry || !hashes || !hashes.has(raw.stateHash)) continue;
+      if (pluginConnectionAttempts.has(raw.stateHash)) continue;
+      const expiresAtMs = Date.parse(raw.expiresAt);
+      const createdAtMs = Date.parse(raw.createdAt);
+      if (!Number.isFinite(expiresAtMs) || !Number.isFinite(createdAtMs)) continue;
+      if (expiresAtMs + 60 * 60 * 1000 < now) continue;
+      pluginConnectionAttempts.set(raw.stateHash, {
+        entry,
+        attemptId: raw.attemptId,
+        windowId: raw.windowId,
+        returnTarget: { windowId: raw.windowId, route: raw.route },
+        expiresAtMs,
+        createdAtMs,
+        bindingHash: Buffer.from(raw.bindingHash, 'hex'),
+        sessionId: raw.sessionId ?? null,
+        accountId: raw.accountId ?? null,
+      });
+    }
+  };
+  let pluginConnectionVaultReconcilePromise = null;
+  const pluginConnectionReconcileHydratedVaults = async () => {
+    if (!pluginConnectionVaultReconcilePromise) {
+      pluginConnectionVaultReconcilePromise = (async () => {
+        let missing = 0;
+        for (const entry of pluginConnectionRegistry.values()) {
+          if (!entry.needsVaultReconcile) continue;
+          entry.needsVaultReconcile = false;
+          try {
+            const summary = await entry.lifecycle.reconcileWithVault();
+            missing += summary.missing ?? 0;
+          } catch { /* a failed probe leaves the record as persisted */ }
+        }
+        if (missing > 0) pluginConnectionPersist();
+      })();
+    }
+    await pluginConnectionVaultReconcilePromise;
+  };
+  pluginConnectionHydrateFromStore();
+
   // Server-derived connection scope: session/legacy owner id + validated
   // explicit workspaceId (default: the owner's default active workspace).
   const pluginConnectionScope = (c, rawWorkspaceId) => {
@@ -6357,8 +6603,9 @@ export function createApp({
 <p><a href="${pluginConnectionEscape(safeRoute)}">Return to Shall Control Center</a></p></main></body></html>`, httpStatus);
   };
 
-  app.get('/api/v1/plugins/connections', (c) => {
+  app.get('/api/v1/plugins/connections', async (c) => {
     try {
+      await pluginConnectionReconcileHydratedVaults();
       const resolved = pluginConnectionScope(c, c.req.query('workspaceId'));
       if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
       const scope = resolved.scope;
@@ -6387,8 +6634,9 @@ export function createApp({
     }
   });
 
-  app.get('/api/v1/plugins/connections/status', (c) => {
+  app.get('/api/v1/plugins/connections/status', async (c) => {
     try {
+      await pluginConnectionReconcileHydratedVaults();
       const resolved = pluginConnectionScope(c, c.req.query('workspaceId'));
       if (!resolved.ok) return pluginJsonError(c, resolved.status, resolved.code, resolved.message);
       return pluginJson(c, {
@@ -6435,10 +6683,19 @@ export function createApp({
         const expiresAtMs = Date.parse(outcome.expiresAt);
         if (state && Number.isFinite(expiresAtMs)) {
           bindingValue = randomBytes(32).toString('base64url');
-          pluginConnectionAttempts.set(state, {
-            entry, windowId: outcome.returnTarget.windowId,
-            returnTarget: outcome.returnTarget, expiresAtMs,
+          const authContext = c.get('authContext') ?? null;
+          pluginConnectionAttempts.set(pluginConnectionStateHash(state), {
+            entry,
+            attemptId: outcome.attemptId,
+            windowId: outcome.returnTarget.windowId,
+            returnTarget: outcome.returnTarget,
+            expiresAtMs,
+            createdAtMs: pluginConnectionNowMs(),
             bindingHash: pluginConnectionBindingDigest(bindingValue),
+            // The session/account that STARTED the attempt, re-checked at
+            // binding-cookie admission so a lock/logout revokes it.
+            sessionId: authContext?.session?.id ?? null,
+            accountId: authContext?.principal?.accountId ?? null,
           });
           bindingExpiresAtMs = expiresAtMs;
         }
@@ -6452,6 +6709,7 @@ export function createApp({
           maxAge: Math.max(1, Math.ceil((bindingExpiresAtMs - pluginConnectionNowMs()) / 1000)),
         });
       }
+      pluginConnectionPersist();
       return pluginJson(c, outcome);
     } catch {
       return pluginJsonError(c, 500, 'connection_begin_failed', 'the plugin connection could not be started');
@@ -6464,7 +6722,9 @@ export function createApp({
     try {
       pluginConnectionPruneAttempts();
       const state = c.req.query('state');
-      const indexed = typeof state === 'string' && state ? pluginConnectionAttempts.get(state) : null;
+      const indexed = typeof state === 'string' && state
+        ? pluginConnectionAttempts.get(pluginConnectionStateHash(state)) ?? null
+        : null;
       let entry = indexed?.entry ?? null;
       let windowId = indexed?.windowId ?? '';
       if (!entry) {
@@ -6510,6 +6770,7 @@ export function createApp({
       if (indexed && attemptConsumed && pluginConnectionBindingMatches(indexed, bindingCookie)) {
         pluginConnectionClearBindingCookie(c, providerId);
       }
+      if (indexed || outcome.ok) pluginConnectionPersist();
       return pluginConnectionReply(c, outcome, wantsHtml);
     } catch {
       return pluginConnectionReply(c, pluginConnectionFailure('operation_failed', 'the plugin connection callback could not be completed'), wantsHtml);
@@ -6530,6 +6791,7 @@ export function createApp({
       }
       const outcome = await found.entry.lifecycle.disconnectConnection({ connectionId, ...resolved.scope });
       if (!outcome.ok) return pluginConnectionOutcomeError(c, outcome);
+      pluginConnectionPersist();
       return pluginJson(c, outcome);
     } catch {
       return pluginJsonError(c, 500, 'connection_disconnect_failed', 'the plugin connection could not be disconnected');
@@ -6550,6 +6812,7 @@ export function createApp({
       }
       const outcome = await found.entry.lifecycle.setDefaultConnection({ connectionId, ...resolved.scope });
       if (!outcome.ok) return pluginConnectionOutcomeError(c, outcome);
+      pluginConnectionPersist();
       return pluginJson(c, outcome);
     } catch {
       return pluginJsonError(c, 500, 'connection_default_failed', 'the default plugin connection could not be changed');

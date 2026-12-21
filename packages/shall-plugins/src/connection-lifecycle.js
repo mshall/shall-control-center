@@ -27,6 +27,9 @@ import { assertCredentialVault, createCredentialVault } from './secure-store-con
 
 export const CONNECTION_API_VERSION = '1';
 export const CONNECTION_CONTRACT_VERSION = '1.0.0';
+// Version of the safe metadata export (exportState / hydrateState). Unknown
+// versions are refused fail-safe on hydrate.
+export const CONNECTION_STATE_VERSION = 1;
 
 export const CONNECTION_STATUS = Object.freeze({
   CONNECTED: 'Connected',
@@ -680,6 +683,40 @@ const DEFAULT_REFRESH_SKEW_MS = 60 * 1000;
 const DEFAULT_AUDIT_LIMIT = 500;
 const ATTEMPT_RETENTION_MS = 60 * 60 * 1000;
 
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+const CONNECTION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/;
+const ATTEMPT_ID_PATTERN = /^att_[A-Za-z0-9-]{8,64}$/;
+const AUDIT_TYPE_PATTERN = /^[a-z][a-z0-9_]{2,60}$/;
+
+function sha256Hex(value) {
+  return createHash('sha256').update(String(value)).digest('hex');
+}
+
+function safeText(value, max = 200) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > max || CONTROL.test(trimmed)) return null;
+  return trimmed;
+}
+
+function safeIso(value) {
+  const ms = epochFrom(value);
+  return ms === null ? null : new Date(ms).toISOString();
+}
+
+function safeIsoMs(value) {
+  return epochFrom(value);
+}
+
+// Fields that may legitimately appear on a redacted audit event. Anything else
+// (a hand-edited or malicious file could carry an `accessToken`) is dropped.
+const AUDIT_FIELDS = new Set([
+  'seq', 'at', 'type', 'providerId', 'userKey', 'workspaceId', 'attemptId', 'windowId',
+  'expiresAt', 'reason', 'missing', 'causeCode', 'connectionId', 'accountSubject',
+  'capabilityIds', 'missingScopes', 'grantedScopes', 'providerError', 'status',
+  'previousConnectionId', 'localCredentialRemoved', 'permanent',
+]);
+
 function isHookMap(value) {
   return value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every((entry) => typeof entry === 'function');
 }
@@ -824,7 +861,8 @@ export function createConnectionLifecycle(options = {}) {
     for (const [id, attempt] of attempts) {
       if (attempt.expiresAt + ATTEMPT_RETENTION_MS < now) {
         attempts.delete(id);
-        if (stateIndex.get(attempt.state) === id) stateIndex.delete(attempt.state);
+        const stateHash = attempt.stateHash ?? (typeof attempt.state === 'string' ? sha256Hex(attempt.state) : null);
+        if (stateHash && stateIndex.get(stateHash) === id) stateIndex.delete(stateHash);
       }
     }
   }
@@ -885,6 +923,10 @@ export function createConnectionLifecycle(options = {}) {
         returnTarget,
         requestedScopes,
         state,
+        // The state index is keyed by the SHA-256 of the state, never by the
+        // raw state value. That lets exportState() persist a hash-only attempt
+        // index without ever writing the state (or nonce/verifier) to disk.
+        stateHash: sha256Hex(state),
         nonce,
         codeVerifier: pkce.verifier,
         codeChallenge: pkce.challenge,
@@ -900,7 +942,7 @@ export function createConnectionLifecycle(options = {}) {
       registerSecret(pkce.verifier);
       const authorizationUrl = buildAuthorizationUrl(flow, { state, nonce, codeChallenge: pkce.challenge, scopes: requestedScopes });
       attempts.set(attemptId, attempt);
-      stateIndex.set(state, attemptId);
+      stateIndex.set(attempt.stateHash, attemptId);
       recordAudit('authorization_started', {
         providerId, userKey: scope.userKey, workspaceId: scope.workspaceId, attemptId,
         windowId: returnTarget.windowId, expiresAt: iso(expiresAt),
@@ -938,7 +980,7 @@ export function createConnectionLifecycle(options = {}) {
           remedy: 'Restart the connection from the provider settings; do not reuse an old callback URL.',
         });
       }
-      const attemptId = stateIndex.get(callback.state);
+      const attemptId = stateIndex.get(sha256Hex(callback.state));
       if (!attemptId) {
         recordAudit('authorization_rejected', { reason: 'state_mismatch' });
         throw new ConnectionError(CONNECTION_ERROR_CODES.STATE_MISMATCH, 'The authorization state does not match any pending attempt.', {
@@ -950,6 +992,18 @@ export function createConnectionLifecycle(options = {}) {
       const withTarget = (outcome) => ({ ...outcome, providerId: attempt.providerId, returnTarget: { ...attempt.returnTarget } });
       attemptContext = { providerId: attempt.providerId, returnTarget: { ...attempt.returnTarget } };
 
+      // A pending attempt that was hydrated from disk has no state / nonce /
+      // PKCE verifier (those are never persisted). It can never be completed;
+      // report it as expired once and consume the tombstone.
+      if (attempt.status === 'interrupted') {
+        attempt.status = 'expired';
+        attempt.consumedAt = now;
+        attempt.completion = 'interrupted';
+        recordAudit('authorization_expired', { ...base, reason: 'interrupted' });
+        throw new ConnectionError(CONNECTION_ERROR_CODES.ATTEMPT_EXPIRED, 'This authorization attempt was interrupted before it completed. Start a new connection attempt.', {
+          remedy: 'Start a new connection attempt from the provider settings.',
+        });
+      }
       if (attempt.status !== 'pending') {
         recordAudit('authorization_rejected', { ...base, reason: 'attempt_replayed' });
         throw new ConnectionError(CONNECTION_ERROR_CODES.ATTEMPT_REPLAYED, 'This authorization callback was already used. Start a new connection attempt.', {
@@ -1602,6 +1656,366 @@ export function createConnectionLifecycle(options = {}) {
     return [...flowMap.values()].map((flow) => structuredClone(flow));
   }
 
+  // -------------------------------------------------------------------------
+  // Safe metadata export / hydration (V6.5 provider persistence)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Export the non-secret state of this lifecycle: public connection records,
+   * default connection ids, the redacted audit ring and a hash-only attempt
+   * index. Never includes credentials, state, nonce, PKCE verifiers, codes or
+   * cookies. The result is plain JSON (structuredClone-able).
+   */
+  function exportState() {
+    const now = clock();
+    pruneAttempts(now);
+    const exportedConnections = [];
+    for (const record of connections.values()) exportedConnections.push(structuredClone(record));
+    const exportedDefaults = [];
+    for (const connectionId of defaults.values()) {
+      const record = connections.get(connectionId);
+      if (!record) continue;
+      exportedDefaults.push({
+        userKey: record.scope.userKey,
+        workspaceId: record.scope.workspaceId,
+        providerId: record.providerId,
+        connectionId,
+      });
+    }
+    const exportedAudit = audit.map((entry) => redactSecrets(structuredClone(entry), [...secrets]));
+    const exportedAttempts = [];
+    for (const attempt of attempts.values()) {
+      exportedAttempts.push({
+        attemptId: attempt.id,
+        providerId: attempt.providerId,
+        userKey: attempt.userKey,
+        workspaceId: attempt.workspaceId,
+        returnTarget: { ...attempt.returnTarget },
+        requestedScopes: [...attempt.requestedScopes],
+        createdAt: attempt.createdAt,
+        expiresAt: attempt.expiresAt,
+        status: attempt.status,
+        consumedAt: attempt.consumedAt ?? null,
+        completion: attempt.completion ?? null,
+        stateHash: attempt.stateHash ?? sha256Hex(attempt.state),
+      });
+    }
+    return {
+      version: CONNECTION_STATE_VERSION,
+      exportedAt: iso(now),
+      connections: exportedConnections,
+      defaults: exportedDefaults,
+      audit: exportedAudit,
+      attempts: exportedAttempts,
+    };
+  }
+
+  function hydrateErrorCode(value) {
+    if (value === null || value === undefined) return null;
+    if (typeof value !== 'string' || !/^[A-Za-z0-9_.:-]{1,120}$/.test(value)) return null;
+    return value;
+  }
+
+  function sanitizeHydratedAudit(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const seq = raw.seq;
+    if (!Number.isInteger(seq) || seq <= 0 || seq > Number.MAX_SAFE_INTEGER) return null;
+    const at = safeIso(raw.at);
+    if (!at) return null;
+    if (typeof raw.type !== 'string' || !AUDIT_TYPE_PATTERN.test(raw.type)) return null;
+    const entry = { seq, at, type: raw.type };
+    for (const [key, value] of Object.entries(raw)) {
+      if (key === 'seq' || key === 'at' || key === 'type' || !AUDIT_FIELDS.has(key)) continue;
+      if (typeof value === 'string') entry[key] = value.slice(0, 300);
+      else if (typeof value === 'number' || typeof value === 'boolean' || value === null) entry[key] = value;
+      else if (Array.isArray(value)) entry[key] = value.filter((item) => typeof item === 'string').map((item) => item.slice(0, 300)).slice(0, 50);
+    }
+    return entry;
+  }
+
+  /**
+   * Build a whitelisted connection record from an untrusted persisted object,
+   * re-validating it against the current provider flow (scopes, capabilities,
+   * missing scopes, status coherence). Anything unrecognised is dropped, so a
+   * persisted `accessToken` field can never enter memory or be echoed back.
+   */
+  function hydrateConnectionRecord(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'record_not_object' };
+    const id = typeof raw.id === 'string' && CONNECTION_ID_PATTERN.test(raw.id) ? raw.id : null;
+    if (!id) return { error: 'connection_id_invalid' };
+    const providerId = typeof raw.providerId === 'string' ? raw.providerId : '';
+    const flow = flowMap.get(providerId);
+    if (!flow) return { error: 'provider_not_registered' };
+    const userKey = safeText(raw.scope?.userKey, 200);
+    const workspaceId = safeText(raw.scope?.workspaceId, 200);
+    if (!userKey || !workspaceId) return { error: 'scope_invalid' };
+    const account = normalizeVerifiedIdentity(raw.account);
+    if (!account) return { error: 'account_invalid' };
+    if (raw.identityVerified !== true) return { error: 'identity_not_verified' };
+    const requestedRaw = normalizeGrantedScopes(Array.isArray(raw.requestedScopes) ? raw.requestedScopes : null);
+    if (!requestedRaw || requestedRaw.length === 0) return { error: 'requested_scopes_invalid' };
+    const requestedScopes = requestedRaw.filter((scope) => flow.scopes.requested.includes(scope));
+    if (requestedScopes.length === 0) return { error: 'requested_scopes_incompatible' };
+    const grantedRaw = normalizeGrantedScopes(Array.isArray(raw.grantedScopes) ? raw.grantedScopes : null);
+    if (!grantedRaw) return { error: 'granted_scopes_invalid' };
+    const grantedScopes = grantedRaw.filter((scope) => flow.scopes.requested.includes(scope));
+    const statusRaw = raw.status;
+    if (![CONNECTION_STATUS.CONNECTED, CONNECTION_STATUS.LIMITED, CONNECTION_STATUS.RECONNECT_REQUIRED, CONNECTION_STATUS.DISCONNECTED].includes(statusRaw)) {
+      return { error: 'status_invalid' };
+    }
+    const createdAt = safeIso(raw.createdAt);
+    const updatedAt = safeIso(raw.updatedAt);
+    if (!createdAt || !updatedAt) return { error: 'timestamp_invalid' };
+    const identityVerifiedAt = safeIso(raw.identityVerifiedAt) ?? createdAt;
+    const connectedAt = safeIso(raw.connectedAt) ?? createdAt;
+    const credentialExpiresAt = safeIso(raw.credentialExpiresAt);
+    const lastRefreshedAt = safeIso(raw.lastRefreshedAt);
+    const disconnectedAt = safeIso(raw.disconnectedAt);
+    let credentialPresent = raw.credentialPresent === true;
+    let credentialState = ['valid', 'expired', 'removed'].includes(raw.credentialState) ? raw.credentialState : null;
+    let errorCode = hydrateErrorCode(raw.errorCode);
+    let status = statusRaw;
+    let needsReconnect = raw.needsReconnect === true;
+    const grant = evaluateGrant(flow, grantedScopes, requestedScopes);
+
+    if (status === CONNECTION_STATUS.DISCONNECTED) {
+      credentialPresent = false;
+      credentialState = 'removed';
+      needsReconnect = false;
+      errorCode = null;
+    } else if (status === CONNECTION_STATUS.RECONNECT_REQUIRED) {
+      needsReconnect = true;
+      if (!credentialState) credentialState = 'expired';
+      if (!errorCode) errorCode = CONNECTION_ERROR_CODES.RECONNECT_REQUIRED;
+    } else if (!credentialPresent) {
+      status = CONNECTION_STATUS.RECONNECT_REQUIRED;
+      needsReconnect = true;
+      credentialState = 'removed';
+      errorCode = 'credential_missing';
+    } else if (grant.capabilities.length === 0) {
+      status = CONNECTION_STATUS.RECONNECT_REQUIRED;
+      needsReconnect = true;
+      credentialState = 'expired';
+      errorCode = errorCode ?? CONNECTION_ERROR_CODES.RECONNECT_REQUIRED;
+    } else {
+      status = grant.missingScopes.length === 0 ? CONNECTION_STATUS.CONNECTED : CONNECTION_STATUS.LIMITED;
+      needsReconnect = false;
+      errorCode = null;
+      credentialState = 'valid';
+    }
+
+    return {
+      record: {
+        id,
+        providerId: flow.providerId,
+        providerName: flow.displayName,
+        scope: { userKey, workspaceId },
+        account,
+        identityVerified: true,
+        identityVerifiedAt,
+        status,
+        requestedScopes,
+        grantedScopes,
+        missingScopes: [...grant.missingScopes],
+        capabilities: grant.capabilities.map((capability) => ({ ...capability, requiresScopes: [...capability.requiresScopes] })),
+        usefulCapabilityCount: grant.capabilities.length,
+        createdAt,
+        updatedAt,
+        connectedAt,
+        credentialPresent,
+        credentialExpiresAt,
+        credentialState: credentialState ?? (credentialPresent ? 'valid' : 'removed'),
+        lastRefreshedAt,
+        needsReconnect,
+        errorCode,
+        disconnectedAt: status === CONNECTION_STATUS.DISCONNECTED ? (disconnectedAt ?? updatedAt) : null,
+      },
+    };
+  }
+
+  function hydrateAttempt(raw, now) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'attempt_not_object' };
+    if (typeof raw.attemptId !== 'string' || !ATTEMPT_ID_PATTERN.test(raw.attemptId)) return { error: 'attempt_id_invalid' };
+    if (typeof raw.stateHash !== 'string' || !SHA256_HEX.test(raw.stateHash)) return { error: 'state_hash_invalid' };
+    const providerId = typeof raw.providerId === 'string' ? raw.providerId : '';
+    const flow = flowMap.get(providerId);
+    if (!flow) return { error: 'provider_not_registered' };
+    const userKey = safeText(raw.userKey, 200);
+    const workspaceId = safeText(raw.workspaceId, 200);
+    if (!userKey || !workspaceId) return { error: 'scope_invalid' };
+    let returnTarget;
+    try { returnTarget = normalizeReturnTarget(raw.returnTarget); }
+    catch { return { error: 'return_target_invalid' }; }
+    const requestedScopes = normalizeGrantedScopes(Array.isArray(raw.requestedScopes) ? raw.requestedScopes : null);
+    if (!requestedScopes || requestedScopes.length === 0) return { error: 'requested_scopes_invalid' };
+    if (requestedScopes.some((scope) => !flow.scopes.requested.includes(scope))) return { error: 'requested_scopes_incompatible' };
+    const createdAt = safeIsoMs(raw.createdAt);
+    const expiresAt = safeIsoMs(raw.expiresAt);
+    if (createdAt === null || expiresAt === null || expiresAt <= createdAt) return { error: 'attempt_timestamp_invalid' };
+    if (expiresAt + ATTEMPT_RETENTION_MS < now) return { error: 'attempt_expired' };
+    const allowedStatuses = new Set(['pending', 'verifying', 'interrupted', 'expired', 'stale', 'completed', 'failed', 'denied']);
+    if (typeof raw.status !== 'string' || !allowedStatuses.has(raw.status)) return { error: 'attempt_status_invalid' };
+    let consumedAt = raw.consumedAt === null || raw.consumedAt === undefined ? null : safeIsoMs(raw.consumedAt);
+    let completion = typeof raw.completion === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(raw.completion) ? raw.completion : null;
+    let status = raw.status;
+    if (status === 'pending' || status === 'verifying') {
+      // The live state / nonce / PKCE verifier are never persisted, so a
+      // pending attempt cannot complete after a restart. Keep a tombstone so a
+      // late callback gets a clean `attempt_expired` and the entry is pruned.
+      status = 'interrupted';
+      consumedAt = null;
+      completion = 'interrupted';
+    }
+    return {
+      attempt: {
+        id: raw.attemptId,
+        providerId,
+        userKey,
+        workspaceId,
+        returnTarget,
+        requestedScopes,
+        stateHash: raw.stateHash,
+        createdAt,
+        expiresAt,
+        status,
+        consumedAt,
+        completion,
+      },
+    };
+  }
+
+  /**
+   * Restore a snapshot produced by exportState (or a persisted document) into
+   * this lifecycle. Never throws on malformed input. Every record is validated
+   * against the current flows and rebuilt from a field allow-list; invalid
+   * entries are skipped and reported as safe issue codes. Existing in-memory
+   * records/defaults/attempts are never overwritten.
+   */
+  function hydrateState(snapshot) {
+    const failed = (code) => ({
+      ok: false,
+      error: { code, message: 'The persisted connection metadata was not accepted; nothing was restored.' },
+      restored: { connections: 0, defaults: 0, audit: 0, attempts: 0 },
+      skipped: { connections: 0, defaults: 0, audit: 0, attempts: 0 },
+      attemptStateHashes: [],
+      issues: [],
+    });
+    try {
+      if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return failed('invalid_state');
+      if (snapshot.version !== undefined && snapshot.version !== CONNECTION_STATE_VERSION) return failed('unsupported_state_version');
+      const now = clock();
+      const issues = [];
+      const restored = { connections: 0, defaults: 0, audit: 0, attempts: 0 };
+      const skipped = { connections: 0, defaults: 0, audit: 0, attempts: 0 };
+      const note = (issue) => { if (issues.length < 100) issues.push(issue); };
+
+      // Stage everything first; commit only after every validator ran.
+      const stagingConnections = new Map();
+      const connectionCandidates = Array.isArray(snapshot.connections) ? snapshot.connections.slice(0, 5000) : [];
+      for (const raw of connectionCandidates) {
+        const result = hydrateConnectionRecord(raw);
+        if (result.error) { skipped.connections += 1; note(`connection:${result.error}`); continue; }
+        if (connections.has(result.record.id) || stagingConnections.has(result.record.id)) { skipped.connections += 1; continue; }
+        stagingConnections.set(result.record.id, result.record);
+      }
+      const stagedView = (id) => stagingConnections.get(id) ?? connections.get(id);
+
+      const stagingDefaults = [];
+      const defaultCandidates = Array.isArray(snapshot.defaults) ? snapshot.defaults.slice(0, 5000) : [];
+      for (const raw of defaultCandidates) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { skipped.defaults += 1; continue; }
+        const userKey = safeText(raw.userKey, 200);
+        const workspaceId = safeText(raw.workspaceId, 200);
+        const providerId = typeof raw.providerId === 'string' ? raw.providerId : '';
+        const connectionId = typeof raw.connectionId === 'string' ? raw.connectionId : '';
+        const record = stagedView(connectionId);
+        if (!userKey || !workspaceId || !providerId || !record
+          || record.providerId !== providerId
+          || record.scope.userKey !== userKey || record.scope.workspaceId !== workspaceId
+          || record.status === CONNECTION_STATUS.DISCONNECTED) { skipped.defaults += 1; continue; }
+        const key = defaultKeyOf(userKey, workspaceId, providerId);
+        if (defaults.has(key) || stagingDefaults.some((entry) => entry.key === key)) { skipped.defaults += 1; continue; }
+        stagingDefaults.push({ key, connectionId });
+      }
+
+      const stagingAudit = [];
+      let nextAuditSeq = auditSeq;
+      const seenSeq = new Set();
+      const auditCandidates = Array.isArray(snapshot.audit) ? snapshot.audit.slice(0, 5000) : [];
+      for (const raw of auditCandidates) {
+        const entry = sanitizeHydratedAudit(raw);
+        if (!entry) { skipped.audit += 1; continue; }
+        if (seenSeq.has(entry.seq) || entry.seq <= auditSeq) { skipped.audit += 1; continue; }
+        seenSeq.add(entry.seq);
+        stagingAudit.push(entry);
+        if (entry.seq > nextAuditSeq) nextAuditSeq = entry.seq;
+      }
+      stagingAudit.sort((a, b) => a.seq - b.seq);
+
+      const stagingAttempts = [];
+      const attemptHashes = [];
+      const attemptCandidates = Array.isArray(snapshot.attempts) ? snapshot.attempts.slice(0, 5000) : [];
+      for (const raw of attemptCandidates) {
+        const result = hydrateAttempt(raw, now);
+        if (result.error) {
+          skipped.attempts += 1;
+          if (result.error !== 'attempt_expired') note(`attempt:${result.error}`);
+          continue;
+        }
+        const attempt = result.attempt;
+        if (attempts.has(attempt.id) || stateIndex.has(attempt.stateHash)
+          || stagingAttempts.some((entry) => entry.id === attempt.id || entry.stateHash === attempt.stateHash)) {
+          skipped.attempts += 1;
+          continue;
+        }
+        stagingAttempts.push(attempt);
+        attemptHashes.push(attempt.stateHash);
+      }
+
+      // Commit.
+      for (const [id, record] of stagingConnections) { connections.set(id, record); restored.connections += 1; }
+      for (const entry of stagingDefaults) { defaults.set(entry.key, entry.connectionId); restored.defaults += 1; }
+      for (const entry of stagingAudit) { audit.push(entry); restored.audit += 1; }
+      if (nextAuditSeq > auditSeq) auditSeq = nextAuditSeq;
+      while (audit.length > auditLimit) audit.shift();
+      for (const attempt of stagingAttempts) {
+        attempts.set(attempt.id, attempt);
+        stateIndex.set(attempt.stateHash, attempt.id);
+        restored.attempts += 1;
+      }
+      return { ok: true, restored, skipped, attemptStateHashes: attemptHashes, issues: issues.slice(0, 100) };
+    } catch {
+      return failed('invalid_state');
+    }
+  }
+
+  /**
+   * Verify that each active connection still has a credential bundle in the
+   * vault, addressed by its stable connection id. A missing bundle marks the
+   * record `Reconnect required` (never silently reports Connected) and records
+   * a redacted `credential_missing` audit event. Returns counts only.
+   */
+  async function reconcileWithVault() {
+    const summary = { checked: 0, present: 0, missing: 0, errors: 0 };
+    for (const record of connections.values()) {
+      if (record.status !== CONNECTION_STATUS.CONNECTED && record.status !== CONNECTION_STATUS.LIMITED) continue;
+      if (record.credentialPresent !== true) continue;
+      summary.checked += 1;
+      let present;
+      try { present = await vault.hasSecret(record.id); }
+      catch { summary.errors += 1; continue; }
+      if (present === true) { summary.present += 1; continue; }
+      summary.missing += 1;
+      markReconnect(record, 'credential_missing');
+      record.credentialPresent = false;
+      recordAudit('credential_missing', {
+        providerId: record.providerId, userKey: record.scope.userKey, workspaceId: record.scope.workspaceId, connectionId: record.id,
+      });
+    }
+    return summary;
+  }
+
+  // V6.5 provider persistence: safe metadata snapshot / restore.
   return Object.freeze({
     contractVersion: CONNECTION_CONTRACT_VERSION,
     apiVersion: CONNECTION_API_VERSION,
@@ -1616,6 +2030,9 @@ export function createConnectionLifecycle(options = {}) {
     getAuditLog,
     getProviderFlow,
     listProviderFlows,
+    exportState,
+    hydrateState,
+    reconcileWithVault,
   });
 }
 
