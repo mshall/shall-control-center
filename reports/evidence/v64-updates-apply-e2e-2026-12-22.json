@@ -1,0 +1,422 @@
+{
+  "kind": "v64-updates-apply-e2e",
+  "branch": "swarm/v64-updates-apply-e2e",
+  "baseCommit": "722a7dd",
+  "startedAt": "2026-12-21T21:08:29.241Z",
+  "finishedAt": "2026-12-21T21:08:34.967Z",
+  "ok": true,
+  "browser": {
+    "name": "chromium",
+    "version": "161.0.8219.4",
+    "headless": true,
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "screenshotViewport": {
+      "width": 1440,
+      "height": 2400
+    }
+  },
+  "runtime": {
+    "port": 54681,
+    "db": ":memory:",
+    "schedulerStarted": false,
+    "dataDirIsTemp": true,
+    "installRootIsTemp": true,
+    "candidateSourceIsTemp": true
+  },
+  "fixture": {
+    "installedVersion": "1.0.0",
+    "candidateVersion": "1.1.0",
+    "candidateId": "1.1.0-d080c5552ada",
+    "manifestSha256": "d080c5552ada2f48f3361f1e35857f9513a19ee502401d9d2b2d23ec4548269c",
+    "channel": "stable",
+    "dataSchemaVersion": 1,
+    "artifactCount": 2,
+    "artifactBytes": 61,
+    "ownerDataFile": "data/owner/notes.txt",
+    "ownerDataBytes": 87,
+    "ownerDataSha256": "eb5bb494ccd8e5c1c288688732e7f4a10cbb485d529eff055099a42375ae222c"
+  },
+  "checks": {
+    "initial": {
+      "uiInstalledVersion": "1.0.0",
+      "statusVersion": "1.0.0",
+      "dataSchemaVersion": 1,
+      "revision": 0,
+      "activeTasks": 0,
+      "autoInstallDisabled": 1,
+      "autoInstallToggleCount": 0
+    },
+    "checkNow": {
+      "ok": true,
+      "available": true,
+      "version": "1.1.0",
+      "kind": "upgrade",
+      "staged": true,
+      "autoInstall": false,
+      "activeTasks": 0,
+      "candidateId": "1.1.0-d080c5552ada",
+      "artifacts": 2,
+      "totalBytes": 61,
+      "manifestDigest": "d080c5552ada2f48f3361f1e35857f9513a19ee502401d9d2b2d23ec4548269c",
+      "installedVersionStill": "1.0.0",
+      "lastResultTimestampRendered": true
+    },
+    "preview": {
+      "ok": true,
+      "activeTasks": 0,
+      "candidateId": "1.1.0-d080c5552ada",
+      "toVersion": "1.1.0",
+      "gates": [
+        {
+          "id": "candidate",
+          "ok": true
+        },
+        {
+          "id": "compatibility",
+          "ok": true
+        },
+        {
+          "id": "activeTasks",
+          "ok": true
+        },
+        {
+          "id": "disk",
+          "ok": true
+        },
+        {
+          "id": "backup",
+          "ok": true
+        }
+      ],
+      "uiPreview": "ready",
+      "uiGateIds": [
+        "candidate",
+        "compatibility",
+        "activeTasks",
+        "disk",
+        "backup"
+      ],
+      "pendingConsentPersisted": true,
+      "consentExpiresAt": "2026-12-21T21:23:30.821Z",
+      "consentTokenLength": 64,
+      "tokenInDomAfterPreview": false
+    },
+    "confirm": {
+      "step1Action": "ask-install",
+      "step2Action": "apply",
+      "confirmationOpen": true,
+      "idleState": "idle",
+      "installBlocked": "none",
+      "applyEnabled": true,
+      "serverDerivedActiveTasks": 0
+    },
+    "apply": {
+      "ok": true,
+      "fromVersion": "1.0.0",
+      "toVersion": "1.1.0",
+      "backupId": "backup-0da0db243bb2",
+      "dataPreserved": true,
+      "appliedFiles": [
+        "lib/installed-version.txt",
+        "lib/feature.js"
+      ],
+      "revisionBefore": 0,
+      "revisionAfter": 1,
+      "uiInstalledVersion": "1.1.0",
+      "statusVersion": "1.1.0",
+      "markerFile": "1.1.0",
+      "featureSha256": "83ee7297b76107de6119c8bc1a5a0f76c4c8e251d48224572d952e81f85c7b8a",
+      "nonTargetFileUnchanged": true,
+      "ownerDataSha256Unchanged": true,
+      "pendingConsentAfterApply": false,
+      "applyResponseEchoedToken": false,
+      "consentResult": "accepted — one-time token consumed",
+      "lastResultTimestampRendered": true
+    },
+    "rollback": {
+      "ok": true,
+      "fromVersion": "1.1.0",
+      "toVersion": "1.0.0",
+      "backupId": "backup-0da0db243bb2",
+      "dataPreserved": true,
+      "restoredFiles": 2,
+      "revisionAfter": 2,
+      "uiInstalledVersion": "1.0.0",
+      "statusVersion": "1.0.0",
+      "appInventoryEqualsInitial": true,
+      "ownerDataSha256Unchanged": true,
+      "confirmationStep": true,
+      "featureFileAfterRollback": false,
+      "lastResultTimestampRendered": true
+    },
+    "activeTaskGate": {
+      "seededPromptId": "pr_c4c4ee69",
+      "promptCreatedVia": "POST /api/v1/prompts (status queued)",
+      "promptStatusAfterSeed": "running",
+      "serverActiveTasksAfterSeed": 1,
+      "uiIdleStateBeforeClick": "idle",
+      "uiIdleStateAfterClick": "busy",
+      "uiInstallBlocked": "active-task",
+      "uiInstallBlockedCode": "active_tasks_running",
+      "uiApplyDisabledAfterBlock": true,
+      "uiGateActiveTasksOk": false,
+      "uiGateActiveTasksSummary": "1 active task(s) running — wait until zero.",
+      "uiHeading": "Install blocked — active tasks are running — version 1.1.0",
+      "busySentenceOccurrences": 1,
+      "staleVerifiedZeroGateGone": true,
+      "applyPostsDuringUiBlock": 0,
+      "versionAfterUiBlock": "1.0.0",
+      "serverGate": {
+        "requestBody": "{consentToken, activeTasks:0 (ignored)}",
+        "httpStatus": 200,
+        "ok": false,
+        "code": "active_tasks_running",
+        "responseEchoedToken": false
+      },
+      "versionAfterServerBlock": "1.0.0",
+      "pendingConsentAfterServerBlock": false,
+      "promptStatusAfterClear": "completed",
+      "serverActiveTasksAfterClear": 0
+    },
+    "applyAfterIdle": {
+      "ok": true,
+      "fromVersion": "1.0.0",
+      "toVersion": "1.1.0",
+      "backupId": "backup-0cf968b0fabe",
+      "dataPreserved": true,
+      "revisionBefore": 2,
+      "revisionAfter": 3,
+      "uiInstalledVersion": "1.1.0",
+      "statusVersion": "1.1.0",
+      "activeTasks": 0,
+      "ownerDataSha256Unchanged": true,
+      "consentAccepted": "accepted — one-time token consumed"
+    },
+    "browser": {
+      "consoleMessages": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "requestFailures": 0,
+      "httpErrors": 0,
+      "updatesRequests": {
+        "GET status": 15,
+        "POST check": 2,
+        "POST preview": 3,
+        "POST apply": 2,
+        "POST rollback": 1
+      },
+      "applyPosts": 2,
+      "serverConsoleMessages": 0
+    },
+    "final": {
+      "installedVersion": "1.1.0",
+      "activeTasks": 0,
+      "ownerDataSha256": "eb5bb494ccd8e5c1c288688732e7f4a10cbb485d529eff055099a42375ae222c",
+      "ownerDataSha256Unchanged": true,
+      "appMarker": "1.1.0",
+      "auditCount": 10,
+      "auditApplySuccess": 2,
+      "auditApplyFailedActiveTasks": 1,
+      "auditRollbackSuccess": 1,
+      "auditRecent": [
+        {
+          "action": "preview",
+          "outcome": "ready",
+          "code": null,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0"
+        },
+        {
+          "action": "apply",
+          "outcome": "success",
+          "code": null,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0"
+        },
+        {
+          "action": "rollback",
+          "outcome": "success",
+          "code": null,
+          "fromVersion": "1.1.0",
+          "toVersion": "1.0.0"
+        },
+        {
+          "action": "check",
+          "outcome": "staged",
+          "code": null,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0"
+        },
+        {
+          "action": "preview",
+          "outcome": "ready",
+          "code": null,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0"
+        },
+        {
+          "action": "apply",
+          "outcome": "failed",
+          "code": "active_tasks_running",
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0"
+        },
+        {
+          "action": "preview",
+          "outcome": "ready",
+          "code": null,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0"
+        },
+        {
+          "action": "apply",
+          "outcome": "success",
+          "code": null,
+          "fromVersion": "1.0.0",
+          "toVersion": "1.1.0"
+        }
+      ],
+      "tokensIssued": 3,
+      "tokensLeaked": 0
+    }
+  },
+  "tokenHandling": {
+    "issuedTokens": 3,
+    "checkpoints": [
+      {
+        "checkpoint": "after-preview",
+        "tokensIssued": 1,
+        "dom": 0,
+        "localStorage": 0,
+        "sessionStorage": 0,
+        "browserConsole": 0,
+        "pageErrors": 0,
+        "serverConsole": 0
+      },
+      {
+        "checkpoint": "after-confirm",
+        "tokensIssued": 1,
+        "dom": 0,
+        "localStorage": 0,
+        "sessionStorage": 0,
+        "browserConsole": 0,
+        "pageErrors": 0,
+        "serverConsole": 0
+      },
+      {
+        "checkpoint": "after-apply",
+        "tokensIssued": 1,
+        "dom": 0,
+        "localStorage": 0,
+        "sessionStorage": 0,
+        "browserConsole": 0,
+        "pageErrors": 0,
+        "serverConsole": 0
+      },
+      {
+        "checkpoint": "after-preview-2",
+        "tokensIssued": 2,
+        "dom": 0,
+        "localStorage": 0,
+        "sessionStorage": 0,
+        "browserConsole": 0,
+        "pageErrors": 0,
+        "serverConsole": 0
+      },
+      {
+        "checkpoint": "after-preview-3",
+        "tokensIssued": 3,
+        "dom": 0,
+        "localStorage": 0,
+        "sessionStorage": 0,
+        "browserConsole": 0,
+        "pageErrors": 0,
+        "serverConsole": 0
+      },
+      {
+        "checkpoint": "final",
+        "tokensIssued": 3,
+        "dom": 0,
+        "localStorage": 0,
+        "sessionStorage": 0,
+        "browserConsole": 0,
+        "pageErrors": 0,
+        "serverConsole": 0
+      }
+    ],
+    "responsePathsThatCarriedAToken": [
+      "/api/v1/updates/preview"
+    ],
+    "final": {
+      "tokensIssued": 3,
+      "inDom": 0,
+      "inLocalStorage": 0,
+      "inSessionStorage": 0,
+      "inBrowserConsole": 0,
+      "inPageErrors": 0,
+      "inServerConsole": 0,
+      "responsePathsThatCarriedAToken": [
+        "/api/v1/updates/preview"
+      ],
+      "applyResponsesEchoedToken": false
+    }
+  },
+  "screenshots": [
+    "v64-updates-apply-e2e-01-settings-installed-1.0.0.png",
+    "v64-updates-apply-e2e-02-check-available-1.1.0.png",
+    "v64-updates-apply-e2e-03-preview-ready.png",
+    "v64-updates-apply-e2e-04-confirm-install.png",
+    "v64-updates-apply-e2e-05-applied-1.1.0.png",
+    "v64-updates-apply-e2e-06-rollback-confirm.png",
+    "v64-updates-apply-e2e-07-rolled-back-1.0.0.png",
+    "v64-updates-apply-e2e-08-active-task-blocked.png",
+    "v64-updates-apply-e2e-09-applied-after-idle.png"
+  ],
+  "defects": [
+    {
+      "id": "v64-updates-last-result-unknown-time",
+      "severity": "low — cosmetic timestamp text only",
+      "status": "FIXED in this branch after lead approval — apps/local-runtime/src/updateCenter.js only",
+      "summary": "Settings → Updates & Versions “Last result … unknown time” for check / preview / apply / rollback results in the real UI (before the fix: “Preview ready — consent token issued unknown time”, “Update installed unknown time”, “Rollback complete unknown time”).",
+      "rootCause": "apps/local-runtime/src/updateCenter.js: the controller dispatches check/preview/apply/rollback loaded events with `at: now()` (epoch milliseconds number), while updateCenterReducer did `const at = firstString(e.at)` which accepts strings only; lastResult.at became null and formatTimestamp(null) rendered “unknown time”.",
+      "fix": "updateCenterReducer now normalizes e.at through toTimeMs() to an ISO string (falling back to firstString for non-time strings, null → “unknown time”). Check/preview/apply/rollback Last result captions now render e.g. “2026-12-21 12:00 UTC”.",
+      "files": [
+        "apps/local-runtime/src/updateCenter.js"
+      ],
+      "regressionTests": [
+        "V6.4 regression: numeric reducer/controller `at` values become ISO so Last result shows real UTC time",
+        "live E2E assertions on the check/apply/rollback Last result text"
+      ],
+      "impact": "No functional impact observed: versions, gates, consent single-use, apply/rollback success and data preservation all behaved correctly; only the “Last result” timestamp caption was unreadable."
+    }
+  ],
+  "observations": [
+    {
+      "id": "stale-preview-gates-after-active-task-refresh",
+      "severity": "low — copy inconsistency, safety behaviour correct",
+      "status": "FIXED in this branch after lead approval — apps/local-runtime/src/updateCenter.js only",
+      "summary": "After the server activeTasks count changes from 0 to 1, the confirmation panel correctly shows “1 active task(s) are running” and disables Install update now, but the preview-gates list above used to still show “✓ Active tasks — No active tasks (verified 0)”, the heading used to remain “Ready to install — version 1.1.0”, and the busy sentence was rendered twice.",
+      "fix": "selectUpdateCenter now re-derives the displayed activeTasks gate from the current server-derived count for a ready preview (ok=false + active_tasks_running/unknown + “N active task(s) running — wait until zero.”), the preview heading switches to “Install blocked — active tasks are running” (or “active-task count not verified”), and the confirmation alert uses distinct copy instead of repeating the busy sentence (the data-update-idle-state=\"busy\" paragraph remains).",
+      "files": [
+        "apps/local-runtime/src/updateCenter.js"
+      ],
+      "regressionTests": [
+        "V6.4 regression: a refreshed activeTasks count re-labels the shown gate and the busy sentence is not duplicated",
+        "live E2E assertions after the active-task block and after the fresh idle preview"
+      ],
+      "impact": "The actual apply action was already blocked and the server gate also refused; the change only makes the shown gate/heading/warning consistent — see screenshot 08 after the fix."
+    }
+  ],
+  "limits": [
+    "Headless Chromium only (1440×900 desktop viewport); no physical keyboard/mouse, screen reader, native WKWebView or real display scaling pass.",
+    "The active-task gate scenario seeds a queued prompt through the real POST /api/v1/prompts route and then sets its prompt_runs.status to running through the in-process temp :memory: DB handle; no real scheduler/worker was started. The task is later set to completed to unblock.",
+    "Preview/apply/rollback are all driven through the real HTTP routes and the real update engine; the direct API apply while active is an additional server-gate probe and deliberately consumes the preview token (a fresh preview is taken before the final apply).",
+    "Rollback across a data-schema change, disk-gate refusal, tampered artifacts and crash recovery remain covered by v64-updates.test.js / v65-plugin-update-api.test.js — this E2E uses a compatible 1→1 update.",
+    "No downloader/signer exists: the candidate is a temp local directory with a valid sha256 manifest, per the V6.4 local-update contract.",
+    "Screenshots are captured with a temporary 1440×2400 viewport scrolled to the Updates & Versions card (the card lives in the inner #v3-view scroll container, so an element screenshot cannot stitch it); the interactive viewport is 1440×900.",
+    "The browser test writes reports/screenshots/v64-updates-apply-e2e-*.png and reports/evidence/v64-updates-apply-e2e-2026-12-22.json only when it runs (opt-in); a default run only skips."
+  ]
+}
