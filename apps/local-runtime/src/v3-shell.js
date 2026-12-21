@@ -16,7 +16,7 @@ export function renderV3Shell({ brand } = {}) {
 <link rel="stylesheet" href="/v3/style.css" />
 </head>
 <body>
-<a class="skip-link" href="#v3-view">Skip to content</a>
+<a class="skip-link" href="#v3-view" data-i18n="skipToContent">Skip to content</a>
 <div id="v3-app" class="v3-app">
   <aside id="v3-sidebar" class="sidebar" aria-label="Workspace navigation">
     <div class="side-head">
@@ -26,20 +26,20 @@ export function renderV3Shell({ brand } = {}) {
       </a>
       <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar (⇤)">⇤</button>
     </div>
-    <button class="new-chat" id="v3-new-chat"><span aria-hidden="true">＋</span> New chat <kbd>⌘N</kbd></button>
-    <button class="side-search" id="v3-search-open"><span aria-hidden="true">⌕</span> Search <kbd>⌘K</kbd></button>
+    <button class="new-chat" id="v3-new-chat"><span aria-hidden="true">＋</span> <span data-i18n="newChat">New chat</span> <kbd>⌘N</kbd></button>
+    <button class="side-search" id="v3-search-open"><span aria-hidden="true">⌕</span> <span data-i18n="search">Search</span> <kbd>⌘K</kbd></button>
     <nav id="v3-nav" class="side-nav" aria-label="Primary"></nav>
     <div class="side-section">
-      <div class="side-label">Projects</div>
+      <div class="side-label" data-i18n="projects">Projects</div>
       <div id="v3-projects" class="project-list"></div>
     </div>
     <div class="side-section grow">
-      <div class="side-label">Recents</div>
+      <div class="side-label" data-i18n="recents">Recents</div>
       <div id="v3-conversations" class="conversation-list" role="navigation" aria-label="Recent conversations" tabindex="0"></div>
     </div>
     <div class="side-foot">
       <div class="avatar" aria-hidden="true">O</div>
-      <div class="side-user"><strong>Owner</strong><span id="v3-host-state">Local workspace</span></div>
+      <div class="side-user"><strong>Owner</strong><span id="v3-host-state" data-i18n="localWorkspace">Local workspace</span></div>
       <button class="icon-btn" id="v3-theme-toggle" title="Toggle theme" aria-label="Toggle theme (◐)">◐</button>
     </div>
   </aside>
@@ -70,7 +70,7 @@ export function renderV3Shell({ brand } = {}) {
     <div id="v3-composer-wrap" class="composer-wrap">
       <div class="composer" id="v3-composer">
         <div id="v3-attach-chips" class="attach-chips"></div>
-        <textarea id="v3-input" rows="1" placeholder="Message Shall…  / for commands, ⇧↵ for a new line" aria-label="Message Shall" autocapitalize="sentences"></textarea>
+        <textarea id="v3-input" rows="1" placeholder="Message Shall…  / for commands, ⇧↵ for a new line" data-i18n-placeholder="composerPlaceholder" aria-label="Message Shall" autocapitalize="sentences"></textarea>
         <div class="composer-bar">
           <div class="composer-left">
             <label class="tool-btn" title="Attach files">

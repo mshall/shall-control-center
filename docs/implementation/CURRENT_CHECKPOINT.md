@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-073 — Arabic/RTL localisation foundation
+
+**Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (36/500).**
+
+- Added persisted `shall.v3.locale` setting and Settings Language & direction card; `document.documentElement.lang/dir` en/ar + ltr/rtl; Arabic nav labels, view headings/descriptions for all 33 views, shell labels and composer placeholder; direction-aware RTL CSS.
+- Playwright: switch en→ar updates lang/dir/storage, all 33 Arabic nav labels and headers/view h2; reload preserves; all 33 Arabic views light desktop 0 errors/overflow/axe; mobile 390×844 Arabic home+settings 0 errors/overflow/axe; switch back restores English. Evidence `reports/evidence/v5-qa-arabic-2026-12-21.json` + 2 screenshots. English axe audit re-run still zero in 99 view-states.
+- **Partial localisation:** detailed forms, buttons, validation messages, data values and many panel labels remain English; no native translator review, Arabic typography audit, RTL table/chart/rich-content QA or screen-reader runtime. Live runtime restarted.
+
 ## CP-2026-12-21-072 — Populated V4 governance views audit across light/dark/mobile
 
 **Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (35/500).**

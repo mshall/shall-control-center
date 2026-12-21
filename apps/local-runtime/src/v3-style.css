@@ -349,3 +349,11 @@ a { color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
 @supports (padding: max(0px)) { .bottom-nav { padding-bottom: max(5px, env(safe-area-inset-bottom)); } }
+
+/* Arabic/RTL localisation foundation — direction-aware shell layout. */
+html[dir="rtl"] .sidebar { border-right: 0; border-left: 1px solid var(--line); }
+html[dir="rtl"] .new-chat, html[dir="rtl"] .side-search, html[dir="rtl"] .side-nav button, html[dir="rtl"] .project-item, html[dir="rtl"] .conversation-main { text-align: right; }
+html[dir="rtl"] .new-chat kbd, html[dir="rtl"] .side-search kbd, html[dir="rtl"] .side-nav kbd, html[dir="rtl"] .side-nav .badge { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .growth { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .badge + .badge { margin-left: 0; margin-right: 4px; }
+html[dir="rtl"] .brand-name { font-family: "Segoe UI", Tahoma, Arial, sans-serif; letter-spacing: 0; }

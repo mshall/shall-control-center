@@ -1,0 +1,394 @@
+{
+  "before": {
+    "lang": "en",
+    "dir": "ltr",
+    "nav": [
+      "⌂\nHome",
+      "◌\nChat",
+      "☰\nBacklog",
+      "◔\nProgress",
+      "◉\nAction Required",
+      "◈\nProactive",
+      "▷\nMissions",
+      "◆\nReality",
+      "⟳\nAutopilot",
+      "⇄\nHandoff",
+      "▤\nMemory",
+      "✎\nSpec Builder",
+      "⊞\nContext Graph",
+      "⚔\nChallenger",
+      "▦\nTemplates",
+      "△\nModel Evolution",
+      "⑂\nVariants",
+      "☺\nSynthetic Journeys",
+      "◫\nOutcomes",
+      "◍\nProduct Intel",
+      "✧\nDesign Studio",
+      "⊡\nPreviews",
+      "▥\nCompute Network",
+      "▦\nCommercial",
+      "◎\nObjectives",
+      "✓\nVerify Everything",
+      "⇢\nTraceability",
+      "◇\nAgents",
+      "⬡\nPlugins",
+      "▣\nArtifacts",
+      "◷\nAutomations",
+      "⌁\nRemote Control",
+      "⚙\nSettings"
+    ],
+    "header": "Chat"
+  },
+  "afterSwitch": {
+    "lang": "ar",
+    "dir": "rtl",
+    "stored": "ar",
+    "nav": [
+      "⌂\nالرئيسية",
+      "◌\nالمحادثة",
+      "☰\nقائمة العمل",
+      "◔\nالتقدّم",
+      "◉\nيتطلب إجراءً",
+      "◈\nالاستباقية",
+      "▷\nالمهام",
+      "◆\nواقع الهندسة",
+      "⟳\nالطيار الآلي",
+      "⇄\nتسليم السياق",
+      "▤\nالذاكرة",
+      "✎\nبناء المواصفات",
+      "⊞\nرسم السياق",
+      "⚔\nالمتحدّي",
+      "▦\nالقوالب",
+      "△\nتطوّر النماذج",
+      "⑂\nالبدائل",
+      "☺\nرحلات اصطناعية",
+      "◫\nالنتائج",
+      "◍\nذكاء المنتج",
+      "✧\nاستوديو التصميم",
+      "⊡\nالمعاينات",
+      "▥\nشبكة الحوسبة",
+      "▦\nالتجارية",
+      "◎\nالأهداف",
+      "✓\nتحقّق من كل شيء",
+      "⇢\nقابلية التتبّع",
+      "◇\nالوكلاء",
+      "⬡\nالإضافات",
+      "▣\nالمخرجات",
+      "◷\nالأتمتة",
+      "⌁\nالتحكّم عن بُعد",
+      "⚙\nالإعدادات"
+    ],
+    "header": "الإعدادات",
+    "viewTitle": "الإعدادات",
+    "shellNewChat": "محادثة جديدة",
+    "placeholder": "راسل Shall…  / للأوامر، ⇧↵ لسطر جديد"
+  },
+  "afterReload": {
+    "lang": "ar",
+    "dir": "rtl",
+    "stored": "ar",
+    "header": "الإعدادات",
+    "navArabic": true
+  },
+  "views": {
+    "home": {
+      "header": "الرئيسية",
+      "viewH2": "الرئيسية",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "chat": {
+      "header": "المحادثة",
+      "viewH2": "",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "backlog": {
+      "header": "قائمة العمل",
+      "viewH2": "قائمة العمل",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "progress": {
+      "header": "التقدّم",
+      "viewH2": "التقدّم",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "actions": {
+      "header": "يتطلب إجراءً",
+      "viewH2": "يتطلب إجراءً",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "intelligence": {
+      "header": "الاستباقية",
+      "viewH2": "الاستباقية",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "missions": {
+      "header": "المهام",
+      "viewH2": "المهام",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "reality": {
+      "header": "واقع الهندسة",
+      "viewH2": "واقع الهندسة",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "autopilot": {
+      "header": "الطيار الآلي للطلبات",
+      "viewH2": "الطيار الآلي للطلبات",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "handoffs": {
+      "header": "تسليم السياق",
+      "viewH2": "تسليم السياق",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "memory": {
+      "header": "الذاكرة",
+      "viewH2": "الذاكرة",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "specs": {
+      "header": "بناء المواصفات",
+      "viewH2": "بناء المواصفات",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "graph": {
+      "header": "رسم السياق",
+      "viewH2": "رسم السياق",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "challenger": {
+      "header": "المتحدّي",
+      "viewH2": "المتحدّي",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "templates": {
+      "header": "قوالب البدء",
+      "viewH2": "قوالب البدء",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "modelevolution": {
+      "header": "تطوّر النماذج",
+      "viewH2": "تطوّر النماذج",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "variants": {
+      "header": "البدائل",
+      "viewH2": "البدائل",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "synthetic": {
+      "header": "الرحلات الاصطناعية",
+      "viewH2": "الرحلات الاصطناعية",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "outcomes": {
+      "header": "اقتصاد النتائج",
+      "viewH2": "اقتصاد النتائج",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "market": {
+      "header": "ذكاء المنتج",
+      "viewH2": "ذكاء المنتج",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "design": {
+      "header": "استوديو التصميم",
+      "viewH2": "استوديو التصميم",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "previews": {
+      "header": "المعاينات المُدارة",
+      "viewH2": "المعاينات المُدارة",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "compute": {
+      "header": "شبكة الحوسبة",
+      "viewH2": "شبكة الحوسبة",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "commercial": {
+      "header": "الجاهزية التجارية",
+      "viewH2": "الجاهزية التجارية",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "objectives": {
+      "header": "الأهداف",
+      "viewH2": "الأهداف",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "verify": {
+      "header": "تحقّق من كل شيء",
+      "viewH2": "تحقّق من كل شيء",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "traceability": {
+      "header": "قابلية التتبّع",
+      "viewH2": "قابلية التتبّع",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "agents": {
+      "header": "الوكلاء",
+      "viewH2": "الوكلاء",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "plugins": {
+      "header": "الإضافات",
+      "viewH2": "الإضافات",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "artifacts": {
+      "header": "المخرجات",
+      "viewH2": "المخرجات",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "automations": {
+      "header": "الأتمتة",
+      "viewH2": "الأتمتة",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "remote": {
+      "header": "التحكّم عن بُعد",
+      "viewH2": "التحكّم عن بُعد",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "settings": {
+      "header": "الإعدادات",
+      "viewH2": "الإعدادات",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    }
+  },
+  "summary": {
+    "arabicViewCount": 33,
+    "allHeadersArabic": true,
+    "viewH2Match": {
+      "home": true,
+      "backlog": true,
+      "progress": true,
+      "actions": true,
+      "intelligence": true,
+      "missions": true,
+      "reality": true,
+      "autopilot": true,
+      "handoffs": true,
+      "memory": true,
+      "specs": true,
+      "graph": true,
+      "challenger": true,
+      "templates": true,
+      "modelevolution": true,
+      "variants": true,
+      "synthetic": true,
+      "outcomes": true,
+      "market": true,
+      "design": true,
+      "previews": true,
+      "compute": true,
+      "commercial": true,
+      "objectives": true,
+      "verify": true,
+      "traceability": true,
+      "agents": true,
+      "plugins": true,
+      "artifacts": true,
+      "automations": true,
+      "remote": true,
+      "settings": true
+    },
+    "errorViews": [],
+    "consoleErrors": []
+  },
+  "afterBack": {
+    "lang": "en",
+    "dir": "ltr",
+    "stored": "en",
+    "header": "Settings",
+    "navEn": [
+      "⌂\nHome",
+      "◌\nChat",
+      "☰\nBacklog"
+    ]
+  },
+  "mobile": {
+    "home": {
+      "lang": "ar",
+      "dir": "rtl",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    },
+    "settings": {
+      "lang": "ar",
+      "dir": "rtl",
+      "overflow": 0,
+      "viewOverflow": 0,
+      "violations": []
+    }
+  },
+  "mobileConsoleErrors": []
+}

@@ -47,6 +47,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-populated-responsive-2026-12-21.json`
 - `reports/evidence/v5-qa-validation-2026-12-21.json`
 - `reports/evidence/v5-qa-v4-populated-2026-12-21.json`
+- `reports/evidence/v5-qa-arabic-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -174,6 +175,22 @@ Ran axe-core WCAG 2A/AA 2.1 + layout on **Objectives, Verify Everything, Traceab
 **Result:** all 12 view-states — 0 console errors, 0 document/view overflow, 0 axe violations. Screenshots: `reports/screenshots/v5-qa-v4-objectives-light.png`, `v5-qa-v4-verify-light.png`, `v5-qa-v4-traceability-light.png`, `v5-qa-v4-traceability-dark-mobile.png`. Evidence: `reports/evidence/v5-qa-v4-populated-2026-12-21.json`.
 
 **Limits:** rendering-only of these seeded governance states; no interactive transition flows, validation errors, screen-reader runtime, Arabic/RTL, tablet or cross-browser coverage.
+
+## Arabic/RTL localisation foundation QA
+
+Added a persisted shell locale preference (`shall.v3.locale`), document `lang`/`dir`, Arabic navigation labels, Arabic view headings/descriptions for all 33 views, Arabic shell labels (new chat, search, projects, recents, local workspace, composer placeholder), direction-aware sidebar/RTL CSS, and a Language & direction card in Settings. Core detailed form/body content remains English.
+
+**Playwright result (desktop + mobile):**
+- default English: `lang=en`, `dir=ltr`, English navigation/header;
+- switch to العربية in Settings → `lang=ar`, `dir=rtl`, `localStorage=ar`, all 33 nav labels Arabic, all 33 header titles and available view `<h2>` headings Arabic, shell label and composer placeholder Arabic;
+- reload preserves Arabic/RTL and all 33 Arabic nav labels;
+- all 33 Command views in Arabic light desktop: 0 console errors, 0 document/view overflow, 0 axe WCAG 2A/AA violations;
+- mobile 390×844 Arabic home + settings: `dir=rtl`, 0 overflow, 0 axe violations, 0 console errors;
+- switch back to English → `lang=en`, `dir=ltr`, stored `en`, original English labels restored.
+
+Evidence: `reports/evidence/v5-qa-arabic-2026-12-21.json`; screenshots `reports/screenshots/v5-qa-arabic-settings.png` and `v5-qa-arabic-mobile-settings.png`. Re-ran English view axe audit: still 0 violations in all 99 view-states.
+
+**Limits:** **partial localisation** — navigation, shell labels and view headings/descriptions only; detailed forms, buttons, validation messages, data values and many panel labels stay English. Not reviewed by a native Arabic translator; no Arabic font/typography audit, no RTL check for charts/tables/rich messaging content, no screen-reader runtime.
 
 ## Remaining V5 gaps after this QA
 

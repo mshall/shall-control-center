@@ -45,6 +45,63 @@ const VIEW_META = {
   remote: ['Remote Control', 'Continue the same work from your phone over a private network'],
   settings: ['Settings', 'Your workspace, appearance and runtime'],
 };
+const VIEW_META_AR = {
+  home: ['الرئيسية', 'ما الذي تغيّر، وما الذي يعمل الآن، وما يحتاج إليك'],
+  chat: ['المحادثة', 'فكّر ووكّل وتحقق في مساحة عمل واحدة هادئة'],
+  backlog: ['قائمة العمل', 'لكل طلب مكان ومالك وحالة تالية'],
+  progress: ['التقدّم', 'إكمال قائم على الأدلة لكل طلب تنفيذ'],
+  actions: ['يتطلب إجراءً', 'قرارات لا يستطيع اتخاذها غيرك — مجمّعة وقابلة للتنفيذ'],
+  intelligence: ['الاستباقية', 'نتائج مكتشفة بأدلة، مع منع التكرار وسياسة استجابة واضحة'],
+  missions: ['المهام', 'أهداف استراتيجية طويلة الأمد بدورة حياة واستقلالية محدودة وسجل غير قابل للتغيير'],
+  reality: ['واقع الهندسة', 'أدلة القدرات عبر المتطلبات والتنفيذ والتكامل والتشغيل والرحلات والأعمال والعمليات'],
+  autopilot: ['الطيار الآلي للطلبات', 'اكتشاف الفجوات بالأدلة وتخطيط تصحيحي محدود'],
+  handoffs: ['تسليم السياق', 'حزم سياق محمولة ومؤرّخة لمواصلة العمل مع وكيل مؤهل آخر'],
+  memory: ['الذاكرة', 'تفضيلات يتحكم بها المالك مع نطاق ومصدر وموافقة وإصدارات ثابتة'],
+  specs: ['بناء المواصفات', 'مواصفات منظمة ومصنّفة مع سير مراجعة وتحويل إلى مهمة'],
+  graph: ['رسم السياق', 'علاقات مرصودة ومستنتجة داخل المشروع مع الأدلة والمصدر وتحليل الأثر'],
+  challenger: ['المتحدّي', 'مراجعة نقدية مستقلة للقرارات والافتراضات ومزاعم الإنجاز'],
+  templates: ['قوالب البدء', 'قوالب شركة/منتج قابلة لإعادة الاستخدام مع معاينة وإصدارات وإنشاء مشروع'],
+  modelevolution: ['تطوّر النماذج', 'تأهيل البطل مقابل المتحدّي بمقارنات مقاسة وترقية واسترجاع'],
+  variants: ['البدائل', 'قارن مرشحي التنفيذ المتوازيين جنباً إلى جنب دون دمج تلقائي'],
+  synthetic: ['الرحلات الاصطناعية', 'شخصيات وأدلة رحلات اصطناعية فقط — ليست أبحاث مستخدمين حقيقية'],
+  outcomes: ['اقتصاد النتائج', 'نتائج متحققة واستخدام مصنّف للتكاليف دون اختلاق تكلفة لكل نتيجة'],
+  market: ['ذكاء المنتج', 'ملاحظات سوق موثّقة المصدر وقائمة فرص قابلة للمراجعة'],
+  design: ['استوديو التصميم', 'أنظمة تصميم ورموز ومكونات وتعليقات بصرية مع فحوص مراجعة واضحة'],
+  previews: ['المعاينات المُدارة', 'نطاق معاينة مصرّح به وتحكم المالك وتسليم وسجل تحكم ملحق'],
+  compute: ['شبكة الحوسبة', 'عقد عمل هندسية مصرّح بها مع القدرات ونبضات الحياة وعقود عمل منتهية الصلاحية'],
+  commercial: ['الجاهزية التجارية', 'قوالب إصدارات وتعيين خطط وتجاوزات صلاحيات وحدود محاسبة صادقة'],
+  objectives: ['الأهداف', 'أهداف استراتيجية ونطاق صريح ومعالم مشروطة بالأدلة'],
+  verify: ['تحقّق من كل شيء', 'جولات تحقق مستقلة ونتائج وحقائق جاهزية'],
+  traceability: ['قابلية التتبّع', 'متطلبات الطلب الأصلية مرتبطة بالاختبارات والملفات والأدلة'],
+  agents: ['الوكلاء', 'وكلاء مضبوطون وتوفرهم المباشر'],
+  plugins: ['الإضافات', 'وسّع Shall دون تعديل التطبيق الأساسي'],
+  artifacts: ['المخرجات', 'تقارير وملفات ومخرجات أنشأها وكلاؤك'],
+  automations: ['الأتمتة', 'عمل مجدول يعمل عندما يكون جهاز Mac متاحاً'],
+  remote: ['التحكّم عن بُعد', 'واصل العمل نفسه من هاتفك عبر شبكة خاصة'],
+  settings: ['الإعدادات', 'مساحة عملك ومظهرها ووقت التشغيل'],
+};
+const NAV_LABELS_AR = {
+  home: 'الرئيسية', chat: 'المحادثة', backlog: 'قائمة العمل', progress: 'التقدّم', actions: 'يتطلب إجراءً',
+  intelligence: 'الاستباقية', missions: 'المهام', reality: 'واقع الهندسة', autopilot: 'الطيار الآلي',
+  handoffs: 'تسليم السياق', memory: 'الذاكرة', specs: 'بناء المواصفات', graph: 'رسم السياق',
+  challenger: 'المتحدّي', templates: 'القوالب', modelevolution: 'تطوّر النماذج', variants: 'البدائل',
+  synthetic: 'رحلات اصطناعية', outcomes: 'النتائج', market: 'ذكاء المنتج', design: 'استوديو التصميم',
+  previews: 'المعاينات', compute: 'شبكة الحوسبة', commercial: 'التجارية', objectives: 'الأهداف',
+  verify: 'تحقّق من كل شيء', traceability: 'قابلية التتبّع', agents: 'الوكلاء', plugins: 'الإضافات',
+  artifacts: 'المخرجات', automations: 'الأتمتة', remote: 'التحكّم عن بُعد', settings: 'الإعدادات',
+};
+const MODE_META_AR = {
+  simple: { label: 'بسيط', description: 'مساحة محادثة هادئة. تبقى الأدوات المتقدمة بعيدة عن الطريق.' },
+  professional: { label: 'احترافي', description: 'لوحات هندسة وأدوات وكلاء إلى جانب المحادثة نفسها.' },
+  command: { label: 'مركز القيادة', description: 'عرض تنفيذي مع الأهداف والتحقق وقابلية التتبّع.' },
+};
+const UI_TEXT_AR = {
+  skipToContent: 'انتقل إلى المحتوى', newChat: 'محادثة جديدة', search: 'بحث', projects: 'المشاريع',
+  recents: 'الأحدث', localWorkspace: 'مساحة عمل محلية', allProjects: 'كل المشاريع',
+  composerPlaceholder: 'راسل Shall…  / للأوامر، ⇧↵ لسطر جديد',
+  settingsLanguage: 'اللغة والاتجاه',
+  settingsLanguageDesc: 'اختر لغة واجهة الشل. تتبدّل عناوين التنقل والعروض الأساسية؛ يبقى المحتوى التفصيلي للنماذج بالإنجليزية في هذه المرحلة.',
+};
 const NAV = [
   { id: 'home', label: 'Home', icon: '⌂' },
   { id: 'chat', label: 'Chat', icon: '◌' },
@@ -189,6 +246,38 @@ function initTheme() {
   const saved = localStorage.getItem('shall.v3.theme');
   applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 }
+function currentLocale() { return document.documentElement.lang === 'ar' ? 'ar' : 'en'; }
+function uiText(key, fallback) { return currentLocale() === 'ar' ? (UI_TEXT_AR[key] ?? fallback) : fallback; }
+function viewMetaFor(view) { return currentLocale() === 'ar' ? (VIEW_META_AR[view] || VIEW_META[view] || VIEW_META.chat) : (VIEW_META[view] || VIEW_META.chat); }
+function modeMetaFor(mode) { return currentLocale() === 'ar' ? (MODE_META_AR[mode] || MODE_META[mode]) : MODE_META[mode]; }
+function translateStaticShell() {
+  const isAr = currentLocale() === 'ar';
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    if (el.dataset.i18nOriginal == null) el.dataset.i18nOriginal = el.textContent;
+    el.textContent = isAr ? (UI_TEXT_AR[el.dataset.i18n] ?? el.dataset.i18nOriginal) : el.dataset.i18nOriginal;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    if (el.dataset.i18nPlaceholderOriginal == null) el.dataset.i18nPlaceholderOriginal = el.getAttribute('placeholder') ?? '';
+    el.setAttribute('placeholder', isAr ? (UI_TEXT_AR[el.dataset.i18nPlaceholder] ?? el.dataset.i18nPlaceholderOriginal) : el.dataset.i18nPlaceholderOriginal);
+  });
+}
+function localizeRenderedView() {
+  if (currentLocale() !== 'ar') return;
+  const meta = viewMetaFor(state.view); const v = $('#v3-view'); if (!v) return;
+  const h2 = v.querySelector('.view-inner .view-title-row h2'); if (h2) h2.textContent = meta[0];
+  const p = v.querySelector('.view-inner .view-title-row p'); if (p) p.textContent = meta[1];
+}
+function applyLocale(locale, { persist = false, rerender = true } = {}) {
+  const next = locale === 'ar' ? 'ar' : 'en';
+  document.documentElement.lang = next; document.documentElement.dir = next === 'ar' ? 'rtl' : 'ltr';
+  if (persist) localStorage.setItem('shall.v3.locale', next);
+  translateStaticShell();
+  if (rerender) {
+    renderHeader(); renderNav(); renderConversationList();
+    if (state.view === 'settings') renderSettings();
+    localizeRenderedView();
+  }
+}
 function openSidebar() { $('#v3-app').classList.add('sidebar-open'); $('#v3-scrim').hidden = false; }
 function closeSidebar() { $('#v3-app').classList.remove('sidebar-open'); $('#v3-scrim').hidden = true; }
 
@@ -204,12 +293,12 @@ async function loadProjects() {
 }
 function renderProjectLists() {
   const sel = $('#v3-project-select');
-  sel.innerHTML = `<option value="">All projects</option>` + state.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  sel.innerHTML = `<option value="">${esc(uiText('allProjects', 'All projects'))}</option>` + state.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
   sel.value = state.projectId || '';
   $('#v3-projects').innerHTML = state.projects.map((p) => `<button class="project-item ${p.id === state.projectId ? 'active' : ''}" data-project-id="${esc(p.id)}"><span class="project-dot" aria-hidden="true"></span><span>${esc(p.name)}</span></button>`).join('') || '<div class="muted small" style="padding:6px 8px;">No projects yet</div>';
 }
 function renderHeader() {
-  const meta = VIEW_META[state.view] || VIEW_META.chat;
+  const meta = viewMetaFor(state.view);
   $('#v3-view-title').textContent = meta[0];
   $('#v3-view-subtitle').textContent = meta[1];
   $('#v3-project-select').value = state.projectId || '';
@@ -219,7 +308,8 @@ function renderNav() {
   const visible = MODE_VISIBLE[state.mode] ?? MODE_VISIBLE.simple;
   $('#v3-nav').innerHTML = NAV.filter((item) => visible.has(item.id)).map((item) => {
     const badge = item.badge === 'actions' && state.actionCounts > 0 ? `<span class="badge orange">${state.actionCounts}</span>` : '';
-    return `<button class="${state.view === item.id ? 'active' : ''}" data-view="${item.id}" aria-current="${state.view === item.id ? 'page' : 'false'}"><span aria-hidden="true">${item.icon}</span><span>${esc(item.label)}</span>${badge}</button>`;
+    const label = currentLocale() === 'ar' ? (NAV_LABELS_AR[item.id] ?? item.label) : item.label;
+    return `<button class="${state.view === item.id ? 'active' : ''}" data-view="${item.id}" aria-current="${state.view === item.id ? 'page' : 'false'}"><span aria-hidden="true">${item.icon}</span><span>${esc(label)}</span>${badge}</button>`;
   }).join('');
   $$('#v3-bottom button').forEach((b) => {
     const view = b.dataset.view;
@@ -235,7 +325,7 @@ async function changeMode(mode) {
   renderHeader(); renderNav();
   if (!MODE_VISIBLE[mode].has(state.view)) await setView('chat');
   else if (state.view === 'settings') renderSettings();
-  toast('Experience mode: ' + MODE_META[mode].label + '. Conversation, project and tasks are unchanged.');
+  toast('Experience mode: ' + modeMetaFor(mode).label + '. Conversation, project and tasks are unchanged.');
 }
 function renderConversationList() {
   const el = $('#v3-conversations');
@@ -312,6 +402,7 @@ async function loadCurrentView() {
     else if (state.view === 'previews') await loadPreviews();
     else if (state.view === 'compute') await loadCompute();
     else if (state.view === 'commercial') await loadCommercial();
+    localizeRenderedView();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1787,8 +1878,9 @@ function renderSettings() {
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="setting-grid">
       <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button></div></div>
+      <div class="card setting-card"><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card"><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
-      <div class="card setting-card"><h3>Experience mode</h3><p>${esc(MODE_META[state.mode].description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key, value]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(value.label)}</button>`).join('')}</div></div>
+      <div class="card setting-card"><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
       <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
       <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
       <div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
@@ -2171,6 +2263,7 @@ function handleViewClick(e) {
   }
   if (state.view === 'traceability') return;
   if (state.view === 'settings') {
+    if (t.dataset.localeSet) { applyLocale(t.dataset.localeSet, { persist: true }); return; }
     if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
     if (t.dataset.modeSet) { changeMode(t.dataset.modeSet); return; }
     if (t.id === 'v3-diagnose') { diagnoseShall(); return; }
@@ -2409,7 +2502,7 @@ function openConversationMenuForPrompt(id) {
 }
 
 async function init() {
-  initTheme(); bindStatic();
+  initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
   await loadProjects(); await loadRoles();
   renderHeader(); renderNav(); renderConversationList();
   await loadConversations();

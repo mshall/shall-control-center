@@ -151,6 +151,10 @@ Submitted 20 open V5 modals with empty/default values: 18 showed validation toas
 
 Seeded requirements/objective/milestone/verification/finding/action/approval via V4 APIs; audited Objectives, Verify Everything, Traceability and Actions in light desktop, dark desktop and dark mobile (12 view-states): zero errors/overflow/axe violations. Evidence `v5-qa-v4-populated-2026-12-21.json` + four screenshots. Next: interactive V4 flows, screen-reader, Arabic/RTL, tablet/cross-browser and remaining real-integration/commercial phases.
 
+### Arabic/RTL localisation foundation (CP-073)
+
+Added locale preference + Language & direction settings card, lang/dir switching, Arabic nav labels and all 33 view headings/descriptions, shell labels/placeholder, RTL CSS; Playwright verified switch/reload/all Arabic views/mobile/back to English; English axe re-audit zero. Next: localise detailed forms/buttons/validation/data labels, native Arabic review, Arabic typography and RTL rich-content/table audit, screen-reader test.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

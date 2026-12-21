@@ -196,3 +196,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-040 — Router consumes live-eligible promoted model champions; preference never bypasses eligibility gates
 
 **Status:** Accepted · **Decision.** `decide()` infers task category from work-item kind (or accepts an explicit validated `taskCategory`) and ranks a promoted champion first only when that identifier is a live-eligible local candidate (`active`/`qualified` from `gatherCandidates`). Role routing adds a documented `+0.05` champion preference boost only after role gates (local-only/classification/benchmark) pass. Missing/uninstalled champions fall back to normal live ranking with rationale; capacity records champion metadata. Promotion never downloads/installs a model, verifies license/source automatically, or runs benchmarks; manual measurements remain evidence.
+
+
+## ADR-041 — Arabic/RTL localisation starts as a shell/navigation preference, not a full translation claim
+
+**Status:** Accepted · **Decision.** Locale preference `shall.v3.locale` (en/ar) persists in localStorage; document `lang`/`dir` switch ltr/rtl; Arabic navigation labels, all view titles/descriptions, shell labels, composer placeholder and RTL shell CSS are provided. Detailed form labels, buttons, validation messages and data content remain English. A native Arabic review, full content translation, typography and rich-content RTL audit are pending. Locale affects presentation only, never permissions or user data.
