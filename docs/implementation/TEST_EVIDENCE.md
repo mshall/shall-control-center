@@ -615,3 +615,7 @@ Temp runtime with `proactiveOsSender` writing payloads to a log; real Chromium: 
 ### CP-177 — Compute receipt list read API
 
 Added `GET /api/v1/compute/receipts?projectId=&nodeId=&outcome=&limit=` over `ComputeNetworkService.listLeaseReceipts`; missing project 404; invalid filters/limit return 400 via service validation. Extended `v5-compute-receipts-api.test.js` (list contains succeeded receipt, project 404, limit=0 400; 2/2 pass). Full suite **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: API-only, no receipt list UI yet; owner-scoped via normal runtime access, no worker-token data returned.
+
+### CP-178 — Compute page recent worker receipts list
+
+`loadCompute` now fetches `GET /api/v1/compute/receipts` with project scope and renders up to 20 recent receipts: outcome badge, taskRef/leaseId, workerId, summary, recorded time, and explicit worker-reported-only note; empty state when none. Static UI assertions extended in `v5-compute-receipts-api.test.js`; tests 2/2 pass. Full suite **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: static UI wiring only; no live browser click/screenshot for the list yet.

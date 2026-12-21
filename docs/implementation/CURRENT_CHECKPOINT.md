@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-178 — Compute page recent worker receipts list; 758 tests
+
+**Status: goal active round 26; #35/BR-09 still Partial.**
+
+- Compute page `loadCompute` now also fetches `/api/v1/compute/receipts` and renders up to 20 recent receipts (outcome status, taskRef/leaseId, workerId, summary, recordedAt) with explicit "worker-reported only" note and empty state. Existing claim/receipt modal unchanged.
+- Static UI assertions added to `v5-compute-receipts-api.test.js`; targeted 2/2 pass; full suite **758 tests, 757 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-177 — Compute receipt list read route; 758 tests
 
 **Status: goal active round 25; #35/BR-09 still Partial.**
