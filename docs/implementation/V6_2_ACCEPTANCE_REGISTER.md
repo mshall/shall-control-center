@@ -11,9 +11,9 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 | W05 | Authorized All Workspaces totals and explicit targets; permission changes | Planned | All Workspaces aggregate not started |
 | N01 | Reach all destinations from sidebar/header/palette/keyboard/search/progress/deep link/history; one active | Partial | V6.1 tabs exist; unified single route model not started |
 | N02 | Switch experiences during streaming/build/editing/draft; no stop/cross-context | Planned | Needs route + view state work |
-| E01 | Bilingual nested lists/checklist/code/links; Tab/Shift+Tab/Enter/send/undo/redo/copy safe | In progress | w25 rich editor slice dispatched |
+| E01 | Bilingual nested lists/checklist/code/links; Tab/Shift+Tab/Enter/send/undo/redo/copy safe | Partial | w25 merged (`af4d1a5`, 18 tests): structural rich/fallback serialization, list Enter/outdent, Shift+Enter hard break, IME guard, draft persistence; live browser E2E/Tab/undo/code checks pending |
 | E02 | Structure survives draft/provider/storage/render/export/reopen/mobile | Planned | Versioned editor doc + deterministic Markdown pending |
-| E03 | IME/voice/menu/offline/editor-failure/slow boot produce at most one prompt | Partial | w25 worker reviews single send owner/fallback |
+| E03 | IME/voice/menu/offline/editor-failure/slow boot produce at most one prompt | Partial | w25 merged: single getter, double-submit guard, fallback and late-rich watchdog tests; live slow-boot/voice/menu checks pending |
 | Q01 | Rapid A/B/C then D during upload: visible counts/order/edit/draft protection/attachments | In progress | w24 queue/API slice dispatched; UI tray pending |
 | Q02 | Reorder/pause/cancel/retry/branch; dependency/stale/parallel semantics | Planned | Queue controls pending |
 | Q03 | Lost ack/reconnect/restart/mobile: no lost accepted prompt or duplicate execution | Planned | Requires idempotent acceptance tests + relay |

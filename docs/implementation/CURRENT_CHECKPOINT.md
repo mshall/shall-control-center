@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-187 — V6.2 rich prompt editor merged from w25; 783 tests
+
+**Status: goal active; V6.2 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-rich-editor` (`f9642aa`) as `af4d1a5`: new `apps/local-runtime/src/editor/prompt-editor-core.js` (TipTap JSON ↔ structural text, ordered start/nesting/hard breaks/code/blockquote), shell wiring for rich Enter (split/lift lists), Shift+Enter, IME guard, single stable getter for normal/button/fallback/watchdog sends, textarea fallback, per-project localStorage drafts, promptTextToDoc restore; 18 tests pass.
+- Limits: TipTap still CDN-loaded; no live browser E2E yet (pure + VM harness only); marks bold/italic not sent as markup; drafts local only and exclude attachments; classic dead-script fallback does not upload attachments. Full suite **783 tests, 782 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-186 — V6.2 WorkspaceLifecycleService merged from w23; 765 tests
 
 **Status: goal active; V6.2 active; #35/BR-09 still Partial.**
