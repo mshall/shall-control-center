@@ -718,7 +718,7 @@ export function createApp({
   ]);
   const authPublicPaths = new Set([
     '/', '/classic', '/v3', '/app', '/game', '/manifest.webmanifest', '/sw.js',
-    '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/settingsRegistry.js',
+    '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/sidebarModel.js', '/v3/settingsRegistry.js',
     '/v3/shortcuts.js', '/v3/pluginDiscover.js', '/v3/updateCenter.js', '/v3/logoMotion.js',
     '/game/icon.svg', '/game/icon-192.png', '/game/icon-512.png',
     ...branding.assets.keys(), ...gameReference.files.keys(),
@@ -6582,10 +6582,26 @@ export function createApp({
   const pluginConnectionEscape = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[ch]));
+  // The callback HTML's return link carries the allow-listed failure outcome
+  // as pluginConnectionCode=<code> (never state/code/token). The v3 client reads
+  // only a known code and strips it from the URL after finalize; without it a
+  // denied attempt had no way back to a denied banner (the callback response is
+  // served with Referrer-Policy: no-referrer, so document.referrer is empty).
+  const pluginConnectionHtmlReturnRoute = (route, outcome) => {
+    const safe = typeof route === 'string' && route.startsWith('/') && !route.startsWith('//') && !route.includes('\\') ? route : '/';
+    if (!outcome || outcome.ok === true) return safe;
+    const code = outcome?.error?.code ?? 'operation_failed';
+    if (typeof code !== 'string' || !Object.prototype.hasOwnProperty.call(pluginConnectionErrorStatus, code)) return safe;
+    try {
+      const url = new URL(safe, 'http://shall.invalid');
+      url.searchParams.set('pluginConnectionCode', code);
+      return `${url.pathname}${url.search}${url.hash}`;
+    } catch { return safe; }
+  };
   const pluginConnectionReply = (c, outcome, wantsHtml) => {
     if (!wantsHtml) return outcome.ok ? pluginJson(c, outcome) : pluginConnectionOutcomeError(c, outcome);
     const route = outcome?.returnTarget?.route;
-    const safeRoute = typeof route === 'string' && route.startsWith('/') && !route.startsWith('//') && !route.includes('\\') ? route : '/';
+    const safeRoute = pluginConnectionHtmlReturnRoute(route, outcome);
     const code = outcome.ok ? null : (outcome?.error?.code ?? 'operation_failed');
     const httpStatus = outcome.ok ? 200 : (pluginConnectionErrorStatus[code] ?? 500);
     const title = outcome.ok ? 'Account connected' : 'Connection not completed';

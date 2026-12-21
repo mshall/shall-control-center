@@ -1,5 +1,33 @@
 # Current Checkpoint
 
+## CP-2026-12-22-236 — Denied/error provider callback return outcome code merged from w84 follow-up
+
+**Status: goal round 41; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w84 follow-up (`a2bdfce`): failed callback HTML return link carries allow-listed pluginConnectionCode only; success unchanged; real Chromium denied shows denied banner authorization_denied + Try again (not retry); replay attempt_replayed/wrong-state state_mismatch; 0 leaks/18 secrets; opt-in live E2E 1/1 pass; full suite **1457 tests, 1449 pass, 0 fail, 8 skipped**.
+
+## CP-2026-12-22-235 — Real browser Updates apply/rollback + Connections lifecycle E2E merged; 1457 tests
+
+**Status: goal round 41; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w85: real Chromium Updates UI check→preview→Install update→install 1.1.0 (owner data intact)→rollback 1.0.0 inventory equal; activeTasks=1 blocks UI apply (0 POST), server ignores client activeTasks:0; 3 tokens absent DOM/storage/console; fixed updateCenter timestamp numeric `at` unknown time and stale gate/duplicate busy copy; 3 tests opt-in pass; 9 screenshots/evidence.
+- Merged w84: real Chromium + gated loopback IdP/OAuth provider Connections lifecycle; signed-out /v3 landing fixed by adding /v3/sidebarModel.js to authPublicPaths (real 401→200); Begin connect real PKCE exchange→Connected account/default badge/capabilities→disconnect confirm+revocation/history/vault 0; replay/wrong-state; binding-only callback; 18 secret values absent; 7 screenshots. Denied callback return currently UI retry because callback link lacks outcome code+no-referrer; follow-up dispatched to w84.
+- Full suite **1457 tests, 1449 pass, 0 fail, 8 skipped**. Follow-up w84 active for denied return code.
+
+## CP-2026-12-22-234 — Plugin connection/accounts UI merged from w82; 1453 tests
+
+**Status: goal round 40; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w82 (`114e6a0`): Connections tab/provider cards/account rows/default badge in Plugins, provider detail connected accounts, Begin connect validated authUrl redirect, disconnect confirm + honest revocation instructions, Make default, callback return marker classification success/limited/denied/error/retry, payload allow-list/no token DOM; 10 tests; limits VM only, no live provider OAuth/browser connect flow, conservative retry when outcome absent.
+- Full suite **1453 tests, 1447 pass, 0 fail, 6 skipped**. No active workers after merge.
+
+## CP-2026-12-22-233 — Latest-main packaged Stable rebuilt/reinstalled; quit and cold reopen verified
+
+**Status: goal round 40; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Rebuilt source-free packaged Stable from a8289cc (includes w79 Swift native notifications, w80 RTL/settings, w78 provider persistence, w81 queue E2E) → installed ~/Applications; cold start health ok one host 73251/runtime; quit host gone + runtime down; cold LaunchServices reopen health ok one host 73392 + one bundled runtime on 3995; native-host log workspace loaded /v3. Prior apps backed up. Actual Dock pin still old Chrome shortcut (manual re-pin).
+- Full suite last **1443 tests, 1437 pass, 6 skipped**. Active w82 connection accounts UI, w83 latest-main Stable+Dev DMG evidence.
+
 ## CP-2026-12-22-232 — Provider metadata persistence + callback session hardening merged from w78; 1443 tests
 
 **Status: goal round 39; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**

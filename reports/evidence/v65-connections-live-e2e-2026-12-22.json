@@ -1,0 +1,301 @@
+{
+  "kind": "v65-connections-live-e2e",
+  "startedAt": "2026-12-21T21:50:53.710Z",
+  "finishedAt": "2026-12-21T21:50:57.913Z",
+  "ok": true,
+  "branch": "swarm/v65-connections-live",
+  "baseCommit": "722a7dd",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v65-connections-live"
+  },
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 53038,
+    "dataDirIsTemp": true,
+    "db": ":memory:",
+    "autoStartScheduler": false,
+    "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({authTestIdp: loopback})",
+    "providerGate": "SHALL_PLUGIN_CONNECTION_TEST_PROVIDER=1 + SHALL_PLUGIN_CONNECTION_TEST_DATA=1 + createApp({pluginConnectionTestProvider})",
+    "runtimeOrigin": "http://127.0.0.1:<port>",
+    "providerOrigin": "http://localhost:<port> (cross-site top-level redirect; see loopbackCookieObservation)",
+    "vault": "injected memory credential vault (createMemoryCredentialStore)"
+  },
+  "checks": {
+    "signIn": {
+      "landingHeading": "Sign in to open your workspace",
+      "signInButton": true,
+      "sidebarModelModuleStatusSignedOut": 200,
+      "signedOutConnectionsApiStatus": 401,
+      "idpAuthorizationEndpoint": "loopback http://127.0.0.1:<idpPort> (gated)",
+      "sessionCookie": {
+        "httpOnly": true,
+        "sameSite": "Strict",
+        "path": "/",
+        "visibleToDocumentCookie": false
+      },
+      "authConfigured": true,
+      "authTestMode": true,
+      "signedIn": true,
+      "accountNameShown": "V65 Connections Live E2E Owner",
+      "workspaceIdIsBootstrapOwnerWorkspace": true
+    },
+    "connectionsTab": {
+      "providerCards": 9,
+      "configuredProviders": 1,
+      "notConfiguredProviders": 8,
+      "placeholderProviders": [
+        "github",
+        "gitlab",
+        "slack",
+        "dropbox",
+        "linear",
+        "gmail",
+        "google-drive",
+        "onedrive"
+      ],
+      "testProvider": {
+        "providerId": "fixture-connections-live",
+        "providerName": "Fixture Loopback OAuth Provider",
+        "status": "Not connected",
+        "connectButtonLabel": "Begin connect",
+        "emptyState": true
+      },
+      "connectionsTabSelected": true,
+      "rootTitle": "Connected accounts",
+      "storageLine": "Credential vault: injected (persistence not reported) · Connection metadata: json-file",
+      "disclaimer": "Disconnecting removes the local vault credential only. Access at the provider must be revoked separately — each disconnect shows the provider's revocation instructions.",
+      "sidebarActive": "tool:plugins"
+    },
+    "loopbackCookieObservation": {
+      "successCallbackHadSessionCookie": true,
+      "successCallbackHadBindingCookie": true,
+      "secFetchSite": "cross-site",
+      "note": "Chromium 161 sends the SameSite=Strict session cookie on a localhost→127.0.0.1 top-level navigation even though Sec-Fetch-Site is cross-site (a genuinely third-party provider would withhold it). The binding-only step clears the session cookie before the callback to prove the Lax admission path."
+    },
+    "beginConnect": {
+      "beginStatus": 200,
+      "returnTargetRouteIncludesPluginConnection": true,
+      "windowIdStoredInSessionStorage": true,
+      "authorizationUrlOriginIsLoopbackProvider": true,
+      "authorizationUrlHasPkceS256": true,
+      "authorizationUrlStateLength": 43,
+      "bindingCookie": {
+        "name": "shall_plugin_connection_binding",
+        "path": "/api/v1/plugins/connections",
+        "httpOnly": true,
+        "sameSite": "Lax",
+        "secure": false,
+        "maxAgeSeconds": 600,
+        "valueLength": 43,
+        "rawValueInBeginResponse": false
+      },
+      "attemptSnapshotHasNoSecrets": true
+    },
+    "providerRedirect": {
+      "authorizeRequests": 1,
+      "challengeMethod": "S256",
+      "tokenRequests": 1,
+      "tokenRequestUsedPkceVerifier": true,
+      "codeWasSingleUse": true,
+      "userinfoRequests": 1,
+      "crossSiteCallbackRequest": {
+        "sessionCookiePresent": true,
+        "bindingCookiePresent": true,
+        "secFetchSite": "cross-site",
+        "acceptHtml": true,
+        "note": "loopback→loopback top-level navigation; Chromium still sent the Strict session cookie, so the natural success path was session-admitted. Binding-only admission is covered separately."
+      },
+      "callbackStatus": 200,
+      "bindingCookieClearedAfterCallback": true
+    },
+    "callbackPage": {
+      "status": 200,
+      "heading": "Account connected",
+      "message": "Connected — connected as Fixture Loopback User.",
+      "returnLinkText": "Return to Shall Control Center",
+      "returnLinkPath": "/v3",
+      "returnLinkIncludesPluginConnectionMarker": true,
+      "returnLinkIncludesProvider": true,
+      "returnLinkIncludesOutcomeCode": false,
+      "returnLinkHasWorkspaceQuery": true,
+      "cacheControl": "no-store",
+      "cspDefaultSrcNone": true,
+      "referrerPolicy": "no-referrer"
+    },
+    "returnToV3": {
+      "resultKind": "success",
+      "resultCode": null,
+      "resultMessage": "Account connected for Fixture Loopback OAuth Provider.",
+      "hasConnectAnotherAccount": true,
+      "hasDismiss": true,
+      "connectionsTabSelected": true,
+      "queryMarkersStripped": true,
+      "viewPreserved": "plugins",
+      "workspacePreserved": true,
+      "attemptSnapshotCleared": true,
+      "successConfirmedWithoutOutcomeCodeFromFreshStatusAndSnapshot": true
+    },
+    "connectedAccount": {
+      "accountCount": 1,
+      "accountLabel": "Fixture Loopback User",
+      "status": "Connected",
+      "defaultBadgeShown": true,
+      "defaultBadgeText": "Default account",
+      "disconnectOffered": true,
+      "makeDefaultOffered": false,
+      "capabilitiesText": "2 useful capabilities",
+      "providerStatusKind": "connected",
+      "listApiConnectionCount": 1,
+      "listApiConnectionStatus": "Connected",
+      "listApiConnectionIsDefault": true,
+      "listApiContainsAccessToken": false,
+      "vaultSecretCount": 1
+    },
+    "replay": {
+      "status": 409,
+      "heading": "Connection not completed",
+      "errorCodeShown": "attempt_replayed",
+      "callbackLinkOutcomeCode": "attempt_replayed",
+      "tokenExchangeCountUnchanged": true,
+      "connectionCountStill": 1,
+      "noSecretInHtml": true
+    },
+    "disconnect": {
+      "confirmMessage": "Disconnect Fixture Loopback User from Fixture Loopback OAuth Provider? This removes the stored credential from this device. Your account at the provider is not changed, and access may stay active until you revoke it at the provider.",
+      "confirmTextMentionsLocalCredentialAndProviderRevocation": true,
+      "resultMessage": "Disconnected locally. Review the provider revocation instructions below. Connect another account Dismiss",
+      "revocationHeadingPresent": true,
+      "localCredentialRemovedLinePresent": true,
+      "externalRevocationRequiredLinePresent": true,
+      "instructionsPresent": true,
+      "instructionsText": "Open the Fixture Loopback OAuth Provider account settings and revoke this app's access, then disconnect it here.",
+      "externalRevocationLinkPresent": false,
+      "historyRowStatus": "Disconnected",
+      "defaultBadgeGone": true,
+      "actionsGone": true,
+      "vaultSecretCountAfter": 0,
+      "providerStatusAfter": "disconnected"
+    },
+    "denied": {
+      "callbackStatus": 403,
+      "callbackHeading": "Connection not completed",
+      "callbackErrorCodeOnCallbackPage": "authorization_denied",
+      "callbackRequestHadBindingCookie": true,
+      "callbackRequestSecFetchSite": "cross-site",
+      "callbackRequestHadSessionCookie": true,
+      "tokenExchangeCountUnchanged": true,
+      "vaultSecretCount": 0,
+      "activeConnections": 0,
+      "callbackLinkOutcomeCode": "authorization_denied",
+      "callbackLinkCarriesAllowListedCodeOnly": true,
+      "uiResultAfterReturn": "denied",
+      "uiResultCodeAfterReturn": "authorization_denied",
+      "uiMessageAfterReturn": "Authorization was denied at the provider. No account was connected. You can try again.",
+      "tryAgainOffered": true,
+      "documentReferrerEmpty": true,
+      "callbackReferrerPolicy": "no-referrer",
+      "returnMarkersStrippedAfterDenied": true,
+      "deniedBannerFromOutcomeCode": true
+    },
+    "wrongState": {
+      "status": 400,
+      "heading": "Connection not completed",
+      "errorCodeShown": "state_mismatch",
+      "callbackLinkOutcomeCode": "state_mismatch",
+      "tokenExchangeCountUnchanged": true,
+      "noCredentialStored": true
+    },
+    "bindingOnlyAdmission": {
+      "status": 200,
+      "heading": "Account connected",
+      "callbackRequestHadSessionCookie": false,
+      "callbackRequestHadBindingCookie": true,
+      "secFetchSite": "cross-site",
+      "tokenExchangeCountIncremented": true,
+      "vaultSecretCount": 1,
+      "note": "The loopback provider held /authorize while the test cleared the Strict session cookie; the released redirect was admitted by the Lax binding cookie alone and completed the real token exchange."
+    },
+    "secretHygiene": {
+      "secretValuesChecked": 18,
+      "domSamples": [
+        "after-sign-in",
+        "connections-not-connected",
+        "callback-success",
+        "connected",
+        "disconnected",
+        "denied-callback",
+        "denied",
+        "binding-only-callback"
+      ],
+      "domLeaks": 0,
+      "localStorageLeaks": 0,
+      "sessionStorageLeaks": 0,
+      "consoleLeaks": 0,
+      "pageErrorLeaks": 0,
+      "callbackHtmlLeaks": 0,
+      "listApiAccessToken": false
+    },
+    "attemptSnapshot": {
+      "keysOnCallbackPage": [
+        "beforeStatus",
+        "providerId",
+        "records",
+        "startedAt"
+      ],
+      "hasNoSecretValues": true,
+      "attemptClearedAfterFinalize": true,
+      "windowIdPresentAfterFinalize": true
+    },
+    "console": {
+      "pageErrors": 0,
+      "requestFailures": 0,
+      "intentionalServerErrors": [
+        "400 GET /api/v1/plugins/connections/fixture-connections-live/callback",
+        "403 GET /api/v1/plugins/connections/fixture-connections-live/callback",
+        "409 GET /api/v1/plugins/connections/fixture-connections-live/callback"
+      ],
+      "consoleErrorsTotal": 3,
+      "consoleErrorsNonExpected": 0,
+      "note": "the 403 denied / 409 replayed / 400 wrong-state callback HTML pages each produce the browser standard resource console entry; no JS exception"
+    }
+  },
+  "defectsFoundAndFixed": [
+    {
+      "id": "auth-public-sidebar-model",
+      "file": "apps/local-runtime/src/app.js",
+      "severity": "blocker (auth-gated UI unusable signed-out)",
+      "symptom": "Signed-out GET /v3 loaded the static shell but the client module graph failed: GET /v3/sidebarModel.js returned 401 auth/not-signed-in, so v3-client.js never executed and the sign-in landing (Sign in with Google) never rendered.",
+      "cause": "w74 added a static import of ./sidebarModel.js to v3-client.js and an app.js route for /v3/sidebarModel.js, but /v3/sidebarModel.js was missing from the authPublicPaths allowlist.",
+      "fix": "Added '/v3/sidebarModel.js' to authPublicPaths (one-line addition; no other app.js change).",
+      "verified": "Signed-out GET /v3/sidebarModel.js now 200 while data routes stay 401; the real landing renders and its Sign in with Google button completes the loopback IdP sign-in in Chromium."
+    },
+    {
+      "id": "callback-return-outcome-code",
+      "file": "apps/local-runtime/src/app.js",
+      "severity": "correctness / UX (real denied attempt showed the generic retry banner)",
+      "symptom": "After a real provider denial, following the callback HTML return link showed the conservative retry banner instead of the denied banner: the link carried no outcome code and the callback response sends Referrer-Policy: no-referrer, so document.referrer was empty.",
+      "cause": "pluginConnectionReply returned the bare returnTarget route; the client could only recover the error from document.referrer, which the no-referrer policy suppresses.",
+      "fix": "pluginConnectionReply now uses pluginConnectionHtmlReturnRoute, which appends pluginConnectionCode=<allow-listed error code> (keys of pluginConnectionErrorStatus) to the HTML return link for failed outcomes only; success links are unchanged and no state/code/token is ever appended.",
+      "verified": "Real denied return renders data-plugin-connection-result=\"denied\" with data-plugin-connection-code=\"authorization_denied\" and the denied message; replay (attempt_replayed) and wrong-state (state_mismatch) links carry their allow-listed codes; the success link still has no pluginConnectionCode; return markers are stripped after finalize; document.referrer stays empty and Referrer-Policy remains no-referrer."
+    }
+  ],
+  "limits": [
+    "Headless Chromium only at 1440x900; no physical display, screen reader, VoiceOver or native WKWebView pass.",
+    "The IdP and OAuth provider are the gated loopback test seams (SHALL_AUTH_TEST_* / SHALL_PLUGIN_CONNECTION_TEST_*), not a vendor; no vendor network or real Keychain was used. The connection lifecycle, HTTP routes, auth gate, cookies, redirects and UI are real.",
+    "The loopback provider is addressed as http://localhost:<port> while the runtime is http://127.0.0.1:<port>, so Sec-Fetch-Site reports cross-site. Measured in Chromium 161: it STILL sends the SameSite=Strict session cookie on this loopback→loopback top-level navigation (all loopback hosts behave as same-site for cookie inclusion). The natural success path is therefore session-admitted; a dedicated binding-only step clears the session cookie during a held provider authorize and proves the SameSite=Lax binding-cookie admission path in the real browser (session absent, binding present, 200, real token exchange).",
+    "A real provider denial previously returned to the conservative retry banner because the callback HTML return link carried no outcome code and the callback response sends Referrer-Policy: no-referrer (empty document.referrer). Fixed: failed outcomes now append the allow-listed pluginConnectionCode to the HTML return link (success links unchanged); the real browser shows the denied banner and strips the code from the URL. Referrer-Policy stays no-referrer; the client referrer fallback is unchanged but no longer needed for this flow.",
+    "Revocation is instructions-only: the gated test flow has no https revocation URL, so the revocation panel shows the provider default instructions and no external link. The local credential is removed from the injected vault by the real disconnect route.",
+    "The test ends after the UI-visible disconnect/denied/replay states; it does not apply updates, touch the owner data dir or the login Keychain.",
+    "No oauth token, authorization code, state, verifier, session cookie or binding cookie value is written to the evidence JSON or console output by this test (asserted in secretHygiene)."
+  ],
+  "screenshots": [
+    "v65-connections-live-e2e-accounts-top.png",
+    "v65-connections-live-e2e-accounts.png",
+    "v65-connections-live-e2e-connected-banner.png",
+    "v65-connections-live-e2e-connected.png",
+    "v65-connections-live-e2e-disconnected.png",
+    "v65-connections-live-e2e-denied-callback.png",
+    "v65-connections-live-e2e-denied.png"
+  ]
+}
