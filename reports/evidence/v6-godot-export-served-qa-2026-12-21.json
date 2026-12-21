@@ -1,0 +1,76 @@
+{
+  "gameId": "gp_b79bb4c7-7a4",
+  "engineProjectRef": "game-projects/gp_b79bb4c7-7a4/godot",
+  "engineExportRef": "game-projects/gp_b79bb4c7-7a4/godot/build/web",
+  "cardShowsExportRef": true,
+  "cardShowsPlayLink": true,
+  "servedStatus": 200,
+  "servedType": "text/html; charset=utf-8",
+  "traversalStatus": 404,
+  "files": [
+    {
+      "file": "index.html",
+      "exists": true,
+      "bytes": 5443
+    },
+    {
+      "file": "index.js",
+      "exists": true,
+      "bytes": 282807
+    },
+    {
+      "file": "index.wasm",
+      "exists": true,
+      "bytes": 32012415
+    },
+    {
+      "file": "index.pck",
+      "exists": true,
+      "bytes": 6092
+    }
+  ],
+  "exportedBytes": 32306757,
+  "browserPlay": {
+    "title": "Godot Web Trial",
+    "canvas": 1,
+    "traceBefore": {
+      "x": 68,
+      "y": 212,
+      "collected": 0,
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "traceAfter": {
+      "x": 163.333,
+      "y": 212,
+      "collected": 0,
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "traceMoved": true,
+    "markerLogged": true,
+    "arrowMovedMarker": true,
+    "errors": [],
+    "logsTail": [
+      "warning: [.WebGL-0x10c09536c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+      "log: OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+      "log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+      "log: SHALL_GODOT_SCAFFOLD_OK: Godot Web Trial",
+      "warning: [.WebGL-0x10c09545600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x10c09545c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "log: SHALL_GODOT_PLAYER_MOVED: (75.33333, 212.0)"
+    ]
+  },
+  "consoleErrors": []
+}

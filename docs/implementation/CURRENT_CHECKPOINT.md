@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-127 — V6 Godot web export served by runtime `/godot-web/:gameId/:file` with UI Play link; route tests
+
+**Status: private development branch; 608 tests (607 pass, 1 skipped); goal active.**
+
+- Added runtime static route `/godot-web/:gameId/:file`: only valid `gp_*` game ids + safe flat filenames; requires persisted `engineExportRef`; resolves within `game-projects` data dir, rejects traversal/missing/unknown games; MIME html/js/wasm/png/json and no-store. Added UI **Play Godot web export** link on game cards when export ref exists (opens `/godot-web/<id>/index.html`). No migration; no model/engine changes.
+- Added test `v6-godot-web-route.test.js` (1): 404 without persisted export ref, serves html/wasm/js with correct MIME/no-store, rejects encoded traversal/unknown files/missing game, web files outside manifest (package.json) 404. README 608 tests (607 pass, 1 skip).
+- Browser QA `reports/evidence/v6-godot-export-served-qa-2026-12-21.json` + refreshed screenshots: export completed; `/godot-web/<id>/index.html` status 200 `text/html; charset=utf-8`, encoded traversal status 404; card shows Play link; Chromium loaded route directly: title Godot Web Trial, canvas 1, trace before `{x:68,y:212,remaining:[0,1,2,3]}` → after ArrowRight `{x:163.333,y:212,remaining:[0,1,2,3]}`, traceMoved true, marker/arrowMovedMarker true, zero page/app console errors. Exported bytes 32,306,757.
+- Limits: local runtime route (not remote relay-auth tested for Godot export route); serves only local minimal Godot scaffold export, not full Lantern Meadows/release store build; Chromium only; WebGL warnings remain; manual full-completion still not reliably verified.
+
 ## CP-2026-12-21-126 — V6 exported Godot Web build exposes live trace telemetry (position, collected, remaining, done)
 
 **Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**

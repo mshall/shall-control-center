@@ -59,7 +59,7 @@ import { spawn } from 'node:child_process';
 import { totalmem, homedir, tmpdir } from 'node:os';
 import { statfsSync } from 'node:fs';
 import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 
@@ -3562,6 +3562,13 @@ export function createApp({
   for (const [route, asset] of branding.assets) {
     app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
   }
+  // Locally exported minimal Godot Web scaffold artifacts (data dir only; no path traversal).
+  app.get('/godot-web/:gameId/:file', (c) => {
+    try { const gameId = c.req.param('gameId'); const file = c.req.param('file'); if (!/^gp_[A-Za-z0-9-]+$/.test(gameId) || !/^[A-Za-z0-9._-]+$/.test(file) || file === '..') return c.json({ error: 'not found' }, 404);
+      const game = gameStudio.getGame(gameId); if (!game?.engineExportRef) return c.json({ error: 'Godot web export not found' }, 404); const base = resolve(effectiveDataDir, 'game-projects'); const dir = resolve(effectiveDataDir, game.engineExportRef); if (!(dir === base || dir.startsWith(base + sep))) return c.json({ error: 'not found' }, 404); const filePath = resolve(dir, file); if (!(filePath === dir || filePath.startsWith(dir + sep)) || !existsSync(filePath)) return c.json({ error: 'not found' }, 404);
+      const ext = file.endsWith('.html') ? 'text/html; charset=utf-8' : file.endsWith('.js') ? 'text/javascript; charset=utf-8' : file.endsWith('.wasm') ? 'application/wasm' : file.endsWith('.png') ? 'image/png' : file.endsWith('.json') ? 'application/json' : 'application/octet-stream'; return c.body(readFileSync(filePath), 200, { 'content-type': ext, 'cache-control': 'no-store' });
+    } catch { return c.json({ error: 'not found' }, 404); }
+  });
   app.get('/game', (c) => c.redirect('/game/', 302));
   const gameIconRoutes = { '/game/icon.svg': ['/icon.svg', 'image/svg+xml; charset=utf-8'], '/game/icon-192.png': ['/assets/brand/icon-192.png', 'image/png'], '/game/icon-512.png': ['/assets/brand/icon-512.png', 'image/png'] };
   for (const [gameRoute, [brandRoute, gameType]] of Object.entries(gameIconRoutes)) { const asset = branding.assets.get(brandRoute); if (!asset) throw new Error(`Game reference icon source missing: ${brandRoute}`); app.get(gameRoute, (c) => c.body(asset.bytes, 200, { 'content-type': gameType, 'cache-control': 'no-cache' })); }
