@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-121 — V6 Godot scaffold includes `verify.gd` headless scripted completion; Godot 4.8 selftest passes
+
+**Status: private development branch; 606 tests (605 pass, 1 skipped); goal active.**
+
+- `createGodotProject` now also writes `verify.gd` (SceneTree self-test) and README instructions; returned files list includes verify.gd. The script awaits a frame, instantiates main.tscn, moves the test player through every generated firefly and to exit center via `_process(0.016)`, prints `SHALL_GODOT_SELFTEST_DONE done=<bool> collected=<n>`, exits 0 only when `scene.done` true.
+- Product test extended for verify.gd content (SceneTree, marker, conditional quit). Browser QA `reports/evidence/v6-godot-scaffold-selftest-qa-2026-12-21.json` + `v6-godot-scaffold-selftest.png`: 6 files incl. verify.gd; startup headless exit 0; real Godot 4.8 `--headless --path <temp>/.../godot --script res://verify.gd` exit 0, output `SHALL_GODOT_SCAFFOLD_COMPLETE after 0.1s` + `SHALL_GODOT_SELFTEST_DONE done=true collected=4`, timedOut false; zero browser errors.
+- Limits: scripted logic test, **not real input automation** or human play; minimal Godot demo with generated geometry, not full Lantern Meadows feature parity/engine export; no export presets/templates/build, no Unity/Unreal. 606 tests unchanged.
+
 ## CP-2026-12-21-120 — V6 Godot scaffold consumes the active generated world (walls/fireflies/start/exit)
 
 **Status: private development branch; 606 tests (605 pass, 1 skipped); goal active.**
