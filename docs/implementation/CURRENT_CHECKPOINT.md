@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-225 — Playwright adapter live verified (5/40); 1391 tests green
+
+**Status: goal round 38; V6.5/V6.4 active; real Google unverified; actual Dock pin manual.**
+
+- Merged w75 (`8e67dff`) pinned playwright-core 1.66.1, updated catalog/tests to Live verified **5/40** (docker,git,ollama,playwright,sqlite), added real default-runtime HTTP/file Playwright tests (4 pass) using cached Chromium; fresh machine needs Playwright browser install. Root npm ci 60 packages 0 vulns; full suite **1391 tests, 1386 pass, 0 fail, 5 skipped**.
+- Lead added /v3/sidebarModel.js static serving (7bb6376); w74 sidebar UI integration and w73 plugin connection API/Keychain routes active.
+
 ## CP-2026-12-21-223/224 — Keychain vault, emergency API and Stable/Dev channel isolation merged
 
 **Status: goal round 37/38 boundary; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified; actual Dock pin manual.**
