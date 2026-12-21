@@ -33,14 +33,14 @@ external creative-provider integrations remain pending.
 | 25 | English/Arabic game presentation | Pass (machine-authored) | Arabic title/HUD/instructions + RTL verified; native-speaker review pending |
 | 26 | Offline behavior | Pass (web slice) | Dedicated service worker cache, controller/ready, offline reload with zero failed requests |
 | 27 | Performance measurements | Pass (headless Chrome) | Real rAF metrics ~60 fps / 16.67 ms avg over ~200 frames; actual low-end/mobile device matrix pending |
-| 28 | Android build | Pass (signed debug APK built; no device run) | CP-109 source/assets; CP-115 real 37,980-byte debug APK built with Android SDK 35 tools, ad-hoc signed, apksigner v2/v3 verified, no INTERNET permission; emulator/device/release/store pending |
+| 28 | Android build | Pass (signed debug APK + offline API35 emulator run) | CP-109 source/assets; CP-115 real 37,980-byte debug APK built with SDK 35 tools, ad-hoc signed, v2/v3 verified, no INTERNET permission; CP-116 offline API35 arm64 emulator launch 46–47fps and six touch-right taps moved fox; physical device/release/store pending |
 | 29 | iOS project/build | Pass (simulator wrapper) | CP-100 WKWebView native shell source + build script; ad-hoc arm64 iOS 17 simulator app built, installed/launched on booted iPhone 18 Pro, screenshot shows playable 60 fps; device signing/App Store not attempted |
 | 30 | Monetization sandbox | Pass (local virtual sparks) | CP-102 sandbox default off; virtual sparks earn/spend/ledger/entitlements; real payments/ads forced off and rejected; purchase insufficient/duplicate rules + UI QA |
 | 31 | Game variants | Pass (web slice) | Classic/Twilight palette + shadow speed, variant switch restarts and persists; QA verified |
 | 32 | Remote Control game review | Partial/Pass (relay proxy) | CP-102 authenticated remote session fetches `/game/` + game.js through relay (`x-shall-runtime`), unauthenticated `/game/` 401; Remote Control view links playable review; real phone review not re-run |
 | 33 | Cost limit enforcement | Pass (non-charging) | CP-096 game budget $0 default, set cap, cost-checks deny above remaining without provider call, events/audit, UI modal; actual paid calls not implemented/enabled |
 | 34 | Build interruption recovery | Pass (checkpointed feasible targets) | CP-105 durable build jobs for web reference and iOS simulator wrapper; interruption leaves completed checkpoints, resume skips them; test covers interrupted→resume/failure, UI runs real web build to 3/3 done |
-| 35 | Complete playable reference game | Partial (web + iOS simulator shell) | CP-097 three-level playable web slice; CP-100 native iOS WKWebView simulator wrapper built/launched; Android, engine builds, device signing/store, monetization pending |
+| 35 | Complete playable reference game | Partial (web + iOS simulator + Android debug emulator) | CP-097 three-level playable web slice; CP-100 iOS WKWebView simulator wrapper built/launched; CP-115/116 Android debug APK built and run offline on API35 emulator (46–47fps, touch movement); engine builds, physical device/store, real monetization pending |
 
 This register is a live document: only mark a test passed after running the actual
 scenario and recording evidence here and in `TEST_EVIDENCE.md`.

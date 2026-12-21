@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-21",
+  "device": "emulator-5554",
+  "androidVersion": "15",
+  "apiLevel": 35,
+  "abi": "arm64-v8a",
+  "avd": "shall_api35",
+  "systemImage": "system-images;android-35;google_apis;arm64-v8a",
+  "apkPath": "reports/builds/LanternMeadows-debug.apk",
+  "apkSha256": "f957d037ffddc1193f589f181807d61cc375eb0c5b5f6382e9e58df2e6b4455c",
+  "installedApkHashMatched": true,
+  "installMode": "clean install after uninstall",
+  "launch": {
+    "status": "COLD launch ok",
+    "activity": "    topResumedActivity=ActivityRecord{9ad88e u0 com.shall.controlcenter.lanternmeadows/.MainActivity t11}",
+    "pid": "4696"
+  },
+  "offline": {
+    "wifiSetting": "0",
+    "internetPermission": false,
+    "note": "Wi-Fi/data disabled on emulator; wrapper manifest has no INTERNET permission; only local intercepted https://shallgame.local/game/ assets."
+  },
+  "screenshotInitial": "reports/screenshots/v6-android-emulator-initial.png",
+  "screenshotAfterTouch": "reports/screenshots/v6-android-emulator-moved.png",
+  "touchInput": {
+    "taps": 6,
+    "target": "touch-right arrow",
+    "result": "fox sprite moved right; timer advanced; active button focus visible in screenshot"
+  },
+  "visibleMetrics": {
+    "initial": "46 fps \u00b7 21.7 ms",
+    "moved": "(captured in after screenshot)"
+  },
+  "logErrors": [],
+  "deviceRun": true,
+  "emulatorRun": true,
+  "boundary": "Headless Android API 35 arm64 emulator only; debug APK; no physical device, release signing, Play store submission or battery/thermal performance."
+}

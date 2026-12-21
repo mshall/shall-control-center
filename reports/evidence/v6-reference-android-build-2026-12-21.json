@@ -6,7 +6,7 @@
   "apkBuilt": true,
   "apkPath": "reports/builds/LanternMeadows-debug.apk",
   "apkBytes": 37980,
-  "apkSha256": "aabdb8b4735ae58bee7b3365d331fedd7d77f0835bfe314f0c776749d8eca717",
+  "apkSha256": "f957d037ffddc1193f589f181807d61cc375eb0c5b5f6382e9e58df2e6b4455c",
   "packageId": "com.shall.controlcenter.lanternmeadows",
   "versionName": "1.0.0",
   "versionCode": 1,

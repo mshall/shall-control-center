@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-116 — V6 Android debug APK launched offline on API 35 arm64 emulator; touch movement verified
+
+**Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**
+
+- Installed Android platform-tools, emulator 37.3.10 and `system-images;android-35;google_apis;arm64-v8a` locally; created AVD `shall_api35` (Pixel 6 profile), booted headless (`-no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data`). API 35 arm64 booted in ~18s.
+- Fixed stale game boundary copy: now says Android debug wrapper and iOS simulator shell are available separately; engine builds still not included (EN/AR + index template), rebuilt deterministic dist, rebuilt/signed APK (`reports/builds/LanternMeadows-debug.apk` 37,980 bytes, final SHA `f957d037ffddc1193f589f181807d61cc375eb0c5b5f6382e9e58df2e6b4455c`), evidence updated. Clean uninstall/install verified on-device APK hash equals rebuilt artifact; `pm clear` needed to drop old WebView cached assets.
+- Emulator QA `reports/evidence/v6-android-emulator-qa-2026-12-21.json` + screenshots `v6-android-emulator-initial.png`, `v6-android-emulator-moved.png`: WiFi/data disabled (`wifi_on=0`), no INTERNET permission, cold-launched MainActivity topResumed; game rendered First Light at 46 fps · 21.7 ms; six `adb shell input tap` on touch-right moved fox right, timer advanced, 47 fps · 21.3 ms, active button focus visible; logcat no fatal/AndroidRuntime/Chromium console errors. Final footer copy visible in screenshot.
+- Docs updated: acceptance 28 -> **Pass (debug APK + offline API35 emulator run)**; 35 still partial (web + iOS simulator + Android debug emulator); roadmap/master/README/Android guide updated. Emulator killed after QA; no physical device, release signing/store/Play submission, battery/thermal or real-device evidence.
+- Limits remain: emulator-only Android verification; no physical devices/other API levels; no release signing/app bundle/store; no engine builds.
+
 ## CP-2026-12-21-115 — V6 real Android debug APK built, ad-hoc signed and verified (no device run)
 
 **Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**

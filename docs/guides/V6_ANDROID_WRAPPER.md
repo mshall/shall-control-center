@@ -1,9 +1,10 @@
-# Android WebView wrapper — signed debug APK built; no device run yet
+# Android WebView wrapper — signed debug APK built and run on an API 35 emulator
 
-**Status (CP-115):** the offline Android WebView wrapper source/assets were
-prepared (CP-109), then a real **debug APK** was built, ad-hoc signed and
-verified with installed Android build tools. No emulator/device run, release
-signing or Play submission exists.
+**Status (CP-115/116):** the offline Android WebView wrapper source/assets were
+prepared (CP-109), a real **debug APK** was built/ad-hoc signed/verified with
+installed Android build tools (CP-115), and launched successfully **offline on
+a headless Android 15 (API 35) arm64 emulator** (CP-116). No physical device,
+release signing or Play submission exists.
 
 ## Source
 
@@ -28,8 +29,8 @@ signing or Play submission exists.
 
 ## Built artifact (CP-115)
 
-- **Path:** `reports/builds/LanternMeadows-debug.apk` (37,980 bytes)
-- **SHA-256:** `aabdb8b4735ae58bee7b3365d331fedd7d77f0835bfe314f0c776749d8eca717`
+- **Path:** `reports/builds/LanternMeadows-debug.apk` (37,980 bytes, final rebuilt copy)
+- **SHA-256:** `f957d037ffddc1193f589f181807d61cc375eb0c5b5f6382e9e58df2e6b4455c`
 - Package `com.shall.controlcenter.lanternmeadows`, versionName `1.0.0`,
   versionCode 1, minSdk 24, targetSdk 35, launchable
   `com.shall.controlcenter.lanternmeadows.MainActivity`.
@@ -44,7 +45,8 @@ signing or Play submission exists.
 
 Evidence `reports/evidence/v6-reference-android-build-2026-12-21.json`:
 `status=debug_apk_built`, `apkBuilt=true`, `signatureVerified=true`,
-`hasInternetPermission=false`, `deviceRun=false`, `emulatorRun=false`.
+`hasInternetPermission=false`, `deviceRun=false`, `emulatorRun=false` (build-time
+flags; the separate emulator QA JSON records `emulatorRun=true`/`deviceRun=true`).
 Installed tools: Android cmdline-tools + platform 35 + build-tools 35 from SDK
 manager (installed during this build round), Java/javac/keytool/zip, aapt2, d8,
 apksigner, zipalign. `gradle` and `adb` remain absent; the build used the direct
@@ -55,10 +57,27 @@ traversal, manifest no INTERNET, Gradle config, bundled assets equal validated
 dist/brand, no download commands in the build script, and APK existence, byte
 length/SHA, zip entry presence, package/min/target/signature/evidence truth.
 
+## Emulator run (CP-116)
+
+Installed Android platform-tools, emulator 37.3.10 and
+`system-images;android-35;google_apis;arm64-v8a`; created AVD `shall_api35`
+(Pixel 6 profile). Started headless (`-no-window -no-audio -no-boot-anim -gpu
+swiftshader_indirect -no-snapshot -wipe-data`). Clean-installed the APK with
+hash matching f957…, disabled Wi-Fi/data, cold-launched MainActivity:
+topResumedActivity `com.shall.controlcenter.lanternmeadows/.MainActivity`.
+
+Screenshots `v6-android-emulator-initial.png` (1080×2400, playable First Light,
+46 fps · 21.7 ms) and `v6-android-emulator-moved.png` after six touch taps on
+the right-arrow button (fox moved right, timer advanced, 47 fps · 21.3 ms).
+No fatal/AndroidRuntime/Chromium console errors in logcat. Evidence
+`reports/evidence/v6-android-emulator-qa-2026-12-21.json`. Updated game footer
+copy and rebuilt the APK; clean reinstall verified installed hash equals
+rebuilt artifact. A `pm clear` was needed to drop old WebView cached assets.
+
 ## Still required before claiming mobile release
 
-Install an emulator/device + adb (or Android Studio), run the APK and verify
-actual WebView navigation/audio/save/offline/performance on device; produce a
-release-signed app bundle, store listing/submission and privacy review. Until
-then Android is **built debug APK — device/store verification pending**; no
-release/store/device performance is claimed.
+Verify on physical devices, more Android versions, audio/save/offline toggles
+and performance/battery/thermal; produce a release-signed app bundle, store
+listing/submission and privacy review. Until then Android is **debug APK
+emulator-verified — physical-device/store/release pending**; no physical
+device, release/store or real-device performance claim is made.
