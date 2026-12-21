@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-237 — Independent audit + emergency UI + channel fix + repair planner merged
+
+**Status: goal round 42; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w87 audit (new doc): at 85732fe 79 rows = 5 Passed + 1 Passed* + 24 Partial + 46 Pending + 3 Blocked; V6.5 0 Passed. Reproduced 2 failures → follow-ups: w82 live-UI Escape regression fix active; w70 owner-log delta assertion fixed/re-evidenced (live 3/3 pass). Audit also flags stale docs/claims, 6 acceptance-critical opt-ins skipped in default suite, real Google/vendor/Dock/notifications/accessibility pending.
+- Merged w86 emergency UI 13 VM tests; merged w70 channel fix + refreshed evidence; merged w88 pure safe repair planner 34 tests (no HTTP/executor/UI). Full suite last green 1471/1463/8 before w88; w88 adds 34 targeted pass (counts 1505/1497/8). Active w82 follow-up.
+
 ## CP-2026-12-22-236 — Denied/error provider callback return outcome code merged from w84 follow-up
 
 **Status: goal round 41; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
