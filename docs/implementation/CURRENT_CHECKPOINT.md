@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-243 — Resource share HTTP API + shareProvider wiring merged from w95; 1555 tests
+
+**Status: goal round 45; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w95 (`6ee7c37`): `ResourceShareService` in createApp + passed DB `shareProvider` to PrincipalAuthorizationService; share routes GET/POST /shares, POST /:id/revoke, GET /audit; actor account from session, w58 `share` authority, legacy owner singleton; shared account read-only workspace/project/prompt reads verified with two-account loopback IdP; revoke/expiry immediate, audit supersede, workspace list/get shared fallback fix; 4 tests, 55 related pass. Limits: no my-shares/pagination/edit-in-place, no live browser share flow, shared writes/execute not E2E.
+- Full suite **1555 tests, 1545 pass, 0 fail, 10 skipped**. No active workers.
+
 ## CP-2026-12-22-242 — Settings Sharing & access UI merged from w96; 1551 tests
 
 **Status: goal round 45; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
