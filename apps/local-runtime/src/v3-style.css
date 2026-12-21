@@ -740,3 +740,28 @@ textarea.queue-edit-text { width: 100%; min-height: 120px; resize: vertical; bor
   .sidebar-group-items .sidebar-entry, .sidebar-group-toggle, .sidebar-list-more { min-height: 38px; }
   .sidebar-modes .sidebar-entry { min-height: 42px; }
 }
+
+/* ==========================================================================
+   V6.5 RTL — Arabic unified sidebar. Labels/aria come from sidebarModel.js;
+   these logical overrides keep alignment, trailing counts and chevrons on the
+   right without touching the one-active route state. Theme tokens only.
+   ========================================================================== */
+html[dir="rtl"] #v3-sidebar-groups.sidebar-groups { padding-right: 0; padding-left: 2px; }
+html[dir="rtl"] .sidebar-group-toggle,
+html[dir="rtl"] .sidebar-entry { text-align: right; }
+html[dir="rtl"] .sidebar-modes .sidebar-entry { text-align: center; }
+html[dir="rtl"] .sidebar-chevron,
+html[dir="rtl"] .sidebar-count,
+html[dir="rtl"] .sidebar-shortcut { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .sidebar-list-more { align-self: flex-end; }
+html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
+
+/* ==========================================================================
+   V6.5 §8 Settings search/filter. One input filters the existing section cards
+   (hidden attribute, never removed). Uses v3 theme tokens only.
+   ========================================================================== */
+.settings-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.settings-search-input { flex: 1 1 240px; min-width: 0; max-width: 480px; }
+.settings-search-clear[hidden] { display: none !important; }
+.settings-search-status { min-width: 0; overflow-wrap: anywhere; }
+[data-settings-section][hidden] { display: none !important; }

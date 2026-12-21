@@ -28,6 +28,7 @@ export const SIDEBAR_PREFERENCES_VERSION = 1;
 export const SIDEBAR_PREFERENCES_KEY = 'shall.v3.sidebar.preferences';
 export const SIDEBAR_TRIGGER_ID = 'v3-menu';
 export const SIDEBAR_FALLBACK_FOCUS_ID = 'v3-view-title';
+export const SIDEBAR_LOCALES = Object.freeze(['en', 'ar']);
 
 const MAX_IDENTIFIER_LENGTH = 200;
 const MAX_LABEL_LENGTH = 240;
@@ -183,6 +184,186 @@ export const SIDEBAR_EMPTY_MESSAGES = Object.freeze({
 });
 
 export const DEFAULT_SIDEBAR_LIST_LIMITS = Object.freeze({ pinned: 20, projects: 30, recents: 20 });
+
+// ---------------------------------------------------------------------------
+// Locales: display strings only. Ids, routes, actions, counts and focus order
+// are language-independent and are never rewritten by localizeSidebarModel().
+// ---------------------------------------------------------------------------
+
+/**
+ * Arabic display strings for the unified sidebar. English stays the default
+ * (SIDEBAR_GROUPS / SIDEBAR_WORK_ITEMS / ... are unchanged), so an existing
+ * caller that does not pass `locale` sees exactly the same model as before.
+ */
+export const SIDEBAR_LABELS_AR = deepFreeze({
+  groups: {
+    brand: { label: 'Shall Control Center', ariaLabel: 'Shall Control Center' },
+    context: { label: 'مساحة العمل', ariaLabel: 'مساحة العمل والمشروع الحالية' },
+    modes: { label: 'الأوضاع', ariaLabel: 'الأوضاع' },
+    quickActions: { label: 'إجراءات سريعة', ariaLabel: 'إجراءات سريعة' },
+    work: { label: 'العمل', ariaLabel: 'العمل' },
+    pinned: { label: 'المثبّتة', ariaLabel: 'المحادثات المثبّتة' },
+    projects: { label: 'المشاريع', ariaLabel: 'المشاريع' },
+    recents: { label: 'المحادثات الأخيرة', ariaLabel: 'المحادثات الأخيرة' },
+    modeViews: { label: 'عروض الوضع', ariaLabel: 'عروض الوضع' },
+    tools: { label: 'الأدوات', ariaLabel: 'الأدوات' },
+    account: { label: 'الحساب', ariaLabel: 'الحساب' },
+  },
+  modes: {
+    chat: { label: 'الدردشة', accessibleLabel: 'تجربة الدردشة', description: 'فكّر ووكّل وتحقق في مساحة عمل واحدة هادئة' },
+    code: { label: 'الكود', accessibleLabel: 'تجربة الكود', description: 'مساحة هندسية فيها المشاريع والتنفيذ والأدلة' },
+    game: { label: 'استوديو الألعاب', accessibleLabel: 'تجربة استوديو الألعاب', description: 'ألعاب أصلية من الفكرة إلى نسخ قابلة للعب' },
+  },
+  quickActions: {
+    chat: { new: 'محادثة جديدة', search: 'البحث في المحادثات' },
+    code: { new: 'مهمة كود جديدة', search: 'البحث في الكود' },
+    game: { new: 'لعبة جديدة', search: 'البحث في استوديو الألعاب' },
+  },
+  work: {
+    goals: 'الأهداف', queue: 'قائمة الانتظار', backlog: 'قائمة العمل',
+    progress: 'التقدّم', needsAction: 'يتطلب إجراءً',
+  },
+  tools: {
+    agents: 'الوكلاء والنماذج', plugins: 'الإضافات', automations: 'الأتمتة',
+    knowledge: 'المعرفة', artifacts: 'المخرجات',
+  },
+  modeViews: {
+    'code-files': 'الملفات', 'code-changes': 'التغييرات', 'code-tests': 'الاختبارات',
+    'game-overview': 'نظرة عامة', 'game-gdd': 'مستند التصميم', 'game-assets': 'الأصول',
+    'game-builds': 'البنيات', 'game-play': 'اللعب', 'game-workforce': 'فريق العمل',
+  },
+  modeViewGroups: {
+    chat: 'عروض الدردشة', code: 'عروض الكود', game: 'عروض استوديو الألعاب',
+  },
+  empty: {
+    projects: 'لا توجد مشاريع في مساحة العمل هذه',
+    recentsNoProject: 'اختر مشروعًا لعرض المحادثات',
+    recents: 'لا توجد محادثات بعد',
+    recentsAllPinned: 'لا توجد محادثات حديثة',
+  },
+  context: {
+    workspace: 'مساحة العمل', currentWorkspace: 'مساحة العمل الحالية',
+    project: 'المشروع', currentProject: 'المشروع الحالي', allProjects: 'كل المشاريع',
+  },
+  account: {
+    signIn: 'تسجيل الدخول', localWorkspace: 'مساحة عمل محلية', signedIn: 'تم تسجيل الدخول',
+    account: 'الحساب', unavailable: 'الحساب غير متاح', checking: 'جارٍ التحقق من الحساب…',
+    locked: 'مقفل', label: 'الحساب',
+  },
+  rail: { expand: 'توسيع الشريط الجانبي', collapse: 'طيّ الشريط الجانبي' },
+  toggle: { expand: 'توسيع', collapse: 'طيّ' },
+  drawer: { label: 'تنقّل مساحة العمل', open: 'فتح التنقّل', close: 'إغلاق التنقّل' },
+});
+
+/** Coerce an untrusted locale to the two locales the sidebar knows. */
+export function normalizeSidebarLocale(value) {
+  return value === 'ar' ? 'ar' : 'en';
+}
+
+const AR_ACCOUNT_LABELS = Object.freeze({
+  'Sign in': SIDEBAR_LABELS_AR.account.signIn,
+  'Local workspace': SIDEBAR_LABELS_AR.account.localWorkspace,
+  'Account': SIDEBAR_LABELS_AR.account.account,
+  'Account unavailable': SIDEBAR_LABELS_AR.account.unavailable,
+  'Checking account…': SIDEBAR_LABELS_AR.account.checking,
+  'Locked': SIDEBAR_LABELS_AR.account.locked,
+});
+
+/**
+ * Return a new deeply frozen model with every display string in Arabic when
+ * `locale === 'ar'`. Ids, routes, actions, counts, aria-current, focus order
+ * and preference state are copied verbatim from the input model.
+ */
+export function localizeSidebarModel(model, locale = 'en') {
+  if (!isRecord(model)) return model;
+  const tag = normalizeSidebarLocale(locale);
+  const out = JSON.parse(JSON.stringify(model));
+  out.locale = tag;
+  out.dir = tag === 'ar' ? 'rtl' : 'ltr';
+  if (tag !== 'ar') return deepFreeze(out);
+
+  const ar = SIDEBAR_LABELS_AR;
+  out.rail.label = out.rail && out.rail.collapsed ? ar.rail.expand : ar.rail.collapse;
+  if (out.drawer) {
+    out.drawer.ariaLabel = ar.drawer.label;
+    if (out.drawer.trigger) out.drawer.trigger.ariaLabel = out.drawer.open ? ar.drawer.close : ar.drawer.open;
+  }
+
+  for (const group of out.groups || []) {
+    const groupText = ar.groups[group.id];
+    if (groupText) {
+      group.label = groupText.label;
+      if (Object.prototype.hasOwnProperty.call(group, 'ariaLabel')) group.ariaLabel = groupText.ariaLabel;
+    }
+    if (group.id === 'modeViews') {
+      const experience = out.route && out.route.experience;
+      group.label = ar.modeViewGroups[experience] || group.label;
+      group.ariaLabel = group.label;
+    }
+    for (const item of group.items || []) {
+      if (group.id === 'modes') {
+        const mode = ar.modes[item.experience];
+        if (mode) {
+          item.label = mode.label;
+          item.accessibleLabel = mode.accessibleLabel;
+          item.description = mode.description;
+        }
+      } else if (group.id === 'quickActions') {
+        const quick = ar.quickActions[item.context] || ar.quickActions.chat;
+        const label = quick && quick[item.id.replace('quick:', '')];
+        if (label) { item.label = label; item.accessibleLabel = label; }
+      } else if (group.id === 'work') {
+        const label = ar.work[item.id.replace('work:', '')];
+        if (label) {
+          item.label = label;
+          item.accessibleLabel = label;
+          if (item.badge) item.badge.ariaLabel = `${label}: ${item.badge.count}`;
+        }
+      } else if (group.id === 'tools') {
+        const label = ar.tools[item.id.replace('tool:', '')];
+        if (label) { item.label = label; item.accessibleLabel = label; }
+      } else if (group.id === 'modeViews') {
+        const label = ar.modeViews[item.id.replace('modeView:', '')];
+        if (label) { item.label = label; item.accessibleLabel = label; }
+      } else if (group.id === 'context') {
+        if (item.id === 'context:workspace') {
+          item.label = ar.context.workspace;
+          item.accessibleLabel = ar.context.currentWorkspace;
+        } else if (item.id === 'context:project') {
+          item.label = ar.context.project;
+          item.accessibleLabel = ar.context.currentProject;
+        }
+        if (item.id === 'context:project') {
+          for (const option of item.options || []) if (option.value === '') option.label = ar.context.allProjects;
+          if (!item.value) item.currentLabel = ar.context.allProjects;
+        }
+      } else if (group.id === 'account' && item.id === 'account') {
+        if (!item.signedIn) item.label = AR_ACCOUNT_LABELS[item.label] || item.label;
+        item.accessibleLabel = item.label;
+        if (item.description === 'Local workspace') item.description = ar.account.localWorkspace;
+        else if (item.description === 'Signed in') item.description = ar.account.signedIn;
+      }
+    }
+    if (group.emptyMessage) {
+      const translated = Object.keys(SIDEBAR_EMPTY_MESSAGES).find((key) => SIDEBAR_EMPTY_MESSAGES[key] === group.emptyMessage);
+      if (translated) group.emptyMessage = ar.empty[translated];
+    }
+    if (group.toggle) {
+      group.toggle.label = group.label;
+      group.toggle.accessibleLabel = `${group.expanded ? ar.toggle.collapse : ar.toggle.expand} ${group.label}`;
+    }
+  }
+  // JSON cloning breaks the shared references between `groups[].items`,
+  // `entries` and `toggles`; rebuild those indexes from the localized groups
+  // so every view of the same entry carries the same Arabic strings.
+  out.entries = [];
+  out.toggles = [];
+  for (const group of out.groups || []) {
+    for (const item of group.items || []) out.entries.push(item);
+    if (group.toggle) out.toggles.push(group.toggle);
+  }
+  return deepFreeze(out);
+}
 
 // ---------------------------------------------------------------------------
 // Counts: non-negative integers only, quiet badges that never show zero
@@ -522,6 +703,7 @@ export function createSidebarModel(input = {}) {
   if (!isRecord(input)) throw new TypeError('createSidebarModel requires an options object.');
   const route = normalizeRouteShape(input.route);
   const preferences = normalizeSidebarPreferences(input.preferences);
+  const locale = normalizeSidebarLocale(input.locale);
 
   let viewport = input.viewport;
   if (viewport !== 'mobile' && viewport !== 'desktop') {
@@ -941,6 +1123,8 @@ export function createSidebarModel(input = {}) {
     version: SIDEBAR_MODEL_VERSION,
     route,
     viewport: viewportForModel,
+    locale,
+    dir: locale === 'ar' ? 'rtl' : 'ltr',
     rail,
     drawer,
     preferences,
@@ -954,7 +1138,7 @@ export function createSidebarModel(input = {}) {
     activeIds,
     activeCount: activeIds.length,
   };
-  return deepFreeze(model);
+  return locale === 'ar' ? localizeSidebarModel(model, 'ar') : deepFreeze(model);
 }
 
 // ---------------------------------------------------------------------------
