@@ -1,5 +1,7 @@
 # Acceptance Register
 
+> **V5 index update (2026-12-21):** V5 capabilities and their honest partial/pending status are indexed in `V5_ROADMAP.md` / `V5_ADDENDUM_TRACEABILITY.md`; cross-view QA limits are in `V5_QA_REPORT.md`. No V5 row below is to be inferred from this legacy table.
+
 > **2026-12-21 reconciliation:** this file predates the maturation slice and contains over-broad historical status marks. The evidence-based status for this mission is `REQUIREMENTS_TRACEABILITY.md`; do not cite older ✅ rows without re-verification.
 
 Per spec §163: no requirement is "passed" without evidence. Status: ⬜ pending · ✅ verified (evidence linked) · ⚠️ partial · ⛔ blocked.

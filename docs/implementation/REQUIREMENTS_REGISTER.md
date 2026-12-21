@@ -1,5 +1,7 @@
 # Requirements Register
 
+> **V5 index update (2026-12-21):** V5 additive capabilities (migrations 0017–0036) are tracked in `V5_ADDENDUM_TRACEABILITY.md` and consolidated in `V5_ROADMAP.md`, indexed from `UNIFIED_REQUIREMENTS_TRACEABILITY.md`. This legacy table below predates V5 and is not the V5 status source.
+
 > **2026-12-21 reconciliation:** older broad ✅ entries below are historical documentation and are not proof of current maturity. Use `REQUIREMENTS_TRACEABILITY.md` and `TEST_EVIDENCE.md` for this mission's verified/partial/pending status.
 
 Stable IDs map spec sections → phases → tasks. Status: ⬜ not started · 🔄 in progress · ✅ done (evidence required) · ⛔ blocked.

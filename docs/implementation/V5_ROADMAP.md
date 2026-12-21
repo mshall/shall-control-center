@@ -1,0 +1,45 @@
+# Shall Control Center V5.0 — unified capability roadmap
+
+**Posture:** V5 is **partial**. Feasible foundations for every named V5 module are implemented and tested (migrations 0017–0036), but the capabilities below are not all complete. No unfunded spending, external publishing, variant auto-merge or production data is enabled. Detailed evidence and caveats live in `V5_ADDENDUM_TRACEABILITY.md`; the test/evidence trail is in `TEST_EVIDENCE.md`.
+
+## Capability map
+
+| Capability | Status | Delivered foundation | Remaining (not claimed complete) |
+|---|---|---|---|
+| Adaptive modes | Partial | Simple/Professional/Command persisted UI modes, palette shortcuts, mode-safe nav | No full role/permission grants from modes; no premium editor/terminal panels |
+| Proactive Intelligence | Partial | Deduped scan findings, evidence, response policy, acknowledge/dismiss/snooze/resolve | No scheduled daemon, notifications delivery, auto-remediation, backlog creation |
+| Missions | Partial | Lifecycle, evidence gates, autonomy/resource metadata, replan immutable history | No autonomous execution/decomposition/assignment or enforced budget |
+| Engineering Reality | Partial | 7+ dimension evidence matrix, TTL/revision/environment staleness, SHOW ME PROOF, incidents | Evidence manually recorded; no automated test/browser collection or watcher |
+| Prompt Autopilot | Partial | Gap analysis, bounded $0 plan, evidence-gated gap workflow | Plan only: no queueing/execution, cycles or auto-verification |
+| Context continuity / Handoff | Partial | Versioned hash-sealed packages, exclusions, claim/revoke/verify, events | Receiving agent is not executed/authenticated; no active conversation transfer |
+| Personal Memory | Partial | Scopes, approvals, immutable versions, expiry, project resolve, local chat/coding injection | No provider CLI injection, embeddings/semantic search, org inheritance, plugin exposure |
+| Smart Spec Builder | Partial | 26 sections, 6 classifications, review/approval, mission conversion from owner scope | Manual content only; no AI drafting, PDF/Markdown export or collaboration |
+| Context Graph | Partial | On-demand canonical index, observed/inferred provenance, explicit links, impact BFS | No scheduled incremental indexing, visual canvas/filters/saved views or semantic search |
+| Challenger | Partial | 14 structured point types, factClass, independent-reviewer gate, owner decisions | Manual points; no AI reviewer, council integration or experiment execution |
+| Startup Templates | Partial | 5 generic built-ins, custom versions, preview/export/import, project+draft spec | No repository scaffolds, CI/files generation or full template editor UI |
+| Model Evolution | Partial | Gates, measured metrics, evidence recommendations, manual champion promotion/rollback | Router does not consume champions; no automated benchmarks, license checks or model downloads |
+| Operational Trust | Partial | Diagnose health checks + suggestions-only repairs in UI | No automatic backup/reload/lease repair or deep system telemetry |
+| Variants | Partial | Groups, candidate/worktree linkage, 12 metrics, comparison, reason-required decisions | No automatic worktree creation/previews/diffs, side-by-side rendering, adoption/merge |
+| Synthetic Personas / Journeys | Partial | Persona config, planned runs, evidence-bearing results, denominators, synthetic labels | No actual browser/emulator runner or automatic corrective backlog |
+| Outcome Economics | Partial | Verified outcome events, classed usage, paid-cost-per-outcome basis | Facts are manual; no token/invoice capture, rework/first-pass/provider-efficiency joins |
+| Product Intelligence | Partial | Source-bound observations, review state, opportunity backlog, owner decisions | Manual only; no web monitoring, price refresh, historical diff or automatic work |
+| Design Studio | Partial | Systems, tokens (light/dark), component inventory, annotations, explicit checks, export | No live preview, screenshot annotation capture, diff/regression, design-to-code edits or tool integrations |
+| Managed Preview / Computer Use | Partial | Scoped sessions (domains/app/profile/ops), owner takeover/instruction/handover, append-only events | **No live browser/desktop stream, UI automation, screenshot interpretation or real manual takeover** |
+| Compute Network | Partial | Authorized worker nodes, specs/capabilities, heartbeats, expiring TTL leases, expiry recovery | No worker install/auth, LAN discovery, repo/artifact transfer, task execution or auto-scheduling |
+| Commercial Readiness | Partial | Five templates, tenant editions, plan assignment, overrides/expiry, 22 feature checks, append-only events | **No payments/checkout/invoices/tax, license keys, seats/invites or global endpoint gating** |
+| Cross-view QA | Partial | All 33 views empty-project smoke in Command light/dark desktop + dark mobile; mode nav checks; one overflow fix | No populated all-view acceptance, WCAG/contrast/keyboard, Arabic/RTL, touch/tablet or cross-browser QA |
+
+## Delivery phases
+
+| Phase | Outcome | Status |
+|---|---|---|
+| V5.0 foundations | Additive migrations 0017–0036, service/API/UI for modules above, backup fixtures, targeted + full suites | Delivered on private branch `maturation/safety-foundation-2026-12-21`; 569 tests (568 pass, 1 skip) |
+| V5.1 populated acceptance & accessibility | Seed representative data and exercise each view end-to-end; keyboard/screen-reader, contrast, Arabic/RTL, touch/tablet, Safari/Firefox | Pending |
+| V5.2 real execution / integrations | Actual computer-use preview stream and annotation capture; worker enrollment/auth/transfer/execution and scheduling; optional router/model-champion integration | Pending (requires separate security/feasibility gate) |
+| V5.3 commercial readiness | Payment/license/seat lifecycle and deliberate endpoint gating if owner authorizes | Pending (owner decision; no paid spending enabled) |
+
+## Roadmap rules
+
+- Nothing in the foundations above may be cited as a completed real-world outcome: records are explicit, evidence-bearing and manual where noted.
+- Missing capabilities are not replaced with fabricated telemetry, costs, scores, streams or execution claims.
+- The V5 goal stays active until the remaining phases are addressed or the owner accepts a narrower scope.

@@ -99,6 +99,10 @@ Implemented migration 0036, edition templates/tenant editions, plan assignment, 
 
 Audited all 33 views in Command light/dark desktop and dark mobile 390×844, plus Simple/Professional visible nav modes; fixed 4px Plugins view overflow at 390px with overflow-wrap. 569 tests (568 pass, 1 skip), QA evidence and `V5_QA_REPORT.md` added. Next: populated-data end-to-end acceptance, Arabic/RTL localisation, accessibility/contrast/keyboard audit, touch/tablet/cross-browser QA and closing the real Computer Use/worker execution/payment gaps.
 
+### Register/roadmap reconciliation (CP-060)
+
+Updated the unified traceability index and legacy register headers to current V5 partial-foundations status; added `V5_ROADMAP.md` with capability map, evidence links, remaining gaps and phases V5.1–V5.3. Next: populate representative data for all-module acceptance, accessibility/RTL work and separate security/feasibility gates for real computer use, worker execution and payments.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

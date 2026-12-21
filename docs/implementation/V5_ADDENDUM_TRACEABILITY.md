@@ -2,6 +2,8 @@
 
 Starting state: commit `12b0fdd`, branch `maturation/safety-foundation-2026-12-21`, repository private, clean, matching `origin`. V5 is additive over V2–V4; nothing was removed or restarted.
 
+**Unified index:** `UNIFIED_REQUIREMENTS_TRACEABILITY.md` → `V5_ROADMAP.md` (capability map, remaining phases) → this register (detailed evidence and caveats) → `V5_QA_REPORT.md` (QA limits).
+
 ## Implemented in this slice
 
 | V5 requirement | Status | Evidence |

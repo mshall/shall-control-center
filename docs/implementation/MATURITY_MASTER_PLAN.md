@@ -1,5 +1,7 @@
 # Maturity Master Plan — execution status
 
+> **V5 update (2026-12-21):** The fourteen-phase table below records the earlier maturation mission. V5 is additive over V2–V4; its current capability status and remaining phases are tracked in `V5_ROADMAP.md`, detailed in `V5_ADDENDUM_TRACEABILITY.md`, and indexed in `UNIFIED_REQUIREMENTS_TRACEABILITY.md`. Earlier rows are not V5 completion evidence.
+
 The mission's fourteen phases remain the roadmap. This file records what this execution round actually delivered and what remains; it does not relabel backlog as complete.
 
 | Phase | Status in this round | Delivered / evidence | Remaining |

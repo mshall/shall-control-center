@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-060 — V5 registers/roadmap reconciliation (docs-only)
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- Replaced the stale unified-index sentence (“Most V5 autonomous/preview/design/memory/commercial modules remain to be implemented”) with the actual partial-foundations posture (migrations 0017–0036) and explicit not-delivered list.
+- Added `V5_ROADMAP.md`: capability map (22 capabilities + QA) with delivered foundation, honest remaining gaps, delivery phases and rules. Linked from `UNIFIED_REQUIREMENTS_TRACEABILITY.md`, `V5_ADDENDUM_TRACEABILITY.md`, and legacy register/acceptance headers.
+- Marked `MATURITY_MASTER_PLAN.md` earlier 14 phases as historical baseline, not V5 completion evidence. No code/migration/test change.
+
 ## CP-2026-12-21-059 — V5.0 cross-view QA (all views light/dark/mobile + modes)
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
