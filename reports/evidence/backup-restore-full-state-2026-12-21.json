@@ -1,6 +1,6 @@
 {
   "schema": "shall.backup-restore-evidence.v1",
-  "generatedAt": "2026-12-21T03:34:34.971Z",
+  "generatedAt": "2026-12-21T03:36:54.296Z",
   "verdict": "verified",
   "verifier": "scripts/verify-backup-roundtrip.mjs",
   "environment": {
@@ -8,8 +8,8 @@
     "platform": "darwin",
     "arch": "arm64",
     "sqlite": "node:sqlite (built-in)",
-    "branch": "swarm/backup-restore-evidence",
-    "headAtRun": "f01ae33444e46459cc6af95e6d41ac59f9fd1a7c",
+    "branch": "maturation/safety-foundation-2026-12-21",
+    "headAtRun": "dc3797f7fe0953997d81e0e700a813425cec61e3",
     "baseCommit": "f01ae33"
   },
   "scope": {
@@ -19,7 +19,7 @@
   },
   "fixture": {
     "schema": "synthetic full application state",
-    "tablesSeeded": 58,
+    "tablesSeeded": 59,
     "migrations": [
       "0001_init",
       "0002_device",
@@ -32,9 +32,10 @@
       "0009_workforce",
       "0010_prompt_runs",
       "0011_safe_execution",
-      "0012_agent_discovery_handoff"
+      "0012_agent_discovery_handoff",
+      "0013_knowledge_governance"
     ],
-    "migrationCount": 12,
+    "migrationCount": 13,
     "rowCountByTable": {
       "agent_assignments": 1,
       "agent_definitions": 1,
@@ -60,6 +61,7 @@
       "execution_contexts": 2,
       "fencing_counters": 1,
       "invites": 1,
+      "knowledge_record_versions": 1,
       "knowledge_records": 1,
       "model_eligibility_audits": 1,
       "model_installations": 1,
@@ -79,7 +81,7 @@
       "repositories": 2,
       "routing_decisions": 1,
       "routing_prefs": 1,
-      "schema_migrations": 12,
+      "schema_migrations": 13,
       "sessions": 1,
       "spending_authorizations": 1,
       "spending_policies": 2,
@@ -95,10 +97,10 @@
       "workspaces": 1,
       "worktrees": 2
     },
-    "totalRows": 93,
-    "sourceStateDigest": "8c614d441884b94da771cd4e9a203f3163d655dc39ec8d2e6eb233719a246e1c",
-    "sourceDbFileBytes": 667648,
-    "sourceDbFileSha256": "157d318777e9b1c16a161056569790b2742597e6a6a446d520caa04b4d12a936",
+    "totalRows": 95,
+    "sourceStateDigest": "4ef65a28fbd9cd2090f8b2bf26038f1bb3cff22518c516a516f83bbd3bf51682",
+    "sourceDbFileBytes": 696320,
+    "sourceDbFileSha256": "39bb624c366bd9c36f3fcb0165a9c7ce5934e1edc1ebf2b2a117f5e5a12752b2",
     "sourceAttachmentFileExists": true,
     "attachment": {
       "metadataId": "at_syn_1",
@@ -115,15 +117,15 @@
       "outputText": "Synthetic Alpha response: 3 checks passed ✓ — restored intact.",
       "steps": 4
     },
-    "seedMs": 58.85
+    "seedMs": 61.138
   },
   "backup": {
-    "id": "bkp_2026-12-21T03-34-35-085Z_aa0a70",
-    "archiveFile": "bkp_2026-12-21T03-34-35-085Z_aa0a70.shallbak",
-    "archiveBytes": 892023,
-    "archiveFileBytes": 892023,
-    "archiveSha256": "0728c6de6b416d762303b735396312c83f6c69898760165e70ad3ba282821c07",
-    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
+    "id": "bkp_2026-12-21T03-36-54-421Z_fcec83",
+    "archiveFile": "bkp_2026-12-21T03-36-54-421Z_fcec83.shallbak",
+    "archiveBytes": 930307,
+    "archiveFileBytes": 930307,
+    "archiveSha256": "3b8afd19cfe1857a0992a02baed5db9c47c65e706fd5e8be7a7b5fa545cd332d",
+    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
     "magicOk": true,
     "plaintextMarkersChecked": [
       "SQLite format 3",
@@ -135,7 +137,7 @@
     "plaintextMarkersPresent": [],
     "plaintextMarkersAbsent": true,
     "outDirEntries": [
-      "bkp_2026-12-21T03-34-35-085Z_aa0a70.shallbak"
+      "bkp_2026-12-21T03-36-54-421Z_fcec83.shallbak"
     ],
     "leftoverSnapshotFiles": [],
     "manifestCounts": {
@@ -149,14 +151,14 @@
       "approvals": 2,
       "audit_events": 1
     },
-    "createMs": 50.824
+    "createMs": 55.826
   },
   "verify": {
     "ok": true,
-    "verifyMs": 36.148,
-    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
+    "verifyMs": 39.013,
+    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
     "manifestTablesMatchSource": true,
-    "manifestTablesCount": 58,
+    "manifestTablesCount": 59,
     "manifestCountsKeys": [
       "projects",
       "repositories",
@@ -202,7 +204,8 @@
           "0009_workforce",
           "0010_prompt_runs",
           "0011_safe_execution",
-          "0012_agent_discovery_handoff"
+          "0012_agent_discovery_handoff",
+          "0013_knowledge_governance"
         ],
         "tables": [
           "agent_assignments",
@@ -229,6 +232,7 @@
           "execution_contexts",
           "fencing_counters",
           "invites",
+          "knowledge_record_versions",
           "knowledge_records",
           "model_eligibility_audits",
           "model_installations",
@@ -276,7 +280,7 @@
         "approvals": 2,
         "audit_events": 1
       },
-      "createdAt": "2026-12-21T03:34:35.095Z"
+      "createdAt": "2026-12-21T03:36:54.434Z"
     }
   },
   "negative": {
@@ -323,29 +327,25 @@
       "rejected": true,
       "error": "backup passphrase must be at least 12 characters (and must be stored off-device)",
       "matchedExpectedError": true,
-      "residualFiles": [
-        "bkp_2026-12-21T03-34-35-466Z_8cbf8e.snapshot.db"
-      ],
-      "residualSnapshotFiles": [
-        "bkp_2026-12-21T03-34-35-466Z_8cbf8e.snapshot.db"
-      ],
-      "residualStartsWithSqliteHeader": true,
-      "residualReadable": true,
-      "residualSampleProjectName": "Synthetic Alpha Project"
+      "residualFiles": [],
+      "residualSnapshotFiles": [],
+      "residualStartsWithSqliteHeader": false,
+      "residualReadable": false,
+      "residualSampleProjectName": null
     },
     "originalArchiveUnchanged": true
   },
   "restore": {
-    "restoreMs": 72.87,
+    "restoreMs": 81.379,
     "targetDir": "isolated targetDir (mkdtemp)",
     "restoredFile": "shall-control-center.db",
-    "fileBytes": 667648,
+    "fileBytes": 696320,
     "startsWithSqliteHeader": true,
-    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
+    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
     "dbSha256MatchesBackup": true,
     "dbBytesMatchBackup": true,
     "dbSha256UnchangedByReadOnlyChecks": true,
-    "migrations": 12,
+    "migrations": 13,
     "migrationVersions": [
       "0001_init",
       "0002_device",
@@ -358,7 +358,8 @@
       "0009_workforce",
       "0010_prompt_runs",
       "0011_safe_execution",
-      "0012_agent_discovery_handoff"
+      "0012_agent_discovery_handoff",
+      "0013_knowledge_governance"
     ],
     "migrationsMatchManifest": true,
     "manifestCounts": {
@@ -374,13 +375,13 @@
     },
     "integrityCheck": "ok",
     "foreignKeyViolations": 0,
-    "restoredStateDigest": "8c614d441884b94da771cd4e9a203f3163d655dc39ec8d2e6eb233719a246e1c"
+    "restoredStateDigest": "4ef65a28fbd9cd2090f8b2bf26038f1bb3cff22518c516a516f83bbd3bf51682"
   },
   "tableComparison": {
-    "comparedTables": 58,
+    "comparedTables": 59,
     "allMatch": true,
     "mismatchedTables": [],
-    "totalRows": 93,
+    "totalRows": 95,
     "tables": [
       {
         "table": "agent_assignments",
@@ -647,11 +648,22 @@
         "match": true
       },
       {
+        "table": "knowledge_record_versions",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "65d57c2ca00cb2440c29089432e968137811c89a69517dd75cfe063d8590a784",
+        "restoredContentSha256": "65d57c2ca00cb2440c29089432e968137811c89a69517dd75cfe063d8590a784",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
         "table": "knowledge_records",
         "sourceRows": 1,
         "restoredRows": 1,
-        "sourceContentSha256": "67125d8b38c402fb45e594c65ad8c3d780b73edf98d385bfa1d26f272e7ceb6f",
-        "restoredContentSha256": "67125d8b38c402fb45e594c65ad8c3d780b73edf98d385bfa1d26f272e7ceb6f",
+        "sourceContentSha256": "e5a9b8831f451dee77cf6fb2c34bde8d14ff3f10a4a883e20d24c00cfea150e8",
+        "restoredContentSha256": "e5a9b8831f451dee77cf6fb2c34bde8d14ff3f10a4a883e20d24c00cfea150e8",
         "rowCountMatch": true,
         "contentHashMatch": true,
         "columnsMatch": true,
@@ -857,10 +869,10 @@
       },
       {
         "table": "schema_migrations",
-        "sourceRows": 12,
-        "restoredRows": 12,
-        "sourceContentSha256": "1dc1fd39cf9b7642744ba2103eec339b33330285ac15e4c7dba73a0eca6d6394",
-        "restoredContentSha256": "1dc1fd39cf9b7642744ba2103eec339b33330285ac15e4c7dba73a0eca6d6394",
+        "sourceRows": 13,
+        "restoredRows": 13,
+        "sourceContentSha256": "f61bada24cc8959eb338a2c1c1cb305eb6334b2b4a586490261e7ce3ae8b079a",
+        "restoredContentSha256": "f61bada24cc8959eb338a2c1c1cb305eb6334b2b4a586490261e7ce3ae8b079a",
         "rowCountMatch": true,
         "contentHashMatch": true,
         "columnsMatch": true,
@@ -1683,7 +1695,7 @@
   },
   "restoredApp": {
     "instantiated": true,
-    "bootMs": 30.97,
+    "bootMs": 25.931,
     "health": {
       "status": 200,
       "bodyStatus": "ok",
@@ -1705,7 +1717,8 @@
         "0009_workforce",
         "0010_prompt_runs",
         "0011_safe_execution",
-        "0012_agent_discovery_handoff"
+        "0012_agent_discovery_handoff",
+        "0013_knowledge_governance"
       ]
     },
     "projects": {
@@ -1816,45 +1829,36 @@
   "retention": {
     "keepLast": 3,
     "createdIds": [
-      "bkp_2026-12-21T03-34-35-626Z_525abb",
-      "bkp_2026-12-21T03-34-35-673Z_9d357a",
-      "bkp_2026-12-21T03-34-35-725Z_69031d",
-      "bkp_2026-12-21T03-34-35-768Z_d13705",
-      "bkp_2026-12-21T03-34-35-814Z_9e2128"
+      "bkp_2026-12-21T03-36-54-991Z_4125fb",
+      "bkp_2026-12-21T03-36-55-046Z_3fcf60",
+      "bkp_2026-12-21T03-36-55-096Z_80dc61",
+      "bkp_2026-12-21T03-36-55-148Z_0af2f2",
+      "bkp_2026-12-21T03-36-55-200Z_2d4124"
     ],
     "remainingFiles": [
-      "bkp_2026-12-21T03-34-35-725Z_69031d.shallbak",
-      "bkp_2026-12-21T03-34-35-768Z_d13705.shallbak",
-      "bkp_2026-12-21T03-34-35-814Z_9e2128.shallbak"
+      "bkp_2026-12-21T03-36-55-096Z_80dc61.shallbak",
+      "bkp_2026-12-21T03-36-55-148Z_0af2f2.shallbak",
+      "bkp_2026-12-21T03-36-55-200Z_2d4124.shallbak"
     ],
     "removedIds": [
-      "bkp_2026-12-21T03-34-35-626Z_525abb",
-      "bkp_2026-12-21T03-34-35-673Z_9d357a"
+      "bkp_2026-12-21T03-36-54-991Z_4125fb",
+      "bkp_2026-12-21T03-36-55-046Z_3fcf60"
     ],
     "listBackupsCount": 3,
     "newestArchiveStillVerifies": true,
     "leftoverSnapshotFiles": [],
-    "retentionMs": 277.914,
+    "retentionMs": 309.967,
     "passed": true
   },
+  "hardening": {
+    "shortPassphraseError": "backup passphrase must be at least 12 characters (and must be stored off-device)",
+    "shortPassphraseResidualFiles": [],
+    "shortPassphraseLeftNoSnapshot": true,
+    "passphraseValidatedBeforeFilesystemWrites": true,
+    "restoreValidation": "restoreBackup now runs PRAGMA integrity_check, foreign_key_check and manifest migration-count comparison before publishing the DB",
+    "createBackupSnapshotCleanup": "snapshot removed in finally; source snapshot connection closed"
+  },
   "defects": [
-    {
-      "id": "BACKUP-DEF-01",
-      "severity": "high",
-      "title": "Failed createBackup leaves a plaintext SQLite snapshot in outDir (short-passphrase path)",
-      "observed": {
-        "call": "createBackup({ dbPath, outDir, passphrase: 'short' })",
-        "error": "backup passphrase must be at least 12 characters (and must be stored off-device)",
-        "residualFiles": [
-          "bkp_2026-12-21T03-34-35-466Z_8cbf8e.snapshot.db"
-        ],
-        "residualStartsWithSqliteHeader": true,
-        "residualReadableWithSqlite": true,
-        "residualSampleProjectName": "Synthetic Alpha Project"
-      },
-      "source": "packages/shall-backup/src/index.js:69-91 — snapshot written at line 75, encryption at line 85 (throws for short passphrase), rmSync(snapshot) only at line 88.",
-      "suggestedFix": "Validate the passphrase before VACUUM INTO and unlink the snapshot in a finally/catch block; consider writing snapshots under a restrictive temp dir and refusing to leave plaintext DB files on any failure."
-    },
     {
       "id": "BACKUP-DEF-02",
       "severity": "medium",
@@ -1868,16 +1872,6 @@
       },
       "source": "packages/shall-backup/src/index.js:80-87 — the payload is only { manifest, dbSha256, dbBase64 }. Attachments bytes live under <dataDir>/attachments (apps/local-runtime/src/app.js:588-622) and are not read.",
       "suggestedFix": "Add an explicit attachment-file manifest + encrypted payload (or documented companion backup), with per-file SHA-256 restore verification; until then do not claim full data-directory recovery."
-    },
-    {
-      "id": "BACKUP-DEF-03",
-      "severity": "low",
-      "title": "createBackup never closes the source DatabaseSync handle",
-      "observed": {
-        "confirmedBy": "code inspection (no observable failure on macOS in this run)"
-      },
-      "source": "packages/shall-backup/src/index.js:74-75 — const src = new DatabaseSync(dbPath); src.exec(VACUUM INTO ...); no src.close().",
-      "suggestedFix": "Close src in a finally block after the snapshot is taken."
     },
     {
       "id": "BACKUP-DEF-04",
@@ -1896,34 +1890,11 @@
           "audit_events"
         ],
         "manifestCountsKeyCount": 9,
-        "tablesInManifest": 58,
-        "tablesSeeded": 58
+        "tablesInManifest": 59,
+        "tablesSeeded": 59
       },
       "source": "packages/shall-backup/src/index.js:54-55 — hard-coded nine-table count list.",
       "suggestedFix": "Compute counts for every table in manifest.schema.tables and add a files[] section once files are covered."
-    },
-    {
-      "id": "BACKUP-DEF-05",
-      "severity": "low",
-      "title": "Restore verification is shallow: no PRAGMA integrity_check/foreign_key_check and no manifest-vs-DB cross-check",
-      "observed": {
-        "libraryVerifyChecks": [
-          "magic",
-          "AES-GCM auth tag",
-          "payload dbSha256"
-        ],
-        "libraryRestoreChecks": [
-          "schema_migrations row count only"
-        ],
-        "drillIndependentChecks": {
-          "integrityCheck": "ok",
-          "foreignKeyViolations": 0,
-          "tablesCompared": 58,
-          "contentHashesMatched": true
-        }
-      },
-      "source": "packages/shall-backup/src/index.js:93-113 — verifyBackup checks dbSha256, restoreBackup only counts schema_migrations.",
-      "suggestedFix": "After writing the restored DB run PRAGMA integrity_check + PRAGMA foreign_key_check and compare schema_migrations/tables/counts with the manifest; fail restore on mismatch."
     }
   ],
   "limitations": [
@@ -1984,9 +1955,9 @@
   },
   "failedChecks": [],
   "summary": {
-    "tablesCompared": 58,
-    "tablesMatched": 58,
-    "totalRowsCompared": 93,
+    "tablesCompared": 59,
+    "tablesMatched": 59,
+    "totalRowsCompared": 95,
     "migrations": [
       "0001_init",
       "0002_device",
@@ -1999,27 +1970,28 @@
       "0009_workforce",
       "0010_prompt_runs",
       "0011_safe_execution",
-      "0012_agent_discovery_handoff"
+      "0012_agent_discovery_handoff",
+      "0013_knowledge_governance"
     ],
-    "archiveBytes": 892023,
-    "restoredDbBytes": 667648,
-    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
-    "archiveSha256": "0728c6de6b416d762303b735396312c83f6c69898760165e70ad3ba282821c07",
+    "archiveBytes": 930307,
+    "restoredDbBytes": 696320,
+    "dbSha256": "8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6",
+    "archiveSha256": "3b8afd19cfe1857a0992a02baed5db9c47c65e706fd5e8be7a7b5fa545cd332d",
     "criticalKeysCompared": 16,
     "criticalKeysMatched": 16,
     "negativeProbes": 8,
     "checksPassed": 37,
     "checksTotal": 37,
-    "defectsRecorded": 5
+    "defectsRecorded": 2
   },
   "durationMs": {
-    "seed": 58.85,
-    "backup": 50.824,
-    "verify": 36.148,
-    "restore": 72.87,
-    "appBoot": 30.97,
-    "retention": 277.914,
-    "total": 933.185
+    "seed": 61.138,
+    "backup": 55.826,
+    "verify": 39.013,
+    "restore": 81.379,
+    "appBoot": 25.931,
+    "retention": 309.967,
+    "total": 1005.444
   },
   "artifacts": {
     "json": "reports/evidence/backup-restore-full-state-2026-12-21.json",

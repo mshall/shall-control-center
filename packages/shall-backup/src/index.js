@@ -11,7 +11,7 @@
 
 import { createHash, randomBytes, scryptSync, createCipheriv, createDecipheriv } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
@@ -20,8 +20,12 @@ const MAGIC = 'SHALLBACKUP1';
 function sha256(buf) { return createHash('sha256').update(buf).digest('hex'); }
 
 export function deriveKey(passphrase, salt) {
-  if (!passphrase || passphrase.length < 12) throw new Error('backup passphrase must be at least 12 characters (and must be stored off-device)');
+  assertPassphrase(passphrase);
   return scryptSync(passphrase, salt, 32);
+}
+
+export function assertPassphrase(passphrase) {
+  if (typeof passphrase !== 'string' || passphrase.length < 12) throw new Error('backup passphrase must be at least 12 characters (and must be stored off-device)');
 }
 
 export function encrypt(payload, passphrase) {
@@ -67,27 +71,43 @@ export function buildRecoveryManifest({ db, appVersion = '0.1.0' }) {
 
 /** Create an encrypted backup: consistent DB snapshot + manifest → one archive file. */
 export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
+  // Validate before touching the filesystem. A failed passphrase check must
+  // never leave a plaintext SQLite snapshot behind in the output directory.
+  assertPassphrase(passphrase);
   mkdirSync(outDir, { recursive: true });
   const id = `bkp_${new Date().toISOString().replace(/[:.]/g, '-')}_${randomUUID().slice(0, 6)}`;
   const snapshot = join(outDir, `${id}.snapshot.db`);
-  // Consistent snapshot without reading the live file mid-write.
-  const src = new DatabaseSync(dbPath);
-  src.exec(`VACUUM INTO '${snapshot.replace(/'/g, "''")}'`);
-  const dbBytes = readFileSync(snapshot);
-  const db = new DatabaseSync(snapshot);
-  const manifest = buildRecoveryManifest({ db });
-  db.close();
-  const payload = Buffer.from(JSON.stringify({
-    manifest,
-    dbSha256: sha256(dbBytes),
-    dbBase64: dbBytes.toString('base64'),
-  }));
-  const archive = encrypt(payload, passphrase);
-  const archivePath = join(outDir, `${id}.shallbak`);
-  writeFileSync(archivePath, archive);
-  rmSync(snapshot);
+  let src = null, db = null;
+  let result;
+  try {
+    // Consistent snapshot without reading the live file mid-write.
+    src = new DatabaseSync(dbPath);
+    src.exec(`VACUUM INTO '${snapshot.replace(/'/g, "''")}'`);
+    src.close();
+    src = null;
+    const dbBytes = readFileSync(snapshot);
+    db = new DatabaseSync(snapshot);
+    const manifest = buildRecoveryManifest({ db });
+    db.close();
+    db = null;
+    const payload = Buffer.from(JSON.stringify({
+      manifest,
+      dbSha256: sha256(dbBytes),
+      dbBase64: dbBytes.toString('base64'),
+    }));
+    const archive = encrypt(payload, passphrase);
+    const archivePath = join(outDir, `${id}.shallbak`);
+    writeFileSync(archivePath, archive);
+    result = { id, path: archivePath, bytes: archive.length, dbSha256: sha256(dbBytes), manifestCounts: manifest.counts };
+  } finally {
+    try { src?.close(); } catch { /* already closed */ }
+    try { db?.close(); } catch { /* already closed */ }
+    // The plaintext snapshot is a temporary artifact only. Always remove it,
+    // including when encryption or archive writing fails.
+    try { if (existsSync(snapshot)) rmSync(snapshot, { force: true }); } catch { /* best effort */ }
+  }
   applyRetention(outDir, keepLast);
-  return { id, path: archivePath, bytes: archive.length, dbSha256: sha256(dbBytes), manifestCounts: manifest.counts };
+  return result;
 }
 
 export function verifyBackup(archivePath, passphrase) {
@@ -102,14 +122,33 @@ export function verifyBackup(archivePath, passphrase) {
 export function restoreBackup(archivePath, passphrase, targetDir) {
   const { manifest } = verifyBackup(archivePath, passphrase);
   const parsed = JSON.parse(decrypt(readFileSync(archivePath), passphrase).toString());
+  if (sha256(Buffer.from(parsed.dbBase64, 'base64')) !== parsed.dbSha256) throw new Error('backup payload hash mismatch');
   mkdirSync(targetDir, { recursive: true });
   const out = join(targetDir, 'shall-control-center.db');
-  writeFileSync(out, Buffer.from(parsed.dbBase64, 'base64'));
-  // Post-restore integrity: open the DB and count migrations.
-  const db = new DatabaseSync(out);
-  const migrations = db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c;
-  db.close();
-  return { restored: out, migrations, manifestCounts: manifest.counts };
+  const tmp = join(targetDir, `.restore-${randomUUID()}.tmp`);
+  writeFileSync(tmp, Buffer.from(parsed.dbBase64, 'base64'));
+  let db = null;
+  try {
+    // Validate the restored database before publishing the final filename.
+    db = new DatabaseSync(tmp);
+    const integrity = db.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
+    if (integrity.length !== 1 || integrity[0] !== 'ok') throw new Error(`restored database integrity_check failed: ${integrity.join('; ')}`);
+    const migrations = db.prepare('SELECT COUNT(*) c FROM schema_migrations').get().c;
+    const expected = manifest?.schema?.migrations?.length;
+    if (Number.isInteger(expected) && migrations !== expected) {
+      throw new Error(`restored database migration count ${migrations} does not match backup manifest ${expected}`);
+    }
+    const foreignKeyIssues = db.prepare('PRAGMA foreign_key_check').all();
+    if (foreignKeyIssues.length) throw new Error(`restored database has ${foreignKeyIssues.length} foreign-key violation(s)`);
+    db.close();
+    db = null;
+    renameSync(tmp, out);
+    return { restored: out, migrations, manifestCounts: manifest.counts };
+  } catch (error) {
+    try { db?.close(); } catch { /* already closed */ }
+    try { rmSync(tmp, { force: true }); } catch { /* best effort */ }
+    throw error;
+  }
 }
 
 export function applyRetention(outDir, keepLast) {

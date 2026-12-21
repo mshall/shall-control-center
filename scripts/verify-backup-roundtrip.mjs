@@ -410,6 +410,11 @@ export function seedFullApplicationState(db, { dataDir }) {
     approval_status: 'approved', verification_status: 'verified', created_at: T0,
     updated_at: '2026-12-20T10:03:00.000Z', verified_at: '2026-12-20T10:03:05.000Z',
   });
+  insert('knowledge_record_versions', {
+    id: 'krv_syn', record_id: 'kr_syn', doc_version: '0',
+    snapshot_json: JSON.stringify({ id: 'kr_syn', project_id: 'p_alpha', doc_version: '0', content: 'synthetic previous knowledge revision' }),
+    changed_by: 'synthetic-seed', changed_at: '2026-12-20T10:02:59.000Z',
+  });
   insert('context_packages', {
     id: 'cpkg_syn', project_id: 'p_alpha', version: 1,
     manifest_json: JSON.stringify({ files: ['README.md'], synthetic: true, hash: 'synthetic-context-hash' }),
@@ -1280,25 +1285,21 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
         && retentionResidual.length === 0,
     };
 
-    // ---- defects / limitations observed in this run ----------------------------
+    // ---- remaining limitations / defects observed in this run -----------------
+    // The lead has since hardened createBackup/restoreBackup on main:
+    // passphrase validation happens before snapshot creation, source/snapshot
+    // handles are closed in finally, and restore validates integrity/FK/count.
+    // The defensive probe below records that the short-passphrase path now
+    // leaves no plaintext snapshot/archive residue.
+    evidence.hardening = {
+      shortPassphraseError: shortPassphrase.error,
+      shortPassphraseResidualFiles: shortPassphrase.residualFiles,
+      shortPassphraseLeftNoSnapshot: shortPassphrase.residualSnapshotFiles.length === 0,
+      passphraseValidatedBeforeFilesystemWrites: !existsSync(failedDir),
+      restoreValidation: 'restoreBackup now runs PRAGMA integrity_check, foreign_key_check and manifest migration-count comparison before publishing the DB',
+      createBackupSnapshotCleanup: 'snapshot removed in finally; source snapshot connection closed',
+    };
     evidence.defects = [
-      {
-        id: 'BACKUP-DEF-01',
-        severity: 'high',
-        title: 'Failed createBackup leaves a plaintext SQLite snapshot in outDir (short-passphrase path)',
-        observed: {
-          call: "createBackup({ dbPath, outDir, passphrase: 'short' })",
-          error: shortPassphrase.error,
-          residualFiles: shortPassphrase.residualFiles,
-          residualStartsWithSqliteHeader: shortPassphrase.residualStartsWithSqliteHeader,
-          residualReadableWithSqlite: shortPassphrase.residualReadable,
-          residualSampleProjectName: shortPassphrase.residualSampleProjectName,
-        },
-        source: 'packages/shall-backup/src/index.js:69-91 — snapshot written at line 75, '
-          + 'encryption at line 85 (throws for short passphrase), rmSync(snapshot) only at line 88.',
-        suggestedFix: 'Validate the passphrase before VACUUM INTO and unlink the snapshot in a finally/catch block; '
-          + 'consider writing snapshots under a restrictive temp dir and refusing to leave plaintext DB files on any failure.',
-      },
       {
         id: 'BACKUP-DEF-02',
         severity: 'medium',
@@ -1316,14 +1317,6 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
           + 'with per-file SHA-256 restore verification; until then do not claim full data-directory recovery.',
       },
       {
-        id: 'BACKUP-DEF-03',
-        severity: 'low',
-        title: 'createBackup never closes the source DatabaseSync handle',
-        observed: { confirmedBy: 'code inspection (no observable failure on macOS in this run)' },
-        source: 'packages/shall-backup/src/index.js:74-75 — const src = new DatabaseSync(dbPath); src.exec(VACUUM INTO ...); no src.close().',
-        suggestedFix: 'Close src in a finally block after the snapshot is taken.',
-      },
-      {
         id: 'BACKUP-DEF-04',
         severity: 'low',
         title: 'Recovery manifest counts cover only 9 of the 58 backed-up tables and no attachment/file manifest',
@@ -1335,24 +1328,6 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
         },
         source: 'packages/shall-backup/src/index.js:54-55 — hard-coded nine-table count list.',
         suggestedFix: 'Compute counts for every table in manifest.schema.tables and add a files[] section once files are covered.',
-      },
-      {
-        id: 'BACKUP-DEF-05',
-        severity: 'low',
-        title: 'Restore verification is shallow: no PRAGMA integrity_check/foreign_key_check and no manifest-vs-DB cross-check',
-        observed: {
-          libraryVerifyChecks: ['magic', 'AES-GCM auth tag', 'payload dbSha256'],
-          libraryRestoreChecks: ['schema_migrations row count only'],
-          drillIndependentChecks: {
-            integrityCheck: evidence.restore.integrityCheck,
-            foreignKeyViolations: evidence.restore.foreignKeyViolations,
-            tablesCompared: tableComparison.comparedTables,
-            contentHashesMatched: tableComparison.allMatch,
-          },
-        },
-        source: 'packages/shall-backup/src/index.js:93-113 — verifyBackup checks dbSha256, restoreBackup only counts schema_migrations.',
-        suggestedFix: 'After writing the restored DB run PRAGMA integrity_check + PRAGMA foreign_key_check and compare '
-          + 'schema_migrations/tables/counts with the manifest; fail restore on mismatch.',
       },
     ];
     evidence.limitations = [

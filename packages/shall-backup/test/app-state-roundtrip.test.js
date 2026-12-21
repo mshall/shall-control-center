@@ -234,13 +234,15 @@ test('synthetic full application state: encrypted backup → verify → isolated
     assert.deepEqual(evidence.retention.leftoverSnapshotFiles, []);
   });
 
-  await t.test('defects recorded in evidence (source intentionally not modified)', () => {
-    assert.equal(evidence.defects.length, 5);
-    assert.equal(evidence.defects[0].id, 'BACKUP-DEF-01');
-    assert.equal(evidence.defects[0].observed.residualStartsWithSqliteHeader, true);
-    assert.equal(evidence.defects[0].observed.residualReadableWithSqlite, true);
-    assert.equal(evidence.defects[0].observed.residualSampleProjectName, 'Synthetic Alpha Project');
-    assert.ok(evidence.defects.some((d) => d.id === 'BACKUP-DEF-02'));
+  await t.test('addressed defects are fixed; remaining limitations are recorded', () => {
+    assert.equal(evidence.defects.length, 2);
+    assert.equal(evidence.defects[0].id, 'BACKUP-DEF-02');
+    assert.equal(evidence.defects[0].observed.bytesIncludedInBackup, false);
+    assert.ok(evidence.defects.some((d) => d.id === 'BACKUP-DEF-04'));
+    assert.deepEqual(evidence.negative.shortPassphrase.residualFiles, []);
+    assert.deepEqual(evidence.negative.shortPassphrase.residualSnapshotFiles, []);
+    assert.equal(evidence.hardening.shortPassphraseLeftNoSnapshot, true);
+    assert.equal(evidence.hardening.passphraseValidatedBeforeFilesystemWrites, true);
     const manifestGap = evidence.defects.find((d) => d.id === 'BACKUP-DEF-04');
     assert.equal(manifestGap.observed.manifestCountsKeyCount, 9);
     assert.ok(manifestGap.observed.tablesInManifest >= 58);

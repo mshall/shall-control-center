@@ -1,28 +1,28 @@
 # Backup / restore full-application-state evidence
 
-Generated: **2026-12-21T03:34:34.971Z** by `scripts/verify-backup-roundtrip.mjs`.
+Generated: **2026-12-21T03:36:54.296Z** by `scripts/verify-backup-roundtrip.mjs`.
 
 ## Verdict: `VERIFIED`
 
 - Checks passed: **37/37**
-- Tables compared: **58/58** matched (row count + all-column content SHA-256); **93** rows total.
-- Migrations: 12 (`0001_init`, `0002_device`, `0003_discovery`, `0004_soft_delete`, `0005_routing`, `0006_notifications`, `0007_project_repo`, `0008_attachments`, `0009_workforce`, `0010_prompt_runs`, `0011_safe_execution`, `0012_agent_discovery_handoff`)
+- Tables compared: **59/59** matched (row count + all-column content SHA-256); **95** rows total.
+- Migrations: 13 (`0001_init`, `0002_device`, `0003_discovery`, `0004_soft_delete`, `0005_routing`, `0006_notifications`, `0007_project_repo`, `0008_attachments`, `0009_workforce`, `0010_prompt_runs`, `0011_safe_execution`, `0012_agent_discovery_handoff`, `0013_knowledge_governance`)
 - Critical domain row sets compared: **16/16** matched
-- Verified backup DB SHA-256: `d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c`
-- Archive: 892023 bytes; restored DB: 667648 bytes
+- Verified backup DB SHA-256: `8c7ab9fc5c0218b6a446e90412f4874335528f21739a223607012b811756b4e6`
+- Archive: 930307 bytes; restored DB: 696320 bytes
 - Label: **VERIFIED_TEST (synthetic fixture, isolated temp dirs)** with recorded defects/gaps — not off-device, live or rollback evidence.
 
 ## Harness / scope
 
-- Branch at run: `swarm/backup-restore-evidence` · HEAD at run: `f01ae33444e46459cc6af95e6d41ac59f9fd1a7c` · base: `f01ae33`
+- Branch at run: `maturation/safety-foundation-2026-12-21` · HEAD at run: `dc3797f7fe0953997d81e0e700a813425cec61e3` · base: `f01ae33`
 - Node v24.15.0 · darwin/arm64 · node:sqlite (built-in)
 - Passphrase: random 32-byte base64url generated in memory per run; never persisted or logged
 - Temp state: mkdtemp under the OS temp directory, removed before exit (no repo data, no live data)
-- Timings (ms): seed 58.85, backup 50.824, verify 36.148, restore 72.87, app boot 30.97, retention 277.914, total 933.185
+- Timings (ms): seed 61.138, backup 55.826, verify 39.013, restore 81.379, app boot 25.931, retention 309.967, total 1005.444
 
 ## Fixture coverage
 
-Seeded 58 tables, 93 rows, 12 migrations. Every table was non-empty before backup (seed invariant checked by the runner). Source state digest: `8c614d441884b94da771cd4e9a203f3163d655dc39ec8d2e6eb233719a246e1c`.
+Seeded 59 tables, 95 rows, 13 migrations. Every table was non-empty before backup (seed invariant checked by the runner). Source state digest: `4ef65a28fbd9cd2090f8b2bf26038f1bb3cff22518c516a516f83bbd3bf51682`.
 
 Synthetic state includes tenants/users/orgs/workspaces, two projects, repositories/worktrees, devices/telemetry, providers/models/scores/installations/benchmarks, work items (parent/child, blocked, soft-deleted), transitions/evidence, spending/approvals/audit/notifications, checkpoints, knowledge, context packages, leases/routing, workforce catalogue/settings (`active_project`, `concurrency`, `automation`, custom marker), prompt runs with steps + output, execution contexts with conversation ids, attachments metadata, agent integrations (selected/enabled/off/unselected), project availability, ready/imported handoffs, task leases, and backup/recovery bookkeeping rows.
 
@@ -59,7 +59,8 @@ Synthetic state includes tenants/users/orgs/workspaces, two projects, repositori
 | `execution_contexts` | 2 | 2 | `0ac9e2bf10a7ae76c54fd573c7ac94c4322a6d4cf001853e1cbdb8ea564b3d73` | yes |
 | `fencing_counters` | 1 | 1 | `cba1391b124fe98d61da56b379f94aee9a06ac7aec789f997add9c4298a3c430` | yes |
 | `invites` | 1 | 1 | `0219a4620e748eb1fab443f522871c29d1ed5ddb0fbaff88d6c4d2e3e0e86a03` | yes |
-| `knowledge_records` | 1 | 1 | `67125d8b38c402fb45e594c65ad8c3d780b73edf98d385bfa1d26f272e7ceb6f` | yes |
+| `knowledge_record_versions` | 1 | 1 | `65d57c2ca00cb2440c29089432e968137811c89a69517dd75cfe063d8590a784` | yes |
+| `knowledge_records` | 1 | 1 | `e5a9b8831f451dee77cf6fb2c34bde8d14ff3f10a4a883e20d24c00cfea150e8` | yes |
 | `model_eligibility_audits` | 1 | 1 | `d3d3a76da6dff0225334f6c9190660926b054c217afaccdd3fd05e001c3563cc` | yes |
 | `model_installations` | 1 | 1 | `7671a0d250c11580f805f83f2f0a9e7d7ca69ccc9207b15debaf8375732831ec` | yes |
 | `model_scores` | 1 | 1 | `7a57f0c1e2edd6fce4ce06844a38776837d8212f80fb23a014d64158dab78aa5` | yes |
@@ -78,7 +79,7 @@ Synthetic state includes tenants/users/orgs/workspaces, two projects, repositori
 | `repositories` | 2 | 2 | `86f65e13dab6aa0b724e81c298bae84bca9f9c49af4251ae5d04c8912b6ab317` | yes |
 | `routing_decisions` | 1 | 1 | `9b03076533b7146d857567b617e773e9340be5b146e58b0577d6396b74228ec3` | yes |
 | `routing_prefs` | 1 | 1 | `d1a694665a844724e12d26189dfca3fbae7c4ec2d75cb47e0a2602644739732f` | yes |
-| `schema_migrations` | 12 | 12 | `1dc1fd39cf9b7642744ba2103eec339b33330285ac15e4c7dba73a0eca6d6394` | yes |
+| `schema_migrations` | 13 | 13 | `f61bada24cc8959eb338a2c1c1cb305eb6334b2b4a586490261e7ce3ae8b079a` | yes |
 | `sessions` | 1 | 1 | `af8cbfb630e44853f8e11c2fe85e5121d969fe4e7e0c3bb27fb1e3fcb58a7a64` | yes |
 | `spending_authorizations` | 1 | 1 | `140b139ecd044251b92ed127ae6e3bea4a9ce7c1233aa7a3ec7540ec5267e19f` | yes |
 | `spending_policies` | 2 | 2 | `a2a4dc049e7c5841c906cd60b07fc4f6ba387459a8354e5f1e9f1072f725bd21` | yes |
@@ -127,9 +128,9 @@ Wrong-passphrase restore wrote a DB: **false**; tampered restore wrote a DB: **f
 
 | Check | Observed |
 |---|---|
-| createApp instantiated | true (30.97 ms) |
+| createApp instantiated | true (25.931 ms) |
 | GET /api/v1/health | 200 · status=ok · app=Shall Control Center |
-| GET /api/v1/readiness | 200 · ready=true · migrations=12 |
+| GET /api/v1/readiness | 200 · ready=true · migrations=13 |
 | GET /api/v1/projects | 200 · count=2 · active=p_alpha · ids=p_alpha, p_beta |
 | GET /api/v1/prompts?projectId=p_alpha | 200 · runs=1 · stepsMatch=true · outputMatches=true · attachmentMetadata=1 |
 | GET /api/v1/workforce | 200 · concurrencyMatches=true · automationMatches=true |
@@ -142,15 +143,9 @@ Application boot is not read-only: idempotent startup seeding added rows in 7 ta
 
 ## Retention (separate isolated outDir)
 
-Created 5 backups with `keepLast: 3` -> 3 archives remain; `listBackups` returns 3; newest archive still verifies: true; retained: `bkp_2026-12-21T03-34-35-725Z_69031d.shallbak`, `bkp_2026-12-21T03-34-35-768Z_d13705.shallbak`, `bkp_2026-12-21T03-34-35-814Z_9e2128.shallbak`.
+Created 5 backups with `keepLast: 3` -> 3 archives remain; `listBackups` returns 3; newest archive still verifies: true; retained: `bkp_2026-12-21T03-36-55-096Z_80dc61.shallbak`, `bkp_2026-12-21T03-36-55-148Z_0af2f2.shallbak`, `bkp_2026-12-21T03-36-55-200Z_2d4124.shallbak`.
 
 ## Defects recorded (source not modified by this worker)
-
-### BACKUP-DEF-01 — high — Failed createBackup leaves a plaintext SQLite snapshot in outDir (short-passphrase path)
-
-- Observed: {"call":"createBackup({ dbPath, outDir, passphrase: 'short' })","error":"backup passphrase must be at least 12 characters (and must be stored off-device)","residualFiles":["bkp_2026-12-21T03-34-35-466Z_8cbf8e.snapshot.db"],"residualStartsWithSqliteHeader":true,"residualReadableWithSqlite":true,"residualSampleProjectName":"Synthetic Alpha Project"}
-- Source: packages/shall-backup/src/index.js:69-91 — snapshot written at line 75, encryption at line 85 (throws for short passphrase), rmSync(snapshot) only at line 88.
-- Suggested fix: Validate the passphrase before VACUUM INTO and unlink the snapshot in a finally/catch block; consider writing snapshots under a restrictive temp dir and refusing to leave plaintext DB files on any failure.
 
 ### BACKUP-DEF-02 — medium — Attachment bytes (and every non-DB file) are not part of a backup archive
 
@@ -158,23 +153,11 @@ Created 5 backups with `keepLast: 3` -> 3 archives remain; `listBackups` returns
 - Source: packages/shall-backup/src/index.js:80-87 — the payload is only { manifest, dbSha256, dbBase64 }. Attachments bytes live under <dataDir>/attachments (apps/local-runtime/src/app.js:588-622) and are not read.
 - Suggested fix: Add an explicit attachment-file manifest + encrypted payload (or documented companion backup), with per-file SHA-256 restore verification; until then do not claim full data-directory recovery.
 
-### BACKUP-DEF-03 — low — createBackup never closes the source DatabaseSync handle
-
-- Observed: {"confirmedBy":"code inspection (no observable failure on macOS in this run)"}
-- Source: packages/shall-backup/src/index.js:74-75 — const src = new DatabaseSync(dbPath); src.exec(VACUUM INTO ...); no src.close().
-- Suggested fix: Close src in a finally block after the snapshot is taken.
-
 ### BACKUP-DEF-04 — low — Recovery manifest counts cover only 9 of the 58 backed-up tables and no attachment/file manifest
 
-- Observed: {"manifestCountsKeys":["projects","repositories","work_items","devices","models","knowledge_records","checkpoints","approvals","audit_events"],"manifestCountsKeyCount":9,"tablesInManifest":58,"tablesSeeded":58}
+- Observed: {"manifestCountsKeys":["projects","repositories","work_items","devices","models","knowledge_records","checkpoints","approvals","audit_events"],"manifestCountsKeyCount":9,"tablesInManifest":59,"tablesSeeded":59}
 - Source: packages/shall-backup/src/index.js:54-55 — hard-coded nine-table count list.
 - Suggested fix: Compute counts for every table in manifest.schema.tables and add a files[] section once files are covered.
-
-### BACKUP-DEF-05 — low — Restore verification is shallow: no PRAGMA integrity_check/foreign_key_check and no manifest-vs-DB cross-check
-
-- Observed: {"libraryVerifyChecks":["magic","AES-GCM auth tag","payload dbSha256"],"libraryRestoreChecks":["schema_migrations row count only"],"drillIndependentChecks":{"integrityCheck":"ok","foreignKeyViolations":0,"tablesCompared":58,"contentHashesMatched":true}}
-- Source: packages/shall-backup/src/index.js:93-113 — verifyBackup checks dbSha256, restoreBackup only counts schema_migrations.
-- Suggested fix: After writing the restored DB run PRAGMA integrity_check + PRAGMA foreign_key_check and compare schema_migrations/tables/counts with the manifest; fail restore on mismatch.
 
 ## Limitations / not claimed
 
