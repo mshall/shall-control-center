@@ -1065,6 +1065,43 @@ export function seedFullApplicationState(db, { dataDir }) {
     updated_at: '2026-12-20T10:08:00.000Z', imported_at: '2026-12-20T10:08:00.000Z',
   });
 
+// --- V6.5 first-class prompt goals (synthetic only) ---------------------------
+const goalCriterionHash = sha256Text('synthetic-goal-criterion');
+const goalMinimal = {
+  title: 'Synthetic completed predecessor', objective: 'Synthetic predecessor goal',
+  acceptanceCriteria: [], scope: [], exclusions: [], priority: 'normal', deadlineAt: null,
+  budget: { limitUsd: 0, currency: 'USD' },
+  modelPolicy: { allowed: [], denied: [], requireLocal: false, maxCostUsdPerRun: 0 },
+  approvalPolicy: { mode: 'auto', approvers: [], requiredFor: [] }, dependencies: [],
+  checkpoints: [], requiredCredentials: [], projectId: 'p_alpha', missionId: null, maxRounds: 25,
+};
+const goalRevisionOne = JSON.stringify({
+  title: 'Synthetic verified goal', objective: 'Exercise Goal backup round-trip',
+  acceptanceCriteria: [{ id: 'crit_syn', text: 'Synthetic criterion', weight: 1, verification: 'synthetic check' }],
+  scope: ['synthetic'], exclusions: [], priority: 'high', deadlineAt: '2026-12-31T00:00:00.000Z',
+  budget: { limitUsd: 5, currency: 'USD' },
+  modelPolicy: { allowed: [], denied: [], requireLocal: true, maxCostUsdPerRun: 0 },
+  approvalPolicy: { mode: 'auto', approvers: [], requiredFor: [] }, dependencies: ['goal_syn_b'],
+  checkpoints: [{ id: 'cp_syn_goal', title: 'Synthetic checkpoint', required: true }],
+  requiredCredentials: [], projectId: 'p_alpha', missionId: 'obj_syn_1', maxRounds: 25,
+});
+const goalRevisionTwo = JSON.stringify({ ...JSON.parse(goalRevisionOne), title: 'Synthetic verified goal (revised)' });
+const goalCompletedContent = JSON.stringify(goalMinimal);
+insert('goals', { id: 'goal_syn_a', owner_user_id: 'u_owner', tenant_id: 't_syn', workspace_id: 'w_syn', project_id: 'p_alpha', mission_id: 'obj_syn_1', current_revision: 2, state: 'paused', state_reason: 'Synthetic paused fixture', dispatch_frozen: 1, title: 'Synthetic verified goal (revised)', priority: 'high', deadline_at: '2026-12-31T00:00:00.000Z', budget_limit_usd: 5, budget_spent_usd: 1.5, max_rounds: 25, rounds_used: 2, created_by: 'u_owner', created_at: T0, updated_at: T0, paused_at: T0 });
+insert('goals', { id: 'goal_syn_b', owner_user_id: 'u_owner', tenant_id: 't_syn', workspace_id: 'w_syn', project_id: 'p_alpha', mission_id: null, current_revision: 1, state: 'completed', state_reason: null, dispatch_frozen: 1, title: 'Synthetic completed predecessor', priority: 'normal', deadline_at: null, budget_limit_usd: 0, budget_spent_usd: 0, max_rounds: 25, rounds_used: 0, created_by: 'u_owner', created_at: T0, updated_at: T0, completed_at: T0 });
+insert('goal_revisions', { id: 'grev_syn_a1', goal_id: 'goal_syn_a', version: 1, prev_hash: null, content_json: goalRevisionOne, content_hash: sha256Text(goalRevisionOne), change_summary: 'Synthetic initial revision', created_by: 'u_owner', created_at: T0 });
+insert('goal_revisions', { id: 'grev_syn_a2', goal_id: 'goal_syn_a', version: 2, prev_hash: sha256Text(goalRevisionOne), content_json: goalRevisionTwo, content_hash: sha256Text(goalRevisionTwo), change_summary: 'Synthetic revision', created_by: 'u_owner', created_at: T0 });
+insert('goal_revisions', { id: 'grev_syn_b1', goal_id: 'goal_syn_b', version: 1, prev_hash: null, content_json: goalCompletedContent, content_hash: sha256Text(goalCompletedContent), change_summary: 'Synthetic completed revision', created_by: 'u_owner', created_at: T0 });
+insert('goal_dependencies', { goal_id: 'goal_syn_a', depends_on_goal_id: 'goal_syn_b', created_at: T0 });
+insert('goal_evidence', { id: 'gevid_syn_1', goal_id: 'goal_syn_a', revision_number: 1, criterion_id: 'crit_syn', criterion_hash: goalCriterionHash, kind: 'test', title: 'Synthetic goal evidence', locator: 'test://synthetic', summary: 'synthetic', digest: null, added_by: 'u_owner', created_at: T0 });
+insert('goal_verifications', { id: 'gver_syn_1', goal_id: 'goal_syn_a', criterion_id: 'crit_syn', criterion_hash: goalCriterionHash, revision_number: 1, verdict: 'verified', evidence_id: 'gevid_syn_1', verified_by: 'u_owner', note: 'synthetic verification', created_at: T0 });
+insert('goal_checkpoint_events', { id: 'gcp_syn_1', goal_id: 'goal_syn_a', checkpoint_id: 'cp_syn_goal', checkpoint_hash: sha256Text('synthetic-checkpoint'), revision_number: 1, evidence_id: 'gevid_syn_1', note: 'synthetic met checkpoint', actor_user_id: 'u_owner', created_at: T0 });
+insert('goal_approvals', { id: 'gapr_syn_1', goal_id: 'goal_syn_a', revision_number: 1, revision_hash: sha256Text(goalRevisionOne), scope: 'dispatch', approver_user_id: 'u_owner', decision: 'approved', note: 'synthetic approval', created_at: T0 });
+insert('goal_accepted_results', { id: 'gres_syn_1', goal_id: 'goal_syn_a', result_key: 'synthetic-result-1', summary: 'Synthetic accepted result', evidence_id: 'gevid_syn_1', accepted_by: 'u_owner', accepted_at: T0 });
+insert('goal_usage', { id: 'guse_syn_1', goal_id: 'goal_syn_a', amount_usd: 1.5, note: 'Synthetic usage', idempotency_key: 'synthetic-usage-1', recorded_by: 'u_owner', created_at: T0 });
+insert('goal_events', { id: 'gevt_syn_1', goal_id: 'goal_syn_a', type: 'paused', actor_user_id: 'u_owner', revision_number: 2, detail_json: '{}', created_at: T0 });
+insert('goal_attachments', { id: 'gatt_syn_1', goal_id: 'goal_syn_a', prompt_run_id: 'pr_syn_1', conversation_id: null, attached_by: 'u_owner', attached_at: T0 });
+
   return {
     ids: {
       tenant: 't_syn', owner: 'u_owner', org: 'o_syn', workspace: 'w_syn',
