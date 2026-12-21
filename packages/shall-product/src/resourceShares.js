@@ -153,7 +153,11 @@ function shareIsActive(row, nowMs) {
  *  - `now`: injectable clock `() => Date | epochMs | ISO string` (default `() => new Date()`).
  *  - `authorizeShare`: optional trusted hook `(request) => boolean | { allowed: boolean }`.
  *    Any other return value or a throw is a denial (fail closed). When omitted, the
- *    built-in owner check applies (see #authorize).
+ *    built-in owner check applies (see #authorize). The request carries
+ *    `{ actorAccountId, actorUserId, actorTenantId, operation, resourceType, resourceId,
+ *    targetAccountId, shareId, resource }`; a `create` request additionally carries the
+ *    canonical `actions` array so the hook can reject grants beyond the actor's own
+ *    permissions on that resource.
  *
  * `shares.shareProvider` is bound and can be passed directly as the
  * `PrincipalAuthorizationService` `shareProvider` option.
@@ -477,6 +481,8 @@ export class ResourceShareService {
           resourceId: request.resourceId,
           targetAccountId: request.targetAccountId ?? null,
           shareId: request.shareId ?? null,
+          // Only a create carries a requested action list; list/revoke omit it.
+          ...(request.operation === 'create' ? { actions: Array.isArray(request.actions) ? [...request.actions] : [] } : {}),
           resource: request.resource && request.resource.found !== false
             ? {
                 tenantId: request.resource.tenantId ?? null,
@@ -544,7 +550,9 @@ export class ResourceShareService {
       fail('shares/resource-inactive', `resource is not active/shareable (${resource.reason})`, 409, { resourceType, resourceId, reason: resource.reason });
     }
 
-    this.#authorize(actor, { operation: 'create', resourceType, resourceId, targetAccountId, resource });
+    // `actions` is passed to the hook as well so a delegating authorizer can
+    // refuse a grant that exceeds the actor's own permissions on the resource.
+    this.#authorize(actor, { operation: 'create', resourceType, resourceId, targetAccountId, resource, actions });
 
     const target = this.#loadAccount(targetAccountId);
     if (!target) fail('shares/target-not-found', 'target account not found', 404, { accountId: targetAccountId });
