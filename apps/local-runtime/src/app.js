@@ -61,13 +61,24 @@ import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { totalmem, homedir, tmpdir } from 'node:os';
 import { statfsSync } from 'node:fs';
-import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync, accessSync, constants } from 'node:fs';
 import { join, resolve, dirname, sep , basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
+// V6.3 Diagnose Shall — direct source import of the merged pure evaluator.
+import {
+  evaluateRuntimeDiagnostics, validateRuntimeDiagnosticsReport, serializeRuntimeDiagnostics,
+  RUNTIME_DIAGNOSTICS_SCHEMA_VERSION,
+} from '../../../packages/shall-product/src/runtimeDiagnostics.js';
+// Read-only metadata/path helpers already used by the operations CLI. Importing
+// this module has no side effects (the CLI entry point is guarded).
+import {
+  VERSION as SHALL_RUNTIME_VERSION, resolvePaths as resolveRuntimePaths,
+  readPidFile as readRuntimePidFile, isPidAlive as isRuntimePidAlive,
+} from '../../../scripts/shall.mjs';
 
 // Ollama resolution: user-space install preferred (same as Makefile), else PATH.
 const OLLAMA_DEFAULT = join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama/ollama');
@@ -83,6 +94,154 @@ const V3_CLIENT = readFileSync(new URL('./v3-client.js', import.meta.url), 'utf8
 const V3_EXPERIENCE_ROUTE = readFileSync(new URL('./experienceRoute.js', import.meta.url), 'utf8');
 const V3_SETTINGS_REGISTRY = readFileSync(new URL('./settingsRegistry.js', import.meta.url), 'utf8');
 const V3_SHORTCUTS = readFileSync(new URL('./shortcuts.js', import.meta.url), 'utf8');
+
+// ---------------------------------------------------------------------------
+// V6.3 Diagnose Shall — read-only runtime snapshot collector helpers.
+// The collector only observes: it never creates PID/lock metadata, never
+// signals a process, never writes the database and never follows redirects.
+// Bundle, startup/login and crash-recovery observations are deliberately not
+// fabricated here; the evaluator reports those checks as Untested.
+// ---------------------------------------------------------------------------
+const RUNTIME_ENTRY_RELATIVE = 'apps/local-runtime/src/server.js';
+const DIAGNOSTICS_PROBE_TIMEOUT_MS = 1500;
+const APP_PACKAGE_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(readFileSync(join(SOURCE_ROOT, 'package.json'), 'utf8'));
+    return typeof pkg.version === 'string' ? pkg.version : null;
+  } catch { return null; }
+})();
+
+function diagnosticsLoopbackHost(host) {
+  const name = String(host ?? '').trim().replace(/^\[|\]$/g, '').toLowerCase();
+  if (name === 'localhost' || name === '::1') return true;
+  if (!/^127(?:\.\d{1,3}){3}$/.test(name)) return false;
+  return name.split('.').every((part) => Number(part) <= 255);
+}
+
+function diagnosticsRuntimeHost(raw) {
+  const host = String(raw ?? '').trim() || '127.0.0.1';
+  return host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
+}
+
+function hostForUrl(host) {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+}
+
+/** Read the operations lock without creating or deleting anything. */
+function readRuntimeLockObservation(lockFile) {
+  let text;
+  try { text = readFileSync(lockFile, 'utf8'); } catch (error) {
+    return error && error.code === 'ENOENT' ? { exists: false } : { exists: true };
+  }
+  let data = null;
+  try { data = JSON.parse(text); } catch { data = null; }
+  const observation = { exists: true };
+  if (data && Number.isInteger(data.pid) && data.pid > 0) {
+    observation.ownerPid = data.pid;
+    try { observation.ownerAlive = isRuntimePidAlive(data.pid); } catch { /* leave unobserved */ }
+  }
+  if (data && typeof data.createdAt === 'string' && data.createdAt.length <= 64) observation.createdAt = data.createdAt;
+  return observation;
+}
+
+/** Parse `lsof -Fpcn` listener output into evaluator listener facts. */
+function parsePortListenerOutput(text, port) {
+  const listeners = [];
+  const seen = new Set();
+  let pid = null;
+  for (const line of String(text).split('\n')) {
+    if (!line) continue;
+    if (line[0] === 'p') {
+      const parsed = Number(line.slice(1));
+      pid = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+      continue;
+    }
+    if (line[0] !== 'n') continue;
+    const name = line.slice(1).trim();
+    if (!name || name.includes('->')) continue;
+    const colon = name.lastIndexOf(':');
+    if (colon <= 0) continue;
+    const parsedPort = Number(name.slice(colon + 1));
+    if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) continue;
+    let address = name.slice(0, colon);
+    if (address.startsWith('[') && address.endsWith(']')) address = address.slice(1, -1);
+    const scope = address.indexOf('%');
+    if (scope > 0) address = address.slice(0, scope);
+    const key = `${pid ?? 'anon'}:${address}:${parsedPort}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (listeners.length < 16) listeners.push({ pid, address, port: parsedPort });
+  }
+  return listeners;
+}
+
+/**
+ * Ask the OS which process holds a loopback TCP listening socket. Returns the
+ * listeners, [] when lsof ran and found none, or null when inspection is not
+ * available (the caller then leaves the port observation out → Untested).
+ */
+function observePortListeners(port) {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  const candidates = ['/usr/sbin/lsof', '/usr/bin/lsof'].filter((candidate) => existsSync(candidate));
+  candidates.push('lsof');
+  for (const executable of candidates) {
+    try {
+      const output = execFileSync(executable, ['-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fpcn'], {
+        encoding: 'utf8', timeout: DIAGNOSTICS_PROBE_TIMEOUT_MS, maxBuffer: 256 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      return parsePortListenerOutput(output, port);
+    } catch (error) {
+      if (error && error.code === 'ENOENT') continue;
+      const output = error && error.stdout ? String(error.stdout) : '';
+      if (error && error.status === 1 && !output.trim()) return [];
+      const parsed = output ? parsePortListenerOutput(output, port) : [];
+      return parsed.length ? parsed : null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Loopback self-probe for endpoint identity. No redirects are followed and only
+ * the whitelisted health fields are retained (never copy the raw response).
+ */
+async function probeRuntimeHealth(healthUrl) {
+  try {
+    const res = await fetch(healthUrl, {
+      method: 'GET', redirect: 'manual', headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(DIAGNOSTICS_PROBE_TIMEOUT_MS),
+    });
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    let body = null;
+    let dataProfile;
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      body = {};
+      if (typeof data.status === 'string') body.status = data.status.slice(0, 40);
+      if (typeof data.app === 'string') body.app = data.app.slice(0, 120);
+      if (typeof data.version === 'string') body.version = data.version.slice(0, 64);
+      if (Object.keys(body).length === 0) body = null;
+      const profile = data.dataProfile;
+      if (profile && typeof profile === 'object' && !Array.isArray(profile)) {
+        const safeProfile = {};
+        if (typeof profile.id === 'string') safeProfile.id = profile.id.slice(0, 160);
+        if (typeof profile.dataDir === 'string') safeProfile.dataDir = profile.dataDir.slice(0, 4096);
+        if (Object.keys(safeProfile).length > 0) dataProfile = safeProfile;
+      }
+    }
+    const endpoint = {
+      url: healthUrl,
+      reachable: true,
+      httpStatus: Number.isInteger(res.status) ? res.status : null,
+      redirected: res.redirected === true || (res.status >= 300 && res.status < 400),
+      body: body ?? null,
+    };
+    if (dataProfile) endpoint.dataProfile = dataProfile;
+    return endpoint;
+  } catch {
+    return { url: healthUrl, reachable: false };
+  }
+}
 
 export function createApp({
   dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
@@ -101,9 +260,15 @@ export function createApp({
   // throw-away directory instead of writing into the real machine-local data.
   const effectiveDataDir = dataDir ?? (dbPath === ':memory:' ? mkdtempSync(join(tmpdir(), 'shall-app-')) : DATA_DIR);
   mkdirSync(effectiveDataDir, { recursive: true });
+  const runtimeDataDir = resolve(effectiveDataDir);
   const databasePath = dbPath ?? join(effectiveDataDir, 'shall-control-center.db');
   const db = openStore(databasePath);
   migrate(db);
+  const readDatabaseReadiness = () => {
+    const tables = db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='table'").get().c;
+    const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version);
+    return { ready: tables > 0, migrations };
+  };
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
   const approvals = new ApprovalService(db);
@@ -312,19 +477,23 @@ export function createApp({
 
   app.get('/api/v1/brand', (c) => c.json(brand));
 
-  app.get('/api/v1/health', (c) => c.json({
+  // Single source for the health identity used by both the route and the
+  // read-only diagnostics collector. /api/v1/health's additive dataProfile is
+  // the loopback profile identity for Diagnose Shall (no secrets/content).
+  const runtimeHealthIdentity = () => ({
     status: 'ok',
     app: brand.appName,
     version: '0.1.0',
+    dataProfile: { id: basename(runtimeDataDir), dataDir: runtimeDataDir },
+  });
+
+  app.get('/api/v1/health', (c) => c.json({
+    ...runtimeHealthIdentity(),
     time: new Date().toISOString(),
-    // Additive loopback profile identity for Diagnose Shall; contains no secrets or private content.
-    dataProfile: { id: basename(effectiveDataDir), dataDir: effectiveDataDir },
   }));
 
   app.get('/api/v1/readiness', (c) => {
-    const tables = db.prepare("SELECT COUNT(*) c FROM sqlite_master WHERE type='table'").get().c;
-    const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version);
-    return c.json({ ready: tables > 0, migrations });
+    return c.json(readDatabaseReadiness());
   });
 
   // Verified platform state only — counts derived from the canonical store, never invented.
@@ -4061,6 +4230,144 @@ export function createApp({
   });
   app.get('/api/v1/model-evolution/events', (c) => c.json({ events: modelEvolution.events({ taskCategory: c.req.query('taskCategory') ?? null }) }));
   app.get('/api/v1/model-evolution/summary', (c) => c.json(modelEvolution.summary()));
+
+  // --- V6.3 Diagnose Shall — read-only runtime diagnostics --------------------
+  // Collects only facts this runtime can actually observe: its trusted config
+  // identity, CLI PID metadata/lock (read-only), its own process, the active
+  // loopback port, the local /api/v1/health identity and SQLite readiness.
+  // It never writes files, signals processes, repairs or restarts anything.
+  // Bundle, startup-login, crash-recovery and other-runtime inventories are
+  // deliberately absent so the evaluator reports them as Untested.
+  async function collectRuntimeDiagnosticsSnapshot(requestUrl) {
+    const capturedAt = new Date().toISOString();
+    const env = process.env;
+    const healthBody = runtimeHealthIdentity();
+    let requestInfo = null;
+    try {
+      const request = new URL(requestUrl);
+      const hostname = request.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+      if (diagnosticsLoopbackHost(hostname)) {
+        requestInfo = {
+          protocol: request.protocol,
+          host: request.host,
+          explicitPort: request.port ? Number(request.port) : null,
+        };
+      }
+    } catch { /* no request origin: request-derived facts stay untested */ }
+
+    let repoRoot = SOURCE_ROOT;
+    try { repoRoot = realpathSync(SOURCE_ROOT); } catch { /* keep the resolved source root */ }
+    const entry = join(repoRoot, RUNTIME_ENTRY_RELATIVE);
+    const runtimeHost = diagnosticsRuntimeHost(env.SHALL_HOST);
+    const paths = resolveRuntimePaths(env);
+
+    // PID metadata written by the operations CLI — read only, never created.
+    let metadata = { exists: false };
+    try {
+      const pidInfo = readRuntimePidFile(paths.pidFile);
+      if (!pidInfo.exists) metadata = { exists: false };
+      else if (pidInfo.error || !pidInfo.metadata) metadata = { exists: true, valid: false };
+      else {
+        const meta = pidInfo.metadata;
+        metadata = {
+          exists: true, valid: true, pid: meta.pid, state: meta.state, host: meta.host,
+          repoRoot: meta.repoRoot, entry: meta.entry, requestedPort: meta.requestedPort, startedAt: meta.startedAt,
+        };
+        if (Number.isInteger(meta.port)) metadata.port = meta.port;
+      }
+    } catch { metadata = { exists: false }; }
+
+    // The active port comes from the loopback request origin that reached this
+    // process (a Host header is only trusted for a loopback hostname), falling
+    // back to the CLI's actual bound port only when it belongs to this PID.
+    let activePort = requestInfo?.explicitPort ?? null;
+    if (activePort === null && metadata.valid === true && metadata.pid === process.pid && Number.isInteger(metadata.port)) {
+      activePort = metadata.port;
+    }
+
+    const expectedProfile = { id: basename(runtimeDataDir), host: runtimeHost };
+    const profileObservation = { id: basename(runtimeDataDir), host: runtimeHost, dataDir: runtimeDataDir };
+    if (activePort !== null) {
+      expectedProfile.port = activePort;
+      profileObservation.port = activePort;
+    }
+
+    const databaseAbsolute = databasePath === ':memory:' ? null : resolve(databasePath);
+    let databaseObservation = null;
+    if (databaseAbsolute !== null) {
+      let exists = false;
+      try { exists = existsSync(databaseAbsolute); } catch { exists = false; }
+      const observation = { path: databaseAbsolute, exists };
+      if (exists) {
+        try { accessSync(databaseAbsolute, constants.R_OK); observation.readable = true; } catch { observation.readable = false; }
+      }
+      try {
+        const integrity = db.prepare('PRAGMA integrity_check').get()?.integrity_check;
+        if (typeof integrity === 'string') observation.integrity = integrity;
+      } catch { /* leave unobserved → Untested, never a guessed ok */ }
+      try { observation.readiness = readDatabaseReadiness(); } catch { /* leave unobserved */ }
+      databaseObservation = observation;
+    }
+
+    const observed = {
+      runtime: {
+        metadata,
+        process: { pid: process.pid, alive: true, argv: [...process.argv] },
+        profile: profileObservation,
+        lock: readRuntimeLockObservation(paths.lockFile),
+      },
+      version: {
+        runtime: healthBody.version,
+        ...(APP_PACKAGE_VERSION ? { packageVersion: APP_PACKAGE_VERSION } : {}),
+      },
+      node: { version: process.version },
+    };
+    if (databaseObservation) observed.database = databaseObservation;
+
+    // OS listener ownership for the active loopback port. lsof is read-only;
+    // if it is unavailable the port check remains Untested.
+    if (activePort !== null && Number.isInteger(activePort) && activePort >= 1 && activePort <= 65535) {
+      const listeners = observePortListeners(activePort);
+      if (listeners && listeners.length > 0) {
+        observed.port = { host: runtimeHost, port: activePort, availability: 'in_use', listeners };
+      }
+    }
+
+    // A real loopback GET /api/v1/health (no redirects, whitelisted fields only).
+    let healthUrl = null;
+    if (requestInfo && requestInfo.explicitPort !== null) healthUrl = `${requestInfo.protocol}//${requestInfo.host}/api/v1/health`;
+    else if (activePort !== null && diagnosticsLoopbackHost(runtimeHost)) healthUrl = `http://${hostForUrl(runtimeHost)}:${activePort}/api/v1/health`;
+    if (healthUrl) observed.endpoint = await probeRuntimeHealth(healthUrl);
+
+    const expected = {
+      appName: brand.appName,
+      runtimeVersion: SHALL_RUNTIME_VERSION,
+      repoRoot,
+      entry,
+      dataDir: runtimeDataDir,
+      profile: expectedProfile,
+      expectRunning: true,
+      node: { minimum: '22.5.0', executable: process.execPath },
+    };
+    if (databaseAbsolute !== null) expected.database = { path: databaseAbsolute, minimumMigrations: 1 };
+
+    return { schemaVersion: RUNTIME_DIAGNOSTICS_SCHEMA_VERSION, capturedAt, expected, observed };
+  }
+
+  app.get('/api/v1/runtime/diagnostics', async (c) => {
+    try {
+      const snapshot = await collectRuntimeDiagnosticsSnapshot(c.req.url);
+      const report = evaluateRuntimeDiagnostics(snapshot);
+      const validation = validateRuntimeDiagnosticsReport(report);
+      if (!validation.valid) return c.json({ error: 'runtime diagnostics report failed validation' }, 500);
+      // Validation + the 64 KiB cap happen again inside serializeRuntimeDiagnostics.
+      return c.body(serializeRuntimeDiagnostics(report), 200, {
+        'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
+      });
+    } catch (error) {
+      return c.json({ error: 'runtime diagnostics unavailable', code: typeof error?.code === 'string' ? error.code : null }, 500);
+    }
+  });
 
   // --- V5.0 Operational Trust — Diagnose Shall --------------------------------
   app.get('/api/v1/health/diagnose', (c) => {
