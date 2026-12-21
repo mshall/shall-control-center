@@ -4260,11 +4260,25 @@ export function createApp({
     const entry = join(repoRoot, RUNTIME_ENTRY_RELATIVE);
     const runtimeHost = diagnosticsRuntimeHost(env.SHALL_HOST);
     const paths = resolveRuntimePaths(env);
+    // The operations CLI records its PID/lock under its own state root. A
+    // default CLI start passes SHALL_DATA_DIR to the child, so resolving only
+    // this child env would look one `data/` level too deep. Prefer this env's
+    // paths, then fall back to the parent-style state root when metadata exists.
+    let statePaths = paths;
+    let pidInfo = { exists: false };
+    if (env.SHALL_DATA_DIR) {
+      const parentPaths = resolveRuntimePaths({ ...env, SHALL_DATA_DIR: undefined });
+      const parentPid = readRuntimePidFile(parentPaths.pidFile);
+      if (parentPid.exists && (!existsSync(paths.pidFile) || paths.pidFile === parentPaths.pidFile)) {
+        statePaths = parentPaths;
+        pidInfo = parentPid;
+      }
+    }
 
     // PID metadata written by the operations CLI — read only, never created.
     let metadata = { exists: false };
     try {
-      const pidInfo = readRuntimePidFile(paths.pidFile);
+      if (!pidInfo.exists) pidInfo = readRuntimePidFile(statePaths.pidFile);
       if (!pidInfo.exists) metadata = { exists: false };
       else if (pidInfo.error || !pidInfo.metadata) metadata = { exists: true, valid: false };
       else {
@@ -4314,7 +4328,7 @@ export function createApp({
         metadata,
         process: { pid: process.pid, alive: true, argv: [...process.argv] },
         profile: profileObservation,
-        lock: readRuntimeLockObservation(paths.lockFile),
+        lock: readRuntimeLockObservation(statePaths.lockFile),
       },
       version: {
         runtime: healthBody.version,
