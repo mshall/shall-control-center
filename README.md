@@ -29,7 +29,7 @@ See:
 - `docs/implementation/TEST_EVIDENCE.md` — automated/live/simulated evidence
 - `docs/implementation/V6_MASTER_REQUIREMENTS.md` — V6.0 unified workspace + Game Studio requirements (merged after V5)
 - `docs/implementation/V6_IMPLEMENTATION_ROADMAP.md` — V6 phases and current partial status
-- `docs/implementation/V6_ACCEPTANCE_REGISTER.md` — 35 mandatory V6 acceptance scenarios (mostly pending)
+- `docs/implementation/V6_ACCEPTANCE_REGISTER.md` — 45 V6 acceptance/branding rows with scoped status and caveats (latest snapshot in the owner report)
 - `docs/guides/PRIVATE_REMOTE_ACCESS.md` — phone/tablet access setup
 - `brand/shall-53B/` — owner-approved 53B logo originals, versioned manifest, shared ShallLogo component and deterministic icon derivatives
 - `docs/guides/BRANDING.md` — sanitized branding guide, placement matrix, build command, evidence and rollback
