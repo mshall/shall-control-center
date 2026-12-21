@@ -73,6 +73,11 @@ import {
 import {
   PrincipalAuthorizationService, PrincipalAuthorizationError,
 } from '../../../packages/shall-product/src/principalAuthorization.js';
+// V6.4 §11 / O04 scoped emergency controls: direct source import of the merged
+// pure/DB service (packages/shall-product/src/index.js stays untouched).
+import {
+  EmergencyControlService, EmergencyControlError, EMERGENCY_CONTROL_SCOPES,
+} from '../../../packages/shall-product/src/emergencyControl.js';
 import { PluginService } from '@shall/shall-plugins';
 // V6.5 plugin discover/action API: direct source imports of the merged offline
 // catalog, adapter set and registry/contract (the package index stays untouched).
@@ -580,6 +585,16 @@ export function createApp({
   // Used only to authorize request-scoped session contexts (never for legacy
   // bootstrap contexts); legacy runs without configured auth keep their routes.
   const principalAuthz = new PrincipalAuthorizationService(db, { accountMigration, now: () => new Date(authNowMs()) });
+  // V6.4 §11 / O04 scoped emergency controls (w63 service, additive wiring).
+  // Constructing the service runs ensureEmergencySchema(db) once at boot: the
+  // additive emergency_* tables plus the DB dispatch-gate triggers exist before
+  // any scheduler is created or started. The existing DurablePromptScheduler
+  // (#claimNext), goal claim path and lease inserts already respect the
+  // triggers, so no scheduler edit and no new scheduler are needed.
+  const emergencyControl = new EmergencyControlService(db, {
+    authz: principalAuthz,
+    now: () => new Date(authNowMs()),
+  });
   const authVerifyResolved = typeof authVerifySignature === 'function'
     ? authVerifySignature
     : createJwksSignatureVerifier({ jwksUri: authEndpoints.jwksUri, now: authNowMs });
@@ -745,6 +760,14 @@ export function createApp({
     // instance-owner-only (legacy fallthrough below) because their tables carry
     // no account/workspace ownership column.
     if (read && path === '/api/v1/plugins/catalog') return null;
+
+    // ---- emergency controls ------------------------------------------------
+    // A live session is required by the gate; EmergencyControlService then
+    // re-authorizes the stop's own scope/principal on every read and mutation
+    // (account/workspace/project/agent/task). It must not fall through to the
+    // instance-owner-only default deny, or authorized non-owner members could
+    // never stop their own task or workspace.
+    if (path === '/api/v1/emergency' || path.startsWith('/api/v1/emergency/')) return null;
 
     // ---- workspaces ---------------------------------------------------------
     if (path === '/api/v1/workspaces') {
@@ -1413,6 +1436,279 @@ export function createApp({
       return c.json({ error: 'not signed in', code: error.code }, 401);
     }
   });
+
+  // --- V6.4 §11 / O04 scoped emergency controls — HTTP surface -----------------
+  // Thin owner-scoped layer over EmergencyControlService (w63). The service
+  // re-authorizes the DB-derived principal for every stop/scope on every call;
+  // these handlers only parse/normalize input and map error statuses.
+  //
+  // With auth configured the w67 route gate has already required a live session
+  // (401 signed-out / 423 locked) and set `authContext`. With auth unconfigured
+  // the single-owner local contract is kept: a short-lived, never-exposed
+  // first-party session for the bootstrap owner is minted for the request so
+  // the unchanged w58 authz core evaluates the same owner rules as a sign-in,
+  // then revoked in `finally`. This is the only way to get a writable,
+  // DB-derived context without weakening per-scope/tenant authorization.
+  const emergencyRoute = (handler) => async (c) => {
+    c.header('cache-control', 'no-store');
+    let legacySessionId = null;
+    try {
+      let context = c.get('authContext') ?? null;
+      if (!context) {
+        if (authRouteGateEnabled) {
+          throw new EmergencyControlError('emergency/context-required', 'a DB-derived authorization context is required', 401);
+        }
+        const minted = accountMigration.createSessionForUser({
+          userId: bootstrap.owner.id, idleTtlMs: 300_000, absoluteTtlMs: 300_000,
+        });
+        legacySessionId = minted.sessionId;
+        context = principalAuthz.resolveSession(minted.token);
+      }
+      return await handler(c, context);
+    } catch (error) {
+      return emergencyError(c, error);
+    } finally {
+      if (legacySessionId) {
+        try {
+          accountMigration.revokeSession({ sessionId: legacySessionId, reason: 'legacy-local-emergency-request' });
+        } catch { /* best-effort cleanup; the token was never exposed */ }
+      }
+    }
+  };
+  const emergencyError = (c, error) => {
+    if (error instanceof EmergencyControlError) {
+      const extra = error.details && typeof error.details === 'object' && Object.keys(error.details).length > 0
+        ? { details: error.details } : {};
+      return authGateDeny(c, Number.isInteger(error.status) ? error.status : 400, error.code, error.message, extra);
+    }
+    if (error instanceof PrincipalAuthorizationError || error instanceof AccountMigrationError) {
+      return authGateDeny(c, Number.isInteger(error.status) ? error.status : 400,
+        error.code ?? 'authz/forbidden', error.message ?? 'authorization failed',
+        error.details && Object.keys(error.details).length ? { details: error.details } : {});
+    }
+    throw error;
+  };
+  const readEmergencyBody = async (c) => {
+    const raw = await c.req.text();
+    if (!raw.trim()) return {};
+    if (raw.length > 131072) {
+      throw new EmergencyControlError('emergency/invalid-input', 'request body is too large', 413);
+    }
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch { throw new EmergencyControlError('emergency/invalid-input', 'request body must be valid JSON', 400); }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new EmergencyControlError('emergency/invalid-input', 'request body must be a JSON object', 400);
+    }
+    return parsed;
+  };
+  const emergencyQueryBool = (raw) => typeof raw === 'string' && ['1', 'true', 'yes'].includes(raw.toLowerCase());
+  const emergencyQueryLimit = (raw) => (raw === undefined ? 100 : Number(raw));
+
+  // GET /api/v1/emergency/stops?includeResumed=1&limit=100
+  app.get('/api/v1/emergency/stops', emergencyRoute(async (c, context) => {
+    const includeResumed = emergencyQueryBool(c.req.query('includeResumed'));
+    const limit = emergencyQueryLimit(c.req.query('limit'));
+    const stops = emergencyControl.listStops({ context, includeResumed, limit });
+    return c.json({ stops, count: stops.length, includeResumed, limit });
+  }));
+
+  // POST /api/v1/emergency/stops
+  // body: { control, scope?: string | {type,id}, scopeId?, reason?, idempotencyKey?, ack? }
+  // `scope` defaults to the control's first allowed scope type. `ack:true`
+  // (or `ack:{promptRunIds?, note?}`) records the runtime acknowledgement for
+  // the stop's pending in-flight prompt runs after the request is committed —
+  // only an execution host that actually observed the cancel should send it.
+  // `Idempotency-Key` header is accepted as an alias of idempotencyKey.
+  app.post('/api/v1/emergency/stops', emergencyRoute(async (c, context) => {
+    const body = await readEmergencyBody(c);
+    const control = typeof body.control === 'string' ? body.control.trim() : body.control;
+
+    let scopeType = null;
+    let scopeId;
+    if (body.scope !== undefined && body.scope !== null) {
+      if (typeof body.scope === 'string') {
+        scopeType = body.scope;
+      } else if (typeof body.scope === 'object' && !Array.isArray(body.scope)) {
+        if (body.scope.type !== undefined) scopeType = body.scope.type;
+        if (body.scope.id !== undefined && body.scope.id !== null) scopeId = body.scope.id;
+      } else {
+        throw new EmergencyControlError('emergency/invalid-input',
+          'scope must be a scope type string or { type, id }', 400, { field: 'scope' });
+      }
+    }
+    if (body.scopeId !== undefined && body.scopeId !== null && body.scopeId !== '') {
+      if (scopeId !== undefined && String(scopeId) !== String(body.scopeId)) {
+        throw new EmergencyControlError('emergency/invalid-input',
+          'scope.id and scopeId must match', 400, { field: 'scopeId' });
+      }
+      scopeId = body.scopeId;
+    }
+    if (scopeType === null || scopeType === '') {
+      const allowedScopes = typeof control === 'string' ? EMERGENCY_CONTROL_SCOPES[control] : null;
+      scopeType = Array.isArray(allowedScopes) && allowedScopes.length ? allowedScopes[0] : 'account';
+    }
+    const scope = scopeId === undefined ? { type: scopeType } : { type: scopeType, id: scopeId };
+
+    const headerKey = c.req.header('idempotency-key')
+      ?? c.req.header('x-shall-idempotency-key');
+    let idempotencyKey = body.idempotencyKey === undefined || body.idempotencyKey === null
+      ? undefined : body.idempotencyKey;
+    if (typeof headerKey === 'string' && headerKey.trim()) {
+      if (idempotencyKey !== undefined && String(idempotencyKey).trim() !== headerKey.trim()) {
+        throw new EmergencyControlError('emergency/invalid-input',
+          'Idempotency-Key header and idempotencyKey body must match', 400, { field: 'idempotencyKey' });
+      }
+      if (idempotencyKey === undefined) idempotencyKey = headerKey.trim();
+    }
+
+    let ack = null;
+    if (body.ack === true) {
+      ack = { note: undefined, promptRunIds: null };
+    } else if (body.ack !== undefined && body.ack !== null && body.ack !== false) {
+      if (typeof body.ack !== 'object' || Array.isArray(body.ack)) {
+        throw new EmergencyControlError('emergency/invalid-input',
+          'ack must be a boolean or { promptRunIds?, note? }', 400, { field: 'ack' });
+      }
+      if (body.ack.promptRunIds !== undefined && !Array.isArray(body.ack.promptRunIds)) {
+        throw new EmergencyControlError('emergency/invalid-input',
+          'ack.promptRunIds must be an array', 400, { field: 'ack.promptRunIds' });
+      }
+      ack = {
+        note: typeof body.ack.note === 'string' ? body.ack.note : undefined,
+        promptRunIds: body.ack.promptRunIds ?? null,
+      };
+    }
+
+    let report = emergencyControl.requestStop({
+      context, control, scope, reason: body.reason, idempotencyKey,
+    });
+    const idempotent = report.idempotent === true;
+    if (ack && !idempotent) {
+      const wanted = ack.promptRunIds ? new Set(ack.promptRunIds) : null;
+      const acknowledged = [];
+      for (const pending of report.pending ?? []) {
+        if (wanted && !wanted.has(pending.id)) continue;
+        report = emergencyControl.acknowledgeStop({
+          context, stopId: report.stopId, promptRunId: pending.id,
+          note: ack.note ?? 'acknowledged via emergency stop request',
+        });
+        acknowledged.push(pending.id);
+      }
+      report = { ...report, acknowledged };
+    }
+    return c.json(report, idempotent ? 200 : 201);
+  }));
+
+  // GET /api/v1/emergency/effects?includeResumed=1&limit=100
+  // Aggregated irreversible-effects report over every stop visible to the caller.
+  app.get('/api/v1/emergency/effects', emergencyRoute(async (c, context) => {
+    const includeResumed = emergencyQueryBool(c.req.query('includeResumed'));
+    const limit = emergencyQueryLimit(c.req.query('limit'));
+    const stops = emergencyControl.listStops({ context, includeResumed, limit });
+    const irreversibleEffects = [];
+    const pending = [];
+    const checkpointIds = [];
+    const effectCounts = {};
+    let checkpointsPreserved = 0;
+    for (const stop of stops) {
+      for (const effect of stop.irreversibleEffects) {
+        irreversibleEffects.push({
+          stopId: stop.stopId, control: stop.control, scope: stop.scope, ...effect,
+        });
+      }
+      for (const item of stop.pending) pending.push({ stopId: stop.stopId, control: stop.control, ...item });
+      checkpointsPreserved += stop.checkpoints.preserved;
+      for (const id of stop.checkpoints.ids) checkpointIds.push({ stopId: stop.stopId, id });
+      for (const [kind, count] of Object.entries(stop.effectCounts ?? {})) {
+        effectCounts[kind] = (effectCounts[kind] ?? 0) + count;
+      }
+    }
+    return c.json({
+      generatedAt: new Date(authNowMs()).toISOString(),
+      includeResumed,
+      stopCount: stops.length,
+      effectCounts,
+      irreversibleCount: irreversibleEffects.length,
+      irreversibleEffects,
+      pending,
+      checkpoints: { preserved: checkpointsPreserved, ids: checkpointIds },
+      stops: stops.map((stop) => ({
+        stopId: stop.stopId, control: stop.control, label: stop.label,
+        scope: stop.scope, status: stop.status, active: stop.active, resumable: stop.resumable,
+        requestedAt: stop.requestedAt, confirmedAt: stop.confirmedAt, resumedAt: stop.resumedAt,
+        effectCounts: stop.effectCounts, irreversibleCount: stop.irreversibleEffects.length,
+        checkpointsPreserved: stop.checkpoints.preserved, pending: stop.pending.length,
+      })),
+    });
+  }));
+
+  // GET /api/v1/emergency/stops/:id — full stop report (effects included).
+  app.get('/api/v1/emergency/stops/:id', emergencyRoute(async (c, context) => {
+    return c.json(emergencyControl.getStop({ context, stopId: c.req.param('id') }));
+  }));
+
+  // GET /api/v1/emergency/stops/:id/effects — effects for one stop only.
+  app.get('/api/v1/emergency/stops/:id/effects', emergencyRoute(async (c, context) => {
+    const report = emergencyControl.getStop({ context, stopId: c.req.param('id') });
+    return c.json({
+      stopId: report.stopId, control: report.control, label: report.label,
+      scope: report.scope, status: report.status, active: report.active, resumable: report.resumable,
+      effectCounts: report.effectCounts, effects: report.effects,
+      irreversibleEffects: report.irreversibleEffects, checkpoints: report.checkpoints,
+      pending: report.pending, goalsRequiringResume: report.goalsRequiringResume,
+      summary: report.summary,
+    });
+  }));
+
+  // GET /api/v1/emergency/stops/:id/audit — append-only per-stop event trail.
+  app.get('/api/v1/emergency/stops/:id/audit', emergencyRoute(async (c, context) => {
+    const stopId = c.req.param('id');
+    return c.json({ stopId, events: emergencyControl.getAudit({ context, stopId }) });
+  }));
+
+  // POST /api/v1/emergency/stops/:id/reconcile — recompute pending from the DB;
+  // confirms when no unacknowledged running target remains.
+  app.post('/api/v1/emergency/stops/:id/reconcile', emergencyRoute(async (c, context) => {
+    return c.json(emergencyControl.reconcileStop({ context, stopId: c.req.param('id') }));
+  }));
+
+  // POST /api/v1/emergency/stops/:id/confirm — reconcile, then 409
+  // emergency/stop-not-confirmed while in-flight work is still acknowledged-pending.
+  app.post('/api/v1/emergency/stops/:id/confirm', emergencyRoute(async (c, context) => {
+    return c.json(emergencyControl.confirmStop({ context, stopId: c.req.param('id') }));
+  }));
+
+  // POST /api/v1/emergency/stops/:id/acknowledge — body { promptRunId, note? }
+  // records a runtime/worker acknowledgement for one pending target. `ack:true`
+  // (with no promptRunId) acknowledges every pending target of this stop.
+  app.post('/api/v1/emergency/stops/:id/acknowledge', emergencyRoute(async (c, context) => {
+    const stopId = c.req.param('id');
+    const body = await readEmergencyBody(c);
+    if ((body.promptRunId === undefined || body.promptRunId === null) && body.ack === true) {
+      let report = emergencyControl.getStop({ context, stopId });
+      for (const pending of report.pending ?? []) {
+        report = emergencyControl.acknowledgeStop({
+          context, stopId, promptRunId: pending.id, note: body.note,
+        });
+      }
+      return c.json(report);
+    }
+    return c.json(emergencyControl.acknowledgeStop({
+      context, stopId, promptRunId: body.promptRunId, note: body.note,
+    }));
+  }));
+
+  // POST /api/v1/emergency/stops/:id/resume — explicit authorized resume; body
+  // { reason?, force? }. Lifts the freeze only: cancelled work, fenced leases,
+  // revoked grants/sessions, paused goals and released assignments are never
+  // restored (they are reported as irreversibleEffects / goalsRequiringResume).
+  app.post('/api/v1/emergency/stops/:id/resume', emergencyRoute(async (c, context) => {
+    const body = await readEmergencyBody(c);
+    return c.json(emergencyControl.resumeStop({
+      context, stopId: c.req.param('id'), reason: body.reason, force: body.force === true,
+    }));
+  }));
 
   // Verified platform state only — counts derived from the canonical store, never invented.
   app.get('/api/v1/state/summary', (c) => {
@@ -7412,6 +7708,7 @@ self.addEventListener('fetch', (e) => {
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
     goals,
+    emergencyControl,
     accountMigration,
     principalAuthz,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
