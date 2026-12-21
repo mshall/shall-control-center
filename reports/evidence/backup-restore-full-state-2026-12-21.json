@@ -1,0 +1,2028 @@
+{
+  "schema": "shall.backup-restore-evidence.v1",
+  "generatedAt": "2026-12-21T03:34:34.971Z",
+  "verdict": "verified",
+  "verifier": "scripts/verify-backup-roundtrip.mjs",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "sqlite": "node:sqlite (built-in)",
+    "branch": "swarm/backup-restore-evidence",
+    "headAtRun": "f01ae33444e46459cc6af95e6d41ac59f9fd1a7c",
+    "baseCommit": "f01ae33"
+  },
+  "scope": {
+    "kind": "synthetic isolated full-application-state drill",
+    "tempState": "mkdtemp under the OS temp directory, removed before exit (no repo data, no live data)",
+    "passphrase": "random 32-byte base64url generated in memory per run; never persisted or logged"
+  },
+  "fixture": {
+    "schema": "synthetic full application state",
+    "tablesSeeded": 58,
+    "migrations": [
+      "0001_init",
+      "0002_device",
+      "0003_discovery",
+      "0004_soft_delete",
+      "0005_routing",
+      "0006_notifications",
+      "0007_project_repo",
+      "0008_attachments",
+      "0009_workforce",
+      "0010_prompt_runs",
+      "0011_safe_execution",
+      "0012_agent_discovery_handoff"
+    ],
+    "migrationCount": 12,
+    "rowCountByTable": {
+      "agent_assignments": 1,
+      "agent_definitions": 1,
+      "agent_events": 1,
+      "agent_handoffs": 2,
+      "agent_integrations": 3,
+      "agent_role_versions": 1,
+      "agent_roles": 1,
+      "approvals": 2,
+      "attachments": 1,
+      "audit_events": 1,
+      "backups": 1,
+      "benchmark_definitions": 1,
+      "benchmark_runs": 1,
+      "checkpoints": 1,
+      "collab_limits": 1,
+      "context_packages": 1,
+      "cost_records": 1,
+      "departments": 1,
+      "device_policies": 1,
+      "device_telemetry": 1,
+      "devices": 2,
+      "execution_contexts": 2,
+      "fencing_counters": 1,
+      "invites": 1,
+      "knowledge_records": 1,
+      "model_eligibility_audits": 1,
+      "model_installations": 1,
+      "model_scores": 1,
+      "models": 1,
+      "notifications": 1,
+      "org_members": 2,
+      "organizations": 1,
+      "pairing_tokens": 1,
+      "project_agent_availability": 3,
+      "project_devices": 2,
+      "project_teams": 1,
+      "projects": 2,
+      "prompt_runs": 2,
+      "providers": 1,
+      "recovery_tests": 1,
+      "repositories": 2,
+      "routing_decisions": 1,
+      "routing_prefs": 1,
+      "schema_migrations": 12,
+      "sessions": 1,
+      "spending_authorizations": 1,
+      "spending_policies": 2,
+      "stage_transitions": 2,
+      "task_leases": 1,
+      "team_templates": 1,
+      "tenants": 1,
+      "users": 2,
+      "work_item_deps": 1,
+      "work_items": 5,
+      "workforce_settings": 4,
+      "workload_targets": 1,
+      "workspaces": 1,
+      "worktrees": 2
+    },
+    "totalRows": 93,
+    "sourceStateDigest": "8c614d441884b94da771cd4e9a203f3163d655dc39ec8d2e6eb233719a246e1c",
+    "sourceDbFileBytes": 667648,
+    "sourceDbFileSha256": "157d318777e9b1c16a161056569790b2742597e6a6a446d520caa04b4d12a936",
+    "sourceAttachmentFileExists": true,
+    "attachment": {
+      "metadataId": "at_syn_1",
+      "filename": "synthetic-note.txt",
+      "mime": "text/plain",
+      "bytesOnDisk": 78,
+      "sha256": "5ba117b6394ecc869e3ba8c64c91b70be5e51e40dcea0f2e6ad47894ee03caa8",
+      "dataRelativePath": "attachments/at_syn_1_synthetic-note.txt"
+    },
+    "promptEvidence": {
+      "promptRunId": "pr_syn_1",
+      "conversationId": "conv_syn_alpha",
+      "contextHash": "89b8a85b5e6148a45eb9534cb466ae1cf63b1f506b5ac45cf80da5a45ec052a9",
+      "outputText": "Synthetic Alpha response: 3 checks passed ✓ — restored intact.",
+      "steps": 4
+    },
+    "seedMs": 58.85
+  },
+  "backup": {
+    "id": "bkp_2026-12-21T03-34-35-085Z_aa0a70",
+    "archiveFile": "bkp_2026-12-21T03-34-35-085Z_aa0a70.shallbak",
+    "archiveBytes": 892023,
+    "archiveFileBytes": 892023,
+    "archiveSha256": "0728c6de6b416d762303b735396312c83f6c69898760165e70ad3ba282821c07",
+    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
+    "magicOk": true,
+    "plaintextMarkersChecked": [
+      "SQLite format 3",
+      "Synthetic Alpha Project",
+      "Synthetic attachment bytes for backup evidence",
+      "Synthetic Alpha response: 3 checks passed",
+      "synthetic_backup_marker"
+    ],
+    "plaintextMarkersPresent": [],
+    "plaintextMarkersAbsent": true,
+    "outDirEntries": [
+      "bkp_2026-12-21T03-34-35-085Z_aa0a70.shallbak"
+    ],
+    "leftoverSnapshotFiles": [],
+    "manifestCounts": {
+      "projects": 2,
+      "repositories": 2,
+      "work_items": 5,
+      "devices": 2,
+      "models": 1,
+      "knowledge_records": 1,
+      "checkpoints": 1,
+      "approvals": 2,
+      "audit_events": 1
+    },
+    "createMs": 50.824
+  },
+  "verify": {
+    "ok": true,
+    "verifyMs": 36.148,
+    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
+    "manifestTablesMatchSource": true,
+    "manifestTablesCount": 58,
+    "manifestCountsKeys": [
+      "projects",
+      "repositories",
+      "work_items",
+      "devices",
+      "models",
+      "knowledge_records",
+      "checkpoints",
+      "approvals",
+      "audit_events"
+    ],
+    "manifestCountsCount": 9,
+    "manifestCountsMatchSource": true,
+    "manifestCountMismatches": [],
+    "manifestMigrationsMatchSource": true,
+    "manifest": {
+      "format": "shall-recovery-manifest",
+      "version": 1,
+      "app": {
+        "name": "Shall Control Center",
+        "version": "0.1.0"
+      },
+      "foundation": {
+        "cezar": {
+          "version": "0.21.0",
+          "sha": "c5385ca4e242e452e0c80e5a6f2e047d4c390f1d"
+        }
+      },
+      "runtimes": {
+        "node": "v24.15.0",
+        "sqlite": "node:sqlite"
+      },
+      "schema": {
+        "migrations": [
+          "0001_init",
+          "0002_device",
+          "0003_discovery",
+          "0004_soft_delete",
+          "0005_routing",
+          "0006_notifications",
+          "0007_project_repo",
+          "0008_attachments",
+          "0009_workforce",
+          "0010_prompt_runs",
+          "0011_safe_execution",
+          "0012_agent_discovery_handoff"
+        ],
+        "tables": [
+          "agent_assignments",
+          "agent_definitions",
+          "agent_events",
+          "agent_handoffs",
+          "agent_integrations",
+          "agent_role_versions",
+          "agent_roles",
+          "approvals",
+          "attachments",
+          "audit_events",
+          "backups",
+          "benchmark_definitions",
+          "benchmark_runs",
+          "checkpoints",
+          "collab_limits",
+          "context_packages",
+          "cost_records",
+          "departments",
+          "device_policies",
+          "device_telemetry",
+          "devices",
+          "execution_contexts",
+          "fencing_counters",
+          "invites",
+          "knowledge_records",
+          "model_eligibility_audits",
+          "model_installations",
+          "model_scores",
+          "models",
+          "notifications",
+          "org_members",
+          "organizations",
+          "pairing_tokens",
+          "project_agent_availability",
+          "project_devices",
+          "project_teams",
+          "projects",
+          "prompt_runs",
+          "providers",
+          "recovery_tests",
+          "repositories",
+          "routing_decisions",
+          "routing_prefs",
+          "schema_migrations",
+          "sessions",
+          "spending_authorizations",
+          "spending_policies",
+          "stage_transitions",
+          "task_leases",
+          "team_templates",
+          "tenants",
+          "users",
+          "work_item_deps",
+          "work_items",
+          "workforce_settings",
+          "workload_targets",
+          "workspaces",
+          "worktrees"
+        ]
+      },
+      "counts": {
+        "projects": 2,
+        "repositories": 2,
+        "work_items": 5,
+        "devices": 2,
+        "models": 1,
+        "knowledge_records": 1,
+        "checkpoints": 1,
+        "approvals": 2,
+        "audit_events": 1
+      },
+      "createdAt": "2026-12-21T03:34:35.095Z"
+    }
+  },
+  "negative": {
+    "wrongPassphrase": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true
+    },
+    "ciphertextTamper": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true
+    },
+    "headerTamper": {
+      "rejected": true,
+      "error": "not a shall backup archive",
+      "matchedExpectedError": true
+    },
+    "truncatedArchive": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true
+    },
+    "payloadHashMismatch": {
+      "rejected": true,
+      "error": "backup payload hash mismatch",
+      "matchedExpectedError": true
+    },
+    "wrongPassphraseRestore": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true,
+      "wroteDatabase": false,
+      "createdTargetDir": false
+    },
+    "tamperedRestore": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true,
+      "wroteDatabase": false,
+      "createdTargetDir": false
+    },
+    "shortPassphrase": {
+      "rejected": true,
+      "error": "backup passphrase must be at least 12 characters (and must be stored off-device)",
+      "matchedExpectedError": true,
+      "residualFiles": [
+        "bkp_2026-12-21T03-34-35-466Z_8cbf8e.snapshot.db"
+      ],
+      "residualSnapshotFiles": [
+        "bkp_2026-12-21T03-34-35-466Z_8cbf8e.snapshot.db"
+      ],
+      "residualStartsWithSqliteHeader": true,
+      "residualReadable": true,
+      "residualSampleProjectName": "Synthetic Alpha Project"
+    },
+    "originalArchiveUnchanged": true
+  },
+  "restore": {
+    "restoreMs": 72.87,
+    "targetDir": "isolated targetDir (mkdtemp)",
+    "restoredFile": "shall-control-center.db",
+    "fileBytes": 667648,
+    "startsWithSqliteHeader": true,
+    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
+    "dbSha256MatchesBackup": true,
+    "dbBytesMatchBackup": true,
+    "dbSha256UnchangedByReadOnlyChecks": true,
+    "migrations": 12,
+    "migrationVersions": [
+      "0001_init",
+      "0002_device",
+      "0003_discovery",
+      "0004_soft_delete",
+      "0005_routing",
+      "0006_notifications",
+      "0007_project_repo",
+      "0008_attachments",
+      "0009_workforce",
+      "0010_prompt_runs",
+      "0011_safe_execution",
+      "0012_agent_discovery_handoff"
+    ],
+    "migrationsMatchManifest": true,
+    "manifestCounts": {
+      "projects": 2,
+      "repositories": 2,
+      "work_items": 5,
+      "devices": 2,
+      "models": 1,
+      "knowledge_records": 1,
+      "checkpoints": 1,
+      "approvals": 2,
+      "audit_events": 1
+    },
+    "integrityCheck": "ok",
+    "foreignKeyViolations": 0,
+    "restoredStateDigest": "8c614d441884b94da771cd4e9a203f3163d655dc39ec8d2e6eb233719a246e1c"
+  },
+  "tableComparison": {
+    "comparedTables": 58,
+    "allMatch": true,
+    "mismatchedTables": [],
+    "totalRows": 93,
+    "tables": [
+      {
+        "table": "agent_assignments",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "e5a872611f74ab8dca27647109c83f4b90b4f7357109723147c929f5e0463aa4",
+        "restoredContentSha256": "e5a872611f74ab8dca27647109c83f4b90b4f7357109723147c929f5e0463aa4",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "agent_definitions",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "da7e099d69bb5e1c55585b7f1e59ed547407089acd27036c3d1d9d8c99705296",
+        "restoredContentSha256": "da7e099d69bb5e1c55585b7f1e59ed547407089acd27036c3d1d9d8c99705296",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "agent_events",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "c6b7126c0805f8a8babda295cd6b4fe98bfedc61949af8e3e252197af2435b24",
+        "restoredContentSha256": "c6b7126c0805f8a8babda295cd6b4fe98bfedc61949af8e3e252197af2435b24",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "agent_handoffs",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "5e8b83498e06d996dfce35643c9500569e77ab3496dde6f2853b1a61279817c4",
+        "restoredContentSha256": "5e8b83498e06d996dfce35643c9500569e77ab3496dde6f2853b1a61279817c4",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "agent_integrations",
+        "sourceRows": 3,
+        "restoredRows": 3,
+        "sourceContentSha256": "676c04ec879c5b4e7dbbab73b7701f8cd78f60b1e3c23868b0eb4899e29ce939",
+        "restoredContentSha256": "676c04ec879c5b4e7dbbab73b7701f8cd78f60b1e3c23868b0eb4899e29ce939",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "agent_role_versions",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "9c9fdcc8909e02855454f57e356af17d9bb316d378e07783d5ce62186148b342",
+        "restoredContentSha256": "9c9fdcc8909e02855454f57e356af17d9bb316d378e07783d5ce62186148b342",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "agent_roles",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "7ec580c2b433354c4d4b57c1d1dbe3e8ea3f29000c05082454c716d9031e31da",
+        "restoredContentSha256": "7ec580c2b433354c4d4b57c1d1dbe3e8ea3f29000c05082454c716d9031e31da",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "approvals",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "f53d97c7509f38f226543e2ea9d2cbdc9a57f4e7c9978673b5044322fd07c521",
+        "restoredContentSha256": "f53d97c7509f38f226543e2ea9d2cbdc9a57f4e7c9978673b5044322fd07c521",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "attachments",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "8bbae905061b211a2f5f35d577ef30e40159a95b42bdd7c417360aea615a9ea9",
+        "restoredContentSha256": "8bbae905061b211a2f5f35d577ef30e40159a95b42bdd7c417360aea615a9ea9",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "audit_events",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "2715f49901fd31ac176d7951c5428b6fc37fd4b9b2550619d427fac1056d290e",
+        "restoredContentSha256": "2715f49901fd31ac176d7951c5428b6fc37fd4b9b2550619d427fac1056d290e",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "backups",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "731abbc18555ed8f2efcbed7478dc197690feb71469836ec0a5855aebf43ac9a",
+        "restoredContentSha256": "731abbc18555ed8f2efcbed7478dc197690feb71469836ec0a5855aebf43ac9a",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "benchmark_definitions",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "a4e0b248337b73473436de59c70b2d356405ac3025f3022eab43528ac2dd067c",
+        "restoredContentSha256": "a4e0b248337b73473436de59c70b2d356405ac3025f3022eab43528ac2dd067c",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "benchmark_runs",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "df79f75aabe21c1c58235a6554a01b1b1ee5d6116e962500f672515fc5929a12",
+        "restoredContentSha256": "df79f75aabe21c1c58235a6554a01b1b1ee5d6116e962500f672515fc5929a12",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "checkpoints",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "f4c75cf92d86507ecfde3f225d0ba1cf887dce998c30ed793cd4f51c619df3d3",
+        "restoredContentSha256": "f4c75cf92d86507ecfde3f225d0ba1cf887dce998c30ed793cd4f51c619df3d3",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "collab_limits",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "84b672561443c2279787297b593cfa6584f6cbee7721d434e86f5de17acc5136",
+        "restoredContentSha256": "84b672561443c2279787297b593cfa6584f6cbee7721d434e86f5de17acc5136",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "context_packages",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "fb7f46a30fc2552dd33d178ba01f0ec7ec000a08674edebb77cd1ebdb28f7a0f",
+        "restoredContentSha256": "fb7f46a30fc2552dd33d178ba01f0ec7ec000a08674edebb77cd1ebdb28f7a0f",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "cost_records",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "edae068bac85406cdf88eee01560d5234dab643849c7069515690e00b178df5c",
+        "restoredContentSha256": "edae068bac85406cdf88eee01560d5234dab643849c7069515690e00b178df5c",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "departments",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "91d62a7e1190d6a453b3b3423f882b27c7efdc33068d5562cfb3a0b8f36612c1",
+        "restoredContentSha256": "91d62a7e1190d6a453b3b3423f882b27c7efdc33068d5562cfb3a0b8f36612c1",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "device_policies",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "a2a4e576e5644d8a399d6debf4813741b5bf4a3d56a794ee598e9989781a6e8b",
+        "restoredContentSha256": "a2a4e576e5644d8a399d6debf4813741b5bf4a3d56a794ee598e9989781a6e8b",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "device_telemetry",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "99ac4c404a6d8eeedfd92f9c0c7e7beff33a67c7a5b319da24ef6311b7d2e448",
+        "restoredContentSha256": "99ac4c404a6d8eeedfd92f9c0c7e7beff33a67c7a5b319da24ef6311b7d2e448",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "devices",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "011a171cbebaa5292ba147172c8a6a1c70b5ff3df4c0ee33470fae1536042335",
+        "restoredContentSha256": "011a171cbebaa5292ba147172c8a6a1c70b5ff3df4c0ee33470fae1536042335",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "execution_contexts",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "0ac9e2bf10a7ae76c54fd573c7ac94c4322a6d4cf001853e1cbdb8ea564b3d73",
+        "restoredContentSha256": "0ac9e2bf10a7ae76c54fd573c7ac94c4322a6d4cf001853e1cbdb8ea564b3d73",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "fencing_counters",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "cba1391b124fe98d61da56b379f94aee9a06ac7aec789f997add9c4298a3c430",
+        "restoredContentSha256": "cba1391b124fe98d61da56b379f94aee9a06ac7aec789f997add9c4298a3c430",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "invites",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "0219a4620e748eb1fab443f522871c29d1ed5ddb0fbaff88d6c4d2e3e0e86a03",
+        "restoredContentSha256": "0219a4620e748eb1fab443f522871c29d1ed5ddb0fbaff88d6c4d2e3e0e86a03",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "knowledge_records",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "67125d8b38c402fb45e594c65ad8c3d780b73edf98d385bfa1d26f272e7ceb6f",
+        "restoredContentSha256": "67125d8b38c402fb45e594c65ad8c3d780b73edf98d385bfa1d26f272e7ceb6f",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "model_eligibility_audits",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "d3d3a76da6dff0225334f6c9190660926b054c217afaccdd3fd05e001c3563cc",
+        "restoredContentSha256": "d3d3a76da6dff0225334f6c9190660926b054c217afaccdd3fd05e001c3563cc",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "model_installations",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "7671a0d250c11580f805f83f2f0a9e7d7ca69ccc9207b15debaf8375732831ec",
+        "restoredContentSha256": "7671a0d250c11580f805f83f2f0a9e7d7ca69ccc9207b15debaf8375732831ec",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "model_scores",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "7a57f0c1e2edd6fce4ce06844a38776837d8212f80fb23a014d64158dab78aa5",
+        "restoredContentSha256": "7a57f0c1e2edd6fce4ce06844a38776837d8212f80fb23a014d64158dab78aa5",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "models",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "4199840e6b43e07a320642b64d7d719162d804900d3dbaf3afddfd455962fe5e",
+        "restoredContentSha256": "4199840e6b43e07a320642b64d7d719162d804900d3dbaf3afddfd455962fe5e",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "notifications",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "490ee8c7141f5e373c2af93cc914de14051b33d540ec7e911ea2054c58f98e33",
+        "restoredContentSha256": "490ee8c7141f5e373c2af93cc914de14051b33d540ec7e911ea2054c58f98e33",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "org_members",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "b1f0ca98fce0d5994da78a12538e57d53d97107b6c103bb4dc26551d629b0aa8",
+        "restoredContentSha256": "b1f0ca98fce0d5994da78a12538e57d53d97107b6c103bb4dc26551d629b0aa8",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "organizations",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "faa2199aac76220dc03c46d45d848abccf00b44101622637d3540ffdbfbb0af5",
+        "restoredContentSha256": "faa2199aac76220dc03c46d45d848abccf00b44101622637d3540ffdbfbb0af5",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "pairing_tokens",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "12750aabe270643addae393fa73d7a36d66dfc0df1ac75c9cf322550bb32e0fd",
+        "restoredContentSha256": "12750aabe270643addae393fa73d7a36d66dfc0df1ac75c9cf322550bb32e0fd",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "project_agent_availability",
+        "sourceRows": 3,
+        "restoredRows": 3,
+        "sourceContentSha256": "f5cbf7c3af147586f56652c30c4c10fbabc20d25192c0c2f5b8a13a46107b4e3",
+        "restoredContentSha256": "f5cbf7c3af147586f56652c30c4c10fbabc20d25192c0c2f5b8a13a46107b4e3",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "project_devices",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "ae41508c72803bd7a335772fe0893f1395f03e297382bc531031347a54c76313",
+        "restoredContentSha256": "ae41508c72803bd7a335772fe0893f1395f03e297382bc531031347a54c76313",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "project_teams",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "4ff4c3df73c74daed961c088368638ceba5e19ced4e9edca6c55db08faae8e41",
+        "restoredContentSha256": "4ff4c3df73c74daed961c088368638ceba5e19ced4e9edca6c55db08faae8e41",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "projects",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "0628386cd8556999f71657f3b3badd7ce8212808ae8bfdf1100a0462f31107c4",
+        "restoredContentSha256": "0628386cd8556999f71657f3b3badd7ce8212808ae8bfdf1100a0462f31107c4",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "prompt_runs",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "b8fcaacaf871d8aaa9186e1008801935d29fbcf25a1dbd1f5ae6b21b85edb3e6",
+        "restoredContentSha256": "b8fcaacaf871d8aaa9186e1008801935d29fbcf25a1dbd1f5ae6b21b85edb3e6",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "providers",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "3fb66a99cc3a30e16d61d51c0da143d53372b09f4c0950ff3f315158cea83719",
+        "restoredContentSha256": "3fb66a99cc3a30e16d61d51c0da143d53372b09f4c0950ff3f315158cea83719",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "recovery_tests",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "dd1ee6fe67cdea47660672b628dc0637d228420cf5e2df65566365882aa79bd6",
+        "restoredContentSha256": "dd1ee6fe67cdea47660672b628dc0637d228420cf5e2df65566365882aa79bd6",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "repositories",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "86f65e13dab6aa0b724e81c298bae84bca9f9c49af4251ae5d04c8912b6ab317",
+        "restoredContentSha256": "86f65e13dab6aa0b724e81c298bae84bca9f9c49af4251ae5d04c8912b6ab317",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "routing_decisions",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "9b03076533b7146d857567b617e773e9340be5b146e58b0577d6396b74228ec3",
+        "restoredContentSha256": "9b03076533b7146d857567b617e773e9340be5b146e58b0577d6396b74228ec3",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "routing_prefs",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "d1a694665a844724e12d26189dfca3fbae7c4ec2d75cb47e0a2602644739732f",
+        "restoredContentSha256": "d1a694665a844724e12d26189dfca3fbae7c4ec2d75cb47e0a2602644739732f",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "schema_migrations",
+        "sourceRows": 12,
+        "restoredRows": 12,
+        "sourceContentSha256": "1dc1fd39cf9b7642744ba2103eec339b33330285ac15e4c7dba73a0eca6d6394",
+        "restoredContentSha256": "1dc1fd39cf9b7642744ba2103eec339b33330285ac15e4c7dba73a0eca6d6394",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "sessions",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "af8cbfb630e44853f8e11c2fe85e5121d969fe4e7e0c3bb27fb1e3fcb58a7a64",
+        "restoredContentSha256": "af8cbfb630e44853f8e11c2fe85e5121d969fe4e7e0c3bb27fb1e3fcb58a7a64",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "spending_authorizations",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "140b139ecd044251b92ed127ae6e3bea4a9ce7c1233aa7a3ec7540ec5267e19f",
+        "restoredContentSha256": "140b139ecd044251b92ed127ae6e3bea4a9ce7c1233aa7a3ec7540ec5267e19f",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "spending_policies",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "a2a4dc049e7c5841c906cd60b07fc4f6ba387459a8354e5f1e9f1072f725bd21",
+        "restoredContentSha256": "a2a4dc049e7c5841c906cd60b07fc4f6ba387459a8354e5f1e9f1072f725bd21",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "stage_transitions",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "869f6e51c50c0e7d737b5fcc48927e73c341c957a1b71ee14166cfb8ee536c75",
+        "restoredContentSha256": "869f6e51c50c0e7d737b5fcc48927e73c341c957a1b71ee14166cfb8ee536c75",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "task_leases",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "e3e0f0be8b83e90d72f161a51a672029740ac48df7e3dd492f69c4dabffd9370",
+        "restoredContentSha256": "e3e0f0be8b83e90d72f161a51a672029740ac48df7e3dd492f69c4dabffd9370",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "team_templates",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "df0a88c47af3a2651678893908e0107c75d56f5943b605b4ee251dffdd77bf06",
+        "restoredContentSha256": "df0a88c47af3a2651678893908e0107c75d56f5943b605b4ee251dffdd77bf06",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "tenants",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "7c3f734c39046b428ff1eb71c0f4d4414498be614287573355991bc6a30f25bb",
+        "restoredContentSha256": "7c3f734c39046b428ff1eb71c0f4d4414498be614287573355991bc6a30f25bb",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "users",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "29f64b84bdc4f143d0c805219b0b7a1197a16d9617f821e1d1ff4ee69e3964ab",
+        "restoredContentSha256": "29f64b84bdc4f143d0c805219b0b7a1197a16d9617f821e1d1ff4ee69e3964ab",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "work_item_deps",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "0f6b0a8217b1b71e855c05002d6952a6433ea41543e777eb63ee506471d777df",
+        "restoredContentSha256": "0f6b0a8217b1b71e855c05002d6952a6433ea41543e777eb63ee506471d777df",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "work_items",
+        "sourceRows": 5,
+        "restoredRows": 5,
+        "sourceContentSha256": "4efbed0c9a0f5f7b4c194068f2614742d06904775e086d5f6d665e93b323bcfd",
+        "restoredContentSha256": "4efbed0c9a0f5f7b4c194068f2614742d06904775e086d5f6d665e93b323bcfd",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "workforce_settings",
+        "sourceRows": 4,
+        "restoredRows": 4,
+        "sourceContentSha256": "817397c8f0876adbccc057debf1a5dd409ce908213c52af82cf251b3c6c641dc",
+        "restoredContentSha256": "817397c8f0876adbccc057debf1a5dd409ce908213c52af82cf251b3c6c641dc",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "workload_targets",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "24c545cf7dd0555477acc2a40e60e306dc2cd810e9426e89c679c3560b112a2f",
+        "restoredContentSha256": "24c545cf7dd0555477acc2a40e60e306dc2cd810e9426e89c679c3560b112a2f",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "workspaces",
+        "sourceRows": 1,
+        "restoredRows": 1,
+        "sourceContentSha256": "115e827f3dc6e9ad59418efa2f2dddf94ac0f53d16583ec978e98b4d68d567d4",
+        "restoredContentSha256": "115e827f3dc6e9ad59418efa2f2dddf94ac0f53d16583ec978e98b4d68d567d4",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      },
+      {
+        "table": "worktrees",
+        "sourceRows": 2,
+        "restoredRows": 2,
+        "sourceContentSha256": "e870ce7c1cb6105be8c7e83dc3871650855805275ee7a8ac8129ecb8cac0ae78",
+        "restoredContentSha256": "e870ce7c1cb6105be8c7e83dc3871650855805275ee7a8ac8129ecb8cac0ae78",
+        "rowCountMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true
+      }
+    ]
+  },
+  "critical": {
+    "allPassed": true,
+    "comparedKeys": 16,
+    "mismatches": [],
+    "checks": [
+      {
+        "key": "projects",
+        "match": true
+      },
+      {
+        "key": "workItems",
+        "match": true
+      },
+      {
+        "key": "promptRuns",
+        "match": true
+      },
+      {
+        "key": "executionContexts",
+        "match": true
+      },
+      {
+        "key": "workforceSettings",
+        "match": true
+      },
+      {
+        "key": "approvals",
+        "match": true
+      },
+      {
+        "key": "auditEvents",
+        "match": true
+      },
+      {
+        "key": "agentIntegrations",
+        "match": true
+      },
+      {
+        "key": "agentAvailability",
+        "match": true
+      },
+      {
+        "key": "handoffs",
+        "match": true
+      },
+      {
+        "key": "attachments",
+        "match": true
+      },
+      {
+        "key": "checkpoints",
+        "match": true
+      },
+      {
+        "key": "knowledge",
+        "match": true
+      },
+      {
+        "key": "stageTransitions",
+        "match": true
+      },
+      {
+        "key": "contextPackages",
+        "match": true
+      },
+      {
+        "key": "agentEvents",
+        "match": true
+      }
+    ],
+    "values": {
+      "projects": [
+        {
+          "id": "p_alpha",
+          "workspace_id": "w_syn",
+          "name": "Synthetic Alpha Project",
+          "product_name": "Alpha",
+          "description": "Disposable synthetic project for backup round-trip evidence",
+          "domain": "alpha.synthetic.invalid",
+          "kind": "greenfield",
+          "status": "active",
+          "repo_url": "https://example.invalid/synthetic/alpha.git",
+          "repo_path": "synthetic/alpha",
+          "queue_last_dispatched_at": "2026-12-20T10:05:00.000Z"
+        },
+        {
+          "id": "p_beta",
+          "workspace_id": "w_syn",
+          "name": "Synthetic Beta Project",
+          "product_name": "Beta",
+          "description": "Second synthetic project so cross-project scope is exercised",
+          "domain": "beta.synthetic.invalid",
+          "kind": "existing",
+          "status": "active",
+          "repo_url": "https://example.invalid/synthetic/beta.git",
+          "repo_path": "synthetic/beta",
+          "queue_last_dispatched_at": null
+        }
+      ],
+      "workItems": [
+        {
+          "id": "wi_beta",
+          "project_id": "p_beta",
+          "parent_id": null,
+          "kind": "story",
+          "title": "Synthetic Beta task",
+          "description": "Cross-project fixture",
+          "priority": "medium",
+          "severity": null,
+          "stage": "to_do",
+          "classification": "internal",
+          "context_version": "ctx-b1",
+          "deleted_at": null,
+          "deleted_reason": null,
+          "started_at": null,
+          "completed_at": null,
+          "acceptance": []
+        },
+        {
+          "id": "wi_bug",
+          "project_id": "p_alpha",
+          "parent_id": null,
+          "kind": "bug",
+          "title": "Synthetic attachment restoration gap",
+          "description": "Tracks the non-DB attachment byte gap",
+          "priority": "high",
+          "severity": "high",
+          "stage": "blocked",
+          "classification": "internal",
+          "context_version": "ctx-v1",
+          "deleted_at": null,
+          "deleted_reason": null,
+          "started_at": "2026-12-20T10:00:45.000Z",
+          "completed_at": null,
+          "acceptance": [
+            "Attachment bytes restored"
+          ]
+        },
+        {
+          "id": "wi_child",
+          "project_id": "p_alpha",
+          "parent_id": "wi_epic",
+          "kind": "task",
+          "title": "Verify synthetic prompt run and checkpoint evidence",
+          "description": "Child task with unicode ✓ and conversation evidence",
+          "priority": "critical",
+          "severity": null,
+          "stage": "done",
+          "classification": "confidential",
+          "context_version": "ctx-v2",
+          "deleted_at": null,
+          "deleted_reason": null,
+          "started_at": "2026-12-20T10:00:30.000Z",
+          "completed_at": "2026-12-20T10:05:04.000Z",
+          "acceptance": [
+            "Prompt output restored",
+            "Checkpoint evidence restored"
+          ]
+        },
+        {
+          "id": "wi_deleted",
+          "project_id": "p_alpha",
+          "parent_id": null,
+          "kind": "task",
+          "title": "Synthetic soft-deleted task",
+          "description": "Must stay in the audit trail",
+          "priority": "low",
+          "severity": null,
+          "stage": "cancelled",
+          "classification": "internal",
+          "context_version": "ctx-v1",
+          "deleted_at": "2026-12-20T11:00:00.000Z",
+          "deleted_reason": "Synthetic soft-delete fixture",
+          "started_at": null,
+          "completed_at": null,
+          "acceptance": []
+        },
+        {
+          "id": "wi_epic",
+          "project_id": "p_alpha",
+          "parent_id": null,
+          "kind": "epic",
+          "title": "Synthetic backup truth",
+          "description": "Epic covering the synthetic backup drill",
+          "priority": "high",
+          "severity": null,
+          "stage": "in_progress",
+          "classification": "internal",
+          "context_version": "ctx-v1",
+          "deleted_at": null,
+          "deleted_reason": null,
+          "started_at": "2026-12-20T10:00:10.000Z",
+          "completed_at": null,
+          "acceptance": [
+            "All rows restored"
+          ]
+        }
+      ],
+      "promptRuns": [
+        {
+          "id": "pr_syn_1",
+          "project_id": "p_alpha",
+          "work_item_id": "wi_child",
+          "prompt_text": "Summarize the synthetic backup evidence for project Alpha.",
+          "priority": "high",
+          "status": "completed",
+          "output_text": "Synthetic Alpha response: 3 checks passed ✓ — restored intact.",
+          "provider": "synthetic-local",
+          "model": "synthetic/coder-test",
+          "error": null,
+          "position": 1,
+          "mode": "execute",
+          "cancel_requested": 0,
+          "attempts": 1,
+          "role": "synthetic-builder",
+          "requested_role": "synthetic-builder",
+          "created_at": "2026-12-20T10:05:00.000Z",
+          "started_at": "2026-12-20T10:05:01.000Z",
+          "completed_at": "2026-12-20T10:05:04.000Z",
+          "updated_at": "2026-12-20T10:05:04.000Z",
+          "steps": [
+            {
+              "ts": "2026-12-20T10:05:01.000Z",
+              "label": "Queued",
+              "detail": "explicit project p_alpha · mode execute · priority high"
+            },
+            {
+              "ts": "2026-12-20T10:05:02.000Z",
+              "label": "Dispatch",
+              "detail": "synthetic local agent"
+            },
+            {
+              "ts": "2026-12-20T10:05:03.000Z",
+              "label": "Verify",
+              "detail": "3 synthetic checks passed"
+            },
+            {
+              "ts": "2026-12-20T10:05:04.000Z",
+              "label": "Complete",
+              "detail": "done"
+            }
+          ],
+          "context": {
+            "conversation": "conv_syn_alpha",
+            "synthetic": true
+          },
+          "capacity": {
+            "kind": "local",
+            "model": "synthetic/coder-test"
+          }
+        },
+        {
+          "id": "pr_syn_2",
+          "project_id": "p_beta",
+          "work_item_id": "wi_beta",
+          "prompt_text": "Second synthetic Beta conversation",
+          "priority": "medium",
+          "status": "failed",
+          "output_text": null,
+          "provider": null,
+          "model": null,
+          "error": "synthetic failure for coverage",
+          "position": 1,
+          "mode": "ask",
+          "cancel_requested": 0,
+          "attempts": 2,
+          "role": null,
+          "requested_role": null,
+          "created_at": "2026-12-20T10:06:00.000Z",
+          "started_at": "2026-12-20T10:06:01.000Z",
+          "completed_at": "2026-12-20T10:06:02.000Z",
+          "updated_at": "2026-12-20T10:06:02.000Z",
+          "steps": [
+            {
+              "ts": "2026-12-20T10:06:01.000Z",
+              "label": "Queued",
+              "detail": "explicit project p_beta · mode ask"
+            },
+            {
+              "ts": "2026-12-20T10:06:02.000Z",
+              "label": "Failed",
+              "detail": "synthetic failure for coverage"
+            }
+          ],
+          "context": {
+            "conversation": "conv_syn_beta",
+            "synthetic": true
+          },
+          "capacity": null
+        }
+      ],
+      "executionContexts": [
+        {
+          "id": "ec_syn_1",
+          "prompt_run_id": "pr_syn_1",
+          "work_item_id": "wi_child",
+          "project_id": "p_alpha",
+          "repository_id": "repo_alpha",
+          "worktree_id": "wt_syn_alpha",
+          "branch": "feature/synthetic-alpha",
+          "session_id": "sess_syn_alpha",
+          "conversation_id": "conv_syn_alpha",
+          "agent_id": "agdef_syn",
+          "execution_id": "exec_syn_1",
+          "initiating_user_id": "u_owner",
+          "permission_profile": "workspace_write",
+          "environment": "synthetic-local",
+          "context_hash": "89b8a85b5e6148a45eb9534cb466ae1cf63b1f506b5ac45cf80da5a45ec052a9",
+          "executionPolicy": {
+            "mode": "execute",
+            "synthetic": true
+          }
+        },
+        {
+          "id": "ec_syn_2",
+          "prompt_run_id": "pr_syn_2",
+          "work_item_id": "wi_beta",
+          "project_id": "p_beta",
+          "repository_id": "repo_beta",
+          "worktree_id": null,
+          "branch": "main",
+          "session_id": "sess_syn_beta",
+          "conversation_id": "conv_syn_beta",
+          "agent_id": null,
+          "execution_id": "exec_syn_2",
+          "initiating_user_id": "u_owner",
+          "permission_profile": "read_only",
+          "environment": "synthetic-local",
+          "context_hash": "59753ca729c8e99c6f35273f532e2400c85fddd0ef216db4aa602670becb843a",
+          "executionPolicy": {
+            "mode": "ask",
+            "synthetic": true
+          }
+        }
+      ],
+      "workforceSettings": {
+        "active_project": {
+          "value": {
+            "id": "p_alpha"
+          },
+          "updated_at": "2026-12-20T10:00:05.000Z"
+        },
+        "automation": {
+          "value": {
+            "roleSelection": "automatic",
+            "checkpointing": true,
+            "persistentKnowledge": true,
+            "syntheticMarker": "backup-fixture"
+          },
+          "updated_at": "2026-12-20T10:00:00.000Z"
+        },
+        "concurrency": {
+          "value": {
+            "initial": 3,
+            "normalTarget": 6,
+            "advancedTarget": [
+              8,
+              12
+            ],
+            "ceiling": 20
+          },
+          "updated_at": "2026-12-20T10:00:00.000Z"
+        },
+        "synthetic_backup_marker": {
+          "value": {
+            "token": "marker-42",
+            "note": "custom setting that must survive restore"
+          },
+          "updated_at": "2026-12-20T10:00:00.000Z"
+        }
+      },
+      "approvals": [
+        {
+          "id": "ap_approved",
+          "kind": "safe_execution",
+          "scope": "project",
+          "scope_id": "p_alpha",
+          "payload_hash": "4e3b74641a922e33aeaaf98860cc706b06d34404a4e300d728e58ddfbd25bc47",
+          "status": "approved",
+          "requested_by": "u_engineer",
+          "decided_by": "u_owner",
+          "decided_at": "2026-12-20T10:02:00.000Z",
+          "expires_at": "2027-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "ap_pending",
+          "kind": "deployment",
+          "scope": "work_item",
+          "scope_id": "wi_child",
+          "payload_hash": "4585bb8302707dbf39a39584cb9f1dc23ceb2036a361a193071ab858e4fd4f51",
+          "status": "pending",
+          "requested_by": "u_engineer",
+          "decided_by": null,
+          "decided_at": null,
+          "expires_at": "2027-01-01T00:00:00.000Z"
+        }
+      ],
+      "auditEvents": [
+        {
+          "id": "ae_syn",
+          "ts": "2026-12-20T10:02:05.000Z",
+          "tenant_id": "t_syn",
+          "user_id": "u_owner",
+          "device_id": "dev_alpha",
+          "project_id": "p_alpha",
+          "work_item_id": "wi_child",
+          "action": "synthetic.backup.fixture_created",
+          "payload": {
+            "fixture": "full-state",
+            "unicode": "✓",
+            "workItemId": "wi_child"
+          }
+        }
+      ],
+      "agentIntegrations": [
+        {
+          "agent_key": "synthetic-cli",
+          "display_name": "Synthetic CLI",
+          "vendor": "Synthetic Vendor",
+          "installed": 1,
+          "selected": 1,
+          "enabled": 1,
+          "health_status": "ready",
+          "compatibility": "compatible",
+          "last_verified_at": "2026-12-20T10:03:00.000Z",
+          "availableModels": [
+            "synthetic/coder-test"
+          ],
+          "capabilities": [
+            "files.read",
+            "tests.run"
+          ],
+          "executionModes": [
+            "manual_handoff"
+          ],
+          "metadata": {
+            "synthetic": true,
+            "icon": "🧪"
+          }
+        },
+        {
+          "agent_key": "synthetic-cli-off",
+          "display_name": "Synthetic CLI (selected, disabled)",
+          "vendor": "Synthetic Vendor",
+          "installed": 1,
+          "selected": 1,
+          "enabled": 0,
+          "health_status": "ready",
+          "compatibility": "compatible",
+          "last_verified_at": "2026-12-20T10:03:00.000Z",
+          "availableModels": [
+            "synthetic/coder-test"
+          ],
+          "capabilities": [
+            "files.read",
+            "tests.run"
+          ],
+          "executionModes": [
+            "manual_handoff"
+          ],
+          "metadata": {
+            "synthetic": true,
+            "icon": "🧪"
+          }
+        },
+        {
+          "agent_key": "synthetic-cli-unselected",
+          "display_name": "Synthetic CLI (unselected)",
+          "vendor": "Synthetic Vendor",
+          "installed": 0,
+          "selected": 0,
+          "enabled": 0,
+          "health_status": "unavailable",
+          "compatibility": "compatible",
+          "last_verified_at": "2026-12-20T10:03:00.000Z",
+          "availableModels": [
+            "synthetic/coder-test"
+          ],
+          "capabilities": [
+            "files.read",
+            "tests.run"
+          ],
+          "executionModes": [
+            "manual_handoff"
+          ],
+          "metadata": {
+            "synthetic": true,
+            "icon": "🧪"
+          }
+        }
+      ],
+      "agentAvailability": [
+        {
+          "project_id": "p_alpha",
+          "agent_key": "synthetic-cli",
+          "enabled": 1
+        },
+        {
+          "project_id": "p_alpha",
+          "agent_key": "synthetic-cli-off",
+          "enabled": 1
+        },
+        {
+          "project_id": "p_beta",
+          "agent_key": "synthetic-cli",
+          "enabled": 0
+        }
+      ],
+      "handoffs": [
+        {
+          "id": "ho_imported",
+          "project_id": "p_alpha",
+          "agent_key": "synthetic-cli",
+          "status": "imported",
+          "result_text": "Imported synthetic result ✓",
+          "created_at": "2026-12-20T10:04:30.000Z",
+          "updated_at": "2026-12-20T10:08:00.000Z",
+          "imported_at": "2026-12-20T10:08:00.000Z",
+          "taskPackage": {
+            "format": "shall-handoff-v1",
+            "id": "ho_imported",
+            "provider": "synthetic-cli",
+            "task": "Synthetic manual handoff that was imported"
+          }
+        },
+        {
+          "id": "ho_ready",
+          "project_id": "p_alpha",
+          "agent_key": "synthetic-cli",
+          "status": "ready",
+          "result_text": null,
+          "created_at": "2026-12-20T10:07:00.000Z",
+          "updated_at": "2026-12-20T10:07:00.000Z",
+          "imported_at": null,
+          "taskPackage": {
+            "format": "shall-handoff-v1",
+            "id": "ho_ready",
+            "provider": "synthetic-cli",
+            "task": "Synthetic manual handoff that is still ready"
+          }
+        }
+      ],
+      "attachments": [
+        {
+          "id": "at_syn_1",
+          "project_id": "p_alpha",
+          "initiative_id": "wi_child",
+          "prompt_run_id": "pr_syn_1",
+          "filename": "synthetic-note.txt",
+          "mime": "text/plain",
+          "size_bytes": 78,
+          "sha256": "5ba117b6394ecc869e3ba8c64c91b70be5e51e40dcea0f2e6ad47894ee03caa8",
+          "path": "attachments/at_syn_1_synthetic-note.txt"
+        }
+      ],
+      "checkpoints": [
+        {
+          "id": "cp_syn",
+          "work_item_id": "wi_child",
+          "agent_id": "agdef_syn",
+          "provider_id": "prv_syn_local",
+          "model_id": "mod_syn",
+          "device_id": "dev_alpha",
+          "status": "verified",
+          "milestone": "done",
+          "git_rev": "f01ae33",
+          "branch": "feature/synthetic-alpha",
+          "snapshot_ref": "snap_synthetic_1",
+          "changedFiles": [
+            "src/example.js",
+            "test/example.test.js"
+          ],
+          "summary": {
+            "summary": "Synthetic verified checkpoint",
+            "testsPassed": 3,
+            "evidenceHash": "3c5763d016c26246a8b8906f3eacf399cb980b20b7efd076acc4435ffd307789"
+          }
+        }
+      ],
+      "knowledge": [
+        {
+          "id": "kr_syn",
+          "project_id": "p_alpha",
+          "repository_id": "repo_alpha",
+          "category": "architecture",
+          "content": "Synthetic knowledge record: the backup archive stores the canonical SQLite database only.",
+          "source_uri": "https://example.invalid/knowledge/1",
+          "git_rev": "f01ae33",
+          "content_hash": "4ae3258f5fb53a747f112af72dba994d88cc82d03a586708367d4ef0e0c8359f",
+          "approval_status": "approved",
+          "verification_status": "verified"
+        }
+      ],
+      "stageTransitions": [
+        {
+          "id": "st_syn_1",
+          "work_item_id": "wi_child",
+          "from_stage": "to_do",
+          "to_stage": "in_progress",
+          "actor": "synthetic-agent",
+          "evidence": {
+            "checkpoint": "cp_syn",
+            "note": "synthetic evidence"
+          }
+        },
+        {
+          "id": "st_syn_2",
+          "work_item_id": "wi_child",
+          "from_stage": "in_progress",
+          "to_stage": "done",
+          "actor": "synthetic-verifier",
+          "evidence": {
+            "testsPassed": 3,
+            "evidenceHash": "3c5763d016c26246a8b8906f3eacf399cb980b20b7efd076acc4435ffd307789"
+          }
+        }
+      ],
+      "contextPackages": [
+        {
+          "id": "cpkg_syn",
+          "project_id": "p_alpha",
+          "version": 1,
+          "manifest": {
+            "files": [
+              "README.md"
+            ],
+            "synthetic": true,
+            "hash": "synthetic-context-hash"
+          }
+        }
+      ],
+      "agentEvents": [
+        {
+          "id": "aev_syn",
+          "type": "TASK_CREATED",
+          "version": 1,
+          "project_id": "p_alpha",
+          "work_item_id": "wi_child",
+          "actor_role_id": "role_syn",
+          "correlation_id": "corr_syn_1",
+          "payload": {
+            "summary": "Synthetic task created",
+            "workItemId": "wi_child"
+          },
+          "artifacts": [
+            "checkpoint:cp_syn"
+          ]
+        }
+      ]
+    }
+  },
+  "attachments": {
+    "metadataRowsInBackup": 1,
+    "metadataRestored": true,
+    "metadataSha256": "5ba117b6394ecc869e3ba8c64c91b70be5e51e40dcea0f2e6ad47894ee03caa8",
+    "bytesIncludedInBackup": false,
+    "bytesStillAtOriginalSourcePath": true,
+    "interpretation": "The archive carries the SQLite database only; attachment bytes on disk are outside the backup format."
+  },
+  "restoredApp": {
+    "instantiated": true,
+    "bootMs": 30.97,
+    "health": {
+      "status": 200,
+      "bodyStatus": "ok",
+      "app": "Shall Control Center",
+      "version": "0.1.0"
+    },
+    "readiness": {
+      "status": 200,
+      "ready": true,
+      "migrations": [
+        "0001_init",
+        "0002_device",
+        "0003_discovery",
+        "0004_soft_delete",
+        "0005_routing",
+        "0006_notifications",
+        "0007_project_repo",
+        "0008_attachments",
+        "0009_workforce",
+        "0010_prompt_runs",
+        "0011_safe_execution",
+        "0012_agent_discovery_handoff"
+      ]
+    },
+    "projects": {
+      "status": 200,
+      "count": 2,
+      "ids": [
+        "p_alpha",
+        "p_beta"
+      ],
+      "activeProjectId": "p_alpha",
+      "alphaActive": true,
+      "betaActive": false,
+      "alphaName": "Synthetic Alpha Project",
+      "betaName": "Synthetic Beta Project"
+    },
+    "prompts": {
+      "status": 200,
+      "runCount": 1,
+      "runId": "pr_syn_1",
+      "promptTextMatches": true,
+      "outputText": "Synthetic Alpha response: 3 checks passed ✓ — restored intact.",
+      "outputMatches": true,
+      "stepsCount": 4,
+      "stepsMatch": true,
+      "mode": "execute",
+      "statusValue": "completed",
+      "attachmentMetadataCount": 1,
+      "attachmentMetadataMatches": true,
+      "betaFailedRunStillPresent": true,
+      "betaConversationRestored": true,
+      "alphaConversationRestored": true
+    },
+    "workforce": {
+      "status": 200,
+      "concurrency": {
+        "initial": 3,
+        "normalTarget": 6,
+        "advancedTarget": [
+          8,
+          12
+        ],
+        "ceiling": 20
+      },
+      "concurrencyMatches": true,
+      "automation": {
+        "roleSelection": "automatic",
+        "checkpointing": true,
+        "persistentKnowledge": true,
+        "syntheticMarker": "backup-fixture"
+      },
+      "automationMatches": true,
+      "activeProjectSetting": {
+        "id": "p_alpha"
+      },
+      "customMarkerSetting": {
+        "token": "marker-42",
+        "note": "custom setting that must survive restore"
+      }
+    },
+    "agentIntegrations": {
+      "status": 200,
+      "count": 3,
+      "syntheticCli": {
+        "selected": true,
+        "enabled": true,
+        "installed": true,
+        "healthStatus": "ready",
+        "compatibility": "compatible"
+      },
+      "syntheticCliOffSelected": true,
+      "syntheticCliOffEnabled": false,
+      "unselectedSelected": false,
+      "unselectedEnabled": false,
+      "selectionMatches": true
+    },
+    "handoffs": {
+      "status": 200,
+      "count": 2,
+      "readyStatus": "ready",
+      "importedStatus": "imported",
+      "importedResultText": "Imported synthetic result ✓",
+      "importedAt": "2026-12-20T10:08:00.000Z",
+      "readyHasNoResult": true,
+      "statusesMatch": true
+    },
+    "attachmentFetchAfterRestore": {
+      "status": 410,
+      "error": "file bytes missing on disk"
+    },
+    "stateSummary": {
+      "status": 200,
+      "projects": 2,
+      "workItems": 4
+    },
+    "bootAddedRowCounts": {
+      "agent_roles": 89,
+      "departments": 10,
+      "providers": 5,
+      "routing_prefs": 22,
+      "team_templates": 4,
+      "workforce_settings": 7,
+      "workload_targets": 5
+    },
+    "bootChangedTables": [],
+    "bootMutatedRestoredDb": true,
+    "note": "createApp runs idempotent startup seeding (workforce catalogue, commercial provider rows). The raw restored DB was hash-compared to the backup BEFORE this boot; boot additions are listed here."
+  },
+  "retention": {
+    "keepLast": 3,
+    "createdIds": [
+      "bkp_2026-12-21T03-34-35-626Z_525abb",
+      "bkp_2026-12-21T03-34-35-673Z_9d357a",
+      "bkp_2026-12-21T03-34-35-725Z_69031d",
+      "bkp_2026-12-21T03-34-35-768Z_d13705",
+      "bkp_2026-12-21T03-34-35-814Z_9e2128"
+    ],
+    "remainingFiles": [
+      "bkp_2026-12-21T03-34-35-725Z_69031d.shallbak",
+      "bkp_2026-12-21T03-34-35-768Z_d13705.shallbak",
+      "bkp_2026-12-21T03-34-35-814Z_9e2128.shallbak"
+    ],
+    "removedIds": [
+      "bkp_2026-12-21T03-34-35-626Z_525abb",
+      "bkp_2026-12-21T03-34-35-673Z_9d357a"
+    ],
+    "listBackupsCount": 3,
+    "newestArchiveStillVerifies": true,
+    "leftoverSnapshotFiles": [],
+    "retentionMs": 277.914,
+    "passed": true
+  },
+  "defects": [
+    {
+      "id": "BACKUP-DEF-01",
+      "severity": "high",
+      "title": "Failed createBackup leaves a plaintext SQLite snapshot in outDir (short-passphrase path)",
+      "observed": {
+        "call": "createBackup({ dbPath, outDir, passphrase: 'short' })",
+        "error": "backup passphrase must be at least 12 characters (and must be stored off-device)",
+        "residualFiles": [
+          "bkp_2026-12-21T03-34-35-466Z_8cbf8e.snapshot.db"
+        ],
+        "residualStartsWithSqliteHeader": true,
+        "residualReadableWithSqlite": true,
+        "residualSampleProjectName": "Synthetic Alpha Project"
+      },
+      "source": "packages/shall-backup/src/index.js:69-91 — snapshot written at line 75, encryption at line 85 (throws for short passphrase), rmSync(snapshot) only at line 88.",
+      "suggestedFix": "Validate the passphrase before VACUUM INTO and unlink the snapshot in a finally/catch block; consider writing snapshots under a restrictive temp dir and refusing to leave plaintext DB files on any failure."
+    },
+    {
+      "id": "BACKUP-DEF-02",
+      "severity": "medium",
+      "title": "Attachment bytes (and every non-DB file) are not part of a backup archive",
+      "observed": {
+        "attachmentMetadataRowsRestored": 1,
+        "metadataRestored": true,
+        "bytesIncludedInBackup": false,
+        "restoredAttachmentHttpGetStatus": 410,
+        "restoredAttachmentHttpGetError": "file bytes missing on disk"
+      },
+      "source": "packages/shall-backup/src/index.js:80-87 — the payload is only { manifest, dbSha256, dbBase64 }. Attachments bytes live under <dataDir>/attachments (apps/local-runtime/src/app.js:588-622) and are not read.",
+      "suggestedFix": "Add an explicit attachment-file manifest + encrypted payload (or documented companion backup), with per-file SHA-256 restore verification; until then do not claim full data-directory recovery."
+    },
+    {
+      "id": "BACKUP-DEF-03",
+      "severity": "low",
+      "title": "createBackup never closes the source DatabaseSync handle",
+      "observed": {
+        "confirmedBy": "code inspection (no observable failure on macOS in this run)"
+      },
+      "source": "packages/shall-backup/src/index.js:74-75 — const src = new DatabaseSync(dbPath); src.exec(VACUUM INTO ...); no src.close().",
+      "suggestedFix": "Close src in a finally block after the snapshot is taken."
+    },
+    {
+      "id": "BACKUP-DEF-04",
+      "severity": "low",
+      "title": "Recovery manifest counts cover only 9 of the 58 backed-up tables and no attachment/file manifest",
+      "observed": {
+        "manifestCountsKeys": [
+          "projects",
+          "repositories",
+          "work_items",
+          "devices",
+          "models",
+          "knowledge_records",
+          "checkpoints",
+          "approvals",
+          "audit_events"
+        ],
+        "manifestCountsKeyCount": 9,
+        "tablesInManifest": 58,
+        "tablesSeeded": 58
+      },
+      "source": "packages/shall-backup/src/index.js:54-55 — hard-coded nine-table count list.",
+      "suggestedFix": "Compute counts for every table in manifest.schema.tables and add a files[] section once files are covered."
+    },
+    {
+      "id": "BACKUP-DEF-05",
+      "severity": "low",
+      "title": "Restore verification is shallow: no PRAGMA integrity_check/foreign_key_check and no manifest-vs-DB cross-check",
+      "observed": {
+        "libraryVerifyChecks": [
+          "magic",
+          "AES-GCM auth tag",
+          "payload dbSha256"
+        ],
+        "libraryRestoreChecks": [
+          "schema_migrations row count only"
+        ],
+        "drillIndependentChecks": {
+          "integrityCheck": "ok",
+          "foreignKeyViolations": 0,
+          "tablesCompared": 58,
+          "contentHashesMatched": true
+        }
+      },
+      "source": "packages/shall-backup/src/index.js:93-113 — verifyBackup checks dbSha256, restoreBackup only counts schema_migrations.",
+      "suggestedFix": "After writing the restored DB run PRAGMA integrity_check + PRAGMA foreign_key_check and compare schema_migrations/tables/counts with the manifest; fail restore on mismatch."
+    }
+  ],
+  "limitations": [
+    "Synthetic fixture only: no real user data, no live production database, no restore-in-place or rollback was exercised.",
+    "No off-device backup/destination, retention on remote storage, or disaster-recovery drill was tested; the archive stayed in the same temp filesystem.",
+    "Passphrase generation/storage/key recovery is out of scope; the drill generated a random in-memory passphrase and never wrote it anywhere.",
+    "Attachment and other data-directory files are NOT in the archive (see BACKUP-DEF-02); only the SQLite database + manifest are backed up.",
+    "The restored app was exercised through in-process Hono app.request() calls only (health, readiness, projects, prompts, workforce, agent integrations, handoffs, attachment fetch); no browser/UI or background scheduler was started.",
+    "Timings are single-run observations on this machine and are not performance guarantees.",
+    "Application boot after restore adds idempotent seed rows (listed in bootAddedRowCounts); the raw restored DB was verified byte-for-byte against the backup before boot."
+  ],
+  "notClaimed": [
+    "off-device / disaster-recovery readiness",
+    "live production restore or rollback",
+    "restoring attachment bytes or other non-DB files",
+    "passphrase/key recovery",
+    "UI end-to-end or background scheduler behavior after restore",
+    "crash-consistency during a concurrent write (backup was taken with the source closed)"
+  ],
+  "checks": {
+    "backupArchiveCreated": true,
+    "archiveHasMagic": true,
+    "archiveHidesPlaintextMarkers": true,
+    "successfulBackupLeftNoSnapshot": true,
+    "verifyBackupOk": true,
+    "verifyDbShaMatchesBackup": true,
+    "manifestMigrationsMatchSource": true,
+    "manifestTablesMatchSource": true,
+    "manifestCountsMatchSource": true,
+    "wrongPassphraseRejected": true,
+    "ciphertextTamperRejected": true,
+    "headerTamperRejected": true,
+    "truncatedArchiveRejected": true,
+    "payloadHashMismatchRejected": true,
+    "wrongPassphraseRestoreRejected": true,
+    "tamperedRestoreRejected": true,
+    "shortPassphraseRejected": true,
+    "originalArchiveUnchangedByNegativeProbes": true,
+    "restoreDbShaMatchesBackup": true,
+    "restoreDbBytesMatchSourceSnapshot": true,
+    "restoreDbShaUnchangedByReadOnlyChecks": true,
+    "restoreMigrationsMatchManifest": true,
+    "restoreIntegrityOk": true,
+    "restoreForeignKeysClean": true,
+    "allTablesCompared": true,
+    "allTableRowsAndContentMatch": true,
+    "criticalStateMatchesSource": true,
+    "restoredAppInstantiated": true,
+    "healthOk": true,
+    "readinessOk": true,
+    "projectsAndActiveSettingQueryable": true,
+    "promptsQueryable": true,
+    "workforceSettingsQueryable": true,
+    "agentIntegrationsQueryable": true,
+    "handoffsQueryable": true,
+    "attachmentFetchReturns410GapEvidence": true,
+    "retentionPassed": true
+  },
+  "failedChecks": [],
+  "summary": {
+    "tablesCompared": 58,
+    "tablesMatched": 58,
+    "totalRowsCompared": 93,
+    "migrations": [
+      "0001_init",
+      "0002_device",
+      "0003_discovery",
+      "0004_soft_delete",
+      "0005_routing",
+      "0006_notifications",
+      "0007_project_repo",
+      "0008_attachments",
+      "0009_workforce",
+      "0010_prompt_runs",
+      "0011_safe_execution",
+      "0012_agent_discovery_handoff"
+    ],
+    "archiveBytes": 892023,
+    "restoredDbBytes": 667648,
+    "dbSha256": "d9dcc959c3edf9cd8f3dce47798e524ea664ecddb9c3b982e9b9404ea0da4e2c",
+    "archiveSha256": "0728c6de6b416d762303b735396312c83f6c69898760165e70ad3ba282821c07",
+    "criticalKeysCompared": 16,
+    "criticalKeysMatched": 16,
+    "negativeProbes": 8,
+    "checksPassed": 37,
+    "checksTotal": 37,
+    "defectsRecorded": 5
+  },
+  "durationMs": {
+    "seed": 58.85,
+    "backup": 50.824,
+    "verify": 36.148,
+    "restore": 72.87,
+    "appBoot": 30.97,
+    "retention": 277.914,
+    "total": 933.185
+  },
+  "artifacts": {
+    "json": "reports/evidence/backup-restore-full-state-2026-12-21.json",
+    "markdown": "reports/evidence/backup-restore-full-state-2026-12-21.md"
+  }
+}
