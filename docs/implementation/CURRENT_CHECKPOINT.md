@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-238 — Audit failures fixed: Discover Escape live UI pass; channel isolation re-evidenced; 1506 tests
+
+**Status: goal round 42; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w82 (`45c47f3`): async provider detail fetch now replaces only [data-plugin-connection-panel] so Discover card retains focus in #v3-view; Escape removes #shall-pd-detail. Regression test 11 connection tests + emergency UI 13 pass; reran live SHALL_V65_LIVE_UI_E2E=1 1/1 pass 13.4s and SHALL_V65_CONNECTIONS_E2E=1 1/1 pass 4.2s in main (reports restored after run).
+- w70 channel isolation live 3/3 pass after owner-log delta assertion fix (prior CP-237). w88 repair planner + audit merged. Full suite **1506 tests, 1498 pass, 0 fail, 8 skipped**. No active workers. Audit verdict remains: real Google/vendor/Dock/accessibility/manual and full identity sharing/execution isolation still open; stale register rows to reconcile.
+
 ## CP-2026-12-22-237 — Independent audit + emergency UI + channel fix + repair planner merged
 
 **Status: goal round 42; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
