@@ -14,10 +14,10 @@ external creative-provider integrations remain pending.
 | 06 | Auto mode avoids unnecessary approval interruptions | Pass (prompt gate) | CP-098 Auto execute creates queued prompt with no manual proposal/approval; existing policy approvals still apply where required |
 | 07 | Full Admin scoped operations | Partial | Explicit project-scoped expiring grant; API/prompt/context binding tested; local-coder per-turn recheck wired. Actual full-admin code-editing run not exercised (no local model installed in QA). |
 | 08 | Permission revocation honored | Partial | Revoke removes active grant immediately; subsequent submissions fail; contract in browser/API tests. Revocation mid-provider-CLI dispatch is not interruptive yet. |
-| 09 | Individual model invoked | Pending | Selector lists catalog; not wired to invocation |
-| 10 | Automatic capability routing | Pending | Existing V5 router present, V6 acceptance not run |
-| 11 | Model exhaustion fallback | Pending | Not implemented in V6 selector |
-| 12 | Strict model selection no fallback | Partial (conversational) | Explicit local model binds capacity_json; unsupported/unavailable choices 400 with explanation; no substitution; execution-mode override wired pending actual local-model run. |
+| 09 | Individual model invoked | Pass (wired; stubbed model runtime) | CP-099 API binds explicit local model; app worker called selected identifier and returned answer; real Ollama not installed here |
+| 10 | Automatic capability routing | Pass (existing V5 router + V6 pipeline) | Existing V5 routing tests preserved; V6 AUTO pipeline selects/fallbacks local candidate; real installed model absent |
+| 11 | Model exhaustion fallback | Pass (AUTO; stubbed local models) | CP-099 AUTO tries next eligible local model after failure; discovered/external not used; no paid fallback; all-fail returns waiting |
+| 12 | Strict model selection no fallback | Pass (conversational; stubbed runtime) | CP-099 explicit model invoked; failure reports and calls zero other models; unsupported/missing choices 400; execution-mode override wired pending real local-model run. |
 | 13 | Engine discovery/registration capabilities | Partial | Filesystem discovery + registry + configure toggle; no real engine integration verified |
 | 14 | Missing engine onboarding | Partial | CP-093 real Mac discovery: Godot/Unity/Unreal not_detected; useful callout and concept/GDD workflow works without engine |
 | 15 | Isolated game project creation | Pass (design scaffold) | CP-096 creates isolated data-dir game design workspace with manifest/README/GDD under explicit project; no engine project scaffold yet |

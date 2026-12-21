@@ -995,18 +995,36 @@ export function createApp({
         try { cap = JSON.parse(run.capacity_json ?? '{}'); } catch { /* no capacity */ }
         const modelId = cap.modelIdentifier;
         if (!modelId) return { status: 'waiting', error: 'No local conversational model is available; this mode does not escalate to a metered API.' };
-        pushStep(run.id, 'Dispatch', `local conversational model "${modelId}" via Ollama chat (read-only)`);
+        const explicitSelection = Boolean(run.requested_model_id) || cap.explicit === true;
+        let candidates = [{ modelId: cap.modelId, identifier: modelId }];
+        if (!explicitSelection) {
+          const eligible = db.prepare(`SELECT m.id, m.identifier FROM models m LEFT JOIN model_scores s ON s.model_id = m.id AND s.scored_at = (SELECT MAX(scored_at) FROM model_scores WHERE model_id = m.id) WHERE m.source = 'ollama' AND m.lifecycle IN ('qualified','active') ORDER BY COALESCE(s.total, -1) DESC, m.identifier`).all();
+          if (eligible.length) candidates = eligible.map((m) => ({ modelId: m.id, identifier: m.identifier }));
+        }
         const approvedMemory = memoryContextForProject(run.project_id);
         if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local model context`);
         const messages = [
           { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' + (approvedMemory?.text ?? '') },
           { role: 'user', content: `Mode: ${run.mode}\n\n${run.prompt_text}` },
         ];
-        const started = Date.now();
-        const out = await chatModelCall({ model: modelId, messages, signal, contextWindow: 16_384 });
-        if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
-        pushStep(run.id, 'Answered', `${(Date.now() - started) / 1000}s · ${String(out).length} chars · no work item created`);
-        return { status: 'completed', output: String(out).slice(0, 40_000), model: modelId };
+        const started = Date.now(); let lastError = null;
+        for (let i = 0; i < candidates.length; i++) {
+          const candidate = candidates[i]; if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+          if (i > 0) pushStep(run.id, 'Automatic routing fallback', `attempting "${candidate.identifier}" after "${candidates[i - 1].identifier}" failed; still local-only, no paid fallback`);
+          pushStep(run.id, 'Dispatch', `local conversational model "${candidate.identifier}" via Ollama chat (read-only)`);
+          try {
+            const out = await chatModelCall({ model: candidate.identifier, messages, signal, contextWindow: 16_384 });
+            if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+            if (out == null || String(out).trim() === '') throw new Error('model returned an empty response');
+            pushStep(run.id, 'Answered', `${(Date.now() - started) / 1000}s · ${String(out).length} chars · no work item created`);
+            return { status: 'completed', output: String(out).slice(0, 40_000), model: candidate.identifier };
+          } catch (error) {
+            if (signal.aborted) throw error; lastError = error;
+            pushStep(run.id, 'Model attempt failed', `${candidate.identifier}: ${error.message}`);
+            if (explicitSelection) return { status: 'failed', error: `Selected model "${candidate.identifier}" failed: ${error.message}. Automatic fallback is disabled for explicit model selection.` };
+          }
+        }
+        return { status: 'waiting', error: `No eligible local conversational model succeeded; no paid fallback was attempted. Last error: ${lastError?.message ?? 'unknown'}` };
       }
 
       // Execution mode: explicit project only; create one durable work item with

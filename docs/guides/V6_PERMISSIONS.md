@@ -61,6 +61,18 @@ silent substitution. Missing/unsupported/external choices return 400
 `model/not-found` or `model/unsupported` with a user-visible explanation.
 AUTO remains the default recommended routing and preserves existing policy.
 
+### Invocation and fallback (CP-099)
+
+`runPromptRun` invokes the bound local model identifier through the configured
+chat-model call. **AUTO** tries eligible local Ollama models in score/identifier
+order and falls back locally after an attempt failure/empty response; it never
+uses discovered external models and never calls a paid provider. **Explicit**
+selection invokes only that model and, on failure, returns a clear failed state
+with *Automatic fallback is disabled for explicit model selection*; it never
+silently substitutes another model. All-fail AUTO returns waiting with the last
+error. Tests use `codingModelCall` stubs because no local Ollama model is
+installed on this machine; real Ollama transport remains to be exercised.
+
 ## Verification and limits
 
 See CP-095, `TEST_EVIDENCE.md`, `permissions.test.js`, `v6-permissions.test.js`,

@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-099 — V6 model invocation, AUTO local exhaustion fallback and strict explicit selection
+
+**Status: private development branch; 595 tests (594 pass, 1 skipped); goal active.**
+
+- Conversational dispatch now invokes the bound local model identifier (stubbed `codingModelCall` in tests; no local Ollama model installed on this machine). `modelId`/capacity binding from CP-095 remains; explicit selection sends only that model and failure returns **"Automatic fallback is disabled for explicit model selection"** without another call.
+- AUTO conversational dispatch builds the eligible local-only candidate list (source ollama, lifecycle active/qualified, ranked by score then identifier), tries the next local model after an attempt failure/empty response, records `Automatic routing fallback` + `Model attempt failed` steps, never tries discovered/external models or a paid provider; all-fail returns waiting with last error. Existing V5 routing tests preserved.
+- Added `apps/local-runtime/test/v6-model-routing.test.js` (3 tests): explicit success (selected identifier received `chat:true`, returned answer), explicit failure strict (only failed model called, completed count 0), AUTO fallback (`a-bad-model` failure → `b-good-model` answer; discovered `z-discovered-model` never called; steps recorded).
+- Acceptance updates: 09/10/11/12 now record verified wiring/stub scope and remaining real-Ollama caveat. Limit: real Ollama HTTP transport/no installed model not verified here; execution-mode explicit model override still wired at enqueue/contract, not exercised with a real local coder; UI capability/availability detail remains partial (V6-05).
+
 ## CP-2026-12-21-098 — V6 Manual action proposals: review, approve once or reject; Auto stays uninterrupted
 
 **Status: private development branch; 592 tests (591 pass, 1 skipped); goal active.**
