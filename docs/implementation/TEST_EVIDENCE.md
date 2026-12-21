@@ -611,3 +611,7 @@ Added **Notify desktop…** button on active Proactive finding cards and `openPr
 ### CP-176 — Live Chromium smoke: desktop notification UI with injected sender
 
 Temp runtime with `proactiveOsSender` writing payloads to a log; real Chromium: Proactive finding **Notify desktop…** dry-run preview sent 0; unchecking dry-run + confirming sent exactly 1 payload; UI result showed delivered; 0 console errors. Evidence `reports/evidence/v5-os-notify-ui-live-smoke-2026-12-21.json` (`ok=true`, `sentCount=1`, `dryRunNoSend=true`); screenshot `reports/screenshots/v5-proactive-os-notify-ui.png`. Full suite unchanged **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: OS sender replaced with in-process test sender; real osascript/desktop notification display not exercised.
+
+### CP-177 — Compute receipt list read API
+
+Added `GET /api/v1/compute/receipts?projectId=&nodeId=&outcome=&limit=` over `ComputeNetworkService.listLeaseReceipts`; missing project 404; invalid filters/limit return 400 via service validation. Extended `v5-compute-receipts-api.test.js` (list contains succeeded receipt, project 404, limit=0 400; 2/2 pass). Full suite **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: API-only, no receipt list UI yet; owner-scoped via normal runtime access, no worker-token data returned.

@@ -32,6 +32,7 @@ test('V5 compute claim/receipt HTTP: worker-header auth, claim before receipt, r
     assert.equal(receipt.status, 201, JSON.stringify(receipt.body)); assert.equal(receipt.body.outcome, 'succeeded'); assert.equal(receipt.body.leaseStatusAfter, 'completed'); assert.equal((await req(app, `/api/v1/compute/leases/${id}/receipt`)).body.receipt.id, receipt.body.id);
     assert.equal((await req(app, `/api/v1/compute/leases/${id}/receipt`, { method: 'POST', body: { ...body, summary: 'different report' }, headers: auth })).status, 400);
     const read = await req(app, `/api/v1/compute/leases/${id}/receipt`); assert.equal(read.status, 200); assert.equal(read.body.receipt.id, receipt.body.id);
+    const list = await req(app, `/api/v1/compute/receipts?projectId=${project.id}&nodeId=${node.body.id}&outcome=succeeded`); assert.equal(list.status, 200, JSON.stringify(list.body)); assert.equal(list.body.receipts.length, 1); assert.equal(list.body.receipts[0].id, receipt.body.id); assert.equal((await req(app, '/api/v1/compute/receipts?projectId=missing')).status, 404); assert.equal((await req(app, '/api/v1/compute/receipts?limit=0')).status, 400);
     assert.equal((await req(app, '/api/v1/compute/leases/missing/claim')).status, 404);
   } finally { runtime.db.close(); }
 });

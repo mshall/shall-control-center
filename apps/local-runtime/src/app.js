@@ -4206,6 +4206,12 @@ export function createApp({
     if (Object.prototype.hasOwnProperty.call(body, 'workerToken')) return c.json({ error: 'workerToken must be supplied only in the x-compute-worker-token header' }, 400);
     try { return c.json(computeNetwork.submitLeaseReceipt(c.req.param('id'), { workerId: body.workerId, workerToken: c.req.header('x-compute-worker-token') ?? null, outcome: body.outcome, summary: body.summary, evidence: body.evidence, artifactRefs: body.artifactRefs, startedAt: body.startedAt, finishedAt: body.finishedAt }), 201); } catch (error) { return productError(c, error); }
   });
+  app.get('/api/v1/compute/receipts', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    const limit = c.req.query('limit') === undefined ? 100 : Number(c.req.query('limit'));
+    try { return c.json({ receipts: computeNetwork.listLeaseReceipts({ projectId, nodeId: c.req.query('nodeId') ?? null, outcome: c.req.query('outcome') ?? null, limit }) }); } catch (error) { return productError(c, error); }
+  });
   app.get('/api/v1/compute/leases/:id/claim', (c) => { const lease = ownerLease(c); return lease ? c.json({ claim: computeNetwork.getLeaseClaim(lease.id) }) : c.json({ error: 'compute lease not found' }, 404); });
   app.get('/api/v1/compute/leases/:id/receipt', (c) => { const lease = ownerLease(c); return lease ? c.json({ receipt: computeNetwork.getLeaseReceipt(lease.id) }) : c.json({ error: 'compute lease not found' }, 404); });
   app.get('/api/v1/compute/summary', (c) => c.json(computeNetwork.summary({ ownerUserId: bootstrap.owner.id })));

@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-21-177 — Compute receipt list read route; 758 tests
+
+**Status: goal active round 25; #35/BR-09 still Partial.**
+
+- Added owner-scoped `GET /api/v1/compute/receipts` returning `listLeaseReceipts` with projectId/nodeId/outcome/limit; missing project 404, invalid limit 400 via service validation. Extended `v5-compute-receipts-api.test.js` with list/filter/validation assertions; 2/2 pass; full suite **758 tests, 757 pass, 0 fail, 1 skipped**. Limits: API-only; no receipt list UI yet.
+
 ## CP-2026-12-21-176 — Live browser smoke: desktop notification modal; 758 tests
 
 **Status: goal active round 24; #35/BR-09 still Partial.**
