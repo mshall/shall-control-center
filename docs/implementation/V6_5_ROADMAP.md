@@ -17,3 +17,5 @@
 - Current main integration `fd92cfb`; V6.5 merged on top of V6.2–V6.4 in-progress work. Active V6.4 workers at dispatch: w44 standalone DMG packaging, w46 runtime Google auth routes/sessions, w47 profile/account Settings UI. w42 auth core merged as CP-206; w43 migration 0062 + AccountMigrationService merged CP-203; w45 local updates merged CP-205; w41 Diagnose API/UI merged CP-204; native installed app V6.3 menu-bar build smoke verified, Dock pin manual pending.
 - Existing prompt endpoints support edits/revisions/priority/release/pause/retry/cancel, but inline tray/Edit/Delete/Send now real semantics not implemented; Goals first-class not present (existing Missions broader); plugin registry has validated manifests but not 40 real adapters/catalog; sidebar has tabs/workspace picker but V6.5 grouped IA/logo motion/language-theme quick controls pending; account/Google auth runtime/UI w46/w47 active.
 - No V6.5 acceptance category is Passed yet; none of 40 plugins is claimed Live verified out of 40 until adapter test evidence is merged.
+
+Goals w48 merged `52a4f1a` (`55f96ab`); logo motion w50 merged `026c453` (`2c35b6b`) + shell wiring `15b445a`.

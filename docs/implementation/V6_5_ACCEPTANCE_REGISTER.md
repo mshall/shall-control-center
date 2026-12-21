@@ -8,12 +8,12 @@ Baseline integration `fd92cfb`. **Live verified plugins: 0 / 40 at baseline.** M
 |---|---|---|
 | Inline queue | Stream A, enqueue B/C/D, edit B, delete D, send C now; actual execution order/transcript/draft | Pending |
 | Concurrency | Double-click Send now/race mobile delete vs desktop edit/restart dispatch/reconnect; single revision/no duplicate effects; ambiguous outcomes reconciled | Pending |
-| Goals | Create from prompt/edit criteria/pause during execution/enqueue more/relaunch/resume/delete/progress/child handling/history/no restart | Pending |
+| Goals | Create from prompt/edit criteria/pause during execution/enqueue more/relaunch/resume/delete/progress/child handling/history/no restart | Partial | w48 service/migration 0063 merged (17 tests): lifecycle/revisions/pause/resume/proof/integrity; no HTTP/UI/composer/scheduler binding |
 | Plugin inventory | Search/category/keyboard/all 40 icons/details/setup/health/tool discovery/actual minimum operation/disablement per row | Pending |
 | Browser authentication | Return/denied/partial/wrong state/stale callback after switch/two simultaneous/expiry/revocation/reconnect; logs safe | Pending |
 | Local tools | Enable once and use Chat/Code/Game Studio; restrict one workspace enforced desktop/mobile/queued; disable pending call | Pending |
 | Isolation | Two Shall accounts/workspaces/provider accounts similar names: no cross-account search/notifications/tools/history/drafts | Pending |
-| Navigation and appearance | Expanded/collapsed/all modes/deep links/light/dark/system/en/ar/keyboard/screen reader/reduced motion/high zoom; eye animation; idle usage | Pending |
+| Navigation and appearance | Expanded/collapsed/all modes/deep links/light/dark/system/en/ar/keyboard/screen reader/reduced motion/high zoom; eye animation; idle usage | Partial | w50 motion component merged + v3-shell animated logo wired (15 tests, static); language/theme quick controls/Settings logo motion UI/unified sidebar IA pending; no live Chrome motion screenshot yet |
 | Recovery | Full quit/reopen from Dock without terminal; user/window/workspace/mode/drafts/queue/Goals/verified connection state; one runtime/no duplicate callbacks | Pending |
 
 ## 40-plugin inventory (each tracked individually)

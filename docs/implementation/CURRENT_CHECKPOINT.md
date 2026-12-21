@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-210 — V6.5 Goals service/migration 0063 and living 53B mascot merged; 1065 tests
+
+**Status: goal active; V6.5/V6.4 active; live verified plugins 0/40 baseline; exact pinned-Dock click manual.**
+
+- Merged w48 (`52a4f1a`) Goals migration 0063 + `packages/shall-product/src/goals.js` + 17 tests; applied migration assertion updates (7 files) and Appendix A synthetic goal backup fixture; full suite **1065 tests, 1064 pass, 0 fail, 1 skipped**. Limits: no HTTP/UI/composer/queue/scheduler binding; pause freeze requires dispatcher integration; no hard delete.
+- Merged w50 (`026c453`) `logoMotion.js` + 15 tests; lead wired animated light/dark/mark SVG into v3-shell with unique IDs, head/client runtime, hidden static fallback (branding/nav tests 20 pass). Settings Logo motion/quick language/theme controls and unified sidebar IA still pending w47/lead; live motion screenshot pending.
+- Active w47 account/profile UI and w49 40-plugin catalog/adapters; all other workers finished and merged. Current installed native app still last V6.3 menu-bar build; rebuild/reinstall after UI merges.
+
 ## CP-2026-12-21-209 — V6.4 runtime Google auth routes and first-party sessions merged from w46; 1033 tests
 
 **Status: goal active; V6.5/V6.4 active; real Google login unverified; live verified plugins 0/40 baseline.**
