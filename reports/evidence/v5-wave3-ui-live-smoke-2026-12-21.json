@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "projectId": "p_07497828",
+  "designSystemId": "ds_4434b55f-c8c",
+  "runId": "sj_7b164f1b-7a1",
+  "contrast": {
+    "title": "Contrast analysis — Live contrast",
+    "hasRatio": true,
+    "hasPolicy": true,
+    "overflow": 0
+  },
+  "synthetic": {
+    "hasCompleted": true,
+    "overflow": 0,
+    "dialogs": [
+      {
+        "type": "prompt",
+        "message": "Observed value as JSON (leave blank for evidence-only steps):"
+      },
+      {
+        "type": "prompt",
+        "message": "Owner-supplied evidence/note (optional):"
+      },
+      {
+        "type": "prompt",
+        "message": "Observed value as JSON (leave blank for evidence-only steps):"
+      },
+      {
+        "type": "prompt",
+        "message": "Owner-supplied evidence/note (optional):"
+      },
+      {
+        "type": "confirm",
+        "message": "Finish this synthetic journey with recorded step states? Interaction and duration metrics default to 0; this is not a browser run."
+      }
+    ]
+  },
+  "consoleErrors": [],
+  "limits": [
+    "Live Chromium UI smoke against a temporary local runtime data dir; not a full accessibility or human review.",
+    "Design contrast is token-only WCAG math; Synthetic journey is deterministic local checks with owner-supplied observations, not a browser/emulator run."
+  ]
+}

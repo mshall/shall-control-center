@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-167 — Live browser smoke: Design contrast + Synthetic journey UI; 753 tests
+
+**Status: goal active round 15; #35/BR-09 still Partial.**
+
+- Ran real Chromium against a temporary local runtime (`SHALL_DATA_DIR`; not live production data). Design Studio **Contrast** modal opened from the actual page with `text.primary` / `surface.base` tokens, displayed **21:1** ratio and token-only policy; overflow 0; screenshot `reports/screenshots/v5-design-contrast-ui.png`.
+- Synthetic Journeys **Journey…** modal planned the default check+evidence steps via UI, recorded two owner-supplied steps through prompts, finished as completed; 5 dialogs observed, overflow 0; screenshot `reports/screenshots/v5-synthetic-journey-ui.png`.
+- Evidence `reports/evidence/v5-wave3-ui-live-smoke-2026-12-21.json`: `ok=true`, consoleErrors=[], zero overflow. Upgrades CP-160/164 static-only UI evidence with a real browser click smoke; no full accessibility/human review claimed.
+
 ## CP-2026-12-21-166 — Proactive webhook delivery UI modal; 753 tests
 
 **Status: goal active round 14; #35/BR-09 still Partial.**
