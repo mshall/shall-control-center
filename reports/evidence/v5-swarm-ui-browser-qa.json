@@ -1,0 +1,30 @@
+{
+  "ranAt": "2026-12-21T15:52:31.010Z",
+  "browser": "Chrome headless via Playwright-core (no repo dependency)",
+  "viewport": "1280x900 plus 390x844 responsive check",
+  "data": "synthetic fixtures only; in-memory runtime for static assets",
+  "checks": [
+    "context graph preview badge/modal and full-mode index body",
+    "template scaffold modal, escaped file content and JSON download",
+    "design CSS counts/skipped/warnings and token diff picker/summary",
+    "proactive owner-only checkboxes/limits, dry-run/run bodies and audit display",
+    "variants preview/diff/readiness/worktree-plan safe views, blockers/warnings and no Adopt control",
+    "outcomes provenance badges, capture modal payload/result/conflict and joins display",
+    "390px viewport has no document-level horizontal overflow"
+  ],
+  "requestCount": 46,
+  "dialogCount": 1,
+  "pageErrors": [],
+  "missingFixtures": [],
+  "screenshots": [
+    "v5-swarm-ui-template-scaffold.png",
+    "v5-swarm-ui-design-css.png",
+    "v5-swarm-ui-design-diff.png",
+    "v5-swarm-ui-proactive-policy.png",
+    "v5-swarm-ui-variants-preview.png",
+    "v5-swarm-ui-variants-readiness.png",
+    "v5-swarm-ui-outcomes-joins.png",
+    "v5-swarm-ui-outcomes-capture.png",
+    "v5-swarm-ui-mobile-outcomes.png"
+  ]
+}
