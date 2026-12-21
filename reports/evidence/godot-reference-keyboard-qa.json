@@ -1,0 +1,1433 @@
+{
+  "schema": "shall-godot-reference-keyboard-qa/v1",
+  "generatedAt": "2026-12-21T15:52:51.801Z",
+  "git": {
+    "branch": "swarm/godot-keyboard-qa",
+    "head": "bbd4fc484edd8ce477f18aecc4bac785a82e9957",
+    "dirty": true
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin-arm64",
+    "chromePath": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "playwrightCore": "/tmp/shall-v3-visual/node_modules/playwright-core",
+    "godot": "4.8.stable.official.6b1d9928d"
+  },
+  "pass": true,
+  "checks": {
+    "allThreeLevelsCompletedByKeyboard": true,
+    "allComplete": true,
+    "reloadPreservesAllComplete": true,
+    "nReplayReset": true,
+    "arrowKeyMovedAfterReplay": true,
+    "wasdDMoved": false,
+    "wasdWMoved": false,
+    "rRestart": true,
+    "vToggleVariant": true,
+    "lToggleLanguage": true,
+    "mToggleMute": true,
+    "settingsPersistAcrossReload": true,
+    "muteSuppressesNewSound": true,
+    "unmuteRestoresNewSound": true,
+    "zeroConsoleErrors": true,
+    "noFailedRequests": true
+  },
+  "summary": {
+    "pass": true,
+    "completedLevels": [
+      {
+        "levelId": "meadow",
+        "outcome": "complete",
+        "durationMs": 4143,
+        "stumbles": 0,
+        "waitRequestedMs": 0,
+        "tracePolls": 736
+      },
+      {
+        "levelId": "brook",
+        "outcome": "complete",
+        "durationMs": 16148,
+        "stumbles": 0,
+        "waitRequestedMs": 6250,
+        "tracePolls": 877
+      },
+      {
+        "levelId": "grove",
+        "outcome": "all_complete",
+        "durationMs": 11466,
+        "stumbles": 0,
+        "waitRequestedMs": 3500,
+        "tracePolls": 2219
+      }
+    ],
+    "stumblesTotal": 0,
+    "allCompleteTrace": {
+      "status": "all_complete",
+      "completed": 3,
+      "done": true,
+      "level": 2,
+      "collected": 5,
+      "total": 5,
+      "stumbles": 0
+    },
+    "failedRequiredChecks": [],
+    "failedOptionalChecks": [
+      "wasdDMoved",
+      "wasdWMoved"
+    ],
+    "consoleErrorCount": 0,
+    "pageErrorCount": 0,
+    "keyEventsTotal": 140
+  },
+  "isolation": {
+    "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-godot-keyboard-qa-7TU07m",
+    "dataDirRemoved": true,
+    "kind": "fresh mkdtemp dir + dynamic-port local runtime",
+    "port": 63541
+  },
+  "game": {
+    "gameId": "gp_209147d4-17a",
+    "projectId": "p_fb75502d",
+    "name": "Lantern Meadows Godot Reference",
+    "engine": "godot"
+  },
+  "setup": {
+    "engines": [
+      {
+        "adapterKey": "godot",
+        "status": "detected",
+        "version": "4.8"
+      },
+      {
+        "adapterKey": "unity",
+        "status": "not_detected",
+        "version": null
+      },
+      {
+        "adapterKey": "unreal",
+        "status": "not_detected",
+        "version": null
+      }
+    ],
+    "godotEngine": {
+      "id": "eng_godot_4205882160",
+      "adapterKey": "godot",
+      "version": "4.8",
+      "status": "detected",
+      "configuredStatus": "configured"
+    },
+    "reference": {
+      "created": true,
+      "mode": "godot_reference",
+      "engine": "godot",
+      "engineVersion": "4.8",
+      "engineProjectRef": "game-projects/gp_209147d4-17a/godot-reference",
+      "levels": 3,
+      "files": [
+        "project.godot",
+        "main.tscn",
+        "main.gd",
+        "verify.gd",
+        "README.md",
+        "levels.json",
+        "NotoSansArabic-Regular.ttf",
+        "NotoSansArabic-OFL.txt"
+      ]
+    },
+    "export": {
+      "exported": true,
+      "target": "web",
+      "mode": "godot_reference",
+      "engineVersion": "4.8",
+      "engineExportRef": "game-projects/gp_209147d4-17a/godot-reference/build/web",
+      "bytes": 32503115,
+      "files": [
+        "index.apple-touch-icon.png",
+        "index.audio.position.worklet.js",
+        "index.audio.worklet.js",
+        "index.html",
+        "index.icon.png",
+        "index.js",
+        "index.pck",
+        "index.png",
+        "index.wasm"
+      ]
+    },
+    "afterExport": {
+      "engineProjectRef": "game-projects/gp_209147d4-17a/godot-reference",
+      "engineExportRef": "game-projects/gp_209147d4-17a/godot-reference/build/web"
+    }
+  },
+  "levels": [
+    {
+      "id": "meadow",
+      "fireflies": 3,
+      "shadow": null
+    },
+    {
+      "id": "brook",
+      "fireflies": 4,
+      "shadow": {
+        "x": 332,
+        "y": 164,
+        "speed": 36
+      }
+    },
+    {
+      "id": "grove",
+      "fireflies": 5,
+      "shadow": {
+        "x": 450,
+        "y": 300,
+        "speed": 42
+      }
+    }
+  ],
+  "plans": [
+    {
+      "levelId": "meadow",
+      "order": [
+        0,
+        1,
+        2
+      ],
+      "lengthPx": 572,
+      "waitCandidates": [
+        {
+          "waitSec": 0,
+          "waitMs": 0,
+          "minShadowDistance": null,
+          "timeS": null
+        }
+      ],
+      "chosenWaitMs": 0,
+      "idealSim": null
+    },
+    {
+      "levelId": "brook",
+      "order": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "lengthPx": 1132.6,
+      "waitCandidates": [
+        {
+          "waitSec": 6.25,
+          "waitMs": 6250,
+          "marginAfterWait": 48.7,
+          "minShadowDistance": 49.7,
+          "timeS": 13.82,
+          "lengthPx": 1132.6
+        },
+        {
+          "waitSec": 6.5,
+          "waitMs": 6500,
+          "marginAfterWait": 39.7,
+          "minShadowDistance": 49.3,
+          "timeS": 14.07,
+          "lengthPx": 1132.6
+        },
+        {
+          "waitSec": 6,
+          "waitMs": 6000,
+          "marginAfterWait": 57.7,
+          "minShadowDistance": 47.3,
+          "timeS": 13.57,
+          "lengthPx": 1132.6
+        },
+        {
+          "waitSec": 5.75,
+          "waitMs": 5750,
+          "marginAfterWait": 66.7,
+          "minShadowDistance": 45,
+          "timeS": 13.32,
+          "lengthPx": 1132.6
+        },
+        {
+          "waitSec": 5.5,
+          "waitMs": 5500,
+          "marginAfterWait": 75.7,
+          "minShadowDistance": 42.7,
+          "timeS": 13.07,
+          "lengthPx": 1132.6
+        }
+      ],
+      "chosenWaitMs": 6250,
+      "idealSim": {
+        "minShadowDistance": 49.7,
+        "timeS": 13.82
+      }
+    },
+    {
+      "levelId": "grove",
+      "order": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "lengthPx": 1241.5,
+      "waitCandidates": [
+        {
+          "waitSec": 3.5,
+          "waitMs": 3500,
+          "marginAfterWait": 218,
+          "minShadowDistance": 61.4,
+          "timeS": 11.78,
+          "lengthPx": 1241.5
+        },
+        {
+          "waitSec": 3.75,
+          "waitMs": 3750,
+          "marginAfterWait": 207.5,
+          "minShadowDistance": 58,
+          "timeS": 12.03,
+          "lengthPx": 1241.5
+        },
+        {
+          "waitSec": 3.25,
+          "waitMs": 3250,
+          "marginAfterWait": 228.5,
+          "minShadowDistance": 55.4,
+          "timeS": 11.53,
+          "lengthPx": 1241.5
+        },
+        {
+          "waitSec": 4,
+          "waitMs": 4000,
+          "marginAfterWait": 197,
+          "minShadowDistance": 51,
+          "timeS": 12.28,
+          "lengthPx": 1241.5
+        },
+        {
+          "waitSec": 3,
+          "waitMs": 3000,
+          "marginAfterWait": 239,
+          "minShadowDistance": 49.2,
+          "timeS": 11.28,
+          "lengthPx": 1241.5
+        }
+      ],
+      "chosenWaitMs": 3500,
+      "idealSim": {
+        "minShadowDistance": 61.4,
+        "timeS": 11.78
+      }
+    }
+  ],
+  "url": "http://127.0.0.1:63541/godot-web/gp_209147d4-17a/index.html",
+  "canvas": {
+    "width": 1024,
+    "height": 768
+  },
+  "initialTrace": {
+    "x": 76,
+    "y": 190,
+    "level": 0,
+    "levelId": "meadow",
+    "collected": 0,
+    "total": 3,
+    "stumbles": 0,
+    "status": "playing",
+    "done": false,
+    "remaining": [
+      0,
+      1,
+      2
+    ],
+    "completed": 0,
+    "variant": "classic",
+    "language": "en",
+    "fps": 10,
+    "soundEvents": 0,
+    "muted": false
+  },
+  "keyboard": {
+    "levels": [
+      {
+        "level": 0,
+        "levelId": "meadow",
+        "fireflies": 3,
+        "waitRequestedMs": 0,
+        "waitChoice": {
+          "waitSec": 0,
+          "waitMs": 0,
+          "minShadowDistance": null,
+          "timeS": null
+        },
+        "waitAttempt": 0,
+        "planOrder": [
+          0,
+          1,
+          2
+        ],
+        "planLengthPx": 572,
+        "idealSim": null,
+        "entryTrace": {
+          "x": 76,
+          "y": 190,
+          "level": 0,
+          "levelId": "meadow",
+          "collected": 0,
+          "total": 3,
+          "stumbles": 0,
+          "status": "playing",
+          "done": false,
+          "remaining": [
+            0,
+            1,
+            2
+          ],
+          "completed": 0,
+          "variant": "classic",
+          "language": "en",
+          "fps": 10,
+          "soundEvents": 0,
+          "muted": false
+        },
+        "exitTrace": {
+          "x": 542.49,
+          "y": 216.892,
+          "level": 0,
+          "levelId": "meadow",
+          "collected": 3,
+          "total": 3,
+          "stumbles": 0,
+          "status": "complete",
+          "done": false,
+          "remaining": [],
+          "completed": 1,
+          "variant": "classic",
+          "language": "en",
+          "fps": 60,
+          "soundEvents": 8,
+          "muted": false
+        },
+        "outcome": "complete",
+        "durationMs": 4143,
+        "firstPlayDelayMs": 171,
+        "tracePolls": 736,
+        "keyEventsDuringLevel": 32,
+        "timings": {
+          "traceMs": 2755.3,
+          "chooseMs": 7,
+          "keyMs": 197.6,
+          "sleepMs": 0,
+          "planMs": 123.1,
+          "followMs": 0,
+          "ticks": 727
+        },
+        "stumbles": [],
+        "waitReport": [
+          {
+            "waitMs": 0,
+            "minShadowDistance": null,
+            "timeS": null
+          }
+        ]
+      },
+      {
+        "level": 1,
+        "levelId": "brook",
+        "fireflies": 4,
+        "waitRequestedMs": 6250,
+        "waitChoice": {
+          "waitSec": 6.25,
+          "waitMs": 6250,
+          "marginAfterWait": 48.7,
+          "minShadowDistance": 49.7,
+          "timeS": 13.82,
+          "lengthPx": 1132.6
+        },
+        "waitAttempt": 0,
+        "planOrder": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "planLengthPx": 1132.6,
+        "idealSim": {
+          "minShadowDistance": 49.7,
+          "timeS": 13.82
+        },
+        "entryTrace": {
+          "x": 62,
+          "y": 282,
+          "level": 1,
+          "levelId": "brook",
+          "collected": 0,
+          "total": 4,
+          "stumbles": 0,
+          "status": "playing",
+          "done": false,
+          "remaining": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "completed": 1,
+          "variant": "classic",
+          "language": "en",
+          "fps": 60,
+          "soundEvents": 8,
+          "muted": false
+        },
+        "exitTrace": {
+          "x": 551.369,
+          "y": 128.056,
+          "level": 1,
+          "levelId": "brook",
+          "collected": 4,
+          "total": 4,
+          "stumbles": 0,
+          "status": "complete",
+          "done": false,
+          "remaining": [],
+          "completed": 2,
+          "variant": "classic",
+          "language": "en",
+          "fps": 13,
+          "soundEvents": 18,
+          "muted": false
+        },
+        "outcome": "complete",
+        "durationMs": 16148,
+        "firstPlayDelayMs": 6254,
+        "tracePolls": 877,
+        "keyEventsDuringLevel": 42,
+        "timings": {
+          "traceMs": 7333.7,
+          "chooseMs": 1.9,
+          "keyMs": 1570.1,
+          "sleepMs": 0,
+          "planMs": 130.7,
+          "followMs": 0,
+          "ticks": 159
+        },
+        "stumbles": [],
+        "waitReport": [
+          {
+            "waitMs": 6250,
+            "minShadowDistance": 49.7,
+            "timeS": 13.82
+          },
+          {
+            "waitMs": 6500,
+            "minShadowDistance": 49.3,
+            "timeS": 14.07
+          },
+          {
+            "waitMs": 6000,
+            "minShadowDistance": 47.3,
+            "timeS": 13.57
+          },
+          {
+            "waitMs": 5750,
+            "minShadowDistance": 45,
+            "timeS": 13.32
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "levelId": "grove",
+        "fireflies": 5,
+        "waitRequestedMs": 3500,
+        "waitChoice": {
+          "waitSec": 3.5,
+          "waitMs": 3500,
+          "marginAfterWait": 218,
+          "minShadowDistance": 61.4,
+          "timeS": 11.78,
+          "lengthPx": 1241.5
+        },
+        "waitAttempt": 0,
+        "planOrder": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "planLengthPx": 1241.5,
+        "idealSim": {
+          "minShadowDistance": 61.4,
+          "timeS": 11.78
+        },
+        "entryTrace": {
+          "x": 64,
+          "y": 300,
+          "level": 2,
+          "levelId": "grove",
+          "collected": 0,
+          "total": 5,
+          "stumbles": 0,
+          "status": "playing",
+          "done": false,
+          "remaining": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "completed": 2,
+          "variant": "classic",
+          "language": "en",
+          "fps": 18,
+          "soundEvents": 18,
+          "muted": false
+        },
+        "exitTrace": {
+          "x": 551.903,
+          "y": 268.652,
+          "level": 2,
+          "levelId": "grove",
+          "collected": 5,
+          "total": 5,
+          "stumbles": 0,
+          "status": "all_complete",
+          "done": true,
+          "remaining": [],
+          "completed": 3,
+          "variant": "classic",
+          "language": "en",
+          "fps": 60,
+          "soundEvents": 32,
+          "muted": false
+        },
+        "outcome": "all_complete",
+        "durationMs": 11466,
+        "firstPlayDelayMs": 3502,
+        "tracePolls": 2219,
+        "keyEventsDuringLevel": 52,
+        "timings": {
+          "traceMs": 5537.8,
+          "chooseMs": 11.3,
+          "keyMs": 96.6,
+          "sleepMs": 0,
+          "planMs": 86.2,
+          "followMs": 0,
+          "ticks": 1929
+        },
+        "stumbles": [],
+        "waitReport": [
+          {
+            "waitMs": 3500,
+            "minShadowDistance": 61.4,
+            "timeS": 11.78
+          },
+          {
+            "waitMs": 3750,
+            "minShadowDistance": 58,
+            "timeS": 12.03
+          },
+          {
+            "waitMs": 3250,
+            "minShadowDistance": 55.4,
+            "timeS": 11.53
+          },
+          {
+            "waitMs": 4000,
+            "minShadowDistance": 51,
+            "timeS": 12.28
+          }
+        ]
+      }
+    ],
+    "engine": "Playwright page.keyboard.down/up (real CDP key events) on the focused Godot canvas",
+    "stateMutation": "none — only window.__shallGodotReferenceTrace was read",
+    "keyStats": {
+      "ArrowRight": {
+        "down": 24,
+        "up": 24
+      },
+      "ArrowUp": {
+        "down": 26,
+        "up": 26
+      },
+      "ArrowDown": {
+        "down": 16,
+        "up": 16
+      },
+      "ArrowLeft": {
+        "down": 2,
+        "up": 2
+      },
+      "d": {
+        "down": 1,
+        "up": 1
+      },
+      "w": {
+        "down": 1,
+        "up": 1
+      }
+    },
+    "keyEventsTotal": 140,
+    "heldKeysAtEnd": []
+  },
+  "allCompleteTrace": {
+    "x": 551.903,
+    "y": 268.652,
+    "level": 2,
+    "levelId": "grove",
+    "collected": 5,
+    "total": 5,
+    "stumbles": 0,
+    "status": "all_complete",
+    "done": true,
+    "remaining": [],
+    "completed": 3,
+    "variant": "classic",
+    "language": "en",
+    "fps": 60,
+    "soundEvents": 32,
+    "muted": false
+  },
+  "transitions": [
+    {
+      "fromLevel": 0,
+      "fromLevelId": "meadow",
+      "status": "complete",
+      "at": "2026-12-21T15:53:11.159Z"
+    },
+    {
+      "fromLevel": 1,
+      "fromLevelId": "brook",
+      "status": "complete",
+      "at": "2026-12-21T15:53:27.491Z"
+    },
+    {
+      "fromLevel": 2,
+      "fromLevelId": "grove",
+      "status": "all_complete",
+      "at": "2026-12-21T15:53:39.392Z"
+    }
+  ],
+  "afterReloadAllComplete": {
+    "x": 551.903,
+    "y": 268.652,
+    "level": 2,
+    "levelId": "grove",
+    "collected": 5,
+    "total": 5,
+    "stumbles": 0,
+    "status": "all_complete",
+    "done": true,
+    "remaining": [],
+    "completed": 3,
+    "variant": "classic",
+    "language": "en",
+    "fps": 45,
+    "soundEvents": 0,
+    "muted": false
+  },
+  "replay": {
+    "before": {
+      "x": 551.903,
+      "y": 268.652,
+      "level": 2,
+      "levelId": "grove",
+      "collected": 5,
+      "total": 5,
+      "stumbles": 0,
+      "status": "all_complete",
+      "done": true,
+      "remaining": [],
+      "completed": 3,
+      "variant": "classic",
+      "language": "en",
+      "fps": 45,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "after": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 45,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "signal": {
+      "action": "replay_reference",
+      "level": 0,
+      "status": "playing"
+    }
+  },
+  "movement": {
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 45,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "afterArrowRight": {
+      "x": 128.5,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 56,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "arrowMovedPx": 52.5,
+    "afterKeyD": {
+      "x": 128.5,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 56,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "keyDMovedPx": 0,
+    "afterKeyW": {
+      "x": 128.5,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "keyWMovedPx": 0
+  },
+  "restart": {
+    "before": {
+      "x": 128.5,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "after": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "signal": {
+      "action": "restart_level",
+      "level": 0,
+      "status": "playing"
+    }
+  },
+  "variant": {
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "after": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "signal": {
+      "action": "toggle_variant",
+      "level": 0,
+      "status": "playing"
+    }
+  },
+  "language": {
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "after": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "ar",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "signal": {
+      "action": "toggle_language",
+      "level": 0,
+      "status": "playing"
+    }
+  },
+  "mute": {
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "ar",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "after": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "ar",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": true
+    },
+    "signal": {
+      "action": "toggle_mute",
+      "level": 0,
+      "status": "playing"
+    }
+  },
+  "afterSettingsReload": {
+    "x": 76,
+    "y": 190,
+    "level": 0,
+    "levelId": "meadow",
+    "collected": 0,
+    "total": 3,
+    "stumbles": 0,
+    "status": "playing",
+    "done": false,
+    "remaining": [
+      0,
+      1,
+      2
+    ],
+    "completed": 0,
+    "variant": "twilight",
+    "language": "ar",
+    "fps": 44,
+    "soundEvents": 0,
+    "muted": true
+  },
+  "muteEffect": {
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "ar",
+      "fps": 44,
+      "soundEvents": 0,
+      "muted": true
+    },
+    "afterCollectWhileMuted": {
+      "x": 162.624,
+      "y": 103.376,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 1,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "ar",
+      "fps": 58,
+      "soundEvents": 0,
+      "muted": true
+    },
+    "soundEventsBefore": 0,
+    "soundEventsAfter": 0,
+    "collectedWhileMuted": 1,
+    "mutedCollectCollectedOne": true,
+    "mutedCollectSoundDelta": 0
+  },
+  "unmuteEffect": {
+    "unmuteSignal": {
+      "action": "toggle_mute",
+      "level": 0,
+      "status": "playing"
+    },
+    "restartSignal": {
+      "action": "restart_level",
+      "level": 0,
+      "status": "playing"
+    },
+    "before": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "ar",
+      "fps": 60,
+      "soundEvents": 0,
+      "muted": false
+    },
+    "after": {
+      "x": 162.617,
+      "y": 103.383,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 1,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "ar",
+      "fps": 60,
+      "soundEvents": 2,
+      "muted": false
+    },
+    "unmutedCollectCollectedOne": true,
+    "unmutedCollectSoundDelta": 2,
+    "language": "ar",
+    "variant": "twilight",
+    "muted": false
+  },
+  "revertedSettings": {
+    "afterL2": {
+      "x": 162.617,
+      "y": 103.383,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 1,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "twilight",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 2,
+      "muted": false
+    },
+    "afterV2": {
+      "x": 76,
+      "y": 190,
+      "level": 0,
+      "levelId": "meadow",
+      "collected": 0,
+      "total": 3,
+      "stumbles": 0,
+      "status": "playing",
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2
+      ],
+      "completed": 0,
+      "variant": "classic",
+      "language": "en",
+      "fps": 60,
+      "soundEvents": 2,
+      "muted": false
+    },
+    "l2Signal": {
+      "action": "toggle_language",
+      "level": 0,
+      "status": "playing"
+    },
+    "v2Signal": {
+      "action": "toggle_variant",
+      "level": 0,
+      "status": "playing"
+    }
+  },
+  "console": {
+    "messageCount": 28,
+    "errorCount": 0,
+    "errors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "godotLogLines": [
+      "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+      "Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+      "SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+      "SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference",
+      "SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=meadow stumbles=0",
+      "SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=brook stumbles=0",
+      "SHALL_GODOT_REFERENCE_COMPLETE levels=3 stumbles=0",
+      "SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=grove stumbles=0",
+      "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+      "Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+      "SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+      "SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference",
+      "SHALL_GODOT_REFERENCE_RESTART",
+      "SHALL_GODOT_REFERENCE_LANGUAGE ar",
+      "SHALL_GODOT_REFERENCE_MUTE true",
+      "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+      "Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+      "SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+      "SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference",
+      "SHALL_GODOT_REFERENCE_MUTE false",
+      "SHALL_GODOT_REFERENCE_RESTART",
+      "SHALL_GODOT_REFERENCE_LANGUAGE en"
+    ],
+    "tail": [
+      {
+        "type": "log",
+        "text": "Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support."
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_ARABIC_FONT_OK"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference"
+      },
+      {
+        "type": "warning",
+        "text": "[.WebGL-0x11400b65600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+      },
+      {
+        "type": "warning",
+        "text": "[.WebGL-0x11400b65c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=meadow stumbles=0"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=brook stumbles=0"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_COMPLETE levels=3 stumbles=0"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=grove stumbles=0"
+      },
+      {
+        "type": "log",
+        "text": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org"
+      },
+      {
+        "type": "log",
+        "text": "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+      },
+      {
+        "type": "log",
+        "text": "Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support."
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_ARABIC_FONT_OK"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_RESTART"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_LANGUAGE ar"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_MUTE true"
+      },
+      {
+        "type": "log",
+        "text": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org"
+      },
+      {
+        "type": "log",
+        "text": "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+      },
+      {
+        "type": "log",
+        "text": "Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support."
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_ARABIC_FONT_OK"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_MUTE false"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_RESTART"
+      },
+      {
+        "type": "log",
+        "text": "SHALL_GODOT_REFERENCE_LANGUAGE en"
+      }
+    ]
+  },
+  "requiredChecks": [
+    "allThreeLevelsCompletedByKeyboard",
+    "allComplete",
+    "reloadPreservesAllComplete",
+    "nReplayReset",
+    "arrowKeyMovedAfterReplay",
+    "rRestart",
+    "vToggleVariant",
+    "lToggleLanguage",
+    "mToggleMute",
+    "settingsPersistAcrossReload",
+    "zeroConsoleErrors"
+  ],
+  "optionalChecks": [
+    "muteSuppressesNewSound",
+    "unmuteRestoresNewSound",
+    "noFailedRequests",
+    "wasdDMoved",
+    "wasdWMoved"
+  ],
+  "failedRequiredChecks": [],
+  "failedOptionalChecks": [
+    "wasdDMoved",
+    "wasdWMoved"
+  ],
+  "runtime": {
+    "stdoutTail": "Shall Control Center → http://localhost:63541/ (bound 127.0.0.1)\nShall Control Center received SIGTERM; pausing active runs for recovery…\n",
+    "stderrTail": ""
+  },
+  "screenshots": [
+    "reports/screenshots/godot-reference-keyboard-all-complete.png",
+    "reports/screenshots/godot-reference-keyboard-all-complete-reloaded.png",
+    "reports/screenshots/godot-reference-keyboard-twilight.png",
+    "reports/screenshots/godot-reference-keyboard-twilight-arabic-muted.png",
+    "reports/screenshots/godot-reference-keyboard-reloaded-twilight-arabic-muted.png",
+    "reports/screenshots/godot-reference-keyboard-twilight-arabic-muted-collected.png"
+  ],
+  "finishedAt": "2026-12-21T15:53:50.582Z"
+}
