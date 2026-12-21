@@ -276,3 +276,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-056 — Arabic localisation is applied per view; Proactive view and linked-action modal are the first detailed V5 surface
 
 **Status:** Accepted · **Decision.** The Proactive view and linked-action decision modal use locale-aware inline labels/help text/status strings (Arabic when html lang=ar), with `localizeRenderedView()` called after direct loadIntelligence re-renders so view title/description stay localized. Other views/forms, some confirm/prompt strings, policy keys/categories and stored finding content stay English; no native-speaker review or extra Arabic date/number formatting is claimed.
+
+
+## ADR-057 — Compute worker actions authenticate with per-node hashed bearer tokens
+
+**Status:** Accepted · **Decision.** Migration `0046_compute_worker_tokens` adds worker_token_hash/issued_at to compute_nodes. Registration issues a one-time wt_ token, stores only its SHA-256 hash, returns token once (UI modal with copy). Heartbeat, lease acquire/renew/release require x-compute-worker-token matching the hash; legacy nodes without hashes remain allowed. Owner-only rotation endpoint replaces hash and invalidates the previous token; UI persists per-node tokens in localStorage for its own actions. No cryptographic signing, enrollment approval/expiry, OS keychain, worker install/LAN discovery/repo transfer/task execution/scheduling.

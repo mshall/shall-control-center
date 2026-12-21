@@ -1,0 +1,65 @@
+{
+  "nodeId": "cn_404acaee-835",
+  "initial": {
+    "hasTokenModal": true,
+    "title": "Worker token (shown once)",
+    "tokenPrefix": "wt_",
+    "overflow": 0
+  },
+  "direct": {
+    "missing": 401,
+    "wrong": 401,
+    "ok": 200
+  },
+  "card": {
+    "hasTokenConfigured": true,
+    "hasRotate": true,
+    "overflow": 0
+  },
+  "reloadHeartbeatOk": true,
+  "leases": [
+    {
+      "id": "cl_a2288878-484",
+      "status": "released",
+      "workerId": "worker-1",
+      "taskRef": "token-auth-qa"
+    }
+  ],
+  "tokensDiffer": true,
+  "oldAfterRotate": 401,
+  "newAfterRotate": 200,
+  "nodeAfter": {
+    "id": "cn_404acaee-835",
+    "ownerUserId": "u_024b237aaea4bd6c",
+    "name": "Token QA Node",
+    "os": "macOS",
+    "arch": "arm64",
+    "cpuCores": null,
+    "memoryGb": null,
+    "gpu": null,
+    "localRuntimes": [
+      "ollama"
+    ],
+    "installedModels": [
+      "qwen3-coder:30b"
+    ],
+    "supportedTools": [
+      "tests"
+    ],
+    "availableStorageGb": null,
+    "networkHealth": "online",
+    "supportedClassifications": [
+      "project_internal"
+    ],
+    "executionPermissions": {},
+    "availabilitySchedule": null,
+    "maxConcurrentLeases": 1,
+    "status": "enrolled",
+    "workerAuthConfigured": true,
+    "workerTokenIssuedAt": "2026-12-21T10:24:14.897Z",
+    "lastHeartbeatAt": "2026-12-21T10:24:14.948Z",
+    "createdAt": "2026-12-21T10:24:12.414Z",
+    "updatedAt": "2026-12-21T10:24:14.948Z"
+  },
+  "consoleErrors": []
+}

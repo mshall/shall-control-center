@@ -1,11 +1,13 @@
 // V5 Multi-Device Compute Network — authorized worker nodes and expiring work
 // leases under one host coordinator. Remote-control devices are separate.
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 
 const now = () => new Date().toISOString();
 export const COMPUTE_HEALTH = ['online','degraded','offline','unknown'];
 export const COMPUTE_STATUSES = ['enrolled','paused','revoked'];
 const HEARTBEAT_STALE_MS = 5 * 60 * 1000;
+const issueToken = () => `wt_${randomBytes(24).toString('hex')}`;
+const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
 const text = (value, name, max = 4000, required = false) => {
   if (value == null && !required) return null;
   if (typeof value !== 'string' || (required && !value.trim()) || value.length > max) throw new Error(`${name} must be text of at most ${max} characters`);
@@ -24,19 +26,32 @@ export class ComputeNetworkService {
   #nodeRow(id) { return this.db.prepare('SELECT * FROM compute_nodes WHERE id = ?').get(id) ?? null; }
   #nodeView(r) {
     if (!r) return null;
-    return { id: r.id, ownerUserId: r.owner_user_id, name: r.name, os: r.os, arch: r.arch, cpuCores: r.cpu_cores ?? null, memoryGb: r.memory_gb ?? null, gpu: r.gpu ?? null, localRuntimes: JSON.parse(r.local_runtimes_json || '[]'), installedModels: JSON.parse(r.installed_models_json || '[]'), supportedTools: JSON.parse(r.supported_tools_json || '[]'), availableStorageGb: r.available_storage_gb ?? null, networkHealth: r.network_health, supportedClassifications: JSON.parse(r.supported_classifications_json || '[]'), executionPermissions: JSON.parse(r.execution_permissions_json || '{}'), availabilitySchedule: r.availability_schedule ?? null, maxConcurrentLeases: r.max_concurrent_leases, status: r.status, lastHeartbeatAt: r.last_heartbeat_at, createdAt: r.created_at, updatedAt: r.updated_at };
+    return { id: r.id, ownerUserId: r.owner_user_id, name: r.name, os: r.os, arch: r.arch, cpuCores: r.cpu_cores ?? null, memoryGb: r.memory_gb ?? null, gpu: r.gpu ?? null, localRuntimes: JSON.parse(r.local_runtimes_json || '[]'), installedModels: JSON.parse(r.installed_models_json || '[]'), supportedTools: JSON.parse(r.supported_tools_json || '[]'), availableStorageGb: r.available_storage_gb ?? null, networkHealth: r.network_health, supportedClassifications: JSON.parse(r.supported_classifications_json || '[]'), executionPermissions: JSON.parse(r.execution_permissions_json || '{}'), availabilitySchedule: r.availability_schedule ?? null, maxConcurrentLeases: r.max_concurrent_leases, status: r.status, workerAuthConfigured: Boolean(r.worker_token_hash), workerTokenIssuedAt: r.worker_token_issued_at ?? null, lastHeartbeatAt: r.last_heartbeat_at, createdAt: r.created_at, updatedAt: r.updated_at };
   }
   registerNode({ ownerUserId, name, os, arch, cpuCores = null, memoryGb = null, gpu = null, localRuntimes = [], installedModels = [], supportedTools = [], availableStorageGb = null, supportedClassifications = ['project_internal'], executionPermissions = {}, availabilitySchedule = null, maxConcurrentLeases = 1 } = {}) {
     if (!ownerUserId || !this.db.prepare('SELECT id FROM users WHERE id = ?').get(ownerUserId)) throw new Error('owner user not found');
     if (executionPermissions == null || typeof executionPermissions !== 'object' || Array.isArray(executionPermissions)) throw new Error('executionPermissions must be an object');
-    const id = `cn_${randomUUID().slice(0, 12)}`; const at = now();
+    const id = `cn_${randomUUID().slice(0, 12)}`; const at = now(); const workerToken = issueToken();
     try {
-      this.db.prepare('INSERT INTO compute_nodes (id,owner_user_id,name,os,arch,cpu_cores,memory_gb,gpu,local_runtimes_json,installed_models_json,supported_tools_json,available_storage_gb,network_health,supported_classifications_json,execution_permissions_json,availability_schedule,max_concurrent_leases,status,last_heartbeat_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(id, ownerUserId, text(name, 'name', 160, true), text(os, 'os', 80, true), text(arch, 'arch', 80, true), posInt(cpuCores, 'cpuCores', null), nonNeg(memoryGb, 'memoryGb'), text(gpu, 'gpu', 300), JSON.stringify(list(localRuntimes, 'localRuntimes')), JSON.stringify(list(installedModels, 'installedModels')), JSON.stringify(list(supportedTools, 'supportedTools')), nonNeg(availableStorageGb, 'availableStorageGb'), 'unknown', JSON.stringify(list(supportedClassifications, 'supportedClassifications')), JSON.stringify(executionPermissions), text(availabilitySchedule, 'availabilitySchedule', 1000), posInt(maxConcurrentLeases, 'maxConcurrentLeases', 1, 32), 'enrolled', at, at, at);
+      this.db.prepare('INSERT INTO compute_nodes (id,owner_user_id,name,os,arch,cpu_cores,memory_gb,gpu,local_runtimes_json,installed_models_json,supported_tools_json,available_storage_gb,network_health,supported_classifications_json,execution_permissions_json,availability_schedule,max_concurrent_leases,status,worker_token_hash,worker_token_issued_at,last_heartbeat_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(id, ownerUserId, text(name, 'name', 160, true), text(os, 'os', 80, true), text(arch, 'arch', 80, true), posInt(cpuCores, 'cpuCores', null), nonNeg(memoryGb, 'memoryGb'), text(gpu, 'gpu', 300), JSON.stringify(list(localRuntimes, 'localRuntimes')), JSON.stringify(list(installedModels, 'installedModels')), JSON.stringify(list(supportedTools, 'supportedTools')), nonNeg(availableStorageGb, 'availableStorageGb'), 'unknown', JSON.stringify(list(supportedClassifications, 'supportedClassifications')), JSON.stringify(executionPermissions), text(availabilitySchedule, 'availabilitySchedule', 1000), posInt(maxConcurrentLeases, 'maxConcurrentLeases', 1, 32), 'enrolled', hashToken(workerToken), at, at, at, at);
     } catch (error) { if (/UNIQUE/i.test(error.message)) throw new Error('compute node name already exists for this owner'); throw error; }
-    return this.getNode(id);
+    return { ...this.getNode(id), workerToken };
   }
   getNode(id) { return this.#nodeView(this.#nodeRow(id)); }
+  verifyNodeToken(id, token) {
+    const row = this.#nodeRow(id); if (!row) return false;
+    if (!row.worker_token_hash) return true;
+    if (typeof token !== 'string' || !token) return false;
+    const actual = Buffer.from(hashToken(token), 'hex'); const expected = Buffer.from(row.worker_token_hash, 'hex');
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  }
+  rotateNodeToken(id) {
+    const row = this.#nodeRow(id); if (!row) throw new Error('compute node not found');
+    const workerToken = issueToken(); const at = now();
+    this.db.prepare('UPDATE compute_nodes SET worker_token_hash=?, worker_token_issued_at=?, updated_at=? WHERE id=?').run(hashToken(workerToken), at, at, id);
+    return { ...this.getNode(id), workerToken };
+  }
   listNodes({ ownerUserId = null } = {}) {
     let sql = 'SELECT * FROM compute_nodes WHERE 1=1'; const args = [];
     if (ownerUserId) { sql += ' AND owner_user_id = ?'; args.push(ownerUserId); }
@@ -62,6 +77,7 @@ export class ComputeNetworkService {
     return this.getNode(id);
   }
   #leaseRow(id) { return this.db.prepare('SELECT * FROM compute_leases WHERE id = ?').get(id) ?? null; }
+  getLease(id) { return this.#leaseView(this.#leaseRow(id)); }
   #leaseView(r) {
     if (!r) return null;
     return { id: r.id, nodeId: r.node_id, projectId: r.project_id, workerId: r.worker_id, taskRef: r.task_ref, classification: r.classification, status: r.status, leaseExpiresAt: r.lease_expires_at, lastHeartbeatAt: r.last_heartbeat_at, createdAt: r.created_at, updatedAt: r.updated_at };

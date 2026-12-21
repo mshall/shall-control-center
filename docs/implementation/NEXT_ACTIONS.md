@@ -227,6 +227,10 @@ Decision modal now includes expired; scan auto-resolve closes linked open action
 
 Proactive view and linked-action decision modal now localise core labels/buttons/statuses/history/empty state into Arabic; verified RTL light desktop with real finding/action/modal flow and zero overflow/errors. Next: localise remaining views/forms/confirm prompts, policy/category names, stored finding content; native review and Arabic formatting.
 
+### Compute worker token auth update (CP-092)
+
+Node registration issues one-time hashed bearer worker tokens; heartbeat/acquire/renew/release enforce x-compute-worker-token, owner rotation invalidates old token, UI stores per-node token and offers rotate modal. Browser/API QA passed. Next: enrollment approval/expiry, cryptographic signing/OS keychain, install/LAN discovery/repo transfer/task execution/scheduling.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-092 — Per-node compute worker bearer token auth + rotation
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (55/500).**
+
+- Migration `0046_compute_worker_tokens`: `worker_token_hash`/`worker_token_issued_at`; node registration returns one-time `wt_` token and stores SHA-256 hash; worker heartbeat/acquire/renew/release require `x-compute-worker-token` when node has hash (legacy nodes remain allowed); owner rotation endpoint `POST /api/v1/compute/nodes/:id/token` + UI modal; UI persists per-node token in localStorage and sends headers for heartbeat/lease actions; Worker auth line/Rotate token… button.
+- Real browser QA: UI register → token modal `Worker token (shown once)`; missing/wrong heartbeat 401, correct 200; reload heartbeat okay; lease acquire/renew/release via UI succeeded; rotate token → old 401/new 200; zero errors/overflow. API test extended.
+- Limits: bearer token in localStorage, legacy no-hash nodes allowed, no cryptographic signing/enrollment approval/expiry/OS keychain, no worker install/LAN discovery/repo transfer/task execution/scheduling.
+
 ## CP-2026-12-21-091 — Arabic/RTL localisation of Proactive view + linked-action modal
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (54/500).**

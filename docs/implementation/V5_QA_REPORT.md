@@ -66,6 +66,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-proactive-action-decisions-2026-12-21.json`
 - `reports/evidence/v5-proactive-action-auto-resolve-2026-12-21.json`
 - `reports/evidence/v5-proactive-arabic-2026-12-21.json`
+- `reports/evidence/v5-compute-worker-token-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -345,6 +346,14 @@ The Proactive view now localises its title/description (existing view metadata),
 **Playwright real QA in Arabic/RTL mode (1440 light, scheduler 1000ms):** html lang=ar, dir=rtl; title `الاستباقية`, Arabic description; `افحص الآن`, `نشطة`, `إقرار`, `إنشاء إجراء…`, `الأثر التقني:` and scan history displayed; overflow 0. Created action from finding → badge `إجراء مفتوح`; modal title `حل الإجراء المرتبط`, labels `القرار`/`ملاحظة الحل`, options `محلول/مرفوض/مؤجل/منتهي`, buttons `إلغاء/حفظ القرار`; selected expired + Arabic note → `إجراء منتهي` + `إعادة فتح الإجراء`, no resolve button; zero console errors. Evidence: `reports/evidence/v5-proactive-arabic-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-arabic-ui.png`.
 
 **Limits:** localisation is scoped to the Proactive view and its linked-action modal; other views/forms, confirm/prompt strings (e.g., Create action confirmation, interval prompt), policy names/categories and dynamically stored finding text remain English. No native-speaker review or Arabic locale formatting beyond existing shell.
+
+## Compute worker token registration/auth/rotation QA
+
+Migration `0046_compute_worker_tokens` adds `worker_token_hash` + `worker_token_issued_at` to compute nodes. Node registration now issues a one-time `wt_…` worker token (hash stored; token returned once and shown in a modal with copy button). Worker heartbeat, lease acquire, renew and release require `x-compute-worker-token` when the node has a token hash; pre-token legacy nodes remain allowed for compatibility. Owner-only node status/token-rotation endpoints stay owner-scoped. UI stores the per-node token in browser local storage for its own heartbeat/lease actions and offers **Rotate token…** (new token shown once, old invalidated).
+
+**Real browser QA:** registered node via UI → token modal (`wt_` prefix) saved; missing and wrong tokens on heartbeat → 401, correct token → 200; reload persisted token and UI heartbeat worked; UI acquired lease (worker-1/token-auth-qa), renewed and released it; rotated token → returned token differs, old token 401, new token 200; zero console errors/overflow. Unit/API test extended for registration token, token-rotation invalidation, 401 without/wrong token and token-authenticated heartbeat/acquire/renew/release flow. Evidence: `reports/evidence/v5-compute-worker-token-2026-12-21.json`; screenshot `reports/screenshots/v5-compute-worker-token-ui.png`.
+
+**Limits:** token auth is per-node bearer token in local-storage UI (not OS keychain/short-lived credential), no worker enrollment approval/expiry/revocation-only-token flow beyond node status; legacy nodes without token hashes remain allowed; no transport encryption beyond existing local runtime; no worker install/LAN discovery/repo transfer/task execution/auto-scheduling.
 
 ## Remaining V5 gaps after this QA
 
