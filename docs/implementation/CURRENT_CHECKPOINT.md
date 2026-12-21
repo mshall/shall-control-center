@@ -1,5 +1,17 @@
 # Current Checkpoint
 
+## CP-2026-12-21-095 — V6 composer authority: Auto/Manual/Full Admin grants + explicit model selection
+
+**Status: private development branch; 588 tests (587 pass, 1 skipped); CP-094 preserved; goal active.**
+
+- Added migration `0048_v6_permissions`: `permission_grants`, `permission_events`, prompt-run `permission_mode`, `permission_grant_id`, `requested_model_id`. Tenant/user/project FK scope, explicit expiry, revocation, audit events.
+- `PermissionService` (packages/shall-product): Auto policy-bounded; Manual maps to `read-only`/L1; Full Admin requires an explicit scoped expiring owner grant and maps to `owner-authorized`/L4 only for execute/autonomous prompts. Prompt API rejects Manual execute/autonomous, rejects missing/expired/revoked grants, ignores client-supplied escalation profiles for Auto, binds grant id to prompt context, and rechecks at run start + before execution dispatch + before each local-coder model turn. Unknown/foreign/mismatched grants fail closed.
+- Permission API: GET `/api/v1/permissions/status`, POST `/api/v1/permissions/grants`, POST `/.../grants/:id/revoke`, POST `/api/v1/permissions/revoke-all`, GET `/api/v1/permissions/audit`.
+- Composer UI: exact Auto/Manual/Full Admin Access options; Manual status; Full Admin concise confirmation modal with project scope, protected boundaries and duration options (session/conversation/task/window/project policy); server grant persisted; status/expiry + Revoke in composer; Settings permissions card + Revoke; grant id/mode sent with prompt; expired saved preference falls back to Auto.
+- Explicit model: composer sends selected model id; API accepts only active/qualified installed local Ollama models, persists `requested_model_id`, binds explicit capacity for conversational modes and no-substitution override for execution routing; unsupported/unavailable choices return 400 with clear explanation, never silently replaced. AUTO behavior preserved.
+- Evidence: `reports/evidence/v6-permissions-qa-2026-12-21.json`; `v6-permissions-scope-modal.png`, `v6-permissions-settings-granted.png`, `v6-permissions-granted-chat.png`; browser QA verified Manual rejection, cancel restores Manual, grant status/expiry/localStorage, Full Admin prompt row binding, Settings revoke, audit events; one expected 400 console log from negative Manual test. Product + API tests added (5 new tests).
+- Honest limits: Manual has no reviewable diff/proposal approve-once/reject workflow yet; revocation during an in-flight provider-CLI dispatch does not interrupt it; full-admin local-coder code edit and explicit execution-model override were wired/tested at enqueue/contract level but not run against an installed local model; no paid fallback introduced.
+
 ## CP-2026-12-21-094 — V6.1 owner-approved 53B branding integration
 
 **Status: private development branch; 583 tests (582 pass, 1 skipped vendor submodule); V6.1 web/PWA/mac-resource branding integrated; goal active (V6 continuation).**

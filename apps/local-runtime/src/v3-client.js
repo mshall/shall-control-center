@@ -181,6 +181,7 @@ const state = {
   actions: [], actionCounts: 0,
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
+  permissionMode: 'auto', permissionGrant: null,
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
   primaryTab: ['chat','code','game'].includes(localStorage.getItem('shall.v3.primaryTab')) ? localStorage.getItem('shall.v3.primaryTab') : (['code','game'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'chat'),
 };
@@ -373,6 +374,7 @@ async function selectProject(id) {
   if (state.projectId) localStorage.setItem('shall.v3.project', state.projectId); else localStorage.removeItem('shall.v3.project');
   state.conversationId = null; state.messages = []; state.backlogSelected.clear();
   renderProjectLists(); renderHeader(); closeSidebar();
+  await refreshPermissionState();
   await loadConversations();
   if (state.view === 'chat') { restoreDraft(); await loadChat(); }
   else await loadCurrentView();
@@ -629,6 +631,8 @@ async function sendPrompt() {
       projectId: state.projectId, conversationId: state.conversationId, promptText: text,
       title: text.split('\n')[0].slice(0, 100), mode: $('#v3-mode').value,
       priority: 'medium', attachmentIds, scheduledFor,
+      permissionMode: state.permissionMode || 'auto', permissionGrantId: state.permissionGrant?.id || null,
+      modelId: $('#v3-model')?.value || null,
       queueOnly: queueMode === 'backlog', requestedRole: $('#v3-agent-select')?.value || null,
       commandId,
     };
@@ -2069,23 +2073,27 @@ function renderSettings() {
       <div class="card setting-card"><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
       <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
       <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
+      <div class="card setting-card"><h3>Permissions</h3><p>Auto is policy-bounded. Manual is read / plan / proposal only. Full Admin Access requires an explicit, expiring grant for the active project; it remains isolated from other projects and spending policy.</p><div class="row"><span class="badge orange">${esc(state.permissionMode === 'full_admin' && state.permissionGrant ? 'Full Admin Access · ' + state.permissionGrant.scopeType.replace('_', ' ') + ' · expires ' + fmtTime(state.permissionGrant.expiresAt) : state.permissionMode === 'manual' ? 'Manual · read-only' : 'Auto · policy-bounded')}</span>${state.permissionGrant ? '<button class="btn small" id="v3-settings-revoke-permission">Revoke access</button>' : ''}</div><div class="muted small" style="margin-top:6px;">Grant creation, expiry and revocation are recorded in the permission audit.</div></div>
       <div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
     <div class="card" style="margin-top:10px;"><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
+  const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
 }
 
 // ---------------------------------------------------------------------------
 // Modals / palette / conversation menu
 // ---------------------------------------------------------------------------
 function openModal(html) {
-  modalReturnFocus = document.activeElement;
+  modalReturnFocus = document.activeElement; state.modalCleanup = null;
   const overlay = $('#v3-modal'); const box = $('#v3-modal-box'); const app = $('#v3-app');
   box.innerHTML = html; overlay.hidden = false;
   if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
   box.focus({ preventScroll: true });
 }
 function closeModal() {
+  const cleanup = state.modalCleanup; state.modalCleanup = null;
   $('#v3-modal').hidden = true; $('#v3-modal-box').innerHTML = '';
+  if (cleanup) { try { cleanup(); } catch { /* modal cleanup must not block closing */ } }
   const app = $('#v3-app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
   if (modalReturnFocus?.focus) { try { modalReturnFocus.focus({ preventScroll: true }); } catch { /* element gone */ } }
   modalReturnFocus = null;
@@ -2712,12 +2720,71 @@ function openConversationMenuForPrompt(id) {
   $('#msg-copy').onclick = () => { navigator.clipboard?.writeText(m.prompt_text).then(() => toast('Prompt copied.')).catch(() => toast('Clipboard unavailable.')); closeModal(); };
 }
 
+function updatePermissionUi() {
+  const sel = $('#v3-permission'); const status = $('#v3-permission-status'); const revoke = $('#v3-permission-revoke');
+  if (sel && state.permissionMode) sel.value = state.permissionMode;
+  if (!status) return;
+  if (state.permissionMode === 'full_admin' && state.permissionGrant) {
+    status.textContent = `Full Admin Access · ${state.permissionGrant.scopeType.replace('_', ' ')} · expires ${fmtTime(state.permissionGrant.expiresAt)}`;
+    if (revoke) revoke.hidden = false;
+  } else if (state.permissionMode === 'manual') {
+    status.textContent = 'Manual — read / plan / proposal only';
+    if (revoke) revoke.hidden = true;
+  } else {
+    status.textContent = state.permissionGrant ? 'Auto — policy-bounded (grant still active)' : 'Auto — policy-bounded';
+    if (revoke) revoke.hidden = !state.permissionGrant;
+  }
+}
+async function refreshPermissionState() {
+  const sel = $('#v3-permission'); if (!sel) return;
+  const saved = localStorage.getItem('shall.v3.permission') || 'auto';
+  let grants = [];
+  if (state.projectId) { try { const data = await api(`/api/v1/permissions/status?projectId=${encodeURIComponent(state.projectId)}`); grants = data.activeGrants || []; } catch { grants = []; } }
+  state.permissionGrant = grants.find((g) => g.mode === 'full_admin') || null;
+  const mode = saved === 'manual' ? 'manual' : (saved === 'full_admin' && state.permissionGrant ? 'full_admin' : 'auto');
+  state.permissionMode = mode; sel.value = mode;
+  if (saved === 'full_admin' && !state.permissionGrant) localStorage.setItem('shall.v3.permission', 'auto');
+  updatePermissionUi();
+}
+function openFullAdminModal(onCancel) {
+  const project = state.projects.find((p) => p.id === state.projectId);
+  if (!state.projectId || !project) { toast('Choose an explicit project before enabling Full Admin Access.'); if (onCancel) onCancel(); return; }
+  openModal(`<h2 id="v3-modal-title">Full Admin Access — confirm scope</h2>
+    <p>Grant state-changing agent operations inside one project for a limited time. Spend limits, provider policy and project isolation remain enforced.</p>
+    <div class="card" style="margin:10px 0;box-shadow:none;"><strong>Authorized scope</strong><div class="small" style="margin-top:6px;">Project: <strong>${esc(project.name)}</strong></div><div class="muted small">Project files, repositories/worktrees, local tests and builds, and project-scoped agent tools under existing runtime policy.</div><div class="muted small" style="margin-top:6px;"><strong>Still protected:</strong> other projects, OS root/admin actions, production deployment, paid API/SaaS spend, new credentials and weakening safety gates.</div></div>
+    <div class="form-row"><label for="v6-perm-duration">Authorization duration</label><select class="select" id="v6-perm-duration"><option value="session:3600">Current session — 1 hour</option><option value="conversation:3600">Current conversation — 1 hour</option><option value="task:900">Current task — 15 minutes</option><option value="window:1800">Specified window — 30 minutes</option><option value="project_policy:604800">Project policy — 7 days</option></select></div>
+    <div class="muted small">You can revoke this grant from the composer or Settings at any time. Revocation is recorded in the permission audit.</div>
+    <div class="form-actions"><button class="btn" id="v6-perm-cancel">Cancel</button><button class="btn primary" id="v6-perm-grant">Grant Full Admin Access</button></div>`);
+  state.modalCleanup = () => { if (onCancel && state.permissionMode !== 'full_admin') onCancel(); };
+  $('#v6-perm-cancel').onclick = () => closeModal();
+  $('#v6-perm-grant').onclick = async () => {
+    const [scopeType, ttl] = ($('#v6-perm-duration').value || 'session:3600').split(':');
+    const button = $('#v6-perm-grant'); button.disabled = true;
+    try {
+      const grant = await post('/api/v1/permissions/grants', { projectId: state.projectId, mode: 'full_admin', scopeType, scopeId: state.conversationId || null, ttlSeconds: Number(ttl), metadata: { source: 'composer_permission_modal', projectName: project.name } });
+      state.permissionGrant = grant; state.permissionMode = 'full_admin'; state.modalCleanup = null;
+      localStorage.setItem('shall.v3.permission', 'full_admin'); closeModal(); updatePermissionUi(); toast('Full Admin Access granted inside this project scope.');
+    } catch (error) { button.disabled = false; toast(error.message); }
+  };
+}
+async function revokePermissionGrant() {
+  if (!state.permissionGrant) return;
+  try { const result = await post(`/api/v1/permissions/grants/${encodeURIComponent(state.permissionGrant.id)}/revoke`, { reason: 'owner revoked from composer' }); state.permissionGrant = null; state.permissionMode = 'auto'; localStorage.setItem('shall.v3.permission', 'auto'); updatePermissionUi(); toast(result.status === 'revoked' ? 'Full Admin Access revoked.' : 'Grant is no longer active.'); }
+  catch (error) { toast(error.message); }
+}
 async function initComposerSelectors() {
   const permission = $('#v3-permission');
   if (permission) {
-    const saved = localStorage.getItem('shall.v3.permission') || 'auto';
-    if (['auto','manual','full_admin'].includes(saved)) permission.value = saved;
-    permission.addEventListener('change', () => { localStorage.setItem('shall.v3.permission', permission.value); toast('Permission preference saved for this browser.'); });
+    permission.addEventListener('change', async () => {
+      const next = permission.value; const previous = state.permissionMode || 'auto';
+      if (next === 'full_admin') {
+        if (state.permissionGrant) { state.permissionMode = 'full_admin'; localStorage.setItem('shall.v3.permission', 'full_admin'); updatePermissionUi(); return; }
+        openFullAdminModal(() => { permission.value = previous; state.permissionMode = previous; updatePermissionUi(); });
+        return;
+      }
+      state.permissionMode = next; localStorage.setItem('shall.v3.permission', next); updatePermissionUi();
+    });
+    const revoke = $('#v3-permission-revoke'); if (revoke) revoke.addEventListener('click', revokePermissionGrant);
   }
   const model = $('#v3-model');
   if (model) {
@@ -2739,6 +2806,7 @@ async function init() {
   initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
   await initComposerSelectors();
   await loadProjects(); await loadRoles();
+  await refreshPermissionState();
   renderHeader(); renderNav(); renderConversationList();
   await loadConversations();
   $('#v3-composer-wrap').hidden = !['chat','code','game'].includes(state.view);

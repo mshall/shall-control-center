@@ -1,0 +1,62 @@
+# V6 permissions and explicit model selection
+
+**Scope:** chat/code/game shared composer → prompt API → execution context/worker.
+This is an enforcement foundation, not a blanket sandbox guarantee.
+
+## Mode mapping (server enforced)
+
+| UI option | Backend meaning | State-changing prompt |
+|---|---|---|
+| **Auto** | Policy-bounded defaults; client-supplied escalation profiles are ignored | Allowed within existing runtime policy, project/repository gate and $0 paid fallback policy |
+| **Manual** | Read/plan/proposal only (`read-only`, L1) | `execute` / `autonomous` rejected with `permission/manual-readonly`; read/plan asks allowed |
+| **Full Admin Access** | Explicit owner-issued grant (`owner-authorized`, L4) scoped to one project | Allowed only while grant is active, unexpired, unrevoked and belongs to user+project; rechecked before run, dispatch and local-coder model turns |
+
+Spending authorization, provider policy, project isolation, classification and
+production deployment gates are **not** disabled by Full Admin Access.
+
+## Grant lifecycle
+
+Migration `0048_v6_permissions` adds `permission_grants`, `permission_events`,
+and prompt columns `permission_mode`, `permission_grant_id`,
+`requested_model_id`.
+
+- Create: `POST /api/v1/permissions/grants` with `projectId`, `scopeType`
+  (`task|conversation|session|mission|window|project_policy`), optional
+  `scopeId`, `ttlSeconds` 60…2,592,000 (30 days max) and metadata. Mode is
+  forced to `full_admin`; owner identity comes from the authenticated runtime
+  bootstrap, never the request body.
+- Status: `GET /api/v1/permissions/status?projectId=…` returns mode metadata and
+  active grants.
+- Revoke: `POST /api/v1/permissions/grants/:id/revoke` and
+  `POST /api/v1/permissions/revoke-all`.
+- Audit: `GET /api/v1/permissions/audit?projectId=…` (`grant_created`,
+  `grant_revoked`).
+- Expired, revoked, missing, foreign-project, foreign-user or malformed grants
+  fail closed with explicit `permission/*` errors.
+
+The composer opens a concise confirmation modal showing the active project,
+authorized work, protected boundaries and duration options. Active grant
+status/expiry and a Revoke button are shown in the composer; Settings shows the
+Permissions card and Revoke. Revocation is immediate for new submissions and
+for subsequent model turns/checkpoints.
+
+## Explicit model selection
+
+The composer sends `modelId` from `/api/v1/models`. Only installed local Ollama
+models with `active` or `qualified` lifecycle are accepted by the current
+runtime. Explicit choice sets `requested_model_id`, binds a local capacity with
+`explicit: true`, and is honored for conversational/execution routing without
+silent substitution. Missing/unsupported/external choices return 400
+`model/not-found` or `model/unsupported` with a user-visible explanation.
+AUTO remains the default recommended routing and preserves existing policy.
+
+## Verification and limits
+
+See CP-095, `TEST_EVIDENCE.md`, `permissions.test.js`, `v6-permissions.test.js`,
+`reports/evidence/v6-permissions-qa-2026-12-21.json` and
+`reports/screenshots/v6-permissions-*.png`.
+
+Not yet implemented: Manual reviewable diff/proposal with approve-once/reject
+and per-action approval queue; interrupting a provider-CLI dispatch already
+in flight on revocation; actual full-admin code-editing run against an installed
+local model. No paid fallback/spend was enabled.

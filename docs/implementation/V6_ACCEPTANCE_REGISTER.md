@@ -8,15 +8,15 @@ not started because the required capability does not exist yet.
 | 01 | Three primary tabs visible/open/retain independent state | Partial | CP-093 browser QA: tabs render, switch Code/Game/Chat, stored primaryTab; independent full workspace state still limited |
 | 02 | Chat continuity across tab switches | Partial | CP-093 verified return to chat view/composer; draft persistence/full context/scroll acceptance still pending |
 | 03 | Active execution continuity across tab switches | Pending | Existing scheduler preserved; V6 tab continuity test pending |
-| 04 | Permission selector + backend enforcement | Pending | Select visible with exact labels; backend not enforced |
-| 05 | Manual mode produces reviewable proposal first | Pending | No V6 permission/plan engine |
+| 04 | Permission selector + backend enforcement | Pass (prompt path) | Auto/Manual/Full Admin backend mapping; browser QA + API tests CP-095 |
+| 05 | Manual mode produces reviewable proposal first | Partial | Manual is enforced read/plan/proposal only; execute/autonomous rejected with explanation. No reviewable diff/proposal approval workflow yet. |
 | 06 | Auto mode avoids unnecessary approval interruptions | Pending | No V6 enforcement |
-| 07 | Full Admin scoped operations | Pending | No V6 enforcement |
-| 08 | Permission revocation honored | Pending | No V6 enforcement |
+| 07 | Full Admin scoped operations | Partial | Explicit project-scoped expiring grant; API/prompt/context binding tested; local-coder per-turn recheck wired. Actual full-admin code-editing run not exercised (no local model installed in QA). |
+| 08 | Permission revocation honored | Partial | Revoke removes active grant immediately; subsequent submissions fail; contract in browser/API tests. Revocation mid-provider-CLI dispatch is not interruptive yet. |
 | 09 | Individual model invoked | Pending | Selector lists catalog; not wired to invocation |
 | 10 | Automatic capability routing | Pending | Existing V5 router present, V6 acceptance not run |
 | 11 | Model exhaustion fallback | Pending | Not implemented in V6 selector |
-| 12 | Strict model selection no fallback | Pending | Not implemented |
+| 12 | Strict model selection no fallback | Partial (conversational) | Explicit local model binds capacity_json; unsupported/unavailable choices 400 with explanation; no substitution; execution-mode override wired pending actual local-model run. |
 | 13 | Engine discovery/registration capabilities | Partial | Filesystem discovery + registry + configure toggle; no real engine integration verified |
 | 14 | Missing engine onboarding | Partial | CP-093 real Mac discovery: Godot/Unity/Unreal not_detected; useful callout and concept/GDD workflow works without engine |
 | 15 | Isolated game project creation | Partial | CP-093 created game project record via composer under explicit project + deterministic GDD draft; no engine/repo scaffold |

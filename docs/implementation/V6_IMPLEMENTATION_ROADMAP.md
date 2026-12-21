@@ -19,6 +19,7 @@ the rest of V6 remains planned and tracked honestly.
 | V6.10 | Operations: remote Game Studio, Night Shift, analytics, licensing, additional providers, cost optimization | Pending |
 | V6.11 | Complete V6 acceptance/visual/regression verification, required docs and final owner report | Pending |
 | V6.1 BR | Owner-approved 53B branding across shell, PWA/mobile/remote, shared ShallLogo resolver, deterministic icon derivatives, migration and visual QA | Delivered for web/PWA/remote pairing/macOS icon resource (CP-094); real Dock/Finder, actual installed PWA/device and report-export surfaces pending/unverified |
+| V6.1 Permissions | V6 Auto/Manual/Full Admin backend authority, scoped expiring grants, expiry/revocation/audit, explicit local model selection | Prompt/composer/API/worker gate implemented + tested (CP-095); Manual proposal approval workflow, in-flight provider revocation and actual local-model execution run pending |
 
 ## Near-term order
 

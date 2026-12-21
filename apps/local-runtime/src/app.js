@@ -48,7 +48,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, ProactiveScanScheduler, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -123,6 +123,7 @@ export function createApp({
   const specs = new SpecService(db);
   const contextGraph = new ContextGraphService(db);
   const gameStudio = new GameStudioService(db);
+  const permissions = new PermissionService(db);
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
   const modelEvolution = new ModelEvolutionService(db);
@@ -971,7 +972,10 @@ export function createApp({
       const cancelled = () => signal.aborted;
       const ctx = JSON.parse(run.context_json ?? 'null');
       if (!ctx || ctx.projectId !== run.project_id) throw new Error('run has no valid immutable execution context');
-      pushStep(run.id, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority} · mode ${run.mode}`);
+      const promptMode = run.permission_mode ?? 'auto';
+      permissions.resolvePromptPermission({ projectId: run.project_id, userId: bootstrap.owner.id, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null });
+      if (promptMode === 'manual' && ['execute','autonomous'].includes(run.mode)) return { status: 'blocked', error: 'Manual permission mode does not execute state-changing runs.' };
+      pushStep(run.id, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority} · mode ${run.mode} · permission ${promptMode}`);
       pushStep(run.id, 'Context', `project ${ctx.projectId} · repository ${ctx.repositoryId ?? 'none'} · execution ${ctx.executionId}`);
 
       const guard = guardAiRequest({ payload: run.prompt_text, channel: 'local_model', contentClassifier: classifyContent });
@@ -1061,7 +1065,13 @@ export function createApp({
       db.prepare('UPDATE prompt_runs SET role = ? WHERE id = ?').run(selected.role, run.id);
       pushStep(run.id, 'Role selected', `${selected.role} · ${selected.source} · ${selected.rationale.join('; ')}`);
 
-      const decision = routeForRole(db, wiId, selected.role, {});
+      let decision = routeForRole(db, wiId, selected.role, {});
+      if (decision.decision !== 'waiting' && run.requested_model_id) {
+        const explicitModel = db.prepare("SELECT id, identifier, source, lifecycle FROM models WHERE id = ? AND source = 'ollama' AND lifecycle IN ('qualified','active')").get(run.requested_model_id);
+        if (!explicitModel) return { status: 'blocked', error: 'The selected model is no longer available or eligible; no automatic substitution was made. Choose AUTO and resubmit.' };
+        decision = { ...decision, decision: 'route_local_model', capacity: { type: 'local_model', identifier: explicitModel.identifier, modelId: explicitModel.id, deviceId: null, score: null, explicit: true }, rationale: [...decision.rationale, `explicit owner model selection "${explicitModel.identifier}" honored; no automatic substitution`] };
+        pushStep(run.id, 'Explicit model', `${explicitModel.identifier} · selected by owner`);
+      }
       db.prepare('UPDATE prompt_runs SET capacity_json = ? WHERE id = ?').run(JSON.stringify(decision.capacity), run.id);
       for (const line of decision.rationale) pushStep(run.id, 'Routing', line);
       if (decision.decision === 'waiting') {
@@ -1082,6 +1092,8 @@ export function createApp({
       pushStep(run.id, 'Directory authorized', target.directory);
       if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
 
+      const assertPermissionStillValid = () => { if (promptMode === 'full_admin') permissions.resolvePromptPermission({ projectId: run.project_id, userId: bootstrap.owner.id, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null }); };
+      assertPermissionStillValid();
       if (decision.capacity.type === 'provider_cli') {
         const kind = decision.capacity.kind;
         pushStep(run.id, 'Dispatch', `provider CLI "${kind}" (subscription, unattended-eligible)`);
@@ -1113,8 +1125,8 @@ export function createApp({
       pushStep(run.id, 'Dispatch', `controlled local coding agent · model "${modelId}" · on-device`);
       collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { model: modelId, executionId: ctx.executionId, role: selected.role } });
       const modelCall = codingModelCall
-        ? async (args) => codingModelCall({ model: modelId, ...args })
-        : async (args) => ollamaCodingModel({ model: modelId, ...args });
+        ? async (args) => { assertPermissionStillValid(); return codingModelCall({ model: modelId, ...args }); }
+        : async (args) => { assertPermissionStillValid(); return ollamaCodingModel({ model: modelId, ...args }); };
       const agent = codingAgentOverride ?? new LocalCodingAgent({ modelCall });
       const approvedMemory = memoryContextForProject(run.project_id);
       if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
@@ -1159,6 +1171,7 @@ export function createApp({
         return { status: 'cancelled', error: 'cancelled by owner' };
       }
       pushStep(run.id, 'Error', error.message);
+      if (String(error.code ?? '').startsWith('permission/')) { if (wiId) moveWorkItem(run.id, wiId, 'blocked', `Permission gate: ${error.message}`); return { status: 'blocked', error: error.message, code: error.code }; }
       if (wiId) moveWorkItem(run.id, wiId, 'failed', `Runtime error: ${error.message}`);
       return { status: 'failed', error: error.message };
     }
@@ -1229,6 +1242,20 @@ export function createApp({
       dependencies = [...new Set(body.dependencies.filter((v) => typeof v === 'string' && v.trim()))];
       if (dependencies.length > 50) return c.json({ error: 'at most 50 dependencies are allowed' }, 400);
     }
+    const permissionMode = body.permissionMode ?? 'auto';
+    let promptPermission;
+    try { promptPermission = permissions.resolvePromptPermission({ projectId: body.projectId, userId: bootstrap.owner.id, permissionMode, permissionGrantId: body.permissionGrantId ?? null }); }
+    catch (error) { return c.json({ error: error.message, code: error.code ?? 'permission/invalid' }, 400); }
+    const requestedMode = body.mode ?? 'ask';
+    if (permissionMode === 'manual' && ['execute','autonomous'].includes(requestedMode)) return c.json({ error: 'Manual permission allows read, plan and proposal only; executing or state-changing runs need Auto or a verified Full Admin Access grant.', code: 'permission/manual-readonly' }, 400);
+    const effectivePermissionProfile = permissionMode === 'full_admin' ? (['execute','autonomous'].includes(requestedMode) ? 'owner-authorized' : undefined) : permissionMode === 'manual' ? 'read-only' : (['ask-only','read-only','project-default'].includes(body.permissionProfile) ? body.permissionProfile : undefined);
+    const requestedModelId = body.modelId == null || body.modelId === '' || body.modelId === 'auto' ? null : String(body.modelId);
+    let selectedModel = null;
+    if (requestedModelId) {
+      selectedModel = db.prepare('SELECT id, source, identifier, lifecycle FROM models WHERE id = ?').get(requestedModelId) ?? null;
+      if (!selectedModel) return c.json({ error: 'The selected model is no longer available. Choose AUTO or refresh the model catalog.', code: 'model/not-found' }, 400);
+      if (selectedModel.source !== 'ollama' || !['qualified','active'].includes(selectedModel.lifecycle)) return c.json({ error: 'The selected model cannot be invoked by this runtime yet (only installed local Ollama models with active or qualified lifecycle are supported). Choose AUTO or a local model; no automatic substitution was made.', code: 'model/unsupported' }, 400);
+    }
     let ctx;
     try {
       ctx = createExecutionContext(db, {
@@ -1239,10 +1266,10 @@ export function createApp({
         agentId: body.agentId,
         sessionId: body.sessionId,
         conversationId: conversation.id,
-        permissionProfile: body.permissionProfile,
+        permissionProfile: effectivePermissionProfile,
         environment: body.environment,
         executionPolicy: body.executionPolicy,
-        mode: body.mode ?? 'ask',
+        mode: requestedMode,
       }, { ownerId: bootstrap.owner.id });
     } catch (error) {
       return c.json({ error: error.message, code: error.code ?? 'context/invalid' }, 400);
@@ -1269,8 +1296,8 @@ export function createApp({
     // Conversational modes bind a local model at enqueue; if none exists they
     // honestly wait instead of creating a work item or calling a paid API.
     const capacity = (ctx.mode === 'execute' || ctx.mode === 'autonomous') ? null : (() => {
-      const m = pickConversationModel();
-      return m ? { type: 'local_model', identifier: m.identifier, modelId: m.id, modelIdentifier: m.identifier } : null;
+      const m = selectedModel ?? pickConversationModel();
+      return m ? { type: 'local_model', identifier: m.identifier, modelId: m.id, modelIdentifier: m.identifier, ...(selectedModel ? { explicit: true } : {}) } : null;
     })();
     const parentPromptId = body.parentPromptId ?? null;
     if (parentPromptId) {
@@ -1280,11 +1307,13 @@ export function createApp({
     try {
       db.prepare(`INSERT INTO prompt_runs
           (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
-           conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+           conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json,
+           permission_mode, permission_grant_id, requested_model_id)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
         id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
         conversation.id, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
         initialStatus, JSON.stringify(commandId ? { commandId } : (body.metadata && typeof body.metadata === 'object' ? body.metadata : {})),
+        permissionMode, promptPermission.grant?.id ?? null, requestedModelId,
       );
     } catch (error) {
       if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
@@ -1303,9 +1332,9 @@ export function createApp({
       try { traceability.addRequirements(id, { projectId: ctx.projectId, requirements: body.requirements }); }
       catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
     }
-    pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · priority ${priority}`);
+    pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
     scheduler.kick();
-    return c.json({ id, position, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode }, 201);
+    return c.json({ id, position, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -2750,6 +2779,13 @@ export function createApp({
     try { return c.json(verification.readiness({ projectId })); } catch (error) { return productError(c, error); }
   });
 
+  // --- V6.0 permission engine (Auto / Manual / Full Admin Access) -------------
+  app.get('/api/v1/permissions/status', (c) => { const projectId = c.req.query('projectId') ?? null; if (!projectId) return c.json({ modes: ['auto','manual','full_admin'], activeGrants: [], note: 'Project scope required for grants.' }); try { return c.json(permissions.effective({ projectId, userId: bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permissions/grants', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.createGrant({ ...body, userId: bootstrap.owner.id, mode: 'full_admin' }), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permissions/grants/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permissions/revoke-all', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/permissions/audit', (c) => { try { return c.json({ events: permissions.events({ projectId: c.req.query('projectId') ?? null, userId: bootstrap.owner.id, limit: Number(c.req.query('limit') ?? 100) }) }); } catch (error) { return productError(c, error); } });
+
   // --- V6.0 Game Studio foundation -------------------------------------------
   app.get('/api/v1/game-studio/games', (c) => { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ games: gameStudio.listGames({ projectId }) }); });
   app.post('/api/v1/game-studio/games', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.createGame(body), 201); } catch (error) { return productError(c, error); } });
@@ -3468,6 +3504,7 @@ self.addEventListener('fetch', (e) => {
     traceability, objectives, verification,
     proactive, proactiveScheduler,
     gameStudio,
+    permissions,
     missions,
     reality,
     autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews, computeNetwork, commercial,

@@ -961,6 +961,9 @@ export function seedFullApplicationState(db, { dataDir }) {
     lease_expires_at: '2099-01-01T00:00:00.000Z', last_heartbeat_at: T0, created_at: T0, updated_at: T0,
   });
 
+  insert('permission_grants', { id: 'pg_syn_1', user_id: 'u_owner', project_id: 'p_alpha', mode: 'full_admin', scope_type: 'session', scope_id: 'sess_syn', ttl_seconds: 3600, metadata_json: '{}', created_at: T0, expires_at: '2027-01-01T00:00:00.000Z', revoked_at: null, revoked_reason: null });
+  insert('permission_events', { id: 'pe_syn_1', grant_id: 'pg_syn_1', user_id: 'u_owner', event_type: 'grant_created', detail_json: '{"projectId":"p_alpha"}', created_at: T0 });
+
   insert('commercial_editions', {
     id: 'ce_syn_1', tenant_id: 't_syn', key: 'founder-synthetic', name: 'Founder Synthetic',
     description: 'Synthetic edition fixture', license_model: 'subscription', seat_limit: 1,

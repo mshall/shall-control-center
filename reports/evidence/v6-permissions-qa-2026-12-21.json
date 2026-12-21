@@ -1,0 +1,31 @@
+{
+  "initial": "Auto — policy-bounded",
+  "manualStatus": "Manual — read / plan / proposal only",
+  "manualRejectToast": "Manual permission allows read, plan and proposal only; executing or state-changing runs need Auto or a verified Full Admin Access grant.",
+  "manualMessages": 0,
+  "modalHasScope": true,
+  "modalHasProtected": true,
+  "durationOptions": [
+    "Current session — 1 hour",
+    "Current conversation — 1 hour",
+    "Current task — 15 minutes",
+    "Specified window — 30 minutes",
+    "Project policy — 7 days"
+  ],
+  "afterCancel": "manual",
+  "grantedStatus": "Full Admin Access · session · expires Dec 21, 03:43 PM",
+  "grantId": "pg_b92de701-042",
+  "storedPref": "full_admin",
+  "fullAdminConversationId": "conv_19370cde-0a0",
+  "messagesReturned": true,
+  "settingsShowsFullAdmin": true,
+  "settingsShowsRevoke": true,
+  "activeAfterRevoke": 0,
+  "auditEvents": [
+    "grant_revoked",
+    "grant_created"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ]
+}

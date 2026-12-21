@@ -421,3 +421,7 @@ html[dir="rtl"] .brand-name { font-family: "Segoe UI", Tahoma, Arial, sans-serif
 .theme-row { flex-wrap: wrap; }
 
 .welcome .welcome-mark { display: flex; justify-content: center; margin: 0 auto 18px; }
+
+.permission-status { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+#v3-permission-revoke { padding: 4px 8px; font-size: 11px; }
+@media (max-width: 620px) { .permission-status { display: none; } }

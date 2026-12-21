@@ -108,6 +108,8 @@ export function renderV3Shell({ brand } = {}) {
               <option value="manual">Manual</option>
               <option value="full_admin">Full Admin Access</option>
             </select>
+            <span id="v3-permission-status" class="permission-status small muted" role="status" aria-live="polite"></span>
+            <button type="button" class="btn small ghost" id="v3-permission-revoke" hidden>Revoke</button>
           </div>
           <div class="composer-right">
             <span id="v3-composer-status" class="composer-status" role="status"></span>
