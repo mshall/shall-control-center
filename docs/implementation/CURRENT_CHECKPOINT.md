@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-174 — Proactive desktop notification API (macOS osascript, audited); 757 tests
+
+**Status: goal active round 22; #35/BR-09 still Partial.**
+
+- Added `ProactiveOsNotifier` + `POST /api/v1/intelligence/findings/:id/os-notify`: owner-triggered local macOS notification (`osascript display notification`, escaped), dry-run preview, active-finding gate, idempotent success audit (`posn_...`), failure audit, no network/external provider; injectable sender for tests.
+- New `v5-proactive-os-notify.test.js` passes: dry-run sends nothing, send calls sender once, replay skipped, resolved finding rejected, sender failure writes only failure audit. Full suite **757 tests, 756 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-173 — Optional compute worker-token max-age enforcement; 756 tests
 
 **Status: goal active round 21; #35/BR-09 still Partial.**

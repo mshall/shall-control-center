@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 export * from './v4.js';
 export * from './proactive.js';
 export * from './proactiveWebhook.js';
+export * from './proactiveOsNotify.js';
 export * from './missions.js';
 export * from './reality.js';
 export * from './autopilot.js';

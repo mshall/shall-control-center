@@ -50,7 +50,7 @@ import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
-  ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, ProactiveWebhookDeliverer, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
+  ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, ProactiveWebhookDeliverer, ProactiveOsNotifier, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
   AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
 } from '@shall/shall-product';
@@ -89,6 +89,7 @@ export function createApp({
   backupPassphrase = process.env.SHALL_BACKUP_PASSPHRASE ?? null,
   backupDir = process.env.SHALL_BACKUP_DIR ?? null,
   computeWorkerTokenMaxAgeMs = process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS === undefined ? null : Number(process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS),
+  proactiveOsSender = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -124,6 +125,7 @@ export function createApp({
   const proactive = new ProactiveService(db);
   const proactivePolicyRunner = new ProactivePolicyRunner({ service: proactive, db });
   const proactiveWebhook = new ProactiveWebhookDeliverer({ db, proactive, allowlist: proactiveWebhookAllowlist, secret: proactiveWebhookSecret });
+  const proactiveOsNotifier = new ProactiveOsNotifier({ db, proactive, ...(typeof proactiveOsSender === 'function' ? { sender: proactiveOsSender } : {}) });
   const savedProactiveSchedule = db.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
   const effectiveProactiveInterval = savedProactiveSchedule?.interval_ms ?? Number(proactiveScanIntervalMs);
   const proactiveScheduler = Number(effectiveProactiveInterval) > 0 ? new ProactiveScanScheduler({ service: proactive, db, intervalMs: Number(effectiveProactiveInterval) }) : null;
@@ -3036,6 +3038,12 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(proactive.setPolicy(c.req.param('id'), body.policy)); } catch (error) { return productError(c, error); }
   });
+  app.post('/api/v1/intelligence/findings/:id/os-notify', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { const result = await proactiveOsNotifier.notify(c.req.param('id'), { actor: bootstrap.owner.id, dryRun: body?.dryRun === true }); return c.json(result, result.delivered ? 201 : 200); }
+    catch (error) { return productError(c, error); }
+  });
+
   app.post('/api/v1/intelligence/findings/:id/webhook', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
