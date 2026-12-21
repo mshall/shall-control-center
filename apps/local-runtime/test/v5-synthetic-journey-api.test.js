@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createApp } from '../src/app.js';
 function setup() { return createApp({ dbPath: ':memory:', autoStartScheduler: false }); }
 async function req(app, path, { method = 'GET', body } = {}) {
@@ -32,4 +33,9 @@ test('V5 synthetic runner HTTP: plan steps, observed checks, skip, finish and pr
     assert.equal(journey.body.journey.finishedAt !== null, true); assert.equal(journey.body.journey.labels.syntheticOnly, true);
     assert.equal((await req(app, `/api/v1/synthetic/runs/${run.id}/result`, { method: 'POST', body: { taskSuccess: true, interactions: 1, durationMs: 1, evidence: 'should reject completed journey' } })).status, 400);
   } finally { runtime.db.close(); }
+});
+
+test('V5 synthetic journey UI: plan/record/skip/finish modal is wired with explicit synthetic-only limits', () => {
+  const ui = readFileSync(new URL('../src/v3-client.js', import.meta.url), 'utf8');
+  for (const needle of ['data-synthetic-journey="${esc(r.id)}"', 'if (t.dataset.syntheticJourney) { openSyntheticJourneyModal(t.dataset.syntheticJourney)', 'async function openSyntheticJourneyModal(runId)', 'Plan local synthetic journey', '/journey${projectQuery()}', 'steps/${encodeURIComponent(b.dataset.sjRecord)}', '/skip`', '/journey/finish`', 'Not a browser/emulator run or human research.', 'Interaction and duration metrics default to 0; this is not a browser run.']) assert.ok(ui.includes(needle), needle);
 });

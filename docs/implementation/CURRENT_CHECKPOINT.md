@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-164 — Synthetic journey UI form wired; 751 tests
+
+**Status: goal active round 12; #35/BR-09 still Partial.**
+
+- Added **Journey…** modal in Synthetic Journeys: plan local journey from JSON steps (example check+evidence), record observed/evidence per pending step, skip with required reason, finish journey (interaction/duration default 0, explicit not a browser run), view statuses/taskSuccess and synthetic labels.
+- New static UI assertions in `v5-synthetic-journey-api.test.js`; tests 2/2 pass; full suite **751 tests, 750 pass, 0 fail, 1 skipped**. Limits: static UI wiring test only, no live browser click/screenshot; runner remains deterministic local checks with owner-supplied observations, no browser/network/emulator execution.
+
 ## CP-2026-12-21-163 — Synthetic local journey-runner API wired; 750 tests
 
 **Status: goal active round 11; #35/BR-09 still Partial.**

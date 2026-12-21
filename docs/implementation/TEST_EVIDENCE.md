@@ -559,3 +559,7 @@ Added `createApp({ allowHealthRepairs })` (default env `SHALL_ENABLE_HEALTH_REPA
 ### CP-163 — Synthetic deterministic journey runner HTTP wiring
 
 Added project-scoped routes under `/api/v1/synthetic/runs/:id/journey`: read, plan steps, record step (passes only provided observed/evidence/note), skip step, finish. No browser/network/emulator/shell execution; observations/evidence remain owner/agent-supplied and labeled synthetic-only. New `apps/local-runtime/test/v5-synthetic-journey-api.test.js` passes (plan, observed check, evidence step, skip, derived `taskSuccess=false` when a step is skipped, finish/read, project scope 404, legacy result rejection after completed journey). Full suite **750 tests · 749 pass · 0 fail · 1 skipped**. Limits: API wiring only, no dedicated journey form in Synthetic UI; no real browser runner.
+
+### CP-164 — Synthetic journey UI modal
+
+Added Synthetic Journeys **Journey…** modal (`openSyntheticJourneyModal`) wiring the CP-163 API: JSON step planning, record pending step (observed JSON + optional evidence), skip with reason, finish with explicit not-a-browser-run confirm, status/list display and synthetic-only limits. Extended `v5-synthetic-journey-api.test.js` with static UI assertions; tests 2/2 pass. Full suite **751 tests · 750 pass · 0 fail · 1 skipped**. Limits: static UI test only (no live browser click/screenshot); local deterministic checks only.
