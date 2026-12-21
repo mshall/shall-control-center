@@ -1,0 +1,14 @@
+{
+  "created": {
+    "hasTitle": true,
+    "hasProposed": true,
+    "hasApprove": true,
+    "overflow": 0
+  },
+  "approved": {
+    "hasApproved": true,
+    "hasPin": true
+  },
+  "pinned": true,
+  "consoleErrors": []
+}

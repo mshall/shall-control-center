@@ -21,6 +21,7 @@ const VIEW_META = {
   reality: ['Engineering Reality', 'Capability evidence across requirements, implementation, integration, runtime, journey, business and operations'],
   autopilot: ['Prompt Autopilot', 'Evidence-based gap detection and bounded corrective planning'],
   handoffs: ['Context Handoff', 'Versioned portable context packages for continuing work with another qualified agent'],
+  memory: ['Memory', 'Owner-controlled preferences with scope, provenance, approval and immutable versions'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -42,6 +43,7 @@ const NAV = [
   { id: 'reality', label: 'Reality', icon: '◆', secondary: true },
   { id: 'autopilot', label: 'Autopilot', icon: '⟳', secondary: true },
   { id: 'handoffs', label: 'Handoff', icon: '⇄', secondary: true },
+  { id: 'memory', label: 'Memory', icon: '▤', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -59,7 +61,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -269,6 +271,7 @@ async function loadCurrentView() {
     else if (state.view === 'reality') await loadReality();
     else if (state.view === 'autopilot') await loadAutopilot();
     else if (state.view === 'handoffs') await loadHandoffs();
+    else if (state.view === 'memory') await loadMemory();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1096,6 +1099,43 @@ async function openHandoffModal() {
   $('#ho-prompt').focus();
 }
 
+const MEMORY_SCOPES = ['personal','global_engineering','organization','workspace','project','repository','agent','role','conversation','temporary_session'];
+const MEMORY_KINDS = ['explicit_owner_instruction','approved_preference','inferred_preference','historical_observation','temporary_context'];
+async function loadMemory() {
+  const [data, summary] = await Promise.all([api('/api/v1/memory?includeDeleted=1'), api('/api/v1/memory/summary')]);
+  const memories = await Promise.all((data.memories || []).map(async (m) => { try { return await api('/api/v1/memory/' + encodeURIComponent(m.id)); } catch { return m; } }));
+  state.memories = memories;
+  const cards = memories.length ? memories.map((m) => `<div class="card" style="margin-bottom:9px;">
+      <div class="row">${m.pinned ? '<span title="Pinned">📌</span>' : ''}<span class="status st-${m.status === 'approved' ? 'done' : m.status === 'proposed' ? 'in_progress' : m.status === 'rejected' ? 'blocked' : 'pending'}">${esc(m.status)}</span><span class="badge neutral">${esc(m.scope)}</span><span class="badge neutral">${esc(m.kind)}</span><strong style="flex:1;">${esc(m.title)}</strong>${m.projectId ? `<span class="muted small">${esc(m.projectId)}</span>` : '<span class="muted small">global / owner</span>'}</div>
+      <p style="margin:7px 0 5px;font-size:13px;">${esc(m.content)}</p>
+      <div class="muted small"><strong>Source:</strong> ${esc(m.source || 'owner')}${m.sourceRef ? ' · ' + esc(m.sourceRef) : ''}${m.expiresAt ? ' · expires ' + esc(fmtTime(m.expiresAt)) : ''} · updated ${esc(fmtTime(m.updatedAt))}</div>
+      ${m.rejectionReason ? `<div class="muted small" style="color:#ef4444;"><strong>Rejected:</strong> ${esc(m.rejectionReason)}</div>` : ''}
+      <details style="margin-top:7px;"><summary class="small muted">Why this applies / version history (${m.versions?.length ?? 0})</summary><div class="muted small" style="margin-top:5px;">${m.status === 'approved' ? 'Approved memory applies only in its declared scope. Project resolution includes project-scoped memories plus explicit global_engineering standards; personal memories are not automatically exposed to projects.' : 'Proposed/rejected/expired/deleted memory is not applied as policy.'}</div>${(m.versions || []).map((v) => `<div class="muted small" style="margin-top:4px;"><strong>v${v.version} · ${esc(v.status)}</strong> · ${esc(v.changedBy)}${v.changeReason ? ' — ' + esc(v.changeReason) : ''} · ${esc(fmtTime(v.createdAt))}</div>`).join('')}</details>
+      <div class="row" style="margin-top:9px;">${m.status === 'proposed' ? `<button class="btn small primary" data-memory-approve="${esc(m.id)}">Approve</button><button class="btn small" data-memory-reject="${esc(m.id)}">Reject…</button>` : ''}${m.status !== 'deleted' ? `<button class="btn small" data-memory-pin="${esc(m.id)}">${m.pinned ? 'Unpin' : 'Pin'}</button>` : ''}${m.status !== 'deleted' ? `<button class="btn small ghost" data-memory-delete="${esc(m.id)}">Delete</button>` : ''}</div>
+    </div>`).join('') : '<div class="empty"><h3>No saved memories</h3><p>Explicit owner instructions and approved preferences live here with their scope and source. Inferred observations stay proposed until you approve them.</p></div>';
+  const status = summary.byStatus || {};
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Memory</h2><p>Owner-controlled preferences. Approve, reject, pin, edit or delete; history is append-only. Only approved memory in its declared scope applies.</p></div><button class="btn primary" data-memory-new>＋ New memory</button></div>
+    <div class="filters"><span class="chip active">All <span class="n">${summary.total}</span></span><span class="chip">Approved <span class="n">${status.approved ?? 0}</span></span><span class="chip">Proposed <span class="n">${status.proposed ?? 0}</span></span><span class="chip">Pinned <span class="n">${summary.pinned ?? 0}</span></span><span class="chip">Expired <span class="n">${status.expired ?? 0}</span></span></div>
+    ${cards}</div>`;
+}
+function openMemoryModal() {
+  openModal(`<h2 id="v3-modal-title">New memory</h2><p>Explicit owner instructions/preferences are approved immediately; inferred/historical entries are proposed until you approve them. Temporary context requires an expiry.</p>
+    <div class="form-row"><label for="mem-title">Title</label><input class="input" id="mem-title" placeholder="Require independent verification" maxlength="240" /></div>
+    <div class="form-row"><label for="mem-content">Memory content</label><textarea class="input" id="mem-content" rows="3" placeholder="Prefer enterprise-quality engineering and evidence-based completion."></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mem-scope">Scope</label><select class="select" id="mem-scope">${MEMORY_SCOPES.map((x) => `<option value="${x}" ${x === 'project' && state.projectId ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="mem-kind">Kind</label><select class="select" id="mem-kind">${MEMORY_KINDS.map((x) => `<option value="${x}">${x}</option>`).join('')}</select></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mem-source">Source (optional)</label><input class="input" id="mem-source" placeholder="owner / observation" maxlength="240" /></div><div class="form-row" style="flex:1;"><label for="mem-expiry">Expiry (optional ISO time)</label><input class="input" id="mem-expiry" placeholder="2026-12-22T00:00:00Z" /></div></div>
+    <label class="small muted"><input type="checkbox" id="mem-pinned" /> Pin this memory</label>
+    <div class="form-actions"><button class="btn" id="mem-cancel">Cancel</button><button class="btn primary" id="mem-save">Save memory</button></div>`);
+  $('#mem-cancel').onclick = closeModal;
+  $('#mem-save').onclick = async () => {
+    const scope = $('#mem-scope').value;
+    if (scope === 'project' && !state.projectId) { toast('Select an explicit project first for project-scoped memory.'); return; }
+    const body = { scope, title: $('#mem-title').value.trim(), content: $('#mem-content').value.trim(), kind: $('#mem-kind').value, source: $('#mem-source').value.trim() || null, pinned: $('#mem-pinned').checked, expiresAt: $('#mem-expiry').value.trim() || null, projectId: ['personal','global_engineering','organization','workspace'].includes(scope) ? null : state.projectId };
+    try { await post('/api/v1/memory', body); closeModal(); await loadMemory(); toast('Memory saved.'); } catch (error) { toast(error.message); }
+  };
+  $('#mem-title').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1250,6 +1290,23 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'memory') {
+    if (t.hasAttribute('data-memory-new')) { openMemoryModal(); return; }
+    if (t.dataset.memoryApprove) { post(`/api/v1/memory/${encodeURIComponent(t.dataset.memoryApprove)}/approve`, { reason: 'Owner approved from Memory view' }).then(() => loadMemory()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.memoryReject) {
+      const why = prompt('Reason for rejecting this proposed memory (required):'); if (!why || !why.trim()) return;
+      post(`/api/v1/memory/${encodeURIComponent(t.dataset.memoryReject)}/reject`, { reason: why.trim() }).then(() => loadMemory()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.memoryPin) {
+      const m = (state.memories || []).find((x) => x.id === t.dataset.memoryPin); if (!m) return;
+      patch('/api/v1/memory/' + encodeURIComponent(m.id), { pinned: !m.pinned }).then(() => loadMemory()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.memoryDelete) {
+      if (!confirm('Soft-delete this memory? Version history stays intact and it will no longer apply.')) return;
+      post(`/api/v1/memory/${encodeURIComponent(t.dataset.memoryDelete)}/delete`, {}).then(() => loadMemory()).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'autopilot') {

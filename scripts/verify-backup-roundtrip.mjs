@@ -719,6 +719,17 @@ export function seedFullApplicationState(db, { dataDir }) {
     id: 'he_syn_1', handoff_id: 'ho_syn_1', type: 'created', actor: 'u_owner',
     detail_json: '{"version":1}', created_at: T0,
   });
+  insert('memory_entries', {
+    id: 'mem_syn_1', project_id: 'p_alpha', scope: 'project', scope_ref: 'synthetic', title: 'Synthetic preference',
+    content: 'Prefer reusable synthetic components.', kind: 'approved_preference', status: 'approved', pinned: 1,
+    source: 'synthetic-fixture', source_ref: 'fixture:memory:1', created_by: 'u_owner', approved_by: 'u_owner',
+    approved_at: T0, created_at: T0, updated_at: T0,
+  });
+  insert('memory_versions', {
+    id: 'mv_syn_1', memory_id: 'mem_syn_1', version: 1, title: 'Synthetic preference',
+    content: 'Prefer reusable synthetic components.', kind: 'approved_preference', status: 'approved', pinned: 1,
+    changed_by: 'u_owner', change_reason: 'created', created_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {

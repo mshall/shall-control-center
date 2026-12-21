@@ -31,6 +31,10 @@ Implemented migration 0021, gap analysis over canonical prompts/criteria/require
 
 Implemented migration 0022, versioned SHA-256 context packages, explicit exclusions/permissions note/$0 budget, claim/assertOwner/revoke/verify/events, separate `/api/v1/context-handoffs` namespace, Command Center Handoff UI (524 tests, 523 pass, 1 skip; V3 handoff route coexistence tested; browser audit and screenshot). Next: actual cross-provider execution/resume, executor ownership enforcement, conversation summary/decisions linkage, automatic secret redaction checks, handoff history UI.
 
+### Personal Memory update (CP-043)
+
+Implemented migration 0023, scoped memory entries/versions, explicit/inferred approval rules, expiry/pinning/soft delete, project resolution isolation, HTTP and Memory UI (527 tests, 526 pass, 1 skip; browser audit and screenshot). Next: wire approved scoped memory into agent/provider context assembly, add semantic search/conflict workflow, workspace/organization/role/agent inheritance rules, redaction enforcement and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-043 — V5.0 Personal AI Memory foundation
+
+**Status: private development branch; 527 tests (526 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0023_personal_memory` (`memory_entries`, append-only `memory_versions` protected by SQLite triggers); `MemoryService` with ten scopes, five kinds, explicit vs inferred approval rules, future-expiry temporary context and auto-expiry version events, pin/edit/delete/reject, provenance/source refs, immutable versions.
+- Scope isolation: project-scoped approved memories + explicit `global_engineering` standards only in `resolve(projectId)`; personal memories are not auto-exposed to projects; inferred/historical cannot apply before owner approval. `UPDATE/DELETE` on versions rejected.
+- HTTP `/api/v1/memory` list/create/get/update/approve/reject/delete/versions/resolve/summary; Command Center/Professional **Memory** UI: create modal, scope/kind/provenance/version disclosure, approve, reject, pin, delete.
+- Tests: **527 tests, 526 pass, 0 fail, 1 skip**. Browser synthetic audit: inferred memory created proposed, approved, pinned, versions visible, zero console errors, 1440×1000 zero overflow; evidence `reports/evidence/v5-memory-visual-2026-12-21.json`, `reports/screenshots/v5-memory-light.png`.
+- **Not done:** memory injection into provider prompt assembly, semantic search/conflict workflow, workspace/organization/role/agent inheritance, external redaction enforcement, plugin isolation; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, spec builder, context graph, compute network, model evolution, templates, Challenger, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-042 — V5.0 Session Handoff foundation
 
 **Status: private development branch; 524 tests (523 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

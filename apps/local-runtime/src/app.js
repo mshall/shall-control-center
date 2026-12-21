@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService,
+  AutopilotService, SessionHandoffService, MemoryService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -113,6 +113,7 @@ export function createApp({
   const reality = new RealityService(db);
   const autopilot = new AutopilotService(db);
   const sessionHandoffs = new SessionHandoffService(db);
+  const memory = new MemoryService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2897,6 +2898,55 @@ export function createApp({
   app.get('/api/v1/context-handoffs/:id/verify', (c) => { try { return c.json(sessionHandoffs.verify(c.req.param('id'))); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/context-handoffs/:id/events', (c) => { try { return c.json({ handoffId: c.req.param('id'), events: sessionHandoffs.events(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
 
+  // --- V5.0 Personal AI Memory -----------------------------------------------
+  app.get('/api/v1/memory/resolve', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json({ projectId, memories: memory.resolve({ projectId }) }); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/memory/summary', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json(memory.summary({ projectId }));
+  });
+  app.get('/api/v1/memory', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    const pinnedQ = c.req.query('pinned'); const pinned = pinnedQ === undefined ? null : pinnedQ === '1' || pinnedQ === 'true';
+    return c.json({ memories: memory.list({ projectId, scope: c.req.query('scope') ?? null, status: c.req.query('status') ?? null, kind: c.req.query('kind') ?? null, pinned, includeDeleted: c.req.query('includeDeleted') === '1' }) });
+  });
+  app.post('/api/v1/memory', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(memory.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/memory/:id', (c) => {
+    const m = memory.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!m || (projectId && m.projectId !== projectId)) return c.json({ error: 'memory not found in the explicit project' }, 404);
+    return c.json(m);
+  });
+  app.patch('/api/v1/memory/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const m = memory.get(c.req.param('id'), { includeVersions: false }); if (!m) return c.json({ error: 'memory not found' }, 404);
+      if (body.projectId && body.projectId !== m.projectId) return c.json({ error: 'memory not found in the explicit project' }, 404);
+      const patch = { ...body }; delete patch.projectId; delete patch.actor;
+      return c.json(memory.update(m.id, patch, { actor: body.actor ?? 'owner' }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/memory/:id/approve', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(memory.approve(c.req.param('id'), { actor: body.actor ?? 'owner', reason: body.reason })); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/memory/:id/reject', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(memory.reject(c.req.param('id'), { actor: body.actor ?? 'owner', reason: body.reason })); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/memory/:id/delete', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(memory.delete(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/memory/:id/versions', (c) => { try { return c.json({ memoryId: c.req.param('id'), versions: memory.versions(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2943,6 +2993,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs,
+    autopilot, sessionHandoffs, memory,
   };
 }
