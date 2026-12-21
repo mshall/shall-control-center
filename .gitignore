@@ -52,3 +52,6 @@ game/reference/ios/build/
 
 # Local Android manual build temp directory (sources/assets + reports/builds APK are tracked)
 game/reference/android/LanternMeadows/build/
+
+# apksigner v4 idsig sidecar (not part of the APK build evidence)
+reports/builds/*.idsig
