@@ -80,6 +80,7 @@ const OLLAMA_ENV = {
 const SOURCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const V3_STYLE = readFileSync(new URL('./v3-style.css', import.meta.url), 'utf8');
 const V3_CLIENT = readFileSync(new URL('./v3-client.js', import.meta.url), 'utf8');
+const V3_EXPERIENCE_ROUTE = readFileSync(new URL('./experienceRoute.js', import.meta.url), 'utf8');
 
 export function createApp({
   dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
@@ -4412,6 +4413,7 @@ export function createApp({
   app.get('/app', (c) => c.redirect('/v3'));
   app.get('/v3/style.css', (c) => c.body(V3_STYLE, 200, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/client.js', (c) => c.body(V3_CLIENT, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/v3/experienceRoute.js', (c) => c.body(V3_EXPERIENCE_ROUTE, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/manifest.webmanifest', (c) => c.json({
     name: brand.appName,
     short_name: brand.appName,
