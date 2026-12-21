@@ -1364,6 +1364,10 @@ const MISSION_STATUSES = ['draft','assessing','planning','ready','active','monit
 async function loadMissions() {
   const data = await api('/api/v1/missions' + projectQuery());
   const items = data.missions || [];
+  state.missions = items;
+  await Promise.all(items.filter((m) => m && m.execution === undefined).map(async (m) => {
+    try { const e = await api(`/api/v1/missions/${encodeURIComponent(m.id)}/execution`); if (e && typeof e === 'object') m.execution = e.execution || e; } catch { /* the ledger renders unavailable when absent */ }
+  }));
   const cards = items.length ? items.map((m) => `<div class="card" style="margin-bottom:9px;">
       <div class="row"><span class="status st-${['completed','verified'].includes(m.missionStatus) ? 'done' : ['blocked','suspended'].includes(m.missionStatus) ? 'blocked' : ['active','monitoring','reviewing'].includes(m.missionStatus) ? 'in_progress' : 'pending'}">${esc(m.missionStatus)}</span><strong style="flex:1;">${esc(m.title)}</strong><span class="badge neutral">autonomy ${esc(m.autonomyLevel)}</span></div>
       <p style="margin:7px 0 5px;color:var(--muted);font-size:12.5px;">${esc(m.businessJustification || 'No business justification recorded')}</p>
@@ -1375,6 +1379,7 @@ async function loadMissions() {
       ${m.milestones.length ? `<div class="muted small" style="margin-top:5px;"><strong>Milestones:</strong> ${m.milestones.map((x) => `<span class="badge ${x.status === 'done' ? 'green' : x.status === 'blocked' ? 'red' : 'neutral'}">${esc(x.title)} · ${esc(x.status)}</span>`).join(' ')}</div>` : ''}
       <details style="margin-top:7px;"><summary class="small muted">History (${m.history?.length ?? 0})</summary>${(m.history || []).map((e) => `<div class="muted small" style="margin-top:4px;"><strong>${esc(e.type)}</strong> · ${esc(e.summary)} <span class="muted">— ${esc(e.actor)} · ${esc(fmtTime(e.createdAt))}</span></div>`).join('')}</details>
       <div class="row" style="margin-top:9px;"><select class="plain-select" data-mission-to="${esc(m.id)}" aria-label="Transition mission ${esc(m.title)}">${MISSION_STATUSES.map((s) => `<option value="${s}" ${s === m.missionStatus ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="btn small" data-mission-transition="${esc(m.id)}">Apply transition</button><button class="btn small ghost" data-mission-replan="${esc(m.id)}">Replan scope…</button></div>
+      ${missionExecutionHtml(m)}
     </div>`).join('') : '<div class="empty"><h3>No missions yet</h3><p>A Mission is a long-running, measurable objective with explicit scope, exclusions, budgets, autonomy and stop conditions. This foundation records lifecycle and replanning history; autonomous agent execution is not claimed.</p></div>';
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Missions</h2><p>Strategic objectives with lifecycle, bounded autonomy metadata, evidence-gated verification and immutable change history.</p></div><button class="btn primary" data-mission-new>＋ New mission</button></div>${cards}</div>`;
 }
@@ -1388,6 +1393,8 @@ function openMissionModal() {
     <div class="row"><div class="form-row" style="flex:1;"><label for="mission-autonomy">Autonomy level</label><select class="select" id="mission-autonomy">${['L0','L1','L2','L3','L4','L5','L6'].map((l) => `<option value="${l}" ${l === 'L1' ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="mission-budget">Budget</label><input class="input" id="mission-budget" placeholder="$0 additional" /></div><div class="form-row" style="flex:1;"><label for="mission-deadline">Deadline</label><input class="input" id="mission-deadline" type="date" /></div></div>
     <div class="form-row"><label for="mission-verification">Verification policy</label><input class="input" id="mission-verification" placeholder="Independent verification required" /></div>
     <div class="form-row"><label for="mission-stop">Stop conditions</label><input class="input" id="mission-stop" placeholder="Owner denies scope; spend > $0; repeated failures" /></div>
+    <div class="form-row"><label for="mission-workforce">Declared workforce (optional, comma-separated labels)</label><input class="input" id="mission-workforce" placeholder="engineer-a, independent-reviewer" /></div>
+    <div class="muted small">Workforce labels are metadata used by the execution ledger's assignment rules; declaring a worker does not hire, authenticate or execute them.</div>
     <div class="form-actions"><button class="btn" id="mission-cancel">Cancel</button><button class="btn primary" id="mission-save">Create mission</button></div>`);
   $('#mission-cancel').onclick = closeModal;
   $('#mission-save').onclick = async () => {
@@ -1399,6 +1406,7 @@ function openMissionModal() {
       baseline: $('#mission-baseline').value.trim() || null, currentState: $('#mission-current').value.trim() || null, targetState: $('#mission-target').value.trim() || null,
       autonomyLevel: $('#mission-autonomy').value, budget: $('#mission-budget').value.trim() || null, deadline: $('#mission-deadline').value || null,
       verificationPolicy: $('#mission-verification').value.trim() || null, stopConditions: $('#mission-stop').value.trim() || null,
+      workforce: $('#mission-workforce').value.split(',').map((s) => s.trim()).filter(Boolean),
     };
     try { await post('/api/v1/missions', body); closeModal(); await loadMissions(); toast('Mission created in draft.'); } catch (error) { toast(error.message); }
   };
@@ -1420,6 +1428,260 @@ async function missionReplan(id) {
   } catch (error) { toast(error.message); }
 }
 
+function missionActorFor(missionId) {
+  return (state.missionActors || {})[missionId] || (state.missions || []).find((m) => m.id === missionId)?.owner || 'owner';
+}
+function missionActorFromCard(el) {
+  const card = el.closest('[data-mission-exec-card]');
+  return card?.querySelector('[data-mission-actor]')?.value.trim() || 'owner';
+}
+function missionOpenEscalations(e) {
+  if (Array.isArray(e?.openEscalations)) return e.openEscalations.filter((x) => x.status === 'open');
+  if (Array.isArray(e?.escalations)) return e.escalations.filter((x) => x.status === 'open');
+  return [];
+}
+function missionStepEvidenceHtml(step) {
+  const bits = [];
+  if (step.submission) bits.push(`<details style="margin-top:3px;"><summary class="small muted">Submission evidence</summary><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;max-height:200px;overflow:auto;">${esc(step.submission.evidence || '')}</pre><div class="muted small">by ${esc(step.submission.submittedBy || '—')} · ${esc(fmtTime(step.submission.submittedAt))}${step.submission.summary ? ' · ' + esc(step.submission.summary) : ''}</div></details>`);
+  if (step.verification) bits.push(`<details style="margin-top:3px;"><summary class="small muted">Verification — ${step.verification.accepted ? 'accepted' : 'rejected'}</summary><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;max-height:200px;overflow:auto;">${esc(step.verification.evidence || 'No independent evidence recorded.')}</pre><div class="muted small">by ${esc(step.verification.verifiedBy || '—')} · ${esc(fmtTime(step.verification.verifiedAt))}${step.verification.note ? ' · note: ' + esc(step.verification.note) : ''}</div></details>`);
+  if (step.lastRejection) bits.push(`<details style="margin-top:3px;"><summary class="small muted">Last rejection — cycle ${esc(step.lastRejection.cycle ?? '—')}</summary><div class="muted small">by ${esc(step.lastRejection.rejectedBy || '—')} · ${esc(fmtTime(step.lastRejection.rejectedAt))}${step.lastRejection.note ? ' · note: ' + esc(step.lastRejection.note) : ''}${step.lastRejection.evidence ? ' · evidence: ' + esc(step.lastRejection.evidence) : ''}</div></details>`);
+  return bits.length ? bits.join('') : '<span class="muted small">No evidence yet.</span>';
+}
+function missionStepActionsHtml(m, e, step) {
+  if (!e.authorized || e.stop) return '<span class="muted small">—</span>';
+  const parts = [];
+  const workforce = Array.isArray(m.workforce) ? m.workforce : [];
+  const openEsc = missionOpenEscalations(e).some((x) => x.stepKey === step.key && x.status === 'open');
+  if (step.status === 'queued' && e.canPlan) {
+    if (workforce.length) parts.push(`<div class="row" style="margin-top:0;"><select class="select" data-mission-assignee="${esc(step.key)}" data-mission-id="${esc(m.id)}" aria-label="Workforce assignee for step ${esc(step.key)}" style="max-width:190px;">${workforce.map((w) => `<option value="${esc(w)}">${esc(w)}</option>`).join('')}</select><button class="btn small" data-mission-assign="${esc(step.key)}" data-mission-id="${esc(m.id)}">Assign</button></div>`);
+    else parts.push('<span class="muted small">No declared workforce — assignment is unavailable. Declare mission.workforce via the missions API before assigning.</span>');
+  }
+  if (step.status === 'assigned' && e.canExecute) {
+    const ready = Array.isArray(e.readyStepKeys) && e.readyStepKeys.includes(step.key);
+    const title = !ready ? 'Every dependency must be verified and no open step escalation may exist before starting.' : 'Start as the assignee named in the actor label.';
+    parts.push(`<button class="btn small primary" data-mission-start="${esc(step.key)}" data-mission-id="${esc(m.id)}" ${ready && !openEsc ? '' : 'disabled'} title="${esc(title)}">Start</button><div class="muted small">Actor must be the assignee (${esc(step.assignee || '—')}).</div>`);
+  }
+  if (step.status === 'in_progress' && e.canExecute) parts.push(`<button class="btn small primary" data-mission-submit="${esc(step.key)}" data-mission-id="${esc(m.id)}">Submit evidence…</button>`);
+  if (step.status === 'submitted' && e.canVerify) parts.push(`<button class="btn small primary" data-mission-verify="${esc(step.key)}" data-mission-id="${esc(m.id)}">Verify…</button><div class="muted small">Owner or a different declared workforce member; not the assignee.</div>`);
+  if (!['verified', 'blocked'].includes(step.status) && (e.canPlan || e.canExecute || e.canVerify)) parts.push(`<button class="btn small ghost" data-mission-escalate="${esc(step.key)}" data-mission-id="${esc(m.id)}">Escalate…</button>`);
+  return parts.length ? parts.join('') : '<span class="muted small">No action available in this state.</span>';
+}
+function missionExecutionHtml(m) {
+  const e = m.execution;
+  if (!e || typeof e !== 'object') return '<div class="card" style="margin-top:8px;box-shadow:none;"><strong>Execution ledger</strong><div class="muted small" style="margin-top:4px;">Execution ledger unavailable on this runtime response.</div></div>';
+  const auth = e.authorization || null;
+  const limits = e.limits || auth?.limits || {};
+  const stop = e.stop || null;
+  const counts = e.counts || {};
+  const steps = Array.isArray(e.steps) ? e.steps : [];
+  const escalations = Array.isArray(e.escalations) ? e.escalations : [];
+  const openEscCount = missionOpenEscalations(e).length;
+  const execEvents = (m.history || []).filter((ev) => ev.detail && ev.detail.execution === true);
+  const canAuthorize = !auth && !stop && ['planning', 'ready', 'active', 'monitoring'].includes(m.missionStatus);
+  const canStop = !!auth && !stop && !['completed', 'cancelled'].includes(m.missionStatus) && (e.canPlan || e.canExecute || e.canVerify);
+  const canEscalate = !!auth && !stop && (e.canPlan || e.canExecute || e.canVerify);
+  const stepRows = steps.map((step) => `<tr>
+      <td><code>${esc(step.key)}</code><div>${esc(step.title)}</div>${step.description ? `<div class="muted small">${esc(step.description)}</div>` : ''}${step.escalationId ? `<div class="muted small">escalation ${esc(step.escalationId)}</div>` : ''}</td>
+      <td>${Array.isArray(step.dependsOn) && step.dependsOn.length ? step.dependsOn.map((d) => `<span class="badge neutral">${esc(d)}</span>`).join(' ') : '—'}</td>
+      <td><span class="badge ${step.status === 'verified' ? 'green' : step.status === 'blocked' ? 'red' : step.status === 'submitted' ? 'blue' : step.status === 'in_progress' ? 'orange' : 'neutral'}">${esc(step.status)}</span>${step.blockedReason ? `<div class="muted small">${esc(step.blockedReason)}</div>` : ''}${step.haltedFrom ? `<div class="muted small">halted from ${esc(step.haltedFrom)}</div>` : ''}</td>
+      <td>${esc(step.assignee || '—')}${step.assignedBy ? `<div class="muted small">by ${esc(step.assignedBy)}</div>` : ''}</td>
+      <td>${esc(step.attempts ?? 0)} / ${esc(step.corrections ?? 0)}</td>
+      <td>${missionStepEvidenceHtml(step)}</td>
+      <td>${missionStepActionsHtml(m, e, step)}</td>
+    </tr>`).join('');
+  const escalationHtml = escalations.length ? escalations.map((es) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><span class="badge ${es.status === 'open' ? 'orange' : 'green'}">${esc(es.status || 'open')}</span> <span class="badge neutral">${esc(es.condition || 'condition')}</span> ${es.stepKey ? `step <code>${esc(es.stepKey)}</code>` : 'mission-level'} <code>${esc(es.id || '—')}</code></div><div class="criterion-evidence">${esc(es.reason || 'No reason recorded.')} · raised by ${esc(es.raisedBy || '—')} · ${esc(fmtTime(es.raisedAt))}${es.source ? ' · source ' + esc(es.source) : ''}${es.resolution ? ' · resolution: ' + esc(es.resolution) + ' (' + esc(es.resolvedBy || '—') + ', ' + esc(fmtTime(es.resolvedAt)) + ')' : ''}</div></div>${es.status === 'open' && canEscalate ? `<button class="btn small" data-mission-resolve="${esc(es.id)}" data-mission-id="${esc(m.id)}">Resolve…</button>` : ''}</div>`).join('') : '<div class="muted small">No escalations recorded.</div>';
+  const execEventHtml = execEvents.length ? `<details style="margin-top:6px;"><summary class="small muted">Execution events in history (${execEvents.length})</summary>${execEvents.map((ev) => `<div class="muted small" style="margin-top:3px;"><strong>${esc(ev.type)}</strong>${ev.detail?.kind ? ' · ' + esc(ev.detail.kind) : ''} — ${esc(ev.summary)} <span class="muted">· ${esc(ev.actor)} · ${esc(fmtTime(ev.createdAt))}</span></div>`).join('')}</details>` : '';
+  return `<div class="card" data-mission-exec-card="${esc(m.id)}" style="margin-top:8px;box-shadow:none;padding:12px;">
+    <div class="row"><strong>Execution ledger</strong><span class="badge ${e.state === 'active' ? 'green' : e.state === 'stopped' ? 'red' : e.state === 'not_authorized' ? 'neutral' : 'orange'}">${esc(e.state || 'not_authorized')}</span><span class="badge green">$0 spend boundary</span><span class="badge neutral">records state only</span><span class="badge neutral">canPlan ${e.canPlan ? 'yes' : 'no'}</span><span class="badge neutral">canExecute ${e.canExecute ? 'yes' : 'no'}</span><span class="badge neutral">canVerify ${e.canVerify ? 'yes' : 'no'}</span></div>
+    <div class="muted small" style="margin-top:4px;">Records state only — no agent, tool, provider, payment or destructive action is run from this ledger. Spend is fixed at $0.</div>
+    ${auth ? `<div class="small" style="margin-top:5px;"><strong>Authorization:</strong> <code>${esc(auth.id)}</code> · by ${esc(auth.authorizedBy || '—')} · ${esc(fmtTime(auth.authorizedAt))}${auth.note ? ' · ' + esc(auth.note) : ''}</div><div class="muted small" style="margin-top:3px;">Grant limits: maxSpendUsd $0 · maxSteps ${esc(limits.maxSteps ?? '—')} · maxActiveSteps ${esc(limits.maxActiveSteps ?? '—')} · maxCorrectionCycles ${esc(limits.maxCorrectionCycles ?? '—')} · actual spend $0</div>` : '<div class="muted small" style="margin-top:5px;">Not owner-authorized yet. An owner must explicitly authorize a $0 execution slice before steps can be queued or assigned.</div>'}
+    ${stop ? `<div class="card" style="margin-top:6px;border-color:#ef4444;"><strong>Execution stopped:</strong> ${esc(stop.condition || '—')} — ${esc(stop.reason || '—')}<div class="muted small">by ${esc(stop.stoppedBy || '—')} · ${esc(fmtTime(stop.stoppedAt))} · terminal for this ledger (no resume).</div></div>` : ''}
+    <div class="row" style="margin-top:6px;"><span class="badge neutral">queued ${esc(counts.queued ?? 0)}</span><span class="badge neutral">assigned ${esc(counts.assigned ?? 0)}</span><span class="badge orange">in progress ${esc(counts.in_progress ?? 0)}</span><span class="badge blue">submitted ${esc(counts.submitted ?? 0)}</span><span class="badge green">verified ${esc(counts.verified ?? 0)}</span><span class="badge ${counts.blocked ? 'red' : 'neutral'}">blocked ${esc(counts.blocked ?? 0)}</span><span class="muted small">ready steps: ${esc((e.readyStepKeys || []).join(', ') || 'none')} · active: ${esc((e.activeStepKeys || []).join(', ') || 'none')} · open escalations: ${esc(openEscCount)}</span></div>
+    ${auth ? `<div class="form-row" style="margin-top:7px;"><label for="mission-actor-${esc(m.id)}">Actor label for the next execution action (server remains authoritative)</label><input class="input" id="mission-actor-${esc(m.id)}" data-mission-actor="${esc(m.id)}" value="${esc((state.missionActors || {})[m.id] || m.owner || 'owner')}" maxlength="120" /><div class="muted small" style="margin-top:3px;">Owner actions require the mission owner label. Start/submit require the step's assignee; verification requires the owner or another declared workforce member. The API route must bind the authenticated identity and must not trust this label as an authorization decision.</div></div>` : ''}
+    <div class="row" style="margin-top:7px;">${canAuthorize ? `<button class="btn small primary" data-mission-authorize="${esc(m.id)}">Authorize $0 execution…</button>` : ''}${auth && e.canPlan ? `<button class="btn small" data-mission-add-steps="${esc(m.id)}">Queue steps…</button>` : ''}${canEscalate ? `<button class="btn small ghost" data-mission-escalate-mission="${esc(m.id)}">Record escalation…</button>` : ''}${canStop ? `<button class="btn small ghost" data-mission-stop="${esc(m.id)}">Stop execution…</button>` : ''}</div>
+    ${steps.length ? `<div style="overflow-x:auto;margin-top:8px;"><table class="cmp"><thead><tr><th>Step</th><th>Depends on</th><th>Status</th><th>Assignee</th><th>Attempts / corrections</th><th>Evidence</th><th>Actions</th></tr></thead><tbody>${stepRows}</tbody></table></div>` : '<div class="muted small" style="margin-top:7px;">No steps queued in this ledger.</div>'}
+    <div class="section-heading muted small" style="margin-top:9px;">Escalations (${escalations.length})</div>
+    ${escalationHtml}
+    ${execEventHtml}
+  </div>`;
+}
+function openMissionAuthorizeModal(missionId) {
+  const m = (state.missions || []).find((x) => x.id === missionId); if (!m) { toast('Mission not found.'); return; }
+  const actor = missionActorFor(missionId);
+  openModal(`<h2 id="v3-modal-title">Authorize $0 execution — ${esc(m.title)}</h2>
+    <p>Record one owner grant for this mission's execution slice. Additional spend is fixed at <strong>$0</strong> and cannot be raised here. The service enforces maxSteps, maxActiveSteps and maxCorrectionCycles and cannot silently widen the grant. This records state only — no agent or paid action is run.</p>
+    <div class="form-row"><label for="mission-auth-note">Authorization note (optional)</label><textarea class="input" id="mission-auth-note" rows="2" maxlength="2000" placeholder="Owner approves this bounded $0 slice"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mission-auth-max-steps">maxSteps (blank = effective default; 1–100)</label><input class="input" id="mission-auth-max-steps" type="number" min="1" max="100" step="1" /></div><div class="form-row" style="flex:1;"><label for="mission-auth-max-active">maxActiveSteps (blank = default; 1–10)</label><input class="input" id="mission-auth-max-active" type="number" min="1" max="10" step="1" /></div><div class="form-row" style="flex:1;"><label for="mission-auth-max-corrections">maxCorrectionCycles (blank = default; 0–10)</label><input class="input" id="mission-auth-max-corrections" type="number" min="0" max="10" step="1" /></div></div>
+    <div class="muted small">Limits may only tighten the effective mission or default limits. maxSpendUsd: 0 is always included. Re-authorizing is refused by the service.</div>
+    <div class="form-actions"><button class="btn" id="mission-auth-cancel">Cancel</button><button class="btn primary" id="mission-auth-save">Authorize $0 execution</button></div>`);
+  $('#mission-auth-cancel').onclick = closeModal;
+  $('#mission-auth-save').onclick = async () => {
+    try {
+      const limits = { maxSpendUsd: 0 };
+      for (const [id, key, min, max] of [['mission-auth-max-steps', 'maxSteps', 1, 100], ['mission-auth-max-active', 'maxActiveSteps', 1, 10], ['mission-auth-max-corrections', 'maxCorrectionCycles', 0, 10]]) {
+        const raw = ($('#' + id)?.value || '').trim(); if (raw === '') continue;
+        const value = Number(raw);
+        if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${key} must be an integer from ${min} to ${max}, or blank.`);
+        limits[key] = value;
+      }
+      const note = ($('#mission-auth-note')?.value || '').trim();
+      const r = await post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/authorize`, { note: note || null, limits, actor, projectId: state.projectId });
+      const authId = r?.execution?.authorization?.id || r?.authorization?.id || '';
+      closeModal(); await loadMissions(); toast(`Execution authorized${authId ? ': ' + authId : ''} — $0 spend boundary.`);
+    } catch (error) { toast(error.message); }
+  };
+  $('#mission-auth-note').focus();
+}
+function addMissionStepRow(item = {}) {
+  const host = $('#mission-steps-rows'); if (!host) return;
+  const row = document.createElement('div');
+  row.className = 'card'; row.dataset.missionStepRow = ''; row.style.cssText = 'padding:10px;margin-bottom:8px;box-shadow:none;';
+  row.innerHTML = '<div class="row" style="align-items:flex-end;"><div class="form-row" style="flex:1;min-width:150px;"><label>Key (letters, digits, . _ -)</label><input class="input" data-mission-step-field="key" maxlength="64" placeholder="draft-plan" /></div><div class="form-row" style="flex:2;min-width:200px;"><label>Title (required)</label><input class="input" data-mission-step-field="title" maxlength="240" /></div><button type="button" class="btn small ghost" data-mission-step-remove>Remove row</button></div><div class="form-row"><label>Description (optional)</label><input class="input" data-mission-step-field="description" maxlength="1000" /></div><div class="form-row"><label>Depends on keys (comma-separated, optional)</label><input class="input" data-mission-step-field="dependsOn" placeholder="draft-plan, review-plan" /></div>';
+  const set = (field, value) => { const el = row.querySelector(`[data-mission-step-field="${field}"]`); if (el) el.value = value == null ? '' : String(value); };
+  set('key', item.key); set('title', item.title); set('description', item.description);
+  set('dependsOn', Array.isArray(item.dependsOn) ? item.dependsOn.join(', ') : (item.dependsOn || ''));
+  row.querySelector('[data-mission-step-remove]').onclick = () => row.remove();
+  host.appendChild(row);
+}
+function openMissionQueueStepsModal(missionId) {
+  const m = (state.missions || []).find((x) => x.id === missionId); const e = m?.execution;
+  if (!m || !e?.authorization?.id) { toast('Authorize execution first.'); return; }
+  const actor = missionActorFor(missionId);
+  openWideModal(`<h2 id="v3-modal-title">Queue owner-supplied steps — ${esc(m.title)}</h2>
+    <p>Write the decomposition explicitly. No automatic or LLM decomposition is performed. Each step is recorded at <strong>estimatedCostUsd: 0</strong>; dependencies must already exist or be in this batch, and cycles are rejected by the service. Queueing records a plan only — no agent executes it here.</p>
+    <div class="muted small">Grant limits: maxSteps ${esc(e.limits?.maxSteps ?? '—')} · maxActiveSteps ${esc(e.limits?.maxActiveSteps ?? '—')} · maxCorrectionCycles ${esc(e.limits?.maxCorrectionCycles ?? '—')} · authorization <code>${esc(e.authorization.id)}</code>. Steps already queued: ${esc((e.steps || []).length)}.</div>
+    <div id="mission-steps-rows" style="margin-top:8px;max-height:42vh;overflow:auto;"></div>
+    <div class="row"><button class="btn small" id="mission-steps-add" type="button">＋ Add step row</button></div>
+    <div class="form-actions"><button class="btn" id="mission-steps-cancel">Cancel</button><button class="btn primary" id="mission-steps-save">Queue steps</button></div>`);
+  addMissionStepRow();
+  $('#mission-steps-add').onclick = () => addMissionStepRow();
+  $('#mission-steps-cancel').onclick = closeModal;
+  $('#mission-steps-save').onclick = async () => {
+    try {
+      const rows = Array.from(document.querySelectorAll('#mission-steps-rows [data-mission-step-row]'));
+      const steps = [];
+      for (const row of rows) {
+        const value = (field) => (row.querySelector(`[data-mission-step-field="${field}"]`)?.value || '').trim();
+        const key = value('key'); const title = value('title'); const description = value('description'); const deps = value('dependsOn');
+        if (!key && !title && !description && !deps) continue;
+        if (!key) throw new Error('Every non-empty row needs a step key.');
+        if (!title) throw new Error(`Step "${key}" needs a title.`);
+        const step = { key, title, dependsOn: deps ? deps.split(',').map((d) => d.trim()).filter(Boolean) : [], estimatedCostUsd: 0 };
+        if (description) step.description = description;
+        steps.push(step);
+      }
+      if (!steps.length) throw new Error('Add at least one step row.');
+      await post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/steps`, { steps, actor, authorizationId: e.authorization.id, projectId: state.projectId });
+      closeModal(); await loadMissions(); toast(`Queued ${steps.length} owner-supplied step(s).`);
+    } catch (error) { toast(error.message); }
+  };
+}
+function openMissionSubmitModal(missionId, stepKey, actor) {
+  const m = (state.missions || []).find((x) => x.id === missionId); const e = m?.execution;
+  if (!e?.authorization?.id) { toast('Execution is not authorized.'); return; }
+  const step = (e.steps || []).find((s) => s.key === stepKey); if (!step) { toast('Step not found.'); return; }
+  openWideModal(`<h2 id="v3-modal-title">Submit step evidence — ${esc(stepKey)}</h2>
+    <p>Submit recorded text evidence for <strong>${esc(step.title)}</strong> as ${esc(actor)}. Evidence is required (max 8000 characters). This records state only — no command, file or agent is executed. The assigned worker must submit; actualCostUsd is fixed at $0.</p>
+    <div class="form-row"><label for="mission-submit-evidence">Evidence (required)</label><textarea class="input" id="mission-submit-evidence" rows="5" maxlength="8000" placeholder="Test log, artifact reference or observed result"></textarea></div>
+    <div class="form-row"><label for="mission-submit-summary">Summary (optional)</label><input class="input" id="mission-submit-summary" maxlength="2000" /></div>
+    <div class="form-actions"><button class="btn" id="mission-submit-cancel">Cancel</button><button class="btn primary" id="mission-submit-save">Submit evidence</button></div>`);
+  $('#mission-submit-cancel').onclick = closeModal;
+  $('#mission-submit-save').onclick = async () => {
+    try {
+      const evidence = ($('#mission-submit-evidence')?.value || '').trim();
+      if (!evidence) throw new Error('Submitting a step requires evidence.');
+      const summary = ($('#mission-submit-summary')?.value || '').trim();
+      await post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/steps/${encodeURIComponent(stepKey)}/submit`, { evidence, summary: summary || null, actualCostUsd: 0, actor, authorizationId: e.authorization.id, projectId: state.projectId });
+      closeModal(); await loadMissions(); toast('Step submitted for independent verification.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#mission-submit-evidence').focus();
+}
+function openMissionVerifyModal(missionId, stepKey, actor) {
+  const m = (state.missions || []).find((x) => x.id === missionId); const e = m?.execution;
+  if (!e?.authorization?.id) { toast('Execution is not authorized.'); return; }
+  const step = (e.steps || []).find((s) => s.key === stepKey); if (!step) { toast('Step not found.'); return; }
+  openWideModal(`<h2 id="v3-modal-title">Independent verification — ${esc(stepKey)}</h2>
+    <p>Review the submission evidence for <strong>${esc(step.title)}</strong>. The assignee (${esc(step.assignee || '—')}) cannot verify this step. Accept requires independent evidence; reject requires a note or evidence. This records a state decision only — no automatic verification or re-run is performed.</p>
+    ${step.submission ? `<div class="card" style="box-shadow:none;padding:10px;"><strong>Submitted evidence</strong><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;max-height:200px;overflow:auto;">${esc(step.submission.evidence || '')}</pre><div class="muted small">by ${esc(step.submission.submittedBy || '—')} · ${esc(fmtTime(step.submission.submittedAt))}${step.submission.summary ? ' · ' + esc(step.submission.summary) : ''}</div></div>` : ''}
+    <div class="form-row"><label for="mission-verify-decision">Decision</label><select class="select" id="mission-verify-decision"><option value="accept">accept</option><option value="reject">reject</option></select></div>
+    <div class="form-row"><label for="mission-verify-evidence">Independent evidence (required to accept)</label><textarea class="input" id="mission-verify-evidence" rows="3" maxlength="8000"></textarea></div>
+    <div class="form-row"><label for="mission-verify-note">Note (required to reject without evidence)</label><input class="input" id="mission-verify-note" maxlength="2000" /></div>
+    <div class="form-actions"><button class="btn" id="mission-verify-cancel">Cancel</button><button class="btn primary" id="mission-verify-save">Record verification</button></div>`);
+  $('#mission-verify-cancel').onclick = closeModal;
+  $('#mission-verify-save').onclick = async () => {
+    try {
+      const decision = $('#mission-verify-decision')?.value === 'reject' ? 'reject' : 'accept';
+      const evidence = ($('#mission-verify-evidence')?.value || '').trim(); const note = ($('#mission-verify-note')?.value || '').trim();
+      if (decision === 'accept' && !evidence) throw new Error('Accept requires independent evidence.');
+      if (decision === 'reject' && !evidence && !note) throw new Error('Reject requires a note or evidence.');
+      await post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/steps/${encodeURIComponent(stepKey)}/verify`, { decision, evidence: evidence || null, note: note || null, actor, authorizationId: e.authorization.id, projectId: state.projectId });
+      closeModal(); await loadMissions(); toast(`Step verification recorded: ${decision}.`);
+    } catch (error) { toast(error.message); }
+  };
+  $('#mission-verify-evidence').focus();
+}
+function openMissionStopModal(missionId, actor) {
+  const m = (state.missions || []).find((x) => x.id === missionId); if (!m) { toast('Mission not found.'); return; }
+  openModal(`<h2 id="v3-modal-title">Stop execution — ${esc(m.title)}</h2>
+    <p>Stopping this execution ledger is <strong>terminal — no resume</strong>. Every non-terminal step becomes blocked (<code>execution_stopped</code>), ready steps empty, and all later execution mutations are rejected. Verified steps stay verified. The mission lifecycle status is not changed by this action.</p>
+    <div class="form-row"><label for="mission-stop-condition">Condition (required, max 200 chars)</label><input class="input" id="mission-stop-condition" maxlength="200" placeholder="owner_request" /></div>
+    <div class="form-row"><label for="mission-stop-reason">Reason (required, max 2000 chars)</label><textarea class="input" id="mission-stop-reason" rows="3" maxlength="2000"></textarea></div>
+    <div class="form-actions"><button class="btn" id="mission-stop-cancel">Cancel</button><button class="btn danger" id="mission-stop-save">Stop execution</button></div>`);
+  $('#mission-stop-cancel').onclick = closeModal;
+  $('#mission-stop-save').onclick = async () => {
+    try {
+      const condition = ($('#mission-stop-condition')?.value || '').trim(); const reason = ($('#mission-stop-reason')?.value || '').trim();
+      if (!condition) throw new Error('Stop condition is required.');
+      if (!reason) throw new Error('Stop reason is required.');
+      await post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/stop`, { condition, reason, actor, projectId: state.projectId });
+      closeModal(); await loadMissions(); toast('Execution stopped (terminal for this ledger).');
+    } catch (error) { toast(error.message); }
+  };
+  $('#mission-stop-condition').focus();
+}
+function openMissionEscalateModal(missionId, actor, presetStepKey = '') {
+  const m = (state.missions || []).find((x) => x.id === missionId); const e = m?.execution;
+  if (!e?.authorization?.id) { toast('Execution is not authorized.'); return; }
+  const eligible = (e.steps || []).filter((s) => !['verified', 'blocked'].includes(s.status));
+  const stepOptions = '<option value="">Mission-level flag only (no step is blocked)</option>' + eligible.map((s) => `<option value="${esc(s.key)}" ${s.key === presetStepKey ? 'selected' : ''}>${esc(s.key)} · ${esc(s.title)} · ${esc(s.status)}</option>`).join('');
+  openModal(`<h2 id="v3-modal-title">Record escalation — ${esc(m.title)}</h2>
+    <p>Record a mission-level flag or block one step pending an owner decision. An open step escalation blocks that step; a mission-level escalation is only a recorded flag and does not change mission status. A manual step escalation restores the previous status when the owner resolves it; a correction-cycle block stays blocked.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mission-escalate-condition">Condition (max 200 chars)</label><input class="input" id="mission-escalate-condition" maxlength="200" value="owner_attention" /></div><div class="form-row" style="flex:1;"><label for="mission-escalate-step">Scope</label><select class="select" id="mission-escalate-step">${stepOptions}</select></div></div>
+    <div class="form-row"><label for="mission-escalate-reason">Reason (required, max 2000 chars)</label><textarea class="input" id="mission-escalate-reason" rows="3" maxlength="2000"></textarea></div>
+    <div class="form-actions"><button class="btn" id="mission-escalate-cancel">Cancel</button><button class="btn primary" id="mission-escalate-save">Record escalation</button></div>`);
+  $('#mission-escalate-cancel').onclick = closeModal;
+  $('#mission-escalate-save').onclick = async () => {
+    try {
+      const reason = ($('#mission-escalate-reason')?.value || '').trim(); if (!reason) throw new Error('Escalation reason is required.');
+      const condition = ($('#mission-escalate-condition')?.value || '').trim() || 'owner_attention';
+      const stepKey = $('#mission-escalate-step')?.value || null;
+      await post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/escalations`, { condition, reason, stepKey, actor, authorizationId: e.authorization.id, projectId: state.projectId });
+      closeModal(); await loadMissions(); toast(stepKey ? `Escalation recorded; step ${stepKey} blocked pending owner decision.` : 'Mission-level escalation recorded.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#mission-escalate-reason').focus();
+}
+function openMissionResolveModal(missionId, escalationId, actor) {
+  const m = (state.missions || []).find((x) => x.id === missionId); const e = m?.execution;
+  const es = (e?.escalations || []).find((x) => x.id === escalationId); if (!es) { toast('Escalation not found.'); return; }
+  openModal(`<h2 id="v3-modal-title">Resolve escalation — ${esc(es.id)}</h2>
+    <p>Owner resolution of <strong>${esc(es.condition || 'escalation')}</strong>${es.stepKey ? ` for step <code>${esc(es.stepKey)}</code>` : ' (mission-level)'}.</p>
+    <div class="card" style="box-shadow:none;padding:10px;"><div class="muted small">Reason: ${esc(es.reason || '—')}</div><div class="muted small">Raised by ${esc(es.raisedBy || '—')} · ${esc(fmtTime(es.raisedAt))}${es.source ? ' · source ' + esc(es.source) : ''}</div></div>
+    <div class="form-row"><label for="mission-resolve-resolution">Resolution (required, max 2000 chars)</label><textarea class="input" id="mission-resolve-resolution" rows="3" maxlength="2000"></textarea></div>
+    <div class="muted small">Resolving closes this escalation record. A step blocked by a manual step escalation returns to its previous non-terminal status; a correction-cycle-limit block stays blocked.</div>
+    <div class="form-actions"><button class="btn" id="mission-resolve-cancel">Cancel</button><button class="btn primary" id="mission-resolve-save">Resolve escalation</button></div>`);
+  $('#mission-resolve-cancel').onclick = closeModal;
+  $('#mission-resolve-save').onclick = async () => {
+    try {
+      const resolution = ($('#mission-resolve-resolution')?.value || '').trim(); if (!resolution) throw new Error('Resolution is required.');
+      await post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/escalations/${encodeURIComponent(escalationId)}/resolve`, { escalationId, resolution, actor, projectId: state.projectId });
+      closeModal(); await loadMissions(); toast('Escalation resolved.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#mission-resolve-resolution').focus();
+}
+
 const REALITY_DIMENSIONS = ['requirements','implementation','integration','runtime','user_journey','business_outcome','operational_readiness'];
 const REALITY_EVIDENCE_TYPES = ['source_reference','commit','git_diff','test_execution','browser_screenshot','browser_trace','synthetic_workflow','api_verification','build_output','review_record','deployment_identifier','runtime_health','business_metric'];
 async function loadReality() {
@@ -1438,7 +1700,7 @@ async function loadReality() {
       ${cap.missingDimensions.length ? `<div class="muted small" style="margin-top:5px;"><strong>Missing fresh evidence:</strong> ${cap.missingDimensions.map((d) => `<span class="badge neutral">${esc(d)}</span>`).join(' ')}</div>` : ''}
       ${cap.nextStep ? `<div class="muted small" style="margin-top:5px;"><strong>Next evidence step:</strong> ${esc(cap.nextStep.state)}${cap.nextStep.dimension ? ' · ' + esc(cap.nextStep.dimension) : ''}${cap.nextStep.evidenceType ? ' · ' + esc(cap.nextStep.evidenceType) : ''}</div>` : '<div class="muted small" style="margin-top:5px;"><strong>Next step:</strong> none — keep evidence fresh.</div>'}
       <details style="margin-top:7px;"><summary class="small muted">SHOW ME PROOF — ${cap.evidence.length} evidence item(s)</summary>${cap.evidence.map((e) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(e.dimension)} · ${esc(e.evidenceType)} ${e.stale ? '<span class="badge red">stale</span>' : '<span class="badge green">fresh</span>'}</div><div class="criterion-evidence">${esc(e.reference)}${e.summary ? ' — ' + esc(e.summary) : ''}${e.stale ? ' · ' + esc(e.staleReasons.join(', ')) : ''}</div></div></div>`).join('') || '<div class="muted small">No evidence recorded. Claims remain proposed until proof exists.</div>'}</details>
-      <div class="row" style="margin-top:9px;"><button class="btn small primary" data-reality-evidence="${esc(cap.id)}">+ Evidence</button><button class="btn small ghost" data-reality-revision="${esc(cap.id)}">Set revision…</button><button class="btn small ghost" data-reality-incident="${esc(cap.id)}">Report incident…</button>${cap.incident ? `<button class="btn small" data-reality-clear="${esc(cap.id)}">Clear incident</button>` : ''}</div>
+      <div class="row" style="margin-top:9px;"><button class="btn small primary" data-reality-evidence="${esc(cap.id)}">+ Evidence</button><button class="btn small" data-reality-receipt-new="${esc(cap.id)}">Record local receipt…</button><button class="btn small ghost" data-reality-receipts="${esc(cap.id)}">Receipts…</button><button class="btn small ghost" data-reality-revision="${esc(cap.id)}">Set revision…</button><button class="btn small ghost" data-reality-incident="${esc(cap.id)}">Report incident…</button>${cap.incident ? `<button class="btn small" data-reality-clear="${esc(cap.id)}">Clear incident</button>` : ''}</div>
     </div>`).join('');
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Engineering Reality</h2><p>What is actually verified? State is computed from fresh evidence and linked requirement status — never assigned as an arbitrary score.</p></div><button class="btn primary" data-reality-new>＋ New capability</button></div>
     <div class="card" style="margin-bottom:12px;"><div class="row"><span class="status st-${readiness.ready ? 'done' : 'blocked'}">${readiness.ready ? 'Ready by fresh evidence' : 'Not ready'}</span></div><div class="muted small" style="margin-top:6px;">${readiness.reasons.length ? readiness.reasons.map((r) => `<div>• ${esc(r)}</div>`).join('') : 'No blocking reasons recorded.'}</div><div class="muted small" style="margin-top:5px;">Fresh evidence is invalidated by TTL, source revision or environment changes; stale claims drop back to their evidenced state.</div></div>
@@ -1482,20 +1744,277 @@ async function realityPost(path, body, message) {
   try { await post(path, body); await loadReality(); toast(message); } catch (error) { toast(error.message); }
 }
 
+const REALITY_RECEIPT_KINDS = ['command', 'test', 'browser_run'];
+const REALITY_RECEIPT_EVIDENCE_TYPES = {
+  command: ['build_output', 'api_verification', 'runtime_health'],
+  test: ['test_execution'],
+  browser_run: ['browser_trace', 'browser_screenshot', 'synthetic_workflow'],
+};
+const REALITY_RECEIPT_CAVEAT = 'Owner-supplied local receipt — recorded, not independently verified; command was not run by this service.';
+function realityReceiptEvidenceOptions(kind, selected = '') {
+  return '<option value="">default for kind</option>' + (REALITY_RECEIPT_EVIDENCE_TYPES[kind] || []).map((t) => `<option value="${esc(t)}" ${t === selected ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+function realityReceiptResultHtml(result) {
+  const receipt = result?.receipt || {};
+  const cap = result?.capability || null;
+  const reasons = Array.isArray(receipt.staleReasons) ? receipt.staleReasons : [];
+  return `<div class="card" style="margin-top:10px;">
+    <div class="row"><span class="badge ${receipt.status === 'passed' ? 'green' : 'red'}">${esc(receipt.status || 'unknown')}</span><span class="badge neutral">${esc(receipt.kind || 'receipt')}</span><span class="badge neutral">exit ${esc(receipt.exitCode ?? '—')}</span>${result?.deduped ? '<span class="badge blue">already recorded — no duplicate evidence added</span>' : '<span class="badge neutral">new receipt</span>'}${receipt.stale ? '<span class="badge red">stale</span>' : '<span class="badge green">fresh</span>'}${receipt.incident ? `<span class="badge red">incident ${esc(receipt.incident.state || 'linked')}</span>` : ''}</div>
+    <div class="small" style="margin-top:5px;">receipt <code>${esc(receipt.id || '—')}</code> · counts as evidence: ${receipt.countsAsEvidence ? 'yes' : 'no'} · evidence ${esc(receipt.evidenceId || 'none')}</div>
+    ${reasons.length ? `<div class="small" style="margin-top:4px;">stale reasons: ${reasons.map((reason) => `<span class="badge orange">${esc(reason)}</span>`).join(' ')}</div>` : ''}
+    ${cap ? `<div class="small" style="margin-top:4px;">Recomputed capability state: <strong>${esc(cap.state || '—')}</strong>${cap.verifiedState ? ' · verified from fresh evidence ' + esc(cap.verifiedState) : ''}${cap.freshness ? ` · fresh ${esc(cap.freshness.fresh)}/${esc(cap.freshness.total)}` : ''}</div>` : ''}
+    <div class="muted small" style="margin-top:5px;">${esc(REALITY_RECEIPT_CAVEAT)}</div></div>`;
+}
+function collectRealityReceiptBody() {
+  const kind = $('#rr-kind')?.value || 'command';
+  if (!REALITY_RECEIPT_KINDS.includes(kind)) throw new Error('Receipt kind must be command, test or browser_run.');
+  const command = ($('#rr-command')?.value || '').trim();
+  if (!command) throw new Error('Command is required.');
+  const exitRaw = ($('#rr-exit-code')?.value || '').trim();
+  if (exitRaw === '') throw new Error('Exit code is required — it is never defaulted.');
+  const exitCode = Number(exitRaw);
+  if (!Number.isInteger(exitCode) || exitCode < 0 || exitCode > 255) throw new Error('Exit code must be an integer from 0 to 255.');
+  const outputDigest = ($('#rr-digest')?.value || '').trim();
+  if (!outputDigest) throw new Error('Output SHA-256 digest is required.');
+  const outputExcerpt = ($('#rr-excerpt')?.value || '').trim();
+  if (!outputExcerpt) throw new Error('Output excerpt is required. Redact secrets before saving.');
+  const observedAt = ($('#rr-observed-at')?.value || '').trim();
+  if (!observedAt) throw new Error('Observed at is required (ISO timestamp).');
+  const freshnessTtlSeconds = Number(($('#rr-ttl')?.value || '').trim());
+  if (!Number.isInteger(freshnessTtlSeconds) || freshnessTtlSeconds < 1 || freshnessTtlSeconds > 31536000) throw new Error('Freshness TTL must be an integer from 1 to 31536000 seconds.');
+  const confidenceRaw = ($('#rr-confidence')?.value || '').trim();
+  const confidence = Number(confidenceRaw);
+  if (confidenceRaw === '' || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) throw new Error('Confidence must be a finite number from 0 to 1.');
+  const source = ($('#rr-prov-source')?.value || '').trim();
+  const recordedBy = ($('#rr-prov-by')?.value || '').trim();
+  if (!source) throw new Error('Provenance source is required.');
+  if (!recordedBy) throw new Error('Recorded by is required.');
+  const provenance = { source, recordedBy };
+  const note = ($('#rr-prov-note')?.value || '').trim();
+  if (note) provenance.note = note;
+  const body = { projectId: state.projectId, kind, command, exitCode, outputDigest, outputExcerpt, observedAt, freshnessTtlSeconds, confidence, provenance };
+  const revision = ($('#rr-source-revision')?.value || '').trim();
+  if (revision) body.sourceRevision = revision;
+  const environment = ($('#rr-environment')?.value || '').trim();
+  if (environment) body.environment = environment;
+  const dimension = $('#rr-dimension')?.value || '';
+  if (dimension) body.dimension = dimension;
+  const evidenceType = $('#rr-evidence-type')?.value || '';
+  if (evidenceType) body.evidenceType = evidenceType;
+  if (exitCode !== 0) {
+    const incidentState = $('#rr-incident-state')?.value || '';
+    if (incidentState) {
+      if (!['degraded', 'regressed'].includes(incidentState)) throw new Error('Incident state must be degraded or regressed.');
+      const incidentReason = ($('#rr-incident-reason')?.value || '').trim();
+      if (!incidentReason) throw new Error('Incident reason is required when linking a failed receipt to an incident.');
+      body.incident = { state: incidentState, reason: incidentReason };
+    }
+  }
+  return body;
+}
+function openRealityReceiptModal(capId) {
+  const cap = (state.realityCaps || []).find((c) => c.id === capId);
+  if (!cap) { toast('Capability not found in the loaded project.'); return; }
+  const kindOptions = REALITY_RECEIPT_KINDS.map((k) => `<option value="${k}">${k}</option>`).join('');
+  const dimOptions = '<option value="">default for kind</option>' + REALITY_DIMENSIONS.map((d) => `<option value="${d}">${d}</option>`).join('');
+  openWideModal(`<h2 id="v3-modal-title">Record local run receipt — ${esc(cap.name)}</h2>
+    <p>${esc(REALITY_RECEIPT_CAVEAT)} Paste facts from your own terminal, test or browser run. No command is executed, no output is captured and no browser is launched by this service. Output may contain secrets — redact the excerpt before saving.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="rr-kind">Kind</label><select class="select" id="rr-kind">${kindOptions}</select></div><div class="form-row" style="flex:1;"><label for="rr-evidence-type">Evidence type</label><select class="select" id="rr-evidence-type">${realityReceiptEvidenceOptions('command')}</select></div><div class="form-row" style="flex:1;"><label for="rr-dimension">Dimension</label><select class="select" id="rr-dimension">${dimOptions}</select></div></div>
+    <div class="form-row"><label for="rr-command">Command (explicit, max 2000 chars)</label><input class="input" id="rr-command" maxlength="2000" placeholder="node --test test/qa.test.js" /></div>
+    <div class="row"><div class="form-row" style="width:170px;"><label for="rr-exit-code">Exit code (required, 0–255)</label><input class="input" id="rr-exit-code" type="number" min="0" max="255" step="1" /></div><div class="form-row" style="flex:1;min-width:240px;"><label for="rr-observed-at">Observed at (ISO timestamp, required)</label><input class="input" id="rr-observed-at" placeholder="2026-12-21T10:00:00Z" /></div></div>
+    <div class="form-row"><label for="rr-digest">Output SHA-256 digest (64 hex chars, optional sha256: prefix)</label><input class="input" id="rr-digest" maxlength="80" placeholder="sha256:…" /></div>
+    <div class="form-row"><label for="rr-excerpt">Redacted output excerpt (max 4000 chars)</label><textarea class="input" id="rr-excerpt" rows="3" maxlength="4000"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="rr-source-revision">Source revision (optional, defaults to capability)</label><input class="input" id="rr-source-revision" maxlength="200" value="${esc(cap.currentRevision || '')}" /></div><div class="form-row" style="flex:1;"><label for="rr-environment">Environment (optional, defaults to capability)</label><input class="input" id="rr-environment" maxlength="160" value="${esc(cap.environment || '')}" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="rr-ttl">Freshness TTL seconds (1–31536000)</label><input class="input" id="rr-ttl" type="number" min="1" max="31536000" step="1" value="604800" /></div><div class="form-row" style="flex:1;"><label for="rr-confidence">Confidence (0–1)</label><input class="input" id="rr-confidence" type="number" min="0" max="1" step="0.05" value="0.8" /></div></div>
+    <div class="section-heading muted small">Provenance (owner supplied)</div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="rr-prov-source">Source (required)</label><input class="input" id="rr-prov-source" maxlength="160" placeholder="local-terminal / local-browser" /></div><div class="form-row" style="flex:1;"><label for="rr-prov-by">Recorded by (required)</label><input class="input" id="rr-prov-by" maxlength="160" placeholder="owner" /></div></div>
+    <div class="form-row"><label for="rr-prov-note">Provenance note (optional)</label><input class="input" id="rr-prov-note" maxlength="1000" /></div>
+    <div id="rr-incident-wrap" hidden><div class="section-heading muted small">Optional incident link (failed receipts only)</div><div class="row"><div class="form-row" style="flex:1;"><label for="rr-incident-state">Incident state</label><select class="select" id="rr-incident-state"><option value="">No incident link</option><option value="degraded">degraded</option><option value="regressed">regressed</option></select></div><div class="form-row" style="flex:2;"><label for="rr-incident-reason">Incident reason (required when linked)</label><input class="input" id="rr-incident-reason" maxlength="2000" /></div></div></div>
+    <div class="muted small">A failed receipt never counts as passing evidence and never changes capability state unless you explicitly link an incident. Identical replays dedupe; changed values for the same run conflict and write nothing.</div>
+    <div id="reality-receipt-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="reality-receipt-cancel">Close</button><button class="btn ghost" id="reality-receipts-from-modal">View receipts</button><button class="btn primary" id="reality-receipt-save">Record receipt</button></div>`);
+  const exitInput = $('#rr-exit-code');
+  const syncIncident = () => { const wrap = $('#rr-incident-wrap'); if (!wrap) return; const raw = exitInput.value.trim(); wrap.hidden = raw === '' || Number(raw) === 0; };
+  exitInput.oninput = syncIncident;
+  $('#rr-kind').onchange = () => { const selected = $('#rr-evidence-type').value; $('#rr-evidence-type').innerHTML = realityReceiptEvidenceOptions($('#rr-kind').value, selected); };
+  $('#reality-receipt-cancel').onclick = closeModal;
+  $('#reality-receipts-from-modal').onclick = () => openRealityReceiptsModal(capId);
+  $('#reality-receipt-save').onclick = async () => {
+    const resultEl = $('#reality-receipt-result');
+    try {
+      const body = collectRealityReceiptBody();
+      const r = await post(`/api/v1/reality/capabilities/${encodeURIComponent(capId)}/receipts`, body);
+      if (resultEl) resultEl.innerHTML = realityReceiptResultHtml(r);
+      toast(r.deduped ? 'Receipt already recorded — no duplicate evidence added.' : `Local receipt recorded (${r.receipt?.status || 'saved'}).`);
+      await loadReality();
+    } catch (error) {
+      if (resultEl) resultEl.innerHTML = `<div class="card" style="margin-top:10px;"><span class="badge red">Receipt not recorded</span> <span class="small">${esc(error.message)}</span></div>`;
+      toast(error.message);
+    }
+  };
+  $('#rr-command').focus();
+}
+async function openRealityReceiptsModal(capId, filters = {}) {
+  const cap = (state.realityCaps || []).find((c) => c.id === capId);
+  const status = ['passed', 'failed'].includes(filters.status) ? filters.status : '';
+  const incidentLinked = Boolean(filters.incidentLinked);
+  const q = new URLSearchParams();
+  if (state.projectId) q.set('projectId', state.projectId);
+  if (status) q.set('status', status);
+  if (incidentLinked) q.set('incidentLinked', '1');
+  let data = null; let loadError = '';
+  try { data = await api(`/api/v1/reality/capabilities/${encodeURIComponent(capId)}/receipts?${q.toString()}`); }
+  catch (error) { loadError = error.message || 'Receipts unavailable'; }
+  const receipts = Array.isArray(data?.receipts) ? data.receipts : [];
+  const rows = receipts.map((r) => {
+    const reasons = Array.isArray(r.staleReasons) ? r.staleReasons : [];
+    const prov = r.provenance || {};
+    return `<tr>
+      <td>${esc(r.kind)}</td>
+      <td><span class="badge ${r.status === 'passed' ? 'green' : 'red'}">${esc(r.status)}</span><div class="muted small">${r.countsAsEvidence ? 'counts as evidence' : 'not evidence'}${r.evidenceId ? ' · ' + esc(r.evidenceId) : ''}</div></td>
+      <td>${esc(r.exitCode)}</td>
+      <td><code>${esc(r.command)}</code></td>
+      <td>${esc(fmtTime(r.observedAt))}</td>
+      <td><code style="word-break:break-all;font-size:11px;">${esc(r.outputDigest)}</code></td>
+      <td>${esc(prov.source || '—')}<div class="muted small">by ${esc(prov.recordedBy || '—')}${prov.note ? ' · ' + esc(prov.note) : ''}</div></td>
+      <td>${r.stale ? '<span class="badge red">stale</span>' : '<span class="badge green">fresh</span>'}<div class="muted small">TTL ${esc(r.freshnessTtlSeconds ?? '—')}s · expires ${esc(r.expiresAt ? fmtTime(r.expiresAt) : '—')}</div>${reasons.map((x) => `<span class="badge orange">${esc(x)}</span>`).join(' ')}</td>
+      <td>${r.incident ? `<span class="badge red">${esc(r.incident.state || 'incident')}</span><div class="muted small">${esc(r.incident.reason || '')}</div>` : '—'}</td>
+    </tr>`;
+  }).join('');
+  const excerptList = receipts.map((r) => `<details style="margin-top:5px;"><summary class="small muted">${esc(r.id)} · ${esc(r.kind)} · exit ${esc(r.exitCode)}</summary><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;overflow:auto;">${esc(r.outputExcerpt || '')}</pre><div class="muted small">source revision ${esc(r.sourceRevision || '—')} · environment ${esc(r.environment || '—')}</div></details>`).join('');
+  openWideModal(`<h2 id="v3-modal-title">Local run receipts — ${esc(cap?.name || capId)}</h2>
+    <p>${esc(REALITY_RECEIPT_CAVEAT)} Read-only history of owner-recorded local runs, including failed receipts (failed receipts are never passing evidence).</p>
+    <div class="row" style="align-items:flex-end;">
+      <div class="form-row" style="width:180px;"><label for="reality-receipts-status">Status filter</label><select class="select" id="reality-receipts-status"><option value="" ${status === '' ? 'selected' : ''}>all statuses</option><option value="passed" ${status === 'passed' ? 'selected' : ''}>passed</option><option value="failed" ${status === 'failed' ? 'selected' : ''}>failed</option></select></div>
+      <label class="small muted"><input type="checkbox" id="reality-receipts-incident" ${incidentLinked ? 'checked' : ''}/> incident-linked only</label>
+      <button class="btn small" id="reality-receipts-apply">Apply filters</button>
+      <button class="btn small ghost" id="reality-receipts-new">Record receipt…</button>
+    </div>
+    ${loadError ? `<div class="card" style="margin-top:8px;"><span class="badge red">Receipts unavailable</span> <span class="small">${esc(loadError)}</span></div>` : receipts.length ? `<div style="overflow-x:auto;margin-top:8px;"><table class="cmp"><thead><tr><th>Kind</th><th>Status</th><th>Exit</th><th>Command</th><th>Observed</th><th>Digest</th><th>Provenance</th><th>TTL / stale</th><th>Incident</th></tr></thead><tbody>${rows}</tbody></table></div>${excerptList ? `<details style="margin-top:8px;"><summary class="small muted">Escaped excerpts (${receipts.length})</summary>${excerptList}</details>` : ''}` : '<div class="empty"><h3>No local receipts recorded for this capability</h3><p>Record a receipt from your own local command, test or browser run. A filter with no matches also shows this empty state.</p></div>'}
+    <div class="form-actions"><button class="btn primary" id="reality-receipts-close">Close</button></div>`);
+  $('#reality-receipts-close').onclick = closeModal;
+  $('#reality-receipts-new').onclick = () => openRealityReceiptModal(capId);
+  $('#reality-receipts-apply').onclick = () => openRealityReceiptsModal(capId, { status: $('#reality-receipts-status')?.value || '', incidentLinked: Boolean($('#reality-receipts-incident')?.checked) });
+}
+
 async function loadAutopilot() {
   if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Prompt Autopilot analyses canonical prompt requirements and acceptance criteria inside one explicit project.</p></div></div>'; return; }
   const data = await api('/api/v1/autopilot/runs?projectId=' + encodeURIComponent(state.projectId));
   const runs = data.runs || [];
+  state.autopilotRuns = runs;
+  const audits = await Promise.all(runs.map(async (r) => {
+    const [executions, steps] = await Promise.all([
+      api(`/api/v1/autopilot/runs/${encodeURIComponent(r.id)}/executions?limit=10`).catch(() => null),
+      api(`/api/v1/autopilot/runs/${encodeURIComponent(r.id)}/steps?limit=100`).catch(() => null),
+    ]);
+    return { runId: r.id, executions, steps };
+  }));
+  const auditsByRun = new Map(audits.map((a) => [a.runId, a]));
   const cards = runs.length ? runs.map((r) => `<div class="card" style="margin-bottom:10px;">
       <div class="row"><span class="status st-${r.status === 'verified' ? 'done' : r.status === 'stopped' ? 'blocked' : 'in_progress'}">${esc(r.status)}</span><strong>${esc(r.scope)} scope</strong><span class="growth muted small">cycle ${r.cycle} · gaps ${r.gapCount} · open ${r.openGapCount} · max cycles ${r.config.maxCorrectionCycles} · max ${r.config.maxDurationMinutes}min · max spend $${r.config.maxSpendUsd}</span></div>
       <div class="muted small" style="margin-top:5px;">${r.stoppedReason ? `Stopped: ${esc(r.stoppedReason)}` : `Required improvement ${r.config.requiredImprovementPercent}% · repeated failure threshold ${r.config.repeatedFailureThreshold}`}</div>
-      ${r.gaps.map((g) => `<div class="criterion" style="margin-top:7px;"><div class="criterion-main"><div class="criterion-title">${esc(g.description)}</div><div class="criterion-evidence">${esc(g.sourceType)} · ${esc(g.requirementKey || g.sourceId)} · ${esc(g.gapType)} · ${esc(g.status)}${g.evidence ? ' · evidence: ' + esc(g.evidence) : ''}</div></div><span class="badge ${['failed','blocked','high','critical'].includes(g.severity) ? 'red' : 'orange'}">${esc(g.severity)}</span><div class="row" style="margin-top:5px;">${['verified','dismissed'].includes(g.status) || r.status === 'stopped' ? '' : `<button class="btn small" data-autopilot-gap-verify="${esc(g.id)}">Verify…</button><button class="btn small ghost" data-autopilot-gap-dismiss="${esc(g.id)}">Dismiss</button>`}</div></div>`).join('') || '<div class="muted small" style="margin-top:6px;">No gaps detected in this analysis.</div>'}
+      ${r.gaps.map((g) => `<div class="criterion" style="margin-top:7px;"><div class="criterion-main"><div class="criterion-title">${esc(g.description)}</div><div class="criterion-evidence">${esc(g.sourceType)} · ${esc(g.requirementKey || g.sourceId)} · ${esc(g.gapType)} · ${esc(g.status)}${g.evidence ? ' · evidence: ' + esc(g.evidence) : ''}</div></div><span class="badge ${['failed','blocked','high','critical'].includes(g.severity) ? 'red' : 'orange'}">${esc(g.severity)}</span><div class="row" style="margin-top:5px;">${g.correctivePromptId ? `<button class="btn small ghost" data-open-progress="${esc(g.correctivePromptId)}">Open corrective prompt</button>` : ''}${['verified','dismissed'].includes(g.status) || r.status === 'stopped' ? '' : `<button class="btn small" data-autopilot-gap-verify="${esc(g.id)}">Verify…</button><button class="btn small ghost" data-autopilot-gap-dismiss="${esc(g.id)}">Dismiss</button>`}</div></div>`).join('') || '<div class="muted small" style="margin-top:6px;">No gaps detected in this analysis.</div>'}
       ${r.status === 'stopped' ? '' : `<div class="row" style="margin-top:8px;"><button class="btn small ghost" data-autopilot-plan="${esc(r.id)}">View bounded plan</button><button class="btn small ghost" data-autopilot-stop="${esc(r.id)}">Stop run…</button></div>`}
+      ${autopilotAuditHtml(r, auditsByRun.get(r.id))}
     </div>`).join('') : '<div class="empty"><h3>No gap analyses yet</h3><p>Analyze the project to compare original prompt requirements and acceptance criteria with recorded evidence. Autopilot flags gaps and prepares a bounded plan; it does not silently execute corrections in this slice.</p></div>';
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Prompt Autopilot</h2><p>Evidence-based gap detection and bounded corrective planning. No additional spending; execution is plan-only until approved.</p></div><button class="btn primary" data-autopilot-analyze>Analyze project</button></div>${cards}</div>`;
 }
 async function autopilotGap(id, body, msg) {
   try { await patch('/api/v1/autopilot/gaps/' + encodeURIComponent(id), body); await loadAutopilot(); toast(msg); } catch (error) { toast(error.message); }
+}
+
+function autopilotDecisionOutcomeBadge(outcome) {
+  const cls = outcome === 'queued' ? 'green' : outcome === 'preview' ? 'blue' : outcome === 'failed' ? 'red' : outcome === 'skipped' ? 'neutral' : 'orange';
+  return `<span class="badge ${cls}">${esc(outcome || 'unknown')}</span>`;
+}
+function renderAutopilotExecutionResultHtml(r) {
+  if (!r) return '';
+  const counts = r.counts || {};
+  const budget = r.budget || {};
+  const decisions = Array.isArray(r.decisions) ? r.decisions : [];
+  const guards = Array.isArray(r.guarantees) ? r.guarantees : [];
+  const rows = decisions.map((d) => `<tr>
+      <td><code>${esc(d.gapId || '—')}</code></td>
+      <td>${autopilotDecisionOutcomeBadge(d.outcome)}</td>
+      <td>${esc(d.reasonCode || '—')}${d.reason ? `<div class="muted small">${esc(d.reason)}</div>` : ''}${d.error ? `<div class="muted small" style="color:var(--red);">${esc(d.error)}</div>` : ''}</td>
+      <td>${esc(d.severity || '—')} · ${esc(d.gapType || '—')}</td>
+      <td>${esc(d.promptId || '—')}</td>
+    </tr>`).join('');
+  return `<div class="card" style="margin-top:10px;">
+    <div class="row"><span class="badge ${r.status === 'completed' ? 'green' : r.status === 'failed' ? 'red' : 'orange'}">${esc(r.status || 'unknown')}</span><span class="badge ${r.dryRun ? 'blue' : 'neutral'}">${r.dryRun ? 'dry run — nothing queued or written' : 'queue requested'}</span><code>${esc(r.executionId || '—')}</code></div>
+    <div class="muted small" style="margin-top:5px;">examined ${esc(counts.examined ?? 0)} · queued ${esc(counts.queued ?? 0)} · previewed ${esc(counts.previewed ?? 0)} · skipped ${esc(counts.skipped ?? 0)} · failed ${esc(counts.failed ?? 0)} · already queued ${esc(counts.alreadyQueued ?? 0)}</div>
+    ${budget.maxCorrectionCycles != null ? `<div class="muted small" style="margin-top:3px;">cycle budget max ${esc(budget.maxCorrectionCycles)} · already queued ${esc(budget.alreadyQueued ?? 0)} · remaining ${esc(budget.remainingCorrectionCycles ?? 0)} · max steps ${esc(budget.maxSteps ?? '—')} · max duration ${esc(budget.maxDurationMinutes ?? '—')}min${budget.durationDeadline ? ' · window ends ' + esc(fmtTime(budget.durationDeadline)) : ''}</div>` : ''}
+    ${decisions.length ? `<div style="overflow-x:auto;margin-top:7px;"><table class="cmp"><thead><tr><th>Gap</th><th>Outcome</th><th>Reason code / detail</th><th>Severity · gap type</th><th>Prompt</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="muted small" style="margin-top:6px;">No decisions were returned.</div>'}
+    <div class="muted small" style="margin-top:6px;">${r.dryRun ? 'Dry run preview — no prompt was queued, no gap was linked and no execution audit row was written.' : 'Queued read-only plan prompts only (mode=plan, $0). No work item, code change, automatic remediation or automatic verification is performed. If no local conversational model is attached, a queued prompt settles as waiting at $0.'}</div>
+    ${guards.length ? `<div class="muted small" style="margin-top:3px;">Guarantees: ${guards.map((g) => esc(g)).join(' · ')}</div>` : ''}
+    ${r.error ? `<div class="small" style="margin-top:5px;color:var(--red);">${esc(r.error)}</div>` : ''}
+  </div>`;
+}
+function autopilotAuditHtml(run, audit) {
+  const openGaps = (run.gaps || []).filter((g) => g.status === 'open');
+  const executions = Array.isArray(audit?.executions?.executions) ? audit.executions.executions : null;
+  const steps = Array.isArray(audit?.steps?.steps) ? audit.steps.steps : null;
+  const execHtml = executions === null ? '<div class="muted small">Execution audit unavailable on this runtime.</div>' : executions.length ? executions.map((e) => `<details style="margin-top:5px;"><summary class="small muted"><span class="badge ${e.status === 'completed' ? 'green' : e.status === 'failed' ? 'red' : 'orange'}">${esc(e.status || 'execution')}</span> ${e.dryRun ? 'dry run' : 'recorded execution'} · ${esc(fmtTime(e.ts))} · queued ${esc(e.counts?.queued ?? 0)} · skipped ${esc(e.counts?.skipped ?? 0)} · failed ${esc(e.counts?.failed ?? 0)}</summary>${renderAutopilotExecutionResultHtml(e)}</details>`).join('') : '<div class="muted small">No execution audit rows recorded yet.</div>';
+  const stepHtml = steps === null ? '<div class="muted small">Step audit unavailable on this runtime.</div>' : steps.length ? steps.map((s) => `<div class="muted small" style="margin-top:4px;"><span class="badge ${s.outcome === 'queued' ? 'green' : ['failed','cancelled'].includes(s.outcome) ? 'red' : 'orange'}">${esc(s.outcome || 'step')}</span> <code>${esc(s.gapId || '—')}</code> · ${esc(s.reasonCode || '—')}${s.promptId ? ` · prompt <code>${esc(s.promptId)}</code>` : ''}${s.promptStatus ? ' · ' + esc(s.promptStatus) : ''}${s.promptMode ? ' · ' + esc(s.promptMode) : ''}${s.error ? ' · ' + esc(s.error) : ''}${s.queuedAt || s.failedAt || s.cancelledAt ? ' · ' + esc(fmtTime(s.queuedAt || s.failedAt || s.cancelledAt)) : ''}${s.promptId ? ` <button class="btn small ghost" data-open-progress="${esc(s.promptId)}">Open prompt</button>` : ''}</div>`).join('') : '<div class="muted small">No queued, failed or cancelled step audits yet.</div>';
+  const canQueue = openGaps.length > 0 && !['stopped', 'verified'].includes(run.status);
+  return `<div class="card" style="margin-top:8px;box-shadow:none;"><div class="row"><strong>Owner-authorized corrective queue</strong><span class="badge green">read-only plan · $0</span><span class="badge neutral">owner identity bound server-side</span><span class="badge neutral">max cycles ${esc(run.config?.maxCorrectionCycles ?? '—')}</span><span class="badge neutral">max ${esc(run.config?.maxDurationMinutes ?? '—')}min</span></div>
+    <div class="muted small" style="margin-top:4px;">Select open gaps explicitly, dry-run preview the gates, then queue read-only plan prompts. Owner authorization is bound by the route — this client never sends an owner id. Queued prompts are mode=plan at $0; they never edit code, create a work item, run automatic remediation or auto-verify.</div>
+    ${canQueue ? `<div class="row" style="margin-top:6px;"><button class="btn small primary" data-autopilot-queue="${esc(run.id)}">Queue corrective plans…</button><span class="muted small">${openGaps.length} open gap(s) selectable</span></div>` : `<div class="muted small" style="margin-top:6px;">${['stopped', 'verified'].includes(run.status) ? `Run is ${esc(run.status)} — no corrective plans can be queued.` : 'No open gaps are available for queueing.'}</div>`}
+    <details style="margin-top:7px;"><summary class="small muted">Execution audit (${executions === null ? 'unavailable' : executions.length})</summary>${execHtml}</details>
+    <details style="margin-top:5px;"><summary class="small muted">Steps audit (${steps === null ? 'unavailable' : steps.length})</summary>${stepHtml}</details>
+  </div>`;
+}
+async function openAutopilotQueueModal(runId) {
+  if (!state.projectId) { toast('Select an explicit project first.'); return; }
+  let run = (state.autopilotRuns || []).find((r) => r.id === runId) || null;
+  try { const fresh = await api('/api/v1/autopilot/runs/' + encodeURIComponent(runId)); if (fresh && fresh.id) run = fresh; } catch { /* the loaded run is enough to open the modal */ }
+  if (!run) { toast('Autopilot run not found.'); return; }
+  const openGaps = (run.gaps || []).filter((g) => g.status === 'open');
+  const config = run.config || {};
+  const linked = (run.gaps || []).filter((g) => g.correctivePromptId).length;
+  const gapRows = openGaps.map((g) => `<label class="card" style="display:block;padding:10px;margin-bottom:7px;box-shadow:none;">
+      <div class="row"><input type="checkbox" class="autopilot-exec-gap" data-autopilot-exec-gap="${esc(g.id)}" /> <span class="badge ${['critical','high'].includes(g.severity) ? 'red' : 'orange'}">${esc(g.severity)}</span><strong style="flex:1;">${esc(g.description)}</strong></div>
+      <div class="muted small" style="margin-top:4px;">${esc(g.gapType || 'gap')} · source ${esc(g.sourceType || '—')} ${esc(g.sourceId || '—')}${g.requirementKey ? ' · requirement ' + esc(g.requirementKey) : ''}</div>
+      <div class="muted small" style="margin-top:3px;">Evidence: ${g.evidence ? esc(g.evidence) : 'none recorded'}${g.correctivePromptId ? ' · already linked prompt ' + esc(g.correctivePromptId) : ''}</div>
+    </label>`).join('');
+  openWideModal(`<h2 id="v3-modal-title">Queue corrective plans — read-only, $0</h2>
+    <p>Owner-authorized gap selection only. Choose open gaps explicitly, preview gates with a dry run, then queue bounded corrective <strong>plan</strong> prompts. The route binds the owner identity server-side; this form never sends an owner or actor id. No code is changed, no work item is created and nothing is auto-remediated or auto-verified.</p>
+    <div class="card" style="box-shadow:none;"><div class="row"><span class="badge neutral">cycle budget ${esc(config.maxCorrectionCycles ?? '—')}</span><span class="badge neutral">duration ${esc(config.maxDurationMinutes ?? '—')}min</span><span class="badge green">max spend $0</span><span class="badge neutral">already linked ${esc(linked)}</span><span class="muted small">run ${esc(run.id)} · ${esc(fmtTime(run.createdAt))}</span></div><div class="muted small" style="margin-top:4px;">Budget counted by the service: total autopilot prompts per run are capped by max cycles; the duration deadline only blocks new queueing. A dry run counts previews against maxSteps and projected cycles but writes nothing.</div></div>
+    <div class="section-heading muted small" style="margin-top:8px;">Open gaps — choose at least one</div>
+    <div style="max-height:34vh;overflow:auto;">${gapRows || '<div class="empty" style="padding:12px;"><p>No open gaps are available to queue.</p></div>'}</div>
+    <div class="row" style="margin-top:8px;align-items:flex-end;"><div class="form-row" style="width:220px;"><label for="autopilot-exec-max-steps">Max steps this invocation (0–10)</label><input class="input" id="autopilot-exec-max-steps" type="number" min="0" max="10" step="1" placeholder="remaining cycle budget" /></div><div class="muted small" style="flex:1;min-width:200px;">0 previews or queues nothing. Blank uses the remaining maxCorrectionCycles (at most 10).</div></div>
+    <div id="autopilot-exec-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="autopilot-exec-close">Close</button><button class="btn" id="autopilot-exec-dry-run" ${openGaps.length ? '' : 'disabled'}>Dry run preview</button><button class="btn primary" id="autopilot-exec-run" ${openGaps.length ? '' : 'disabled'}>Queue selected plans</button></div>`);
+  $('#autopilot-exec-close').onclick = closeModal;
+  $('#autopilot-exec-dry-run').onclick = () => runAutopilotExecute(runId, true);
+  $('#autopilot-exec-run').onclick = () => runAutopilotExecute(runId, false);
+}
+function collectAutopilotExecuteBody(dryRun) {
+  if (!state.projectId) throw new Error('Select an explicit project first.');
+  const authorizedGapIds = Array.from(document.querySelectorAll('[data-autopilot-exec-gap]:checked')).map((el) => el.dataset.autopilotExecGap);
+  if (!authorizedGapIds.length) throw new Error('Select at least one open gap to authorize.');
+  const body = { authorizedGapIds, dryRun: Boolean(dryRun), projectId: state.projectId };
+  const maxRaw = ($('#autopilot-exec-max-steps')?.value || '').trim();
+  if (maxRaw !== '') {
+    const maxSteps = Number(maxRaw);
+    if (!Number.isInteger(maxSteps) || maxSteps < 0 || maxSteps > 10) throw new Error('Max steps must be an integer from 0 to 10, or blank.');
+    body.maxSteps = maxSteps;
+  }
+  return body;
+}
+async function runAutopilotExecute(runId, dryRun) {
+  const resultEl = $('#autopilot-exec-result');
+  try {
+    const body = collectAutopilotExecuteBody(dryRun);
+    const r = await post(`/api/v1/autopilot/runs/${encodeURIComponent(runId)}/execute`, body);
+    if (resultEl) resultEl.innerHTML = renderAutopilotExecutionResultHtml(r);
+    const counts = r.counts || {};
+    toast(`${dryRun ? 'Dry-run preview' : 'Corrective plan queue'}: ${counts.queued ?? 0} queued, ${counts.previewed ?? 0} previewed, ${counts.skipped ?? 0} skipped, ${counts.failed ?? 0} failed.`);
+    if (!dryRun) await loadAutopilot();
+  } catch (error) {
+    if (resultEl) resultEl.innerHTML = `<div class="card" style="margin-top:10px;"><span class="badge red">Queue action blocked</span> <span class="small">${esc(error.message)}</span></div>`;
+    toast(error.message);
+  }
 }
 
 async function loadHandoffs() {
@@ -1550,7 +2069,24 @@ async function loadMemory() {
       <div class="row" style="margin-top:9px;">${m.status === 'proposed' ? `<button class="btn small primary" data-memory-approve="${esc(m.id)}">Approve</button><button class="btn small" data-memory-reject="${esc(m.id)}">Reject…</button>` : ''}${m.status !== 'deleted' ? `<button class="btn small" data-memory-pin="${esc(m.id)}">${m.pinned ? 'Unpin' : 'Pin'}</button>` : ''}${m.status !== 'deleted' ? `<button class="btn small ghost" data-memory-delete="${esc(m.id)}">Delete</button>` : ''}</div>
     </div>`).join('') : '<div class="empty"><h3>No saved memories</h3><p>Explicit owner instructions and approved preferences live here with their scope and source. Inferred observations stay proposed until you approve them.</p></div>';
   const status = summary.byStatus || {};
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Memory</h2><p>Owner-controlled preferences. Approve, reject, pin, edit or delete; history is append-only. Only approved memory in its declared scope applies.</p></div><button class="btn primary" data-memory-new>＋ New memory</button></div>
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Memory</h2><p>Owner-controlled preferences. Approve, reject, pin, edit or delete; history is append-only. Only approved memory in its declared scope applies.</p></div><div class="row"><button class="btn" data-memory-import-open>Import bundle…</button><button class="btn primary" data-memory-new>＋ New memory</button></div></div>
+    <div class="card" style="margin-bottom:9px;">
+      <div class="section-heading muted small" style="margin:0 0 6px;">Portable memory bundle — export</div>
+      <div class="row" style="align-items:flex-end;">
+        <div class="form-row" style="margin:0;min-width:220px;"><label for="memory-export-scope">Export scope</label><select class="select" id="memory-export-scope"><option value="all">All accessible memory</option><option value="project" ${state.projectId ? '' : 'disabled'}>Current project only${state.projectId ? ' — ' + esc(state.projects.find((p) => p.id === state.projectId)?.name || state.projectId) : ''}</option></select></div>
+        <label class="small muted"><input type="checkbox" id="memory-export-deleted" /> include deleted tombstones</label>
+        <button class="btn small" data-memory-export>Export bundle</button>
+      </div>
+      <div class="muted small" style="margin-top:5px;">Versioned plaintext JSON download. The SHA-256 digest detects accidental corruption or edits only — it is not an authenticity signature or proof of approval. Deleted entries are excluded unless you include tombstones.</div>
+      <div class="section-heading muted small" style="margin:10px 0 6px;">Lexical retrieval</div>
+      <div class="row" style="align-items:flex-end;">
+        <div class="form-row" style="margin:0;flex:1;min-width:220px;"><label for="memory-search-q">Search approved memory in the active project (optional query)</label><input class="input" id="memory-search-q" maxlength="500" placeholder="e.g. verification evidence" /></div>
+        <div class="form-row" style="margin:0;width:110px;"><label for="memory-search-limit">Limit (1–50)</label><input class="input" id="memory-search-limit" type="number" min="1" max="50" step="1" value="20" /></div>
+        <button class="btn small" data-memory-search>Search</button>
+      </div>
+      <div class="muted small" style="margin-top:5px;">Lexical only — no semantic/embedding search. Matches whole tokens from approved memory visible in the active project (project scope plus global_engineering); other projects, personal scope and proposed/rejected/expired entries are excluded.</div>
+      <div id="memory-search-result" role="region" aria-live="polite" style="margin-top:7px;"></div>
+    </div>
     <div class="filters"><span class="chip active">All <span class="n">${summary.total}</span></span><span class="chip">Approved <span class="n">${status.approved ?? 0}</span></span><span class="chip">Proposed <span class="n">${status.proposed ?? 0}</span></span><span class="chip">Pinned <span class="n">${summary.pinned ?? 0}</span></span><span class="chip">Expired <span class="n">${status.expired ?? 0}</span></span></div>
     ${cards}</div>`;
 }
@@ -1570,6 +2106,113 @@ function openMemoryModal() {
     try { await post('/api/v1/memory', body); closeModal(); await loadMemory(); toast('Memory saved.'); } catch (error) { toast(error.message); }
   };
   $('#mem-title').focus();
+}
+
+function renderMemoryRetrievalHtml(r) {
+  const results = Array.isArray(r?.results) ? r.results : [];
+  const terms = Array.isArray(r?.terms) ? r.terms : [];
+  return `<div class="card" style="box-shadow:none;padding:11px;"><div class="row"><span class="badge blue">lexical only</span><span class="badge neutral">mode ${esc(r?.mode || 'lexical')}</span><span class="badge ${r?.semantic ? 'orange' : 'green'}">semantic ${r?.semantic ? 'on' : 'off'}</span><span class="badge neutral">match ${esc(r?.match || 'all')}</span><span class="muted small">${esc(r?.total ?? results.length)} total · ${esc(r?.returned ?? results.length)} returned</span></div>
+    <div class="muted small" style="margin-top:4px;">Lexical only — no semantic/embedding search. Query: ${r?.query ? `<code>${esc(r.query)}</code>` : 'browse approved memory'}; terms: ${terms.length ? terms.map((t) => `<code>${esc(t)}</code>`).join(' ') : 'none'}.</div>
+    ${r?.scoring ? `<div class="muted small">Scoring: ${esc(typeof r.scoring === 'string' ? r.scoring : JSON.stringify(r.scoring))}</div>` : ''}
+    ${results.length ? results.map((m) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><span class="badge neutral">score ${esc(m.score ?? 0)}</span> <span class="badge neutral">${esc(m.scope || '')}</span> ${m.pinned ? '<span title="Pinned">📌</span> ' : ''}<strong>${esc(m.title || '')}</strong></div><div class="criterion-evidence" style="white-space:pre-wrap;">${esc(m.content || '')}</div></div></div>`).join('') : '<div class="muted small" style="margin-top:4px;">No approved memory matched every term.</div>'}
+  </div>`;
+}
+async function runMemorySearch() {
+  const out = $('#memory-search-result');
+  try {
+    if (!state.projectId) throw new Error('Select an explicit project first — lexical retrieval is project-scoped.');
+    const q = $('#memory-search-q')?.value ?? '';
+    const limit = Number(($('#memory-search-limit')?.value || '20').trim());
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('Limit must be an integer from 1 to 50.');
+    const qs = new URLSearchParams({ projectId: state.projectId, limit: String(limit) });
+    if (q.trim()) qs.set('q', q.trim());
+    const r = await api('/api/v1/memory/retrieve?' + qs.toString());
+    if (out) out.innerHTML = renderMemoryRetrievalHtml(r);
+  } catch (error) {
+    if (out) out.innerHTML = `<div class="card" style="box-shadow:none;padding:11px;"><span class="badge red">Search unavailable</span> <span class="small">${esc(error.message)}</span></div>`;
+    toast(error.message);
+  }
+}
+async function runMemoryExport() {
+  try {
+    const scope = $('#memory-export-scope')?.value === 'project' ? 'project' : 'all';
+    const includeDeleted = Boolean($('#memory-export-deleted')?.checked);
+    const q = new URLSearchParams();
+    if (scope === 'project') { if (!state.projectId) throw new Error('Select an explicit project first.'); q.set('projectId', state.projectId); }
+    if (includeDeleted) q.set('includeDeleted', '1');
+    const bundle = await api('/api/v1/memory/export' + (q.toString() ? '?' + q.toString() : ''));
+    downloadBlobText(JSON.stringify(bundle, null, 2), 'application/json', safeDownloadName('shall-memory-export-' + (scope === 'project' ? state.projectId : 'all'), 'memory-export') + '.json');
+    const n = Array.isArray(bundle.entries) ? bundle.entries.length : 0;
+    toast(`Memory export prepared: ${n} entr${n === 1 ? 'y' : 'ies'}. Plaintext JSON — the digest is not an authenticity signature.`);
+  } catch (error) { toast(error.message); }
+}
+function renderMemoryImportResultHtml(r) {
+  const c = r?.counts || {};
+  const skipped = Array.isArray(r?.skipped) ? r.skipped : [];
+  const imported = Array.isArray(r?.imported) ? r.imported : [];
+  const skippedHtml = skipped.length ? skipped.map((s) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><span class="badge orange">${esc(s.reason || 'skipped')}</span> <code>${esc(s.id || '—')}</code></div></div></div>`).join('') : '<div class="muted small">No entries were skipped.</div>';
+  const importedHtml = imported.length ? imported.map((m) => `<div class="muted small" style="margin-top:3px;"><span class="badge ${m.status === 'approved' ? 'green' : 'neutral'}">${esc(m.status || 'imported')}</span> ${esc(m.title || m.id || '—')} <span class="muted">· ${esc(m.id || '—')}</span></div>`).join('') : '<div class="muted small">No entries were imported in this pass.</div>';
+  return `<div class="card" style="margin-top:10px;"><div class="row"><span class="badge ${r?.dryRun ? 'blue' : 'green'}">${r?.dryRun ? 'dry run — nothing written' : 'import committed'}</span><span class="badge green">imported ${esc(c.imported ?? imported.length)}</span><span class="badge ${(c.skipped ?? skipped.length) ? 'orange' : 'neutral'}">skipped ${esc(c.skipped ?? skipped.length)}</span><span class="badge ${c.expiredOnImport ? 'orange' : 'neutral'}">expired on import ${esc(c.expiredOnImport ?? 0)}</span></div>
+    <div class="section-heading muted small" style="margin-top:7px;">Skipped — left unchanged (no overwrite or merge)</div>${skippedHtml}
+    <div class="section-heading muted small" style="margin-top:7px;">Imported entries</div>${importedHtml}
+    <div class="muted small" style="margin-top:6px;">Import is an explicit owner action. Skipped duplicates and existing ids are not restored. ${r?.dryRun ? 'The dry run rolled back its simulated inserts — no memory entry or version was written.' : 'Entries counted as expired on import were stored in their expired state; proposed and rejected entries are never promoted.'}</div>
+  </div>`;
+}
+function memoryImportSourceMapHtml(bundle) {
+  const entries = Array.isArray(bundle?.entries) ? bundle.entries : [];
+  const ids = [...new Set(entries.map((e) => e.projectId).filter((id) => typeof id === 'string' && id))];
+  if (!ids.length) return '<div class="muted small">No project-scoped entries in this bundle — nothing to map.</div>';
+  return ids.map((id, index) => `<div class="form-row"><label for="memory-import-map-${index}">Source project <code>${esc(id)}</code> → destination</label><select class="select" id="memory-import-map-${index}" data-memory-map-source="${esc(id)}"><option value="">Keep same id (must already exist in the destination)</option>${(state.projects || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.id)}</option>`).join('')}</select></div>`).join('');
+}
+function openMemoryImportModal() {
+  state.memoryImportBundle = null;
+  openWideModal(`<h2 id="v3-modal-title">Import memory bundle</h2>
+    <p>Choose an exported JSON bundle. Preview runs the same validation and simulated inserts (dry run) and rolls them back. Nothing is written until you explicitly confirm. Import never overwrites or merges existing memory.</p>
+    <div class="muted small">The bundle is plaintext JSON and may contain sensitive personal memory. Its SHA-256 digest detects accidental corruption or edits only — it is not an authenticity signature and does not prove who approved an entry. Import trusts coherent owner-supplied approval records.</div>
+    <div class="form-row"><label for="memory-import-file">Bundle file (.json)</label><input class="input" id="memory-import-file" type="file" accept="application/json,.json" /></div>
+    <div id="memory-import-preview" class="card" style="box-shadow:none;">No bundle loaded yet. Choose a JSON export to inspect its source project ids and map destinations before previewing.</div>
+    <div id="memory-import-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="memory-import-close">Close</button><button class="btn" id="memory-import-dry-run" disabled>Preview import (dry run)</button><button class="btn primary" id="memory-import-confirm" disabled>Confirm import</button></div>`);
+  $('#memory-import-close').onclick = closeModal;
+  $('#memory-import-dry-run').onclick = () => runMemoryImport(true);
+  $('#memory-import-confirm').onclick = () => runMemoryImport(false);
+  $('#memory-import-file').onchange = async () => {
+    state.memoryImportBundle = null;
+    const preview = $('#memory-import-preview'); const resultEl = $('#memory-import-result');
+    const dryBtn = $('#memory-import-dry-run'); const confirmBtn = $('#memory-import-confirm');
+    if (resultEl) resultEl.innerHTML = '';
+    if (dryBtn) dryBtn.disabled = true; if (confirmBtn) confirmBtn.disabled = true;
+    const file = $('#memory-import-file')?.files?.[0]; if (!file) return;
+    try {
+      const text = await file.text(); let bundle;
+      try { bundle = JSON.parse(text); } catch { throw new Error('Bundle must be valid JSON.'); }
+      if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) throw new Error('Bundle must be a JSON object.');
+      state.memoryImportBundle = bundle;
+      const entries = Array.isArray(bundle.entries) ? bundle.entries : [];
+      if (preview) preview.innerHTML = `<div class="row"><span class="badge neutral">format ${esc(bundle.format || 'unknown')}</span><span class="badge neutral">version ${esc(bundle.version ?? '—')}</span><span class="badge neutral">entries ${esc(entries.length)}</span><span class="muted small">${esc(file.name || 'bundle.json')} · exported ${esc(bundle.exportedAt ? fmtTime(bundle.exportedAt) : '—')}</span></div><div class="section-heading muted small" style="margin-top:7px;">Project mapping (optional)</div>${memoryImportSourceMapHtml(bundle)}<div class="muted small">Choose a destination for each source project id that does not already exist here. Distinct source projects must not map to the same destination.</div>`;
+      preview?.querySelectorAll('[data-memory-map-source]').forEach((sel) => { sel.onchange = () => { if (confirmBtn) confirmBtn.disabled = true; if (resultEl) resultEl.innerHTML = ''; }; });
+      if (dryBtn) dryBtn.disabled = false;
+    } catch (error) {
+      if (preview) preview.innerHTML = `<div class="row"><span class="badge red">Bundle not loaded</span> <span class="small">${esc(error.message)}</span></div>`;
+    }
+  };
+}
+async function runMemoryImport(dryRun) {
+  const resultEl = $('#memory-import-result');
+  try {
+    if (!state.memoryImportBundle) throw new Error('Choose a JSON memory bundle first.');
+    const projectIdMap = {};
+    document.querySelectorAll('[data-memory-map-source]').forEach((sel) => { const dest = (sel.value || '').trim(); if (dest) projectIdMap[sel.dataset.memoryMapSource] = dest; });
+    const r = await post('/api/v1/memory/import', { bundle: state.memoryImportBundle, projectIdMap, dryRun: Boolean(dryRun) });
+    if (resultEl) resultEl.innerHTML = renderMemoryImportResultHtml(r);
+    const confirmBtn = $('#memory-import-confirm');
+    if (confirmBtn) confirmBtn.disabled = !dryRun;
+    toast(dryRun ? 'Memory import preview (dry run) — nothing written.' : 'Memory import committed; nothing was overwritten.');
+    if (!dryRun) await loadMemory();
+  } catch (error) {
+    if (resultEl) resultEl.innerHTML = `<div class="card" style="margin-top:10px;"><span class="badge red">Import blocked</span> <span class="small">${esc(error.message)}</span></div>`;
+    toast(error.message);
+  }
 }
 
 const SPEC_STATUSES = ['DRAFT','REVIEW','REFINE','APPROVE','PLAN','EXECUTE','VERIFY'];
@@ -2317,16 +2960,41 @@ const PI_CATEGORIES = ['feature','pricing','complaint','market_trend','technolog
 async function loadMarket() {
   if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Product Intelligence is project-scoped.</p></div></div>'; return; }
   const q = projectQuery();
-  const [sData, oData, oppData, summary] = await Promise.all([api('/api/v1/product-intelligence/sources' + q), api('/api/v1/product-intelligence/observations' + q), api('/api/v1/product-intelligence/opportunities' + q), api('/api/v1/product-intelligence/summary' + q)]);
+  const filters = state.marketIntelFilters || {};
+  const historyQ = new URLSearchParams({ projectId: state.projectId });
+  for (const k of ['trackKey', 'competitor', 'from', 'to']) if (filters[k]) historyQ.set(k, filters[k]);
+  const backlogQ = new URLSearchParams({ projectId: state.projectId });
+  if (filters.trackKey) backlogQ.set('trackKey', filters.trackKey);
+  const [sData, oData, oppData, summary, snapshotsData, priceHistoryData, changeSummaryData, backlogLinkageData] = await Promise.all([
+    api('/api/v1/product-intelligence/sources' + q),
+    api('/api/v1/product-intelligence/observations' + q),
+    api('/api/v1/product-intelligence/opportunities' + q),
+    api('/api/v1/product-intelligence/summary' + q),
+    api('/api/v1/product-intelligence/snapshots?' + new URLSearchParams({ projectId: state.projectId }).toString()).catch((error) => ({ __error: error.message || 'unavailable' })),
+    api('/api/v1/product-intelligence/price-history?' + historyQ.toString()).catch((error) => ({ __error: error.message || 'unavailable' })),
+    api('/api/v1/product-intelligence/change-summary?' + historyQ.toString()).catch((error) => ({ __error: error.message || 'unavailable' })),
+    api('/api/v1/product-intelligence/backlog-linkage?' + backlogQ.toString()).catch((error) => ({ __error: error.message || 'unavailable' })),
+  ]);
   const sources = sData.sources || []; const observations = oData.observations || []; const opportunities = oppData.opportunities || [];
   state.marketSources = sources; state.marketObservations = observations;
+  state.marketSnapshots = Array.isArray(snapshotsData?.snapshots) ? snapshotsData.snapshots : [];
+  state.marketPriceHistory = priceHistoryData; state.marketChangeSummary = changeSummaryData; state.marketBacklogLinkage = backlogLinkageData;
   const sourceCards = sources.map((s) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="badge neutral">${esc(s.sourceType)}</span><strong style="flex:1;">${esc(s.title || s.url)}</strong><span class="muted small">${esc(s.reliability)}</span></div><div class="muted small" style="margin-top:4px;"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a></div><div class="muted small">${esc(s.publisher || 'publisher unknown')} · retrieved ${esc(fmtTime(s.retrievedAt))}${s.publishedAt ? ' · published ' + esc(fmtTime(s.publishedAt)) : ''}${s.market ? ' · ' + esc(s.market) : ''}${s.currency ? ' · ' + esc(s.currency) : ''}</div></div>`).join('') || '<div class="muted small">No sources yet.</div>';
-  const obsCards = observations.map((o) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="badge neutral">${esc(o.category)}</span><strong style="flex:1;">${esc(o.competitor || 'unattributed')}</strong><span class="badge ${o.verificationStatus === 'reviewed' ? 'green' : o.verificationStatus === 'outdated' ? 'orange' : 'neutral'}">${esc(o.verificationStatus)}</span></div><div class="muted small" style="margin-top:4px;">${esc(o.statement)}</div>${o.evidenceExcerpt ? `<div class="muted small">Evidence excerpt: ${esc(o.evidenceExcerpt)}</div>` : ''}<div class="muted small">confidence ${esc(o.confidence)}${o.priceAmount != null ? ' · price ' + esc(o.priceAmount) + ' ' + esc(o.priceCurrency || '') + (o.pricePeriod ? ' / ' + esc(o.pricePeriod) : '') : ''}${o.reviewedBy ? ' · reviewed by ' + esc(o.reviewedBy) : ''}</div>${o.verificationStatus === 'unverified' ? `<div class="row" style="margin-top:5px;"><button class="btn small" data-market-review="${esc(o.id)}">Mark reviewed</button></div>` : ''}</div>`).join('') || '<div class="muted small">No observations yet.</div>';
+  const obsCards = observations.map((o) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="badge neutral">${esc(o.category)}</span><strong style="flex:1;">${esc(o.competitor || 'unattributed')}</strong><span class="badge ${o.verificationStatus === 'reviewed' ? 'green' : o.verificationStatus === 'outdated' ? 'orange' : 'neutral'}">${esc(o.verificationStatus)}</span></div>
+    <div class="row" style="margin-top:4px;">${o.snapshotId ? `<span class="badge blue">snapshot</span><span class="muted small"><code>${esc(o.snapshotId)}</code> · track <code>${esc(o.trackKey || '—')}</code> · observed ${esc(o.observedAt ? fmtTime(o.observedAt) : '—')}</span>` : '<span class="badge neutral">manual</span><span class="muted small">plain observation — not part of a recorded snapshot</span>'}</div>
+    <div class="muted small" style="margin-top:4px;">${esc(o.statement)}</div>${o.evidenceExcerpt ? `<div class="muted small">Evidence excerpt: ${esc(o.evidenceExcerpt)}</div>` : ''}<div class="muted small">confidence ${esc(o.confidence)}${o.priceAmount != null ? ' · price ' + esc(o.priceAmount) + ' ' + esc(o.priceCurrency || '') + (o.pricePeriod ? ' / ' + esc(o.pricePeriod) : '') : ''}${o.reviewedBy ? ' · reviewed by ' + esc(o.reviewedBy) : ''}</div>${o.verificationStatus === 'unverified' ? `<div class="row" style="margin-top:5px;"><button class="btn small" data-market-review="${esc(o.id)}">Mark reviewed</button></div>` : ''}</div>`).join('') || '<div class="muted small">No observations yet.</div>';
   const oppCards = opportunities.map((o) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="status st-${o.status === 'accepted' ? 'done' : o.status === 'rejected' ? 'blocked' : 'pending'}">${esc(o.status)}</span><strong style="flex:1;">${esc(o.title)}</strong></div><div class="muted small" style="margin-top:4px;">${esc(o.rationale)}</div>${o.proposedExperiment ? `<div class="muted small">Proposed experiment: ${esc(o.proposedExperiment)}</div>` : ''}${o.ownerDecision ? `<div class="muted small"><strong>Owner decision:</strong> ${esc(o.ownerDecision)} · ${esc(o.decidedBy || '')}</div>` : ''}${['proposed','reviewing'].includes(o.status) ? `<div class="row" style="margin-top:5px;"><button class="btn small" data-market-decision="accepted" data-market-opp="${esc(o.id)}">Accept</button><button class="btn small ghost" data-market-decision="rejected" data-market-opp="${esc(o.id)}">Reject</button></div>` : ''}</div>`).join('') || '<div class="muted small">No opportunity proposals yet.</div>';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Product Intelligence</h2><p>Source-tracked market observations and a reviewable opportunity backlog. Missing evidence is never treated as proof of absence; no automatic mandatory work.</p></div><div class="row"><button class="btn" data-market-source-new>＋ Source</button><button class="btn" data-market-observation-new>＋ Observation</button><button class="btn primary" data-market-opportunity-new>＋ Opportunity</button></div></div>
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Product Intelligence</h2><p>Source-tracked market observations and a reviewable opportunity backlog. Missing evidence is never treated as proof of absence; no automatic mandatory work.</p></div><div class="row"><button class="btn" data-market-source-new>＋ Source</button><button class="btn" data-market-observation-new>＋ Observation</button><button class="btn" data-market-snapshot-new>＋ Snapshot</button><button class="btn primary" data-market-opportunity-new>＋ Opportunity</button></div></div>
     <div class="filters"><span class="chip active">Sources <span class="n">${summary.sources}</span></span><span class="chip">Observations <span class="n">${summary.observations}</span></span><span class="chip">Opportunities <span class="n">${summary.opportunities}</span></span><span class="chip">Accepted <span class="n">${summary.byOpportunityStatus?.accepted ?? 0}</span></span></div>
     <div class="muted small" style="margin:5px 0 9px;">${esc(summary.note)}</div>
+    ${marketIntelFiltersHtml()}
+    ${marketSnapshotsPanelHtml(snapshotsData)}
+    ${marketPriceHistoryPanelHtml(priceHistoryData)}
+    ${marketChangeSummaryHtml(changeSummaryData)}
+    ${marketBacklogLinkageHtml(backlogLinkageData)}
     <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Sources</div>${sourceCards}</div><div><div class="section-heading muted small">Observations</div>${obsCards}</div><div><div class="section-heading muted small">Opportunity backlog</div>${oppCards}</div></div></div>`;
+  syncMarketDiffSelectors();
+  const diffSource = $('#market-diff-source'); if (diffSource) diffSource.onchange = syncMarketDiffSelectors;
 }
 function openMarketSourceModal() {
   openModal(`<h2 id="v3-modal-title">Record market source</h2><p>Record the exact URL, retrieval/publication dates, market, currency and reliability. Respect website access conditions; do not copy protected assets.</p>
@@ -2365,6 +3033,251 @@ function openMarketOpportunityModal() {
   $('#mip-cancel').onclick = closeModal;
   $('#mip-save').onclick = async () => { try { await post('/api/v1/product-intelligence/opportunities', { projectId: state.projectId, observationId: $('#mip-observation').value || null, title: $('#mip-title').value.trim(), rationale: $('#mip-rationale').value.trim(), proposedExperiment: $('#mip-experiment').value.trim() || null }); closeModal(); await loadMarket(); toast('Opportunity proposed for review.'); } catch (error) { toast(error.message); } };
   $('#mip-title').focus();
+}
+
+function marketPriceText(amount, currency, period) {
+  if (amount === null || amount === undefined || amount === '') return 'no price recorded';
+  return String(amount) + ' ' + String(currency || '') + (period ? ' / ' + String(period) : '');
+}
+function marketFmtValue(value) { return value === null || value === undefined ? '—' : (typeof value === 'object' ? JSON.stringify(value) : String(value)); }
+function marketIntelFiltersHtml() {
+  const f = state.marketIntelFilters || {};
+  return `<div class="card" style="margin-bottom:10px;"><div class="row"><strong>History &amp; linkage filters</strong><span class="muted small">Recorded data only. Track key, competitor and date bounds are sent to price-history and change-summary; track key also filters backlog linkage.</span></div>
+    <div class="row" style="align-items:flex-end;">
+      <div class="form-row" style="flex:1;min-width:150px;"><label for="market-intel-track">Track key (exact)</label><input class="input" id="market-intel-track" value="${esc(f.trackKey || '')}" maxlength="160" /></div>
+      <div class="form-row" style="flex:1;min-width:150px;"><label for="market-intel-competitor">Competitor (exact)</label><input class="input" id="market-intel-competitor" value="${esc(f.competitor || '')}" maxlength="160" /></div>
+      <div class="form-row" style="flex:1;min-width:170px;"><label for="market-intel-from">From (ISO, inclusive)</label><input class="input" id="market-intel-from" value="${esc(f.from || '')}" placeholder="2026-12-01T00:00:00Z" /></div>
+      <div class="form-row" style="flex:1;min-width:170px;"><label for="market-intel-to">To (ISO, inclusive)</label><input class="input" id="market-intel-to" value="${esc(f.to || '')}" placeholder="2026-12-31T23:59:59Z" /></div>
+      <button class="btn small" data-market-intel-filter>Apply filters</button>
+    </div></div>`;
+}
+function marketSnapshotsPanelHtml(res) {
+  const snapshots = Array.isArray(res?.snapshots) ? res.snapshots : [];
+  const err = res?.__error || '';
+  const sourceOptions = (state.marketSources || []).map((s) => `<option value="${esc(s.id)}">${esc(s.title || s.url)}</option>`).join('');
+  const sourceName = (id) => (state.marketSources || []).find((s) => s.id === id)?.title || id;
+  const rows = snapshots.map((s) => `<tr><td><code>${esc(s.snapshotId)}</code></td><td>${esc(sourceName(s.sourceId))}</td><td>${esc(fmtTime(s.observedAt))}</td><td>${esc(s.itemCount)}</td><td>${esc(s.collectionMethod)}</td><td>${esc(s.collectedBy)}</td></tr>`).join('');
+  return `<div class="card" style="margin-bottom:10px;"><div class="row"><strong>Snapshot history &amp; changes</strong><span class="badge neutral">${snapshots.length} snapshot(s)</span><span class="muted small">Manual snapshots ordered by observedAt — no live refresh, fetch or schedule.</span></div>
+    ${err ? `<div class="muted small" style="margin-top:5px;">Snapshot history unavailable on this runtime: ${esc(err)}</div>` : rows ? `<div style="overflow-x:auto;margin-top:7px;"><table class="cmp"><thead><tr><th>Snapshot</th><th>Source</th><th>Observed</th><th>Items</th><th>Method</th><th>Collected by</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="muted small" style="margin-top:5px;">No snapshots recorded yet. Use Record snapshot to capture the complete tracked set for one source.</div>'}
+    <div class="row" style="margin-top:8px;align-items:flex-end;">
+      <div class="form-row" style="flex:1;min-width:180px;"><label for="market-diff-source">Diff source</label><select class="select" id="market-diff-source">${sourceOptions || '<option value="">No sources</option>'}</select></div>
+      <div class="form-row" style="flex:1;min-width:180px;"><label for="market-diff-from">From snapshot</label><select class="select" id="market-diff-from"><option value="">previous snapshot (default)</option></select></div>
+      <div class="form-row" style="flex:1;min-width:180px;"><label for="market-diff-to">To snapshot</label><select class="select" id="market-diff-to"><option value="">latest snapshot (default)</option></select></div>
+      <button class="btn small" data-market-snapshot-diff-run>Compare snapshots</button>
+    </div>
+    <div id="market-snapshot-diff-result" role="region" aria-live="polite" style="margin-top:8px;"></div>
+    <div class="muted small" style="margin-top:5px;">Default diff is the latest snapshot vs the chronologically previous snapshot for the source. No previous baseline makes all items added. Currency or period changes are shown without a converted value; unavailable deltas show —.</div>
+  </div>`;
+}
+function syncMarketDiffSelectors() {
+  const sourceId = $('#market-diff-source')?.value || '';
+  for (const [selId, placeholder] of [['market-diff-from', 'previous snapshot (default)'], ['market-diff-to', 'latest snapshot (default)']]) {
+    const sel = document.getElementById(selId); if (!sel) continue;
+    const previous = sel.value;
+    sel.innerHTML = `<option value="">${placeholder}</option>` + (state.marketSnapshots || []).filter((s) => s.sourceId === sourceId).map((s) => `<option value="${esc(s.snapshotId)}">${esc(fmtTime(s.observedAt))} · ${esc(s.snapshotId)} · ${esc(s.itemCount)} items</option>`).join('');
+    if (Array.from(sel.options).some((o) => o.value === previous)) sel.value = previous;
+  }
+}
+function marketSnapshotReceiptHtml(r) {
+  if (!r) return '';
+  const c = r.counts || {};
+  const changedFields = r.changedFields || {};
+  const priceChanges = Array.isArray(r.priceChanges) ? r.priceChanges : [];
+  const fieldSummary = Object.entries(changedFields).filter(([, n]) => n > 0).map(([k, n]) => `<span class="badge orange">${esc(k)} ${esc(n)}</span>`).join(' ') || '<span class="muted small">none</span>';
+  return `<div class="card" style="margin-top:10px;"><div class="row"><span class="badge ${r.replay ? 'blue' : 'green'}">${r.replay ? 'replay — nothing inserted' : 'snapshot recorded'}</span><strong>${esc(r.itemCount ?? (r.items || []).length)} item(s)</strong>${r.identical ? '<span class="badge green">identical — no changes recorded</span>' : ''}</div>
+    <div class="row" style="margin-top:5px;"><span class="badge green">added ${esc(c.added ?? 0)}</span><span class="badge red">removed ${esc(c.removed ?? 0)}</span><span class="badge orange">changed ${esc(c.changed ?? 0)}</span><span class="badge neutral">unchanged ${esc(c.unchanged ?? 0)}</span></div>
+    <div class="muted small" style="margin-top:5px;">snapshot <code>${esc(r.snapshotId || '—')}</code> · method ${esc(r.collectionMethod || '—')} · collected by ${esc(r.collectedBy || '—')} · observed ${esc(r.observedAt ? fmtTime(r.observedAt) : '—')} · inserted ${esc(r.inserted ?? 0)} · existing ${esc(r.existing ?? 0)}</div>
+    <div class="muted small" style="margin-top:3px;">previous: ${r.previous ? `<code>${esc(r.previous.snapshotId || '—')}</code> · observed ${esc(r.previous.observedAt ? fmtTime(r.previous.observedAt) : '—')}` : 'none — first recorded snapshot'}</div>
+    <div class="muted small" style="margin-top:3px;">Changed fields: ${fieldSummary}${priceChanges.length ? ` · price changes ${priceChanges.length}` : ''}</div>
+    ${r.note ? `<div class="muted small" style="margin-top:5px;">${esc(r.note)}</div>` : ''}
+  </div>`;
+}
+function marketSnapshotDiffHtml(d) {
+  if (!d) return '';
+  const counts = d.counts || {};
+  const added = Array.isArray(d.added) ? d.added : [];
+  const removed = Array.isArray(d.removed) ? d.removed : [];
+  const changed = Array.isArray(d.changed) ? d.changed : [];
+  const priceChanges = Array.isArray(d.priceChanges) ? d.priceChanges : [];
+  const itemRows = (items) => items.map((it) => `<tr><td><code>${esc(it.trackKey)}</code></td><td>${esc(it.competitor || '—')}</td><td>${esc(it.category || '—')}</td><td>${esc(it.statement || '—')}</td><td>${esc(marketPriceText(it.priceAmount, it.priceCurrency, it.pricePeriod))}</td></tr>`).join('');
+  const changedRows = changed.map((c) => `<tr><td><code>${esc(c.trackKey)}</code></td><td>${(c.fields || []).map((f) => `<span class="badge orange">${esc(f)}</span>`).join(' ') || '—'}</td><td>${(c.fields || []).map((f) => `<div><code>${esc(f)}</code>: ${esc(marketFmtValue(c.before?.[f]))} → ${esc(marketFmtValue(c.after?.[f]))}</div>`).join('') || '—'}</td><td>${c.priceChange ? `${esc(marketPriceText(c.priceChange.from?.amount, c.priceChange.from?.currency, c.priceChange.from?.period))} → ${esc(marketPriceText(c.priceChange.to?.amount, c.priceChange.to?.currency, c.priceChange.to?.period))}<div class="muted small">amount Δ ${c.priceChange.amountDelta == null ? '—' : esc(c.priceChange.amountDelta)} · % Δ ${c.priceChange.percentChange == null ? '—' : esc(c.priceChange.percentChange)}${c.priceChange.currencyChanged ? ' · currency changed' : ''}${c.priceChange.periodChanged ? ' · period changed' : ''}</div>` : '—'}</td></tr>`).join('');
+  const priceRows = priceChanges.map((p) => `<tr><td><code>${esc(p.trackKey)}</code></td><td>${esc(marketPriceText(p.from?.amount, p.from?.currency, p.from?.period))}</td><td>${esc(marketPriceText(p.to?.amount, p.to?.currency, p.to?.period))}</td><td>${p.amountDelta == null ? '—' : esc(p.amountDelta)}</td><td>${p.percentChange == null ? '—' : esc(p.percentChange)}</td><td>${p.currencyChanged ? '<span class="badge orange">currency changed</span>' : ''}${p.periodChanged ? ' <span class="badge orange">period changed</span>' : ''}${p.appeared ? ' <span class="badge blue">appeared</span>' : ''}${p.disappeared ? ' <span class="badge blue">disappeared</span>' : ''}${!(p.currencyChanged || p.periodChanged || p.appeared || p.disappeared) ? '—' : ''}</td></tr>`).join('');
+  return `<div class="card" style="box-shadow:none;padding:11px;">
+    <div class="muted small">from ${d.from ? `<code>${esc(d.from.snapshotId || '—')}</code> (${esc(fmtTime(d.from.observedAt))})` : 'no previous snapshot'} → to <code>${esc(d.to?.snapshotId || '—')}</code> (${esc(d.to?.observedAt ? fmtTime(d.to.observedAt) : '—')})</div>
+    <div class="row" style="margin-top:5px;"><span class="badge green">added ${esc(counts.added ?? 0)}</span><span class="badge red">removed ${esc(counts.removed ?? 0)}</span><span class="badge orange">changed ${esc(counts.changed ?? 0)}</span><span class="badge neutral">unchanged ${esc(counts.unchanged ?? 0)}</span>${d.identical ? '<span class="badge green">identical — no changes recorded</span>' : ''}<span class="muted small">before ${esc(d.beforeCount ?? '—')} · after ${esc(d.afterCount ?? '—')}</span></div>
+    ${d.note ? `<div class="muted small" style="margin-top:4px;">${esc(d.note)}</div>` : ''}
+    ${added.length ? `<div class="section-heading muted small" style="margin-top:7px;">Added (${added.length})</div><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Track</th><th>Competitor</th><th>Category</th><th>Statement</th><th>Price</th></tr></thead><tbody>${itemRows(added)}</tbody></table></div>` : ''}
+    ${removed.length ? `<div class="section-heading muted small" style="margin-top:7px;">Removed (${removed.length})</div><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Track</th><th>Competitor</th><th>Category</th><th>Statement</th><th>Price</th></tr></thead><tbody>${itemRows(removed)}</tbody></table></div>` : ''}
+    ${changed.length ? `<div class="section-heading muted small" style="margin-top:7px;">Changed (${changed.length})</div><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Track</th><th>Fields</th><th>Before → after</th><th>Price change</th></tr></thead><tbody>${changedRows}</tbody></table></div>` : ''}
+    ${priceChanges.length ? `<div class="section-heading muted small" style="margin-top:7px;">Price changes (${priceChanges.length})</div><div style="overflow-x:auto;"><table class="cmp"><thead><tr><th>Track</th><th>Before</th><th>After</th><th>Amount Δ</th><th>% Δ</th><th>Flags</th></tr></thead><tbody>${priceRows}</tbody></table></div>` : ''}
+    ${!added.length && !removed.length && !changed.length ? '<div class="muted small" style="margin-top:6px;">No changes recorded between these snapshots.</div>' : ''}
+  </div>`;
+}
+function marketPriceHistoryPanelHtml(res) {
+  if (!res || res.__error) return `<div class="card" style="margin-bottom:10px;"><strong>Price history</strong><div class="muted small" style="margin-top:4px;">Price history unavailable on this runtime: ${esc(res?.__error || 'no response')}</div></div>`;
+  const totals = res.totals || {}; const tracks = Array.isArray(res.tracks) ? res.tracks : [];
+  const trackHtml = tracks.map((t) => {
+    const points = Array.isArray(t.points) ? t.points : [];
+    const pointRows = points.map((p) => `<tr><td>${esc(fmtTime(p.observedAt))}</td><td>${esc(marketPriceText(p.priceAmount, p.priceCurrency, p.pricePeriod))}</td><td>${esc(p.verificationStatus || '—')}</td><td>${(Array.isArray(p.changedFields) ? p.changedFields : []).map((f) => `<span class="badge orange">${esc(f)}</span>`).join(' ') || '—'}</td><td>${p.priceChange ? `${p.priceChange.amountDelta == null ? '—' : esc(p.priceChange.amountDelta)} / ${p.priceChange.percentChange == null ? '—' : esc(p.priceChange.percentChange)}${p.priceChange.currencyChanged ? ' · currency changed' : ''}${p.priceChange.periodChanged ? ' · period changed' : ''}${p.priceChange.appeared ? ' · appeared' : ''}${p.priceChange.disappeared ? ' · disappeared' : ''}` : '—'}</td></tr>`).join('');
+    return `<details class="card" style="margin-bottom:8px;padding:10px 12px;box-shadow:none;"><summary style="cursor:pointer;"><strong>${esc(t.trackKey)}</strong> <span class="muted small">· source ${esc(t.sourceId)} · ${esc(t.observationCount ?? points.length)} observation(s) · current ${esc(marketPriceText(t.currentPrice?.amount, t.currentPrice?.currency, t.currentPrice?.period))} · price changes ${esc(t.priceChanges?.length ?? 0)}</span></summary>
+      <div class="muted small" style="margin-top:4px;">first ${esc(fmtTime(t.firstObservedAt))} · last ${esc(fmtTime(t.lastObservedAt))} · latest ${esc(t.latest?.competitor || 'unattributed')} — ${esc(t.latest?.statement || '—')}</div>
+      ${pointRows ? `<div style="overflow-x:auto;margin-top:6px;"><table class="cmp"><thead><tr><th>Observed</th><th>Price</th><th>Review</th><th>Changed fields</th><th>Amount Δ / % Δ</th></tr></thead><tbody>${pointRows}</tbody></table></div>` : '<div class="muted small">No price points in this window.</div>'}
+    </details>`;
+  }).join('');
+  return `<div class="card" style="margin-bottom:10px;"><div class="row"><strong>Price history</strong><span class="badge neutral">tracks ${esc(totals.tracks ?? tracks.length)}</span><span class="badge neutral">points ${esc(totals.points ?? 0)}</span><span class="badge orange">price changes ${esc(totals.priceChanges ?? 0)}</span><span class="badge red">increases ${esc(totals.priceIncreases ?? 0)}</span><span class="badge green">decreases ${esc(totals.priceDecreases ?? 0)}</span><span class="muted small">currency ${esc(totals.currencyChanges ?? 0)} · period ${esc(totals.periodChanges ?? 0)} · appeared ${esc(totals.appeared ?? 0)} · disappeared ${esc(totals.disappeared ?? 0)}</span></div>
+    ${tracks.length ? `<div style="margin-top:8px;">${trackHtml}</div>` : '<div class="muted small" style="margin-top:5px;">No recorded priced tracks for these filters. Unpriced tracks appear in the change summary.</div>'}
+    <div class="muted small" style="margin-top:5px;">${esc(res.note || 'Recorded observations only — no live refresh or currency conversion.')}</div></div>`;
+}
+function marketChangeSummaryHtml(res) {
+  if (!res || res.__error) return `<div class="card" style="margin-bottom:10px;"><strong>Change summary</strong><div class="muted small" style="margin-top:4px;">Change summary unavailable on this runtime: ${esc(res?.__error || 'no response')}</div></div>`;
+  const counts = res.counts || {}; const price = res.price || {}; const events = Array.isArray(res.events) ? res.events : [];
+  const fields = Object.entries(res.byField || {}).filter(([, n]) => n > 0).map(([k, n]) => `<span class="badge orange">${esc(k)} ${esc(n)}</span>`).join(' ') || '<span class="muted small">no changed fields</span>';
+  const eventHtml = events.map((e) => `<details class="card" style="padding:9px 11px;margin-bottom:6px;box-shadow:none;"><summary style="cursor:pointer;"><strong>${esc(fmtTime(e.observedAt))}</strong> <span class="badge neutral">${esc(e.sourceId)}</span>${e.baseline ? '<span class="badge blue">baseline</span>' : ''} <span class="muted small">+${esc(e.counts?.added ?? 0)} / −${esc(e.counts?.removed ?? 0)} / ~${esc(e.counts?.changed ?? 0)} / =${esc(e.counts?.unchanged ?? 0)} · price changes ${esc(e.priceChangeCount ?? 0)}</span></summary>
+      <div class="muted small" style="margin-top:4px;">snapshot <code>${esc(e.snapshotId)}</code> · recorded ${esc(fmtTime(e.recordedAt))}</div>
+      <div class="muted small" style="margin-top:3px;">Added: ${(e.added || []).map((x) => `<code>${esc(x)}</code>`).join(' ') || '—'}</div>
+      <div class="muted small">Removed: ${(e.removed || []).map((x) => `<code>${esc(x)}</code>`).join(' ') || '—'}</div>
+      <div class="muted small">Changed: ${(e.changed || []).map((x) => `<code>${esc(x.trackKey)}</code> (${esc((x.fields || []).join(', '))})`).join(' ') || '—'}</div>
+    </details>`).join('');
+  return `<div class="card" style="margin-bottom:10px;"><div class="row"><strong>Change summary</strong><span class="badge green">added ${esc(counts.added ?? 0)}</span><span class="badge red">removed ${esc(counts.removed ?? 0)}</span><span class="badge orange">changed ${esc(counts.changed ?? 0)}</span><span class="badge neutral">unchanged ${esc(counts.unchanged ?? 0)}</span><span class="muted small">included snapshots ${esc(res.snapshots?.included ?? 0)} · baselines ${esc(res.snapshots?.baselines ?? 0)}</span></div>
+    <div class="row" style="margin-top:5px;"><span class="badge neutral">price changes ${esc(price.changes ?? 0)}</span><span class="badge red">increases ${esc(price.increases ?? 0)}</span><span class="badge green">decreases ${esc(price.decreases ?? 0)}</span><span class="muted small">currency ${esc(price.currencyChanges ?? 0)} · period ${esc(price.periodChanges ?? 0)} · appeared ${esc(price.appeared ?? 0)} · disappeared ${esc(price.disappeared ?? 0)}</span></div>
+    <div class="muted small" style="margin-top:4px;">Changed fields: ${fields}</div>
+    <div style="margin-top:7px;">${eventHtml || '<div class="muted small">No included snapshot events for these filters.</div>'}</div>
+    <div class="muted small" style="margin-top:5px;">${esc(res.note || 'Recorded snapshots only — change counts are derived, not live monitoring.')}</div></div>`;
+}
+function marketBacklogLinkageHtml(res) {
+  if (!res || res.__error) return `<div class="card" style="margin-bottom:10px;"><strong>Backlog linkage</strong><div class="muted small" style="margin-top:4px;">Backlog linkage unavailable on this runtime: ${esc(res?.__error || 'no response')}</div></div>`;
+  const totals = res.totals || {}; const tracks = Array.isArray(res.tracks) ? res.tracks : []; const direct = Array.isArray(res.direct) ? res.direct : []; const unlinked = Array.isArray(res.unlinkedOpportunities) ? res.unlinkedOpportunities : [];
+  const oppLine = (o) => `<div class="muted small" style="margin-top:3px;"><span class="badge ${o.status === 'accepted' ? 'green' : o.status === 'rejected' ? 'red' : 'neutral'}">${esc(o.status || 'unknown')}</span> <strong>${esc(o.title || o.id || '—')}</strong> <span class="muted">${esc(o.id || '')}</span>${o.ownerDecision ? ` — owner decision: ${esc(o.ownerDecision)}${o.decidedBy ? ' · ' + esc(o.decidedBy) : ''}${o.decidedAt ? ' · ' + esc(fmtTime(o.decidedAt)) : ''}` : ''}</div>`;
+  const trackHtml = tracks.map((t) => `<details class="card" style="padding:10px 12px;margin-bottom:7px;box-shadow:none;"><summary style="cursor:pointer;"><strong>${esc(t.trackKey)}</strong> <span class="muted small">· source ${esc(t.sourceId)} · observations ${esc((t.observations || []).length)} · linked opportunities ${esc((t.opportunities || []).length)}${t.latestDecision ? ` · latest decision ${esc(t.latestDecision.status)}` : ' · no decision yet'}</span></summary>
+    <div class="row" style="margin-top:5px;">${Object.entries(t.decisionCounts || {}).map(([k, v]) => `<span class="badge neutral">${esc(k)} ${esc(v)}</span>`).join(' ') || '<span class="muted small">No linked decisions.</span>'}</div>
+    ${(t.opportunities || []).length ? (t.opportunities || []).map(oppLine).join('') : '<div class="muted small" style="margin-top:3px;">No linked opportunities for this track.</div>'}
+    ${t.latestDecision ? `<div class="muted small" style="margin-top:4px;">Latest decision: ${esc(t.latestDecision.status)} · ${esc(t.latestDecision.ownerDecision || '—')} · ${esc(t.latestDecision.decidedBy || '—')}${t.latestDecision.decidedAt ? ' · ' + esc(fmtTime(t.latestDecision.decidedAt)) : ''}</div>` : ''}
+    <details style="margin-top:5px;"><summary class="small muted">Observations (${(t.observations || []).length})</summary>${(t.observations || []).map((o) => `<div class="muted small" style="margin-top:3px;">${esc(fmtTime(o.observedAt))} · ${esc(o.competitor || 'unattributed')} · ${esc(o.statement || '—')} · ${esc(marketPriceText(o.priceAmount, o.priceCurrency, o.pricePeriod))}${(o.linkedOpportunityIds || []).length ? ' · linked ' + (o.linkedOpportunityIds || []).map((id) => `<code>${esc(id)}</code>`).join(' ') : ' · no linked opportunity'}</div>`).join('')}</details>
+  </details>`).join('');
+  const directHtml = direct.map((o) => `<div class="criterion" style="margin-top:4px;"><div class="criterion-main"><div class="criterion-title">${esc(o.competitor || 'unattributed')} · ${esc(o.statement || '—')}</div><div class="criterion-evidence">${esc(fmtTime(o.observedAt))} · ${esc(marketPriceText(o.priceAmount, o.priceCurrency, o.pricePeriod))} · ${(o.opportunities || []).map((op) => esc(op.title || op.id)).join(' · ') || 'no linked opportunity'}</div></div></div>`).join('');
+  const unlinkedHtml = unlinked.map((o) => oppLine(o)).join('');
+  return `<div class="card" style="margin-bottom:10px;"><div class="row"><strong>Backlog linkage</strong><span class="badge neutral">tracks ${esc(totals.tracks ?? 0)}</span><span class="badge neutral">tracked observations ${esc(totals.trackedObservations ?? 0)}</span><span class="badge neutral">direct observations ${esc(totals.directObservations ?? 0)}</span><span class="badge neutral">linked opportunities ${esc(totals.linkedOpportunities ?? 0)}</span><span class="badge neutral">unlinked opportunities ${esc(totals.unlinkedOpportunities ?? 0)}</span></div>
+    <div class="muted small" style="margin-top:4px;">Read-only explicit observation_id linkage. Reading this view never creates opportunities, work items or mandatory work; accepted or rejected owner decisions remain owner decisions only.</div>
+    <div class="section-heading muted small" style="margin-top:8px;">Tracked observations (${tracks.length})</div>${trackHtml || '<div class="muted small">No tracked observations for these filters.</div>'}
+    <div class="section-heading muted small" style="margin-top:8px;">Direct manual links (${direct.length})</div>${directHtml || '<div class="muted small">No direct manual observations with linked opportunities.</div>'}
+    <div class="section-heading muted small" style="margin-top:8px;">Unlinked opportunities (${unlinked.length})</div>${unlinkedHtml || '<div class="muted small">No unlinked opportunities.</div>'}
+    <div class="muted small" style="margin-top:5px;">${esc(res.note || 'Read-only linkage.')}</div></div>`;
+}
+function addMarketSnapshotRow(item = {}) {
+  const host = $('#market-snapshot-rows'); if (!host) return;
+  const row = document.createElement('div');
+  row.className = 'card'; row.dataset.marketSnapshotRow = ''; row.style.cssText = 'padding:10px;margin-bottom:8px;box-shadow:none;';
+  const categoryOptions = PI_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  row.innerHTML = `<div class="row" style="align-items:flex-end;"><div class="form-row" style="flex:1;min-width:150px;"><label>Track key</label><input class="input" data-market-snapshot-field="trackKey" maxlength="160" placeholder="acme-pro-monthly" /></div><div class="form-row" style="flex:1;min-width:140px;"><label>Competitor / product</label><input class="input" data-market-snapshot-field="competitor" maxlength="160" /></div><div class="form-row" style="width:140px;"><label>Category</label><select class="select" data-market-snapshot-field="category">${categoryOptions}</select></div><button type="button" class="btn small ghost" data-market-snapshot-remove>Remove row</button></div>
+    <div class="form-row"><label>Statement (required)</label><textarea class="input" data-market-snapshot-field="statement" rows="2" maxlength="6000"></textarea></div>
+    <div class="form-row"><label>Evidence excerpt / notes (optional)</label><textarea class="input" data-market-snapshot-field="evidenceExcerpt" rows="2" maxlength="6000"></textarea></div>
+    <div class="row" style="align-items:flex-end;"><div class="form-row" style="width:130px;"><label>Price amount</label><input class="input" data-market-snapshot-field="priceAmount" type="number" min="0" step="any" /></div><div class="form-row" style="width:120px;"><label>Currency</label><input class="input" data-market-snapshot-field="priceCurrency" maxlength="12" placeholder="USD" /></div><div class="form-row" style="width:120px;"><label>Period</label><input class="input" data-market-snapshot-field="pricePeriod" maxlength="80" placeholder="month" /></div><div class="form-row" style="flex:1;min-width:120px;"><label>Market</label><input class="input" data-market-snapshot-field="market" maxlength="160" /></div><div class="form-row" style="width:120px;"><label>Confidence (0–1)</label><input class="input" data-market-snapshot-field="confidence" type="number" min="0" max="1" step="0.05" placeholder="0.5" /></div></div>`;
+  const set = (field, value) => { const el = row.querySelector(`[data-market-snapshot-field="${field}"]`); if (el && value !== null && value !== undefined) el.value = String(value); };
+  for (const field of ['trackKey', 'competitor', 'category', 'statement', 'evidenceExcerpt', 'priceAmount', 'priceCurrency', 'pricePeriod', 'market', 'confidence']) if (item[field] !== null && item[field] !== undefined) set(field, item[field]);
+  const categoryEl = row.querySelector('[data-market-snapshot-field="category"]'); if (categoryEl && !categoryEl.value) categoryEl.value = PI_CATEGORIES[0];
+  row.querySelector('[data-market-snapshot-remove]').onclick = () => row.remove();
+  host.appendChild(row);
+}
+async function loadMarketSnapshotSeed() {
+  const sourceId = $('#market-snapshot-source')?.value || ''; const host = $('#market-snapshot-rows'); const note = $('#market-snapshot-seed-note');
+  if (!host) return;
+  host.innerHTML = '';
+  if (!sourceId) { addMarketSnapshotRow(); return; }
+  if (note) note.textContent = 'Loading the latest snapshot for this source…';
+  try {
+    const q = new URLSearchParams({ projectId: state.projectId, sourceId, includeItems: 'true' });
+    const data = await api('/api/v1/product-intelligence/snapshots?' + q.toString());
+    const snaps = Array.isArray(data.snapshots) ? data.snapshots : [];
+    const latest = snaps.length ? snaps[snaps.length - 1] : null;
+    if (latest && Array.isArray(latest.items) && latest.items.length) {
+      latest.items.forEach((it) => addMarketSnapshotRow(it));
+      if (note) note.textContent = `Seeded from the latest snapshot of this source (observed ${fmtTime(latest.observedAt)} — ${latest.items.length} item(s)). This snapshot is the complete tracked set: remove a row to mark it removed.`;
+    } else {
+      addMarketSnapshotRow();
+      if (note) note.textContent = 'No earlier snapshot for this source — starting from a blank observation row. This snapshot is the complete tracked set.';
+    }
+  } catch (error) {
+    addMarketSnapshotRow();
+    if (note) note.textContent = 'Latest snapshot unavailable (' + error.message + ') — starting from a blank row.';
+  }
+}
+function collectMarketSnapshotBody() {
+  if (!state.projectId) throw new Error('Select an explicit project first.');
+  const sourceId = $('#market-snapshot-source')?.value || '';
+  if (!sourceId) throw new Error('Choose a source for this snapshot.');
+  const rows = Array.from(document.querySelectorAll('#market-snapshot-rows [data-market-snapshot-row]'));
+  const observations = [];
+  rows.forEach((row, index) => {
+    const get = (field) => row.querySelector(`[data-market-snapshot-field="${field}"]`)?.value ?? '';
+    const trackKey = get('trackKey').trim(); const statement = get('statement').trim();
+    const rest = ['competitor', 'evidenceExcerpt', 'priceAmount', 'priceCurrency', 'pricePeriod', 'market', 'confidence'].map((f) => get(f).trim()).join('');
+    if (!trackKey && !statement && !rest) return;
+    const label = `Row ${index + 1}`;
+    if (!trackKey) throw new Error(`${label}: trackKey is required.`);
+    if (!statement) throw new Error(`${label}: statement is required.`);
+    const priceRaw = get('priceAmount').trim();
+    let priceAmount = null;
+    if (priceRaw !== '') { priceAmount = Number(priceRaw); if (!Number.isFinite(priceAmount) || priceAmount < 0) throw new Error(`${label}: price amount must be a non-negative number or blank (no price recorded).`); }
+    const confidenceRaw = get('confidence').trim();
+    const confidence = confidenceRaw === '' ? 0.5 : Number(confidenceRaw);
+    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) throw new Error(`${label}: confidence must be between 0 and 1.`);
+    const item = { trackKey, category: get('category') || PI_CATEGORIES[0], statement, confidence };
+    for (const field of ['competitor', 'evidenceExcerpt', 'priceCurrency', 'pricePeriod', 'market']) { const value = get(field).trim(); if (value) item[field] = value; }
+    if (priceAmount !== null) item.priceAmount = priceAmount;
+    observations.push(item);
+  });
+  if (!observations.length) throw new Error('Add at least one observation row.');
+  const body = { projectId: state.projectId, sourceId, method: $('#market-snapshot-method')?.value || 'manual_check', collectedBy: ($('#market-snapshot-collected-by')?.value || '').trim() || 'owner', observations };
+  const observedAt = ($('#market-snapshot-observed')?.value || '').trim();
+  if (observedAt) body.observedAt = observedAt;
+  return body;
+}
+async function runMarketSnapshotCapture() {
+  const resultEl = $('#market-snapshot-result');
+  try {
+    const body = collectMarketSnapshotBody();
+    const r = await post('/api/v1/product-intelligence/snapshots', body);
+    if (resultEl) resultEl.innerHTML = marketSnapshotReceiptHtml(r);
+    toast(r.replay ? 'Snapshot already recorded — replay returned, nothing inserted.' : `Snapshot recorded: ${r.itemCount ?? body.observations.length} item(s), added ${r.counts?.added ?? 0}, removed ${r.counts?.removed ?? 0}, changed ${r.counts?.changed ?? 0}.`);
+    await loadMarket();
+  } catch (error) {
+    if (resultEl) resultEl.innerHTML = `<div class="card" style="margin-top:10px;"><span class="badge red">Snapshot not recorded</span> <span class="small">${esc(error.message)}</span></div>`;
+    toast(error.message);
+  }
+}
+function openMarketSnapshotModal() {
+  if (!state.projectId) { toast('Select an explicit project first.'); return; }
+  const sources = state.marketSources || [];
+  if (!sources.length) { toast('Record a source first.'); return; }
+  openWideModal(`<h2 id="v3-modal-title">Record manual snapshot</h2>
+    <p>Record the complete set of tracked observations for one source at one observed time. This is owner-supplied manual data — no URL is fetched, no network call is made and no scheduler runs. Items omitted from this snapshot are reported as removed when compared with the previous snapshot of the source.</p>
+    <div class="row"><div class="form-row" style="flex:1;min-width:220px;"><label for="market-snapshot-source">Source</label><select class="select" id="market-snapshot-source">${sources.map((s) => `<option value="${esc(s.id)}">${esc(s.title || s.url)} · ${esc(s.publisher || '')}</option>`).join('')}</select></div><div class="form-row" style="flex:1;min-width:200px;"><label for="market-snapshot-observed">Observed at (optional ISO; blank = now)</label><input class="input" id="market-snapshot-observed" placeholder="2026-12-21T10:00:00Z" /></div><div class="form-row" style="width:160px;"><label for="market-snapshot-method">Method</label><select class="select" id="market-snapshot-method">${['manual_check','owner_upload','owner_note','other'].map((m) => `<option value="${m}">${m}</option>`).join('')}</select></div><div class="form-row" style="width:150px;"><label for="market-snapshot-collected-by">Collected by</label><input class="input" id="market-snapshot-collected-by" maxlength="160" value="owner" /></div></div>
+    <div class="muted small" id="market-snapshot-seed-note" style="margin-top:4px;">Loading the latest snapshot for this source…</div>
+    <div class="row" style="margin-top:6px;"><button class="btn small" id="market-snapshot-add-row" type="button">＋ Add observation row</button><span class="muted small">Every row is part of the complete snapshot; only priced rows require a currency.</span></div>
+    <div id="market-snapshot-rows" style="max-height:42vh;overflow:auto;margin-top:8px;"></div>
+    <div id="market-snapshot-result" role="region" aria-live="polite"></div>
+    <div class="form-actions"><button class="btn" id="market-snapshot-cancel">Close</button><button class="btn primary" id="market-snapshot-save">Record snapshot</button></div>`);
+  $('#market-snapshot-cancel').onclick = closeModal;
+  $('#market-snapshot-add-row').onclick = () => addMarketSnapshotRow();
+  $('#market-snapshot-source').onchange = () => { const resultEl = $('#market-snapshot-result'); if (resultEl) resultEl.innerHTML = ''; loadMarketSnapshotSeed(); };
+  $('#market-snapshot-save').onclick = () => runMarketSnapshotCapture();
+  loadMarketSnapshotSeed();
+}
+async function runMarketSnapshotDiff() {
+  const out = $('#market-snapshot-diff-result');
+  try {
+    if (!state.projectId) throw new Error('Select an explicit project first.');
+    const sourceId = $('#market-diff-source')?.value || '';
+    if (!sourceId) throw new Error('Choose a snapshot source to compare.');
+    const from = $('#market-diff-from')?.value || ''; const to = $('#market-diff-to')?.value || '';
+    const q = new URLSearchParams({ projectId: state.projectId, sourceId });
+    if (from) q.set('fromSnapshotId', from); if (to) q.set('toSnapshotId', to);
+    if (out) out.innerHTML = '<div class="muted small">Comparing recorded snapshots…</div>';
+    const d = await api('/api/v1/product-intelligence/snapshot-diff?' + q.toString());
+    if (out) out.innerHTML = marketSnapshotDiffHtml(d);
+  } catch (error) {
+    if (out) out.innerHTML = `<div class="card" style="box-shadow:none;padding:11px;"><span class="badge red">Snapshot diff unavailable</span> <span class="small">${esc(error.message)}</span></div>`;
+  }
 }
 
 const DESIGN_TOKEN_TYPES = ['color','typography','spacing','radius','motion','shadow','other'];
@@ -2967,6 +3880,12 @@ function handleViewClick(e) {
   if (state.view === 'market') {
     if (t.hasAttribute('data-market-source-new')) { openMarketSourceModal(); return; }
     if (t.hasAttribute('data-market-observation-new')) { openMarketObservationModal(); return; }
+    if (t.hasAttribute('data-market-snapshot-new')) { openMarketSnapshotModal(); return; }
+    if (t.hasAttribute('data-market-snapshot-diff-run')) { runMarketSnapshotDiff(); return; }
+    if (t.hasAttribute('data-market-intel-filter')) {
+      state.marketIntelFilters = { trackKey: ($('#market-intel-track')?.value || '').trim(), competitor: ($('#market-intel-competitor')?.value || '').trim(), from: ($('#market-intel-from')?.value || '').trim(), to: ($('#market-intel-to')?.value || '').trim() };
+      loadMarket().catch((error) => toast(error.message)); return;
+    }
     if (t.hasAttribute('data-market-opportunity-new')) { openMarketOpportunityModal(); return; }
     if (t.dataset.marketReview) { post(`/api/v1/product-intelligence/observations/${encodeURIComponent(t.dataset.marketReview)}/review`, { verificationStatus: 'reviewed', reviewedBy: 'owner' }).then(() => loadMarket()).catch((error) => toast(error.message)); return; }
     if (t.dataset.marketDecision && t.dataset.marketOpp) {
@@ -3075,6 +3994,9 @@ function handleViewClick(e) {
   }
   if (state.view === 'memory') {
     if (t.hasAttribute('data-memory-new')) { openMemoryModal(); return; }
+    if (t.hasAttribute('data-memory-export')) { runMemoryExport(); return; }
+    if (t.hasAttribute('data-memory-import-open')) { openMemoryImportModal(); return; }
+    if (t.hasAttribute('data-memory-search')) { runMemorySearch(); return; }
     if (t.dataset.memoryApprove) { post(`/api/v1/memory/${encodeURIComponent(t.dataset.memoryApprove)}/approve`, { reason: 'Owner approved from Memory view' }).then(() => loadMemory()).catch((error) => toast(error.message)); return; }
     if (t.dataset.memoryReject) {
       const why = prompt('Reason for rejecting this proposed memory (required):'); if (!why || !why.trim()) return;
@@ -3094,6 +4016,7 @@ function handleViewClick(e) {
     if (t.hasAttribute('data-autopilot-analyze')) {
       post('/api/v1/autopilot/analyze', { projectId: state.projectId }).then((r) => { toast(`Analysis complete: ${r.gapCount} gap(s) found.`); return loadAutopilot(); }).catch((error) => toast(error.message)); return;
     }
+    if (t.dataset.autopilotQueue) { openAutopilotQueueModal(t.dataset.autopilotQueue); return; }
     if (t.dataset.autopilotGapVerify) {
       const ev = prompt('Evidence that this gap is resolved (required):'); if (ev && ev.trim()) autopilotGap(t.dataset.autopilotGapVerify, { status: 'verified', evidence: ev.trim() }, 'Gap independently verified.'); return;
     }
@@ -3125,6 +4048,8 @@ function handleViewClick(e) {
   if (state.view === 'reality') {
     if (t.hasAttribute('data-reality-new')) { openRealityModal(); return; }
     if (t.dataset.realityEvidence) { openRealityEvidenceModal(t.dataset.realityEvidence); return; }
+    if (t.dataset.realityReceiptNew) { openRealityReceiptModal(t.dataset.realityReceiptNew); return; }
+    if (t.dataset.realityReceipts) { openRealityReceiptsModal(t.dataset.realityReceipts); return; }
     if (t.dataset.realityRevision) {
       const rev = prompt('New source revision:'); if (rev && rev.trim()) realityPost(`/api/v1/reality/capabilities/${encodeURIComponent(t.dataset.realityRevision)}/revision`, { revision: rev.trim() }, 'Revision updated; earlier evidence is now stale until re-verified.');
       return;
@@ -3139,6 +4064,30 @@ function handleViewClick(e) {
   }
   if (state.view === 'missions') {
     if (t.hasAttribute('data-mission-new')) { openMissionModal(); return; }
+    if (t.dataset.missionAuthorize) { openMissionAuthorizeModal(t.dataset.missionAuthorize); return; }
+    if (t.dataset.missionAddSteps) { openMissionQueueStepsModal(t.dataset.missionAddSteps); return; }
+    if (t.dataset.missionSubmit) { openMissionSubmitModal(t.dataset.missionId, t.dataset.missionSubmit, missionActorFromCard(t)); return; }
+    if (t.dataset.missionVerify) { openMissionVerifyModal(t.dataset.missionId, t.dataset.missionVerify, missionActorFromCard(t)); return; }
+    if (t.dataset.missionStop) { openMissionStopModal(t.dataset.missionStop, missionActorFromCard(t)); return; }
+    if (t.dataset.missionEscalate) { openMissionEscalateModal(t.dataset.missionId, missionActorFromCard(t), t.dataset.missionEscalate); return; }
+    if (t.dataset.missionEscalateMission) { openMissionEscalateModal(t.dataset.missionEscalateMission, missionActorFromCard(t), ''); return; }
+    if (t.dataset.missionResolve) { openMissionResolveModal(t.dataset.missionId, t.dataset.missionResolve, missionActorFromCard(t)); return; }
+    if (t.dataset.missionAssign) {
+      const missionId = t.dataset.missionId; const stepKey = t.dataset.missionAssign;
+      const card = t.closest('[data-mission-exec-card]');
+      const select = Array.from(card?.querySelectorAll('[data-mission-assignee]') || []).find((s) => s.dataset.missionAssignee === stepKey);
+      const assignee = select?.value || '';
+      const aid = (state.missions || []).find((m) => m.id === missionId)?.execution?.authorization?.id;
+      if (!assignee) { toast('Choose a declared workforce assignee first.'); return; }
+      if (!aid) { toast('Execution is not owner-authorized.'); return; }
+      post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/steps/${encodeURIComponent(stepKey)}/assign`, { assignee, actor: missionActorFromCard(t), authorizationId: aid, projectId: state.projectId }).then(() => loadMissions()).then(() => toast('Step assigned.')).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.missionStart) {
+      const missionId = t.dataset.missionId; const stepKey = t.dataset.missionStart;
+      const aid = (state.missions || []).find((m) => m.id === missionId)?.execution?.authorization?.id;
+      if (!aid) { toast('Execution is not owner-authorized.'); return; }
+      post(`/api/v1/missions/${encodeURIComponent(missionId)}/execution/steps/${encodeURIComponent(stepKey)}/start`, { actor: missionActorFromCard(t), authorizationId: aid, projectId: state.projectId }).then(() => loadMissions()).then(() => toast('Step started.')).catch((error) => toast(error.message)); return;
+    }
     if (t.dataset.missionTransition) {
       const id = t.dataset.missionTransition;
       const to = document.querySelector(`[data-mission-to="${id}"]`)?.value;
@@ -3166,6 +4115,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (t.dataset && t.dataset.missionActor) { state.missionActors = state.missionActors || {}; state.missionActors[t.dataset.missionActor] = t.value; return; }
   if (t.dataset.proactivePolicyId) { patch(`/api/v1/intelligence/findings/${encodeURIComponent(t.dataset.proactivePolicyId)}/policy`, { policy: t.value }).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
   if (t.dataset.movePrompt) { const id = t.dataset.movePrompt; patch(`/api/v1/prompts/${id}/backlog`, { projectId: state.projectId, backlogId: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
   if (t.dataset.priorityPrompt) { const id = t.dataset.priorityPrompt; patch(`/api/v1/prompts/${id}/priority`, { projectId: state.projectId, priority: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
