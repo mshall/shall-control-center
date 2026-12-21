@@ -1,6 +1,6 @@
 // V5 Engineering Reality Engine — capability evidence matrix with explicit
 // freshness and requirement blockers. State is derived, never manually scored.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const now = () => new Date().toISOString();
 const parse = (value, fallback) => { try { return JSON.parse(value); } catch { return fallback; } };
@@ -9,6 +9,41 @@ const EVIDENCE_TYPES = ['source_reference','commit','git_diff','test_execution',
 const STATES = ['proposed','specified','implemented','connected','test_passing','runtime_verified','journey_verified','business_verified','operationally_verified','degraded','regressed'];
 const NORMAL_STATES = STATES.filter((s) => !['degraded','regressed'].includes(s));
 const RANK = Object.fromEntries(NORMAL_STATES.map((s, i) => [s, i]));
+// Manual local-run receipts. The caller supplies every fact; this service never
+// executes the command, opens a browser, reads the filesystem or makes a request.
+const RECEIPT_KINDS = {
+  command: { dimension: 'implementation', evidenceType: 'build_output', evidenceTypes: ['build_output', 'api_verification', 'runtime_health'] },
+  test: { dimension: 'implementation', evidenceType: 'test_execution', evidenceTypes: ['test_execution'] },
+  browser_run: { dimension: 'runtime', evidenceType: 'browser_trace', evidenceTypes: ['browser_trace', 'browser_screenshot', 'synthetic_workflow'] },
+};
+const RECEIPT_FIELDS = new Set(['kind','command','exitCode','outputDigest','outputExcerpt','observedAt','sourceRevision','environment','freshnessTtlSeconds','confidence','dimension','evidenceType','provenance','incident']);
+const PROVENANCE_FIELDS = new Set(['source','recordedBy','note']);
+const INCIDENT_FIELDS = new Set(['state','reason']);
+const RECEIPT_DDL = `
+  CREATE TABLE IF NOT EXISTS reality_receipts (
+    id TEXT PRIMARY KEY,
+    capability_id TEXT NOT NULL REFERENCES reality_capabilities(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('command','test','browser_run')),
+    status TEXT NOT NULL CHECK (status IN ('passed','failed')),
+    command TEXT NOT NULL,
+    exit_code INTEGER NOT NULL CHECK (exit_code >= 0 AND exit_code <= 255),
+    output_digest TEXT NOT NULL,
+    output_excerpt TEXT NOT NULL,
+    observed_at TEXT NOT NULL,
+    source_revision TEXT,
+    environment TEXT,
+    provenance_json TEXT NOT NULL,
+    freshness_ttl_seconds INTEGER NOT NULL CHECK (freshness_ttl_seconds > 0 AND freshness_ttl_seconds <= 31536000),
+    confidence REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
+    dimension TEXT NOT NULL,
+    evidence_type TEXT NOT NULL,
+    evidence_id TEXT REFERENCES reality_evidence(id) ON DELETE SET NULL,
+    incident_state TEXT CHECK (incident_state IN ('degraded','regressed')),
+    incident_reason TEXT,
+    incident_at TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_reality_receipts_capability ON reality_receipts(capability_id, observed_at);`;
 const NEXT = {
   proposed: { state: 'specified', dimension: 'requirements' },
   specified: { state: 'implemented', dimension: 'implementation' },
@@ -34,8 +69,17 @@ const iso = (value, name) => {
   const ms = Date.parse(value); if (!Number.isFinite(ms)) throw new Error(`${name} must be an ISO timestamp`);
   return new Date(ms).toISOString();
 };
+const plainObject = (value, name) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${name} must be an object`);
+  return value;
+};
+const rejectUnknown = (value, allowed, name) => {
+  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error(`unknown ${name} field: ${key}`);
+};
+const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
 export class RealityService {
+  #receiptsReady = false;
   constructor(db) { this.db = db; }
   #row(id) { return this.db.prepare('SELECT * FROM reality_capabilities WHERE id = ?').get(id) ?? null; }
   #deriveState(freshDimensions, freshTypes, blockingCount) {
@@ -167,6 +211,149 @@ export class RealityService {
     this.db.prepare('UPDATE reality_capabilities SET updated_at = ? WHERE id = ?').run(now(), capabilityId);
     return this.get(capabilityId);
   }
+  #ensureReceiptSchema() {
+    if (this.#receiptsReady) return;
+    this.db.exec(RECEIPT_DDL);
+    this.#receiptsReady = true;
+  }
+  #normalizeReceipt(capability, input) {
+    const body = plainObject(input, 'receipt');
+    rejectUnknown(body, RECEIPT_FIELDS, 'receipt');
+    const kind = body.kind;
+    if (typeof kind !== 'string' || !Object.hasOwn(RECEIPT_KINDS, kind)) throw new Error('kind must be command, test or browser_run');
+    const spec = RECEIPT_KINDS[kind];
+    const command = text(body.command, 'command', 2000, true);
+    if (!Number.isInteger(body.exitCode) || body.exitCode < 0 || body.exitCode > 255) throw new Error('exitCode must be an integer between 0 and 255');
+    const digestMatch = typeof body.outputDigest === 'string' ? /^(?:sha256:)?([0-9a-f]{64})$/i.exec(body.outputDigest.trim()) : null;
+    if (!digestMatch) throw new Error('outputDigest must be a SHA-256 hex digest');
+    const outputDigest = `sha256:${digestMatch[1].toLowerCase()}`;
+    const outputExcerpt = text(body.outputExcerpt, 'outputExcerpt', 4000, true);
+    const observedAt = iso(body.observedAt, 'observedAt');
+    if (Date.parse(observedAt) > Date.now() + 5 * 60 * 1000) throw new Error('observedAt cannot be in the future');
+    const ttl = body.freshnessTtlSeconds === undefined ? 604800 : Number(body.freshnessTtlSeconds);
+    if (!Number.isInteger(ttl) || ttl <= 0 || ttl > 31536000) throw new Error('freshnessTtlSeconds must be an integer between 1 and 31536000');
+    const confidence = body.confidence === undefined ? 0.8 : Number(body.confidence);
+    if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) throw new Error('confidence must be between 0 and 1');
+    const dimension = body.dimension === undefined ? spec.dimension : body.dimension;
+    if (!DIMENSIONS.includes(dimension)) throw new Error('invalid evidence dimension');
+    const evidenceType = body.evidenceType === undefined ? spec.evidenceType : body.evidenceType;
+    if (!spec.evidenceTypes.includes(evidenceType)) throw new Error(`evidenceType is not valid for a ${kind} receipt`);
+    const sourceRevision = body.sourceRevision === undefined ? capability.current_revision : text(body.sourceRevision, 'sourceRevision', 200);
+    const environment = body.environment === undefined ? capability.environment : text(body.environment, 'environment', 160);
+    const provenanceInput = plainObject(body.provenance, 'provenance');
+    rejectUnknown(provenanceInput, PROVENANCE_FIELDS, 'provenance');
+    const provenance = {
+      source: text(provenanceInput.source, 'provenance.source', 160, true),
+      recordedBy: text(provenanceInput.recordedBy, 'provenance.recordedBy', 160, true),
+      note: text(provenanceInput.note ?? null, 'provenance.note', 1000),
+    };
+    const status = body.exitCode === 0 ? 'passed' : 'failed';
+    let incident = null;
+    if (body.incident !== undefined && body.incident !== null) {
+      if (status !== 'failed') throw new Error('incident can only be linked to a failed receipt');
+      const incidentInput = plainObject(body.incident, 'incident');
+      rejectUnknown(incidentInput, INCIDENT_FIELDS, 'incident');
+      if (!['degraded','regressed'].includes(incidentInput.state)) throw new Error('incident state must be degraded or regressed');
+      incident = { state: incidentInput.state, reason: text(incidentInput.reason, 'incident.reason', 2000, true) };
+    }
+    return { kind, status, command, exitCode: body.exitCode, outputDigest, outputExcerpt, observedAt, sourceRevision, environment, freshnessTtlSeconds: ttl, confidence, dimension, evidenceType, provenance, incident };
+  }
+  #receiptId(capabilityId, receipt) {
+    return `rr_${sha256(['shall-reality-receipt-v1', capabilityId, receipt.kind, receipt.command, String(receipt.exitCode), receipt.outputDigest, receipt.observedAt].join('\u0000')).slice(0, 20)}`;
+  }
+  #receiptPayloadMatches(row, receipt) {
+    return row.kind === receipt.kind && row.status === receipt.status && row.command === receipt.command && row.exit_code === receipt.exitCode
+      && row.output_digest === receipt.outputDigest && row.output_excerpt === receipt.outputExcerpt && row.observed_at === receipt.observedAt
+      && (row.source_revision ?? null) === (receipt.sourceRevision ?? null) && (row.environment ?? null) === (receipt.environment ?? null)
+      && row.provenance_json === JSON.stringify(receipt.provenance) && row.freshness_ttl_seconds === receipt.freshnessTtlSeconds
+      && row.confidence === receipt.confidence && row.dimension === receipt.dimension && row.evidence_type === receipt.evidenceType
+      && (row.incident_state ?? null) === (receipt.incident?.state ?? null) && (row.incident_reason ?? null) === (receipt.incident?.reason ?? null);
+  }
+  #receiptView(row, capability) {
+    const observedMs = Date.parse(row.observed_at);
+    const expiresMs = observedMs + row.freshness_ttl_seconds * 1000;
+    const ttlExpired = !Number.isFinite(expiresMs) || Date.now() > expiresMs;
+    const revisionMismatch = Boolean(capability.current_revision && row.source_revision !== capability.current_revision);
+    const environmentMismatch = Boolean(capability.environment && row.environment && row.environment !== capability.environment);
+    const stale = ttlExpired || revisionMismatch || environmentMismatch;
+    const staleReasons = [];
+    if (ttlExpired) staleReasons.push('ttl_expired');
+    if (revisionMismatch) staleReasons.push('source_revision_changed');
+    if (environmentMismatch) staleReasons.push('environment_changed');
+    return {
+      id: row.id, capabilityId: row.capability_id, kind: row.kind, status: row.status, command: row.command, exitCode: row.exit_code,
+      outputDigest: row.output_digest, outputExcerpt: row.output_excerpt, observedAt: row.observed_at, sourceRevision: row.source_revision ?? null,
+      environment: row.environment ?? null, provenance: parse(row.provenance_json, null), dimension: row.dimension, evidenceType: row.evidence_type,
+      evidenceId: row.evidence_id ?? null, countsAsEvidence: row.status === 'passed', confidence: row.confidence,
+      freshnessTtlSeconds: row.freshness_ttl_seconds, expiresAt: Number.isFinite(expiresMs) ? new Date(expiresMs).toISOString() : null,
+      stale, staleReasons,
+      incident: row.incident_state ? { state: row.incident_state, reason: row.incident_reason ?? null, at: row.incident_at ?? null } : null,
+      createdAt: row.created_at,
+    };
+  }
+  ingestReceipt(capabilityId, input = {}) {
+    const capability = this.#rowFor(capabilityId);
+    const receipt = this.#normalizeReceipt(capability, input);
+    const id = this.#receiptId(capabilityId, receipt);
+    this.#ensureReceiptSchema();
+    const existing = this.db.prepare('SELECT * FROM reality_receipts WHERE id = ?').get(id);
+    if (existing) {
+      if (!this.#receiptPayloadMatches(existing, receipt)) throw new Error('receipt already recorded with different values');
+      return { receipt: this.#receiptView(existing, capability), deduped: true, capability: this.get(capabilityId) };
+    }
+    const at = now();
+    const evidenceId = receipt.status === 'passed' ? `re_${randomUUID().slice(0, 12)}` : null;
+    this.db.exec('SAVEPOINT reality_receipt_ingest');
+    try {
+      if (receipt.status === 'passed') {
+        const summary = `Local ${receipt.kind} receipt ${id}: command exited 0; output ${receipt.outputDigest}; recorded by ${receipt.provenance.source} (${receipt.provenance.recordedBy}).`;
+        this.db.prepare(`INSERT INTO reality_evidence (id,capability_id,dimension,evidence_type,reference,summary,observed_at,source_revision,environment,confidence,freshness_ttl_seconds,verified_by,created_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(evidenceId, capabilityId, receipt.dimension, receipt.evidenceType, `receipt://${id}`, summary,
+          receipt.observedAt, receipt.sourceRevision, receipt.environment, receipt.confidence, receipt.freshnessTtlSeconds, receipt.provenance.recordedBy, at);
+      }
+      this.db.prepare(`INSERT INTO reality_receipts (id,capability_id,kind,status,command,exit_code,output_digest,output_excerpt,observed_at,source_revision,environment,provenance_json,freshness_ttl_seconds,confidence,dimension,evidence_type,evidence_id,incident_state,incident_reason,incident_at,created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(id, capabilityId, receipt.kind, receipt.status, receipt.command, receipt.exitCode,
+        receipt.outputDigest, receipt.outputExcerpt, receipt.observedAt, receipt.sourceRevision, receipt.environment, JSON.stringify(receipt.provenance),
+        receipt.freshnessTtlSeconds, receipt.confidence, receipt.dimension, receipt.evidenceType, evidenceId,
+        receipt.incident?.state ?? null, receipt.incident?.reason ?? null, receipt.incident ? at : null, at);
+      if (receipt.status === 'passed') {
+        this.db.prepare('UPDATE reality_capabilities SET updated_at = ? WHERE id = ?').run(at, capabilityId);
+      } else if (receipt.incident) {
+        this.db.prepare('UPDATE reality_capabilities SET incident_state=?, incident_reason=?, incident_at=?, updated_at=? WHERE id=?')
+          .run(receipt.incident.state, `${receipt.incident.reason} [receipt ${id}]`, at, at, capabilityId);
+      }
+      this.db.exec('RELEASE reality_receipt_ingest');
+    } catch (error) {
+      try { this.db.exec('ROLLBACK TO reality_receipt_ingest'); this.db.exec('RELEASE reality_receipt_ingest'); } catch { /* savepoint already released */ }
+      const raced = this.db.prepare('SELECT * FROM reality_receipts WHERE id = ?').get(id);
+      if (raced) {
+        if (!this.#receiptPayloadMatches(raced, receipt)) throw new Error('receipt already recorded with different values');
+        return { receipt: this.#receiptView(raced, this.#rowFor(capabilityId)), deduped: true, capability: this.get(capabilityId) };
+      }
+      throw error;
+    }
+    const stored = this.db.prepare('SELECT * FROM reality_receipts WHERE id = ?').get(id);
+    return { receipt: this.#receiptView(stored, this.#rowFor(capabilityId)), deduped: false, capability: this.get(capabilityId) };
+  }
+  getReceipt(id) {
+    if (typeof id !== 'string' || !id) return null;
+    this.#ensureReceiptSchema();
+    const row = this.db.prepare('SELECT * FROM reality_receipts WHERE id = ?').get(id);
+    if (!row) return null;
+    const capability = this.#row(row.capability_id);
+    return capability ? this.#receiptView(row, capability) : null;
+  }
+  listReceipts(capabilityId, { status = null, incidentLinked = false } = {}) {
+    const capability = this.#rowFor(capabilityId);
+    if (status !== null && !['passed','failed'].includes(status)) throw new Error('status must be passed or failed');
+    if (typeof incidentLinked !== 'boolean') throw new Error('incidentLinked must be a boolean');
+    this.#ensureReceiptSchema();
+    let sql = 'SELECT * FROM reality_receipts WHERE capability_id = ?'; const args = [capabilityId];
+    if (status) { sql += ' AND status = ?'; args.push(status); }
+    if (incidentLinked) sql += ' AND incident_state IS NOT NULL';
+    sql += ' ORDER BY observed_at DESC, rowid DESC LIMIT 1000';
+    return this.db.prepare(sql).all(...args).map((row) => this.#receiptView(row, capability));
+  }
   reportIncident(id, { state, reason } = {}) {
     this.#rowFor(id);
     if (!['degraded','regressed'].includes(state)) throw new Error('incident state must be degraded or regressed');
@@ -200,3 +387,4 @@ export class RealityService {
 export const REALITY_DIMENSIONS = DIMENSIONS;
 export const REALITY_EVIDENCE_TYPES = EVIDENCE_TYPES;
 export const REALITY_STATES = STATES;
+export const REALITY_RECEIPT_KINDS = Object.keys(RECEIPT_KINDS);
