@@ -21,8 +21,8 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 | K01 | Remap/clear/reset/export/import conflicts, live hints/platform/device | In progress | w26 shortcut registry slice dispatched; UI/global wiring pending |
 | K02 | No accidental send/stop from terminal/code/preview/game/modal/IME/screen reader | Planned | Focus-priority integration/tests pending |
 | S01 | Settings relocation audit/canonical destination/migration/deep links/restore/defaults | Planned | Central Settings redesign not started |
-| R01 | iPhone QR scan → Mac approve → PWA resume; phone no compute privileges | Blocked / Planned | w27 pairing bootstrap slice dispatched; physical iPhone manual step required |
-| R02 | Manual pairing, expiry, regenerate, reuse/denied requests, revocation, no pre-enrollment data | In progress | w27 pairing slice; relay route integration/revocation tests pending |
+| R01 | iPhone QR scan → Mac approve → PWA resume; phone no compute privileges | Blocked | w27 module merged (`a5a0716`, 17 tests) but not relay-wired; physical iPhone/cellular manual step remains |
+| R02 | Manual pairing, expiry, regenerate, reuse/denied requests, revocation, no pre-enrollment data | Partial | w27 module tests cover expiry/rejection/tamper/reuse/denied requests; relay route wiring + revocation integration pending |
 | R03 | Leave Wi‑Fi, cellular, reconnect, resolve decision, same host execution | Blocked | Requires iPhone + cellular/private overlay; no verified external run yet |
 | R04 | Desktop + relay restarts: one scheduler and one execution per accepted command | Planned | Architecture audit/integration required |
 | R05 | Sleep/offline, stale status, queued draft, expired permission, recovery, Travel Mode restore | Planned | Travel Mode checks not started |

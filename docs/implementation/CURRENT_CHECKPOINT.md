@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-188 — V6.2 QR pairing bootstrap merged from w27; 17 relay tests
+
+**Status: goal active; V6.2 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-qr-pairing` (`a5a0716`) as `ad67959`: pure byte-mode QR encoder/SVG (`qr-code.js`) + `QrPairingService`/routes (`qr-pairing.js`) with 17 tests under apps/remote-relay/test; SQLite-backed single-use expiring code, existing ApprovalService approval, cookie only after approval, hashed session, tamper/rejection/expiry checks. Added remote-relay `test` script.
+- Not wired into running relay yet: server.js must register routes before auth, PAIR_PAGE claim/poll flow, and legacy browser `/api/v1/remote/pair` gate. Legacy enroll race and runtime qrcode dependency remain. Physical iPhone/cellular not tested. Full suite unchanged **783 tests, 782 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-187 — V6.2 rich prompt editor merged from w25; 783 tests
 
 **Status: goal active; V6.2 active; #35/BR-09 still Partial.**

@@ -28,7 +28,7 @@
 | `w24` | Durable prompt queue ordering/API | exclusive `app.js` + new test | active swarm |
 | `w25` | Structural rich prompt editor | exclusive `shell.js` + editor helpers/tests | merged `f9642aa` as `af4d1a5`; live browser QA pending |
 | `w26` | Shortcut command registry | new `shortcuts.js` + tests | active swarm |
-| `w27` | QR mobile pairing bootstrap | new remote-relay module/tests | active swarm |
+| `w27` | QR mobile pairing bootstrap | new remote-relay module/tests | merged `a5a0716` as `ad67959`; relay wiring/legacy gate pending |
 | Lead | Baseline, integration, unified nav, settings, mobile/Travel Mode, docs/evidence | main integration checkout | active |
 
 No worker edits shared docs or merges; Lead integrates sequentially, runs full suite, inspects UI and records evidence.
