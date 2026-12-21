@@ -1,12 +1,12 @@
 # Shall Control Center — V6 owner report (living status)
 
 **Date:** 2026-12-21 · **Branch:** `maturation/safety-foundation-2026-12-21`
-**Overall status:** **Executing / not final-complete** — implementation is usable locally and verified across many slices, but several real-world/owner-dependent gaps remain. This report is updated as work lands; it does not claim the whole V6.0/V6.1 objective is finished.
+**Overall status:** **Goal scope delivered; owner-dependent gaps documented** — the requested V5 execution, V6.0 addendum, V6.1 branding addendum and feasible reference workflow are implemented, tested and pushed. Two acceptance rows remain Partial by design (#35 full engine parity and BR-09 native-install/screen-reader), and release, paid capacity, engine scope, automation scope and monetization remain owner decisions. This is not a claim that every adjacent production concern is solved.
 
 ## Snapshot
 
-- **Tests:** 611 total, **610 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
-- **Migrations:** 60 applied on live runtime (`0001`–`0060`); readiness shows 60.
+- **Tests:** **613 total, 612 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Migrations:** 61 applied on live runtime (`0001`–`0061`); readiness shows 61.
 - **V6 acceptance register:** 45 rows — **42 Pass, 2 Partial (#35, BR-09), 0 Pending, 1 N/A (BR-10)**. "Pass" often means the scoped capability is verified with explicit limits recorded in the register; it is not a claim that every adjacent production concern is solved.
 - **Live runtime:** `http://127.0.0.1:3995/` (restart: `node scripts/shall.mjs restart --port 3995 --timeout 30000 --json`).
 - **Latest verification commit:** see git log HEAD.

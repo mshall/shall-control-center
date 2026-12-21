@@ -503,3 +503,7 @@ System cards render two preview panels from recorded light/dark tokens + safe ra
 ### V6 Settings Install Shall PWA affordance (CP-149)
 
 Client catches real `beforeinstallprompt` (deferred event), unhides Settings Install Shall card; button calls prompt()/userChoice and handles accepted/dismissed/appinstalled. Headless persistent Chrome QA `reports/evidence/v6-pwa-install-button-qa-2026-12-21.json` + `v6-pwa-install-button.png`: bipSeen=1; Settings card hidden=false, visible=true; button "Install app"; installabilityErrors=[]; boundary copy present; zero console errors. Prompt not clicked (headless native dialog hangs); native install choice/home-screen install/standalone launch and real screen-reader remain unverified. Tests 613 (612 pass, 1 skip); BR-09 remains Partial.
+
+### Final goal-scope audit (CP-150)
+
+At pushed HEAD `6a0e5b1`: full suite 613 tests (612 pass, 0 fail, 1 skipped); git working tree clean and local HEAD matches `origin/maturation/safety-foundation-2026-12-21`; live runtime readiness true with 61 migrations (0001–0061); acceptance register 42 Pass / 2 Partial (#35, BR-09) / 0 Pending / 1 N/A (BR-10); owner report snapshot updated to 613 tests/61 migrations and status "Goal scope delivered; owner-dependent gaps documented". Remaining gaps are #35 full engine parity/store/physical release, BR-09 native install prompt choice/home-screen install/screen-reader, paid capacity, automation execution, monetization and wider V5 partial modules; no further unrequested in-scope increments this round.

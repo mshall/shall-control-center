@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-150 — Final goal-scope audit: 613 tests (612 pass, 1 skip), 61 live migrations, 42 Pass / 2 Partial / 1 N/A
+
+**Status: goal scope delivered at commit `6a0e5b1`; owner-dependent gaps documented; goal complete.**
+
+- Final verification at HEAD `6a0e5b1` (pushed to `origin/maturation/safety-foundation-2026-12-21`): `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js` → **613 tests, 612 pass, 0 fail, 1 skipped**; working tree clean; live runtime `http://127.0.0.1:3995/` readiness true with **61 migrations** (`0001`–`0061`); acceptance register **42 Pass / 2 Partial (#35, BR-09) / 0 Pending / 1 N/A (BR-10)**.
+- Owner report snapshot updated from stale 611 tests/60 migrations to 613/61 and overall status aligned to **Goal scope delivered; owner-dependent gaps documented** (not a claim every adjacent production concern solved).
+- **Delivered evidence scope:** V2–V6 preserved; only three owner-approved 53B SVG masters through shared theme-aware branding + deterministic derivatives (web/PWA/ICO/ICNS/Android adaptive/iOS AppIcon; actual home-screen/system icon renders verified); three-tab premium desktop shell, shared composer/model/permission controls with real local Ollama explicit/AUTO/fallback/Full Admin edit; Game Studio projects/GDD/engines/creative studios/workforce planning/durable builds/Web export; playable three-level web reference slice + Android debug APK emulator + iOS simulator wrapper + minimal generated-world Godot Web scaffold completed via real keyboard input across seeds and R replay; owner report + PDF + GitHub README; PWA installability/offline + Install Shall affordance; V5 Smart Spec Markdown/print PDF, Model Evolution filter, Design Studio token preview.
+- **Documented remaining gaps / owner decisions:** #35 full engine reference-game parity/engine mobile/desktop/store export and physical-device/release signing; BR-09 native browser install prompt choice/actual home-screen install/real screen-reader; paid model/creative capacity; workforce/agent automation execution; monetization/payments/store/ads; wider V5 partial modules; >3-seed/sustained stability, human usability/accessibility and cross-browser testing. These are honest limitations, not hidden failures.
+- **Final rule:** remaining work is owner-dependent or requires new scope/accounts/hardware/production policy; no further unrequested in-scope increments were started this round.
+
 ## CP-2026-12-21-149 — Settings Install Shall affordance from real browser beforeinstallprompt (native choice not claimed)
 
 **Status: private development branch; 613 tests (612 pass, 1 skipped); goal active.**
