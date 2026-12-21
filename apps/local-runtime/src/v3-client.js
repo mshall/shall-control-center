@@ -3,6 +3,16 @@ import {
   createAuthorizationContext, createNavigationState, navigationReducer, parseRoute, RouteError,
   routesEqual, selectAccessibleLabels, selectExperienceTabs, serializeRoute,
 } from './experienceRoute.js';
+import {
+  pluginDiscoverCss, createDiscoverState, discoverReducer, buildDiscoverModel, renderDiscover,
+  createToolsPickerState, toolsPickerReducer, buildToolsPickerModel, renderToolsPicker,
+  discoverKeydown, toolsPickerKeydown, discoverActionFromDataset, toolsActionFromDataset,
+} from './pluginDiscover.js';
+import { createUpdateCenterController, UPDATE_CENTER_STYLES, explainUpdateCode } from './updateCenter.js';
+import {
+  logoMotionSettingState, themeQuickControlState, languageQuickControlState,
+  normalizeLogoMotionPreference, LOGO_MOTION_SETTING_KEY,
+} from './logoMotion.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
 // authenticated runtime APIs as the desktop and mobile remote clients.
@@ -299,6 +309,7 @@ function applyTheme(theme, { persist = true } = {}) {
   document.documentElement.dataset.themePreference = preference;
   if (persist) localStorage.setItem('shall.v3.theme', preference);
   const meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', value === 'midnight' ? '#0b1020' : value === 'high-contrast' ? '#000000' : value === 'dark' ? '#171512' : '#f6f2eb');
+  syncQuickControls();
 }
 function initTheme() {
   const saved = localStorage.getItem('shall.v3.theme');
@@ -335,6 +346,7 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
     if (state.view === 'settings') renderSettings();
     localizeRenderedView();
   }
+  syncQuickControls();
 }
 function openSidebar() { $('#v3-app').classList.add('sidebar-open'); $('#v3-scrim').hidden = false; }
 function closeSidebar() { $('#v3-app').classList.remove('sidebar-open'); $('#v3-scrim').hidden = true; }
@@ -592,6 +604,7 @@ async function applyRouteChange(previous, next) {
   if (EXPERIENCE_IDS.includes(view)) await refreshQueueContext();
   else { clearTimeout(state.queueTimer); state.queueTimer = null; renderQueueUi(); }
   renderConversationList();
+  syncToolsForRoute();
 }
 
 // One dispatch path for sidebar/header/palette/keyboard/project/workspace/
@@ -990,7 +1003,7 @@ async function loadCurrentView() {
     else if (state.view === 'artifacts') await loadArtifacts();
     else if (state.view === 'automations') await loadAutomations();
     else if (state.view === 'remote') await loadRemote();
-    else if (state.view === 'settings') renderSettings();
+    else if (state.view === 'settings') { renderSettings(); await refreshUpdatesForSettings(); }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
     else if (state.view === 'traceability') await loadTraceability();
@@ -1584,6 +1597,7 @@ function queueTrayHtml() {
 }
 function renderQueueUi() {
   renderGoalButton();
+  if (typeof renderToolsPickerHost === 'function') renderToolsPickerHost();
   const box = $('#v3-queue-ui'); if (!box) return;
   if (!authContentAllowed()) { box.innerHTML = ''; box.hidden = true; return; }
   const html = composerGoalStripHtml() + queueTrayHtml();
@@ -2538,22 +2552,697 @@ async function loadAgents() {
   const cards = state.agents.length ? state.agents.map((a) => `<div class="card setting-card"><div class="row"><strong>${esc(a.display_name || a.name || a.agent_key)}</strong><span class="badge ${a.enabled ? 'green' : 'neutral'}">${a.enabled ? 'enabled' : a.selected ? 'selected' : 'not selected'}</span><span class="badge neutral">${esc(a.execution_mode || a.category || 'agent')}</span></div><p style="margin-top:7px;">${esc(a.health_status || a.status || 'status not yet verified')} · ${esc(a.version || 'version unknown')}</p><div class="muted small">Key ${esc(a.agent_key || a.key || '')}</div></div>`).join('') : '<div class="empty"><h3>No agents discovered</h3><p>Use the classic dashboard Integrations view to discover installed agents.</p><a class="btn" href="/classic#integrations">Open Integrations</a></div>';
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Agents</h2><p>Selected agents can receive work; automatic routing picks the strongest eligible capacity.</p></div><button class="btn" onclick="location.href='/classic#integrations'">Discover agents</button></div><div class="setting-grid">${cards}</div></div>`;
 }
-async function loadPlugins() {
-  const data = await api('/api/v1/plugins'); const items = data.plugins || []; state.plugins = items;
-  const cards = items.length ? items.map((p) => `<div class="card setting-card">
+// ---------------------------------------------------------------------------
+// V6.5 §5/6 — Plugins → Discover (grouped catalog from GET /api/v1/plugins/catalog
+// + /api/v1/plugins/adapters/status) and the composer-adjacent Tools picker.
+// pluginDiscover.js owns every string of markup, escaping, search, state
+// reducers, grouping, details and keyboard helpers. This host owns the API
+// responses, event delegation, persistence mirror and focus restoration.
+// All module references are typeof-guarded so the older static/VM harnesses
+// that strip import declarations keep exercising the rest of the client.
+// ---------------------------------------------------------------------------
+let pluginsTab = 'discover';
+let pluginsLoadError = null;
+let discoverUi = null;
+let discoverModel = null;
+let discoverData = { catalog: null, adapters: null, loaded: false, loading: false, catalogError: null, adaptersError: null, loadedAt: 0 };
+let discoverLoadPromise = null;
+let toolsPickerUi = null;
+let toolsPickerModel = null;
+let toolsScopeKey = null;
+let toolsHostBound = false;
+let pluginLastOperations = {};
+
+function pluginDiscoverAvailable() {
+  return typeof createDiscoverState === 'function' && typeof discoverReducer === 'function'
+    && typeof buildDiscoverModel === 'function' && typeof renderDiscover === 'function';
+}
+function pluginErrorMessage(error) { return String(error && error.message ? error.message : (error || 'Request failed')); }
+
+function discoverStateFromStorage() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('shall.v3.pluginDiscover') || 'null'); } catch { saved = null; }
+  const src = saved && typeof saved === 'object' ? saved : {};
+  return {
+    favorites: Array.isArray(src.favorites) ? src.favorites.filter((x) => typeof x === 'string') : [],
+    recents: Array.isArray(src.recents) ? src.recents.filter((x) => typeof x === 'string') : [],
+    layout: src.layout === 'grid' ? 'grid' : 'list',
+  };
+}
+function ensureDiscoverUi() {
+  if (!discoverUi && typeof createDiscoverState === 'function') discoverUi = createDiscoverState(discoverStateFromStorage());
+  return discoverUi;
+}
+function persistDiscoverUi() {
+  if (!discoverUi) return;
+  try {
+    localStorage.setItem('shall.v3.pluginDiscover', JSON.stringify({
+      favorites: [...(discoverUi.favorites || [])],
+      recents: [...(discoverUi.recents || [])],
+      layout: discoverUi.layout === 'grid' ? 'grid' : 'list',
+    }));
+  } catch { /* localStorage is only a convenience mirror */ }
+}
+function normalizePluginCatalogPayload(raw) {
+  const data = raw && typeof raw === 'object' && raw.catalog && typeof raw.catalog === 'object' ? raw.catalog : raw;
+  if (!data) return null;
+  if (Array.isArray(data)) return data.length ? { entries: data } : { entries: [] };
+  if (!Array.isArray(data.entries)) return null;
+  return { ...data, catalogVersion: data.catalogVersion ?? data.version ?? null };
+}
+function normalizePluginAdaptersPayload(raw) {
+  const data = raw && typeof raw === 'object' && raw.adapters && typeof raw.adapters === 'object' ? raw.adapters : raw;
+  if (!data || typeof data !== 'object') return null;
+  if (Array.isArray(data)) return { records: data, tools: [] };
+  if (data.records && typeof data.records === 'object') return { records: data.records, tools: Array.isArray(data.tools) ? data.tools : [] };
+  return null;
+}
+function discoverAdaptersForView() {
+  const adapters = discoverData.adapters;
+  if (!adapters) return null;
+  const ids = Object.keys(pluginLastOperations);
+  if (!ids.length || !adapters.records) return adapters;
+  const records = { ...adapters.records };
+  for (const id of ids) {
+    if (!records[id]) continue;
+    records[id] = { ...records[id], lastOperation: records[id].lastOperation || pluginLastOperations[id] };
+  }
+  return { ...adapters, records };
+}
+function recordPluginOperation(pluginId, actionId, result) {
+  const error = result && result.ok === false ? (result.error && typeof result.error === 'object' ? result.error : {}) : null;
+  pluginLastOperations[pluginId] = {
+    status: error ? 'error' : 'ok',
+    title: actionId || 'Plugin action',
+    actionId: actionId || null,
+    summary: error ? String(error.message || 'The plugin action failed.') : 'Read-only plugin action completed.',
+    at: new Date().toISOString(),
+    remedy: error && error.remedy ? String(error.remedy) : null,
+  };
+}
+
+function loadPluginExplorer({ force = false } = {}) {
+  if (!pluginDiscoverAvailable()) return Promise.resolve(false);
+  if (discoverData.loaded && !force) return Promise.resolve(true);
+  if (discoverLoadPromise) return discoverLoadPromise;
+  discoverData.loading = true;
+  discoverLoadPromise = (async () => {
+    const [catalogResult, adaptersResult] = await Promise.allSettled([
+      api('/api/v1/plugins/catalog'),
+      api('/api/v1/plugins/adapters/status'),
+    ]);
+    if (catalogResult.status === 'fulfilled') {
+      const next = normalizePluginCatalogPayload(catalogResult.value);
+      if (next) { discoverData.catalog = next; discoverData.catalogError = null; }
+      else discoverData.catalogError = 'The runtime returned an unrecognized plugin catalog response.';
+    } else {
+      discoverData.catalogError = pluginErrorMessage(catalogResult.reason);
+    }
+    if (adaptersResult.status === 'fulfilled') {
+      const next = normalizePluginAdaptersPayload(adaptersResult.value);
+      if (next) { discoverData.adapters = next; discoverData.adaptersError = null; }
+      else discoverData.adaptersError = 'The runtime returned an unrecognized adapter status response.';
+    } else {
+      discoverData.adaptersError = pluginErrorMessage(adaptersResult.reason);
+    }
+    discoverData.loaded = true; discoverData.loadedAt = Date.now();
+    discoverData.loading = false;
+    pluginExplorerUpdated();
+    return true;
+  })().catch(() => false).finally(() => { discoverData.loading = false; discoverLoadPromise = null; });
+  return discoverLoadPromise;
+}
+function pluginExplorerUpdated() {
+  syncToolsScope();
+  renderToolsPickerHost();
+  if (state.view === 'plugins' && pluginDiscoverAvailable()) {
+    if (pluginsTab === 'installed') renderPluginsView(); else paintDiscoverHost();
+  }
+}
+async function reloadPluginExplorer() {
+  if (!pluginDiscoverAvailable()) return;
+  await loadPluginExplorer({ force: true });
+  if (state.view === 'plugins') renderPluginsView();
+  syncToolsScope(); renderToolsPickerHost();
+}
+
+function paintDiscoverHost() {
+  if (!pluginDiscoverAvailable()) return;
+  const host = $('#v3-plugin-discover-host'); if (!host) return;
+  if (!discoverData.catalog && discoverData.catalogError) {
+    host.setAttribute?.('aria-busy', 'false');
+    host.innerHTML = `<div class="empty"><h3>Plugin catalog unavailable</h3><p>${esc(discoverData.catalogError)}</p><button type="button" class="btn" data-plugin-discover-retry>Retry catalog</button></div>`;
+    return;
+  }
+  if (!discoverData.loaded) {
+    host.setAttribute?.('aria-busy', 'true');
+    host.innerHTML = '<div class="card plugins-loading" role="status">Loading plugin catalog…</div>';
+    return;
+  }
+  const ui = ensureDiscoverUi();
+  discoverModel = buildDiscoverModel({ catalog: discoverData.catalog, adapters: discoverAdaptersForView(), state: ui });
+  const warning = discoverData.adaptersError
+    ? `<div class="plugins-note" role="status">Adapter runtime status is unavailable right now (${esc(discoverData.adaptersError)}). Showing the catalog snapshot only; no live health check is implied.</div>`
+    : '';
+  host.setAttribute?.('aria-busy', 'false');
+  host.innerHTML = `${warning}${renderDiscover({ model: discoverModel })}`;
+}
+
+function pluginsTabsHtml() {
+  const tab = pluginsTab === 'installed' ? 'installed' : 'discover';
+  const installed = (state.plugins || []).length;
+  return `<div class="plugins-tabs" role="tablist" aria-label="Plugins sections">
+    <button type="button" role="tab" class="btn ${tab === 'discover' ? 'primary' : 'ghost'}" data-plugin-tab="discover" aria-selected="${tab === 'discover' ? 'true' : 'false'}">Discover</button>
+    <button type="button" role="tab" class="btn ${tab === 'installed' ? 'primary' : 'ghost'}" data-plugin-tab="installed" aria-selected="${tab === 'installed' ? 'true' : 'false'}">Installed <span class="badge neutral">${installed}</span></button>
+  </div>`;
+}
+function pluginRegistryCardsHtml(items) {
+  return items.length ? items.map((p) => {
+    const permissions = Array.isArray(p.permissions) ? p.permissions : [];
+    const versions = Array.isArray(p.versions) ? p.versions : [];
+    return `<div class="card setting-card">
       <div class="row"><strong>${esc(p.name)}</strong><span class="badge ${p.enabled ? 'green' : p.state === 'suspended' ? 'red' : 'neutral'}">${esc(p.state)}</span><span class="badge neutral">${esc(p.type)}</span></div>
       <p style="margin-top:7px;">${esc(p.description || 'No description')}</p>
       <div class="muted small">${esc(p.id)} · v${esc(p.installedVersion)} · ${esc(p.publisher || 'owner')} · ${esc(p.source)} · API ${esc(p.apiVersion)}</div>
-      <div class="muted small" style="margin-top:6px;">Permissions: ${p.permissions.length ? p.permissions.map((x) => `<span class="badge orange">${esc(x)}</span>`).join(' ') : '<span class="badge neutral">none declared</span>'}</div>
+      <div class="muted small" style="margin-top:6px;">Permissions: ${permissions.length ? permissions.map((x) => `<span class="badge orange">${esc(x)}</span>`).join(' ') : '<span class="badge neutral">none declared</span>'}</div>
       <div class="row" style="margin-top:9px;">
         ${p.enabled ? `<button class="btn small" data-plugin-disable="${esc(p.id)}">Disable</button><button class="btn small ghost" data-plugin-suspend="${esc(p.id)}">Suspend</button>` : `<button class="btn small primary" data-plugin-enable="${esc(p.id)}">Review &amp; enable</button>`}
         <button class="btn small" data-plugin-config="${esc(p.id)}">Configure</button>
-        ${p.versions.length > 1 ? `<button class="btn small" data-plugin-rollback="${esc(p.id)}">Rollback…</button>` : ''}
+        ${versions.length > 1 ? `<button class="btn small" data-plugin-rollback="${esc(p.id)}">Rollback…</button>` : ''}
         <button class="btn small danger" data-plugin-remove="${esc(p.id)}">Remove</button></div>
-      ${p.versions.length > 1 ? `<div class="muted small" style="margin-top:6px;">Versions: ${p.versions.map((v) => esc(v.version)).join(' · ')}</div>` : ''}
-    </div>`).join('') : '<div class="empty"><h3>No plugins installed</h3><p>Install a validated manifest or create one below. Plugins start disabled; permissions must be explicitly reviewed before enablement. This registry does not execute arbitrary plugin code yet.</p></div>';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Plugins</h2><p>Versioned manifests, explicit capabilities, permission review and audited lifecycle. Installs start disabled.</p></div><button class="btn primary" data-plugin-create>＋ Create plugin</button></div><div class="setting-grid">${cards}</div>
+      ${versions.length > 1 ? `<div class="muted small" style="margin-top:6px;">Versions: ${versions.map((v) => esc(v.version)).join(' · ')}</div>` : ''}
+    </div>`;
+  }).join('') : '<div class="empty"><h3>No plugins installed</h3><p>Install a validated manifest or create one below. Plugins start disabled; permissions must be explicitly reviewed before enablement. This registry does not execute arbitrary plugin code yet.</p></div>';
+}
+function pluginsInstalledInnerHtml(items, { withTabs = false } = {}) {
+  const cards = pluginRegistryCardsHtml(items);
+  const note = pluginsLoadError ? `<div class="plugins-note" role="status">Installed plugins could not be loaded: ${esc(pluginsLoadError)}</div>` : '';
+  return `<div class="view-inner wide"><div class="view-title-row"><div><h2>Plugins</h2><p>Versioned manifests, explicit capabilities, permission review and audited lifecycle. Installs start disabled.</p></div><button class="btn primary" data-plugin-create>＋ Create plugin</button></div>${withTabs ? pluginsTabsHtml() : ''}${note}<div class="setting-grid">${cards}</div>
     <div class="card" style="margin-top:10px;"><strong>Runtime boundary</strong><div class="muted small" style="margin-top:5px;overflow-wrap:anywhere;">This slice implements manifest validation, registry install/configure/enable/disable/suspend/update/rollback/remove and permission acknowledgement. Arbitrary third-party code execution and OS sandboxing are not implemented, so no plugin action is advertised as executable.</div></div></div>`;
+}
+function renderPluginsView() {
+  const view = $('#v3-view'); if (!view) return;
+  if (!pluginDiscoverAvailable()) return;
+  if (pluginsTab === 'installed') { view.innerHTML = pluginsInstalledInnerHtml(state.plugins || [], { withTabs: true }); return; }
+  view.innerHTML = `<div class="view-inner wide">${pluginsTabsHtml()}<p class="plugins-note plugins-install-note">Catalog entries are references, not automatic installs. Enabling an adapter requires the Installed registry permission review; setup and credential collection are not available in this build.</p><div id="v3-plugin-discover-host" aria-busy="${discoverData.loading ? 'true' : 'false'}"></div></div>`;
+  paintDiscoverHost();
+}
+function setPluginsTab(tab) {
+  const next = tab === 'installed' ? 'installed' : 'discover';
+  if (pluginsTab === next) return;
+  pluginsTab = next;
+  if (!pluginDiscoverAvailable()) return;
+  renderPluginsView();
+  if (pluginsTab === 'discover' && !discoverData.loaded) { loadPluginExplorer(); }
+}
+async function loadPlugins() {
+  if (!pluginDiscoverAvailable()) {
+    const data = await api('/api/v1/plugins'); const items = data.plugins || []; state.plugins = items;
+    $('#v3-view').innerHTML = pluginsInstalledInnerHtml(items);
+    return;
+  }
+  pluginsLoadError = null;
+  renderPluginsView();
+  const installed = api('/api/v1/plugins').then((data) => { state.plugins = data.plugins || []; })
+    .catch((error) => { pluginsLoadError = pluginErrorMessage(error); });
+  await Promise.all([installed, loadPluginExplorer({ force: true })]);
+  renderPluginsView();
+}
+function isEditableTarget(target) {
+  if (!target) return false;
+  const tag = String(target.tagName || '').toUpperCase();
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable === true;
+}
+function findPluginDiscoverButton(dataset) {
+  const host = $('#v3-plugin-discover-host');
+  if (!host || typeof host.querySelectorAll !== 'function' || !dataset) return null;
+  const nodes = [...host.querySelectorAll('[data-pd-action]')];
+  return nodes.find((b) => b.dataset && b.dataset.pdAction === dataset.pdAction
+    && (dataset.pluginId === undefined || b.dataset.pluginId === dataset.pluginId)
+    && (dataset.group === undefined || b.dataset.group === dataset.group)
+    && (dataset.view === undefined || b.dataset.view === dataset.view)
+    && (dataset.layout === undefined || b.dataset.layout === dataset.layout)
+    && (dataset.tool === undefined || b.dataset.tool === dataset.tool)) || null;
+}
+function focusDiscoverAfterAction(previous) {
+  const host = $('#v3-plugin-discover-host'); if (!host) return;
+  const same = findPluginDiscoverButton(previous);
+  if (same && typeof same.focus === 'function') { same.focus(); return; }
+  if (discoverUi && discoverUi.selectedId && typeof host.querySelector === 'function') {
+    const close = host.querySelector('[data-pd-action="close-detail"]');
+    if (close && typeof close.focus === 'function') { close.focus(); return; }
+  }
+  const search = typeof host.querySelector === 'function' ? host.querySelector('#shall-pd-search') : null;
+  if (search && typeof search.focus === 'function') { search.focus(); return; }
+  const first = typeof host.querySelector === 'function' ? host.querySelector('button') : null;
+  if (first && typeof first.focus === 'function') first.focus();
+}
+function handlePluginDiscoverInput(e) {
+  if (!pluginDiscoverAvailable() || !e || !e.target) return false;
+  if (state.view !== 'plugins' || pluginsTab !== 'discover' || e.target.id !== 'shall-pd-search') return false;
+  discoverUi = discoverReducer(ensureDiscoverUi(), { type: 'discover.setQuery', query: e.target.value });
+  paintDiscoverHost();
+  const search = $('#shall-pd-search');
+  if (search) {
+    search.focus?.();
+    try { search.setSelectionRange(search.value.length, search.value.length); } catch { /* focus is best-effort */ }
+  }
+  return true;
+}
+function handlePluginDiscoverKeydown(e) {
+  if (!pluginDiscoverAvailable() || !e) return false;
+  if (state.view !== 'plugins' || pluginsTab !== 'discover') return false;
+  const ui = ensureDiscoverUi();
+  const model = discoverModel || buildDiscoverModel({ catalog: discoverData.catalog, adapters: discoverAdaptersForView(), state: ui });
+  const result = discoverKeydown(ui, e.key, { visibleIds: model.visibleIds || [], grid: ui.layout === 'grid', isEditable: isEditableTarget(e.target) });
+  if (!result || !result.handled) return false;
+  e.preventDefault?.();
+  discoverUi = result.state;
+  persistDiscoverUi();
+  paintDiscoverHost();
+  if (result.focus === 'search') {
+    const s = $('#shall-pd-search');
+    if (s) { s.focus?.(); try { s.setSelectionRange(s.value.length, s.value.length); } catch { /* best-effort */ } }
+  } else if (result.focus && String(result.focus).startsWith('card:')) {
+    const id = String(result.focus).slice(5);
+    const host = $('#v3-plugin-discover-host');
+    const buttons = host && typeof host.querySelectorAll === 'function' ? [...host.querySelectorAll('[data-pd-action="open"]')] : [];
+    const btn = buttons.find((b) => b.dataset && b.dataset.pluginId === id);
+    btn?.focus?.();
+  } else if (result.state && result.state.selectedId) {
+    focusDiscoverAfterAction(null);
+  }
+  return true;
+}
+function handlePluginDiscoverClick(t) {
+  if (!pluginDiscoverAvailable() || !t || !t.dataset) return false;
+  const action = t.dataset.pdAction || '';
+  if (!action) return false;
+  if (action === 'primary' || action === 'run-action') {
+    runPluginDiscoverAction(t).catch((error) => toast(pluginErrorMessage(error)));
+    return true;
+  }
+  if (action === 'disconnect') {
+    toast('Disconnect is not available from this screen yet. No credential was changed.');
+    return true;
+  }
+  const mapped = discoverActionFromDataset(t.dataset);
+  if (!mapped) return false;
+  discoverUi = discoverReducer(ensureDiscoverUi(), mapped);
+  persistDiscoverUi();
+  paintDiscoverHost();
+  focusDiscoverAfterAction({ ...t.dataset });
+  return true;
+}
+async function runPluginDiscoverAction(t) {
+  if (!pluginDiscoverAvailable()) return;
+  const intent = t.dataset.pdIntent || 'invoke';
+  if (intent === 'check' || intent === 'retry') { await reloadPluginExplorer(); toast('Plugin status refreshed from the runtime.'); return; }
+  if (intent === 'enable') {
+    setPluginsTab('installed');
+    toast('Review this plugin in Installed and acknowledge its permissions before enabling it.');
+    return;
+  }
+  if (intent === 'setup') { toast('Credential setup is not available in this build yet. No connection was made.'); return; }
+  if (intent !== 'invoke') { toast('This action is not available in the current state.'); return; }
+  const pluginId = t.dataset.pluginId || '';
+  const actionId = t.dataset.actionId || '';
+  if (!pluginId || !actionId) return;
+  const previous = { ...t.dataset };
+  try {
+    t.disabled = true;
+    t.setAttribute?.('aria-disabled', 'true');
+    t.dataset.pdBusy = 'true';
+    const response = await post(`/api/v1/plugins/${encodeURIComponent(pluginId)}/action`, { actionId, params: {} });
+    if (response && response.ok === false) {
+      const err = new Error((response.error && response.error.message) || 'The plugin action failed.');
+      if (response.error && response.error.code) err.code = response.error.code;
+      throw err;
+    }
+    recordPluginOperation(pluginId, actionId, response);
+    await loadPluginExplorer({ force: true });
+    toast('Read-only plugin action completed.');
+  } catch (error) {
+    recordPluginOperation(pluginId, actionId, { ok: false, error: { message: pluginErrorMessage(error) } });
+    await loadPluginExplorer({ force: true });
+    toast(pluginErrorMessage(error));
+  }
+  if (state.view === 'plugins' && pluginsTab === 'discover') {
+    paintDiscoverHost();
+    const reopened = findPluginDiscoverButton(previous);
+    if (reopened && typeof reopened.focus === 'function') reopened.focus();
+  }
+}
+
+// --- Composer-adjacent Tools picker (only the actual enabled-adapter tools) ---
+function toolsScopeRestrictions() {
+  const ws = (state.workspaces || []).find((w) => w && w.id === state.workspaceId) || null;
+  const project = (state.projects || []).find((p) => p && p.id === state.projectId) || null;
+  const sel = $('#v3-agent-select');
+  const agentId = sel && sel.value ? String(sel.value) : '';
+  let agentLabel = agentId;
+  if (agentId && sel && Array.isArray(sel.options)) {
+    const opt = [...sel.options].find((o) => o && o.value === agentId);
+    if (opt && opt.textContent) agentLabel = String(opt.textContent);
+  }
+  return {
+    workspace: ws ? { id: String(ws.id), label: String(ws.name || ws.id) } : null,
+    project: project ? { id: String(project.id), label: String(project.name || project.id) } : null,
+    agent: agentId ? { id: agentId, label: agentLabel || agentId } : null,
+  };
+}
+function ensureToolsPickerUiState() {
+  if (!toolsPickerUi && typeof createToolsPickerState === 'function') toolsPickerUi = createToolsPickerState({});
+  return toolsPickerUi;
+}
+function syncToolsScope() {
+  if (typeof toolsPickerReducer !== 'function' || typeof createToolsPickerState !== 'function') return;
+  const restrictions = toolsScopeRestrictions();
+  const key = JSON.stringify(restrictions);
+  if (key === toolsScopeKey) return;
+  toolsScopeKey = key;
+  toolsPickerUi = toolsPickerReducer(ensureToolsPickerUiState(), { type: 'tools.clearRestrictions' });
+  toolsPickerUi = toolsPickerReducer(toolsPickerUi, { type: 'tools.setRestrictions', restrictions });
+}
+function syncToolsForRoute() { syncToolsScope(); renderToolsPickerHost(); }
+function ensureToolsPickerUi() {
+  if (typeof renderToolsPicker !== 'function') return null;
+  let host = $('#v3-tools-picker');
+  if (!host) {
+    const wrap = $('#v3-composer-wrap');
+    const composer = wrap && typeof wrap.querySelector === 'function' ? wrap.querySelector('.composer') : null;
+    if (!wrap || !composer || typeof document.createElement !== 'function') return null;
+    host = document.createElement('div');
+    host.id = 'v3-tools-picker';
+    host.className = 'composer-tools';
+    try { wrap.insertBefore(host, composer); } catch { return null; }
+  }
+  if (!toolsHostBound && host && typeof host.addEventListener === 'function') {
+    toolsHostBound = true;
+    host.addEventListener('click', handleToolsPickerClick);
+    host.addEventListener('input', handleToolsPickerInput);
+    host.addEventListener('keydown', handleToolsPickerKeydown);
+  }
+  return host;
+}
+function renderToolsPickerHost() {
+  if (typeof renderToolsPicker !== 'function' || typeof buildToolsPickerModel !== 'function') return;
+  const host = ensureToolsPickerUi(); if (!host) return;
+  if (!authContentAllowed()) { host.innerHTML = ''; host.hidden = true; return; }
+  host.hidden = false;
+  if (!discoverData.loaded) {
+    host.innerHTML = '<div class="composer-tools-loading muted small" role="status">Loading tools…</div>';
+    return;
+  }
+  syncToolsScope();
+  const adapters = discoverAdaptersForView();
+  const tools = adapters && Array.isArray(adapters.tools) ? adapters.tools : [];
+  toolsPickerModel = buildToolsPickerModel({ tools, adapters, catalog: discoverData.catalog, state: ensureToolsPickerUiState() });
+  const warning = discoverData.adaptersError
+    ? `<p class="composer-tools-warning muted small" role="status">Enabled tools could not be loaded (${esc(discoverData.adaptersError)}). No plugin tools are claimed available.</p>`
+    : '';
+  host.innerHTML = `${warning}${renderToolsPicker({ model: toolsPickerModel })}`;
+}
+function focusToolsPickerAfterRender(previous) {
+  const host = $('#v3-tools-picker'); if (!host) return;
+  if (!toolsPickerUi || toolsPickerUi.open !== true) { const tr = $('#shall-pd-tools-trigger'); if (tr) tr.focus?.(); return; }
+  let target = null;
+  if (typeof host.querySelectorAll === 'function' && previous) {
+    target = [...host.querySelectorAll('[data-pd-action]')].find((b) => b.dataset && b.dataset.pdAction === previous.pdAction && b.dataset.tool === previous.tool) || null;
+  }
+  if (!target) target = $('#shall-pd-tools-trigger');
+  if (target) target.focus?.();
+}
+function handleToolsPickerClick(e) {
+  if (typeof toolsActionFromDataset !== 'function' || typeof toolsPickerReducer !== 'function' || !e || !e.target) return false;
+  const btn = typeof e.target.closest === 'function' ? e.target.closest('[data-pd-action]') : null;
+  if (!btn || !btn.dataset) return false;
+  const action = btn.dataset.pdAction || '';
+  if (!action.startsWith('tools-')) return false;
+  const previous = { ...btn.dataset };
+  const mapped = toolsActionFromDataset(btn.dataset);
+  if (!mapped) return false;
+  toolsPickerUi = toolsPickerReducer(ensureToolsPickerUiState(), mapped);
+  renderToolsPickerHost();
+  if (toolsPickerUi.open === true && (mapped.type === 'tools.toggleOpen' || mapped.type === 'tools.open')) {
+    const search = $('#shall-pd-tools-search'); if (search) search.focus?.();
+  } else if (toolsPickerUi.open !== true) {
+    const trigger = $('#shall-pd-tools-trigger'); if (trigger) trigger.focus?.();
+  } else focusToolsPickerAfterRender(previous);
+  return true;
+}
+function handleToolsPickerInput(e) {
+  if (typeof toolsPickerReducer !== 'function' || !e || !e.target) return false;
+  if (e.target.id !== 'shall-pd-tools-search') return false;
+  toolsPickerUi = toolsPickerReducer(ensureToolsPickerUiState(), { type: 'tools.setQuery', query: e.target.value });
+  renderToolsPickerHost();
+  const search = $('#shall-pd-tools-search');
+  if (search) {
+    search.focus?.();
+    try { search.setSelectionRange(search.value.length, search.value.length); } catch { /* best-effort */ }
+  }
+  return true;
+}
+function handleToolsPickerKeydown(e) {
+  if (typeof toolsPickerKeydown !== 'function' || typeof toolsPickerReducer !== 'function' || !e) return false;
+  const result = toolsPickerKeydown(ensureToolsPickerUiState(), e.key, { isEditable: isEditableTarget(e.target) });
+  if (!result || !result.handled) return false;
+  e.preventDefault?.();
+  toolsPickerUi = result.state;
+  renderToolsPickerHost();
+  if (result.focus === 'trigger') { const t = $('#shall-pd-tools-trigger'); if (t) t.focus?.(); }
+  else if (result.focus === 'tools-search') { const s = $('#shall-pd-tools-search'); if (s) s.focus?.(); }
+  return true;
+}
+
+// --- Settings → Appearance → Logo motion (System / On / Off) ---
+function logoMotionSettingsHtml() {
+  if (typeof logoMotionSettingState !== 'function') return '';
+  const stored = document.documentElement.getAttribute('data-logo-motion')
+    || (typeof localStorage !== 'undefined' ? localStorage.getItem(LOGO_MOTION_SETTING_KEY) : null) || 'system';
+  const motion = logoMotionSettingState(stored, currentLocale());
+  const buttons = motion.options.map((option) => `<button type="button" class="btn ${option.selected ? 'primary' : ''}" data-logo-motion-set="${esc(option.value)}" aria-pressed="${option.selected ? 'true' : 'false'}" aria-label="${esc(option.accessibleLabel)}">${esc(option.label)}</button>`).join('');
+  return `<div class="logo-motion-setting" data-logo-motion-setting><h4>${esc(motion.label)}</h4><p class="muted small">${esc(motion.description)}</p><div class="row" role="group" aria-label="${esc(motion.label)}">${buttons}</div></div>`;
+}
+function applyLogoMotionPreference(value) {
+  if (typeof normalizeLogoMotionPreference !== 'function') return;
+  const pref = normalizeLogoMotionPreference(value);
+  const runtime = window.__shallLogoMotionRuntime__;
+  if (runtime && typeof runtime.setPreference === 'function') runtime.setPreference(pref);
+  else {
+    document.documentElement.setAttribute('data-logo-motion', pref);
+    try { localStorage.setItem(LOGO_MOTION_SETTING_KEY, pref); } catch { /* preference mirror only */ }
+    if (typeof document.querySelectorAll === 'function') {
+      for (const btn of document.querySelectorAll('[data-logo-motion-set]')) {
+        btn.setAttribute('aria-pressed', btn.dataset && btn.dataset.logoMotionSet === pref ? 'true' : 'false');
+      }
+    }
+  }
+  if (state.view === 'settings') renderSettings();
+}
+
+// --- Settings → Updates & Versions (controller from updateCenter.js) ---
+let updatesController = null;
+let updatesRefreshPromise = null;
+async function updateCenterRequest(path, { method = 'GET', body } = {}) {
+  try {
+    const opts = { method };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    return await api(path, opts);
+  } catch (error) {
+    const data = error && error.data;
+    let code = data && typeof data.code === 'string' ? data.code : (error && typeof error.code === 'string' ? error.code : '');
+    const status = Number(error && error.status) || 0;
+    const missingRoute = !code && (status === 404 || status === 405 || status === 501);
+    if (missingRoute) code = 'adapter_missing';
+    let message = error && error.message ? error.message : 'Update request failed';
+    if (data && typeof data.error === 'string' && data.error) message = data.error;
+    if (missingRoute) message = typeof explainUpdateCode === 'function' ? explainUpdateCode('adapter_missing') : 'The runtime does not expose this update operation yet.';
+    const wrapped = new Error(message);
+    wrapped.code = code || 'update_request_failed';
+    wrapped.status = status;
+    throw wrapped;
+  }
+}
+function ensureUpdatesController() {
+  if (updatesController || typeof createUpdateCenterController !== 'function') return updatesController;
+  const absorbActiveTasks = (response) => {
+    if (!response || typeof response !== 'object' || !Object.prototype.hasOwnProperty.call(response, 'activeTasks')) return;
+    const next = Number.isInteger(response.activeTasks) && response.activeTasks >= 0 ? response.activeTasks : null;
+    if (updatesController && updatesController.getState().activeTasks !== next) updatesController.setActiveTasks(next);
+  };
+  updatesController = createUpdateCenterController({
+    adapters: {
+      getStatus: async () => { const data = await updateCenterRequest('/api/v1/updates/status'); absorbActiveTasks(data); return data; },
+      checkNow: async () => { const data = await updateCenterRequest('/api/v1/updates/check', { method: 'POST', body: {} }); absorbActiveTasks(data); return data; },
+      previewUpdate: async (p = {}) => { const data = await updateCenterRequest('/api/v1/updates/preview', { method: 'POST', body: { candidateId: p.candidateId, activeTasks: p.activeTasks } }); absorbActiveTasks(data); return data; },
+      applyUpdate: async (p = {}) => { const data = await updateCenterRequest('/api/v1/updates/apply', { method: 'POST', body: { consentToken: p.consentToken } }); absorbActiveTasks(data); return data; },
+      rollbackUpdate: () => updateCenterRequest('/api/v1/updates/rollback', { method: 'POST', body: { confirm: true } }),
+      setChannel: (p = {}) => updateCenterRequest('/api/v1/updates/channel', { method: 'POST', body: { channel: p.channel } }),
+      getActiveTasks: async () => {
+        const data = await updateCenterRequest('/api/v1/updates/status');
+        absorbActiveTasks(data);
+        return data && Number.isInteger(data.activeTasks) && data.activeTasks >= 0 ? data.activeTasks : null;
+      },
+    },
+  });
+  updatesController.subscribe(() => { paintUpdatesCard(); });
+  return updatesController;
+}
+function paintUpdatesCard() {
+  if (!updatesController) return;
+  const mount = $('#v3-updates-mount'); if (!mount) return;
+  if (!authContentAllowed()) { mount.innerHTML = ''; return; }
+  mount.innerHTML = updatesController.render({ includeStyles: false, now: Date.now() });
+}
+function updatesSettingsHtml() {
+  if (typeof createUpdateCenterController !== 'function') return '';
+  const controller = ensureUpdatesController(); if (!controller) return '';
+  return `<div id="v3-updates-mount">${controller.render({ includeStyles: false, now: Date.now() })}</div>`;
+}
+async function refreshUpdatesForSettings() {
+  if (typeof createUpdateCenterController !== 'function') return;
+  const controller = ensureUpdatesController(); if (!controller) return;
+  if (updatesRefreshPromise) return updatesRefreshPromise;
+  updatesRefreshPromise = (async () => {
+    await controller.refresh();
+    await controller.resolveActiveTasks();
+    paintUpdatesCard();
+  })().catch(() => {}).finally(() => { updatesRefreshPromise = null; });
+  return updatesRefreshPromise;
+}
+function restoreUpdatesFocus(focus) {
+  const mount = $('#v3-updates-mount'); if (!mount || !focus) return;
+  let target = null;
+  if (typeof mount.querySelectorAll === 'function') {
+    target = [...mount.querySelectorAll('[data-update-action]')].find((b) => b.dataset && b.dataset.updateAction === focus.action
+      && (focus.channel == null || b.dataset.channel === focus.channel)
+      && (focus.candidate == null || b.dataset.candidate === focus.candidate)) || null;
+  }
+  if (!target || target.disabled) target = typeof mount.querySelector === 'function' ? mount.querySelector('#v3-updates-card') : null;
+  if (target && typeof target.focus === 'function') target.focus();
+}
+function handleUpdateCenterClick(t) {
+  if (!updatesController || !t || !t.dataset) return false;
+  const action = t.dataset.updateAction || '';
+  if (!action) return false;
+  const focus = { action, channel: t.dataset.channel ?? null, candidate: t.dataset.candidate ?? null };
+  let request;
+  if (action === 'preview') request = updatesController.perform('preview', { candidateId: t.dataset.candidate || undefined });
+  else if (action === 'channel') request = updatesController.perform('channel', { channel: t.dataset.channel });
+  else if (action === 'rollback') request = updatesController.perform('rollback', { backupId: t.dataset.backupId || undefined });
+  else request = updatesController.perform(action);
+  Promise.resolve(request).catch((error) => toast(pluginErrorMessage(error))).then(() => restoreUpdatesFocus(focus));
+  return true;
+}
+
+// --- w62 shell quick controls (data-quick-theme / data-quick-locale) ---
+function quickControlThemeState() {
+  if (typeof themeQuickControlState !== 'function') return null;
+  const root = document.documentElement;
+  let prefersDark = false;
+  try { prefersDark = Boolean(matchMedia('(prefers-color-scheme: dark)').matches); } catch { prefersDark = false; }
+  const locale = currentLocale();
+  const current = root.dataset.theme === 'dark' ? 'dark' : 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  const base = themeQuickControlState({ preference: current, prefersDark, locale });
+  const labelFor = (value) => (base.options.find((o) => o.value === value) || {}).label || value;
+  const currentLabel = labelFor(current);
+  const nextLabel = labelFor(next);
+  // The shell quick control is an immediate light <-> dark toggle, not the
+  // System -> Light -> Dark cycle. Keep the helper's option labels, override
+  // the cycle copy so the accessible name describes the real next action.
+  const ariaLabel = locale === 'ar'
+    ? `المظهر: ${currentLabel}. التبديل إلى ${nextLabel}.`
+    : `Theme: ${currentLabel}. Activate to switch to ${nextLabel}.`;
+  return { ...base, next, label: currentLabel, nextLabel, ariaLabel, title: `${locale === 'ar' ? 'المظهر' : 'Theme'}: ${currentLabel}` };
+}
+function quickControlLanguageState() {
+  if (typeof languageQuickControlState !== 'function') return null;
+  const locale = currentLocale();
+  return languageQuickControlState({
+    preference: locale, locale,
+    navigatorLanguages: (typeof navigator !== 'undefined' && Array.isArray(navigator.languages)) ? navigator.languages : [],
+  });
+}
+function syncQuickControls() {
+  if (typeof themeQuickControlState !== 'function' || typeof languageQuickControlState !== 'function') return;
+  const themeState = quickControlThemeState();
+  if (themeState && typeof document.querySelectorAll === 'function') {
+    for (const button of document.querySelectorAll('[data-quick-theme]')) {
+      if (!button || !button.dataset) continue;
+      button.dataset.themeSet = themeState.next;
+      button.setAttribute('aria-label', themeState.ariaLabel);
+      button.setAttribute('title', themeState.title);
+    }
+  }
+  const group = typeof document.querySelector === 'function' ? document.querySelector('#v3-quick-controls') : null;
+  if (group) group.setAttribute('aria-label', currentLocale() === 'ar' ? 'المظهر واللغة' : 'Appearance and language');
+  const languageState = quickControlLanguageState();
+  if (languageState && typeof document.querySelectorAll === 'function') {
+    for (const button of document.querySelectorAll('[data-quick-locale]')) {
+      if (!button || !button.dataset) continue;
+      button.dataset.localeSet = languageState.next;
+      button.setAttribute('aria-label', languageState.ariaLabel);
+      button.setAttribute('title', languageState.title);
+      button.setAttribute('lang', languageState.language);
+    }
+  }
+}
+function activateQuickTheme(target) {
+  const themeState = quickControlThemeState(); if (!themeState) return false;
+  const next = themeState.next;
+  applyTheme(next);
+  if (state.view === 'settings') renderSettings();
+  syncQuickControls();
+  if (target && typeof target.focus === 'function' && document.contains && document.contains(target)) { try { target.focus(); } catch { /* best-effort */ } }
+  return true;
+}
+function activateQuickLocale(target) {
+  const languageState = quickControlLanguageState(); if (!languageState) return false;
+  applyLocale(languageState.next, { persist: true });
+  syncQuickControls();
+  if (target && typeof target.focus === 'function' && document.contains && document.contains(target)) { try { target.focus(); } catch { /* best-effort */ } }
+  return true;
+}
+function isQuickControlActivationKey(key) { return key === 'Enter' || key === ' ' || key === 'Spacebar'; }
+function handleQuickControlKeydown(e) {
+  if (!e || typeof themeQuickControlState !== 'function') return false;
+  const target = e.target; if (!target || typeof target.closest !== 'function') return false;
+  const themeButton = target.closest('[data-quick-theme]');
+  const localeButton = themeButton ? null : target.closest('[data-quick-locale]');
+  const button = themeButton || localeButton; if (!button) return false;
+  if (!isQuickControlActivationKey(e.key)) return false;
+  const tag = String(button.tagName || '').toUpperCase();
+  if (tag === 'BUTTON' || tag === 'A') return false; // native controls fire click themselves
+  e.preventDefault?.();
+  if (themeButton) activateQuickTheme(button); else activateQuickLocale(button);
+  return true;
+}
+
+function ensureUiStyles() {
+  if (typeof pluginDiscoverCss !== 'function') return;
+  const head = document.head || document.documentElement; if (!head || typeof document.createElement !== 'function') return;
+  if (!$('#v3-plugin-discover-style')) {
+    const style = document.createElement('style');
+    style.id = 'v3-plugin-discover-style';
+    style.textContent = pluginDiscoverCss();
+    try { head.appendChild(style); } catch { /* head may be absent in a VM harness */ }
+  }
+  if (typeof UPDATE_CENTER_STYLES === 'string' && !$('#v3-update-center-style')) {
+    const style = document.createElement('style');
+    style.id = 'v3-update-center-style';
+    style.textContent = UPDATE_CENTER_STYLES;
+    try { head.appendChild(style); } catch { /* head may be absent in a VM harness */ }
+  }
+}
+function initUiIntegrations() {
+  if (typeof pluginDiscoverCss !== 'function') return;
+  try { ensureUiStyles(); } catch { /* additive styles */ }
+  try { ensureToolsPickerUi(); } catch { /* additive picker */ }
+  try { syncToolsScope(); } catch { /* context restrictions best-effort */ }
+  try { renderToolsPickerHost(); } catch { /* picker appears once tools load */ }
+  try { syncQuickControls(); } catch { /* quick controls need the shell markup */ }
 }
 async function loadArtifacts() {
   const data = await api('/api/v1/artifacts' + projectQuery()); const items = data.artifacts || []; state.artifacts = items;
@@ -5277,8 +5966,9 @@ function renderSettings() {
   const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="setting-grid">
+      ${updatesSettingsHtml()}
       <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1">${accountSettingsHtml()}</div>
-      <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div></div>
+      <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}</div>
       <div class="card setting-card"><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card"><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
       <div class="card setting-card"><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button></div>
@@ -5291,6 +5981,7 @@ function renderSettings() {
       <div class="card setting-card"><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
     <div class="card" style="margin-top:10px;"><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
+  try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
   const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
   const pwaInstall = $('#v3-pwa-install'); if (pwaInstall) pwaInstall.onclick = async () => { if (!pwaInstallPrompt) return; const promptEvent = pwaInstallPrompt; pwaInstallPrompt = null; try { await promptEvent.prompt(); const choice = await promptEvent.userChoice; toast(choice.outcome === 'accepted' ? 'Install accepted — the browser will finish installing Shall.' : 'Install prompt dismissed.'); } catch (error) { toast(error.message); } const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; };
@@ -6559,6 +7250,9 @@ function handleViewClick(e) {
     return;
   }
   if (state.view === 'plugins') {
+    if (t.dataset.pluginTab) { setPluginsTab(t.dataset.pluginTab); return; }
+    if (t.hasAttribute('data-plugin-discover-retry')) { reloadPluginExplorer().catch((error) => toast(pluginErrorMessage(error))); return; }
+    if (t.dataset.pdAction) { handlePluginDiscoverClick(t); return; }
     if (t.hasAttribute('data-plugin-create')) { openPluginCreateModal(); return; }
     if (t.dataset.pluginEnable) { pluginAction(t.dataset.pluginEnable, 'enable'); return; }
     if (t.dataset.pluginDisable) { pluginAction(t.dataset.pluginDisable, 'disable'); return; }
@@ -6870,6 +7564,8 @@ function handleViewClick(e) {
   }
   if (state.view === 'traceability') return;
   if (state.view === 'settings' || state.auth.settingsOpen) {
+    if (t.dataset.updateAction) { handleUpdateCenterClick(t); return; }
+    if (t.dataset.logoMotionSet) { applyLogoMotionPreference(t.dataset.logoMotionSet); return; }
     if (t.dataset.localeSet) { applyLocale(t.dataset.localeSet, { persist: true }); return; }
     if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
     if (t.dataset.modeSet) { changeMode(t.dataset.modeSet); return; }
@@ -7013,11 +7709,14 @@ function bindStatic() {
   $('#v3-collapse').addEventListener('click', () => { if (innerWidth <= 980) closeSidebar(); else { const a = $('#v3-app'); a.classList.toggle('collapsed'); localStorage.setItem('shall.v3.collapsed', a.classList.contains('collapsed') ? '1' : '0'); } });
   $('#v3-menu').addEventListener('click', openSidebar);
   $('#v3-scrim').addEventListener('click', closeSidebar);
-  $('#v3-theme-toggle').addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); });
+  const legacyThemeToggle = $('#v3-theme-toggle');
+  if (legacyThemeToggle && legacyThemeToggle.hidden !== true && typeof legacyThemeToggle.addEventListener === 'function') {
+    legacyThemeToggle.addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); });
+  }
   const systemThemeQuery = matchMedia('(prefers-color-scheme: dark)'); systemThemeQuery.addEventListener?.('change', () => { if (document.documentElement.dataset.themePreference === 'system') applyTheme('system', { persist: false }); });
   $('#v3-project-select').addEventListener('change', (e) => selectProject(e.target.value));
   $('#v3-mode-select').addEventListener('change', (e) => changeMode(e.target.value));
-  $('#v3-agent-select').addEventListener('change', () => {});
+  $('#v3-agent-select').addEventListener('change', () => { syncToolsForRoute(); });
   $('#v3-panel-toggle').addEventListener('click', togglePanel);
   $('#v3-panel-close').addEventListener('click', togglePanel);
   $('#v3-send').addEventListener('click', sendPrompt);
@@ -7044,7 +7743,14 @@ function bindStatic() {
   const viewEl = $('#v3-view');
   viewEl.addEventListener('click', handleViewClick);
   viewEl.addEventListener('change', handleViewChange);
-  viewEl.addEventListener('input', (e) => { if (e.target.id === 'v3-backlog-q') { state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t); handleViewChange._t = setTimeout(() => { const v = $('#v3-view'); if (state.view === 'backlog') renderBacklog(); }, 180); } });
+  viewEl.addEventListener('keydown', (e) => {
+    if (handlePluginDiscoverKeydown(e)) return;
+    if (state.view === 'settings' && updatesController && e.key === 'Escape' && updatesController.handleKey(e.key)) e.preventDefault();
+  });
+  viewEl.addEventListener('input', (e) => {
+    if (handlePluginDiscoverInput(e)) return;
+    if (e.target.id === 'v3-backlog-q') { state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t); handleViewChange._t = setTimeout(() => { const v = $('#v3-view'); if (state.view === 'backlog') renderBacklog(); }, 180); }
+  });
   viewEl.addEventListener('toggle', (e) => {
     const details = e.target.closest?.('details[data-progress-id]'); if (!details || state.view !== 'progress') return;
     const id = details.dataset.progressId;
@@ -7054,6 +7760,18 @@ function bindStatic() {
   viewEl.addEventListener('click', (e) => {
     const remove = e.target.closest('[data-remove-file]'); if (remove) { state.pendingFiles.splice(Number(remove.dataset.removeFile), 1); renderAttachChips(); }
   });
+  // w62 shell quick controls live outside #v3-view (sidebar side-head), so the
+  // delegated handler is document-wide. Native buttons activate through click;
+  // keydown covers non-button hosts (Enter/Space) without double-toggling.
+  document.addEventListener('click', (e) => {
+    const target = e && e.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const themeButton = target.closest('[data-quick-theme]');
+    if (themeButton) { if (activateQuickTheme(themeButton)) e.preventDefault?.(); return; }
+    const localeButton = target.closest('[data-quick-locale]');
+    if (localeButton) { if (activateQuickLocale(localeButton)) e.preventDefault?.(); return; }
+  });
+  document.addEventListener('keydown', (e) => { handleQuickControlKeydown(e); });
   // modal/palette backdrop + Escape
   $('#v3-modal').addEventListener('click', (e) => { if (e.target.id === 'v3-modal') closeModal(); });
   $('#v3-modal').addEventListener('keydown', (e) => {
@@ -7098,6 +7816,7 @@ function bindStatic() {
       if (!$('#v3-palette').hidden) { closePalette(); return; }
       if (!$('#v3-modal').hidden) { closeModal(); return; }
       if ($('#v3-app').classList.contains('sidebar-open')) { closeSidebar(); return; }
+      if (state.view === 'settings' && updatesController && updatesController.handleKey(e.key)) { e.preventDefault(); return; }
     }
     if (state.auth.blocked) return;
     if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('#v3-palette').hidden) closePalette(); else if ($('#v3-modal').hidden) openPalette(); return; }
@@ -7234,6 +7953,10 @@ async function bootAuthorizedWorkspace() {
   await refreshPermissionState();
   await refreshBadges();
   renderAttachChips(); restoreDraft(); setupIdleLock();
+  // Plugin explorer data powers the composer Tools picker and the Discover tab.
+  // The loader records its own honest error and never blocks boot on failure.
+  try { await loadPluginExplorer(); } catch { /* recorded in discoverData.*Error */ }
+  syncToolsForRoute();
   return true;
 }
 async function init() {
@@ -7242,7 +7965,7 @@ async function init() {
   ensureAccountUi();
   ensureQueueUi();
   ensureComposerGoalButton();
-  initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
+  initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); syncQuickControls(); bindStatic(); initUiIntegrations();
   await resolveAccount();
   if (state.auth.locked) { renderLockScreen(); return; }
   if (state.auth.blocked) { renderAuthScreen(); return; }
