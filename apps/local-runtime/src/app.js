@@ -1134,7 +1134,7 @@ export function createApp({
     // with w58's `share` action (via ResourceShareService's authorizeShare
     // hook). Returning null here keeps these routes reachable for any signed-in
     // principal so that check — not the instance-owner-only fallthrough — runs.
-    if (read && (path === '/api/v1/shares' || path === '/api/v1/shares/audit')) return null;
+    if (read && (path === '/api/v1/shares' || path === '/api/v1/shares/mine' || path === '/api/v1/shares/audit')) return null;
     if (method === 'POST' && (path === '/api/v1/shares' || /^\/api\/v1\/shares\/[^/]+\/revoke$/.test(path))) return null;
 
     // Everything not explicitly wired above keeps legacy behaviour ONLY for the
@@ -2251,20 +2251,51 @@ export function createApp({
   // --- V6.4 §5 explicit resource shares (owner/manager API) -------------------
   // Stable UI paths:
   //   GET  /api/v1/shares?resourceType=&resourceId=&includeInactive=
+  //   GET  /api/v1/shares/mine?includeInactive=      (recipient view, see below)
   //   POST /api/v1/shares { accountId, resourceType, resourceId, actions, expiresAt? }
   //   POST /api/v1/shares/:id/revoke { reason? }
   //   GET  /api/v1/shares/audit?shareId=&limit=
   // Every response is no-store. Errors use {error, code} (plus safe details).
   // The actor account is never read from the body/query.
+  const shareIncludeInactive = (c) => {
+    const raw = c.req.query('includeInactive');
+    if (raw === undefined) return undefined;
+    if (raw === 'true' || raw === '1') return true;
+    if (raw === 'false' || raw === '0' || raw === '') return false;
+    return null;
+  };
+
+  // V6.4 A06 recipient view — the shares THIS account holds. The account is
+  // derived only from the verified session principal (`authContext`) or, in
+  // legacy unconfigured mode, from the bootstrap owner account. A query/body
+  // `accountId` is never read. Shares are filtered to the holder's exact
+  // account AND its tenant; revoked/expired rows are excluded by default and
+  // returned (with revokedAt/active) only with includeInactive=true. The
+  // response is the plain ShareView (no token/secret material).
+  // Registered before any `/api/v1/shares` route so no dynamic path shadows it.
+  app.get('/api/v1/shares/mine', (c) => {
+    c.header('cache-control', 'no-store');
+    try {
+      const includeInactive = shareIncludeInactive(c);
+      if (includeInactive === null) return shareHttpError(c, 400, 'shares/invalid-input', 'includeInactive must be a boolean', { field: 'includeInactive' });
+      const context = c.get('authContext') ?? null;
+      const accountId = context ? context.principal.accountId : legacyShareActorAccountId();
+      const holder = db.prepare(`SELECT u.tenant_id AS tenantId
+        FROM shall_accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ?`).get(accountId);
+      if (!holder) return shareHttpError(c, 404, 'shares/target-not-found', 'account not found');
+      const shares = resourceShareService.listSharesForAccount({
+        accountId,
+        ...(includeInactive !== undefined ? { includeInactive } : {}),
+      }).filter((share) => share.tenantId === holder.tenantId);
+      return c.json({ shares });
+    } catch (error) { return shareRouteError(c, error); }
+  });
+
   app.get('/api/v1/shares', (c) => {
     c.header('cache-control', 'no-store');
     try {
-      const rawInactive = c.req.query('includeInactive');
-      let includeInactive;
-      if (rawInactive === undefined) includeInactive = undefined;
-      else if (rawInactive === 'true' || rawInactive === '1') includeInactive = true;
-      else if (rawInactive === 'false' || rawInactive === '0' || rawInactive === '') includeInactive = false;
-      else return shareHttpError(c, 400, 'shares/invalid-input', 'includeInactive must be a boolean', { field: 'includeInactive' });
+      const includeInactive = shareIncludeInactive(c);
+      if (includeInactive === null) return shareHttpError(c, 400, 'shares/invalid-input', 'includeInactive must be a boolean', { field: 'includeInactive' });
       const { service, actorAccountId } = shareServiceForRequest(c);
       const shares = service.listShares({
         actorAccountId,

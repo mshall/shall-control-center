@@ -968,3 +968,12 @@ html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
   .share-card .btn { min-height: 38px; }
   .share-row-card { padding: 8px 9px; }
 }
+.share-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; border-top: 1px solid var(--line); padding-top: 9px; }
+.share-owner, .share-mine { display: grid; gap: 8px; min-width: 0; }
+.share-mine-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.share-mine-head h4 { margin: 0; }
+.share-mine-head .btn { margin-inline-start: auto; }
+.share-my-row { border-inline-start: 3px solid color-mix(in srgb, var(--green) 30%, var(--line)); }
+@media (max-width: 620px) {
+  .share-mine-head .btn { margin-inline-start: 0; }
+}
