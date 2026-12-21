@@ -18,6 +18,10 @@ export const GDD_SECTIONS = ['gameTitle','concept','genre','targetAudience','uni
 const ADAPTER_NAMES = { unreal: 'Unreal Engine', unity: 'Unity', godot: 'Godot' };
 export const GAME_CREATIVE_CATEGORIES = ['2d_visuals','3d','characters','animation','audio','visuals','assets','ui'];
 export const GAME_COST_CLASSES = ['free','subscription','metered'];
+const MONETIZATION_PRODUCTS = [
+  { id: 'twilight_frame', name: 'Twilight Frame', kind: 'cosmetic_frame', priceSparks: 6, description: 'Sandbox cosmetic frame preview entitlement; not a real purchase.' },
+  { id: 'lantern_trail', name: 'Lantern Trail', kind: 'cosmetic_effect', priceSparks: 4, description: 'Sandbox cosmetic trail entitlement; not a real purchase.' },
+];
 const DEFAULT_PROVIDERS = [
   { id: 'prov_shall_canvas', name: 'Shall procedural canvas kit', categories: ['2d_visuals','ui'], license: 'Original code authored for this repository; no third-party assets.', costClass: 'free', integrationKey: 'local_canvas', status: 'available', notes: 'Local procedural shapes, levels and UI; no external network or asset marketplace.' },
   { id: 'prov_shall_webaudio', name: 'Shall WebAudio synthesis', categories: ['audio'], license: 'Original procedural audio code; no third-party samples.', costClass: 'free', integrationKey: 'webaudio_synth', status: 'available', notes: 'Synthesized original cues; audio is optional and requires user gesture.' },
@@ -235,5 +239,34 @@ export class GameStudioService {
     return this.#saveAsset({ gameId, kind, name: cleanName, spec: { imported: true, generator: 'owner_import' }, svgText: trimmed });
   }
   approveAsset(id, { userId } = {}) { const row = this.#assetRow(id); if (!row) throw new Error('asset not found'); if (!userId || !this.db.prepare('SELECT id FROM users WHERE id = ?').get(userId)) throw new Error('approving owner not found'); this.db.prepare("UPDATE game_creative_assets SET status='approved', updated_at=? WHERE id=?").run(now(), id); return this.getAsset(id); }
+
+
+  #ensureMonetization(gameId) {
+    if (!this.#gameRow(gameId)) throw new Error('game project not found'); const at = now();
+    this.db.prepare('INSERT OR IGNORE INTO game_monetization_policies (game_id,sandbox_enabled,currency,real_payments_enabled,ads_enabled,updated_at) VALUES (?,?,?,?,?,?)').run(gameId, 0, 'sparks', 0, 0, at);
+    this.db.prepare('INSERT OR IGNORE INTO game_sandbox_wallets (game_id,balance_sparks,updated_at) VALUES (?,?,?)').run(gameId, 0, at);
+  }
+  getMonetization(gameId) {
+    this.#ensureMonetization(gameId); const policy = this.db.prepare('SELECT * FROM game_monetization_policies WHERE game_id = ?').get(gameId); const wallet = this.db.prepare('SELECT * FROM game_sandbox_wallets WHERE game_id = ?').get(gameId);
+    const entitlements = this.db.prepare('SELECT * FROM game_sandbox_entitlements WHERE game_id = ? ORDER BY granted_at DESC').all(gameId).map((e) => ({ productId: e.product_id, source: e.source, grantedAt: e.granted_at }));
+    const ledger = this.db.prepare('SELECT * FROM game_sandbox_ledger WHERE game_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 50').all(gameId).map((e) => ({ id: e.id, kind: e.kind, sparks: e.sparks, productId: e.product_id ?? null, note: e.note ?? null, createdAt: e.created_at }));
+    return { gameId, sandboxEnabled: policy.sandbox_enabled === 1, currency: policy.currency, realPaymentsEnabled: false, adsEnabled: false, products: MONETIZATION_PRODUCTS.map((p) => ({ ...p, owned: entitlements.some((e) => e.productId === p.id) })), wallet: { balanceSparks: wallet.balance_sparks, updatedAt: wallet.updated_at }, entitlements, ledger, boundary: 'Local sandbox only: virtual sparks, no real payments, no live ads, no store submission and no external provider. Purchases grant sandbox entitlements only.' };
+  }
+  setMonetizationPolicy(gameId, { sandboxEnabled = false, realPaymentsEnabled = false, adsEnabled = false } = {}) {
+    if (realPaymentsEnabled || adsEnabled) throw new Error('real payments and live ads are disabled in this monetization sandbox'); this.#ensureMonetization(gameId);
+    this.db.prepare('UPDATE game_monetization_policies SET sandbox_enabled=?, real_payments_enabled=0, ads_enabled=0, updated_at=? WHERE game_id=?').run(sandboxEnabled ? 1 : 0, now(), gameId); return this.getMonetization(gameId);
+  }
+  earnSandboxSparks(gameId, { sparks, reason = 'sandbox play reward' } = {}) {
+    this.#ensureMonetization(gameId); const policy = this.getMonetization(gameId); if (!policy.sandboxEnabled) throw new Error('enable the monetization sandbox before earning virtual sparks');
+    if (!Number.isInteger(sparks) || sparks < 1 || sparks > 1000) throw new Error('sparks must be an integer between 1 and 1000'); const cleanReason = text(reason, 'reason', 300) || 'sandbox play reward'; const at = now();
+    this.db.prepare('UPDATE game_sandbox_wallets SET balance_sparks=balance_sparks+?, updated_at=? WHERE game_id=?').run(sparks, at, gameId); this.db.prepare('INSERT INTO game_sandbox_ledger (id,game_id,kind,sparks,product_id,note,created_at) VALUES (?,?,?,?,?,?,?)').run(`gsl_${randomUUID().slice(0, 12)}`, gameId, 'earn', sparks, null, cleanReason, at); return this.getMonetization(gameId);
+  }
+  purchaseSandboxProduct(gameId, { productId } = {}) {
+    this.#ensureMonetization(gameId); const policy = this.getMonetization(gameId); if (!policy.sandboxEnabled) throw new Error('enable the monetization sandbox before purchasing'); const product = MONETIZATION_PRODUCTS.find((p) => p.id === productId); if (!product) throw new Error('sandbox product not found');
+    const owned = this.db.prepare('SELECT * FROM game_sandbox_entitlements WHERE game_id=? AND product_id=?').get(gameId, productId); if (owned) return { purchased: false, alreadyOwned: true, product, balanceSparks: policy.wallet.balanceSparks, entitlement: { productId, source: owned.source, grantedAt: owned.granted_at } };
+    if (policy.wallet.balanceSparks < product.priceSparks) throw new Error(`insufficient sandbox sparks: need ${product.priceSparks}, have ${policy.wallet.balanceSparks}`); const at = now();
+    this.db.prepare('UPDATE game_sandbox_wallets SET balance_sparks=balance_sparks-?, updated_at=? WHERE game_id=?').run(product.priceSparks, at, gameId); this.db.prepare('INSERT INTO game_sandbox_ledger (id,game_id,kind,sparks,product_id,note,created_at) VALUES (?,?,?,?,?,?,?)').run(`gsl_${randomUUID().slice(0, 12)}`, gameId, 'spend', product.priceSparks, productId, `sandbox purchase: ${product.name}`, at); this.db.prepare('INSERT INTO game_sandbox_entitlements (game_id,product_id,source,granted_at) VALUES (?,?,?,?)').run(gameId, productId, 'sandbox_purchase', at);
+    return { purchased: true, alreadyOwned: false, product, balanceSparks: policy.wallet.balanceSparks - product.priceSparks, entitlement: { productId, source: 'sandbox_purchase', grantedAt: at } };
+  }
 
 }

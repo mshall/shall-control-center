@@ -35,9 +35,9 @@ external creative-provider integrations remain pending.
 | 27 | Performance measurements | Pass (headless Chrome) | Real rAF metrics ~60 fps / 16.67 ms avg over ~200 frames; actual low-end/mobile device matrix pending |
 | 28 | Android build | Pending | adb/gradle absent; no Android wrapper/toolchain build exists; web slice is offline-capable PWA |
 | 29 | iOS project/build | Pass (simulator wrapper) | CP-100 WKWebView native shell source + build script; ad-hoc arm64 iOS 17 simulator app built, installed/launched on booted iPhone 18 Pro, screenshot shows playable 60 fps; device signing/App Store not attempted |
-| 30 | Monetization sandbox | Pending | Not implemented |
+| 30 | Monetization sandbox | Pass (local virtual sparks) | CP-102 sandbox default off; virtual sparks earn/spend/ledger/entitlements; real payments/ads forced off and rejected; purchase insufficient/duplicate rules + UI QA |
 | 31 | Game variants | Pass (web slice) | Classic/Twilight palette + shadow speed, variant switch restarts and persists; QA verified |
-| 32 | Remote Control game review | Pending | V5 remote control exists; Game Studio review not implemented |
+| 32 | Remote Control game review | Partial/Pass (relay proxy) | CP-102 authenticated remote session fetches `/game/` + game.js through relay (`x-shall-runtime`), unauthenticated `/game/` 401; Remote Control view links playable review; real phone review not re-run |
 | 33 | Cost limit enforcement | Pass (non-charging) | CP-096 game budget $0 default, set cap, cost-checks deny above remaining without provider call, events/audit, UI modal; actual paid calls not implemented/enabled |
 | 34 | Build interruption recovery | Pending | No build pipeline |
 | 35 | Complete playable reference game | Partial (web + iOS simulator shell) | CP-097 three-level playable web slice; CP-100 native iOS WKWebView simulator wrapper built/launched; Android, engine builds, device signing/store, monetization pending |

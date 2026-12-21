@@ -310,3 +310,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-064 — Creative asset generation is local, deterministic, versioned and separated from engine execution
 
 **Status:** Accepted · **Decision:** Migration `0051_v6_creative_studios` stores game-scoped character/world/animation assets with version and draft/approved state. Service generators are deterministic local code; safe SVG import rejects active/external content. Assets are previews/specs, not evidence of production asset quality, engine animation graphs or playable-world integration. External creative marketplaces remain unconnected.
+
+## ADR-065 — Monetization is a virtual-sparks sandbox; remote game review stays authenticated through the relay
+
+**Status:** Accepted · **Decision:** Migration `0052_v6_game_monetization` stores local sandbox policy/wallet/ledger/entitlements. Real payments and live ads are constrained off and rejected by API; purchases spend virtual sparks only and duplicate ownership does not charge. Remote game pages are not public assets: authenticated relay sessions may GET `/game/` and static game files via the authoritative proxy; unauthenticated requests are rejected. Neither grants store, engine-control or real-payment authority.

@@ -92,3 +92,16 @@ test('Creative Studios generate deterministic original characters, worlds and an
   assert.ok(svc.listAssets({ gameId: game.id, kind: 'character' }).length >= 2); assert.ok(svc.listAssets({ gameId: game.id }).length >= 4);
   const approved = svc.approveAsset(world.id, { userId: 'u1' }); assert.equal(approved.status, 'approved');
 });
+
+test('Monetization sandbox defaults off, uses virtual sparks only and never enables real payments or ads', () => {
+  const db = setup(); const svc = new GameStudioService(db); const game = svc.createGame({ projectId: 'p1', name: 'Sandbox Test Game', concept: 'Test virtual sparks only.' });
+  const initial = svc.getMonetization(game.id); assert.equal(initial.sandboxEnabled, false); assert.equal(initial.realPaymentsEnabled, false); assert.equal(initial.adsEnabled, false); assert.equal(initial.wallet.balanceSparks, 0); assert.equal(initial.products.length, 2); assert.match(initial.boundary, /no real payments/);
+  assert.throws(() => svc.earnSandboxSparks(game.id, { sparks: 3 }), /enable the monetization sandbox/); assert.throws(() => svc.setMonetizationPolicy(game.id, { sandboxEnabled: true, realPaymentsEnabled: true }), /real payments and live ads are disabled/); assert.throws(() => svc.setMonetizationPolicy(game.id, { sandboxEnabled: true, adsEnabled: true }), /real payments and live ads are disabled/);
+  assert.equal(svc.setMonetizationPolicy(game.id, { sandboxEnabled: true }).sandboxEnabled, true); assert.equal(svc.earnSandboxSparks(game.id, { sparks: 3, reason: 'level clear' }).wallet.balanceSparks, 3);
+  assert.throws(() => svc.purchaseSandboxProduct(game.id, { productId: 'twilight_frame' }), /insufficient sandbox sparks/); assert.equal(svc.earnSandboxSparks(game.id, { sparks: 3 }).wallet.balanceSparks, 6);
+  const purchase = svc.purchaseSandboxProduct(game.id, { productId: 'twilight_frame' }); assert.equal(purchase.purchased, true); assert.equal(purchase.balanceSparks, 0); assert.equal(purchase.entitlement.productId, 'twilight_frame');
+  const again = svc.purchaseSandboxProduct(game.id, { productId: 'twilight_frame' }); assert.equal(again.alreadyOwned, true); assert.equal(again.balanceSparks, 0); assert.equal(svc.getMonetization(game.id).ledger.filter((e) => e.kind === 'spend').length, 1);
+  const final = svc.getMonetization(game.id); assert.equal(final.realPaymentsEnabled, false); assert.equal(final.adsEnabled, false); assert.equal(final.products.find((p) => p.id === 'twilight_frame').owned, true); assert.equal(final.ledger.filter((e) => e.kind === 'earn').length, 2);
+  assert.throws(() => svc.purchaseSandboxProduct(game.id, { productId: 'nope' }), /sandbox product not found/); assert.throws(() => svc.earnSandboxSparks(game.id, { sparks: 0 }), /sparks must be/); assert.throws(() => svc.getMonetization('missing'), /game project not found/);
+  assert.equal(svc.setMonetizationPolicy(game.id, { sandboxEnabled: false }).sandboxEnabled, false); assert.throws(() => svc.purchaseSandboxProduct(game.id, { productId: 'lantern_trail' }), /enable the monetization sandbox/);
+});

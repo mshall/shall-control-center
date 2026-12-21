@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-102 — V6 local monetization sandbox + authenticated remote game review
+
+**Status: private development branch; 598 tests (597 pass, 1 skipped); goal active.**
+
+- Migration `0052_v6_game_monetization`: policy (default off, real payments/ads constrained 0), wallet (virtual sparks), ledger (earn/spend), sandbox entitlements. `GameStudioService`: get policy/products/wallet/entitlements/ledger; set policy rejects any real-payments/ads enable; earn requires enabled + 1..1000 sparks; purchase requires enabled/valid/affordable, grants one entitlement, duplicate purchase returns alreadyOwned without charge. Two virtual cosmetic products (Twilight Frame 6 sparks, Lantern Trail 4 sparks).
+- APIs GET/policy/earn/purchase under `/api/v1/game-studio/games/:id/monetization`; Game Studio card **Monetization sandbox** modal shows boundary, enable/disable, earn 3 virtual sparks, products, wallet and ledger. No real money/ad SDK/network/store submission.
+- Evidence `reports/evidence/v6-monetization-qa-2026-12-21.json` + `v6-monetization-sandbox.png`: default off/0; enabled; earned 3+3; bought Twilight Frame for 6; balance 0; entitlement owned; ledger spend6/earn3/earn3; real payment attempt rejected 400; zero console errors. Product test added. Docs `docs/guides/V6_MONETIZATION_SANDBOX.md`.
+- Remote game review: Remote Control view links `/game/`; authenticated relay session GETs `/game/` + `/game/game.js` 200 with authoritative proxy header; unauthenticated `/game/` 401; updated `v3-remote-relay.test.js`. This is authenticated relay review, not remote engine control; real phone not re-run.
+- Limits: virtual test currency only; entitlements not applied to playable game/store; no revenue/refunds/tax/ads/store integration; remote review verified via in-process relay only.
+
 ## CP-2026-12-21-101 — V6 Creative Studios: procedural Character/World/Animation assets + safe SVG import
 
 **Status: private development branch; 597 tests (596 pass, 1 skipped); goal active.**

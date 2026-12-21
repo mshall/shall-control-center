@@ -2844,6 +2844,10 @@ export function createApp({
   app.get('/api/v1/game-studio/assets/:id', (c) => { const asset = gameStudio.getAsset(c.req.param('id')); return asset ? c.json(asset) : c.json({ error: 'asset not found' }, 404); });
   app.post('/api/v1/game-studio/assets/:id/check', (c) => { try { return c.json(gameStudio.checkAnimation(c.req.param('id'))); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/assets/:id/approve', (c) => { try { return c.json(gameStudio.approveAsset(c.req.param('id'), { userId: bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/games/:id/monetization', (c) => { try { return c.json(gameStudio.getMonetization(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/monetization/policy', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setMonetizationPolicy(c.req.param('id'), { sandboxEnabled: body.sandboxEnabled === true, realPaymentsEnabled: body.realPaymentsEnabled === true, adsEnabled: body.adsEnabled === true })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/monetization/earn', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.earnSandboxSparks(c.req.param('id'), { sparks: body.sparks, reason: body.reason ?? 'sandbox play reward' })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/monetization/purchase', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.purchaseSandboxProduct(c.req.param('id'), { productId: body.productId })); } catch (error) { return productError(c, error); } });
 
   // --- V5.0 Proactive Intelligence -------------------------------------------
   app.get('/api/v1/intelligence/scan/status', (c) => c.json(proactiveScheduler ? proactiveScheduler.status() : { enabled: false, running: false, intervalMs: 0, last: null, recent: [] }));

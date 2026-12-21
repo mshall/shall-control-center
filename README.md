@@ -13,7 +13,7 @@ Local-first, provider-agnostic, model-agnostic, $0-additional-spending by defaul
 
 **Private development build — V6.0 partial foundation + V6.1 owner-approved 53B branding, 2026-12-21.**
 
-- **597 tests: 596 pass, 0 fail, 1 skipped** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`; skipped test is the uninitialized vendor submodule in the local symlink setup).
+- **598 tests: 597 pass, 0 fail, 1 skipped** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`; skipped test is the uninitialized vendor submodule in the local symlink setup).
 - Explicit project isolation, fail-closed repository/worktree directories, controlled local coding-agent loop with real diff/test verification, durable leased prompt scheduling/cancellation/recovery, loopback security fence, machine-local runtime state.
 - Read-only installed-agent discovery with persisted checkbox onboarding; DeepSeek Harness is an **honest manual handoff**, not an unattended agent.
 - Project-scoped worktree lifecycle API/UI, safe loopback operations CLI (`make start|stop|status|doctor`), knowledge governance, custom adapter config loader, loopback-only Ollama runtime management client, encrypted attachment backup/restore evidence, safe rich-response renderer wired for assistant messages, failover policy/routing modules and resource telemetry/scheduler modules.
@@ -37,6 +37,7 @@ See:
 - `docs/guides/V6_GAME_STUDIO_FOUNDATION.md` — GDD approval/traceability, isolated design workspace, creative catalogue and non-charging budget/cost checks
 - `docs/guides/V6_REFERENCE_GAME.md` — playable Lantern Meadows web slice: controls, levels, save/restore, audio, EN/AR, variants, offline/FPS evidence and build boundaries
 - `docs/guides/V6_CREATIVE_STUDIOS.md` — deterministic Character/World/Animation studios, safe SVG import and generated asset boundaries
+- `docs/guides/V6_MONETIZATION_SANDBOX.md` — local virtual-sparks sandbox, fail-closed real payments/ads and authenticated remote game review
 - `DELIVERY.md` — delivery record and known limitations
 
 ## Quick start

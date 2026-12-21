@@ -1,0 +1,42 @@
+{
+  "gameId": "gp_4884f252-673",
+  "initial": {
+    "enabled": false,
+    "balance": 0,
+    "realPayments": false,
+    "ads": false
+  },
+  "initialTextIncludesBoundary": true,
+  "after": {
+    "enabled": true,
+    "balance": 0,
+    "owned": [
+      "twilight_frame"
+    ],
+    "ledger": [
+      {
+        "kind": "spend",
+        "sparks": 6,
+        "productId": "twilight_frame"
+      },
+      {
+        "kind": "earn",
+        "sparks": 3,
+        "productId": null
+      },
+      {
+        "kind": "earn",
+        "sparks": 3,
+        "productId": null
+      }
+    ],
+    "realPayments": false,
+    "ads": false
+  },
+  "afterTextIncludesEntitlement": true,
+  "realPaymentAttempt": {
+    "status": 400,
+    "error": "real payments and live ads are disabled in this monetization sandbox"
+  },
+  "consoleErrors": []
+}
