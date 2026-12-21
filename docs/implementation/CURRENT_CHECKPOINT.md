@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-074 — One-shot authorized preview screenshot capture (Chrome)
+
+**Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (37/500).**
+
+- Migration `0037_preview_captures`; `PreviewService.capture()` validates browser session + active/owner_control, exact authorized-domain host, http(s) URL, dimensions, storage; spawns Chrome headless with argument array, stores PNG under data/previews, cleans temp profile, serves PNG project-scoped; labels `preview_screenshot`/`liveStream:false`. API capture/list/file; UI Capture screenshot action + image preview; `new PreviewService(db,{dataDir})`.
+- Real browser QA: captured `http://127.0.0.1:3956/` → 1280×900 PNG, 100896 bytes; UI image naturalWidth 1280; capture list; unauthorized `https://evil.invalid/` → 400 with no new capture; zero console errors/overflow. Evidence `reports/evidence/v5-preview-capture-2026-12-21.json`; screenshots `v5-preview-capture-ui.png`, `v5-preview-capture.png`.
+- Limits: one-shot owner-triggered screenshot only; no live stream/UI automation/screenshot interpretation/automatic annotation, desktop/mobile emulator capture or click-through; depends on installed Chrome (`SHALL_CHROME_PATH`).
+
 ## CP-2026-12-21-073 — Arabic/RTL localisation foundation
 
 **Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (36/500).**

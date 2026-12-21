@@ -155,6 +155,10 @@ Seeded requirements/objective/milestone/verification/finding/action/approval via
 
 Added locale preference + Language & direction settings card, lang/dir switching, Arabic nav labels and all 33 view headings/descriptions, shell labels/placeholder, RTL CSS; Playwright verified switch/reload/all Arabic views/mobile/back to English; English axe re-audit zero. Next: localise detailed forms/buttons/validation/data labels, native Arabic review, Arabic typography and RTL rich-content/table audit, screen-reader test.
 
+### Preview screenshot capture (CP-074)
+
+Implemented migration 0037 + owner-triggered Chrome headless screenshot capture for authorized-domain active browser preview sessions; PNGs stored under runtime data/previews, capture metadata API/UI with project-scoped file serving; Playwright real capture at 1280×900 and unauthorized host rejection. Next: live streaming/automation, screenshot interpretation and annotation capture, desktop/mobile emulator capture, capture retention/cleanup policy.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

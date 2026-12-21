@@ -125,7 +125,7 @@ export function createApp({
   const outcomeEconomics = new OutcomeEconomicsService(db);
   const productIntelligence = new ProductIntelligenceService(db);
   const designStudio = new DesignStudioService(db);
-  const previews = new PreviewService(db);
+  const previews = new PreviewService(db, { dataDir: effectiveDataDir });
   const computeNetwork = new ComputeNetworkService(db);
   const commercial = new CommercialReadinessService(db);
   backlogs.ensureDefault();
@@ -3309,6 +3309,9 @@ export function createApp({
   app.post('/api/v1/previews/:id/instructions', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.addInstruction(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/previews/:id/end', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.end(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/previews/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.revoke(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/:id/capture', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(await previews.capture(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/previews/:id/captures', (c) => { const s = previews.getSession(c.req.param('id')); const projectId = c.req.query('projectId') ?? null; if (!s || (projectId && s.projectId !== projectId)) return c.json({ error: 'preview session not found in the explicit project' }, 404); return c.json({ captures: previews.listCaptures(c.req.param('id')) }); });
+  app.get('/api/v1/previews/captures/:cid/file', (c) => { const cap = previews.getCapture(c.req.param('cid')); const projectId = c.req.query('projectId'); if (!cap || !projectId || cap.project_id !== projectId) return c.json({ error: 'preview capture not found' }, 404); const abs = join(effectiveDataDir, cap.file_path); if (!existsSync(abs)) return c.json({ error: 'capture bytes missing on disk' }, 410); return new Response(readFileSync(abs), { headers: { 'content-type': 'image/png', 'cache-control': 'no-store' } }); });
 
   // --- V5.0 Multi-Device Compute Network ---------------------------------------
   app.get('/api/v1/compute/nodes', (c) => c.json({ nodes: computeNetwork.listNodes({ ownerUserId: bootstrap.owner.id }) }));

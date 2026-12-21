@@ -911,6 +911,12 @@ export function seedFullApplicationState(db, { dataDir }) {
     detail_json: '{"previewKind":"browser","environment":"synthetic-test"}', created_at: T0,
   });
 
+  insert('preview_captures', {
+    id: 'pc_syn_1', session_id: 'ps_syn_1', project_id: 'p_alpha', url: 'http://127.0.0.1/synthetic',
+    file_path: 'previews/ps_syn_1/pc_syn_1.png', width: 1280, height: 900, bytes: 123456,
+    captured_at: T0, actor: 'u_owner', created_at: T0,
+  });
+
   insert('compute_nodes', {
     id: 'cn_syn_1', owner_user_id: 'u_owner', name: 'Synthetic compute node', os: 'macOS', arch: 'arm64',
     cpu_cores: 8, memory_gb: 16, gpu: 'Apple Silicon synthetic', local_runtimes_json: '["ollama"]',

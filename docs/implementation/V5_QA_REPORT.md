@@ -48,6 +48,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-validation-2026-12-21.json`
 - `reports/evidence/v5-qa-v4-populated-2026-12-21.json`
 - `reports/evidence/v5-qa-arabic-2026-12-21.json`
+- `reports/evidence/v5-preview-capture-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -191,6 +192,14 @@ Added a persisted shell locale preference (`shall.v3.locale`), document `lang`/`
 Evidence: `reports/evidence/v5-qa-arabic-2026-12-21.json`; screenshots `reports/screenshots/v5-qa-arabic-settings.png` and `v5-qa-arabic-mobile-settings.png`. Re-ran English view axe audit: still 0 violations in all 99 view-states.
 
 **Limits:** **partial localisation** — navigation, shell labels and view headings/descriptions only; detailed forms, buttons, validation messages, data values and many panel labels stay English. Not reviewed by a native Arabic translator; no Arabic font/typography audit, no RTL check for charts/tables/rich messaging content, no screen-reader runtime.
+
+## Authorized preview screenshot capture QA
+
+Created a Managed Preview browser session authorizing host `127.0.0.1`, then triggered `Capture screenshot…` from the Previews UI for `http://127.0.0.1:3956/`. The runtime spawned Chrome headless and stored an explicit PNG evidence record; UI showed the capture and image.
+
+**Result:** capture metadata width 1280 / height 900, PNG 100896 bytes, file endpoint HTTP 200 `image/png`, UI `img.naturalWidth = 1280`, zero console errors/overflow. An unauthorized host `https://evil.invalid/` was rejected with HTTP 400 and **no new capture**. Evidence: `reports/evidence/v5-preview-capture-2026-12-21.json`; screenshots `reports/screenshots/v5-preview-capture-ui.png` and `v5-preview-capture.png`.
+
+**Limits:** one-shot owner-triggered capture only; no continuous live stream, UI automation, screenshot interpretation, automatic annotation, desktop/mobile emulator capture or click-through. Requires an installed Chrome (`SHALL_CHROME_PATH`); capture retains manual evidence only.
 
 ## Remaining V5 gaps after this QA
 

@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore, migrate } from '@shall/shall-store';
 import { PreviewService } from '../src/index.js';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 function setup() {
   const db = openStore(':memory:'); migrate(db);
@@ -57,4 +60,28 @@ test('preview events are append-only; revoke needs a reason and sessions stay pr
   const event = revoked.events[0];
   assert.throws(() => db.prepare('UPDATE preview_events SET actor = ? WHERE id = ?').run('tampered', event.id), /append-only/);
   assert.throws(() => db.prepare('DELETE FROM preview_events WHERE id = ?').run(event.id), /append-only/);
+});
+
+test('preview captures are owner-triggered, authorized-domain bounded and stored as explicit screenshot evidence', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-preview-capture-'));
+  try {
+    const svc = new PreviewService(setup(), { dataDir: dir, captureRunner: async ({ filePath }) => writeFileSync(filePath, Buffer.from('synthetic-png-bytes')) });
+    const s = svc.createSession(browserSession());
+    const capture = await svc.capture(s.id, { url: 'https://synthetic.example.invalid/onboarding', width: 1280, height: 900 });
+    assert.equal(capture.labels.evidenceType, 'preview_screenshot'); assert.equal(capture.labels.liveStream, false);
+    assert.equal(capture.width, 1280); assert.equal(capture.bytes, 19);
+    assert.equal(svc.listCaptures(s.id).length, 1);
+    assert.equal(svc.getSession(s.id).captures.length, 1);
+    assert.equal(svc.listSessions({ projectId: 'p1' })[0].captures.length, 1);
+    const raw = svc.getCapture(capture.id);
+    assert.equal(readFileSync(join(dir, raw.file_path), 'utf8'), 'synthetic-png-bytes');
+    assert.equal(existsSync(join(dir, 'previews', s.id, `profile-${capture.id}`)), false, 'temporary profile cleaned up');
+    await assert.rejects(() => svc.capture(s.id, { url: 'https://evil.invalid/page' }), /authorized domains/);
+    await assert.rejects(() => svc.capture(s.id, { url: 'ftp://synthetic.example.invalid/page' }), /absolute http\(s\) URL/);
+    await assert.rejects(() => svc.capture(s.id, { url: 'https://synthetic.example.invalid/page', width: 100 }), /320–3840/);
+    const terminal = svc.createSession(browserSession({ previewKind: 'terminal', authorizedDomains: [] }));
+    await assert.rejects(() => svc.capture(terminal.id, { url: 'https://synthetic.example.invalid/page' }), /browser preview sessions only/);
+    svc.pause(s.id);
+    await assert.rejects(() => svc.capture(s.id, { url: 'https://synthetic.example.invalid/page' }), /requires an active session/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

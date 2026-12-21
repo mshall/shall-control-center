@@ -201,3 +201,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-041 — Arabic/RTL localisation starts as a shell/navigation preference, not a full translation claim
 
 **Status:** Accepted · **Decision.** Locale preference `shall.v3.locale` (en/ar) persists in localStorage; document `lang`/`dir` switch ltr/rtl; Arabic navigation labels, all view titles/descriptions, shell labels, composer placeholder and RTL shell CSS are provided. Detailed form labels, buttons, validation messages and data content remain English. A native Arabic review, full content translation, typography and rich-content RTL audit are pending. Locale affects presentation only, never permissions or user data.
+
+
+## ADR-042 — Preview screenshot capture is explicit owner-triggered evidence for authorized browser sessions only
+
+**Status:** Accepted · **Decision.** Migration `0037_preview_captures` stores capture metadata under a preview session/project. A capture request requires a browser preview session in `active` or `owner_control`, an absolute http(s) URL whose hostname exactly matches an authorized domain, bounded dimensions, and configured data storage. The runtime invokes Chrome headless with argument-array spawn (no shell), writes the PNG under `data/previews/<session>/`, cleans the temporary profile, and serves bytes only to the matching explicit project. Captures are labelled `preview_screenshot` / `liveStream:false`; this is not continuous streaming, UI automation or screenshot interpretation. Failed/unauthorized captures do not insert a record.

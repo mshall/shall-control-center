@@ -1,0 +1,32 @@
+{
+  "sessionId": "ps_c18bf668-318",
+  "capture": {
+    "id": "pc_6117ff03-2f2",
+    "sessionId": "ps_c18bf668-318",
+    "projectId": "p_e372c55d",
+    "url": "http://127.0.0.1:3956/",
+    "width": 1280,
+    "height": 900,
+    "bytes": 100896,
+    "capturedAt": "2026-12-21T09:48:47.983Z",
+    "actor": "owner",
+    "createdAt": "2026-12-21T09:48:47.983Z",
+    "fileUrl": "/api/v1/previews/captures/pc_6117ff03-2f2/file?projectId=p_e372c55d",
+    "labels": {
+      "evidenceType": "preview_screenshot",
+      "liveStream": false
+    }
+  },
+  "fileStatus": 200,
+  "fileMime": "image/png",
+  "fileBytes": 100896,
+  "ui": {
+    "hasCaptureHeading": true,
+    "imgNaturalWidth": 1280,
+    "imgAlt": "Preview screenshot of http://127.0.0.1:3956/",
+    "overflow": 0
+  },
+  "badStatus": 400,
+  "afterBad": 1,
+  "consoleErrors": []
+}

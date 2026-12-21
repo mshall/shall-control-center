@@ -1,6 +1,9 @@
 // V5 Managed Preview / Computer Use — explicit scope, control ownership, manual
 // takeover/handover and append-only events. No UI stream/automation claimed.
 import { randomUUID } from 'node:crypto';
+import { mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
 
 const now = () => new Date().toISOString();
 export const PREVIEW_KINDS = ['browser','desktop','mobile_emulator','terminal','code_editor'];
@@ -15,14 +18,37 @@ const list = (value, name, max = 100) => {
   if (!Array.isArray(value) || value.length > max || value.some((v) => typeof v !== 'string' || !v.trim() || v.length > 500)) throw new Error(`${name} must be an array of non-empty strings`);
   return [...new Set(value.map((v) => v.trim()))];
 };
+function runChromeCapture({ chromePath, url, width, height, filePath, profileDir, timeoutMs }) {
+  return new Promise((resolve, reject) => {
+    const args = ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', `--user-data-dir=${profileDir}`, `--window-size=${width},${height}`, `--screenshot=${filePath}`, '--virtual-time-budget=4000', url];
+    let stderr = ''; let child;
+    try { child = spawn(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] }); }
+    catch (error) { reject(error); return; }
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* already gone */ } reject(new Error(`preview capture timed out after ${timeoutMs}ms`)); }, timeoutMs);
+    child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-2000); });
+    child.on('error', (error) => { clearTimeout(timer); reject(error); });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (code === 0 && existsSync(filePath)) resolve(); else reject(new Error(`Chrome capture failed (exit ${code}): ${stderr.slice(-400)}`));
+    });
+  });
+}
 
 export class PreviewService {
-  constructor(db) { this.db = db; }
+  constructor(db, { dataDir = null, chromePath = process.env.SHALL_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', captureRunner = null } = {}) {
+    this.db = db; this.dataDir = dataDir; this.chromePath = chromePath; this.captureRunner = captureRunner;
+  }
   #row(id) { return this.db.prepare('SELECT * FROM preview_sessions WHERE id = ?').get(id) ?? null; }
   #events(id) {
     return this.db.prepare('SELECT * FROM preview_events WHERE session_id = ? ORDER BY created_at ASC, rowid ASC').all(id).map((e) => ({
       id: e.id, sessionId: e.session_id, type: e.type, actor: e.actor, detail: JSON.parse(e.detail_json || '{}'), createdAt: e.created_at,
     }));
+  }
+  #captures(id) {
+    return this.db.prepare('SELECT * FROM preview_captures WHERE session_id = ? ORDER BY captured_at DESC, rowid DESC').all(id).map((r) => this.#captureView(r));
+  }
+  #captureView(r) {
+    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, url: r.url, width: r.width, height: r.height, bytes: r.bytes, capturedAt: r.captured_at, actor: r.actor, createdAt: r.created_at, fileUrl: `/api/v1/previews/captures/${r.id}/file?projectId=${encodeURIComponent(r.project_id)}`, labels: { evidenceType: 'preview_screenshot', liveStream: false } };
   }
   #view(row, includeEvents = true) {
     if (!row) return null;
@@ -34,6 +60,7 @@ export class PreviewService {
       currentOperation: row.current_operation ?? null, startedBy: row.started_by, lastActivityAt: row.last_activity_at,
       endedAt: row.ended_at ?? null, endedReason: row.ended_reason ?? null, createdAt: row.created_at, updatedAt: row.updated_at,
       labels: { recordType: 'preview_control_state', streamingImplemented: false },
+      captures: this.#captures(row.id),
     };
     if (includeEvents) out.events = this.#events(row.id);
     return out;
@@ -125,5 +152,37 @@ export class PreviewService {
     if (row.status !== 'active' || row.control_owner !== 'agent') throw new Error(`agent cannot operate: session is ${row.status} with control owner ${row.control_owner}`);
     if (!agent || (row.agent_name && row.agent_name !== agent)) throw new Error('agent is not authorized for this preview session');
     return { valid: true, sessionId: id, projectId: row.project_id, agent };
+  }
+  listCaptures(id) {
+    if (!this.#row(id)) throw new Error('preview session not found');
+    return this.#captures(id);
+  }
+  getCapture(captureId) {
+    const r = this.db.prepare('SELECT * FROM preview_captures WHERE id = ?').get(captureId);
+    return r ?? null;
+  }
+  /** Owner-triggered one-shot screenshot capture for an authorized browser preview URL. */
+  async capture(id, { url, width = 1280, height = 900, actor = 'owner', timeoutMs = 20000 } = {}) {
+    const row = this.#row(id); if (!row) throw new Error('preview session not found');
+    if (row.preview_kind !== 'browser') throw new Error('screenshot capture is supported for browser preview sessions only');
+    if (!['active','owner_control'].includes(row.status)) throw new Error(`preview session is ${row.status}; capture requires an active session`);
+    let target; try { target = new URL(url); } catch { throw new Error('preview capture url must be an absolute http(s) URL'); }
+    if (!['http:','https:'].includes(target.protocol)) throw new Error('preview capture url must be an absolute http(s) URL');
+    const domains = JSON.parse(row.authorized_domains_json || '[]').map((d) => d.toLowerCase());
+    if (!domains.includes(target.hostname.toLowerCase())) throw new Error('preview capture URL host is not in this session\'s authorized domains');
+    if (!Number.isInteger(Number(width)) || Number(width) < 320 || Number(width) > 3840 || !Number.isInteger(Number(height)) || Number(height) < 320 || Number(height) > 2160) throw new Error('capture width/height must be within 320–3840 × 320–2160');
+    if (!this.dataDir) throw new Error('preview capture storage is not configured');
+    if (!this.captureRunner && !existsSync(this.chromePath)) throw new Error('Chrome executable not found; set SHALL_CHROME_PATH to enable preview captures');
+    const captureId = `pc_${randomUUID().slice(0, 12)}`; const sessionDir = join(this.dataDir, 'previews', id); const filePath = join(sessionDir, `${captureId}.png`); const profileDir = join(sessionDir, `profile-${captureId}`);
+    mkdirSync(sessionDir, { recursive: true });
+    try {
+      await (this.captureRunner ?? runChromeCapture)({ chromePath: this.chromePath, url: target.href, width: Number(width), height: Number(height), filePath, profileDir, timeoutMs });
+      if (!existsSync(filePath)) throw new Error('preview capture produced no screenshot file');
+      const bytes = statSync(filePath).size; if (bytes === 0) throw new Error('preview capture produced an empty screenshot file');
+      const at = now(); const rel = join('previews', id, `${captureId}.png`);
+      this.db.prepare('INSERT INTO preview_captures (id,session_id,project_id,url,file_path,width,height,bytes,captured_at,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(captureId, id, row.project_id, target.href, rel, Number(width), Number(height), bytes, at, actor || 'owner', at);
+      this.db.prepare('UPDATE preview_sessions SET last_activity_at=?, updated_at=? WHERE id=?').run(at, at, id);
+      return this.#captureView(this.getCapture(captureId));
+    } finally { try { rmSync(profileDir, { recursive: true, force: true }); } catch { /* best effort cleanup */ } }
   }
 }
