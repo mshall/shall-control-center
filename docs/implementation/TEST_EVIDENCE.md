@@ -110,6 +110,10 @@ Still **504 tests, 503 pass, 0 fail, 1 skipped** after adding mode assertions to
 
 **569 tests, 568 pass, 0 fail, 1 skipped** after adding modal Tab focus trap. Playwright on Record verified outcome modal: focus opens inside, 10 focusables; Shift+Tab first→last, Tab last→first; full 10-Tab cycle stays inside and returns to first; Escape closes and returns focus to trigger. Evidence `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json`. One modal only; no screen-reader/palette/error-announcement audit.
 
+### V5.0 all-modal keyboard focus-trap sweep (CP-064)
+
+**569 tests, 568 pass, 0 fail, 1 skipped** (no code change). Playwright over all 20 V5 modal forms (with seeded synthetic persona/source/node/edition): focus opens inside, Shift+Tab first→last wrap, Tab last→first wrap, Escape closes and returns focus to exact trigger — **20/20 pass, 0 page errors**. Evidence `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`. Limits: boundary wrap/Escape only; no per-control full sweep, screen-reader/announcements, palette or validation states.
+
 After the V3.0 foundation + plugin/artifact registries + command idempotency + factual briefing: **497 tests, 496 pass, 0 fail, 1 skipped** on the local repository (`vendor/cezar` submodule test skipped because the local checkout links the frozen vendor directory). Added tests: `packages/shall-product/test/product.test.js` (8), `apps/local-runtime/test/v3-product-api.test.js` (4), `apps/local-runtime/test/v3-remote-relay.test.js` (2), `packages/shall-remote/test/session.test.js` (2), `packages/shall-execute/test/scheduler-v3.test.js` (3), `packages/shall-plugins/test/plugins.test.js` (3), `packages/shall-artifacts/test/artifacts.test.js` (1), plus V3 browser audit (`reports/evidence/v3-visual-2026-12-21.json`, `v3-extras-visual-2026-12-21.json`): rich chat table/diff/callout/tasks, 0 axe violations, progress rows collapsed by default (0 open), mobile 390/390 no overflow, palette 18 commands, plugins/artifacts lifecycle UI, 0 console errors. Pure module tests are synthetic; remote UI is not a physical-device away-from-home test.
 
 ## Full automated suite

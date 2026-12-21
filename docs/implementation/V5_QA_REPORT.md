@@ -40,6 +40,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-axe-2026-12-21.json`
 - `reports/evidence/v5-qa-axe-modals-2026-12-21.json`
 - `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json`
+- `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -91,6 +92,14 @@ Added an explicit Tab focus trap to `#v3-modal` in `v3-client.js`. Playwright ve
 - Escape closes the modal and returns focus to the invoking `＋ Record verified outcome` trigger.
 
 Evidence: `reports/evidence/v5-qa-modal-keyboard-2026-12-21.json` (`pass: true`). **Limit:** one modal/tab sequence verified; not all 20 modals, no screen-reader test, palette focus trap or validation/error announcements.
+
+## All-modal focus-trap sweep (20 modal forms)
+
+Extended the Playwright check to all 20 V5 modal forms audited above (seeded synthetic persona/source/node/edition so data-dependent forms open). For each modal: focus opens inside; Shift+Tab from first control wraps to last; Tab from last wraps to first; Escape closes; focus returns to the exact invoking trigger.
+
+**Result: 20/20 pass, 0 page errors** — including missions (15 focusables), commercial edition (29), plugins create (17), synthetic persona (14) and compute node (14). Evidence: `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`.
+
+**Limit:** boundary-wrap and Escape return verified programmatically; full tab sequence not recorded for every control, no screen-reader/announcement testing, palette focus trap not covered, and no validation-error states.
 
 ## Remaining V5 gaps after this QA
 

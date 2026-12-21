@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-064 — V5 all-modal keyboard focus-trap sweep (20/20 pass)
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- Playwright sweep of all 20 V5 modal forms with seeded persona/source/node/edition: each opens with focus inside; Shift+Tab first→last and Tab last→first wrap; Escape closes; focus returns to exact invoking trigger.
+- **20/20 pass, 0 page errors**; largest forms commercial edition (29 focusables), plugins create (17), missions (15). Evidence `reports/evidence/v5-qa-modal-keyboard-all-2026-12-21.json`; `V5_QA_REPORT.md` updated. No code change this round.
+- Limits: boundary wrap + Escape return only; no full recorded tab sequence per control, screen-reader/announcement test, palette focus trap or validation/error states.
+
 ## CP-2026-12-21-063 — V5 modal keyboard focus trap + verification
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**

@@ -1,0 +1,305 @@
+{
+  "pageErrors": [],
+  "results": {
+    "missions-new": {
+      "title": "New mission",
+      "count": 15,
+      "initialInside": true,
+      "first": "mission-title",
+      "last": "mission-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New mission"
+      },
+      "pass": true
+    },
+    "reality-new": {
+      "title": "New capability",
+      "count": 7,
+      "initialInside": true,
+      "first": "reality-name",
+      "last": "reality-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New capability"
+      },
+      "pass": true
+    },
+    "memory-new": {
+      "title": "New memory",
+      "count": 9,
+      "initialInside": true,
+      "first": "mem-title",
+      "last": "mem-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New memory"
+      },
+      "pass": true
+    },
+    "specs-new": {
+      "title": "New specification",
+      "count": 13,
+      "initialInside": true,
+      "first": "spec-title",
+      "last": "spec-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New specification"
+      },
+      "pass": true
+    },
+    "variants-new": {
+      "title": "New variant group",
+      "count": 5,
+      "initialInside": true,
+      "first": "vg-title",
+      "last": "vg-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New variant group"
+      },
+      "pass": true
+    },
+    "synthetic-persona": {
+      "title": "New synthetic persona",
+      "count": 14,
+      "initialInside": true,
+      "first": "sp-name",
+      "last": "sp-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New persona"
+      },
+      "pass": true
+    },
+    "synthetic-run": {
+      "title": "New synthetic journey run",
+      "count": 6,
+      "initialInside": true,
+      "first": "sr-persona",
+      "last": "sr-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New journey run"
+      },
+      "pass": true
+    },
+    "outcome-new": {
+      "title": "Record verified outcome",
+      "count": 10,
+      "initialInside": true,
+      "first": "oe-type",
+      "last": "oe-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Record verified outcome"
+      },
+      "pass": true
+    },
+    "outcome-usage": {
+      "title": "Record resource usage",
+      "count": 13,
+      "initialInside": true,
+      "first": "ru-class",
+      "last": "ru-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Record usage"
+      },
+      "pass": true
+    },
+    "market-source": {
+      "title": "Record market source",
+      "count": 11,
+      "initialInside": true,
+      "first": "mis-url",
+      "last": "mis-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Source"
+      },
+      "pass": true
+    },
+    "market-observation": {
+      "title": "Record observation",
+      "count": 11,
+      "initialInside": true,
+      "first": "mio-source",
+      "last": "mio-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Observation"
+      },
+      "pass": true
+    },
+    "market-opportunity": {
+      "title": "Propose opportunity",
+      "count": 6,
+      "initialInside": true,
+      "first": "mip-observation",
+      "last": "mip-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Opportunity"
+      },
+      "pass": true
+    },
+    "design-new": {
+      "title": "New design system",
+      "count": 5,
+      "initialInside": true,
+      "first": "ds-name",
+      "last": "ds-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New design system"
+      },
+      "pass": true
+    },
+    "previews-new": {
+      "title": "New managed preview session",
+      "count": 11,
+      "initialInside": true,
+      "first": "pv-title",
+      "last": "pv-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ New preview session"
+      },
+      "pass": true
+    },
+    "compute-node": {
+      "title": "Register compute node",
+      "count": 14,
+      "initialInside": true,
+      "first": "cn-name",
+      "last": "cn-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Register node"
+      },
+      "pass": true
+    },
+    "compute-lease": {
+      "title": "Acquire work lease",
+      "count": 7,
+      "initialInside": true,
+      "first": "cl-node",
+      "last": "cl-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Acquire lease"
+      },
+      "pass": true
+    },
+    "commercial-edition": {
+      "title": "Create edition",
+      "count": 29,
+      "initialInside": true,
+      "first": "cme-key",
+      "last": "cme-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Edition"
+      },
+      "pass": true
+    },
+    "commercial-plan": {
+      "title": "Assign plan",
+      "count": 4,
+      "initialInside": true,
+      "first": "cmp-edition",
+      "last": "cmp-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "Assign plan"
+      },
+      "pass": true
+    },
+    "commercial-override": {
+      "title": "Set feature override",
+      "count": 7,
+      "initialInside": true,
+      "first": "cmo-feature",
+      "last": "cmo-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Override"
+      },
+      "pass": true
+    },
+    "plugins-create": {
+      "title": "Create a plugin manifest",
+      "count": 17,
+      "initialInside": true,
+      "first": "plug-id",
+      "last": "plug-save",
+      "shiftWrap": true,
+      "tabWrap": true,
+      "after": {
+        "hidden": true,
+        "returned": true,
+        "focused": "＋ Create plugin"
+      },
+      "pass": true
+    }
+  }
+}

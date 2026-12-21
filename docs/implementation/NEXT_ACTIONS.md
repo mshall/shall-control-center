@@ -115,6 +115,10 @@ axe-core audit of 20 open V5 modal forms (seeded synthetic data where needed): z
 
 Added Tab focus trap in modal container; Playwright verified wrap both directions, full cycle containment and Escape focus return on Record verified outcome modal (569 tests, 568 pass, 1 skip). Next: keyboard sweep across all modals/palette, screen-reader and validation error announcement checks, Arabic/RTL, populated acceptance.
 
+### All-modal keyboard sweep update (CP-064)
+
+Playwright focus-trap sweep over all 20 V5 modals: 20/20 pass (focus inside, both-direction wrap, Escape return to trigger), zero page errors. Evidence `v5-qa-modal-keyboard-all-2026-12-21.json`. Next: palette focus trap, screen-reader/announcements, validation error states, populated acceptance, Arabic/RTL.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
