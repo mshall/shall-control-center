@@ -240,6 +240,7 @@ const state = {
   permissionMode: 'auto', permissionGrant: null,
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
   auth: defaultAuthState(),
+  emergency: null,
 };
 // V6.2: one authoritative navigation state (experienceRoute.js) owns
 // workspaceId + experience + projectId + view (+ conversationId/folderId).
@@ -8067,6 +8068,7 @@ function resetWorkspaceMemory() {
   state.auth.epoch += 1;
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer); clearTimeout(state.queueTimer);
   state.chatTimer = null; state.progressTimer = null; state.draftTimer = null; state.queueTimer = null;
+  resetEmergencyState();
   state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
   state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null; state.queueLoaded = false;
   state.goals = []; state.goalsLoaded = false; state.goalSelectionId = null; state.goalPickerContext = null; state.goalCreateContext = null;
@@ -8181,6 +8183,7 @@ function applyAuthChrome() {
   app.classList.toggle('auth-signed-in', state.auth.phase === 'signed_in');
   const bottom = $('#v3-bottom'); if (bottom) bottom.hidden = blocked;
   if (bottom && sidebarModelAvailable()) bottom.hidden = true;
+  renderEmergencyChrome();
 }
 function renderAccountFooter() {
   const btn = $('#v3-account-button'); if (!btn) return;
@@ -8226,6 +8229,7 @@ function accountMenuHtml() {
       <div class="account-menu-sep" role="separator"></div>
       ${accountMenuItem('settings', 'Settings', { primary: true, kbd: '⌘,' })}
       ${accountMenuItem('account-settings', 'Account & Login', { hint: 'identity · sessions' })}
+      ${accountMenuItem('emergency', 'Emergency controls', { hint: 'stop · pause · revoke' })}
       <div class="account-menu-sep" role="separator"></div>
       ${accountMenuItem('switch-account', 'Switch account')}
       ${accountMenuItem('add-account', 'Add Google account')}
@@ -8247,6 +8251,7 @@ function accountMenuHtml() {
       ${accountMenuItem('signin', 'Sign in with Google', { primary: true, hint: 'attempt sign-in' })}
       <div class="account-menu-sep" role="separator"></div>
       ${accountMenuItem('settings', 'Settings', { hint: 'Account & Login' })}
+      ${accountMenuItem('emergency', 'Emergency controls', { hint: 'stop · pause · revoke' })}
       ${accountMenuItem('help', 'Help & connection diagnostics')}`;
   }
   if (a.phase === 'error') {
@@ -8384,6 +8389,814 @@ function ensureAccountUi() {
   bindAccountUi();
   renderAccountFooter();
   renderAccountMenu();
+}
+
+// ---------------------------------------------------------------------------
+// V6.4 §11 — Emergency controls (real /api/v1/emergency/stops routes).
+// Reachable from the topbar (desktop + mobile), the account menu, the command
+// palette and the active-stop banner. Every write goes through the runtime's
+// authorized emergency API; this surface never claims a stop is confirmed or
+// recorded when the runtime did not say so.
+// ---------------------------------------------------------------------------
+const EMERGENCY_SCOPE_LABELS = Object.freeze({ account: 'Account', workspace: 'Workspace', project: 'Project', agent: 'Agent', task: 'Task' });
+const EMERGENCY_CONTROL_UI = Object.freeze([
+  Object.freeze({
+    id: 'stop_current_task', label: 'Stop Current Task', scopes: Object.freeze(['task']),
+    summary: 'Stops one current task (task id = prompt run id or work item id). Freezes the task and its work item, cancels queued sibling prompts, requests cancellation of the running run, pauses attached goals and fences leases.',
+    irreversible: 'Cancelled queued prompts and the running attempt cannot be restored by resume; fenced leases need a new lease token. Checkpoints are preserved but not re-run.',
+  }),
+  Object.freeze({
+    id: 'stop_agent', label: 'Stop Agent', scopes: Object.freeze(['agent']),
+    summary: 'Stops one agent: freezes the agent, cancels matched queued prompts, requests cancellation of its running prompts, pauses attached goals, fences leases, sets lifecycle status to paused and releases its assignments.',
+    irreversible: 'Released assignments need manual reassignment. Resume restores only the agent lifecycle status — not cancelled prompts, paused goals, leases or assignments.',
+  }),
+  Object.freeze({
+    id: 'pause_workspace', label: 'Pause Workspace', scopes: Object.freeze(['workspace']),
+    summary: 'Pauses one workspace: freezes dispatch, requests cancellation of running prompts, keeps queued/waiting prompts queued, pauses all goals, fences/releases leases and preserves checkpoints.',
+    irreversible: 'Running attempts cancelled by this stop stay cancelled and fenced leases need new tokens. Resume re-opens dispatch but does not requeue cancelled prompts or resume paused goals.',
+  }),
+  Object.freeze({
+    id: 'pause_all_authorized_jobs', label: 'Pause All Authorized Jobs', scopes: Object.freeze(['account']),
+    summary: 'Pauses every job this account may manage: freezes dispatch in each authorized workspace, requests cancellation of running prompts, keeps queued prompts queued, pauses goals and fences/releases leases.',
+    irreversible: 'Cancelled running attempts and fenced leases stay that way after resume; paused goals need an explicit Goal resume. Account scope covers only workspaces this account can manage now.',
+  }),
+  Object.freeze({
+    id: 'stop_paid_operations', label: 'Stop Paid Operations', scopes: Object.freeze(['account', 'workspace', 'project', 'agent']),
+    summary: 'Stops paid operations in the chosen scope: freezes paid-only dispatch, cancels paid queued prompts, flags paid running prompts, pauses budgeted goals, fences paid leases, revokes in-scope spending authorizations and disables paid categories C–F. Free unmarked work may keep running.',
+    irreversible: 'Revoked spending authorizations and disabled paid categories are never re-issued by resume. Paid work cancelled now needs a new explicit authorization and requeue.',
+  }),
+  Object.freeze({
+    id: 'revoke_remote_access', label: 'Revoke Remote Access', scopes: Object.freeze(['account', 'workspace', 'project', 'agent']),
+    summary: 'Revokes remote access in the chosen scope: revokes in-scope remote sessions and invalidates unused pairing codes. It does not freeze dispatch and does not touch prompts, leases or goals. This control is not resumable — re-pair to regain access.',
+    irreversible: 'This stop cannot be resumed. Revoked sessions stay revoked and pairing codes stay invalid — new pairing is required. Local device execution and leases keep working (revoke the device separately to stop them).',
+  }),
+  Object.freeze({
+    id: 'stop_all_managed_execution', label: 'Stop All Managed Execution', scopes: Object.freeze(['account', 'workspace', 'project', 'agent']),
+    summary: 'Stops all managed execution in the chosen scope: freezes dispatch, cancels queued work, requests cancellation of running prompts, pauses goals, fences/releases leases, revokes in-scope spending authorizations and disables paid categories C–F.',
+    irreversible: 'Cancelled work is not requeued by resume; leases, spending authorizations, paid categories and released assignments are not restored, and paused goals need a separate Goal resume.',
+  }),
+]);
+const EMERGENCY_CONTROL_UI_BY_ID = Object.fromEntries(EMERGENCY_CONTROL_UI.map((control) => [control.id, control]));
+let emergencyUiBound = false;
+
+function emergencyControlMeta(control) { return EMERGENCY_CONTROL_UI_BY_ID[control] || null; }
+function emergencyControlLabel(control, fallback) { return (emergencyControlMeta(control) || {}).label || fallback || control || 'Emergency stop'; }
+function emergencyScopeTypeLabel(type) { return EMERGENCY_SCOPE_LABELS[type] || (type ? String(type) : 'Scope'); }
+function emergencyScopeText(scope) {
+  const type = scope && typeof scope === 'object' ? scope.type : null;
+  if (!type) return 'scope not reported';
+  if (type === 'account') return scope.id ? `Account ${scope.id}` : 'Signed-in account (authorized workspaces only)';
+  return scope.id ? `${emergencyScopeTypeLabel(type)} ${scope.id}` : emergencyScopeTypeLabel(type);
+}
+function emergencyStatusLabel(status) {
+  if (status === 'requested') return 'requested — awaiting confirmation';
+  if (status === 'confirmed') return 'confirmed';
+  if (status === 'resumed') return 'resumed';
+  return status ? String(status) : 'unknown';
+}
+function emergencyStatusBadgeHtml(status) {
+  const tone = status === 'confirmed' ? 'green' : status === 'requested' ? 'orange' : 'neutral';
+  return `<span class="badge ${tone}">${esc(emergencyStatusLabel(status))}</span>`;
+}
+
+function emergencyState() {
+  if (!state.emergency) {
+    state.emergency = {
+      stops: [], loaded: false, loading: false, reloadRequested: false, error: null, unavailable: false,
+      includeResumed: false, lastLoadedAt: null,
+      open: false, busy: null, notice: null, lastResult: null,
+      draft: { control: '', scopeType: '', scopeId: '', reason: '' },
+      confirmDraft: null, actionConfirm: null, audit: null, effects: null, pollTimer: null,
+    };
+  }
+  return state.emergency;
+}
+
+function resetEmergencyState() {
+  const e = state.emergency;
+  if (e && e.pollTimer !== null && e.pollTimer !== undefined) { try { clearInterval(e.pollTimer); } catch { /* ignore */ } }
+  state.emergency = null;
+  const banner = $('#v3-emergency-banner');
+  if (banner) { banner.hidden = true; banner.innerHTML = ''; }
+  const trigger = $('#v3-emergency-open');
+  if (trigger) trigger.disabled = true;
+  const modal = $('#v3-modal'); const box = $('#v3-modal-box');
+  try {
+    if (modal && !modal.hidden && box && String(box.innerHTML || '').includes('data-emergency-surface')) closeModal();
+  } catch { /* closing stale UI is best effort */ }
+}
+
+function emergencyActiveStops() {
+  const e = state.emergency;
+  if (!e) return [];
+  return (e.stops || []).filter((stop) => stop && stop.status !== 'resumed' && (stop.active === true || stop.status === 'requested' || stop.status === 'confirmed'));
+}
+
+function emergencyServiceUsable(e = state.emergency) {
+  return Boolean(e && authContentAllowed() && e.loaded && !e.error && !e.unavailable);
+}
+
+function emergencyErrorCode(error) {
+  return (error && error.data && (error.data.code || error.data.error)) || (error && error.code) || '';
+}
+function emergencyPendingFromError(error) {
+  const pending = error && error.data && error.data.details && error.data.details.pending;
+  return Array.isArray(pending) ? pending : [];
+}
+function emergencyActionErrorMessage(error, { action = 'request' } = {}) {
+  const status = Number((error && error.status) || 0);
+  const code = emergencyErrorCode(error);
+  const detail = (error && error.data && error.data.details) || {};
+  if (code === 'auth/epoch-changed') return 'Session changed — the response was ignored.';
+  if (status === 401) return `Sign in required — the runtime refused this ${action} (${code || 'not signed in'}).`;
+  if (status === 423) return `Session locked — unlock before using emergency controls (${code || 'session/locked'}).`;
+  if (status === 403) return `Not authorized for this ${action}${code ? ` — ${code}` : ''}. Choose a scope you are authorized to manage.`;
+  if (status === 404) return `Not found${code ? ` — ${code}` : ''}. The target may be outside your authorized scope.`;
+  if (code === 'emergency/stop-not-confirmed') {
+    const pending = emergencyPendingFromError(error);
+    const count = pending.length || (Array.isArray(detail.pending) ? detail.pending.length : 0);
+    return `Stop is still requested — not confirmed. ${count || 'Some'} in-flight prompt run(s) have not acknowledged cancellation; confirm once they stop or explicitly acknowledge/force resume.`;
+  }
+  if (code === 'emergency/not-resumable') return 'This stop is not resumable — re-pair remote devices or issue new pairing codes to regain access.';
+  if (code === 'emergency/idempotency-conflict') return 'This idempotency key was already used for a different control or scope. Go back and start a new request.';
+  const message = (error && (error.message || error.error)) || code || 'request failed';
+  if (status >= 500) return `The runtime failed (HTTP ${status}${code ? ` ${code}` : ''}). The outcome is unknown — refresh before retrying; reusing the same idempotency key is safe.`;
+  if (!status) return `Could not reach the runtime (${message}). The outcome is unknown — refresh before retrying.`;
+  return `The runtime rejected this ${action} (HTTP ${status}${code ? ` ${code}` : ''}): ${message}`;
+}
+function emergencyIdempotencyKey() {
+  try { if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return `ui-${crypto.randomUUID()}`; } catch { /* fall through */ }
+  return `ui-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function emergencyReportNotice(report, action) {
+  if (!report || typeof report !== 'object') return { kind: 'warn', text: 'The runtime returned no stop report. Refresh to read the real state.' };
+  const label = report.label || emergencyControlLabel(report.control);
+  const pending = Array.isArray(report.pending) ? report.pending.length : 0;
+  const irreversible = Array.isArray(report.irreversibleEffects) ? report.irreversibleEffects.length : 0;
+  const checkpoints = Number(report.checkpoints && report.checkpoints.preserved) || 0;
+  const goals = Array.isArray(report.goalsRequiringResume) ? report.goalsRequiringResume.length : 0;
+  if (action === 'request') {
+    if (report.idempotent === true) return { kind: 'info', text: `${label}: existing stop replayed with status ${report.status || 'unknown'} — no new effects were applied.` };
+    if (report.status === 'confirmed') return { kind: 'ok', text: `${label}: confirmed — no in-flight target remained. ${irreversible} irreversible effect(s) recorded; ${checkpoints} checkpoint(s) preserved.` };
+    if (report.status === 'requested') return { kind: 'warn', text: `${label}: requested — NOT confirmed yet. ${pending} in-flight prompt run(s) are pending; the runtime must acknowledge cancellation or the run must leave running before this is confirmed.` };
+    return { kind: 'info', text: `${label}: runtime reported status ${String(report.status || 'unknown')}.` };
+  }
+  if (action === 'reconcile') {
+    if (report.status === 'requested') return { kind: 'warn', text: `${label}: still requested — ${pending} in-flight prompt run(s) still pending. Not confirmed.` };
+    if (report.status === 'confirmed') return { kind: 'ok', text: `${label}: confirmed — no pending in-flight target remains.` };
+    return { kind: 'info', text: `${label}: status ${String(report.status || 'updated')}.` };
+  }
+  if (action === 'confirm') {
+    return report.status === 'confirmed'
+      ? { kind: 'ok', text: `${label}: confirmed — the runtime reports no pending in-flight target.` }
+      : { kind: 'warn', text: `${label}: response status ${String(report.status || 'unknown')} — not confirmed.` };
+  }
+  if (action === 'acknowledge') {
+    if (report.status === 'confirmed') return { kind: 'ok', text: `${label}: acknowledged by the runtime — stop is now confirmed.` };
+    return { kind: 'warn', text: `${label}: acknowledged, but the stop is still requested — ${pending} pending target(s) remain.` };
+  }
+  if (action === 'resume') {
+    if (report.status === 'resumed') {
+      return { kind: 'ok', text: `${label}: resumed — this stop's dispatch freeze is lifted; other active stops may still block dispatch. Irreversible effects remain${goals ? `; ${goals} paused goal(s) still need an explicit Goal resume` : ''}.` };
+    }
+    return { kind: 'info', text: `${label}: resume returned status ${String(report.status || 'updated')}.` };
+  }
+  return { kind: 'info', text: `${label}: ${String(report.status || 'updated')}.` };
+}
+
+async function loadEmergencyStops({ includeResumed = undefined, silent = false } = {}) {
+  const e = emergencyState();
+  if (!authContentAllowed()) return e;
+  if (e.loading) { e.reloadRequested = true; return e; }
+  const wantResumed = includeResumed === undefined || includeResumed === null ? Boolean(e.includeResumed) : Boolean(includeResumed);
+  e.loading = true;
+  if (!silent) e.error = null;
+  try {
+    const data = await api(`/api/v1/emergency/stops?includeResumed=${wantResumed ? 'true' : 'false'}&limit=100`);
+    if (state.emergency !== e || !authContentAllowed()) return e;
+    e.stops = Array.isArray(data && data.stops) ? data.stops : [];
+    e.includeResumed = data && typeof data.includeResumed === 'boolean' ? data.includeResumed : wantResumed;
+    e.loaded = true; e.error = null; e.unavailable = false; e.lastLoadedAt = new Date().toISOString();
+  } catch (error) {
+    if (state.emergency !== e) return e;
+    if (error && error.code === 'auth/epoch-changed') { e.loading = false; return e; }
+    const status = Number((error && error.status) || 0);
+    e.loaded = true;
+    e.error = { status, code: emergencyErrorCode(error) || null, text: emergencyActionErrorMessage(error, { action: 'emergency status read' }) };
+    e.unavailable = status === 404 || status === 405 || status === 501 || status === 0;
+    if (status === 401 || status === 403 || status === 423) e.stops = [];
+  } finally {
+    if (state.emergency === e) {
+      e.loading = false;
+      renderEmergencyChrome();
+      if (e.open) renderEmergencyPanelBody();
+      if (e.reloadRequested) { e.reloadRequested = false; void loadEmergencyStops({ includeResumed: e.includeResumed, silent: true }); }
+    }
+  }
+  return e;
+}
+
+function startEmergencyPolling() {
+  const e = emergencyState();
+  if (e.pollTimer !== null && e.pollTimer !== undefined) return;
+  if (typeof setInterval !== 'function') return;
+  // Active-stop banner freshness only; never fires while signed out/locked.
+  e.pollTimer = setInterval(() => {
+    const current = state.emergency;
+    // Never poll while the dialog is open: a re-render must not wipe a form the
+    // owner is filling in. The dialog refreshes explicitly after every action.
+    if (!current || !authContentAllowed() || current.busy || current.loading || current.open) return;
+    void loadEmergencyStops({ includeResumed: current.includeResumed, silent: true });
+  }, 15000);
+}
+
+function renderEmergencyChrome() {
+  const e = state.emergency;
+  const trigger = $('#v3-emergency-open');
+  if (trigger) {
+    trigger.disabled = !authContentAllowed();
+    trigger.setAttribute('aria-disabled', trigger.disabled ? 'true' : 'false');
+  }
+  const banner = $('#v3-emergency-banner');
+  if (!banner) return;
+  if (!e || !authContentAllowed()) { banner.hidden = true; banner.innerHTML = ''; return; }
+  const active = emergencyActiveStops();
+  if (!active.length) { banner.hidden = true; banner.innerHTML = ''; return; }
+  const first = active[0];
+  const pending = Array.isArray(first.pending) ? first.pending.length : 0;
+  const detail = `${emergencyControlLabel(first.control, first.label)} · ${emergencyScopeText(first.scope)} · ${emergencyStatusLabel(first.status)}${pending ? ` · ${pending} pending` : ''}`;
+  const more = active.length > 1 ? ` · +${active.length - 1} more active stop${active.length === 2 ? '' : 's'}` : '';
+  banner.hidden = false;
+  banner.innerHTML = `<span class="emergency-banner-glyph" aria-hidden="true">⛔</span><span class="emergency-banner-text"><strong>Emergency stop active</strong> — ${esc(detail)}${esc(more)}</span><button type="button" class="btn small danger" data-emergency-open="banner">Open emergency controls</button>`;
+}
+
+function handleEmergencyDocumentClick(event) {
+  const target = event && event.target;
+  if (!target || typeof target.closest !== 'function') return;
+  const actionEl = target.closest('[data-emergency-action]');
+  if (actionEl) {
+    if (event.preventDefault) event.preventDefault();
+    handleEmergencyPanelAction(actionEl.dataset.emergencyAction, actionEl.dataset.emergencyStop || null);
+    return;
+  }
+  const openEl = target.closest('[data-emergency-open]');
+  if (openEl) {
+    if (event.preventDefault) event.preventDefault();
+    openEmergencyPanel();
+  }
+}
+
+function handleEmergencyDocumentChange(event) {
+  const target = event && event.target;
+  if (!target || !target.id || !state.emergency) return;
+  const e = state.emergency;
+  if (target.id === 'emergency-control') { emergencyControlChanged(); return; }
+  if (target.id === 'emergency-scope-type') {
+    const d = emergencyReadDraftFromForm();
+    d.scopeId = ''; e.confirmDraft = null; e.notice = null;
+    renderEmergencyPanelBody();
+    return;
+  }
+  if (target.id === 'emergency-scope-id' || target.id === 'emergency-reason') {
+    e.draft = emergencyReadDraftFromForm();
+    if (e.confirmDraft) e.confirmDraft = null;
+  }
+}
+
+function ensureEmergencyUi() {
+  const controls = $('#v3-header .topbar-controls');
+  if (controls && !$('#v3-emergency-open')) {
+    const btn = document.createElement('button');
+    btn.id = 'v3-emergency-open'; btn.type = 'button'; btn.className = 'emergency-trigger';
+    btn.setAttribute('data-emergency-open', 'topbar');
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-label', 'Open emergency controls');
+    btn.setAttribute('title', 'Emergency controls — stop or pause work');
+    btn.innerHTML = '<span aria-hidden="true">⛔</span><span class="emergency-trigger-label">Emergency</span>';
+    if (controls.firstChild) controls.insertBefore(btn, controls.firstChild); else controls.appendChild(btn);
+  }
+  const main = $('#v3-main'); const view = $('#v3-view');
+  if (main && view && !$('#v3-emergency-banner')) {
+    const banner = document.createElement('div');
+    banner.id = 'v3-emergency-banner'; banner.className = 'emergency-banner'; banner.hidden = true;
+    banner.setAttribute('role', 'status'); banner.setAttribute('aria-live', 'polite');
+    try { main.insertBefore(banner, view); } catch { main.appendChild(banner); }
+  }
+  if (!emergencyUiBound) {
+    emergencyUiBound = true;
+    document.addEventListener('click', handleEmergencyDocumentClick);
+    document.addEventListener('change', handleEmergencyDocumentChange);
+  }
+  renderEmergencyChrome();
+}
+
+function emergencyDraftProblem(draft) {
+  if (!draft || !draft.control) return 'Choose one of the seven emergency controls.';
+  const meta = emergencyControlMeta(draft.control);
+  if (!meta) return 'Choose a supported emergency control.';
+  if (!meta.scopes.includes(draft.scopeType)) return `${meta.label} accepts only: ${meta.scopes.map(emergencyScopeTypeLabel).join(', ')}.`;
+  if (draft.scopeType !== 'account' && !String(draft.scopeId || '').trim()) return `Enter the exact ${emergencyScopeTypeLabel(draft.scopeType)} id (scope target) for this control.`;
+  if (String(draft.reason || '').length > 500) return 'Keep the reason to 500 characters or fewer.';
+  return null;
+}
+function emergencyValidateRequest(input) {
+  if (!input || typeof input.control !== 'string' || !input.control) return 'Choose one of the seven emergency controls.';
+  const meta = emergencyControlMeta(input.control);
+  if (!meta) return 'This control is not one of the supported emergency controls.';
+  const scope = input.scope || {};
+  if (!meta.scopes.includes(scope.type)) return `${meta.label} accepts only: ${meta.scopes.map(emergencyScopeTypeLabel).join(', ')}.`;
+  if (scope.type !== 'account' && !(scope.id !== undefined && scope.id !== null && String(scope.id).trim())) return `Enter the exact ${emergencyScopeTypeLabel(scope.type)} id.`;
+  if (input.reason !== undefined && input.reason !== null && String(input.reason).length > 500) return 'Keep the reason to 500 characters or fewer.';
+  return null;
+}
+function emergencyScopeSuggestions(type) {
+  if (type === 'workspace') return (state.workspaces || []).filter((w) => w && w.id).map((w) => ({ value: String(w.id), label: w.name || String(w.id) }));
+  if (type === 'project') return (state.projects || []).filter((p) => p && p.id).map((p) => ({ value: String(p.id), label: p.name || String(p.id) }));
+  if (type === 'task') return (state.projectRuns || []).filter((r) => r && r.id).slice(0, 50).map((r) => ({ value: String(r.id), label: r.title || String(r.id) }));
+  return [];
+}
+function emergencyScopeHelpText(type) {
+  if (type === 'account') return 'Account scope = only the signed-in account and every workspace it is authorized to manage. No id is needed.';
+  if (type === 'workspace') return 'Enter the exact workspace id (workspaces currently loaded are suggested below).';
+  if (type === 'project') return 'Enter the exact project id (projects loaded for this workspace are suggested below).';
+  if (type === 'agent') return 'Enter the exact agent id. Agent scope requires manage access to a workspace in that agent’s organization.';
+  if (type === 'task') return 'Enter a prompt run id or work item id. An engineer (execute permission) may stop a current task.';
+  return 'Choose a control and one of its allowed scopes.';
+}
+function emergencyStopById(stopId) {
+  const e = state.emergency;
+  if (!e || !stopId) return null;
+  const found = (e.stops || []).find((stop) => stop && stop.stopId === stopId);
+  if (found) return found;
+  if (e.lastResult && e.lastResult.stopId === stopId) return e.lastResult;
+  return null;
+}
+
+function emergencyStopCardHtml(stop) {
+  if (!stop) return '';
+  const status = stop.status || 'unknown';
+  const pending = Array.isArray(stop.pending) ? stop.pending : [];
+  const irreversible = Array.isArray(stop.irreversibleEffects) ? stop.irreversibleEffects : [];
+  const goals = Array.isArray(stop.goalsRequiringResume) ? stop.goalsRequiringResume : [];
+  const label = stop.label || emergencyControlLabel(stop.control);
+  const checkpoints = Number(stop.checkpoints && stop.checkpoints.preserved) || 0;
+  const pendingIds = pending.slice(0, 8).map((item) => item && item.id).filter(Boolean);
+  const pendingNote = pending.length
+    ? `<div class="callout callout-warning"><strong>Requested — not confirmed.</strong> ${pending.length} in-flight prompt run(s) are pending: ${esc(pendingIds.join(', '))}${pending.length > pendingIds.length ? ` (+${pending.length - pendingIds.length} more)` : ''}. Only a runtime acknowledgement or the run leaving <code>running</code> confirms this stop.</div>`
+    : '';
+  const goalNote = goals.length
+    ? `<div class="callout callout-warning"><strong>Goals still paused (${goals.length}).</strong> After the freeze is lifted, these goals need an explicit Goal resume: ${esc(goals.slice(0, 8).join(', '))}${goals.length > 8 ? '…' : ''}</div>`
+    : '';
+  const effectList = irreversible.length
+    ? `<details class="emergency-details"><summary>Irreversible effects (${irreversible.length}) — these are not undone by resume</summary><ul class="emergency-effect-list">${irreversible.slice(0, 40).map((fx) => `<li><strong>${esc(fx.kind || 'effect')}</strong> ${esc(fx.id || '')} — ${esc(fx.effect || '')}${fx.reversal ? ` · reversal: <strong>${esc(fx.reversal)}</strong>` : ''}</li>`).join('')}</ul>${irreversible.length > 40 ? `<div class="muted small">+${irreversible.length - 40} more recorded effects (see the effects report).</div>` : ''}</details>`
+    : '<div class="muted small">No irreversible effects recorded for this stop.</div>';
+  const actions = [];
+  if (stop.stopId) {
+    if (status === 'requested' || status === 'confirmed') actions.push(`<button type="button" class="btn small" data-emergency-action="reconcile" data-emergency-stop="${esc(stop.stopId)}">Reconcile</button>`);
+    if (status === 'requested') actions.push(`<button type="button" class="btn small" data-emergency-action="confirm" data-emergency-stop="${esc(stop.stopId)}">Confirm stop</button>`);
+    if (status === 'requested' && pending.length) actions.push(`<button type="button" class="btn small" data-emergency-action="ack-open" data-emergency-stop="${esc(stop.stopId)}">Acknowledge runtime cancel…</button>`);
+    if (stop.resumable !== false && status !== 'resumed') actions.push(`<button type="button" class="btn small danger" data-emergency-action="resume-open" data-emergency-stop="${esc(stop.stopId)}">Resume…</button>`);
+    actions.push(`<button type="button" class="btn small ghost" data-emergency-action="audit" data-emergency-stop="${esc(stop.stopId)}">Audit trail</button>`);
+    actions.push(`<button type="button" class="btn small ghost" data-emergency-action="effects" data-emergency-stop="${esc(stop.stopId)}">Effects report</button>`);
+  }
+  return `<article class="emergency-stop" data-emergency-stop-card="${esc(stop.stopId || '')}">
+    <div class="emergency-stop-head"><strong>${esc(label)}</strong>${emergencyStatusBadgeHtml(status)}${stop.resumable === false ? '<span class="badge neutral">not resumable</span>' : ''}</div>
+    <dl class="emergency-kv">
+      <dt>Scope</dt><dd><strong>${esc(emergencyScopeText(stop.scope))}</strong></dd>
+      <dt>Requested</dt><dd>${esc(fmtTime(stop.requestedAt) || 'time not reported')}</dd>
+      ${stop.confirmedAt ? `<dt>Confirmed</dt><dd>${esc(fmtTime(stop.confirmedAt) || 'time not reported')}</dd>` : ''}
+      ${stop.resumedAt ? `<dt>Resumed</dt><dd>${esc(fmtTime(stop.resumedAt) || 'time not reported')}${stop.resumeReason ? ` · ${esc(stop.resumeReason)}` : ''}</dd>` : ''}
+      ${stop.reason ? `<dt>Reason</dt><dd>${esc(stop.reason)}</dd>` : ''}
+      <dt>Checkpoints</dt><dd>${esc(checkpoints)} preserved</dd>
+    </dl>
+    ${pendingNote}${goalNote}
+    ${effectList}
+    ${actions.length ? `<div class="emergency-actions">${actions.join('')}</div>` : ''}
+  </article>`;
+}
+
+function emergencyNoticeHtml() {
+  const e = state.emergency; const notice = e && e.notice;
+  if (!notice || !notice.text) return '';
+  const cls = notice.kind === 'error' ? 'callout-error' : notice.kind === 'warn' ? 'callout-warning' : notice.kind === 'ok' ? 'callout-success' : '';
+  return `<div class="callout ${cls} emergency-notice" role="${notice.kind === 'error' ? 'alert' : 'status'}" aria-live="polite"><div class="small">${esc(notice.text)}</div></div>`;
+}
+
+function emergencyServiceStateHtml() {
+  const e = emergencyState();
+  if (!authContentAllowed()) return '<div class="callout callout-warning" data-emergency-state="blocked">Sign in or unlock to use emergency controls. No request was sent.</div>';
+  if (e.error) {
+    const unavailable = e.unavailable === true;
+    return `<div class="callout callout-error" role="alert" data-emergency-state="${unavailable ? 'unavailable' : 'error'}"><div class="callout-title">${unavailable ? 'Emergency service unavailable' : 'Emergency status unavailable'}</div><div class="small">${esc(e.error.text)}${unavailable ? ' No stop can be requested from this screen until the runtime exposes the authorized emergency API — nothing was sent.' : ''}</div></div>`;
+  }
+  if (e.loaded) return `<div class="muted small" data-emergency-state="ready">Emergency service ready · active-stop list last checked ${esc(fmtTime(e.lastLoadedAt) || 'just now')}.</div>`;
+  if (e.loading) return '<div class="muted small" role="status">Checking the emergency service…</div>';
+  return '<div class="muted small">Emergency service has not been checked yet. Refresh before relying on this screen.</div>';
+}
+
+function emergencyRequestFormHtml() {
+  const e = emergencyState();
+  const draft = e.draft || { control: '', scopeType: '', scopeId: '', reason: '' };
+  const meta = emergencyControlMeta(draft.control);
+  const scopes = meta ? meta.scopes : [];
+  const scopeType = scopes.includes(draft.scopeType) ? draft.scopeType : (scopes[0] || '');
+  const usable = emergencyServiceUsable(e);
+  const suggestions = emergencyScopeSuggestions(scopeType);
+  const controlOptions = '<option value="">Choose a control…</option>' + EMERGENCY_CONTROL_UI.map((control) => `<option value="${esc(control.id)}"${draft.control === control.id ? ' selected' : ''}>${esc(control.label)}</option>`).join('');
+  const scopeOptions = scopes.length
+    ? scopes.map((scope) => `<option value="${esc(scope)}"${scopeType === scope ? ' selected' : ''}>${esc(emergencyScopeTypeLabel(scope))}</option>`).join('')
+    : '<option value="">Choose a control first</option>';
+  return `<section class="emergency-section" aria-labelledby="emergency-request-heading">
+    <h3 id="emergency-request-heading">New emergency stop</h3>
+    <p class="muted small">All seven controls call the runtime's real authorized emergency routes. Choose exactly what should stop.</p>
+    <div class="emergency-form-grid">
+      <div class="form-row"><label for="emergency-control">Control</label><select class="select" id="emergency-control"${e.busy ? ' disabled' : ''}>${controlOptions}</select></div>
+      <div class="form-row"><label for="emergency-scope-type">Scope</label><select class="select" id="emergency-scope-type"${scopes.length ? '' : ' disabled'}>${scopeOptions}</select></div>
+    </div>
+    <div class="form-row"><label for="emergency-scope-id">Scope target id ${scopeType === 'account' ? '(not required)' : ''}</label>
+      <input class="input" id="emergency-scope-id" type="text" autocomplete="off" spellcheck="false" placeholder="${esc(scopeType === 'account' ? 'Leave empty — the runtime uses the signed-in account' : `Exact ${emergencyScopeTypeLabel(scopeType)} id`)}" value="${esc(scopeType === 'account' ? '' : draft.scopeId)}"${!scopeType || scopeType === 'account' ? ' disabled' : ''} />
+      <datalist id="emergency-scope-ids">${suggestions.map((option) => `<option value="${esc(option.value)}">${esc(option.label)}</option>`).join('')}</datalist>
+      <div class="muted small" id="emergency-scope-help">${esc(emergencyScopeHelpText(scopeType))}</div>
+    </div>
+    <div class="form-row"><label for="emergency-reason">Reason (optional, recorded in the emergency audit trail)</label><textarea class="input" id="emergency-reason" rows="2" maxlength="500">${esc(draft.reason || '')}</textarea></div>
+    ${meta ? `<div class="callout"><div class="callout-title">What this control does — scope: ${esc(emergencyScopeTypeLabel(scopeType))}</div><div class="small">${esc(meta.summary)}</div><div class="small muted" style="margin-top:4px;">Allowed scopes: ${esc(meta.scopes.map(emergencyScopeTypeLabel).join(', '))}</div></div>` : '<div class="callout muted small">Select a control to see its exact scope and effects.</div>'}
+    <div class="callout callout-warning"><div class="callout-title">Requested is not confirmed, and resume is not undo</div>
+      <div class="small">A real stop is sent to the runtime and recorded in the emergency audit trail. While any in-flight prompt run has not acknowledged cancellation or left <code>running</code>, the stop stays <strong>requested</strong> — not confirmed. Resume only lifts the dispatch freeze and restores agent lifecycle status; cancelled or queued work, fenced or released leases, revoked spending authorizations or paid categories, revoked remote sessions or pairing codes, released assignments and paused goals are <strong>not</strong> restored.</div>
+      <div class="small" style="margin-top:4px;">${esc(meta ? meta.irreversible : 'Irreversible effects depend on the control and scope.')}</div>
+    </div>
+    <div class="form-actions"><button type="button" class="btn danger" id="emergency-review" data-emergency-action="review"${usable && !e.busy ? '' : ' disabled aria-disabled="true"'}>Review stop request…</button></div>
+  </section>`;
+}
+
+function emergencyReviewHtml() {
+  const e = emergencyState(); const draft = e.confirmDraft;
+  if (!draft) return '';
+  const meta = emergencyControlMeta(draft.control); if (!meta) return '';
+  return `<section class="emergency-section" aria-labelledby="emergency-confirm-heading">
+    <h3 id="emergency-confirm-heading">Confirm emergency stop</h3>
+    <p class="small">You are about to send this stop to the local runtime. It is recorded in the emergency audit trail.</p>
+    <dl class="emergency-confirm-list">
+      <div><dt>Control</dt><dd><strong>${esc(meta.label)}</strong></dd></div>
+      <div><dt>Scope</dt><dd><strong>${esc(emergencyScopeText(draft.scope))}</strong></dd></div>
+      <div><dt>Reason</dt><dd>${esc(draft.reason || 'No reason provided')}</dd></div>
+    </dl>
+    <div class="callout"><div class="callout-title">What will happen</div><div class="small">${esc(meta.summary)}</div></div>
+    <div class="callout callout-warning" role="alert"><div class="callout-title">This is real. Some effects cannot be reversed.</div><div class="small">${esc(meta.irreversible)}</div>
+      <div class="small" style="margin-top:4px;">Resume only lifts the freeze (and restores agent lifecycle status). It does not undo the effects above or resume paused goals. Requested ≠ confirmed — the response reports the true status and any pending work.</div></div>
+    <div class="form-actions"><button type="button" class="btn" data-emergency-action="back">Back</button><button type="button" class="btn danger" id="emergency-request-confirm" data-emergency-action="request"${e.busy ? ' disabled' : ''}>${e.busy ? 'Requesting stop…' : 'Confirm and request this stop'}</button></div>
+  </section>`;
+}
+
+function emergencyActionConfirmHtml() {
+  const e = emergencyState(); const ac = e.actionConfirm; if (!ac) return '';
+  const stop = emergencyStopById(ac.stopId);
+  const notice = emergencyNoticeHtml();
+  if (!stop) {
+    return `<div class="emergency-panel" data-emergency-surface="1"><h2 id="v3-modal-title">Emergency controls</h2>${notice}<div class="callout callout-error">Stop ${esc(ac.stopId || '')} is not in the current list. Go back, refresh, then try again.</div><div class="form-actions"><button type="button" class="btn" data-emergency-action="action-cancel">Back</button><button type="button" class="btn ghost" data-emergency-action="close">Close</button></div></div>`;
+  }
+  const label = stop.label || emergencyControlLabel(stop.control);
+  const pending = Array.isArray(stop.pending) ? stop.pending : [];
+  const irreversible = Array.isArray(stop.irreversibleEffects) ? stop.irreversibleEffects : [];
+  const goals = Array.isArray(stop.goalsRequiringResume) ? stop.goalsRequiringResume : [];
+  if (ac.type === 'ack') {
+    return `<div class="emergency-panel" data-emergency-surface="1">
+      <h2 id="v3-modal-title">Acknowledge runtime cancellation</h2>
+      ${notice}
+      <p class="small">${esc(label)} · ${esc(emergencyScopeText(stop.scope))} · ${esc(emergencyStatusLabel(stop.status))}</p>
+      <div class="callout callout-warning" role="alert"><div class="callout-title">Runtime acknowledgement only — not a cancel button</div>
+        <div class="small">Send this only when this execution host has actually observed the cancel flag for the pending work. It records that observation and may move the stop from requested to confirmed. It does not cancel anything itself; the runtime cannot prove a worker saw the flag beyond this record.</div></div>
+      <div class="small">Pending in-flight prompt runs (${pending.length}): ${esc(pending.map((item) => item && item.id).filter(Boolean).join(', ') || 'none')}</div>
+      <div class="form-row"><label for="emergency-action-note">Note (optional, recorded in the audit trail)</label><textarea class="input" id="emergency-action-note" rows="2" maxlength="300"></textarea></div>
+      <label class="emergency-check"><input type="checkbox" id="emergency-action-agree" /> The execution host observed the cancel flag for the pending work.</label>
+      <div class="form-actions"><button type="button" class="btn" data-emergency-action="action-cancel">Back</button><button type="button" class="btn danger" id="emergency-action-confirm" data-emergency-action="action-confirm"${e.busy ? ' disabled' : ''}>${e.busy ? 'Recording acknowledgement…' : 'Acknowledge pending cancellation'}</button></div>
+    </div>`;
+  }
+  const requested = stop.status === 'requested' || pending.length > 0;
+  return `<div class="emergency-panel" data-emergency-surface="1">
+    <h2 id="v3-modal-title">Resume emergency stop</h2>
+    ${notice}
+    <p class="small">${esc(label)} · ${esc(emergencyScopeText(stop.scope))} · ${esc(emergencyStatusLabel(stop.status))}</p>
+    <div class="callout callout-warning" role="alert"><div class="callout-title">Resume does not undo the stop</div>
+      <div class="small">Resume only lifts this stop's dispatch freeze (and restores agent lifecycle status where applicable). Cancelled or removed queued work is not requeued; fenced or released leases need new tokens; revoked spending authorizations, paid categories, remote sessions or pairing codes, released assignments and paused goals are <strong>not</strong> restored. ${goals.length ? `Goals still paused (${goals.length}) need a separate explicit Goal resume after the freeze is lifted.` : ''}</div>
+      <div class="small" style="margin-top:4px;">${irreversible.length ? `${irreversible.length} irreversible effect(s) are recorded for this stop and will remain.` : 'No irreversible effects are recorded for this stop.'}</div></div>
+    ${requested ? `<div class="callout callout-warning"><div class="callout-title">Still requested — awaiting confirmation</div><div class="small">${pending.length} in-flight prompt run(s) have not confirmed cancellation. Resuming now requires the explicit force option below and may leave work running without a dispatch freeze.</div></div>` : ''}
+    <div class="form-row"><label for="emergency-action-reason">Reason (optional, recorded in the audit trail)</label><textarea class="input" id="emergency-action-reason" rows="2" maxlength="300"></textarea></div>
+    ${requested ? '<label class="emergency-check"><input type="checkbox" id="emergency-force" /> Force resume while the stop is still requested (in-flight work has not confirmed cancellation).</label>' : ''}
+    <label class="emergency-check"><input type="checkbox" id="emergency-action-agree" /> I understand resume only lifts the freeze and does not reverse irreversible effects or resume paused goals.</label>
+    <div class="form-actions"><button type="button" class="btn" data-emergency-action="action-cancel">Back</button><button type="button" class="btn danger" id="emergency-action-confirm" data-emergency-action="action-confirm"${e.busy ? ' disabled' : ''}>${e.busy ? 'Resuming…' : 'Resume this stop'}</button></div>
+  </div>`;
+}
+
+function emergencyAuditHtml() {
+  const e = state.emergency; const audit = e.audit; if (!audit) return '';
+  const head = `<div class="emergency-section-head"><h3 id="emergency-audit-heading">Audit trail — ${esc(audit.stopId)}</h3><button type="button" class="btn small ghost" data-emergency-action="audit-close">Hide audit</button></div>`;
+  if (audit.loading) return `<section class="emergency-section" aria-labelledby="emergency-audit-heading">${head}<div class="muted small" role="status">Loading the append-only audit trail…</div></section>`;
+  if (audit.error) return `<section class="emergency-section" aria-labelledby="emergency-audit-heading">${head}<div class="callout callout-error">${esc(audit.error)}</div></section>`;
+  const events = Array.isArray(audit.events) ? audit.events : [];
+  return `<section class="emergency-section" aria-labelledby="emergency-audit-heading">${head}
+    <p class="muted small">Append-only per-stop events from GET /api/v1/emergency/stops/:id/audit. Each event is also mirrored to the runtime audit log as <code>emergency.*</code>.</p>
+    ${events.length ? `<ol class="emergency-event-list">${events.map((event) => `<li><span class="badge neutral">#${esc(event.seq)}</span> <strong>${esc(event.event)}</strong> <span class="muted small">${esc(fmtTime(event.at) || '')}</span></li>`).join('')}</ol>` : '<div class="muted small">No audit events recorded.</div>'}
+  </section>`;
+}
+
+function emergencyEffectsHtml() {
+  const e = state.emergency; const effects = e.effects; if (!effects) return '';
+  const head = '<div class="emergency-section-head"><h3 id="emergency-effects-heading">Effects report</h3><button type="button" class="btn small ghost" data-emergency-action="effects-close">Hide effects</button></div>';
+  if (effects.loading) return `<section class="emergency-section" aria-labelledby="emergency-effects-heading">${head}<div class="muted small" role="status">Loading the aggregate effects report…</div></section>`;
+  if (effects.error) return `<section class="emergency-section" aria-labelledby="emergency-effects-heading">${head}<div class="callout callout-error">${esc(effects.error)}</div></section>`;
+  const data = effects.data || {};
+  const list = Array.isArray(data.irreversibleEffects) ? data.irreversibleEffects : [];
+  return `<section class="emergency-section" aria-labelledby="emergency-effects-heading">${head}
+    <p class="muted small">Aggregate irreversible effects across visible stops (includeResumed=true): ${esc(data.stopCount ?? 0)} stop(s), ${esc(data.irreversibleCount ?? list.length)} irreversible effect(s), ${esc(data.checkpoints && data.checkpoints.preserved !== undefined ? data.checkpoints.preserved : 0)} checkpoint(s) preserved. Resume does not undo these.</p>
+    ${list.length ? `<ul class="emergency-effect-list">${list.slice(0, 60).map((fx) => `<li><strong>${esc(emergencyControlLabel(fx.control))}</strong> · ${esc(emergencyScopeText(fx.scope))} · ${esc(fx.kind || 'effect')} ${esc(fx.id || '')} — ${esc(fx.effect || '')}${fx.reversal ? ` · reversal: ${esc(fx.reversal)}` : ''}</li>`).join('')}</ul>` : '<div class="muted small">No irreversible effects recorded for visible stops.</div>'}
+  </section>`;
+}
+
+function emergencyPanelHtml() {
+  const e = emergencyState();
+  if (e.actionConfirm) return emergencyActionConfirmHtml();
+  const active = emergencyActiveStops();
+  const include = e.includeResumed === true;
+  const shown = include ? (Array.isArray(e.stops) ? e.stops : []) : active;
+  const activeRows = shown.map((stop) => emergencyStopCardHtml(stop)).join('');
+  const shownStops = activeRows || (e.loading && !e.loaded ? '<div class="muted small">Loading active stops…</div>' : '<div class="muted small">No active emergency stops.</div>');
+  const lastInList = e.lastResult && active.some((stop) => stop && stop.stopId === e.lastResult.stopId);
+  const lastReport = e.lastResult && !lastInList ? `<section class="emergency-section" aria-labelledby="emergency-last-heading"><h3 id="emergency-last-heading">Last stop report</h3>${emergencyStopCardHtml(e.lastResult)}</section>` : '';
+  return `<div class="emergency-panel" data-emergency-surface="1">
+    <h2 id="v3-modal-title">Emergency controls</h2>
+    <p>Real runtime stops for this account. Requested ≠ confirmed; resume is not undo. Every request is recorded in the emergency audit trail.</p>
+    ${emergencyServiceStateHtml()}
+    ${emergencyNoticeHtml()}
+    <section class="emergency-section" aria-labelledby="emergency-active-heading">
+      <div class="emergency-section-head"><h3 id="emergency-active-heading">Active stops (${active.length})</h3>
+        <button type="button" class="btn small ghost" data-emergency-action="refresh">Refresh</button>
+        <button type="button" class="btn small ghost" data-emergency-action="toggle-history" aria-pressed="${include ? 'true' : 'false'}">${include ? 'Show active only' : 'Show resumed history'}</button>
+      </div>
+      <div class="muted small">${include ? `Showing active and resumed history (${shown.length} stop(s)). A resumed stop means the freeze was lifted; irreversible effects remain recorded.` : 'From GET /api/v1/emergency/stops?includeResumed=false — active (requested or confirmed) stops only.'}</div>
+      ${shownStops}
+    </section>
+    ${e.confirmDraft ? emergencyReviewHtml() : emergencyRequestFormHtml()}
+    ${lastReport}
+    ${emergencyAuditHtml()}
+    ${emergencyEffectsHtml()}
+    <div class="form-actions emergency-footer"><button type="button" class="btn ghost" data-emergency-action="close">Close</button></div>
+  </div>`;
+}
+
+function renderEmergencyPanelBody() {
+  const e = state.emergency; const box = $('#v3-modal-box');
+  if (!e || !e.open || !box) return;
+  let focusedId = null;
+  try { focusedId = document.activeElement && document.activeElement.id ? document.activeElement.id : null; } catch { focusedId = null; }
+  box.innerHTML = emergencyPanelHtml();
+  let restored = false;
+  if (focusedId) {
+    try { const next = document.getElementById(focusedId); if (next && typeof next.focus === 'function') { next.focus({ preventScroll: true }); restored = true; } } catch { restored = false; }
+  }
+  // Keep keyboard focus inside the dialog even when the focused button was
+  // replaced by a state change (e.g. form → review step). The box has
+  // tabindex="-1" and the existing modal Tab trap listens on #v3-modal.
+  if (!restored) { try { box.focus({ preventScroll: true }); } catch { /* focus is best effort */ } }
+}
+
+function openEmergencyPanel() {
+  if (!authContentAllowed()) { toast('Sign in or unlock before using emergency controls.'); return; }
+  const e = emergencyState();
+  if (e.open) return;
+  e.open = true; e.notice = null; e.confirmDraft = null; e.actionConfirm = null; e.audit = null; e.effects = null; e.lastResult = null;
+  if (!e.draft || typeof e.draft !== 'object') e.draft = { control: '', scopeType: '', scopeId: '', reason: '' };
+  const modal = $('#v3-modal'); if (!modal) return;
+  openModal(emergencyPanelHtml(), { wide: true });
+  state.modalCleanup = () => {
+    const s = state.emergency;
+    if (s) { s.open = false; s.confirmDraft = null; s.actionConfirm = null; s.audit = null; s.effects = null; }
+  };
+  const loading = loadEmergencyStops({ includeResumed: e.includeResumed === true });
+  if (e.open) renderEmergencyPanelBody();
+  void loading;
+}
+
+function emergencyReadDraftFromForm() {
+  const valueOf = (selector, fallback = '') => { const el = $(selector); return el && typeof el.value === 'string' ? el.value : fallback; };
+  return { control: valueOf('#emergency-control'), scopeType: valueOf('#emergency-scope-type'), scopeId: valueOf('#emergency-scope-id').trim(), reason: valueOf('#emergency-reason').trim() };
+}
+function emergencyControlChanged() {
+  const e = emergencyState();
+  const draft = emergencyReadDraftFromForm();
+  const meta = emergencyControlMeta(draft.control);
+  draft.scopeType = meta ? meta.scopes[0] : '';
+  draft.scopeId = '';
+  e.draft = draft; e.confirmDraft = null; e.notice = null;
+  renderEmergencyPanelBody();
+}
+function emergencyReviewRequested() {
+  const e = emergencyState();
+  if (e.busy) return;
+  if (!emergencyServiceUsable(e)) {
+    e.notice = { kind: 'error', text: e.error ? e.error.text : 'Emergency controls are not available until the runtime answers. Refresh first.' };
+    renderEmergencyPanelBody();
+    return;
+  }
+  const draft = emergencyReadDraftFromForm();
+  e.draft = draft;
+  const problem = emergencyDraftProblem({ ...draft, scopeType: draft.scopeType, scopeId: draft.scopeId });
+  if (problem) { e.notice = { kind: 'error', text: problem }; renderEmergencyPanelBody(); return; }
+  const scope = { type: draft.scopeType };
+  if (draft.scopeType !== 'account') scope.id = draft.scopeId;
+  e.confirmDraft = { control: draft.control, scope, reason: draft.reason || undefined, idempotencyKey: emergencyIdempotencyKey() };
+  e.notice = null;
+  renderEmergencyPanelBody();
+  try { const confirm = $('#emergency-request-confirm'); if (confirm && typeof confirm.focus === 'function') confirm.focus({ preventScroll: true }); } catch { /* focus is best effort */ }
+}
+
+async function submitEmergencyStop(input) {
+  const e = emergencyState();
+  if (e.busy) return null;
+  if (!authContentAllowed()) { e.notice = { kind: 'error', text: 'Sign in or unlock before requesting an emergency stop. No request was sent.' }; if (e.open) renderEmergencyPanelBody(); return null; }
+  if (!emergencyServiceUsable(e)) {
+    e.notice = { kind: 'error', text: e.error ? e.error.text : 'Emergency controls are unavailable until the runtime answers. No request was sent.' };
+    if (e.open) renderEmergencyPanelBody();
+    return null;
+  }
+  const scope = input && input.scope && typeof input.scope === 'object' ? { type: input.scope.type, ...(input.scope.id !== undefined && input.scope.id !== null && String(input.scope.id).trim() ? { id: String(input.scope.id).trim() } : {}) } : { type: input && input.scopeType };
+  const reason = input && input.reason !== undefined && input.reason !== null ? String(input.reason).trim() : '';
+  const problem = emergencyValidateRequest({ control: input && input.control, scope, reason: reason || undefined });
+  if (problem) { e.notice = { kind: 'error', text: problem }; if (e.open) renderEmergencyPanelBody(); return null; }
+  const body = { control: input.control, scope };
+  if (reason) body.reason = reason;
+  if (input.idempotencyKey) body.idempotencyKey = String(input.idempotencyKey);
+  e.busy = 'request'; e.notice = { kind: 'info', text: 'Requesting stop from the runtime…' };
+  if (e.open) renderEmergencyPanelBody();
+  try {
+    const report = await api('/api/v1/emergency/stops', { method: 'POST', body: JSON.stringify(body) });
+    if (state.emergency !== e) return report;
+    if (!authContentAllowed()) return report;
+    e.lastResult = report; e.confirmDraft = null;
+    e.notice = emergencyReportNotice(report, 'request');
+    await loadEmergencyStops({ includeResumed: e.includeResumed, silent: true });
+    return report;
+  } catch (error) {
+    if (state.emergency !== e) return null;
+    if (error && error.code === 'auth/epoch-changed') return null;
+    e.notice = { kind: 'error', text: emergencyActionErrorMessage(error, { action: 'stop request' }), code: emergencyErrorCode(error) || null };
+    return null;
+  } finally {
+    if (state.emergency === e) {
+      e.busy = null; renderEmergencyChrome();
+      if (e.open) renderEmergencyPanelBody();
+    }
+  }
+}
+
+async function emergencyStopAction(stopId, action, label, body, mapper) {
+  const e = emergencyState();
+  if (e.busy) return null;
+  if (!authContentAllowed()) { e.notice = { kind: 'error', text: 'Sign in or unlock before using emergency controls. No request was sent.' }; if (e.open) renderEmergencyPanelBody(); return null; }
+  if (!stopId) return null;
+  if (!emergencyServiceUsable(e)) {
+    e.notice = { kind: 'error', text: e.error ? e.error.text : 'Emergency controls are unavailable until the runtime answers. No request was sent.' };
+    if (e.open) renderEmergencyPanelBody();
+    return null;
+  }
+  e.busy = `${action}:${stopId}`; e.notice = { kind: 'info', text: label };
+  if (e.open) renderEmergencyPanelBody();
+  try {
+    const report = await api(`/api/v1/emergency/stops/${encodeURIComponent(stopId)}/${action}`, { method: 'POST', body: JSON.stringify(body || {}) });
+    if (state.emergency !== e) return report;
+    if (!authContentAllowed()) return report;
+    e.lastResult = report;
+    e.notice = mapper(report);
+    await loadEmergencyStops({ includeResumed: e.includeResumed, silent: true });
+    return report;
+  } catch (error) {
+    if (state.emergency !== e) return null;
+    if (error && error.code === 'auth/epoch-changed') return null;
+    e.notice = { kind: 'error', text: emergencyActionErrorMessage(error, { action }), code: emergencyErrorCode(error) || null };
+    return null;
+  } finally {
+    if (state.emergency === e) { e.busy = null; renderEmergencyChrome(); if (e.open) renderEmergencyPanelBody(); }
+  }
+}
+
+function reconcileEmergencyStop(stopId) {
+  return emergencyStopAction(stopId, 'reconcile', 'Recomputing pending targets from the runtime…', {}, (report) => emergencyReportNotice(report, 'reconcile'));
+}
+function confirmEmergencyStop(stopId) {
+  return emergencyStopAction(stopId, 'confirm', 'Asking the runtime to confirm this stop…', {}, (report) => emergencyReportNotice(report, 'confirm'));
+}
+
+async function acknowledgeEmergencyStop(stopId, { agree = false, note = '', promptRunId = null } = {}) {
+  const e = emergencyState();
+  if (!agree) {
+    e.notice = { kind: 'error', text: 'Acknowledge only when the execution host has actually observed the cancel flag — tick the confirmation checkbox first.' };
+    if (e.open) renderEmergencyPanelBody();
+    return null;
+  }
+  const body = promptRunId ? { promptRunId } : { ack: true };
+  if (note && String(note).trim()) body.note = String(note).trim().slice(0, 300);
+  const report = await emergencyStopAction(stopId, 'acknowledge', 'Recording the runtime acknowledgement…', body, (r) => emergencyReportNotice(r, 'acknowledge'));
+  if (report && state.emergency) state.emergency.actionConfirm = null;
+  if (report && state.emergency && state.emergency.open) renderEmergencyPanelBody();
+  return report;
+}
+
+async function resumeEmergencyStop(stopId, { reason = '', force = false, agree = false } = {}) {
+  const e = emergencyState();
+  if (!agree) {
+    e.notice = { kind: 'error', text: 'Confirm that you understand resume only lifts the freeze and does not reverse irreversible effects or resume paused goals.' };
+    if (e.open) renderEmergencyPanelBody();
+    return null;
+  }
+  const stop = emergencyStopById(stopId);
+  if (stop && stop.resumable === false) {
+    e.notice = { kind: 'error', text: 'This stop is not resumable — re-pair remote devices or issue new pairing codes. Resume was not sent.' };
+    if (e.open) renderEmergencyPanelBody();
+    return null;
+  }
+  const body = {};
+  if (reason && String(reason).trim()) body.reason = String(reason).trim().slice(0, 300);
+  if (force === true) body.force = true;
+  const report = await emergencyStopAction(stopId, 'resume', force ? 'Force-resuming the stop (freeze lift only)…' : 'Resuming the stop (freeze lift only)…', body, (r) => emergencyReportNotice(r, 'resume'));
+  if (report && state.emergency) { state.emergency.actionConfirm = null; state.emergency.confirmDraft = null; }
+  if (report && state.emergency && state.emergency.open) renderEmergencyPanelBody();
+  return report;
+}
+
+async function loadEmergencyAudit(stopId) {
+  const e = emergencyState(); if (!stopId) return null;
+  e.audit = { stopId, loading: true, events: [], error: null };
+  if (e.open) renderEmergencyPanelBody();
+  try {
+    const data = await api(`/api/v1/emergency/stops/${encodeURIComponent(stopId)}/audit`);
+    if (state.emergency !== e) return null;
+    e.audit = { stopId, loading: false, events: Array.isArray(data && data.events) ? data.events : [], error: null };
+    return data;
+  } catch (error) {
+    if (state.emergency !== e) return null;
+    e.audit = { stopId, loading: false, events: [], error: emergencyActionErrorMessage(error, { action: 'audit read' }) };
+    return null;
+  } finally {
+    if (state.emergency === e && e.open) renderEmergencyPanelBody();
+  }
+}
+
+async function loadEmergencyEffects() {
+  const e = emergencyState();
+  e.effects = { loading: true, data: null, error: null };
+  if (e.open) renderEmergencyPanelBody();
+  try {
+    const data = await api('/api/v1/emergency/effects?includeResumed=true&limit=100');
+    if (state.emergency !== e) return null;
+    e.effects = { loading: false, data, error: null };
+    return data;
+  } catch (error) {
+    if (state.emergency !== e) return null;
+    e.effects = { loading: false, data: null, error: emergencyActionErrorMessage(error, { action: 'effects read' }) };
+    return null;
+  } finally {
+    if (state.emergency === e && e.open) renderEmergencyPanelBody();
+  }
+}
+
+function toggleEmergencyHistory() {
+  const e = emergencyState();
+  e.includeResumed = !e.includeResumed; e.notice = null;
+  void loadEmergencyStops({ includeResumed: e.includeResumed });
+}
+
+function handleEmergencyPanelAction(action, stopId) {
+  const e = state.emergency;
+  if (!e || !e.open) return;
+  if (e.busy && action !== 'close') return;
+  if (action === 'close') { closeModal(); return; }
+  if (action === 'refresh') { e.notice = null; void loadEmergencyStops({ includeResumed: e.includeResumed }); return; }
+  if (action === 'toggle-history') { toggleEmergencyHistory(); return; }
+  if (action === 'review') { emergencyReviewRequested(); return; }
+  if (action === 'back') { e.confirmDraft = null; e.notice = null; renderEmergencyPanelBody(); return; }
+  if (action === 'request') { if (e.confirmDraft) void submitEmergencyStop(e.confirmDraft); return; }
+  if (action === 'reconcile') { void reconcileEmergencyStop(stopId); return; }
+  if (action === 'confirm') { void confirmEmergencyStop(stopId); return; }
+  if (action === 'ack-open') { e.actionConfirm = { type: 'ack', stopId }; e.notice = null; renderEmergencyPanelBody(); return; }
+  if (action === 'resume-open') { e.actionConfirm = { type: 'resume', stopId }; e.notice = null; renderEmergencyPanelBody(); return; }
+  if (action === 'action-cancel') { e.actionConfirm = null; e.notice = null; renderEmergencyPanelBody(); return; }
+  if (action === 'action-confirm') {
+    const ac = e.actionConfirm; if (!ac) return;
+    const agreeEl = $('#emergency-action-agree'); const agree = Boolean(agreeEl && agreeEl.checked);
+    if (ac.type === 'ack') {
+      const noteEl = $('#emergency-action-note'); const note = noteEl && typeof noteEl.value === 'string' ? noteEl.value : '';
+      void acknowledgeEmergencyStop(ac.stopId, { agree, note });
+    } else {
+      const reasonEl = $('#emergency-action-reason'); const reason = reasonEl && typeof reasonEl.value === 'string' ? reasonEl.value : '';
+      const forceEl = $('#emergency-force'); const force = Boolean(forceEl && forceEl.checked);
+      void resumeEmergencyStop(ac.stopId, { reason, force, agree });
+    }
+    return;
+  }
+  if (action === 'audit') { void loadEmergencyAudit(stopId); return; }
+  if (action === 'audit-close') { e.audit = null; renderEmergencyPanelBody(); return; }
+  if (action === 'effects') { void loadEmergencyEffects(); return; }
+  if (action === 'effects-close') { e.effects = null; renderEmergencyPanelBody(); return; }
 }
 
 // --- Account & Login surfaces
@@ -8897,6 +9710,7 @@ async function handleAuthAction(action) {
   if (action === 'signin') { await startGoogleSignIn({ intent: 'signin' }); return; }
   if (action === 'retry') { await retryAccountResolution(); return; }
   if (action === 'settings' || action === 'account-settings') { await openAccountSettings(); return; }
+  if (action === 'emergency') { openEmergencyPanel(); return; }
   if (action === 'help') { openHelpDiagnostics(); return; }
   if (action === 'welcome') { state.auth.screen = 'welcome'; state.auth.settingsOpen = false; renderAuthScreen(); return; }
   if (action === 'reauth') { await startGoogleSignIn({ intent: 'reauth', prompt: 'select_account' }); return; }
@@ -8957,6 +9771,7 @@ function buildPaletteItems() {
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
   items.push({ label: 'Diagnose Shall', kind: 'action', run: () => diagnoseShall() });
   items.push({ label: 'Runtime diagnostics', kind: 'action', run: () => openRuntimeDiagnostics() });
+  items.push({ label: 'Emergency controls — stop, pause or revoke', kind: 'action', run: () => openEmergencyPanel() });
   for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
   items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
   items.push({ label: 'Show items waiting for my decision', kind: 'filter', run: () => setView('actions') });
@@ -9808,12 +10623,17 @@ async function bootAuthorizedWorkspace() {
   // The loader records its own honest error and never blocks boot on failure.
   try { await loadPluginExplorer(); } catch { /* recorded in discoverData.*Error */ }
   syncToolsForRoute();
+  // Active emergency stops + the honest unavailable state; fail-open boot,
+  // fail-closed controls (the load records its own error and disables writes).
+  try { await loadEmergencyStops({ includeResumed: false, silent: true }); } catch { /* emergency chrome is best effort */ }
+  startEmergencyPolling();
   return true;
 }
 async function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   ensureShellNavigation();
   ensureAccountUi();
+  ensureEmergencyUi();
   ensureQueueUi();
   ensureComposerGoalButton();
   initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); syncQuickControls(); bindStatic(); initUiIntegrations();
