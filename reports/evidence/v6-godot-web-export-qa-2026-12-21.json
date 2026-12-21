@@ -1,7 +1,7 @@
 {
-  "gameId": "gp_cd221d3c-590",
-  "engineProjectRef": "game-projects/gp_cd221d3c-590/godot",
-  "engineExportRef": "game-projects/gp_cd221d3c-590/godot/build/web",
+  "gameId": "gp_806d3cf8-b6a",
+  "engineProjectRef": "game-projects/gp_806d3cf8-b6a/godot",
+  "engineExportRef": "game-projects/gp_806d3cf8-b6a/godot/build/web",
   "cardShowsExportRef": true,
   "files": [
     {
@@ -22,24 +22,49 @@
     {
       "file": "index.pck",
       "exists": true,
-      "bytes": 5676
+      "bytes": 6092
     }
   ],
-  "exportedBytes": 32306341,
+  "exportedBytes": 32306757,
   "browserPlay": {
     "title": "Godot Web Trial",
     "canvas": 1,
+    "traceBefore": {
+      "x": 68,
+      "y": 212,
+      "collected": 0,
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "traceAfter": {
+      "x": 163.333,
+      "y": 212,
+      "collected": 0,
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "traceMoved": true,
     "markerLogged": true,
     "arrowMovedMarker": true,
     "errors": [],
     "logsTail": [
-      "warning: [.WebGL-0x12c00b66c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x10c00b36000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
       "log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
       "log: OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
       "log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
       "log: SHALL_GODOT_SCAFFOLD_OK: Godot Web Trial",
-      "warning: [.WebGL-0x12c00b75c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-      "warning: [.WebGL-0x12c00b76200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+      "warning: [.WebGL-0x10c00b44400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: [.WebGL-0x10c00b46200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
       "log: SHALL_GODOT_PLAYER_MOVED: (75.33333, 212.0)"
     ]
   },

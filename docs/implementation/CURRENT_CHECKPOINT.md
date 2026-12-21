@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-126 — V6 exported Godot Web build exposes live trace telemetry (position, collected, remaining, done)
+
+**Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**
+
+- Generated `main.gd` now defines `_publish_trace()`: on Web only (`Engine.has_singleton("JavaScriptBridge")`) it evals `window.__shallGodotTrace = {x,y,collected,done,remaining:[indices]}` each frame and in `_ready`. Non-Web headless builds no-op; selftest/verification logic unchanged. Product test asserts `__shallGodotTrace`/`JavaScriptBridge` in scaffold.
+- Refreshed real export QA `reports/evidence/v6-godot-web-export-qa-2026-12-21.json`: Chromium loaded exported Godot 4.8 Web build (32,306,757 bytes; pck 6,092 B); trace before ArrowRight `{x:68,y:212,collected:0,done:false,remaining:[0,1,2,3]}` → after real ArrowRight hold `{x:163.333,y:212,collected:0,done:false,remaining:[0,1,2,3]}`, traceMoved=true; marker/arrowMovedMarker true; zero page/app console errors. Screenshot refreshed.
+- Attempted closed-loop real keyboard automation via trace: first run collected all 4 lights using Playwright key events but stopped just outside exit (`x544.66,y156.13`, exit grown bottom 154) without completion; a later retry got stuck earlier, so **manual full completion via real keyboard is not reliably verified** and is not claimed. Scripted `verify.gd` headless completion remains the completion evidence. No failed-run evidence committed.
+- Limits: trace telemetry is a QA/demo aid and only present in Web export; no manual full-completion claim; minimal generated-world Godot demo only, not full Lantern Meadows/engine store export; Chromium only; WebGL warnings remain.
+
 ## CP-2026-12-21-125 — V6 real Full Admin execute run edits a git fixture with qwen2.5-coder:7b, tests pass, checkpoint verified
 
 **Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**
