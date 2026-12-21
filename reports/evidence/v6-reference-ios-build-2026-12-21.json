@@ -1,0 +1,27 @@
+{
+  "name": "LanternMeadows iOS Simulator wrapper",
+  "bundleId": "com.shall.controlcenter.lanternmeadows",
+  "version": "1.0.0",
+  "sdk": "27.2",
+  "target": "arm64-apple-ios17.0-simulator",
+  "source": "game/reference/ios/LanternMeadows/LanternMeadowsApp.swift",
+  "executableBytes": 98896,
+  "executableSha256": "72465dba94ab0494a404a79d29600375e9da776a618ab6f76c0a4c8beaf9fe51",
+  "bundledFiles": [
+    "index.html",
+    "game.js",
+    "style.css",
+    "manifest.webmanifest",
+    "sw.js",
+    "build-manifest.json",
+    "icon.svg",
+    "icon-192.png",
+    "icon-512.png"
+  ],
+  "signed": "ad-hoc simulator only",
+  "limits": [
+    "simulator build only; no device provisioning/signing",
+    "no App Store submission",
+    "Android not built (adb/gradle absent)"
+  ]
+}

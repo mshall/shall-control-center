@@ -5,12 +5,12 @@
   "entry": "/game/",
   "files": {
     "index.html": {
-      "bytes": 3771,
-      "sha256": "9559fa1d977ead144bef30b7209eb96fdcf37622aeea7c3176c00d78ab873d0f"
+      "bytes": 3821,
+      "sha256": "57a060a40d683f30f9e48a02845cdb14113210f970eb1b2792fbc89f4d4e753b"
     },
     "game.js": {
-      "bytes": 24841,
-      "sha256": "f1171b0c802b3f9a678901aaeddcd04783198e4a6f06e16dd1247a71b62b7a4b"
+      "bytes": 24987,
+      "sha256": "41559475a8dcde92096490990fd51d485fd039eec8e456f600a4b2bcff2d7b9a"
     },
     "style.css": {
       "bytes": 4664,

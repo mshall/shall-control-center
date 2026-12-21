@@ -50,10 +50,7 @@ slice** in Game Studio).
 
 ## Honest limits / next work
 
-- Not a native Android/iOS build: Android `adb`/`gradle` are absent here; Xcode
-  27.2 with iPhoneSimulator SDK is installed, but no iOS wrapper project,
-  signing or device build exists yet. No engine projects/builds are generated
-  because Godot/Unity/Unreal are not detected. These remain pending, not claimed.
+- **iOS simulator native shell (CP-100):** `game/reference/ios/LanternMeadows/LanternMeadowsApp.swift` is a SwiftUI/WKWebView wrapper with a local `shallgame://` scheme serving only bundled game files (no remote origin). `node scripts/build-lantern-ios.mjs` produces an ad-hoc arm64 iOS 17 simulator `.app` using Xcode 27.2; it was installed and launched on a booted iPhone 18 Pro simulator and rendered the playable game at 60 fps. It is simulator-only: no device provisioning/signing, App Store submission or asset-catalog icon. Android `adb`/`gradle` are absent; no Android build exists. No engine projects/builds are generated because Godot/Unity/Unreal are not detected. These remain pending, not claimed.
 - No monetization, ads, live services, multiplayer, store submission or real
   payments. No measured low-end mobile/browser matrix yet; current FPS evidence
   is headless desktop Chrome. Arabic copy is machine-authored and needs a native

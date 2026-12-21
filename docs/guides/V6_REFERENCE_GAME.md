@@ -44,9 +44,12 @@ tracked in CP-097 and `TEST_EVIDENCE.md`.
 ## Boundaries (not fabricated)
 
 - This is a **web reference slice**, not an Unreal/Unity/Godot project or
-  Android/iOS build. Engine discovery on this Mac reports Godot/Unity/Unreal not
-  detected. `adb`/`gradle` are absent; Xcode 27.2 with iPhoneSimulator SDK is
-  present but no iOS wrapper project/signing/build exists yet.
+  Android build. Engine discovery on this Mac reports Godot/Unity/Unreal not
+  detected; `adb`/`gradle` are absent. **iOS simulator shell (CP-100):** a
+  SwiftUI/WKWebView native wrapper source and build script exist, and an ad-hoc
+  arm64 iOS 17 simulator app was built, installed and launched on a booted
+  iPhone 18 Pro simulator (screenshot evidence). It is simulator-only — no device
+  provisioning/signing, App Store submission or asset-catalog icon yet.
 - No monetization, ads, paid services, analytics, multiplayer, store submission
   or real purchases. Assets are original procedural Canvas/WebAudio code, not a
   character/animation marketplace pipeline. No real device performance matrix;

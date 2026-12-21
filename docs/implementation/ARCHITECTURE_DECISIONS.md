@@ -302,3 +302,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-062 — Manual state changes are staged as one-shot owner-approved proposals
 
 **Status:** Accepted · **Decision:** Migration `0050_v6_manual_proposals` stages Manual execute/autonomous prompts as `waiting` with a pending action proposal (exact prompt, mode, project, expiry) visible in Chat and Action Required. Approve once queues the prompt; the worker claims and consumes the approval before dispatch. Reject cancels it. Auto prompts do not create manual proposals. Proposals are action-scope reviews, not generated diffs; they do not bypass capacity, classification or spending policy.
+
+## ADR-063 — iOS simulator shell loads only bundled game assets through a local WKURLSchemeHandler
+
+**Status:** Accepted · **Decision:** The native iOS wrapper is SwiftUI + WKWebView compiled offline with the installed Xcode simulator SDK. A custom `shallgame://` handler maps `/game/*` only to bundled `www` assets with traversal rejection; no remote URL is loaded. It is ad-hoc signed for simulator verification only. Real-device provisioning, App Store distribution, asset-catalog icon and Android build remain separate pending decisions.

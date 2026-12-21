@@ -46,3 +46,6 @@ artifacts/
 tools/bin/
 data/
 downloads/
+
+# Local simulator wrapper build output (sources + build script are tracked)
+game/reference/ios/build/

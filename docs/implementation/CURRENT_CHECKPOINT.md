@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-100 — V6 Lantern Meadows native iOS Simulator wrapper build + launch
+
+**Status: private development branch; 596 tests (595 pass, 1 skipped); goal active.**
+
+- Added `game/reference/ios/LanternMeadows/LanternMeadowsApp.swift`: SwiftUI `@main` app with `WKWebView`, local `shallgame://` scheme handler serving only bundled `www` assets (path prefix `/game/` stripped), content JavaScript enabled, no remote origin, path traversal rejection.
+- Added `scripts/build-lantern-ios.mjs`: verifies macOS/Xcode simulator SDK (27.2), copies validated game dist + approved brand mark/icon derivative into app bundle, writes Info.plist (`com.shall.controlcenter.lanternmeadows`, MinimumOSVersion 17.0, iPhone/iPad families), compiles arm64 iOS 17 simulator binary via `xcrun --sdk iphonesimulator swiftc -parse-as-library`, ad-hoc signs, writes build evidence (`executableBytes` 98896 before latest rebuild, SHA-256, SDK/target/bundled files/limits). Generated `game/reference/ios/build/` ignored; evidence copied to `reports/evidence/v6-reference-ios-build-2026-12-21.json`.
+- Installed/launched the built app on booted iPhone 18 Pro simulator (`com.shall.controlcenter.lanternmeadows`), captured `reports/screenshots/v6-game-reference-ios-simulator.png` showing the playable game rendered at 60 fps. Fixed a real Retina bug found in the native shell: canvas backing store now `canvas.width=W*DPR; canvas.height=H*DPR`; game dist + manifest rebuilt. Updated boundary text to mention iOS simulator shell separately.
+- Added `v6-ios-wrapper.test.js` (source/scheme/traversal/no-remote-origin/build script/evidence/screenshot checks). Limits: ad-hoc simulator build only — no Apple developer provisioning/device install, App Store, asset-catalog app icon, real-device performance or Android build (adb/gradle absent); engines still not detected.
+
 ## CP-2026-12-21-099 — V6 model invocation, AUTO local exhaustion fallback and strict explicit selection
 
 **Status: private development branch; 595 tests (594 pass, 1 skipped); goal active.**
