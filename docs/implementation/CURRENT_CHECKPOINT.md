@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-077 — Convert open preview annotation into an Action Required review item
+
+**Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (40/500).**
+
+- Migration `0039_preview_annotation_actions` adds nullable `action_item_id` to `preview_annotations`; service `getCaptureAnnotation`/`linkCaptureAnnotationAction`; annotation views include actionItemId.
+- API `POST /api/v1/previews/annotations/:id/action` creates an open action item (kind `review`, title `Review preview note: …`, detail with capture URL/severity/coordinates/comment, options fix/dismiss, requestedBy preview_annotation) and links it. Rejects already-linked or non-open annotations 400.
+- UI shows **Create action…** on open unlinked annotations; after success shows `action created` badge and removes button. Real browser QA: linked annotation + action item verified, duplicate/resolved → 400, zero errors/overflow. Evidence `reports/evidence/v5-preview-annotation-action-2026-12-21.json` + screenshot `v5-preview-annotation-action-ui.png`.
+- Limits: explicit one-at-a-time manual review item only; no auto-fix/assignment, bulk conversion, unlink, resolution from Previews or annotation editing.
+
 ## CP-2026-12-21-076 — Non-destructive annotation marker overlays on preview screenshots
 
 **Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (39/500).**

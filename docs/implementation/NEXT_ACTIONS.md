@@ -167,6 +167,10 @@ Implemented migration 0038 + capture annotations (comment, optional x/y percenta
 
 Non-destructive numbered/focusable annotation markers on capture images at percentage coordinates; resolved styling; Playwright measured 40.0%/60.0% and verified labels/resolved state. Next: marker-to-list selection, visual regions/multi-point markup, edit/delete, conversion to findings/backlog, screenshot interpretation, live streaming/automation.
 
+### Preview annotation action update (CP-077)
+
+Open preview annotations can be explicitly converted into Action Required review items (`POST …/previews/annotations/:id/action`, UI Create action…); action includes capture URL, severity, coordinates, comment and fix/dismiss options; duplicates/resolved rejected. Next: action resolution from Previews, bulk conversion, unlink, auto-assignment policy, edit/delete annotations and AI interpretation.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

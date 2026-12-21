@@ -51,6 +51,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-capture-2026-12-21.json`
 - `reports/evidence/v5-preview-annotations-2026-12-21.json`
 - `reports/evidence/v5-preview-markers-2026-12-21.json`
+- `reports/evidence/v5-preview-annotation-action-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -216,6 +217,12 @@ Captured an authorized local preview screenshot, then used the new Previews **An
 Rendered annotation markers as numbered, focusable overlay chips on the screenshot frame (non-destructive; image file untouched). Playwright with a real captured preview: marker `left:40%`, `top:60%`, measured center **40.0%, 60.0%** of image; marker text `1`, role `note`, tabindex 0, aria-label/title contained the comment; after Resolve the marker gained the resolved style; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-markers-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-markers-ui.png`.
 
 **Limits:** static overlay markers only; no wiring to list item selection, no image-burning, no edit/delete or conversion to findings/backlog, no AI interpretation.
+
+## Preview annotation → Action Required QA
+
+Added explicit owner action **Create action…** on open preview annotations. Playwright on a real captured/annotated preview clicked the UI action and confirmed the dialog: annotation gained `actionItemId`, UI showed "action created" and removed the Create button, and an open Action Required item appeared with title `Review preview note: Increase spacing above the primary action`, kind `review`, custom detail (image URL, severity high, 40%/60%, comment) and options `fix`/`dismiss`. A second request for the same annotation returned 400; converting a resolved annotation returned 400; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-annotation-action-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-annotation-action-ui.png`.
+
+**Limits:** conversion creates one review item manually and does not edit code, auto-assign, or auto-fix. No bulk conversion, unlink, action resolution from the Previews view, edit/delete of annotations or AI interpretation.
 
 ## Remaining V5 gaps after this QA
 

@@ -74,7 +74,7 @@ test('preview captures are owner-triggered, authorized-domain bounded and stored
     assert.equal(svc.getSession(s.id).captures.length, 1);
     assert.equal(svc.listSessions({ projectId: 'p1' })[0].captures.length, 1);
     const annotation = svc.addCaptureAnnotation(capture.id, { xPercent: 40, yPercent: 60, comment: 'Synthetic spacing note', severity: 'high' });
-    assert.equal(annotation.status, 'open'); assert.equal(annotation.xPercent, 40); assert.equal(annotation.severity, 'high');
+    assert.equal(annotation.status, 'open'); assert.equal(annotation.xPercent, 40); assert.equal(annotation.severity, 'high'); assert.equal(annotation.actionItemId, null);
     assert.equal(svc.listCaptures(s.id)[0].annotations.length, 1);
     assert.throws(() => svc.addCaptureAnnotation(capture.id, { xPercent: 40, comment: 'missing y' }), /both be provided or both omitted/);
     assert.throws(() => svc.addCaptureAnnotation(capture.id, { xPercent: 101, yPercent: 50, comment: 'out of range' }), /between 0 and 100/);
@@ -82,6 +82,10 @@ test('preview captures are owner-triggered, authorized-domain bounded and stored
     assert.equal(svc.updateCaptureAnnotation(annotation.id, { status: 'resolved' }).status, 'resolved');
     assert.equal(svc.listCaptures(s.id)[0].annotations[0].status, 'resolved');
     assert.throws(() => svc.updateCaptureAnnotation(annotation.id, { status: 'bad' }), /open or resolved/);
+    assert.equal(svc.getCaptureAnnotation(annotation.id).actionItemId, null);
+    const linked = svc.linkCaptureAnnotationAction(annotation.id, 'act_synthetic');
+    assert.equal(linked.actionItemId, 'act_synthetic');
+    assert.throws(() => svc.linkCaptureAnnotationAction(annotation.id, 'act_other'), /already linked/);
     const raw = svc.getCapture(capture.id);
     assert.equal(readFileSync(join(dir, raw.file_path), 'utf8'), 'synthetic-png-bytes');
     assert.equal(existsSync(join(dir, 'previews', s.id, `profile-${capture.id}`)), false, 'temporary profile cleaned up');

@@ -1,0 +1,45 @@
+{
+  "annotation": {
+    "id": "pa_1a86cb41-53d",
+    "captureId": "pc_cede807f-529",
+    "sessionId": "ps_d6c9b75f-fd4",
+    "projectId": "p_90e47198",
+    "xPercent": 40,
+    "yPercent": 60,
+    "comment": "Increase spacing above the primary action",
+    "severity": "high",
+    "status": "open",
+    "author": "owner",
+    "actionItemId": "act_6f0620c3-a51",
+    "createdAt": "2026-12-21T09:53:54.449Z",
+    "updatedAt": "2026-12-21T09:53:55.055Z"
+  },
+  "actionItem": {
+    "id": "act_6f0620c3-a51",
+    "projectId": "p_90e47198",
+    "promptId": null,
+    "promptTitle": null,
+    "title": "Review preview note: Increase spacing above the primary action",
+    "kind": "review",
+    "detail": "Preview screenshot: http://127.0.0.1:3953/\nSeverity: high\nLocation: 40%, 60%\n\nIncrease spacing above the primary action",
+    "requestedBy": "preview_annotation",
+    "options": [
+      "fix",
+      "dismiss"
+    ],
+    "status": "open",
+    "requiresReauthentication": false,
+    "resolution": null,
+    "createdAt": "2026-12-21T09:53:55.055Z",
+    "resolvedAt": null,
+    "resolvedBy": null
+  },
+  "ui": {
+    "hasActionCreated": true,
+    "noCreateButtonForLinked": true,
+    "overflow": 0
+  },
+  "resolvedBlockedStatus": 400,
+  "duplicateStatus": 400,
+  "consoleErrors": []
+}

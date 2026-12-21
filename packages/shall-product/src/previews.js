@@ -51,7 +51,7 @@ export class PreviewService {
     return { id: r.id, sessionId: r.session_id, projectId: r.project_id, url: r.url, width: r.width, height: r.height, bytes: r.bytes, capturedAt: r.captured_at, actor: r.actor, createdAt: r.created_at, fileUrl: `/api/v1/previews/captures/${r.id}/file?projectId=${encodeURIComponent(r.project_id)}`, labels: { evidenceType: 'preview_screenshot', liveStream: false }, annotations: this.#captureAnnotations(r.id) };
   }
   #annotationView(r) {
-    return { id: r.id, captureId: r.capture_id, sessionId: r.session_id, projectId: r.project_id, xPercent: r.x_percent ?? null, yPercent: r.y_percent ?? null, comment: r.comment, severity: r.severity, status: r.status, author: r.author, createdAt: r.created_at, updatedAt: r.updated_at };
+    return { id: r.id, captureId: r.capture_id, sessionId: r.session_id, projectId: r.project_id, xPercent: r.x_percent ?? null, yPercent: r.y_percent ?? null, comment: r.comment, severity: r.severity, status: r.status, author: r.author, actionItemId: r.action_item_id ?? null, createdAt: r.created_at, updatedAt: r.updated_at };
   }
   #captureAnnotations(captureId) {
     return this.db.prepare('SELECT * FROM preview_annotations WHERE capture_id = ? ORDER BY created_at ASC, rowid ASC').all(captureId).map((r) => this.#annotationView(r));
@@ -184,6 +184,16 @@ export class PreviewService {
     if (!['open','resolved'].includes(status)) throw new Error('annotation status must be open or resolved');
     this.db.prepare('UPDATE preview_annotations SET status=?, updated_at=? WHERE id=?').run(status, now(), id);
     return this.#annotationView(this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id));
+  }
+  getCaptureAnnotation(id) {
+    const row = this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id);
+    return row ? this.#annotationView(row) : null;
+  }
+  linkCaptureAnnotationAction(id, actionItemId) {
+    const row = this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id); if (!row) throw new Error('preview annotation not found');
+    if (row.action_item_id) throw new Error('annotation is already linked to an action item');
+    this.db.prepare('UPDATE preview_annotations SET action_item_id=?, updated_at=? WHERE id=?').run(text(actionItemId, 'actionItemId', 160, true), now(), id);
+    return this.getCaptureAnnotation(id);
   }
   /** Owner-triggered one-shot screenshot capture for an authorized browser preview URL. */
   async capture(id, { url, width = 1280, height = 900, actor = 'owner', timeoutMs = 20000 } = {}) {

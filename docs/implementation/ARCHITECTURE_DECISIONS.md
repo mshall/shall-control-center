@@ -211,3 +211,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-043 — Preview annotations are explicit manual owner notes with optional percentage coordinates
 
 **Status:** Accepted · **Decision.** Migration `0038_preview_annotations` stores comments, optional x/y percentages (both required together; 0–100), severity low/medium/high and open/resolved status on a preview capture. API/UI add and resolve; capture views include annotations. Annotations are rendered as non-destructive numbered focusable overlay markers on the screenshot frame (percentage coordinates relative to the image) but are not burned into the file, have no edit/delete flow and do not create findings/backlog work automatically. No image interpretation/AI annotation is performed.
+
+
+## ADR-044 — Open preview annotations may be explicitly promoted once into an Action Required review item
+
+**Status:** Accepted · **Decision.** Migration `0039_preview_annotation_actions` adds nullable `action_item_id` to preview annotations. `POST /api/v1/previews/annotations/:id/action` creates one open ActionCenter item (kind review, options fix/dismiss, detail containing capture URL/severity/coordinates/comment, requestedBy preview_annotation) only for an open unlinked annotation and links its id. Duplicate or resolved attempts return 400. Promotion is manual and does not edit code, auto-fix, assign work or create a bulk conversion; Previews does not resolve the action item.

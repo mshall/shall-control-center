@@ -3314,6 +3314,20 @@ export function createApp({
   app.get('/api/v1/previews/captures/:cid/file', (c) => { const cap = previews.getCapture(c.req.param('cid')); const projectId = c.req.query('projectId'); if (!cap || !projectId || cap.project_id !== projectId) return c.json({ error: 'preview capture not found' }, 404); const abs = join(effectiveDataDir, cap.file_path); if (!existsSync(abs)) return c.json({ error: 'capture bytes missing on disk' }, 410); return new Response(readFileSync(abs), { headers: { 'content-type': 'image/png', 'cache-control': 'no-store' } }); });
   app.post('/api/v1/previews/captures/:cid/annotations', async (c) => { const body = await c.req.json().catch(() => ({})); const cap = previews.getCapture(c.req.param('cid')); if (!cap || (body.projectId && cap.project_id !== body.projectId)) return c.json({ error: 'preview capture not found in the explicit project' }, 404); try { return c.json(previews.addCaptureAnnotation(c.req.param('cid'), body), 201); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/previews/annotations/:id/status', async (c) => { const body = await c.req.json().catch(() => ({})); const row = db.prepare('SELECT project_id FROM preview_annotations WHERE id = ?').get(c.req.param('id')); if (row && body.projectId && row.project_id !== body.projectId) return c.json({ error: 'preview annotation not found in the explicit project' }, 404); try { return c.json(previews.updateCaptureAnnotation(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/previews/annotations/:id/action', async (c) => {
+    const body = await c.req.json().catch(() => ({})); const ann = previews.getCaptureAnnotation(c.req.param('id'));
+    if (!ann || (body.projectId && ann.projectId !== body.projectId)) return c.json({ error: 'preview annotation not found in the explicit project' }, 404);
+    if (ann.actionItemId) return c.json({ error: 'annotation is already linked to an action item' }, 400);
+    if (ann.status !== 'open') return c.json({ error: 'only open annotations can be converted to an action item' }, 400);
+    const cap = previews.getCapture(ann.captureId);
+    const coords = ann.xPercent == null ? 'general note' : `${ann.xPercent}%, ${ann.yPercent}%`;
+    const detail = `Preview screenshot: ${cap?.url ?? 'unknown'}\nSeverity: ${ann.severity}\nLocation: ${coords}\n\n${ann.comment}`.slice(0, 4000);
+    try {
+      const actionItem = actionCenter.create({ projectId: ann.projectId, title: `Review preview note: ${ann.comment.slice(0, 120)}`, kind: 'review', detail, requestedBy: 'preview_annotation', options: ['fix', 'dismiss'] });
+      const annotation = previews.linkCaptureAnnotationAction(ann.id, actionItem.id);
+      return c.json({ annotation, actionItem }, 201);
+    } catch (error) { return productError(c, error); }
+  });
 
   // --- V5.0 Multi-Device Compute Network ---------------------------------------
   app.get('/api/v1/compute/nodes', (c) => c.json({ nodes: computeNetwork.listNodes({ ownerUserId: bootstrap.owner.id }) }));
