@@ -139,7 +139,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
       'Plugin tool list proves the git adapter installed/enabled through the existing API on a temp DB only; prompt tool include/exclude is still client-side (documented V6.5 limit).',
       'Missing SHALL_UPDATE_ROOT path necessarily logs the browser standard "Failed to load resource: 503" console entry for the real 503 status probe; it is counted/expected and there are no JS/page errors. Configured-root path has zero console errors.',
       'Adapter health is machine-dependent: state counts are asserted against the live /api/v1/plugins/adapters/status payload (7 local records) and the catalog snapshot note, not hard-coded readiness.',
-      'Unified sidebar labels come from sidebarModel.js and stay English-only in Arabic (documented w74 limit); the locale check asserts dir=rtl, localized quick-control/static-shell labels and the localized Settings heading.',
+      'Unified sidebar labels come from sidebarModel.js and localize for Arabic (w80: Chat → الدردشة etc.); the locale check asserts dir=rtl, localized quick-control/static-shell labels, the localized Settings heading and the Arabic sidebar label, with the single aria-current unchanged.',
       'Settings is outside the sidebar model IA: w74 deliberately yields zero aria-current there (asserted). Every IA route tested has exactly one, and the suite never observes more than one.',
       'A cross-experience mode click uses the reducer switchExperience, which restores that experience\'s last local view (existing v62 navigation behaviour). The w68 "leave a shared panel via the experience entry" case is covered with the Chat mode entry from Plugins.',
     ],
@@ -484,7 +484,7 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.ok(quick.hostState.includes('مساحة عمل محلية'), 'account footer host state is localized in Arabic');
     assert.match(await page.locator('#v3-view h2').first().innerText(), /الإعدادات/);
     assert.ok((await page.locator('#v3-updates-mount').innerText()).includes('Ready to install'), 'locale re-render keeps the update preview state');
-    assert.equal(quick.sidebarModeLabel, 'Chat', 'documented w74 limit: sidebar labels stay English-only in Arabic');
+    assert.equal(quick.sidebarModeLabel, 'الدردشة', 'the unified sidebar label follows the quick locale switch');
     await scrollTop(page);
     await page.waitForTimeout(150);
     await shot(page, 'v65-live-ui-e2e-ar.png', { fullPage: true });

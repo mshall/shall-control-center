@@ -85,6 +85,18 @@ const VIEW_META_AR = {
   chat: ['المحادثة', 'فكّر ووكّل وتحقق في مساحة عمل واحدة هادئة'],
   code: ['الكود', 'مساحة هندسية فيها المشاريع والتنفيذ والأدلة'],
   game: ['استوديو الألعاب', 'ألعاب أصلية من الفكرة إلى نسخ قابلة للعب'],
+  goals: ['الأهداف', 'نتائج يحددها المالك مع معايير قبول وتقدّم متحقق'],
+  queue: ['قائمة الانتظار', 'طلبات تعمل أو في قائمة الانتظار أو تنتظر السعة في هذا المشروع'],
+  knowledge: ['المعرفة', 'سجلات على مستوى المشروع تبقي الوكلاء متوافقين'],
+  'code-files': ['الملفات', 'المستودعات المرتبطة والمسارات المحلية وأشجار العمل المعزولة'],
+  'code-changes': ['التغييرات', 'أدلة التغيير المرتبطة بالطلبات لهذا المشروع'],
+  'code-tests': ['الاختبارات', 'جاهزية التحقق المسجلة لهذا المشروع'],
+  'game-overview': ['نظرة عامة', 'مشاريع الألعاب والمحركات ونقاط تحقق الاستوديو الصادقة'],
+  'game-gdd': ['مستند التصميم (GDD)', 'وثائق التصميم لكل مشروع لعبة'],
+  'game-assets': ['الأصول', 'الشخصيات والعوالم والرسوم المتحركة والصوت والمشاهد السينمائية'],
+  'game-builds': ['البنيات', 'مهام البناء المحلية المحفوظة عند نقاط التحقق'],
+  'game-play': ['اللعب', 'المقاطع القابلة للعب وروابط المعاينة'],
+  'game-workforce': ['فريق العمل', 'أدوار الإنتاج المخطط لها لكل لعبة'],
   backlog: ['قائمة العمل', 'لكل طلب مكان ومالك وحالة تالية'],
   progress: ['التقدّم', 'إكمال قائم على الأدلة لكل طلب تنفيذ'],
   actions: ['يتطلب إجراءً', 'قرارات لا يستطيع اتخاذها غيرك — مجمّعة وقابلة للتنفيذ'],
@@ -138,6 +150,10 @@ const UI_TEXT_AR = {
   composerPlaceholder: 'راسل Shall…  / للأوامر، ⇧↵ لسطر جديد',
   settingsLanguage: 'اللغة والاتجاه',
   settingsLanguageDesc: 'اختر لغة واجهة الشل. تتبدّل عناوين التنقل والعروض الأساسية؛ يبقى المحتوى التفصيلي للنماذج بالإنجليزية في هذه المرحلة.',
+  sidebarShowMore: 'عرض المزيد', sidebarShowEarlier: 'عرض الأقدم', sidebarLeft: 'متبقٍ',
+  conversationActions: 'إجراءات المحادثة',
+  settingsSearchLabel: 'ابحث في الإعدادات', settingsSearchPlaceholder: 'ابحث في الإعدادات…',
+  settingsSearchClear: 'مسح', settingsSearchNoResults: 'لا توجد أقسام مطابقة',
 };
 const NAV = [
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -354,10 +370,23 @@ function translateStaticShell() {
   });
 }
 function localizeRenderedView() {
-  if (currentLocale() !== 'ar') return;
-  const meta = viewMetaFor(state.view); const v = $('#v3-view'); if (!v) return;
-  const h2 = v.querySelector('.view-inner .view-title-row h2'); if (h2) h2.textContent = meta[0];
-  const p = v.querySelector('.view-inner .view-title-row p'); if (p) p.textContent = meta[1];
+  const v = $('#v3-view'); if (!v) return;
+  const h2 = v.querySelector('.view-inner .view-title-row h2');
+  const p = v.querySelector('.view-inner .view-title-row p');
+  if (currentLocale() === 'ar') {
+    const meta = viewMetaFor(state.view);
+    if (h2) h2.textContent = meta[0];
+    if (p) p.textContent = meta[1];
+    return;
+  }
+  // Switching back to English restores only the heading/description that the
+  // Arabic switch itself replaced (a view with its own dynamic heading, such
+  // as the Home greeting, is left untouched).
+  const arabic = VIEW_META_AR[state.view];
+  const english = VIEW_META[state.view];
+  if (!arabic || !english) return;
+  if (h2 && h2.textContent === arabic[0]) h2.textContent = english[0];
+  if (p && p.textContent === arabic[1]) p.textContent = english[1];
 }
 function applyLocale(locale, { persist = false, rerender = true } = {}) {
   const next = locale === 'ar' ? 'ar' : 'en';
@@ -540,7 +569,7 @@ function renderSidebarEntryHtml(entry) {
   const label = `<span class="sidebar-entry-icon" aria-hidden="true">${icon}</span><span class="sidebar-label">${esc(entry.label)}</span>`;
   const button = `<button type="button" class="sidebar-entry${entry.kind === 'mode' ? ' sidebar-mode' : ''}${entry.active ? ' active' : ''}" data-sidebar-id="${esc(entry.id)}"${kind}${view}${command}${primary} aria-label="${esc(entry.accessibleLabel || entry.label)}" title="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${current}${entry.disabled ? ' disabled' : ''}>${label}${badge}${shortcut}</button>`;
   if (entry.kind === 'conversation') {
-    return `<div class="sidebar-conversation-row${entry.active ? ' active' : ''}">${button}<button type="button" class="conv-more sidebar-conversation-more" data-sidebar-conversation-menu="${esc(entry.conversationId || '')}" aria-label="Conversation actions">···</button></div>`;
+    return `<div class="sidebar-conversation-row${entry.active ? ' active' : ''}">${button}<button type="button" class="conv-more sidebar-conversation-more" data-sidebar-conversation-menu="${esc(entry.conversationId || '')}" aria-label="${esc(uiText('conversationActions', 'Conversation actions'))}">···</button></div>`;
   }
   return button;
 }
@@ -574,10 +603,10 @@ function renderSidebarSectionHtml(group) {
   const empty = group.empty && group.emptyMessage ? `<div class="sidebar-empty muted small">${esc(group.emptyMessage)}</div>` : '';
   const list = group.list;
   const more = list && list.nextOffset != null
-    ? `<button type="button" class="sidebar-list-more" data-sidebar-more="${esc(group.id)}">Show more <span class="muted">(${Math.max(0, (group.total || 0) - (list.end || 0))} left)</span></button>`
+    ? `<button type="button" class="sidebar-list-more" data-sidebar-more="${esc(group.id)}">${esc(uiText('sidebarShowMore', 'Show more'))} <span class="muted">(${Math.max(0, (group.total || 0) - (list.end || 0))} ${esc(uiText('sidebarLeft', 'left'))})</span></button>`
     : '';
   const less = list && list.previousOffset != null
-    ? `<button type="button" class="sidebar-list-more" data-sidebar-less="${esc(group.id)}">Show earlier</button>`
+    ? `<button type="button" class="sidebar-list-more" data-sidebar-less="${esc(group.id)}">${esc(uiText('sidebarShowEarlier', 'Show earlier'))}</button>`
     : '';
   const body = `<div class="sidebar-group-items" id="${esc(toggle ? toggle.ariaControls : `sidebar-section-${group.id}`)}"${group.collapsed ? ' hidden' : ''}>${items}${empty}${less}${more}</div>`;
   return `<section class="sidebar-group sidebar-group-${esc(group.id)}" data-sidebar-group="${esc(group.id)}" role="${esc(group.role || 'navigation')}" aria-labelledby="${esc(headingId)}"><h2 class="sidebar-group-heading" id="${esc(headingId)}">${toggleHtml}</h2>${body}</section>`;
@@ -602,7 +631,11 @@ function syncSidebarChrome(model) {
     app.classList.toggle('sidebar-open', Boolean(model.drawer.open));
   }
   const sidebar = $('#v3-sidebar');
-  if (sidebar) sidebar.setAttribute('aria-label', model.drawer.ariaLabel || 'Workspace navigation');
+  if (sidebar) {
+    sidebar.setAttribute('aria-label', model.drawer.ariaLabel || 'Workspace navigation');
+    sidebar.setAttribute('dir', model.dir || 'ltr');
+    sidebar.setAttribute('lang', model.locale || 'en');
+  }
   const collapse = $('#v3-collapse');
   if (collapse) {
     collapse.setAttribute('aria-label', `${model.rail.label} (⇤)`);
@@ -660,6 +693,7 @@ function renderSidebarModel(focusOverride = null) {
     counts: sidebarCounts(),
     preferences: sidebarPreferences,
     account: sidebarAccountInput(),
+    locale: currentLocale(),
     viewport: sidebarDrawerState ? sidebarDrawerState.viewport : undefined,
     drawerOpen: Boolean(sidebarDrawerState && sidebarDrawerState.open),
     focusId: sidebarFocusId || null,
@@ -668,6 +702,10 @@ function renderSidebarModel(focusOverride = null) {
   sidebarModel = model;
   if (sidebarFocusId && !model.focusOrder.includes(sidebarFocusId)) sidebarFocusId = model.rovingId;
   host.innerHTML = renderSidebarGroupsHtml(model);
+  if (typeof host.setAttribute === 'function') {
+    host.setAttribute('dir', model.dir || 'ltr');
+    host.setAttribute('lang', model.locale || 'en');
+  }
   syncSidebarChrome(model);
   const restoreId = focusOverride || activeId;
   if (restoreId && (focusOverride || (activeBefore && typeof activeBefore.closest === 'function' && activeBefore.closest('#v3-sidebar')))) {
@@ -1161,6 +1199,9 @@ function updateRouteStatus() {
 // Apply an accepted route to the rendered shell and load its view.
 async function applyRouteChange(previous, next) {
   state.auth.settingsOpen = false;
+  // A Settings filter is scoped to the Settings visit; leaving (or entering
+  // anew) restores the full, unfiltered section list.
+  if (next.view !== 'settings' || !previous || previous.view !== 'settings') settingsSearchQuery = '';
   // A Goal chosen for one prompt is never carried across a route/context change.
   state.goalSelectionId = null;
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer);
@@ -1596,7 +1637,7 @@ function renderGoalsView() {
     <div class="row" style="margin-top:8px;"><button class="btn small" data-goal-open="${esc(g.id)}">Open goal</button><button class="btn small ghost" data-goal-progress="${esc(g.id)}">Progress &amp; proof</button><button class="btn small ghost" data-goal-edit="${esc(g.id)}">Edit</button></div>
   </article>`).join('');
   const empty = `<div class="empty"><h3>No goals yet</h3><p>Set an outcome with measurable acceptance criteria so verified progress can be measured. Goals are separate from individual prompts.</p><button class="btn primary" data-goal-new>＋ New goal</button></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Goals</h2><p>Owner-set outcomes with acceptance criteria and verified progress. A goal is not completed by an agent's claim alone.</p></div><button class="btn primary" data-goal-new>＋ New goal</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('goals')[0])}</h2><p>Owner-set outcomes with acceptance criteria and verified progress. A goal is not completed by an agent's claim alone.</p></div><button class="btn primary" data-goal-new>＋ New goal</button></div>${cards || empty}</div>`;
 }
 
 async function loadQueueView() {
@@ -1612,7 +1653,7 @@ function renderQueueView() {
     <div class="row" style="margin-top:6px;"><span class="muted small">${esc((row.created_at || row.createdAt) ? fmtTime(row.created_at || row.createdAt) : '')}</span><span class="growth"></span><button class="btn small ghost" data-open-progress="${esc(row.id)}">Progress &amp; evidence</button></div>
   </article>`).join('');
   const empty = `<div class="empty"><h3>Nothing in the queue</h3><p>Prompts that are running, queued or waiting for local capacity appear here. Use the chat composer's inline queue tray to add, edit, pause or send work.</p></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Queue</h2><p>${esc(queueCountsText(state.queueCounts))} in this project. The queue is the same durable scheduler the chat tray reads.</p></div><button class="btn small" data-view="chat">Open chat composer</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('queue')[0])}</h2><p>${esc(queueCountsText(state.queueCounts))} in this project. The queue is the same durable scheduler the chat tray reads.</p></div><button class="btn small" data-view="chat">Open chat composer</button></div>${cards || empty}</div>`;
 }
 
 async function loadKnowledgeView() {
@@ -1625,7 +1666,7 @@ async function loadKnowledgeView() {
     ${r.source_uri ? `<div class="muted small" style="overflow-wrap:anywhere;">Source: ${esc(r.source_uri)}</div>` : ''}
   </article>`).join('');
   const empty = `<div class="empty"><h3>No knowledge records yet</h3><p>Capture decisions, constraints and domain facts for this project so agents can use owner-approved context. Records stay explicitly unverified until evidence is recorded.</p><button class="btn" data-view="memory">Open Memory</button></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Knowledge</h2><p>Project-scoped knowledge records with provenance and verification status.</p></div><button class="btn small" data-view="memory">Memory &amp; context</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('knowledge')[0])}</h2><p>Project-scoped knowledge records with provenance and verification status.</p></div><button class="btn small" data-view="memory">Memory &amp; context</button></div>${cards || empty}</div>`;
 }
 
 async function loadCodeFilesView() {
@@ -1647,7 +1688,7 @@ async function loadCodeFilesView() {
     </article>`;
   }).join('');
   const empty = `<div class="empty"><h3>No linked repositories</h3><p>Repositories, their local paths and isolated worktrees appear here after they are linked to this project. This view only reports repository and worktree metadata the runtime actually stores.</p></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Files</h2><p>Linked repositories, local paths and isolated worktrees for this project. A full file browser is not exposed by the current runtime.</p></div><button class="btn small" data-view="code">Open Code workspace</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('code-files')[0])}</h2><p>Linked repositories, local paths and isolated worktrees for this project. A full file browser is not exposed by the current runtime.</p></div><button class="btn small" data-view="code">Open Code workspace</button></div>${cards || empty}</div>`;
 }
 
 async function loadCodeChangesView() {
@@ -1656,7 +1697,7 @@ async function loadCodeChangesView() {
   const runs = (Array.isArray(data.runs) ? data.runs : []).slice(0, 20);
   const cards = runs.map((r) => `<article class="card" style="margin-bottom:7px;padding:12px;"><div class="row">${statusBadge(categoryOf(r.status), r.status)}<strong style="flex:1;min-width:0;">${esc(r.title || r.prompt_text?.slice(0, 90) || r.id)}</strong><span class="muted small">${esc(fmtTime(r.created_at || r.createdAt))}</span><button class="btn small ghost" data-open-progress="${esc(r.id)}">Progress &amp; evidence</button></div></article>`).join('');
   const empty = `<div class="empty"><h3>No change evidence yet</h3><p>Prompts that run against this project record their files, tests and evidence in the progress view. This view does not invent a git diff when the runtime has none.</p><button class="btn small" data-view="chat">Open chat</button></div>`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Changes</h2><p>Prompt-linked change evidence for this project. Open a prompt in Progress for the authoritative files, tests and evidence trail.</p></div><button class="btn small" data-view="progress">Open Progress</button></div>${cards || empty}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('code-changes')[0])}</h2><p>Prompt-linked change evidence for this project. Open a prompt in Progress for the authoritative files, tests and evidence trail.</p></div><button class="btn small" data-view="progress">Open Progress</button></div>${cards || empty}</div>`;
 }
 
 async function loadCodeTestsView() {
@@ -1670,7 +1711,7 @@ async function loadCodeTestsView() {
     <div class="card"><div class="muted small">Verification runs</div><strong style="font-size:20px;">${Number(m.runsCompleted) || 0} / ${runsTotal} completed</strong><div class="muted small">${Number(m.findingsVerified) || 0} findings verified · ${Number(m.findingsOpen) || 0} open · ${Number(m.findingsAwaitingVerification) || 0} awaiting verification</div></div>
     <div class="card"><div class="muted small">Acceptance criteria</div><strong style="font-size:20px;">${Number(ac.verified) || 0} verified</strong><div class="muted small">pending ${Number(ac.pending) || 0} · failed ${Number(ac.failed) || 0} · blocked ${Number(ac.blocked) || 0}</div></div>
   </div>${runsTotal === 0 ? '<div class="empty" style="margin-top:12px;"><h3>No verification runs yet</h3><p>Independent verification runs record test findings and explicit independence. Start one from Verify Everything.</p></div>' : ''}`;
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Tests</h2><p>Recorded test and verification readiness for this project. Boolean readiness comes from named evidence — not an arbitrary percentage score.</p></div><button class="btn small" data-view="verify">Open Verify Everything</button></div>${cards}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>${esc(viewMetaFor('code-tests')[0])}</h2><p>Recorded test and verification readiness for this project. Boolean readiness comes from named evidence — not an arbitrary percentage score.</p></div><button class="btn small" data-view="verify">Open Verify Everything</button></div>${cards}</div>`;
 }
 
 const GAME_SUBVIEW_NOTES = {
@@ -3833,7 +3874,7 @@ function paintUpdatesCard() {
 function updatesSettingsHtml() {
   if (typeof createUpdateCenterController !== 'function') return '';
   const controller = ensureUpdatesController(); if (!controller) return '';
-  return `<div id="v3-updates-mount">${controller.render({ includeStyles: false, now: Date.now() })}</div>`;
+  return `<div id="v3-updates-mount" data-settings-section="updates"${settingsSearchHiddenAttr('updates')}>${controller.render({ includeStyles: false, now: Date.now() })}</div>`;
 }
 async function refreshUpdatesForSettings() {
   if (typeof createUpdateCenterController !== 'function') return;
@@ -6696,25 +6737,187 @@ function openCommercialOverrideModal() {
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
+// V6.5 §8 Settings search — one plain text input filters the existing settings
+// cards by English or Arabic title/keywords. Cards are never removed: matches
+// get the `hidden` attribute, so clearing (button or Escape) restores all.
+let settingsSearchQuery = '';
+
+const SETTINGS_SEARCH_SECTIONS = Object.freeze([
+  {
+    id: 'updates', titleEn: 'Updates & Versions', titleAr: 'التحديثات والإصدارات',
+    keywordsEn: 'update updates versions version channel channels stable beta development preview rollback install release upgrade active tasks',
+    keywordsAr: 'تحديث تحديثات إصدار إصدارات قناة قنوات مستقرة تجريبية تطوير معاينة تراجع تثبيت ترقية المهام النشطة',
+  },
+  {
+    id: 'account', titleEn: 'Account & Login', titleAr: 'الحساب وتسجيل الدخول',
+    keywordsEn: 'account login sign in out signout google identity sessions devices session lock auto-lock reauthenticate switch add email',
+    keywordsAr: 'حساب الحساب تسجيل الدخول الخروج جوجل الهوية الجلسات الأجهزة جلسة قفل تلقائي إعادة المصادقة تبديل إضافة البريد',
+  },
+  {
+    id: 'appearance', titleEn: 'Appearance', titleAr: 'المظهر',
+    keywordsEn: 'appearance theme themes color light dark midnight high contrast system warm refined logo motion animation animate reduce',
+    keywordsAr: 'مظهر المظهر سمة السمات لون فاتح داكن منتصف الليل تباين عال نظام دافئ حركة الشعار حركة رسوم متحركة تقليل',
+  },
+  {
+    id: 'language', titleEn: 'Language & direction', titleAr: 'اللغة والاتجاه',
+    keywordsEn: 'language direction locale english arabic rtl ltr',
+    keywordsAr: 'لغة اللغة اتجاه الاتجاه عربية العربية إنجليزية الإنجليزية',
+  },
+  {
+    id: 'trust', titleEn: 'Operational trust', titleAr: 'الثقة التشغيلية',
+    keywordsEn: 'operational trust diagnose shall live checks database integrity migrations backup freshness stale leases qa findings owner actions',
+    keywordsAr: 'الثقة التشغيلية تشخيص فحوصات قاعدة البيانات سلامة الترحيلات النسخ الاحتياطية نضارة العقود القديمة نتائج الجودة إجراءات المالك',
+  },
+  {
+    id: 'diagnostics', titleEn: 'Runtime diagnostics', titleAr: 'تشخيصات التشغيل',
+    keywordsEn: 'runtime diagnostics port ownership endpoint identity database readiness startup login crash recovery bundle untested',
+    keywordsAr: 'تشخيصات التشغيل منفذ المنفذ نقطة النهاية هوية قاعدة البيانات الجاهزية بدء التشغيل سجل الأعطال',
+  },
+  {
+    id: 'experience-mode', titleEn: 'Experience mode', titleAr: 'وضع التجربة',
+    keywordsEn: 'experience mode simple professional command center',
+    keywordsAr: 'وضع التجربة تجربة بسيط احترافي مركز القيادة',
+  },
+  {
+    id: 'workspace', titleEn: 'Workspace', titleAr: 'مساحة العمل',
+    keywordsEn: 'workspace projects project classic dashboard providers devices active',
+    keywordsAr: 'مساحة العمل المشاريع المشروع لوحة التحكم الكلاسيكية المزودون الأجهزة النشط',
+  },
+  {
+    id: 'privacy', titleEn: 'Data & privacy', titleAr: 'البيانات والخصوصية',
+    keywordsEn: 'data privacy sqlite export backup remote access public ports cost governance',
+    keywordsAr: 'البيانات الخصوصية تصدير النسخ الاحتياطي الوصول عن بعد المنافذ التكلفة الحوكمة',
+  },
+  {
+    id: 'permissions', titleEn: 'Permissions', titleAr: 'الأذونات',
+    keywordsEn: 'permissions permission auto manual full admin grant revoke access audit expiring',
+    keywordsAr: 'الأذونات أذونات تلقائي يدوي مشرف كامل منحة إلغاء الوصول التدقيق',
+  },
+  {
+    id: 'local-models', titleEn: 'Local models', titleAr: 'النماذج المحلية',
+    keywordsEn: 'local models model ollama sync catalog download spending limits',
+    keywordsAr: 'النماذج المحلية نموذج مزامنة كتالوج تنزيل الإنفاق',
+  },
+  {
+    id: 'install', titleEn: 'Install Shall', titleAr: 'تثبيت Shall',
+    keywordsEn: 'install app pwa standalone offline shell browser prompt',
+    keywordsAr: 'تثبيت تطبيق مستقل دون اتصال المتصفح',
+  },
+  {
+    id: 'owner-report', titleEn: 'Owner report', titleAr: 'تقرير المالك',
+    keywordsEn: 'owner report print print-ready branded snapshot pdf',
+    keywordsAr: 'تقرير المالك طباعة ملف pdf لقطة',
+  },
+  {
+    id: 'build', titleEn: 'This build', titleAr: 'هذه النسخة',
+    keywordsEn: 'this build version reload workspace runtime local-first',
+    keywordsAr: 'هذه النسخة البناء الإصدار إعادة تحميل مساحة العمل',
+  },
+  {
+    id: 'mode-guide', titleEn: 'Mode & permission guide', titleAr: 'دليل الأوضاع والأذونات',
+    keywordsEn: 'mode permission guide ask think plan execute review research discuss autonomous',
+    keywordsAr: 'دليل الأوضاع الأذونات وضع إذن اسأل فكر خطط نفذ راجع ابحث ناقش مستقل',
+  },
+]);
+
+function normalizeSettingsSearchText(value) {
+  return String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f\u064B-\u065F\u0670]/g, '')
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201C\u201D]/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function settingsSearchTokens(value) {
+  const normalized = normalizeSettingsSearchText(value);
+  return normalized ? normalized.split(' ').filter(Boolean) : [];
+}
+
+/** All-token AND match across both language titles and keyword lists. */
+function filterSettingsSections(query = settingsSearchQuery) {
+  const raw = String(query ?? '');
+  const tokens = settingsSearchTokens(raw);
+  const total = SETTINGS_SEARCH_SECTIONS.length;
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0 };
+  const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
+    const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
+    return tokens.every((token) => haystack.includes(token));
+  }).map((section) => section.id);
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length };
+}
+
+function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
+  return filter.active && !filter.matchedIds.includes(sectionId) ? ' hidden' : '';
+}
+
+function settingsSearchStatusText(filter) {
+  if (!filter.active) return '';
+  if (!filter.matchedCount) {
+    const none = uiText('settingsSearchNoResults', 'No settings match');
+    return filter.query ? (currentLocale() === 'ar' ? `${none} «${filter.query}»` : `${none} “${filter.query}”`) : none;
+  }
+  return currentLocale() === 'ar'
+    ? `${filter.matchedCount} من ${filter.total} أقسام`
+    : `${filter.matchedCount} of ${filter.total} sections`;
+}
+
+function settingsSearchHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  const label = uiText('settingsSearchLabel', 'Search settings');
+  return `<div class="settings-search" role="search" aria-label="${esc(label)}">
+      <label class="sr-only" for="v3-settings-search">${esc(label)}</label>
+      <input class="input settings-search-input" id="v3-settings-search" type="search" value="${esc(settingsSearchQuery)}" placeholder="${esc(uiText('settingsSearchPlaceholder', 'Search settings…'))}" aria-label="${esc(label)}" aria-controls="v3-settings-sections" aria-describedby="v3-settings-search-status" autocomplete="off" spellcheck="false" />
+      <button type="button" class="btn small settings-search-clear" id="v3-settings-search-clear" data-settings-search-clear${filter.active ? '' : ' hidden'}>${esc(uiText('settingsSearchClear', 'Clear'))}</button>
+      <span id="v3-settings-search-status" class="muted small settings-search-status" role="status" aria-live="polite">${esc(settingsSearchStatusText(filter))}</span>
+    </div>`;
+}
+
+function setSettingsSearchQuery(value, { focus = false } = {}) {
+  settingsSearchQuery = String(value ?? '');
+  if (state.view === 'settings') renderSettings();
+  if (focus) {
+    const input = $('#v3-settings-search');
+    if (input && typeof input.focus === 'function') {
+      input.focus();
+      try { if (typeof input.setSelectionRange === 'function') input.setSelectionRange(input.value.length, input.value.length); } catch { /* best-effort caret */ }
+    }
+  }
+}
+
+function clearSettingsSearch({ focus = true } = {}) {
+  setSettingsSearchQuery('', { focus });
+}
+
+function handleSettingsSearchKeydown(e) {
+  if (!e || !e.target || e.target.id !== 'v3-settings-search') return false;
+  if (e.key !== 'Escape') return false;
+  e.preventDefault?.();
+  if (settingsSearchQuery) clearSettingsSearch();
+  return true;
+}
+
 function renderSettings() {
   const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
+  const settingsFilter = filterSettingsSections(settingsSearchQuery);
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
-    <div class="setting-grid">
+    ${settingsSearchHtml(settingsFilter)}
+    <div class="setting-grid" id="v3-settings-sections">
       ${updatesSettingsHtml()}
-      <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1">${accountSettingsHtml()}</div>
-      <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}</div>
-      <div class="card setting-card"><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
-      <div class="card setting-card"><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
-      <div class="card setting-card"><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button></div>
-      <div class="card setting-card"><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
-      <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
-      <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
-      <div class="card setting-card"><h3>Permissions</h3><p>Auto is policy-bounded. Manual is read / plan / proposal only. Full Admin Access requires an explicit, expiring grant for the active project; it remains isolated from other projects and spending policy.</p><div class="row"><span class="badge orange">${esc(state.permissionMode === 'full_admin' && state.permissionGrant ? 'Full Admin Access · ' + state.permissionGrant.scopeType.replace('_', ' ') + ' · expires ' + fmtTime(state.permissionGrant.expiresAt) : state.permissionMode === 'manual' ? 'Manual · read-only' : 'Auto · policy-bounded')}</span>${state.permissionGrant ? '<button class="btn small" id="v3-settings-revoke-permission">Revoke access</button>' : ''}</div><div class="muted small" style="margin-top:6px;">Grant creation, expiry and revocation are recorded in the permission audit.</div></div>
-      <div class="card setting-card"><h3>Local models</h3><p>Sync installed Ollama models into this workspace's selectable model catalog. This does not download models or change spending limits.</p><button class="btn" id="v3-sync-local-models">Sync installed local models</button></div>
-      <div class="card setting-card" id="v3-pwa-install-card" ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
-      <div class="card setting-card"><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
+      <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1" data-settings-section="account"${settingsSearchHiddenAttr('account', settingsFilter)}>${accountSettingsHtml()}</div>
+      <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}</div>
+      <div class="card setting-card" data-settings-section="language"${settingsSearchHiddenAttr('language', settingsFilter)}><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
+      <div class="card setting-card" data-settings-section="trust"${settingsSearchHiddenAttr('trust', settingsFilter)}><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
+      <div class="card setting-card" data-settings-section="diagnostics"${settingsSearchHiddenAttr('diagnostics', settingsFilter)}><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button></div>
+      <div class="card setting-card" data-settings-section="experience-mode"${settingsSearchHiddenAttr('experience-mode', settingsFilter)}><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
+      <div class="card setting-card" data-settings-section="workspace"${settingsSearchHiddenAttr('workspace', settingsFilter)}><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
+      <div class="card setting-card" data-settings-section="privacy"${settingsSearchHiddenAttr('privacy', settingsFilter)}><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
+      <div class="card setting-card" data-settings-section="permissions"${settingsSearchHiddenAttr('permissions', settingsFilter)}><h3>Permissions</h3><p>Auto is policy-bounded. Manual is read / plan / proposal only. Full Admin Access requires an explicit, expiring grant for the active project; it remains isolated from other projects and spending policy.</p><div class="row"><span class="badge orange">${esc(state.permissionMode === 'full_admin' && state.permissionGrant ? 'Full Admin Access · ' + state.permissionGrant.scopeType.replace('_', ' ') + ' · expires ' + fmtTime(state.permissionGrant.expiresAt) : state.permissionMode === 'manual' ? 'Manual · read-only' : 'Auto · policy-bounded')}</span>${state.permissionGrant ? '<button class="btn small" id="v3-settings-revoke-permission">Revoke access</button>' : ''}</div><div class="muted small" style="margin-top:6px;">Grant creation, expiry and revocation are recorded in the permission audit.</div></div>
+      <div class="card setting-card" data-settings-section="local-models"${settingsSearchHiddenAttr('local-models', settingsFilter)}><h3>Local models</h3><p>Sync installed Ollama models into this workspace's selectable model catalog. This does not download models or change spending limits.</p><button class="btn" id="v3-sync-local-models">Sync installed local models</button></div>
+      <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
+      <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
-    <div class="card" style="margin-top:10px;"><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
+    <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
   try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
   const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
@@ -8309,6 +8512,7 @@ function handleViewClick(e) {
   }
   if (state.view === 'traceability') return;
   if (state.view === 'settings' || state.auth.settingsOpen) {
+    if (t.id === 'v3-settings-search-clear' || t.dataset.settingsSearchClear !== undefined) { clearSettingsSearch(); return; }
     if (t.dataset.updateAction) { handleUpdateCenterClick(t); return; }
     if (t.dataset.logoMotionSet) { applyLogoMotionPreference(t.dataset.logoMotionSet); return; }
     if (t.dataset.localeSet) { applyLocale(t.dataset.localeSet, { persist: true }); return; }
@@ -8499,10 +8703,12 @@ function bindStatic() {
   viewEl.addEventListener('change', handleViewChange);
   viewEl.addEventListener('keydown', (e) => {
     if (handlePluginDiscoverKeydown(e)) return;
+    if (state.view === 'settings' && handleSettingsSearchKeydown(e)) return;
     if (state.view === 'settings' && updatesController && e.key === 'Escape' && updatesController.handleKey(e.key)) e.preventDefault();
   });
   viewEl.addEventListener('input', (e) => {
     if (handlePluginDiscoverInput(e)) return;
+    if (state.view === 'settings' && e.target.id === 'v3-settings-search') { setSettingsSearchQuery(e.target.value, { focus: true }); return; }
     if (e.target.id === 'v3-backlog-q') { state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t); handleViewChange._t = setTimeout(() => { const v = $('#v3-view'); if (state.view === 'backlog') renderBacklog(); }, 180); }
   });
   viewEl.addEventListener('toggle', (e) => {
