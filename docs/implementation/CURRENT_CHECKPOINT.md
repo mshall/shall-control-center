@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-221 — Authenticated route gate + sidebar IA model merged; full suite 1365 green
+
+**Status: goal round 37; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified; actual Dock pin manual.**
+
+- Merged w67 (`caf182e`) data-route gate: auth configured/testMode requires valid session; first-party principal from DB; signed-out 401/locked 423/revoked/expired 401; workspaces/projects/prompts/goals lists & subtrees wired with w58 authz; other APIs owner-only default-deny; unconfigured legacy preserved; 4 tests. A05/A06/A07/A09 still partial.
+- Merged w69 (`2bfd653`) unified sidebar IA pure model (16 tests): exact group order/modes/work/tools/account, one route active, scope filtering, prefs/drawer/keyboard/list windows; not wired UI. Full suite **1365 tests, 1362 pass, 0 fail, 3 skipped**.
+- Active w68 live UI E2E and w70 Stable/Dev channel isolation QA.
+
 ## CP-2026-12-21-220 — Wave-5 merged; packaged Stable app installed and cold-start/quit verified; 1345 tests
 
 **Status: goal round 36; V6.5/V6.4 active; real Google login unverified; live verified plugins 4/40; actual Dock pin still manual.**

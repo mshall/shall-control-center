@@ -13,7 +13,7 @@ Integration `9fd9d35`. **Live verified plugins: 4 / 40** (git, sqlite, docker, o
 | Browser authentication | Return/denied/partial/wrong state/stale callback after switch/two simultaneous/expiry/revocation/reconnect; logs safe | Partial | w55 backend fixture tests 18 (return/denied/partial/wrong state/stale switch/expiry/replay/two accounts/providers/disconnect/refresh redaction); no real provider OAuth/Keychain/persistence/UI wiring |
 | Local tools | Enable once and use Chat/Code/Game Studio; restrict one workspace enforced desktop/mobile/queued; disable pending call | Pending |
 | Isolation | Two Shall accounts/workspaces/provider accounts similar names: no cross-account search/notifications/tools/history/drafts | Pending |
-| Navigation and appearance | Expanded/collapsed/all modes/deep links/light/dark/system/en/ar/keyboard/screen reader/reduced motion/high zoom; eye animation; idle usage | Partial | w50 motion component merged + v3-shell animated logo wired (15 tests, static); language/theme quick controls/Settings logo motion UI/unified sidebar IA pending; no live Chrome motion screenshot yet |
+| Navigation and appearance | Expanded/collapsed/all modes/deep links/light/dark/system/en/ar/keyboard/screen reader/reduced motion/high zoom; eye animation; idle usage | Partial | w50 logo motion + w62 shell quick controls + w61 UI handlers + w69 sidebar IA model merged; live logo motion screenshot exists; sidebar model not wired; full keyboard/screen-reader/7-viewport/idle check pending |
 | Recovery | Full quit/reopen from Dock without terminal; user/window/workspace/mode/drafts/queue/Goals/verified connection state; one runtime/no duplicate callbacks | Pending |
 
 ## 40-plugin inventory (each tracked individually)
