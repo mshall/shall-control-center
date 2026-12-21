@@ -211,6 +211,10 @@ Proactive view shows expandable Scan run history (latest 20 retained runs) with 
 
 Active project-scoped findings can now be explicitly converted into an Action Required review item (evidence/impacts/options); linked state shown; duplicate/inactive/unscoped rejected. QA verified real browser conversion. Next: policy-driven creation with explicit owner approval, show linked action status, unlink/bulk conversion, notifications and backlog work-item integration.
 
+### Proactive linked-action status update (CP-088)
+
+Finding views now include linked actionItem status/title/resolution; Proactive shows `action open`/`action resolved` badge and Resolve action… (note prompt) for open linked items. Browser QA verified resolve flow and API status. Next: reject/defer/reopen from Proactive, unlink/bulk, auto-resolve policy, notifications/backlog.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

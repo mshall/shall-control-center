@@ -62,6 +62,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-proactive-controls-2026-12-21.json`
 - `reports/evidence/v5-proactive-history-2026-12-21.json`
 - `reports/evidence/v5-proactive-finding-action-2026-12-21.json`
+- `reports/evidence/v5-proactive-action-status-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -309,6 +310,14 @@ Migration `0045_proactive_finding_actions` adds `action_item_id` to proactive fi
 **Real browser QA:** seeded a blocked prompt via temp DB, clicked Scan now in Proactive view, saw finding, clicked Create action… and confirmed; UI showed `action created` and no Create button; finding.actionItemId matched the new open review action item with full detail/options; duplicate request 400; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-finding-action-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-finding-action-ui.png`.
 
 **Limits:** explicit single finding→Action Required review item only; no automatic creation driven by response policy, no linked-action status shown in Proactive, no unlink, bulk conversion, auto-remediation or backlog work-item creation.
+
+## Proactive linked-action status + resolve QA
+
+Finding views now include `actionItem` (id, title, status, resolution, resolvedAt/By) from the linked ActionCenter item; Proactive UI shows `action open` / other statuses instead of the generic created badge and offers **Resolve action…** for an open linked item. Resolving prompts for a note and calls the existing action-item resolve endpoint.
+
+**Real browser QA:** blocked prompt → Scan → Create action → UI `action open` with Resolve action button; supplied note `Verified from Proactive QA`; UI changed to `action resolved` with no resolve button; action item status resolved with resolution note and resolvedBy; finding view actionItem showed resolved status; zero console errors/overflow. Unit assertions cover linked action open/resolved status. Evidence: `reports/evidence/v5-proactive-action-status-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-action-status-ui.png`.
+
+**Limits:** only the linked review action is shown/resolvable from Proactive; no resolution options beyond note+resolved, reopen/reject/defer controls, unlink, bulk operations, or automatic resolution of linked action when a finding auto-resolves.
 
 ## Remaining V5 gaps after this QA
 

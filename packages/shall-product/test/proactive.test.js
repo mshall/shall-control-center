@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore, migrate } from '@shall/shall-store';
-import { ProactiveService, ProactiveScanScheduler } from '../src/index.js';
+import { ProactiveService, ProactiveScanScheduler, ActionCenterService } from '../src/index.js';
 
 function setup() {
   const db = openStore(':memory:'); migrate(db);
@@ -51,7 +51,8 @@ test('proactive finding actions: dismiss, snooze, resolve evidence, reopen and r
   assert.equal(svc.act(finding.id, { action: 'resolve', evidence: 'Verified fix in test log' }).status, 'resolved');
   assert.equal(svc.act(finding.id, { action: 'reopen' }).status, 'open');
   assert.throws(() => svc.setPolicy(finding.id, 'auto_everything'), /policy must be one of/);
-  const linked = svc.linkFindingAction(finding.id, 'act_synthetic'); assert.equal(linked.actionItemId, 'act_synthetic'); assert.throws(() => svc.linkFindingAction(finding.id, 'act_other'), /already linked/);
+  const actions = new ActionCenterService(db); const action = actions.create({ projectId: 'p1', title: 'Review synthetic finding', kind: 'review' }); const linked = svc.linkFindingAction(finding.id, action.id); assert.equal(linked.actionItemId, action.id); assert.equal(linked.actionItem.status, 'open'); assert.equal(linked.actionItem.title, 'Review synthetic finding'); assert.throws(() => svc.linkFindingAction(finding.id, 'act_other'), /already linked/);
+  actions.resolve(action.id, { status: 'resolved', resolution: { note: 'checked' }, resolvedBy: 'u1' }); assert.equal(svc.get(finding.id).actionItem.status, 'resolved'); assert.equal(svc.get(finding.id).actionItem.resolution.note, 'checked');
   const inactive = svc.list({ projectId: 'p1', status: 'open' }).find((f) => f.id !== finding.id && !f.actionItemId); assert.ok(inactive); svc.act(inactive.id, { action: 'dismiss' }); assert.throws(() => svc.linkFindingAction(inactive.id, 'act_other'), /only active findings/);
   assert.equal(svc.setPolicy(finding.id, 'recommend').responsePolicy, 'recommend');
   assert.equal(svc.summary({ projectId: 'p1' }).active >= 1, true);

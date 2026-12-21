@@ -16,6 +16,7 @@ const text = (value, name, max = 4000, required = false) => {
 export class ProactiveService {
   constructor(db) { this.db = db; }
   #view(row) {
+    const action = row.action_item_id ? this.db.prepare('SELECT id,title,status,resolution_json,resolved_at,resolved_by FROM action_items WHERE id = ?').get(row.action_item_id) : null;
     return {
       id: row.id, fingerprint: row.fingerprint, projectId: row.project_id ?? null, category: row.category,
       severity: row.severity, title: row.title, summary: row.summary ?? null, evidence: parse(row.evidence_json, []),
@@ -23,7 +24,9 @@ export class ProactiveService {
       recommendedResponse: row.recommended_response ?? null, responsePolicy: row.response_policy, status: row.status,
       relatedRef: row.related_ref ?? null, owner: row.owner ?? null, firstDetectedAt: row.first_detected_at,
       lastSeenAt: row.last_seen_at, snoozedUntil: row.snoozed_until ?? null, resolvedAt: row.resolved_at ?? null,
-      resolutionEvidence: row.resolution_evidence ?? null, actionItemId: row.action_item_id ?? null, createdAt: row.created_at, updatedAt: row.updated_at,
+      resolutionEvidence: row.resolution_evidence ?? null, actionItemId: row.action_item_id ?? null,
+      actionItem: action ? { id: action.id, title: action.title, status: action.status, resolution: parse(action.resolution_json, null), resolvedAt: action.resolved_at ?? null, resolvedBy: action.resolved_by ?? null } : null,
+      createdAt: row.created_at, updatedAt: row.updated_at,
     };
   }
   #upsert(candidate, at) {

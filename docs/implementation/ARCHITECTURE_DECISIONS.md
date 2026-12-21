@@ -256,3 +256,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-052 — Proactive findings may be explicitly promoted once into an Action Required review item
 
 **Status:** Accepted · **Decision.** Migration `0045_proactive_finding_actions` adds `action_item_id` to proactive_findings. `POST /api/v1/intelligence/findings/:id/action` creates an ActionCenter review item only for an active project-scoped finding (kind review, detail with severity/category/impacts/recommended response/evidence, options investigate/acknowledge/dismiss, requestedBy proactive_finding) and links it. Duplicate, inactive and unscoped requests return 400. Conversion is manual and does not auto-create from response policy, change backlog/work items, auto-remediate, or expose linked action lifecycle/unlink/bulk conversion.
+
+
+## ADR-053 — Proactive finding views include linked action status; only note+resolved resolution is offered from Proactive
+
+**Status:** Accepted · **Decision.** Proactive finding views query the linked action_items row and expose actionItem {id,title,status,resolution,resolvedAt,resolvedBy}. Proactive UI shows the linked status badge and a Resolve action… prompt for open linked items, posting existing action-item resolve with decision/by/note resolution shape. No reject/defer/reopen controls, unlink/bulk conversion, or automatic linked-action resolution when a finding auto-resolves are added.

@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-088 — Linked action status and resolve-from-Proactive flow
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (51/500).**
+
+- Proactive finding view joins linked `action_items` and exposes `actionItem` {id,title,status,resolution,resolvedAt,resolvedBy}; UI shows `action open`/status badge instead of generic created badge and **Resolve action…** for open linked item (prompt note → existing resolve endpoint with decision/by/note shape).
+- Real browser QA: Scan→Create action → UI `action open` + Resolve button; prompt note `Verified from Proactive QA` → UI `action resolved`, button gone; action-item status resolved with note and resolvedBy; finding.actionItem status resolved; unit assertions cover linked action open/resolved. Evidence `reports/evidence/v5-proactive-action-status-2026-12-21.json` + screenshot `v5-proactive-action-status-ui.png`.
+- Limits: only note+resolved supported from Proactive; no reject/defer/reopen controls, unlink/bulk, auto-resolve linked action when finding resolves.
+
 ## CP-2026-12-21-087 — Explicitly convert a Proactive finding into an Action Required review item
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (50/500).**
