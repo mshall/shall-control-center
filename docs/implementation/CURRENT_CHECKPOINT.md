@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-207 — V6.5 addendum merged into roadmap/40-plugin matrix; queue/Goals/plugin/logo workers dispatched
+
+**Status: goal active; V6.5/V6.4/V6.3 active. No V6.5 category Passed; live verified plugins 0/40 at baseline.**
+
+- Read full V6.5 addendum (231 lines): same-window live queue Edit/Delete/Send now real semantics, prompt Goals lifecycle/progress, ≥40 distinct plugins with real adapters and per-row verification, browser account-return lifecycle, unified sidebar IA, animated 53B mascot + language/theme quick controls, 9 acceptance categories. Created V6_5_ROADMAP.md + V6_5_ACCEPTANCE_REGISTER.md (all 40 listed pending audit); linked into roadmap. Goal objective updated.
+- Dispatched exclusive new-file workers from fd92cfb: w48 Goals migration 0063 + service/tests; w49 40-entry catalog/contract + real local adapters/tests + honest per-plugin matrix; w50 living logo motion + language/theme state helpers/tests. Existing V6.4 workers w44 DMG packaging, w46 auth runtime routes, w47 account/profile UI still active.
+
 ## CP-2026-12-21-206 — Google OIDC/auth core merged from w42; 1016 tests
 
 **Status: goal active; V6.4 active; real Google login NOT verified; pinned-Dock click manual pending.**

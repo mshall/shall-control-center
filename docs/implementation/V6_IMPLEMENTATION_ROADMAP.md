@@ -46,3 +46,7 @@ macOS Dock launch, native AppKit host, single-runtime profile precedence, backgr
 ## V6.4 addendum (merged 2026-12-21, integration f5e00a6)
 
 Native macOS Google identity/private user workspaces, safe legacy owner migration, independent DMG Stable/Dev builds without checkout/system Node, user profile/Settings/Account & Login, startup/Dock/background, safe updates/rollback, everyday productivity/diagnostics/emergency controls are now active and prioritized. See `V6_4_ROADMAP.md` and `V6_4_ACCEPTANCE_REGISTER.md`. Preserve V2–V6.3 rows/evidence and owner data.
+
+## V6.5 addendum (merged 2026-12-21, integration fd92cfb)
+
+In-chat live prompt queue Edit/Delete/Send now, first-class prompt Goals, 40-plugin catalog with real adapters and honest per-row verification, connected account lifecycle, unified sidebar/catalog IA, living 53B mascot with language/theme quick controls are now active and prioritized. See `V6_5_ROADMAP.md` and `V6_5_ACCEPTANCE_REGISTER.md`. Preserve V2–V6.4 rows/evidence.
