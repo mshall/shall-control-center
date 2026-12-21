@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-181 — Signed AAB universal APK installs and launches on API35 emulator; 758 tests
+
+**Status: goal active round 29; #35 still Partial; BR-09 still Partial.**
+
+- bundletool 1.18.1 built a universal APK from signed `LanternMeadows-release.aab` (universal 58,479 B SHA `37e3c923…e249`, same owner release cert). Headless AVD `shall_api35` cold boot; install Success; `am start` MainActivity; `topResumedActivity` matched; screenshot `reports/screenshots/v6-aab-emulator-initial.png` shows First Light game (0/3, 0:02, 44 fps · 22.7 ms); fatal logcat matches none in sampled log.
+- Evidence `reports/evidence/v6-aab-emulator-qa-2026-12-21.json`: `ok=true`. Limits: local emulator only; no physical device, Play Console upload/review or monetization; single-launch smoke, not full-level/battery/performance test.
+
 ## CP-2026-12-21-180 — Signed Play-format Android App Bundle built/validated; 758 tests
 
 **Status: goal active round 28; #35 still Partial (no Play upload/physical device/engine mobile-desktop/monetization); BR-09 still Partial.**

@@ -1,0 +1,32 @@
+{
+  "name": "Signed Play-format AAB — universal APK install and launch on API35 emulator",
+  "ok": true,
+  "date": "2026-12-21",
+  "aab": {
+    "path": "reports/builds/LanternMeadows-release.aab",
+    "sha256": "0229cec0a840c45730ce84155debadbf62a497aea4c51d5d70ba960b62cf8d7b",
+    "signedWithOwnerReleaseKeystore": true
+  },
+  "universalApk": {
+    "bytes": 58479,
+    "sha256": "37e3c923fbc715ccc61fcff99c4c2bca85f3d86070640b27cc3af502407be249",
+    "source": "bundletool 1.18.1 build-apks --mode=universal --bundle=reports/builds/LanternMeadows-release.aab, re-signed from the same external owner keystore"
+  },
+  "emulator": {
+    "avd": "shall_api35",
+    "apiLevel": 35,
+    "headless": true,
+    "install": "Success",
+    "launchCommand": "am start -n com.shall.controlcenter.lanternmeadows/.MainActivity",
+    "topResumedActivity": "com.shall.controlcenter.lanternmeadows/.MainActivity",
+    "fatalLogcatMatches": [],
+    "launchScreenshot": "reports/screenshots/v6-aab-emulator-initial.png",
+    "screenshotSha256": "bfc450b31a8e6de3534d06ab7ee008db610ea1cf8aa1f6b4d105a06ce0a3b4ef",
+    "observed": "First Light gameplay rendered (0/3 fireflies, 0:02, 0 stumbles, 44 fps · 22.7 ms)"
+  },
+  "limits": [
+    "Validated as a universal APK generated from the signed AAB and installed on a local headless API35 emulator; no physical-device test.",
+    "No Play Console upload, store review, or real monetization.",
+    "Single launch smoke with screenshot; no full-level completion or extended performance/battery testing on this build."
+  ]
+}
