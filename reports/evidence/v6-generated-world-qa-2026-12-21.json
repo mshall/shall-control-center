@@ -1,0 +1,22 @@
+{
+  "assetId": "ast_6d5f515d-4eb",
+  "worldSeed": 42,
+  "linkExposed": true,
+  "linkHasWorldParam": true,
+  "initial": {
+    "levelId": "generated",
+    "levelTitle": "Generated World",
+    "firefliesTotal": 4,
+    "status": "playing"
+  },
+  "sameGeometry": true,
+  "final": {
+    "status": "all_complete",
+    "runComplete": true,
+    "completedLevels": [
+      0
+    ],
+    "fireflies": 4
+  },
+  "consoleErrors": []
+}

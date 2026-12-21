@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-106 — V6 generated Creative Studios world is playable through the reference game
+
+**Status: private development branch; 601 tests (600 pass, 1 skipped); goal active.**
+
+- Reference game now parses an optional `?world=<base64 JSON>` query, validates finite coordinates/bounds/wall+firefly limits and loads a single **Generated World** level (no changes to the three default levels). On external world load it starts a clean run while preserving language/variant/mute settings. Creative Studios world asset cards expose **Play generated world** link built from the stored world spec.
+- Browser QA `reports/evidence/v6-generated-world-qa-2026-12-21.json` + `v6-generated-world-play.png`: created seed-42 world asset, UI exposed `/game/?world=…`, opened link, game reported `levelId=generated`, 4 fireflies, geometry matched asset walls/fireflies; collected all via gameplay and reached exit (`status=all_complete`, `runComplete=true`, completedLevels [0]); zero console errors.
+- `v6-game-reference.test.js` extended to assert the validated world-query parser/message; source/dist rebuilt deterministically.
+- Limits: generated world query link is local play only; no engine export or persistent binding to game project defaults; unsafe/invalid world specs fall back to default game; Animation/Character previews are not bound into gameplay.
+
 ## CP-2026-12-21-105 — V6 durable checkpointed builds with interruption recovery
 
 **Status: private development branch; 601 tests (600 pass, 1 skipped); goal active.**

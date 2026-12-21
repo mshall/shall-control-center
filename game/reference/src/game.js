@@ -8,6 +8,20 @@ const LEVELS = [
   { id: 'brook', title: { en: 'Babbling Brook', ar: 'الجدول المتموج' }, seed: 23, start: { x: 62, y: 282 }, exit: { x: 552, y: 62, w: 62, h: 64 }, walls: [[220,56,28,92],[220,196,28,146],[420,56,28,72],[420,176,28,166],[100,100,100,20]], fireflies: [[160,82],[300,250],[360,90],[520,250]], shadow: { x: 332, y: 164, speed: 36 } },
   { id: 'grove', title: { en: 'Moonlit Grove', ar: 'الحرج المقمر' }, seed: 37, start: { x: 64, y: 300 }, exit: { x: 556, y: 278, w: 62, h: 64 }, walls: [[120,56,24,150],[120,250,24,92],[250,56,24,100],[250,200,24,142],[380,56,24,170],[380,270,24,72],[500,120,24,120],[500,280,24,62]], fireflies: [[70,90],[200,160],[300,300],[430,100],[570,80]], shadow: { x: 450, y: 300, speed: 42 } },
 ];
+function externalWorldFromQuery() {
+  try {
+    const raw = new URLSearchParams(location.search).get('world'); if (!raw) return null;
+    let b64 = raw.replace(/-/g, '+').replace(/_/g, '/'); while (b64.length % 4) b64 += '='; const spec = JSON.parse(atob(b64)); if (!spec || typeof spec !== 'object') return null;
+    const num = (v) => typeof v === 'number' && Number.isFinite(v); const start = spec.start, exit = spec.exit;
+    if (!start || !num(start.x) || !num(start.y) || !exit || !num(exit.x) || !num(exit.y) || !num(exit.w) || !num(exit.h)) return null;
+    const walls = Array.isArray(spec.walls) ? spec.walls.filter((w) => Array.isArray(w) && w.length === 4 && w.every(num)).slice(0, 80) : [];
+    const fireflies = Array.isArray(spec.fireflies) ? spec.fireflies.filter((f) => Array.isArray(f) && f.length === 2 && f.every(num)).slice(0, 40) : [];
+    const inBox = (x, y, m = 0) => x >= m && x <= 640 - m && y >= m && y <= 360 - m;
+    if (!fireflies.length || !inBox(start.x, start.y, 20) || !inBox(exit.x, exit.y) || walls.some((w) => w[2] <= 0 || w[3] <= 0 || w[2] > 640 || w[3] > 360)) return null;
+    return { id: 'generated', title: { en: 'Generated World', ar: 'عالم مولد' }, seed: Number(spec.seed) || 42, start: { x: start.x, y: start.y }, exit: { x: exit.x, y: exit.y, w: exit.w, h: exit.h }, walls, fireflies: fireflies.map((f) => [f[0], f[1]]), shadow: spec.shadow ? { x: Math.max(30, Math.min(610, start.x + 40)), y: Math.max(70, Math.min(330, start.y - 40)), speed: 36 } : null };
+  } catch { return null; }
+}
+const externalWorld = externalWorldFromQuery(); if (externalWorld) { LEVELS.length = 0; LEVELS.push(externalWorld); }
 const PALETTES = {
   classic: { bg: '#efe1c4', ground: '#e2cfa8', tuft: '#c7b182', wall: '#5c6b43', wallTop: '#7a8a5b', ink: '#3b2b1d', firefly: '#ffd166', player: '#c96b32', playerDark: '#8f3f1e', lantern: '#ffb347', exit: '#88663b', exitOpen: '#f6bd4c', shadow: '#463754' },
   twilight: { bg: '#101827', ground: '#172237', tuft: '#26354d', wall: '#28453f', wallTop: '#386158', ink: '#f1e7d8', firefly: '#ffe39a', player: '#f19253', playerDark: '#a8572a', lantern: '#ffd08a', exit: '#6f6b52', exitOpen: '#ffbf5a', shadow: '#7460a0' },
@@ -157,4 +171,4 @@ window.__shallGame = {
   setVariant(variant) { if (variant === 'twilight' || variant === 'classic') { if (save.variant !== variant) { save.variant = variant; resetRun(); } } },
   setMuted(muted) { save.muted = Boolean(muted); applyTranslations(); persist(); },
 };
-applyTranslations(); loadLevel(run.levelIndex, { resetTime: false }); persist(); requestAnimationFrame(frame);
+applyTranslations(); if (externalWorld) { resetRun(); flashMessage(save.language === 'ar' ? 'تم تحميل عالم مولد من استوديوهات الإبداع.' : 'Generated world loaded from Creative Studios.', 3600); } else { loadLevel(run.levelIndex, { resetTime: false }); persist(); } requestAnimationFrame(frame);

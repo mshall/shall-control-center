@@ -21,7 +21,13 @@ paid provider, AI image/audio service or network call is used.
 - `{kind:'world', name, theme:'meadow'|'twilight'|'frost', seed}` — deterministic
   seeded generator produces width/height, start, exit, 6 corridor walls, 4
   non-overlapping fireflies, shadow flag and a local SVG preview. World specs are
-  validated to bounds and are **not yet imported into playable levels**.
+  validated to bounds.
+- **Play generated world (CP-106):** each world asset card exposes a
+  `/game/?world=<base64url-json>` link. The reference game validates/sanitizes the
+  encoded spec (finite coordinates, bounds, wall/firefly limits), loads it as a
+  single generated level and completes normally. This is an explicit local play
+  link, not an engine export; generated worlds are not written into the three
+  default levels.
 
 ## Animation Studio
 - `{kind:'animation', name, characterAssetId, clip:'idle'|'hop'|'glide', durationMs}`
@@ -42,9 +48,13 @@ paid provider, AI image/audio service or network call is used.
 - Real Playwright QA: `reports/evidence/v6-creative-studios-qa-2026-12-21.json`:
   generated Character (Ember Fox), World (seed 42), Animation (Hop) via Game
   Studio modal, previews loaded, animation check marked approved, safe SVG import
-  added; zero console errors. Screenshot `v6-creative-studios.png`.
+  added; zero console errors. Screenshot `v6-creative-studios.png`. Generated-world
+  play QA: `reports/evidence/v6-generated-world-qa-2026-12-21.json` +
+  `v6-generated-world-play.png` — UI link opened `/game/?world=…`, loaded one
+  generated level with matching walls/fireflies, collected all 4 and reached exit
+  (`all_complete`), zero console errors.
 
 **Limits:** original procedural art only (not production-quality/multi-format
 assets), no AI generation/3D/audio asset studio, no audio/runtime asset binding
-to the playable game yet, generated world not yet playable/exported to an engine,
+to the playable game yet; generated worlds are playable via explicit query link but not exported to an engine,
 no engine project/build or external marketplace integration.
