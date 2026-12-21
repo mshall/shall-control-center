@@ -1,0 +1,179 @@
+{
+  "model": {
+    "id": "m_792e2627",
+    "identifier": "qwen2.5-coder:7b",
+    "lifecycle": "active"
+  },
+  "dataSource": "sqlite backup copy of live DB with active model rows; no manual model inserts",
+  "projectId": "p_06c8e3cd",
+  "grant": {
+    "id": "pg_3b1c1f43-86f",
+    "mode": "full_admin",
+    "scope_type": "session",
+    "scope_id": null,
+    "ttl_seconds": 3600,
+    "created_at": "2026-12-21T11:40:38.358Z",
+    "expires_at": "2026-12-21T12:40:38.358Z",
+    "revoked_at": null
+  },
+  "run": {
+    "id": "pr_92c9abee",
+    "status": "completed",
+    "error": null,
+    "outputText": "Fixed the add() function in calc.js to return the sum. All tests passed.",
+    "requestedModelId": "m_792e2627",
+    "modelId": "qwen2.5-coder:7b",
+    "role": "backend-engineer",
+    "mode": "execute",
+    "permissionMode": "full_admin",
+    "permissionGrantId": "pg_3b1c1f43-86f",
+    "steps": [
+      {
+        "label": "Queued",
+        "detail": "explicit project p_06c8e3cd \u00b7 mode execute \u00b7 permission full_admin \u00b7 model explicit \u00b7 priority medium"
+      },
+      {
+        "label": "Prompt received",
+        "detail": "107 chars \u00b7 priority medium \u00b7 mode execute \u00b7 permission full_admin"
+      },
+      {
+        "label": "Context",
+        "detail": "project p_06c8e3cd \u00b7 repository repo_24686e93 \u00b7 execution ex_955014b3-bf6e-4264-bd32-f06855a30364"
+      },
+      {
+        "label": "Classification",
+        "detail": "INTERNAL \u00b7 allowed"
+      },
+      {
+        "label": "Work item created",
+        "detail": "wi_81353333 \u00b7 3 acceptance criteria"
+      },
+      {
+        "label": "Role selected",
+        "detail": "backend-engineer \u00b7 explicit \u00b7 role explicitly selected by owner: backend-engineer"
+      },
+      {
+        "label": "Explicit model",
+        "detail": "qwen2.5-coder:7b \u00b7 selected by owner"
+      },
+      {
+        "label": "Routing",
+        "detail": "role \"Backend Engineer\" (backend-engineer) \u00b7 mode \"automatic\""
+      },
+      {
+        "label": "Routing",
+        "detail": "selected \"kimi-cli\" \u2014 weighted score 0.973 over 3 known criteria ({\"success\":0.86,\"cost\":0.8,\"speed\":0.8}) \u00b7 role preference boost +0.15"
+      },
+      {
+        "label": "Routing",
+        "detail": "explicit owner model selection \"qwen2.5-coder:7b\" honored; no automatic substitution"
+      },
+      {
+        "label": "Workflow",
+        "detail": "backlog \u2192 in_progress"
+      },
+      {
+        "label": "Directory authorized",
+        "detail": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-real-fulladmin-fixture"
+      },
+      {
+        "label": "Dispatch",
+        "detail": "controlled local coding agent \u00b7 model \"qwen2.5-coder:7b\" \u00b7 on-device"
+      },
+      {
+        "label": "Agent turn",
+        "detail": "1"
+      },
+      {
+        "label": "Tool read_file",
+        "detail": "ok"
+      },
+      {
+        "label": "Agent turn",
+        "detail": "2"
+      },
+      {
+        "label": "Tool replace_text",
+        "detail": "ok"
+      },
+      {
+        "label": "Agent turn",
+        "detail": "3"
+      },
+      {
+        "label": "Tool write_file",
+        "detail": "ok"
+      },
+      {
+        "label": "Agent turn",
+        "detail": "4"
+      },
+      {
+        "label": "Tool run_command",
+        "detail": "ok"
+      },
+      {
+        "label": "Agent turn",
+        "detail": "5"
+      },
+      {
+        "label": "Verification",
+        "detail": "npm test"
+      },
+      {
+        "label": "Verification result",
+        "detail": "exit 0"
+      },
+      {
+        "label": "Workflow",
+        "detail": "in_progress \u2192 testing"
+      },
+      {
+        "label": "Verified implementation",
+        "detail": "1 file(s) changed \u00b7 npm test exited 0"
+      }
+    ]
+  },
+  "workItem": {
+    "id": "wi_81353333",
+    "project_id": "p_06c8e3cd",
+    "stage": "testing"
+  },
+  "checkpoint": {
+    "status": "verified",
+    "changedFiles": [
+      "calc.js"
+    ],
+    "summary": {
+      "executionId": "ex_955014b3-bf6e-4264-bd32-f06855a30364",
+      "contextId": "ea021f1f5ed1442f5070593b30bb0dd0418c8a4f1a86c34cf410da795f7bf54d",
+      "projectId": "p_06c8e3cd",
+      "repositoryId": "repo_24686e93",
+      "worktreeId": null,
+      "summary": "Fixed the add() function in calc.js to return the sum. All tests passed.",
+      "iterations": 5,
+      "toolCalls": 4,
+      "verification": {
+        "passed": true,
+        "requiredChange": true,
+        "command": [
+          "npm",
+          "test"
+        ],
+        "exitCode": 0,
+        "outputExcerpt": "\n> test\n> node --test\n\n\u2714 adds (0.252042ms)\n\u2139 tests 1\n\u2139 suites 0\n\u2139 pass 1\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 38.226541\n",
+        "durationMs": 146
+      },
+      "changed": true,
+      "diffHash": "74c0fff2ed4eddc70c5552cfe89a525922c700df860db52a15e329475063870d",
+      "diffExcerpt": "diff --git a/calc.js b/calc.js\nindex 29b3851..0ecf3b8 100644\n--- a/calc.js\n+++ b/calc.js\n@@ -1,3 +1,3 @@\n export function add(a, b) {\n-  return a - b;\n-}\n+  return a + b;\n+}\n\\ No newline at end of file\n",
+      "reason": null,
+      "status": "verified"
+    }
+  },
+  "calcFile": "export function add(a, b) {\n  return a + b;\n}",
+  "diff": "diff --git a/calc.js b/calc.js\nindex 29b3851..0ecf3b8 100644\n--- a/calc.js\n+++ b/calc.js\n@@ -1,3 +1,3 @@\n export function add(a, b) {\n-  return a - b;\n-}\n+  return a + b;\n+}\n\\ No newline at end of file\n",
+  "testOutputTail": "\n> test\n> node --test\n\n\u2714 adds (0.258292ms)\n\u2139 tests 1\n\u2139 suites 0\n\u2139 pass 1\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 42.419166\n",
+  "testExitCode": 0,
+  "verification": "Real qwen2.5-coder:7b through controlled local coding agent with Full Admin grant: read_file, replace_text, write_file, run_command, npm test exit 0; checkpoint verified and file changed."
+}

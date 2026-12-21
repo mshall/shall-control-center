@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-125 — V6 real Full Admin execute run edits a git fixture with qwen2.5-coder:7b, tests pass, checkpoint verified
+
+**Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**
+
+- Started Ollama server again for QA (then stopped). Used a temp sqlite backup copy of live DB (active local models incl. qwen2.5-coder:7b); created isolated git fixture `/tmp/.../shall-real-fulladmin-fixture` with `calc.js` returning `a - b` and `test/calc.test.js` asserting add(2,3)=5. Created project with repoPath, issued project-scoped Full Admin session grant (3600s), posted `mode:execute role:backend-engineer modelId:m_792e2627 permissionMode:full_admin permissionGrantId:pg_3b1c1f43-86f` prompt to fix add()/run tests/finish.
+- Real run `pr_92c9abee` (project p_06c8e3cd) completed with output "Fixed the add() function in calc.js to return the sum. All tests passed." Steps: explicit qwen2.5-coder:7b honored, Dispatch controlled local coding agent on-device, 5 agent turns, read_file ok, replace_text ok, write_file ok, run_command ok, Verification npm test / exit 0, Workflow in_progress→testing, Verified implementation 1 file changed/npm test exited 0. `calc.js` changed to `return a + b;`; `git diff` shows a−b→a+b; direct `npm test` exit 0 (pass 1). Work item wi_81353333 stage testing (not self-completed); checkpoint verified, changed_files ["calc.js"], iterations 5/toolCalls 4.
+- Evidence `reports/evidence/v6-real-full-admin-coding-qa-2026-12-21.json` (built from actual run/checkpoint/diff/test after script post-query error; no result fabricated/rerun). Acceptance **07 → Pass (real full-admin code edit)**; roadmap permissions updated. Tests remain 607 (no product code change).
+- Limits: one small git fixture/one real model/one code edit; not a large-repo/worker/device/paid-provider or autonomous production run; no human review of diff; session grant not revoked in this run; server stopped after QA.
+
 ## CP-2026-12-21-124 — V6 real Ollama local model execution: explicit active live-catalog model + AUTO return real answers
 
 **Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**
