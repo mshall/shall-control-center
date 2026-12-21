@@ -21,7 +21,7 @@ export class DeviceService {
   createPairingToken({ userId, label = null, permissionProfile = 'operator' }) {
     const profiles = ['viewer', 'operator', 'reviewer', 'owner'];
     if (!profiles.includes(permissionProfile)) throw new Error(`permissionProfile must be one of ${profiles.join(', ')}`);
-    const token = randomBytes(6).toString('base64url').toUpperCase().replace(/[-_]/g, '').slice(0, 8); // human-typable code
+    const token = randomBytes(6).toString('base64url').toUpperCase().replace(/[-_]/g, 'X').slice(0, 8); // human-typable 8-char code (always 6-8)
     const id = `pt_${randomBytes(8).toString('hex')}`;
     this.db.prepare('INSERT INTO pairing_tokens (id, user_id, token_hash, label, expires_at, permission_profile) VALUES (?,?,?,?,?,?)')
       .run(id, userId, hash(token), label, new Date(Date.now() + PAIRING_TTL_MS).toISOString(), permissionProfile);
