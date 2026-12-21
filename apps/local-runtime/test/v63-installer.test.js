@@ -491,3 +491,14 @@ test('launcher health check is bounded and does not open a browser for an unheal
   assert.ok(elapsed < 15_000, `health check exceeded its bound (${elapsed}ms)`);
   assert.match(readFileSync(join(home, LAUNCHER_LOG_REL), 'utf8'), /did not pass its health check/);
 });
+
+test('installer integrates native AppKit host when source is present, retaining legacy wrapper only for fixture repos', async () => {
+  const installer = readFileSync(INSTALLER, 'utf8');
+  assert.match(installer, /build-macos-native-host\.sh/);
+  assert.match(installer, /native\/ShallHost\.swift/);
+  assert.match(installer, /EXECUTABLE_NAME="ShallHost"/);
+  assert.match(installer, /codesign --verify --deep --strict/);
+  const build = readFileSync(resolve(ROOT, 'scripts/build-macos-native-host.sh'), 'utf8');
+  assert.match(build, /ShallHost\.swift/);
+  assert.match(build, /CFBundleIdentifier<\/key><string>com\.shall\.controlcenter\.personal/);
+});
