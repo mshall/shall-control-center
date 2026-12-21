@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-215 — V6.5 plugin Discover/Tools picker UI module merged from w53; 1145 tests
+
+**Status: goal round 34; V6.5/V6.4 active; live verified plugins 4/40; real Google login unverified.**
+
+- Merged w53 (`356afef`/`6f9102a`) as `9bb368b`: `pluginDiscover.js` pure browser-safe Discover and Tools picker module (40 grouped cards/search parity incl typos+Arabic/category chips/details/status distinctions/tools include-exclude+wpr restrictions/escape+theme-safe CSS/keyboard helpers) + 12 tests. Not wired to app.js/v3-client/icons; no real artwork bundled.
+- Full suite **1145 tests, 1143 pass, 0 fail, 2 skipped**. Remaining 7 wave-4 workers active: w52 queue/Goals UI, w54 auth sessions, w55 plugin connections, w56 Stable DMG QA, w57 native Dock/Quick Chat, w58 principal authz, w59 update center UI.
+
 ## CP-2026-12-21-214 — Combined live loopback-IdP auth + account UI smoke; other workers still active
 
 **Status: goal round 33; V6.4/V6.5 active; real Google login still unverified.**
