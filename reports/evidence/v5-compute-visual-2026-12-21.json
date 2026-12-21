@@ -1,0 +1,11 @@
+{
+  "result": {
+    "hasNode": true,
+    "hasSpecs": true,
+    "hasLease": true,
+    "hasReleased": true,
+    "hasNote": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

@@ -911,6 +911,20 @@ export function seedFullApplicationState(db, { dataDir }) {
     detail_json: '{"previewKind":"browser","environment":"synthetic-test"}', created_at: T0,
   });
 
+  insert('compute_nodes', {
+    id: 'cn_syn_1', owner_user_id: 'u_owner', name: 'Synthetic compute node', os: 'macOS', arch: 'arm64',
+    cpu_cores: 8, memory_gb: 16, gpu: 'Apple Silicon synthetic', local_runtimes_json: '["ollama"]',
+    installed_models_json: '["synthetic-model"]', supported_tools_json: '["tests"]',
+    available_storage_gb: 100, network_health: 'online', supported_classifications_json: '["project_internal"]',
+    execution_permissions_json: '{"git":"read"}', max_concurrent_leases: 1, status: 'enrolled',
+    last_heartbeat_at: T0, created_at: T0, updated_at: T0,
+  });
+  insert('compute_leases', {
+    id: 'cl_syn_1', node_id: 'cn_syn_1', project_id: 'p_alpha', worker_id: 'synthetic-worker',
+    task_ref: 'synthetic-task', classification: 'project_internal', status: 'active',
+    lease_expires_at: '2099-01-01T00:00:00.000Z', last_heartbeat_at: T0, created_at: T0, updated_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

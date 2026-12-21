@@ -184,3 +184,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-037 — Managed preview records explicit authorization scope and control ownership; no live stream/automation is claimed
 
 **Status:** Accepted · **Decision.** Migration `0034_preview_sessions` stores bound preview scopes, control state and append-only events. Browser sessions require ≥1 authorized domain; desktop/mobile require authorized application. Owner takeover marks agent operations blocked; returning control restores agent ownership; pause/resume preserves owner; ended/revoked reject further control changes. `assertAgentCanOperate` enforces active agent ownership. This slice does not stream or automate a browser/desktop, capture screenshots or execute manual actions; it is the control/authorization contract for future computer-use integration.
+
+## ADR-038 — Compute workers are separate from remote-control devices; leases reserve ownership only under one coordinator
+
+**Status:** Accepted · **Decision.** Migration `0035_compute_network` stores owner-scoped engineering worker nodes and expiring work leases. One authoritative host coordinator remains; no duplicate executor/scheduler is created in this slice. Lease acquire requires enrolled node, non-offline/fresh heartbeat, supported classification and capacity; renew/release check worker ownership; pause/revoke expire active leases. Records do not install worker software, discover LAN nodes, authenticate tokens, transfer repositories/artifacts or execute tasks.

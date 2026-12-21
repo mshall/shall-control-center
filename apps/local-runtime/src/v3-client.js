@@ -33,6 +33,7 @@ const VIEW_META = {
   market: ['Product Intelligence', 'Source-tracked market observations and reviewable opportunity backlog'],
   design: ['Shall Design Studio', 'Design systems, tokens, component inventory and visual annotations with explicit review checks'],
   previews: ['Managed Previews', 'Authorized preview scope, owner takeover/handover and append-only control history'],
+  compute: ['Compute Network', 'Authorized engineering worker nodes with capabilities, heartbeats and expiring work leases'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -66,6 +67,7 @@ const NAV = [
   { id: 'market', label: 'Product Intel', icon: '◍', secondary: true },
   { id: 'design', label: 'Design Studio', icon: '✧', secondary: true },
   { id: 'previews', label: 'Previews', icon: '⊡', secondary: true },
+  { id: 'compute', label: 'Compute Network', icon: '▥', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -83,7 +85,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -305,6 +307,7 @@ async function loadCurrentView() {
     else if (state.view === 'market') await loadMarket();
     else if (state.view === 'design') await loadDesign();
     else if (state.view === 'previews') await loadPreviews();
+    else if (state.view === 'compute') await loadCompute();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1691,6 +1694,42 @@ function openPreviewNewModal() {
   $('#pv-title').focus();
 }
 
+async function loadCompute() {
+  const [nData, lData, summary] = await Promise.all([api('/api/v1/compute/nodes'), api('/api/v1/compute/leases' + projectQuery()), api('/api/v1/compute/summary')]);
+  const nodes = nData.nodes || []; const leases = lData.leases || []; state.computeNodes = nodes;
+  const nodeCards = nodes.length ? nodes.map((n) => `<div class="card" style="margin-bottom:8px;"><div class="row"><span class="status st-${n.status === 'enrolled' ? 'done' : n.status === 'paused' ? 'pending' : 'blocked'}">${esc(n.status)}</span><strong style="flex:1;">${esc(n.name)}</strong><span class="badge ${n.networkHealth === 'online' ? 'green' : n.networkHealth === 'offline' ? 'red' : 'orange'}">${esc(n.networkHealth)}</span></div><div class="muted small" style="margin-top:4px;">${esc(n.os)} · ${esc(n.arch)} · ${esc(n.cpuCores ?? '—')} cores · ${esc(n.memoryGb ?? '—')} GB memory${n.gpu ? ' · ' + esc(n.gpu) : ''} · storage ${esc(n.availableStorageGb ?? '—')} GB</div><div class="muted small">Runtimes: ${esc((n.localRuntimes || []).join(', ') || 'none')} · models: ${esc((n.installedModels || []).join(', ') || 'none')} · tools: ${esc((n.supportedTools || []).join(', ') || 'none')}</div><div class="muted small">Classifications: ${esc((n.supportedClassifications || []).join(', ') || 'none')} · max leases ${esc(n.maxConcurrentLeases)} · heartbeat ${esc(fmtTime(n.lastHeartbeatAt))}</div><div class="row" style="margin-top:6px;">${n.status !== 'revoked' ? `<button class="btn small" data-compute-heartbeat="${esc(n.id)}">Heartbeat online</button>` : ''}${n.status === 'enrolled' ? `<button class="btn small ghost" data-compute-status="paused" data-compute-node="${esc(n.id)}">Pause node</button>` : n.status === 'paused' ? `<button class="btn small ghost" data-compute-status="enrolled" data-compute-node="${esc(n.id)}">Resume node</button>` : ''}${n.status !== 'revoked' ? `<button class="btn small ghost" data-compute-status="revoked" data-compute-node="${esc(n.id)}">Revoke…</button>` : ''}</div></div>`).join('') : '<div class="empty"><p>No compute nodes registered. Remote-control devices are intentionally separate from worker nodes.</p></div>';
+  const leaseCards = leases.length ? leases.map((l) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="status st-${l.status === 'active' ? 'in_progress' : l.status === 'completed' ? 'done' : l.status === 'expired' ? 'blocked' : 'pending'}">${esc(l.status)}</span><strong style="flex:1;">${esc(l.taskRef)}</strong><span class="muted small">${esc(l.workerId)}</span></div><div class="muted small" style="margin-top:4px;">node ${esc(l.nodeId)} · project ${esc(l.projectId)} · classification ${esc(l.classification)} · expires ${esc(fmtTime(l.leaseExpiresAt))}</div>${l.status === 'active' ? `<div class="row" style="margin-top:5px;"><button class="btn small" data-compute-renew="${esc(l.id)}">Renew lease</button><button class="btn small ghost" data-compute-release="${esc(l.id)}">Release</button></div>` : ''}</div>`).join('') : '<div class="muted small">No leases in this project.</div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Compute Network</h2><p>Authorized engineering worker nodes with capability metadata, heartbeats and expiring leases. Separate from remote-control devices; one host coordinator; no task execution is started by a lease record.</p></div><div class="row"><button class="btn" data-compute-recover>Recover expired</button><button class="btn" data-compute-lease-new>＋ Acquire lease</button><button class="btn primary" data-compute-node-new>＋ Register node</button></div></div>
+    <div class="filters"><span class="chip active">Nodes <span class="n">${summary.nodes}</span></span><span class="chip">Active leases <span class="n">${summary.activeLeases}</span></span><span class="chip">Expired <span class="n">${summary.byLeaseStatus?.expired ?? 0}</span></span></div>
+    <div class="muted small" style="margin:5px 0 9px;">${esc(summary.note)}</div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Worker nodes</div>${nodeCards}</div><div><div class="section-heading muted small">Work leases</div>${leaseCards}</div></div></div>`;
+}
+function openComputeNodeModal() {
+  openModal(`<h2 id="v3-modal-title">Register compute node</h2><p>Register an authorized engineering worker. This is separate from mobile remote-control devices and does not install software or transfer repositories.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cn-name">Name</label><input class="input" id="cn-name" placeholder="MacBook Pro" /></div><div class="form-row" style="flex:1;"><label for="cn-os">OS</label><input class="input" id="cn-os" value="macOS" /></div><div class="form-row" style="flex:1;"><label for="cn-arch">Architecture</label><input class="input" id="cn-arch" value="arm64" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cn-cpu">CPU cores</label><input class="input" id="cn-cpu" type="number" min="1" /></div><div class="form-row" style="flex:1;"><label for="cn-mem">Memory GB</label><input class="input" id="cn-mem" type="number" step="any" min="0" /></div><div class="form-row" style="flex:1;"><label for="cn-storage">Available storage GB</label><input class="input" id="cn-storage" type="number" step="any" min="0" /></div></div>
+    <div class="form-row"><label for="cn-gpu">GPU</label><input class="input" id="cn-gpu" placeholder="Apple Silicon GPU" /></div>
+    <div class="form-row"><label for="cn-runtimes">Local runtimes (one per line)</label><textarea class="input" id="cn-runtimes" rows="2"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cn-models">Installed models (one per line)</label><textarea class="input" id="cn-models" rows="2"></textarea></div><div class="form-row" style="flex:1;"><label for="cn-tools">Supported tools (one per line)</label><textarea class="input" id="cn-tools" rows="2"></textarea></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cn-classes">Supported classifications (one per line)</label><textarea class="input" id="cn-classes" rows="2">project_internal</textarea></div><div class="form-row" style="flex:1;"><label for="cn-max">Max concurrent leases</label><input class="input" id="cn-max" type="number" min="1" max="32" value="1" /></div></div>
+    <div class="form-actions"><button class="btn" id="cn-cancel">Cancel</button><button class="btn primary" id="cn-save">Register node</button></div>`);
+  $('#cn-cancel').onclick = closeModal;
+  $('#cn-save').onclick = async () => { const lines = (id) => document.getElementById(id).value.split('\n').map((x) => x.trim()).filter(Boolean); try { await post('/api/v1/compute/nodes', { name: $('#cn-name').value.trim(), os: $('#cn-os').value.trim(), arch: $('#cn-arch').value.trim(), cpuCores: $('#cn-cpu').value ? Number($('#cn-cpu').value) : null, memoryGb: $('#cn-mem').value ? Number($('#cn-mem').value) : null, availableStorageGb: $('#cn-storage').value ? Number($('#cn-storage').value) : null, gpu: $('#cn-gpu').value.trim() || null, localRuntimes: lines('cn-runtimes'), installedModels: lines('cn-models'), supportedTools: lines('cn-tools'), supportedClassifications: lines('cn-classes'), maxConcurrentLeases: Number($('#cn-max').value || 1) }); closeModal(); await loadCompute(); toast('Compute node registered.'); } catch (error) { toast(error.message); } };
+  $('#cn-name').focus();
+}
+function openComputeLeaseModal() {
+  const nodes = (state.computeNodes || []).filter((n) => n.status === 'enrolled');
+  if (!nodes.length) { toast('Register or resume an enrolled compute node first.'); return; }
+  openModal(`<h2 id="v3-modal-title">Acquire work lease</h2><p>Leases expire and are owned by one worker. This records ownership only; it does not start execution.</p>
+    <div class="form-row"><label for="cl-node">Node</label><select class="select" id="cl-node">${nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.name)} · ${esc(n.networkHealth)}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cl-worker">Worker id</label><input class="input" id="cl-worker" placeholder="worker-1" /></div><div class="form-row" style="flex:1;"><label for="cl-task">Task reference</label><input class="input" id="cl-task" placeholder="prompt/task reference" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cl-class">Classification</label><input class="input" id="cl-class" value="project_internal" /></div><div class="form-row" style="flex:1;"><label for="cl-ttl">TTL seconds</label><input class="input" id="cl-ttl" type="number" min="1" max="86400" value="900" /></div></div>
+    <div class="form-actions"><button class="btn" id="cl-cancel">Cancel</button><button class="btn primary" id="cl-save">Acquire lease</button></div>`);
+  $('#cl-cancel').onclick = closeModal;
+  $('#cl-save').onclick = async () => { try { await post('/api/v1/compute/leases', { nodeId: $('#cl-node').value, projectId: state.projectId, workerId: $('#cl-worker').value.trim(), taskRef: $('#cl-task').value.trim(), classification: $('#cl-class').value.trim(), ttlSeconds: Number($('#cl-ttl').value || 900) }); closeModal(); await loadCompute(); toast('Work lease acquired.'); } catch (error) { toast(error.message); } };
+  $('#cl-worker').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1847,6 +1886,19 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'compute') {
+    if (t.hasAttribute('data-compute-node-new')) { openComputeNodeModal(); return; }
+    if (t.hasAttribute('data-compute-lease-new')) { openComputeLeaseModal(); return; }
+    if (t.dataset.computeHeartbeat) { post(`/api/v1/compute/nodes/${encodeURIComponent(t.dataset.computeHeartbeat)}/heartbeat`, { networkHealth: 'online' }).then(() => loadCompute()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.computeStatus && t.dataset.computeNode) {
+      if (t.dataset.computeStatus === 'revoked' && !confirm('Revoke this compute node? Active leases will be expired and heartbeats will be refused.')) return;
+      post(`/api/v1/compute/nodes/${encodeURIComponent(t.dataset.computeNode)}/status`, { status: t.dataset.computeStatus }).then(() => loadCompute()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.computeRenew) { post(`/api/v1/compute/leases/${encodeURIComponent(t.dataset.computeRenew)}/heartbeat`, { ttlSeconds: 900 }).then(() => loadCompute()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.computeRelease) { post(`/api/v1/compute/leases/${encodeURIComponent(t.dataset.computeRelease)}/release`, { status: 'released' }).then(() => loadCompute()).catch((error) => toast(error.message)); return; }
+    if (t.hasAttribute('data-compute-recover')) { post('/api/v1/compute/leases/recover-expired', {}).then((r) => { toast(`Recovered ${r.recovered} expired lease(s).`); return loadCompute(); }).catch((error) => toast(error.message)); return; }
     return;
   }
   if (state.view === 'previews') {

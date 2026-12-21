@@ -87,6 +87,10 @@ Implemented migration 0033, design systems/tokens/components/annotations, explic
 
 Implemented migration 0034, scoped preview sessions, owner takeover/instruction/handover, pause/resume/end/revoke, append-only control events, agent-operation assertion, HTTP and Managed Previews UI (563 tests, 562 pass, 1 skip; browser audit and screenshot). Next: actual browser/desktop preview streaming, screenshot capture/visual validation, real manual takeover, UI automation/computer use, mobile emulator and controlled annotation capture.
 
+### Compute Network update (CP-057)
+
+Implemented migration 0035, owner-scoped worker nodes with capability metadata, heartbeats, expiring leases, worker-owned renew/release, expiry recovery, HTTP and Compute Network UI (566 tests, 565 pass, 1 skip; browser audit and screenshot). Next: secure worker enrollment/auth, node installation/discovery, repository/artifact transfer, task execution and automatic scheduling; commercial edition readiness; full V5 QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -126,6 +126,7 @@ export function createApp({
   const productIntelligence = new ProductIntelligenceService(db);
   const designStudio = new DesignStudioService(db);
   const previews = new PreviewService(db);
+  const computeNetwork = new ComputeNetworkService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3308,6 +3309,19 @@ export function createApp({
   app.post('/api/v1/previews/:id/end', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.end(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/previews/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(previews.revoke(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
 
+  // --- V5.0 Multi-Device Compute Network ---------------------------------------
+  app.get('/api/v1/compute/nodes', (c) => c.json({ nodes: computeNetwork.listNodes({ ownerUserId: bootstrap.owner.id }) }));
+  app.post('/api/v1/compute/nodes', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.registerNode({ ...body, ownerUserId: bootstrap.owner.id }), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/compute/nodes/:id', (c) => { const n = computeNetwork.getNode(c.req.param('id')); return n && n.ownerUserId === bootstrap.owner.id ? c.json(n) : c.json({ error: 'compute node not found' }, 404); });
+  app.post('/api/v1/compute/nodes/:id/heartbeat', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.heartbeatNode(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/compute/nodes/:id/status', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.setNodeStatus(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/compute/leases', (c) => { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ leases: computeNetwork.listLeases({ projectId, nodeId: c.req.query('nodeId') ?? null, status: c.req.query('status') ?? null }) }); });
+  app.post('/api/v1/compute/leases', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.acquireLease(body.nodeId, body), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/compute/leases/recover-expired', (c) => c.json(computeNetwork.recoverExpiredLeases()));
+  app.post('/api/v1/compute/leases/:id/heartbeat', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.renewLease(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/compute/leases/:id/release', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.releaseLease(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/compute/summary', (c) => c.json(computeNetwork.summary({ ownerUserId: bootstrap.owner.id })));
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3354,6 +3368,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews, computeNetwork,
   };
 }

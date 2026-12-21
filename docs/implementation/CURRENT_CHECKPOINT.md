@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-057 — V5.0 Multi-Device Compute Network foundation
+
+**Status: private development branch; 566 tests (565 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0035_compute_network` (`compute_nodes`, `compute_leases`). `ComputeNetworkService`: owner-scoped worker nodes with specs/runtimes/models/tools/classifications/permissions/storage/schedule/max leases; heartbeat health/storage/models; pause/revoke (expires leases, revoke refuses heartbeats); lease acquire gates (enrolled, non-offline, heartbeat <5min fresh, classification supported, capacity), TTL, worker-owned renew/release, expiration recovery; summary note no task execution started by lease.
+- HTTP `/api/v1/compute` nodes/heartbeat/status/leases/recover/summary; Command Center/Professional **Compute Network** UI: register node, heartbeat, pause/resume/revoke, acquire/renew/release lease, recover expired.
+- Tests: **566 tests, 565 pass, 0 fail, 1 skip**. Browser synthetic audit: registered MacBook node with 12 cores/32GB/Apple Silicon/ollama/qwen3-coder/tests+git, heartbeat online, acquired lease, renewed, released; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-compute-visual-2026-12-21.json`, `reports/screenshots/v5-compute-light.png`.
+- **Not done:** real node installation/software discovery/LAN discovery, worker auth tokens/cryptography, repository/artifact transfer, task execution/harness, automatic scheduling/placement, distributed recovery/coordinator failover; plus remaining V5 capabilities (commercial editions, full QA, real computer use).
+
 ## CP-2026-12-21-056 — V5.0 Managed Preview / Computer Use control-state foundation
 
 **Status: private development branch; 563 tests (562 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

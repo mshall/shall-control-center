@@ -23,6 +23,7 @@ export * from './outcomeEconomics.js';
 export * from './productIntelligence.js';
 export * from './designStudio.js';
 export * from './previews.js';
+export * from './computeNetwork.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',
