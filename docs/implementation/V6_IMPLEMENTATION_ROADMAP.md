@@ -42,3 +42,7 @@ V6.2 Workspaces, navigation, rich writing, live durable prompt queues, configura
 ## V6.3 addendum (merged 2026-12-21, integration 0046b9b)
 
 macOS Dock launch, native AppKit host, single-runtime profile precedence, background/Cmd+Q lifecycle, bounded recovery, menu bar/diagnostics, safe staged installer and Dock migration are now active and prioritized ahead of lower-priority advanced features. See `V6_3_ROADMAP.md` and `V6_3_ACCEPTANCE_REGISTER.md`. Preserve V2–V6.2 rows/evidence.
+
+## V6.4 addendum (merged 2026-12-21, integration f5e00a6)
+
+Native macOS Google identity/private user workspaces, safe legacy owner migration, independent DMG Stable/Dev builds without checkout/system Node, user profile/Settings/Account & Login, startup/Dock/background, safe updates/rollback, everyday productivity/diagnostics/emergency controls are now active and prioritized. See `V6_4_ROADMAP.md` and `V6_4_ACCEPTANCE_REGISTER.md`. Preserve V2–V6.3 rows/evidence and owner data.

@@ -1,0 +1,46 @@
+# Shall Control Center V6.4 — Acceptance Register (30 scenarios)
+
+Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may establish logic only; live Google login requires observed real account + client configuration. Physical iPhone/Dock manual actions remain honestly separate.
+
+| ID | Expected proof (short) | Status | Evidence / dependency |
+|---|---|---|---|
+| A01 | Fresh signed-out launch shows no work; profile/Settings/Google sign-in; collapsed/expanded/mobile/keyboard paths | Pending | No auth/principal/UI yet; identity core w42 + migration w43 active |
+| A02 | Actual Google login on intended native host: system auth, returning session, repeat launch, sign-out | Blocked | Needs owner Google Cloud OAuth client IDs/registered redirects + real account; w42 core only |
+| A03 | Cancellation/timeout/denied/offline/missing config/expired/mismatched/late callback no disclosure | Pending | w42 tests planned; host/UI wiring pending |
+| A04 | New user cannot claim old owner; authorized migration preserves counts, idempotent/recovery | Pending | w43 migration service/0062 active; app integration pending |
+| A05 | A/B see only own work across reads/writes/search/counts/files/conversations/games/queues/audit/exports/events | Pending | Bootstrap-owner runtime assumption still present; full isolation not implemented |
+| A06 | Share one synthetic workspace with B only; remove access while open enforces immediately; C excluded | Pending | Membership isolation UI/streams pending |
+| A07 | Switch user mid-stream with draft/detached/pending/job; no flash/stale events/badges/credential inheritance | Pending | Requires auth + account switch lifecycle |
+| A08 | Lock/local unlock/sign out here/everywhere/device revoke/provider removal/recovery/re-auth | Pending | Auth core/session model pending wiring |
+| A09 | Agent execution cannot inherit another user’s repo/credentials/shell/privileges/budget; safe blocked states | Pending | Requires per-user execution isolation |
+| A10 | Same identity via authorized phone; pairing required; revocation; other Google account denied | Blocked | Physical phone/cellular + identity-bound remote session pending |
+| D01 | Stable staging install cold-launch with checkout unavailable and no system Node in PATH | Pending | w44 packaging/DMG active; native app currently depends on source checkout + system Node |
+| D02 | Real pinned Dock path: Cmd+Q wait, click pin, one window/runtime | Blocked/Partial | V6.3 installed app LaunchServices cold reopen verified, but Dock pin still old Chrome shortcut; manual re-pin pending |
+| D03 | Rapid clicks + CLI/relay startup/healthy/stale/occupied/unrelated service: no duplicate/kill | Partial | Runtime profile/single-runtime CLI + native tests; full Dock/relay combo pending |
+| D04 | Red close/hide/minimize/reopen/active-task quit/cancel/checkpoint/full quit with background settings | Pending | Native static/isolated quit smoke; physical Cmd+W/Cmd+Q + active-task dialogs not verified |
+| D05 | Login startup enabled/disabled/approval pending/minimized/manual launch; real login separate | Pending | Startup policy pure model exists; no host/SMAppService wiring; no real sign-in test |
+| D06 | Stable/Dev isolation DB/port/Keychain/resource/preferences/pins/scheduler | Pending | w44 channel packaging active; no Dev installed app yet |
+| D07 | Isolated crash recovery/bounded failures/no duplicate/resume uncertain effects | Pending | Recovery pure policy only; host auto-recovery not wired |
+| D08 | Successful staged upgrade/incompatible refusal/failed migration/rollback/channel consent | Pending | w45 updates workflow active; no app update UI/host wiring |
+| U01 | Quick Chat hotkey works, conflicts, focus/lock/user/workspace/privacy/permission respected | Pending | Not built |
+| U02 | Dock actions + menu-bar commands with realistic jobs/locked/no-account | Pending | w40 native menu-bar worker active; Dock actions not built |
+| U03 | Native notifications auth/refusal/actions/grouping/quiet hours/stale/account switch | Pending | Not built; existing proactive notification API/UI only |
+| U04 | Finder selection, screenshot preview/cancel/redaction/denial; no passive capture | Pending | Not built; macOS OS permissions manual |
+| U05 | Four isolated project windows with split/detach/restore/safe drag-drop/unchanged target | Pending | Native single window only |
+| U06 | Settings via profile/gear/shortcut/mobile; Arabic/English/light/dark/large text/search/defaults | Pending | V6.2 settings registry pure only; V6.4 account/profile Settings UI pending |
+| O01 | Local-only offline work, expired session, interrupted upload, reconnect/outbox dedupe/privacy | Pending | Partial V6.2 queue; auth/outbox/offline pending |
+| O02 | Resource pressure/battery/game compile on-demand/cooldown/unrelated process safety | Pending | Travel Mode pure only; power profiles not wired |
+| O03 | Safe diagnostic faults/repair preview/safe repairs/bounded errors/unchanged data/redacted output | Pending | w37 evaluator + w41 API/UI active; no apply repairs yet |
+| O04 | Emergency stop each scope: dispatch freeze/in-flight reconciliation/resume/other users untouched | Pending | Not built |
+| O05 | Remote background use/Wi-Fi cellular/offline after quit/wake/trusted device | Blocked | Physical phone/cellular; V6.2 QR relay wired but identity-bound remote pending |
+| O06 | Re-run V6.2 editor/nav/keyboard/queue/progress/workspace + Game Studio/branding regressions | Partial | Full suite 958 green baseline; V6.4 work must preserve; 7-viewport/native matrix pending |
+
+## Honest release questions (baseline answers)
+
+1. Pinned Dock icon after Cmd+Q without Terminal? **Not yet for actual pin** — native app works via LaunchServices cold reopen; old Chrome pin requires manual re-pin.
+2. Stable without checkout/system Node? **No**, currently configured to development checkout + `/usr/local/bin/node`; w44 packaging in progress.
+3. Sign in with Google from launch/user menu? **Not yet**; identity architecture in progress, real Google credentials pending.
+4. Profile click shows Settings/Account & Login? **Not yet**; no account UI wired.
+5. Original work survived linking; another account cannot see it? **Not yet**; migration/isolation in progress, do not modify live owner data until verified backup/dry-run.
+6. Background work after closing window and phone reconnect? Partial native close design; remote/identity not verified.
+7. Restore working version after bad update? **Not yet**; w45 workflow in progress.

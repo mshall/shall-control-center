@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-200 — V6.4 addendum merged into roadmap/acceptance baseline; identity/packaging/update swarm dispatched
+
+**Status: goal active; V6.4 active; V6.3/V6.2 active; #35/BR-09 Partial. No V6.4 row Passed.**
+
+- Read full V6.4 addendum (247 lines, 30 acceptance rows). Created `V6_4_ROADMAP.md` + `V6_4_ACCEPTANCE_REGISTER.md` (A01–A10, D01–D08, U01–U06, O01–O06), linked into roadmap. Goal objective updated to include V6.4.
+- Baseline preserved: native installed app still V6.3 build; owner runtime/data untouched; old Chrome Dock pin requires manual re-pin; current runtime still bootstrap-owner authorization; real Google OAuth config/account absent.
+- Dispatched w42 (pure OIDC/PKCE/session identity core + test IdP helpers), w43 (0062 accounts/identity/sessions migration + legacy migration planner/service), w44 (standalone Stable/Dev packaging + DMG staging), w45 (safe local update staging/backup/rollback), each exclusive new-file worktrees from f5e00a6. w40 native menu-bar + w41 Diagnose API/UI still active from V6.3.
+
 ## CP-2026-12-21-199 — V6.3 Diagnose Shall evaluator merged from w37 + health dataProfile; 958 tests
 
 **Status: goal active; V6.3/V6.2 active; #35/BR-09 Partial; exact pinned-Dock click not observed.**
