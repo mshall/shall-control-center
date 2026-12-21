@@ -331,14 +331,25 @@ export function createApp({
   // --- Project creation + activation (project-centric workspace). ----------
   // active_project is navigation state only (sidebar highlight); it is never
   // an authorization input. Project-scoped APIs require an explicit projectId.
+  // Resolve a workspace in the owner's tenant. An explicit workspaceId is
+  // validated as before with no fallback; an omitted one picks the owner's
+  // oldest workspace deterministically (created_at, rowid) instead of relying
+  // on SQLite's unspecified LIMIT 1 row order.
+  const resolveOwnerWorkspaceId = (requested) => {
+    if (requested !== undefined && requested !== null && requested !== '') {
+      if (typeof requested !== 'string') return null;
+      return db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id
+                    JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(requested, bootstrap.owner.id)?.id ?? null;
+    }
+    return db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id
+                  JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ?
+                  ORDER BY w.created_at ASC, w.rowid ASC LIMIT 1`).get(bootstrap.owner.id)?.id ?? null;
+  };
   app.post('/api/v1/projects', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.name?.trim()) return c.json({ error: 'a project name is required' }, 400);
     if (!['greenfield', 'existing'].includes(body.kind ?? 'greenfield')) return c.json({ error: 'kind must be greenfield or existing' }, 400);
-    const ws = body.workspaceId
-      ? db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id
-                    JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(body.workspaceId, bootstrap.owner.id)?.id
-      : db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
+    const ws = resolveOwnerWorkspaceId(body.workspaceId);
     if (!ws) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
     // Validate an explicitly supplied local repository before writing any rows.
     if (body.repoPath != null) {
@@ -1270,6 +1281,18 @@ export function createApp({
       : { enabled: false, effectiveConcurrency: scheduler.concurrency, reasons: ['resource-aware scheduler not available'] },
   ));
 
+  // Live, project-relative queue ranks in the scheduler's within-project claim
+  // order: priority band, then created_at, then rowid. Cross-project fairness,
+  // dependencies, scheduled_for and per-project concurrency can still change
+  // when a queued run actually starts, so this is a transparent queue ordinal,
+  // not a start-time promise. `position` stays the durable insertion ordinal.
+  const promptQueuePositions = (projectId) => new Map(
+    db.prepare(`SELECT id FROM prompt_runs
+      WHERE project_id = ? AND status = 'queued' AND cancel_requested = 0
+      ORDER BY CASE priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+        created_at ASC, rowid ASC`).all(projectId).map((r, index) => [r.id, index + 1]),
+  );
+
   app.post('/api/v1/prompts', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
@@ -1285,6 +1308,7 @@ export function createApp({
         return c.json({
           id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id,
           backlogId: existing.backlog_id, mode: existing.mode, idempotent: true,
+          queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null,
         }, 200);
       }
     }
@@ -1361,7 +1385,11 @@ export function createApp({
     }
     const id = `pr_${randomUUID().slice(0, 8)}`;
     const priority = ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium';
-    const position = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(ctx.projectId).c + 1;
+    // `position` is a durable per-project insertion ordinal (also used by the
+    // backlog list ordering). Counting only currently queued rows restarts at 1
+    // after the queue drains and collides with historical positions; every
+    // other prompt-creation path already uses MAX(position) + 1.
+    const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(ctx.projectId).p ?? 0) + 1;
     const initialStatus = (body.queueOnly === true || manualApprovalRequired) ? 'waiting' : 'queued';
     // Conversational modes bind a local model at enqueue; if none exists they
     // honestly wait instead of creating a work item or calling a paid API.
@@ -1389,7 +1417,7 @@ export function createApp({
       if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
         const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
         if (existing && existing.prompt_text === body.promptText) {
-          return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true }, 200);
+          return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true, queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null }, 200);
         }
       }
       throw error;
@@ -1409,8 +1437,9 @@ export function createApp({
       catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
     }
     pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
+    const queuePosition = initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null;
     scheduler.kick();
-    return c.json({ id, position, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null }, 201);
+    return c.json({ id, position, queuePosition, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -1418,9 +1447,28 @@ export function createApp({
     if (!projectId) return c.json({ error: 'projectId query parameter is required' }, 400);
     const project = db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId);
     if (!project) return c.json({ error: 'project not found' }, 404);
-    const rows = db.prepare('SELECT * FROM prompt_runs WHERE project_id = ? ORDER BY created_at ASC LIMIT 200').all(projectId);
+    // Pages are always anchored at the newest runs (`created_at DESC, rowid
+    // DESC`) so a long history can never push recent or active work out of the
+    // fixed window. Ascending order (the legacy shell reverses the array to
+    // render newest-first) remains the default presentation order within a
+    // page; `order=desc` is available for consumers that want newest-first.
+    const rawLimit = c.req.query('limit');
+    const rawOffset = c.req.query('offset');
+    const rawOrder = c.req.query('order');
+    const limit = rawLimit === undefined || rawLimit === '' ? 200 : Number(rawLimit);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) return c.json({ error: 'limit must be an integer between 1 and 500' }, 400);
+    const offset = rawOffset === undefined || rawOffset === '' ? 0 : Number(rawOffset);
+    if (!Number.isSafeInteger(offset) || offset < 0) return c.json({ error: 'offset must be a non-negative integer' }, 400);
+    const order = rawOrder === undefined || rawOrder === '' ? 'asc' : String(rawOrder).toLowerCase();
+    if (order !== 'asc' && order !== 'desc') return c.json({ error: 'order must be asc or desc' }, 400);
+    const total = db.prepare('SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ?').get(projectId).c;
+    const rows = db.prepare(`SELECT * FROM prompt_runs WHERE project_id = ?
+      ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`).all(projectId, limit, offset);
+    if (order === 'asc') rows.reverse();
     const queued = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(projectId).c;
     const running = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'running'").get(projectId).c;
+    const queuePositions = promptQueuePositions(projectId);
+    const hasMore = offset + rows.length < total;
     return c.json({
       projectId, runs: rows.map((r) => ({
         ...r, steps: JSON.parse(r.steps_json || '[]'),
@@ -1428,7 +1476,9 @@ export function createApp({
           ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })()
           : null,
         attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256, initiative_id FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, projectId),
+        queuePosition: queuePositions.get(r.id) ?? null,
       })), queued, running,
+      total, limit, offset, order, hasMore, nextOffset: hasMore ? offset + rows.length : null,
     });
   });
 
@@ -3740,9 +3790,7 @@ export function createApp({
   app.post('/api/v1/templates/:id/instantiate', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      const ws = body.workspaceId
-        ? db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(body.workspaceId, bootstrap.owner.id)?.id
-        : db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
+      const ws = resolveOwnerWorkspaceId(body.workspaceId);
       if (!ws) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
       const result = templates.instantiate(c.req.param('id'), { name: body.name, kind: body.kind ?? 'greenfield', actor: body.actor ?? 'owner', workspaceId: ws });
       workforce.setSetting('active_project', { id: result.project.id });
