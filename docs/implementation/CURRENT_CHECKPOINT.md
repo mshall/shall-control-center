@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-227 — Unified sidebar UI and provider callback binding fix merged; 1421 tests
+
+**Status: goal round 38; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w74 (`84d7671`): `/v3` renders grouped model-driven sidebar, one route active, grouped modes/work/tools/account, prefs/rail/drawer/keyboard, thin new view shells; legacy strips removed in model mode; 10 tests + related 43 pass. No live browser yet (w77 active).
+- Merged w76 (`c4036eb`): same-site Lax state-bound binding cookie admits provider top-level callback to plugin connections when Strict session absent; lifecycle empty-required-scope validation and error context fixed; 5 tests incl gated loopback provider real top-level callback/replay/locked/non-owner. Limits: binding admission does not recheck originating session row until TTL; metadata memory-only.
+- Full suite **1421 tests, 1416 pass, 0 fail, 5 skipped**. Active w77 live sidebar E2E reconciliation.
+
 ## CP-2026-12-22-226 — Plugin connection routes + Keychain wiring merged from w73; 1406 tests
 
 **Status: goal round 38; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
