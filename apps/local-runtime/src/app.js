@@ -68,6 +68,11 @@ import {
 import {
   AccountMigrationService, AccountMigrationError, assertNoSelfAssertedIdentityHeaders, hashAccountToken,
 } from '../../../packages/shall-product/src/accountMigration.js';
+// V6.4 §5 route gate: DB-derived session context + central resource authorization.
+// Direct source import keeps packages/shall-product/src/index.js untouched.
+import {
+  PrincipalAuthorizationService, PrincipalAuthorizationError,
+} from '../../../packages/shall-product/src/principalAuthorization.js';
 import { PluginService } from '@shall/shall-plugins';
 // V6.5 plugin discover/action API: direct source imports of the merged offline
 // catalog, adapter set and registry/contract (the package index stays untouched).
@@ -571,6 +576,10 @@ export function createApp({
     : { authorizationEndpoint: GOOGLE_OIDC.authorizationEndpoint, tokenEndpoint: GOOGLE_OIDC.tokenEndpoint, jwksUri: GOOGLE_OIDC.jwksUri };
   const authAttempts = createAuthAttemptStore({ now: authNowMs, allowedReturnTargets: AUTH_RETURN_TARGETS });
   const accountMigration = new AccountMigrationService(db, { now: () => new Date(authNowMs()) });
+  // V6.4 §5: shared authorization core bound to the same DB/clock/account service.
+  // Used only to authorize request-scoped session contexts (never for legacy
+  // bootstrap contexts); legacy runs without configured auth keep their routes.
+  const principalAuthz = new PrincipalAuthorizationService(db, { accountMigration, now: () => new Date(authNowMs()) });
   const authVerifyResolved = typeof authVerifySignature === 'function'
     ? authVerifySignature
     : createJwksSignatureVerifier({ jwksUri: authEndpoints.jwksUri, now: authNowMs });
@@ -635,6 +644,264 @@ export function createApp({
     try { parsed = JSON.parse(raw); } catch { return { ok: false }; }
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false };
     return { ok: true, body: parsed };
+  };
+
+  // --- V6.4 §5 protected data-route gate --------------------------------------
+  // Active only when real Google auth is configured OR the multi-signal loopback
+  // test mode is active. With auth unconfigured the legacy bootstrap-owner local
+  // behaviour is preserved unchanged (all pre-V6.4 tests rely on this).
+  const authRouteGateEnabled = authConfigured || authTestMode;
+  const authPublicApiPaths = new Set([
+    '/api/v1/health', '/api/v1/readiness', '/api/v1/brand',
+    '/api/v1/classification/classes', '/api/v1/classification/check-flow', '/api/v1/classification/guard',
+  ]);
+  const authPublicPaths = new Set([
+    '/', '/classic', '/v3', '/app', '/game', '/manifest.webmanifest', '/sw.js',
+    '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/settingsRegistry.js',
+    '/v3/shortcuts.js', '/v3/pluginDiscover.js', '/v3/updateCenter.js', '/v3/logoMotion.js',
+    '/game/icon.svg', '/game/icon-192.png', '/game/icon-512.png',
+    ...branding.assets.keys(), ...gameReference.files.keys(),
+  ]);
+  // The DB account of the legacy bootstrap owner is the instance owner account.
+  // Never derived from a request field; the auth callback only links identities
+  // to an existing account through the explicit owner-proof flow.
+  // Resolved lazily: bootstrapOwner() runs after migrate(), so its account row
+  // (created by the explicit owner-proof link flow) may not exist at boot.
+  const authInstanceOwnerAccountId = () => db.prepare('SELECT id FROM shall_accounts WHERE user_id = ?').get(bootstrap.owner.id)?.id ?? null;
+  const authIsInstanceOwner = (ctx) => Boolean(ctx && ctx.principal?.accountId === authInstanceOwnerAccountId());
+  // Request principal's legacy user id for routes still bound to the legacy
+  // owner-scoped services; equals bootstrap.owner.id when auth is unconfigured.
+  const ownerIdForRequest = (c) => c.get('authContext')?.principal?.userId ?? bootstrap.owner.id;
+  const authGateDeny = (c, status, code, message, extra = {}) => {
+    c.header('cache-control', 'no-store');
+    return c.json({ error: message ?? code, code, ...extra }, status);
+  };
+  const authzErrorResponse = (c, error) => {
+    if (error instanceof PrincipalAuthorizationError) {
+      return authGateDeny(c, error.status ?? 403, error.code ?? 'authz/forbidden', error.message,
+        error.details && Object.keys(error.details).length ? { details: error.details } : {});
+    }
+    throw error;
+  };
+  const authzRequire = (c, ctx, request) => {
+    try { principalAuthz.authorize(ctx, request); return null; }
+    catch (error) { return authzErrorResponse(c, error); }
+  };
+  const authzAccessibleIds = (ctx, type, action = 'read') => principalAuthz.accessibleIds(ctx, { type, action });
+  const authzOrganizationIds = (ctx) => principalAuthz.searchScope(ctx).organizationIds;
+
+  // Workspace listing stays on the legacy owner-scoped lifecycle service but the
+  // returned rows are limited to the session principal's w58-accessible ids and
+  // projectCount is recomputed from the filtered project collection (before any
+  // count is reported). Legacy (no ctx) callers take the exact old code path.
+  const workspaceListForRequest = (c, options = {}) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return workspaceLifecycle.list({ ...options, ownerId: bootstrap.owner.id });
+    let rows;
+    try { rows = workspaceLifecycle.list({ ...options, ownerId: ctx.principal.userId }); }
+    catch (error) {
+      if (!(error instanceof WorkspaceLifecycleError) || error.code !== 'workspace/owner-required') throw error;
+      // Non-org_owner roles cannot call the legacy lifecycle service directly;
+      // fall back to the bootstrap owner's rows and let w58 decide visibility.
+      rows = workspaceLifecycle.list({ ...options, ownerId: bootstrap.owner.id });
+    }
+    const allowedWorkspaces = new Set(authzAccessibleIds(ctx, 'workspace', 'read'));
+    const allowedProjects = authzAccessibleIds(ctx, 'project', 'read');
+    const counts = new Map();
+    if (allowedProjects.length) {
+      for (const row of db.prepare(`SELECT workspace_id AS workspaceId, COUNT(*) AS c FROM projects
+        WHERE id IN (SELECT value FROM json_each(?)) GROUP BY workspace_id`).all(JSON.stringify(allowedProjects))) {
+        counts.set(row.workspaceId, Number(row.c));
+      }
+    }
+    return rows
+      .filter((workspace) => allowedWorkspaces.has(workspace.id))
+      .map((workspace) => ({ ...workspace, projectCount: counts.get(workspace.id) ?? 0 }));
+  };
+  const workspaceGetForRequest = (c, workspaceId) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId });
+    try { return workspaceLifecycle.get({ ownerId: ctx.principal.userId, workspaceId }); }
+    catch (error) {
+      if (error instanceof WorkspaceLifecycleError && error.code === 'workspace/owner-required') {
+        return workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId });
+      }
+      throw error;
+    }
+  };
+
+  // Per-request authorization after the session has been resolved. Unknown /
+  // not-yet-wired routes fail closed for every principal except the DB instance
+  // owner (who keeps the legacy single-owner behaviour). This is deliberately
+  // default-deny: a newly added route can never silently inherit bootstrap.owner.
+  const authGateAuthorizeRequest = async (c, ctx) => {
+    const method = c.req.method.toUpperCase();
+    const path = c.req.path;
+    const read = method === 'GET' || method === 'HEAD';
+    const decode = (value) => { try { return decodeURIComponent(value); } catch { return value; } };
+
+    // Offline catalog metadata is static and shared by every signed-in
+    // principal; it contains no owner rows. All other plugin/update routes stay
+    // instance-owner-only (legacy fallthrough below) because their tables carry
+    // no account/workspace ownership column.
+    if (read && path === '/api/v1/plugins/catalog') return null;
+
+    // ---- workspaces ---------------------------------------------------------
+    if (path === '/api/v1/workspaces') {
+      if (read) {
+        const orgId = c.req.query('organizationId');
+        if (orgId && !authzOrganizationIds(ctx).includes(orgId)) {
+          return authGateDeny(c, 404, 'authz/not-found', 'organization not found for this principal');
+        }
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      if (body && typeof body === 'object' && !Array.isArray(body)
+        && typeof body.organizationId === 'string' && body.organizationId.trim()
+        && !authzOrganizationIds(ctx).includes(body.organizationId.trim())) {
+        return authGateDeny(c, 404, 'authz/not-found', 'organization not found for this principal');
+      }
+      return null;
+    }
+    const workspaceMatch = /^\/api\/v1\/workspaces\/([^/]+)(?:\/([^/]+))?$/.exec(path);
+    if (workspaceMatch) {
+      const workspaceId = decode(workspaceMatch[1]);
+      const sub = workspaceMatch[2] ?? '';
+      const action = read ? 'read'
+        : method === 'DELETE' ? 'delete'
+          : (method === 'PATCH' || ['archive', 'restore', 'default'].includes(sub)) ? 'manage'
+            : 'write';
+      const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId, action });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- projects -----------------------------------------------------------
+    if (path === '/api/v1/projects') {
+      if (read) {
+        const workspaceId = c.req.query('workspaceId');
+        if (workspaceId) {
+          const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      if (body && typeof body === 'object' && !Array.isArray(body)) {
+        const queryWorkspaceId = c.req.query('workspaceId');
+        const bodyWorkspaceId = typeof body.workspaceId === 'string' ? body.workspaceId.trim() : '';
+        if (bodyWorkspaceId && queryWorkspaceId !== undefined && bodyWorkspaceId !== queryWorkspaceId) return null;
+        const workspaceId = bodyWorkspaceId || (typeof queryWorkspaceId === 'string' ? queryWorkspaceId.trim() : '');
+        if (workspaceId) {
+          const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId, action: 'write' });
+          if (denied) return denied;
+        }
+        if (typeof body.organizationId === 'string' && body.organizationId.trim()
+          && !authzOrganizationIds(ctx).includes(body.organizationId.trim())) {
+          return authGateDeny(c, 404, 'authz/not-found', 'organization not found for this principal');
+        }
+      }
+      return null;
+    }
+    const projectMatch = /^\/api\/v1\/projects\/([^/]+)(?:\/.*)?$/.exec(path);
+    if (projectMatch) {
+      const projectId = decode(projectMatch[1]);
+      const action = read ? (path.endsWith('/context/export') ? 'export' : 'read')
+        : (method === 'DELETE' ? 'delete' : 'write');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action });
+      if (denied) return denied;
+      if (!read) {
+        const body = await c.req.json().catch(() => null);
+        if (body && typeof body === 'object' && !Array.isArray(body)) {
+          if (typeof body.workspaceId === 'string' && body.workspaceId.trim()) {
+            const workspaceDenied = authzRequire(c, ctx, { type: 'workspace', id: body.workspaceId.trim(), action: 'write' });
+            if (workspaceDenied) return workspaceDenied;
+          }
+          if (typeof body.organizationId === 'string' && body.organizationId.trim()
+            && !authzOrganizationIds(ctx).includes(body.organizationId.trim())) {
+            return authGateDeny(c, 404, 'authz/not-found', 'organization not found for this principal');
+          }
+        }
+      }
+      return null;
+    }
+
+    // ---- prompts ------------------------------------------------------------
+    if (path === '/api/v1/prompts') {
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      if (body && typeof body === 'object' && !Array.isArray(body)) {
+        if (typeof body.projectId === 'string' && body.projectId.trim()) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: body.projectId.trim(), action: 'write' });
+          if (denied) return denied;
+        }
+        if (typeof body.goalId === 'string' && body.goalId.trim()) {
+          const goalDenied = authzRequire(c, ctx, { type: 'goal', id: body.goalId.trim(), action: 'write' });
+          if (goalDenied) return goalDenied;
+        }
+      }
+      return null;
+    }
+    const promptMatch = /^\/api\/v1\/prompts\/([^/]+)(?:\/.*)?$/.exec(path);
+    if (promptMatch) {
+      const promptId = decode(promptMatch[1]);
+      const action = read ? 'read' : (path.endsWith('/send-now') ? 'execute' : 'write');
+      const denied = authzRequire(c, ctx, { type: 'prompt', id: promptId, action });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- goals --------------------------------------------------------------
+    if (path === '/api/v1/goals') {
+      if (read) {
+        const workspaceId = c.req.query('workspaceId');
+        if (workspaceId) {
+          const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId, action: 'read' });
+          if (denied) return denied;
+        }
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      if (body && typeof body === 'object' && !Array.isArray(body)) {
+        if (typeof body.projectId === 'string' && body.projectId.trim()) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: body.projectId.trim(), action: 'write' });
+          if (denied) return denied;
+        }
+        if (typeof body.workspaceId === 'string' && body.workspaceId.trim()) {
+          const denied = authzRequire(c, ctx, { type: 'workspace', id: body.workspaceId.trim(), action: 'write' });
+          if (denied) return denied;
+        }
+      }
+      return null;
+    }
+    const goalMatch = /^\/api\/v1\/goals\/([^/]+)(?:\/.*)?$/.exec(path);
+    if (goalMatch) {
+      const goalId = decode(goalMatch[1]);
+      const action = read ? 'read'
+        : (method === 'DELETE' || path.endsWith('/delete') ? 'delete' : 'write');
+      const denied = authzRequire(c, ctx, { type: 'goal', id: goalId, action });
+      if (denied) return denied;
+      return null;
+    }
+
+    // Everything not explicitly wired above keeps legacy behaviour ONLY for the
+    // DB instance owner account. Other signed-in accounts fail closed instead
+    // of silently executing handlers that still reference bootstrap.owner.
+    if (authIsInstanceOwner(ctx)) return null;
+    return authGateDeny(c, 403, 'authz/route-not-wired',
+      'this route is restricted to the instance owner until per-principal authorization is wired');
   };
 
   // --- Explicit project scope (P0-009) ---------------------------------------
@@ -725,6 +992,41 @@ export function createApp({
         : c.req.header('x-shall-token') ?? '';
       const a = Buffer.from(supplied), b = Buffer.from(requiredToken);
       if (a.length !== b.length || !timingSafeEqual(a, b)) return c.json({ error: 'unauthorized' }, 401);
+    }
+    // V6.4 §5: when auth is configured (or the gated loopback test mode is on),
+    // every non-public data route requires a live first-party session and a
+    // DB-derived principal. Auth routes keep their own (optional-cookie) rules;
+    // health/readiness/brand/static/validation stay public. With auth
+    // unconfigured this whole block is skipped: legacy local behaviour is intact.
+    if (authRouteGateEnabled) {
+      const path = c.req.path;
+      const isAuthRoute = path === '/api/v1/auth' || path.startsWith('/api/v1/auth/');
+      const isPublicPath = authPublicPaths.has(path) || authPublicApiPaths.has(path) || isAuthRoute;
+      if (!isPublicPath) {
+        const token = getCookie(c, AUTH_SESSION_COOKIE);
+        if (!token) return authGateDeny(c, 401, 'auth/not-signed-in', 'not signed in');
+        let context;
+        try { context = principalAuthz.resolveSession(token); }
+        catch (error) {
+          // A server-confirmed lock keeps its cookie and is distinguishable from
+          // an ordinary sign-out: 423 + session/locked on data routes (the auth
+          // lifecycle routes keep their documented 401/w54 contract).
+          const lockedRow = authSessionRowByToken(token);
+          if (authIsLockedSessionRow(lockedRow)) {
+            c.header('cache-control', 'no-store');
+            return c.json({ ...authLockedSessionBody(lockedRow), error: 'session is locked; re-authenticate with Google' }, 423);
+          }
+          const status = Number.isInteger(error?.status) ? error.status : 401;
+          if (status === 401) clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+          return authGateDeny(c, status, error?.code ?? 'session/invalid',
+            status === 401 ? 'not signed in' : (error?.message ?? 'authentication failed'));
+        }
+        c.set('authContext', context);
+        c.set('principal', context.principal);
+        c.set('authSession', context.session);
+        const denied = await authGateAuthorizeRequest(c, context);
+        if (denied) return denied;
+      }
     }
     await next();
     c.header('x-content-type-options', 'nosniff');
@@ -1138,14 +1440,25 @@ export function createApp({
     const requestedWorkspaceId = c.req.query('workspaceId');
     let workspaceId = null;
     if (requestedWorkspaceId !== undefined && requestedWorkspaceId !== '') {
-      workspaceId = resolveOwnerWorkspaceId(requestedWorkspaceId);
+      workspaceId = resolveOwnerWorkspaceId(requestedWorkspaceId, ownerIdForRequest(c));
       if (!workspaceId) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
     }
+    // V6.4 §5: filter the project collection by the session principal's
+    // w58-accessible project ids BEFORE the per-project counts are reported.
+    const authContext = c.get('authContext') ?? null;
+    const allowedProjectIds = authContext ? authzAccessibleIds(authContext, 'project', 'read') : null;
+    const accessClause = allowedProjectIds ? 'WHERE p.id IN (SELECT value FROM json_each(?))' : (workspaceId ? 'WHERE p.workspace_id = ?' : '');
+    const accessSql = allowedProjectIds
+      ? `${accessClause}${workspaceId ? ' AND p.workspace_id = ?' : ''}`
+      : accessClause;
+    const accessArgs = allowedProjectIds
+      ? [JSON.stringify(allowedProjectIds), ...(workspaceId ? [workspaceId] : [])]
+      : (workspaceId ? [workspaceId] : []);
     const rows = db.prepare(`
       SELECT p.id, p.name, p.kind, p.description, p.created_at, p.workspace_id,
              (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id) AS work_items,
              (SELECT COUNT(*) FROM work_items w WHERE w.project_id = p.id AND w.stage NOT IN ('done','blocked')) AS open_items
-      FROM projects p ${workspaceId ? 'WHERE p.workspace_id = ?' : ''} ORDER BY p.created_at DESC`).all(...(workspaceId ? [workspaceId] : []));
+      FROM projects p ${accessSql} ORDER BY p.created_at DESC`).all(...accessArgs);
     return c.json({ projects: rows.map((r) => ({ ...r, workspaceId: r.workspace_id, active: r.id === activeId })) });
   });
 
@@ -1157,12 +1470,12 @@ export function createApp({
   // implicit pick (first/oldest workspace by created_at, rowid) is gone: an
   // omitted/empty id resolves to null and callers must reject it. Unknown and
   // cross-tenant ids also resolve to null (never to a fallback workspace).
-  const resolveOwnerWorkspaceId = (requested) => {
+  const resolveOwnerWorkspaceId = (requested, ownerId = bootstrap.owner.id) => {
     if (typeof requested !== 'string') return null;
     const id = requested.trim();
     if (!id) return null;
     return db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id
-                  JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(id, bootstrap.owner.id)?.id ?? null;
+                  JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(id, ownerId)?.id ?? null;
   };
   // Additive camelCase workspaceId on project API views (the raw workspace_id
   // column stays where it already was, e.g. on the POST /projects row).
@@ -1193,13 +1506,13 @@ export function createApp({
   // Validate the target of a project create/move: it must be an owner-tenant
   // workspace that the lifecycle service reports as active. Archive markers
   // live in workforce_settings, so the service (not a column) is the authority.
-  const writableOwnerWorkspace = (rawWorkspaceId) => {
-    const workspaceId = resolveOwnerWorkspaceId(rawWorkspaceId);
+  const writableOwnerWorkspace = (rawWorkspaceId, ownerId = bootstrap.owner.id) => {
+    const workspaceId = resolveOwnerWorkspaceId(rawWorkspaceId, ownerId);
     if (!workspaceId) {
       return { error: new WorkspaceLifecycleError('workspace/not-found', 'workspace not found in the owner tenant', 404) };
     }
     try {
-      const workspace = workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId });
+      const workspace = workspaceLifecycle.get({ ownerId, workspaceId });
       if (workspace.status === 'archived') {
         return { error: new WorkspaceLifecycleError('workspace/archived', 'workspace is archived; restore it or choose an active workspace', 409, { workspaceId }) };
       }
@@ -1215,7 +1528,7 @@ export function createApp({
     if (!['greenfield', 'existing'].includes(body.kind ?? 'greenfield')) return c.json({ error: 'kind must be greenfield or existing' }, 400);
     const input = explicitProjectWorkspaceInput(c, body);
     if (input.error) return workspaceError(c, input.error);
-    const target = writableOwnerWorkspace(input.workspaceId);
+    const target = writableOwnerWorkspace(input.workspaceId, ownerIdForRequest(c));
     if (target.error) return workspaceError(c, target.error);
     // When a caller also names an organization it must be the workspace's own
     // organization (conflicting workspace/organization identifiers are refused).
@@ -1268,7 +1581,7 @@ export function createApp({
     if (!project) return c.json({ error: 'project not found' }, 404);
     const input = explicitProjectWorkspaceInput(c, body);
     if (input.error) return workspaceError(c, input.error);
-    const target = writableOwnerWorkspace(input.workspaceId);
+    const target = writableOwnerWorkspace(input.workspaceId, ownerIdForRequest(c));
     if (target.error) return workspaceError(c, target.error);
     const current = db.prepare('SELECT id, org_id FROM workspaces WHERE id = ?').get(project.workspace_id);
     if (current && target.workspace.organizationId !== current.org_id) {
@@ -1333,8 +1646,7 @@ export function createApp({
     try {
       const organizationId = c.req.query('organizationId');
       const includeArchived = workspaceQueryBoolean(c.req.query('includeArchived'));
-      const workspaces = workspaceLifecycle.list({
-        ownerId: bootstrap.owner.id,
+      const workspaces = workspaceListForRequest(c, {
         ...(organizationId !== undefined && organizationId !== '' ? { organizationId } : {}),
         ...(includeArchived !== undefined ? { includeArchived } : {}),
       });
@@ -1346,7 +1658,7 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try {
       const workspace = workspaceLifecycle.create({
-        ownerId: bootstrap.owner.id,
+        ownerId: ownerIdForRequest(c),
         organizationId: body?.organizationId,
         name: body?.name,
       });
@@ -1356,7 +1668,7 @@ export function createApp({
 
   app.get('/api/v1/workspaces/:id', (c) => {
     try {
-      return c.json({ workspace: workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId: c.req.param('id') }) });
+      return c.json({ workspace: workspaceGetForRequest(c, c.req.param('id')) });
     } catch (error) { return workspaceError(c, error); }
   });
 
@@ -1365,7 +1677,7 @@ export function createApp({
     const workspaceId = workspaceRouteId(c, body);
     if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
     try {
-      return c.json({ workspace: workspaceLifecycle.update({ ownerId: bootstrap.owner.id, workspaceId, name: body?.name }) });
+      return c.json({ workspace: workspaceLifecycle.update({ ownerId: ownerIdForRequest(c), workspaceId, name: body?.name }) });
     } catch (error) { return workspaceError(c, error); }
   });
 
@@ -1374,7 +1686,7 @@ export function createApp({
     const workspaceId = workspaceRouteId(c, body);
     if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
     try {
-      return c.json({ workspace: workspaceLifecycle[method]({ ownerId: bootstrap.owner.id, workspaceId }) });
+      return c.json({ workspace: workspaceLifecycle[method]({ ownerId: ownerIdForRequest(c), workspaceId }) });
     } catch (error) { return workspaceError(c, error); }
   };
   app.post('/api/v1/workspaces/:id/default', workspaceAction('setDefault'));
@@ -1387,7 +1699,7 @@ export function createApp({
     if (!workspaceId) return c.json({ error: 'workspaceId in the request must match the workspace in the path' }, 400);
     try {
       return c.json(workspaceLifecycle.delete({
-        ownerId: bootstrap.owner.id,
+        ownerId: ownerIdForRequest(c),
         workspaceId,
         confirmName: body?.confirmName,
         moveProjectsTo: body?.moveProjectsTo,
@@ -2938,13 +3250,20 @@ export function createApp({
     // hidden by default; ?includeDeleted=1 exposes them for Undo / audit.
     const includeDeleted = ['1', 'true'].includes(String(c.req.query('includeDeleted') ?? '').toLowerCase());
     const visibility = includeDeleted ? '' : "AND json_extract(COALESCE(metadata_json,'{}'),'$.tombstone') IS NULL";
-    const total = db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? ${visibility}`).get(projectId).c;
-    const rows = db.prepare(`SELECT * FROM prompt_runs WHERE project_id = ? ${visibility}
-      ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`).all(projectId, limit, offset);
+    // V6.4 §5: for a session principal, constrain the prompt collection by the
+    // w58-accessible prompt ids inside SQL BEFORE COUNT / LIMIT / OFFSET.
+    const authContext = c.get('authContext') ?? null;
+    const promptAccess = authContext ? 'AND id IN (SELECT value FROM json_each(?))' : '';
+    const promptAccessArgs = authContext
+      ? [JSON.stringify(authzAccessibleIds(authContext, 'prompt', 'read'))]
+      : [];
+    const total = db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? ${visibility} ${promptAccess}`).get(projectId, ...promptAccessArgs).c;
+    const rows = db.prepare(`SELECT * FROM prompt_runs WHERE project_id = ? ${visibility} ${promptAccess}
+      ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`).all(projectId, ...promptAccessArgs, limit, offset);
     if (order === 'asc') rows.reverse();
-    const queued = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(projectId).c;
-    const waiting = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'waiting'").get(projectId).c;
-    const running = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'running'").get(projectId).c;
+    const queued = db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued' ${promptAccess}`).get(projectId, ...promptAccessArgs).c;
+    const waiting = db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'waiting' ${promptAccess}`).get(projectId, ...promptAccessArgs).c;
+    const running = db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'running' ${promptAccess}`).get(projectId, ...promptAccessArgs).c;
     const queuePositions = promptQueuePositions(projectId);
     const hasMore = offset + rows.length < total;
     const goalCache = new Map();
@@ -4244,10 +4563,17 @@ export function createApp({
       const projectId = c.req.query('projectId') || undefined;
       const state = c.req.query('state') || undefined;
       const ownerUserId = c.req.query('ownerUserId') || undefined;
-      return c.json(goals.list({
+      const listed = goals.list({
         actorId: GOAL_ACTOR, workspaceId, projectId, state, ownerUserId,
         includeArchived: flag('includeArchived'), includeDeleted: flag('includeDeleted'),
-      }));
+      });
+      // V6.4 §5: report only goals the session principal may read; total is the
+      // filtered count (never the unfiltered service total).
+      const authContext = c.get('authContext') ?? null;
+      if (!authContext) return c.json(listed);
+      const allowedGoalIds = new Set(authzAccessibleIds(authContext, 'goal', 'read'));
+      const items = listed.items.filter((goal) => allowedGoalIds.has(goal.id));
+      return c.json({ ...listed, items, total: items.length });
     } catch (error) { return queueErrorResponse(c, error); }
   });
   app.post('/api/v1/goals', async (c) => {
@@ -7087,6 +7413,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     accountMigration,
+    principalAuthz,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
     proactive, proactiveScheduler, proactivePolicyRunner,
