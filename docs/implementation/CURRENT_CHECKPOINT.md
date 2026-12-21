@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-198 — Unified /v3 navigation UI merged from w35 + live smoke; 925 tests
+
+**Status: goal active; V6.2/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
+
+- Merged w35 (`4512d53`) as `4393ee9`: `v3-client.js` now uses experienceRoute reducer getters for workspaceId/experience/projectId/view; sidebar workspace picker from GET /api/v1/workspaces selects explicit workspace and scopes projects via ?workspaceId; sidebar primary tabs + compact header switcher from same `selectExperienceTabs`; URL/history/popstate normalize deep links; unauthorized route recovery; draft retention; useTemplate explicit workspace. 15 tests pass.
+- Live Chromium temp runtime 1280×900: explicit w1/chat/p1 route, clicked Game Studio -> URL experience=game; switched workspace to Beta -> URL workspaceId=w2, project options scoped to Beta Project, exactly one aria-current tab in sidebar/header; `consoleErrors=[]`; screenshot `reports/screenshots/v62-navigation-unified.png`, evidence `v62-nav-ui-live-smoke-2026-12-21.json` ok. Limits: headless only, no real pointer/keyboard/streaming/build switch/7-viewport matrix.
+- Full suite **925 tests, 924 pass, 0 fail, 1 skipped**. Remaining active workers: w37 diagnostics, w40 menu bar. Installed native app still prior build; rebuild/reinstall after w40; Dock pin still old Chrome app.
+
 ## CP-2026-12-21-197 — Explicit workspace targets enforced (w39); 910 tests
 
 **Status: goal active; V6.2/V6.3 active; #35/BR-09 Partial; Dock pin manual pending.**

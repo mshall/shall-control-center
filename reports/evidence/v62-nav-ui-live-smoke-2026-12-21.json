@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "ws0": "w_25c93a41653e33a7",
+  "w2": "w_44e223875064ea2f",
+  "p1": "p_89cd8236",
+  "p2": "p_d91d0e5c",
+  "wsBefore": "w_25c93a41653e33a7",
+  "tabsBefore": 1,
+  "urlAfterGame": "http://127.0.0.1:3992/v3?workspaceId=w_25c93a41653e33a7&experience=game&view=game&projectId=p_89cd8236",
+  "tabsGame": [
+    "✦Game Studio"
+  ],
+  "urlAfterWs": "http://127.0.0.1:3992/v3?workspaceId=w_44e223875064ea2f&experience=game&view=game",
+  "wsAfter": "w_44e223875064ea2f",
+  "projectOptions": [
+    "All projects",
+    "Beta Project"
+  ],
+  "tabsGame2": [
+    "✦Game Studio"
+  ],
+  "consoleErrors": [],
+  "limits": [
+    "Temporary runtime and synthetic workspaces; Chromium headless 1280x900; no screen-reader/real pointer keyboard or 7-viewport matrix."
+  ]
+}
