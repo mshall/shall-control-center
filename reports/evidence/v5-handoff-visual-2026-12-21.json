@@ -1,0 +1,14 @@
+{
+  "created": {
+    "hasObjective": true,
+    "hasReady": true,
+    "hasBudget": true,
+    "overflow": 0
+  },
+  "claimed": {
+    "hasClaimed": true,
+    "hasTarget": true
+  },
+  "revoked": true,
+  "consoleErrors": []
+}

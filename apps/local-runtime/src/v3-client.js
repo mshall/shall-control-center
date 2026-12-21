@@ -20,6 +20,7 @@ const VIEW_META = {
   missions: ['Missions', 'Long-running strategic objectives with lifecycle, bounded autonomy and immutable history'],
   reality: ['Engineering Reality', 'Capability evidence across requirements, implementation, integration, runtime, journey, business and operations'],
   autopilot: ['Prompt Autopilot', 'Evidence-based gap detection and bounded corrective planning'],
+  handoffs: ['Context Handoff', 'Versioned portable context packages for continuing work with another qualified agent'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -40,6 +41,7 @@ const NAV = [
   { id: 'missions', label: 'Missions', icon: '▷', secondary: true },
   { id: 'reality', label: 'Reality', icon: '◆', secondary: true },
   { id: 'autopilot', label: 'Autopilot', icon: '⟳', secondary: true },
+  { id: 'handoffs', label: 'Handoff', icon: '⇄', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -266,6 +268,7 @@ async function loadCurrentView() {
     else if (state.view === 'missions') await loadMissions();
     else if (state.view === 'reality') await loadReality();
     else if (state.view === 'autopilot') await loadAutopilot();
+    else if (state.view === 'handoffs') await loadHandoffs();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1056,6 +1059,43 @@ async function autopilotGap(id, body, msg) {
   try { await patch('/api/v1/autopilot/gaps/' + encodeURIComponent(id), body); await loadAutopilot(); toast(msg); } catch (error) { toast(error.message); }
 }
 
+async function loadHandoffs() {
+  const data = await api('/api/v1/context-handoffs' + projectQuery());
+  const items = data.handoffs || [];
+  const cards = items.length ? await Promise.all(items.map(async (h) => {
+    let pkg = null; try { pkg = (await api('/api/v1/context-handoffs/' + encodeURIComponent(h.id))).package; } catch { /* metadata remains */ }
+    return `<div class="card" style="margin-bottom:9px;">
+      <div class="row"><span class="status st-${h.status === 'claimed' ? 'in_progress' : h.status === 'revoked' ? 'blocked' : 'done'}">${esc(h.status)}</span><strong>${esc(h.objective)}</strong><span class="growth muted small">v${h.version} · ${esc(h.dataClassification)}</span></div>
+      <div class="muted small" style="margin-top:5px;"><strong>Target agent:</strong> ${esc(h.targetAgent || 'any eligible agent')} · <strong>Provider:</strong> ${esc(h.targetProvider || 'not specified')} · <strong>Budget:</strong> ${esc(JSON.stringify(h.resourceBudget))}</div>
+      <div class="muted small" style="margin-top:4px;"><strong>Exclusions:</strong> ${esc(h.exclusions || 'None recorded')} · <strong>Hash:</strong> <code>${esc(String(h.packageHash).slice(0, 12))}…</code> · <strong>Created:</strong> ${esc(fmtTime(h.createdAt))}</div>
+      ${h.revokedReason ? `<div class="muted small" style="margin-top:4px;color:#ef4444;"><strong>Revoked:</strong> ${esc(h.revokedReason)}</div>` : ''}
+      <div class="muted small" style="margin-top:4px;"><strong>Context transfers only — permissions are not granted.</strong> Receiver must be separately authorized.</div>
+      ${pkg ? `<details style="margin-top:7px;"><summary class="small muted">Inspect portable package (v${h.version})</summary><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:320px;overflow:auto;">${esc(JSON.stringify({ objective: pkg.objective, ownerInstructions: pkg.ownerInstructions, outstandingWork: pkg.outstandingWork, nextRecommendedAction: pkg.nextRecommendedAction, permissions: pkg.permissions, excludedByPolicy: pkg.excludedByPolicy, resourceBudget: pkg.resourceBudget }, null, 2))}</pre></details>` : ''}
+      <div class="row" style="margin-top:9px;">${h.status === 'ready' ? `<button class="btn small primary" data-handoff-claim="${esc(h.id)}">Claim ownership</button>` : ''}<button class="btn small" data-handoff-verify="${esc(h.id)}">Verify hash</button>${h.status !== 'revoked' ? `<button class="btn small ghost" data-handoff-revoke="${esc(h.id)}">Revoke…</button>` : ''}</div>
+    </div>`;
+  })).then((x) => x.join('')) : '<div class="empty"><h3>No context handoffs yet</h3><p>Create a versioned handoff package to continue authorized work with another qualified agent. Context transfers only; the receiver must be separately authorized.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Context Handoff</h2><p>Portable, versioned context with explicit exclusions and hash verification. Independent from the existing provider handoff workflow.</p></div><button class="btn primary" data-handoff-new>＋ New handoff</button></div>${cards}</div>`;
+}
+async function openHandoffModal() {
+  if (!state.projectId) { toast('Select an explicit project first.'); return; }
+  let runs = []; try { runs = (await api('/api/v1/prompts' + projectQuery())).runs || []; } catch { /* optional prompt link */ }
+  openModal(`<h2 id="v3-modal-title">New context handoff</h2><p>Builds a versioned package from canonical project records only. Hidden reasoning, secrets, unrelated projects and unauthorized history are excluded; permissions are not transferred.</p>
+    <div class="form-row"><label for="ho-prompt">Prompt (optional)</label><select class="select" id="ho-prompt"><option value="">Project-level handoff</option>${runs.map((r) => `<option value="${esc(r.id)}">${esc(r.title || r.prompt_text.slice(0, 80))} · ${esc(r.status)}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="ho-agent">Target agent (optional reservation)</label><input class="input" id="ho-agent" placeholder="deepseek" maxlength="160" /></div><div class="form-row" style="flex:1;"><label for="ho-provider">Target provider (optional)</label><input class="input" id="ho-provider" placeholder="deepseek" maxlength="160" /></div></div>
+    <div class="form-row"><label for="ho-class">Data classification</label><select class="select" id="ho-class"><option value="project_confidential">project_confidential</option><option value="project_internal">project_internal</option><option value="local_only">local_only</option></select></div>
+    <div class="form-row"><label for="ho-exclusions">Explicit exclusions</label><input class="input" id="ho-exclusions" placeholder="Production operations, unrelated projects…" /></div>
+    <div class="muted small">Additional spending is fixed at $0 for this handoff.</div>
+    <div class="form-actions"><button class="btn" id="ho-cancel">Cancel</button><button class="btn primary" id="ho-save">Create handoff v+1</button></div>`);
+  $('#ho-cancel').onclick = closeModal;
+  $('#ho-save').onclick = async () => {
+    try {
+      await post('/api/v1/context-handoffs', { projectId: state.projectId, promptId: $('#ho-prompt').value || null, targetAgent: $('#ho-agent').value.trim() || null, targetProvider: $('#ho-provider').value.trim() || null, dataClassification: $('#ho-class').value, exclusions: $('#ho-exclusions').value.trim() || null, resourceBudget: { maxSpendUsd: 0 } });
+      closeModal(); await loadHandoffs(); toast('Versioned handoff package created.');
+    } catch (error) { toast(error.message); }
+  };
+  $('#ho-prompt').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1226,6 +1266,21 @@ function handleViewClick(e) {
     }
     if (t.dataset.autopilotPlan) {
       api(`/api/v1/autopilot/runs/${encodeURIComponent(t.dataset.autopilotPlan)}/plan`).then((p) => { openModal(`<h2 id="v3-modal-title">Bounded corrective plan</h2><p>Plan only — not executed. No additional spending; independent verification required.</p><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:55vh;overflow:auto;">${esc(JSON.stringify(p.correctivePlan, null, 2))}</pre><div class="form-actions"><button class="btn primary" id="plan-close">Close</button></div>`); $('#plan-close').onclick = closeModal; }).catch((error) => toast(error.message)); return;
+    }
+    return;
+  }
+  if (state.view === 'handoffs') {
+    if (t.hasAttribute('data-handoff-new')) { openHandoffModal(); return; }
+    if (t.dataset.handoffClaim) {
+      const agent = prompt('Agent claiming execution ownership:'); if (!agent || !agent.trim()) return;
+      post(`/api/v1/context-handoffs/${encodeURIComponent(t.dataset.handoffClaim)}/claim`, { agent: agent.trim() }).then(() => loadHandoffs()).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.handoffVerify) {
+      api(`/api/v1/context-handoffs/${encodeURIComponent(t.dataset.handoffVerify)}/verify`).then((r) => toast(r.valid ? 'Package hash verified; required fields present.' : 'Package verification failed: ' + (r.missingFields.join(', ') || 'hash mismatch'))).catch((error) => toast(error.message)); return;
+    }
+    if (t.dataset.handoffRevoke) {
+      const why = prompt('Reason for revoking this handoff (required):'); if (!why || !why.trim()) return;
+      post(`/api/v1/context-handoffs/${encodeURIComponent(t.dataset.handoffRevoke)}/revoke`, { reason: why.trim() }).then(() => loadHandoffs()).catch((error) => toast(error.message)); return;
     }
     return;
   }

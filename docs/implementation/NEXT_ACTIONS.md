@@ -27,6 +27,10 @@ Implemented migration 0020, evidence-based capability state across 7 dimensions,
 
 Implemented migration 0021, gap analysis over canonical prompts/criteria/requirements, exact gap typing/severity/evidence, bounded config with $0 spend rejection, evidence-gated corrected/verified transitions, stop/plan-only output, HTTP and Command Center Autopilot UI (521 tests, 520 pass, 1 skip; browser audit and screenshot). Next: approved corrective-prompt creation and agent assignment, enforced cycle/time/improvement limits, source diffs/regression detection, automatic re-analysis and independent verification, and dark/mobile/Arabic QA.
 
+### Session Handoff update (CP-042)
+
+Implemented migration 0022, versioned SHA-256 context packages, explicit exclusions/permissions note/$0 budget, claim/assertOwner/revoke/verify/events, separate `/api/v1/context-handoffs` namespace, Command Center Handoff UI (524 tests, 523 pass, 1 skip; V3 handoff route coexistence tested; browser audit and screenshot). Next: actual cross-provider execution/resume, executor ownership enforcement, conversation summary/decisions linkage, automatic secret redaction checks, handoff history UI.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

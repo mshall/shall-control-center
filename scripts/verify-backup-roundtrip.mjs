@@ -707,6 +707,18 @@ export function seedFullApplicationState(db, { dataDir }) {
     gap_type: 'unverified_requirement', severity: 'medium', description: 'Synthetic autopilot gap',
     evidence: 'Synthetic evidence ✓', status: 'open', created_at: T0, updated_at: T0,
   });
+  insert('handoff_packages', {
+    id: 'ho_syn_1', project_id: 'p_alpha', prompt_id: 'pr_syn_1', version: 1, status: 'ready',
+    target_agent: 'synthetic-replacement', target_provider: 'synthetic-provider',
+    data_classification: 'project_confidential', objective: 'Synthetic context handoff',
+    exclusions: 'Unrelated projects and production operations', package_json: '{"schemaVersion":1}',
+    package_hash: sha256Text('{"schemaVersion":1}'), resource_budget_json: '{"maxSpendUsd":0}',
+    created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('handoff_events', {
+    id: 'he_syn_1', handoff_id: 'ho_syn_1', type: 'created', actor: 'u_owner',
+    detail_json: '{"version":1}', created_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {

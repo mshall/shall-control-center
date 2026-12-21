@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService,
+  AutopilotService, SessionHandoffService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -112,6 +112,7 @@ export function createApp({
   const missions = new MissionService(db);
   const reality = new RealityService(db);
   const autopilot = new AutopilotService(db);
+  const sessionHandoffs = new SessionHandoffService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2870,6 +2871,32 @@ export function createApp({
     return c.json(autopilot.summary({ projectId }));
   });
 
+  // --- V5.0 Session Handoff (portable context packages) ----------------------
+  app.post('/api/v1/context-handoffs', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(sessionHandoffs.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/context-handoffs', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ handoffs: sessionHandoffs.list({ projectId, promptId: c.req.query('promptId') ?? null, status: c.req.query('status') ?? null }) });
+  });
+  app.get('/api/v1/context-handoffs/:id', (c) => {
+    const h = sessionHandoffs.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!h || (projectId && h.projectId !== projectId)) return c.json({ error: 'handoff not found in the explicit project' }, 404);
+    return c.json(h);
+  });
+  app.post('/api/v1/context-handoffs/:id/claim', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(sessionHandoffs.claim(c.req.param('id'), { agent: body.agent, provider: body.provider })); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/context-handoffs/:id/revoke', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(sessionHandoffs.revoke(c.req.param('id'), { reason: body.reason, actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/context-handoffs/:id/verify', (c) => { try { return c.json(sessionHandoffs.verify(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/context-handoffs/:id/events', (c) => { try { return c.json({ handoffId: c.req.param('id'), events: sessionHandoffs.events(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2916,6 +2943,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot,
+    autopilot, sessionHandoffs,
   };
 }

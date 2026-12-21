@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-042 — V5.0 Session Handoff foundation
+
+**Status: private development branch; 524 tests (523 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0022_session_handoff` (`handoff_packages`, `handoff_events`). `SessionHandoffService` (separate from existing V3 `HandoffService`/`/api/v1/handoffs`) builds versioned, project-scoped, SHA-256 sealed context packages from canonical prompt/requirements/criteria/actions/checkpoints/verification/evidence; explicit exclusions, $0 extra-spend budget, permission-not-granted note and next recommended action included.
+- Ownership checkpoint: `claim` validates ready/reservation and records ownership; `assertOwner` validates agent ownership; `revoke` requires reason; `verify` detects package tampering; append-only event list (`handoff_events`).
+- HTTP under `/api/v1/context-handoffs`; Command Center **Handoff** UI: create/select optional prompt, target agent/provider, classification, exclusions; inspect package; claim, verify, revoke; V3 provider handoff routes preserved and tested coexisting.
+- Tests: **524 tests, 523 pass, 0 fail, 1 skip**. Browser synthetic audit: created versioned handoff with $0 budget; claimed as target agent; verified hash; revoked with reason; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-handoff-visual-2026-12-21.json`, `reports/screenshots/v5-handoff-light.png`.
+- **Not done:** actual cross-provider execution/resume, execution-ownership enforcement in an executor, active conversation summary, decisions register linkage, automatic redaction scanning, compute network; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, spec builder, context graph, model evolution, templates, Challenger, Product Intelligence, Design Studio, personas, economics, memory, commercial editions, full QA).
+
 ## CP-2026-12-21-041 — V5.0 Prompt Autopilot gap analysis foundation
 
 **Status: private development branch; 521 tests (520 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

@@ -9,6 +9,7 @@ export * from './proactive.js';
 export * from './missions.js';
 export * from './reality.js';
 export * from './autopilot.js';
+export * from './handoff.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',
