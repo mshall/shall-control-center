@@ -497,7 +497,16 @@ func _run() -> void:
         if li < scene.LEVELS.size() - 1:
             scene._next_level()
     var passed = scene.run_complete and scene.completed.size() == 3 and scene.sound_events > 0
-    print("SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=%d completed=%d runComplete=%s stumbles=%d soundEvents=%d" % [scene.LEVELS.size(), scene.completed.size(), str(scene.run_complete), scene.stumbles, scene.sound_events])
+    var primary_completed = scene.completed.size()
+    var primary_run_complete = scene.run_complete
+    var primary_sound_events = scene.sound_events
+    scene._fresh_run(false)
+    scene._load_level(1, true)
+    scene.player = scene.shadow_pos
+    scene._process(0.016)
+    var shadow_hit_ok = scene.stumbles == 1 and scene.player.distance_to(scene._start_pos()) < 0.01
+    passed = passed and shadow_hit_ok
+    print("SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=%d completed=%d runComplete=%s stumbles=%d soundEvents=%d shadowHit=%s" % [scene.LEVELS.size(), primary_completed, str(primary_run_complete), scene.stumbles, primary_sound_events, str(shadow_hit_ok)])
     scene.queue_free()
     await process_frame
     quit(0 if passed else 1)

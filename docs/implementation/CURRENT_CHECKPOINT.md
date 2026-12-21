@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-155 — Godot reference selftest verifies a real shadow hit resets to level start (stumble increment)
+
+**Status: new goal active; 614 tests (613 pass, 1 skipped); #35 still Partial.**
+
+- `verify.gd` now runs the 3-level scripted completion, then fresh-runs and loads brook, places player at `shadow_pos`, calls `_process(0.016)` and asserts `stumbles == 1` and player back at level start; prints `shadowHit=%s` and requires it for exit 0. Test asserts the new source markers. Real Godot 4.8 headless selftest exit 0: `completed=3 runComplete=true soundEvents=32 shadowHit=true`; direct run zero stderr.
+- Real-keyboard QA attempts (not passing): a naive controller completed meadow then got caught by the brook shadow repeatedly (33–64 stumbles); faster continuous-hold controller was being iterated when interrupted. No full real-keyboard three-level pass claimed. Evidence from failed attempts is not committed as success.
+- Product test file `gameStudio.test.js` assertion extended; no new test count. CP-155 committed as swarm integration base.
+
 ## CP-2026-12-21-154 — Godot reference touch/mouse d-pad in lower 100px control strip; real touch + desktop mouse movement QA
 
 **Status: new goal active; 614 tests (613 pass, 1 skipped); #35 still Partial.**
