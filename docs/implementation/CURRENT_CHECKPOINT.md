@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-120 — V6 Godot scaffold consumes the active generated world (walls/fireflies/start/exit)
+
+**Status: private development branch; 606 tests (605 pass, 1 skipped); goal active.**
+
+- `createGodotProject` now reads `getPlayProfile(gameId).world.spec.world` for the pinned generated world: writes safe numeric arrays into GDScript (`walls: Array[Rect2]`, `fireflies: Array[Vector2]`, start, exit rect), adds simple player-vs-wall blocking, firefly collection and reach-exit completion message in `main.gd`; writes `world.json` with source/world data; README documents world source and controls. Falls back to scaffold default 3 lights/no walls when no active world. Still validates configured Godot/engine=godot/dataDir and safe path; returns worldUsed/fireflies/walls and world.json in files; boundary remains minimal editable demo, not full reference engine export/build.
+- Product test extended: creates/pins a generated world, verifies `worldUsed=Godot World`, 4 fireflies, 6 walls, GDScript Rect2/Vector2/world_ref/exit logic, world.json source/geometry and README boundary; refreshed scaffold overwrites safely.
+- Browser QA `reports/evidence/v6-godot-scaffold-world-qa-2026-12-21.json` + `v6-godot-scaffold-world.png`: pinned Godot Lantern World; Create Godot project produced 5 files, world.json source active_generated_world, main.gd walls present; real Godot 4.8 headless run exit 0, marker SHALL_GODOT_SCAFFOLD_OK, no timeout, zero browser errors. 606 tests unchanged count.
+- Limits: minimal Godot 2D demo with generated world geometry, not the complete Lantern Meadows feature set/engine export; no export templates/build, no automated input/completion run in engine (marker load only), no Unity/Unreal.
+
 ## CP-2026-12-21-119 — V6 local Godot 4 project scaffold generated for a Godot game and run headless by Godot 4.8
 
 **Status: private development branch; 606 tests (605 pass, 1 skipped); goal active.**
