@@ -172,6 +172,17 @@ export function seedFullApplicationState(db, { dataDir }) {
   insert('organizations', { id: 'o_syn', tenant_id: 't_syn', name: 'Synthetic Organization', created_at: T0 });
   insert('org_members', { org_id: 'o_syn', user_id: 'u_owner', org_role: 'org_owner' });
   insert('org_members', { org_id: 'o_syn', user_id: 'u_engineer', org_role: 'engineer' });
+
+  // --- V6.4 accounts / identities / sessions / migration audit (synthetic only) ----
+  insert('shall_accounts', { id: 'acc_u_owner', user_id: 'u_owner', status: 'active', created_at: T0, updated_at: T0 });
+  insert('shall_accounts', { id: 'acc_u_engineer', user_id: 'u_engineer', status: 'active', created_at: T0, updated_at: T0 });
+  insert('shall_account_identities', { id: 'aci_syn_owner', account_id: 'acc_u_owner', issuer: 'https://accounts.google.com', subject: 'synthetic-owner-sub', verified_at: T0, verification_json: '{}', created_at: T0 });
+  insert('shall_account_memberships', { id: 'accmem_o_syn_u_owner', account_id: 'acc_u_owner', organization_id: 'o_syn', status: 'active', created_at: T0, updated_at: T0, revoked_at: null });
+  insert('shall_account_membership_roles', { membership_id: 'accmem_o_syn_u_owner', role: 'org_owner', granted_at: T0 });
+  insert('shall_account_sessions', { id: 'accsess_syn', account_id: 'acc_u_owner', token_hash: sha256Text('synthetic-account-session-token'), created_at: T0, last_seen_at: T0, idle_ttl_ms: 3600000, idle_expires_at: '2027-01-01T00:00:00.000Z', absolute_expires_at: '2027-01-02T00:00:00.000Z', revoked_at: null, revoked_reason: null });
+  insert('shall_account_owner_proofs', { id: 'accproof_syn', owner_user_id: 'u_owner', token_hash: sha256Text('synthetic-owner-proof-token'), issued_at: T0, expires_at: '2027-01-01T00:00:00.000Z', consumed_at: null, consumed_by_claim_id: null });
+  insert('shall_account_migration_claims', { id: 'accclaim_syn', legacy_user_id: 'u_owner', account_id: 'acc_u_owner', issuer: 'https://accounts.google.com', subject: 'synthetic-owner-sub', idempotency_key: 'synthetic-idempotency-key', status: 'linked', identity_id: 'aci_syn_owner', proof_token_hash: sha256Text('synthetic-owner-proof-token'), inventory_json: '{}', inventory_fingerprint: sha256Text('synthetic-account-inventory'), verification_json: '{}', failure_code: null, failure_detail_json: '{}', created_at: T0, updated_at: T0, linked_at: T0, rolled_back_at: null, rollback_reason: null, rolled_back_by: null });
+  insert('shall_account_migration_audit', { id: 'accaudit_syn', at: T0, event: 'link_committed', claim_id: 'accclaim_syn', actor_user_id: 'u_owner', account_id: 'acc_u_owner', detail_json: '{}' });
   insert('workspaces', { id: 'w_syn', org_id: 'o_syn', name: 'Synthetic Workspace', created_at: T0 });
 
   // --- projects / repositories / worktrees ---------------------------------------
