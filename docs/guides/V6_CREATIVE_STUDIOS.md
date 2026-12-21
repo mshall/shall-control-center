@@ -49,6 +49,7 @@ paid provider, AI image/audio service or network call is used.
 
 ## Audio Studio (CP-110)
 - `{kind:'audio', name, waveform:'sine'|'triangle'|'square'|'sawtooth', baseHz:80…2000, durationMs:80…4000, notes:[semitone offsets -24…24, 1…8]}` — deterministic WebAudio cue spec with computed frequencies. UI **Preview synthesized cue** plays locally using WebAudio (no samples, network or licensing dependency). Stored as a draft asset; regeneration increments version. No engine audio export.
+- **Play with audio (CP-111):** audio asset cards expose `/game/?audio=<base64 JSON>`. The game validates waveform, duration (80–4000ms), 1–8 finite frequencies (80–4000Hz), then uses that cue on firefly collection (replacing built-in chime) with the existing persisted mute and WebAudio context. Invalid specs fall back to built-in tones. This is query play binding, not an engine audio bank.
 ## Cinematic Studio (CP-110)
 - `{kind:'cinematic', name, scene:'arrival'|'lantern'|'shadow', characterAssetId?}` — deterministic 3-shot storyboard spec (titles, durations, camera, captions, optional same-game character) + SVG storyboard preview. Not a rendered cinematic/video/engine timeline; owner can approve via asset endpoint.
 ## API / evidence
@@ -67,6 +68,5 @@ paid provider, AI image/audio service or network call is used.
   (`all_complete`), zero console errors.
 
 **Limits:** original procedural art/audio/storyboard specs only (not production-quality/multi-format
-assets), no AI generation/3D studio or rendered video/audio engine export, no audio asset binding
-to the playable game yet; generated worlds are playable via explicit query link but not exported to an engine,
+assets), no AI generation/3D studio or rendered video/audio engine export, audio cues are playable via explicit query link; generated worlds are playable via explicit query link but not exported to an engine,
 no engine project/build or external marketplace integration.

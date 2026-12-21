@@ -36,6 +36,12 @@ function externalAnimationFromQuery() {
   } catch { return null; }
 }
 const externalAnimation = externalAnimationFromQuery();
+function externalAudioFromQuery() {
+  try { const raw = new URLSearchParams(location.search).get('audio'); if (!raw) return null; const decoded = decodeQueryBase64(raw); const spec = JSON.parse(decoded.text); if (!spec || typeof spec !== 'object' || !['sine', 'triangle', 'square', 'sawtooth'].includes(spec.waveform) || !Number.isFinite(spec.durationMs) || spec.durationMs < 80 || spec.durationMs > 4000 || !Array.isArray(spec.frequencies) || !spec.frequencies.length || spec.frequencies.length > 8 || spec.frequencies.some((f) => !Number.isFinite(f) || f < 80 || f > 4000)) return null; return { waveform: spec.waveform, durationMs: spec.durationMs, frequencies: [...spec.frequencies], notes: Array.isArray(spec.notes) ? [...spec.notes].slice(0, 8) : [] };
+  } catch { return null; }
+}
+const externalAudio = externalAudioFromQuery();
+function playExternalCue() { if (!externalAudio || save.muted) return false; ensureAudio(); if (!audioContext) return false; try { const slot = (externalAudio.durationMs / 1000) / externalAudio.frequencies.length; let at = audioContext.currentTime + 0.015; externalAudio.frequencies.forEach((frequency) => { const osc = audioContext.createOscillator(); const gain = audioContext.createGain(); osc.type = externalAudio.waveform; osc.frequency.value = frequency; gain.gain.setValueAtTime(0.0001, at); gain.gain.exponentialRampToValueAtTime(0.05, at + 0.012); gain.gain.exponentialRampToValueAtTime(0.0001, at + slot); osc.connect(gain); gain.connect(audioContext.destination); osc.start(at); osc.stop(at + slot + 0.02); at += slot; }); soundEvents++; return true; } catch { return false; } }
 function animationTransform(now) {
   if (!externalAnimation) return { scaleX: 1, scaleY: 1, translateX: 0, translateY: 0, rotate: 0 };
   const t = (now % externalAnimation.durationMs) / externalAnimation.durationMs; const frames = externalAnimation.keyframes; let a = frames[0], b = frames[frames.length - 1];
@@ -103,7 +109,7 @@ function completeLevel() {
 }
 function nextLevel() { if (run.status === 'all_complete') { resetRun(); return; } if (run.status === 'complete' && run.levelIndex < LEVELS.length - 1) loadLevel(run.levelIndex + 1, { fresh: true }); }
 function restartLevel() { loadLevel(run.levelIndex, { fresh: true }); }
-function collect(firefly, index) { const id = `f${index}`; if (run.collected.includes(id)) return; run.collected.push(id); tone(880 + index * 130, 0.13, 'sine', 0.055); tone(1320 + index * 100, 0.1, 'triangle', 0.035, 0.07); persist(); updateHud(); }
+function collect(firefly, index) { const id = `f${index}`; if (run.collected.includes(id)) return; run.collected.push(id); if (!playExternalCue()) { tone(880 + index * 130, 0.13, 'sine', 0.055); tone(1320 + index * 100, 0.1, 'triangle', 0.035, 0.07); } persist(); updateHud(); }
 function stumble() {
   run.stumbles++; run.player = { ...level().start }; const sh = level().shadow; shadowPos = sh ? { x: sh.x, y: sh.y } : null; tone(150, 0.22, 'sawtooth', 0.045); flashMessage(t('shadowHit'), 2400); persist(); updateHud();
 }
@@ -186,7 +192,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.register('/game/sw.js', { s
 // Public, read-mostly diagnostic surface for automated QA and debugging.
 window.__shallGame = {
   version: VERSION,
-  getState() { return { version: VERSION, saveUpdatedAt: save.updatedAt, variant: save.variant, language: save.language, muted: save.muted, audioState: audioContext ? audioContext.state : 'not_created', soundEvents, levelIndex: run.levelIndex, levelId: level().id, levelTitle: level().title[save.language], fireflies: [...run.collected], firefliesTotal: level().fireflies.length, hasCharacter: Boolean(externalCharacter), characterLoaded, animationClip: externalAnimation?.clip ?? null, animationFrames: externalAnimation?.keyframes.length ?? 0, completedLevels: [...run.completedLevels], stumbles: run.stumbles, elapsedMs: Math.round(run.elapsedMs), runComplete: run.runComplete, status: run.status, player: { ...run.player } }; },
+  getState() { return { version: VERSION, saveUpdatedAt: save.updatedAt, variant: save.variant, language: save.language, muted: save.muted, audioState: audioContext ? audioContext.state : 'not_created', soundEvents, levelIndex: run.levelIndex, levelId: level().id, levelTitle: level().title[save.language], fireflies: [...run.collected], firefliesTotal: level().fireflies.length, hasCharacter: Boolean(externalCharacter), characterLoaded, animationClip: externalAnimation?.clip ?? null, animationFrames: externalAnimation?.keyframes.length ?? 0, hasAudioCue: Boolean(externalAudio), audioCueFrames: externalAudio?.frequencies.length ?? 0, completedLevels: [...run.completedLevels], stumbles: run.stumbles, elapsedMs: Math.round(run.elapsedMs), runComplete: run.runComplete, status: run.status, player: { ...run.player } }; },
   getMetrics() { return { version: VERSION, fps: Math.round(metrics.fps * 10) / 10, frameMsAvg: Math.round(metrics.frameMsAvg * 100) / 100, frameMsMax: Math.round(metrics.frameMsMax * 100) / 100, frames: metrics.frames, levelLoadMs }; },
   getLevels() { return LEVELS.map((l) => ({ id: l.id, title: l.title, start: l.start, exit: l.exit, shadow: l.shadow ? { ...l.shadow } : null, fireflies: l.fireflies.map((f, i) => ({ id: `f${i}`, x: f[0], y: f[1] })), walls: l.walls })); },
   teleport(x, y) { if (run.status === 'playing' && Number.isFinite(x) && Number.isFinite(y) && !blocked(x, y)) { run.player.x = x; run.player.y = y; persist(); return true; } return false; },

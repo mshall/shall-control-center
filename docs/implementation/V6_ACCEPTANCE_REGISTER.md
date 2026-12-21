@@ -29,7 +29,7 @@ external creative-provider integrations remain pending.
 | 21 | Three distinct levels | Pass (web slice) | First Light / Babbling Brook / Moonlit Grove with distinct walls/fireflies/shadow; QA all_complete |
 | 22 | Save and restore | Pass (web slice) | localStorage reload restores position/collected/level; offline reload also verified |
 | 23 | Game UI | Pass (web slice) | Canvas + HUD (level/fireflies/time/stumbles/FPS), keyboard + touch D-pad, mute/reset/next/restart; screenshots |
-| 24 | Audio | Pass (web synthesis; QA events) | WebAudio collect/complete/stumble tones; context running, soundEvents and mute persist verified; no external samples, subjective quality unverified |
+| 24 | Audio | Pass (web synthesis + Audio Studio binding) | CP-097 WebAudio collect/complete/stumble tones; CP-110 audio cue spec/preview; CP-111 generated cue loaded via `?audio=` played on collection (soundEvents=1, context running); mutable mute, no external samples |
 | 25 | English/Arabic game presentation | Pass (machine-authored) | Arabic title/HUD/instructions + RTL verified; native-speaker review pending |
 | 26 | Offline behavior | Pass (web slice) | Dedicated service worker cache, controller/ready, offline reload with zero failed requests |
 | 27 | Performance measurements | Pass (headless Chrome) | Real rAF metrics ~60 fps / 16.67 ms avg over ~200 frames; actual low-end/mobile device matrix pending |

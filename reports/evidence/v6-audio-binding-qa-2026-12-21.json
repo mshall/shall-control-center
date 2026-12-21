@@ -1,0 +1,19 @@
+{
+  "audioId": "ast_6a668a2e-77a",
+  "audioLinkHasParam": true,
+  "initial": {
+    "hasAudioCue": true,
+    "audioCueFrames": 3,
+    "fireflies": [],
+    "status": "playing"
+  },
+  "after": {
+    "fireflies": [
+      "f0"
+    ],
+    "soundEvents": 1,
+    "audioState": "running"
+  },
+  "customCuePlayed": true,
+  "consoleErrors": []
+}

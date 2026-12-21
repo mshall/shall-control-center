@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-111 — V6 generated Audio Studio cue bound into reference gameplay
+
+**Status: private development branch; 604 tests (603 pass, 1 skipped); goal active.**
+
+- Reference game accepts validated `?audio=<base64 JSON>` (waveform allowed, duration 80–4000ms, 1–8 finite frequencies 80–4000Hz); plays the custom cue on firefly collection through the existing WebAudio context/mute rules, replacing built-in chime; invalid spec falls back to built-in tones. Diagnostic state includes `hasAudioCue`/`audioCueFrames`.
+- Creative Studios audio cards add **Play with audio** link; `audioPlayUrl` builds base64 query from stored cue spec. Reference test extended for validators/play function; deterministic dist rebuilt.
+- Browser QA `reports/evidence/v6-audio-binding-qa-2026-12-21.json`: created Bound Chime (triangle 330Hz [0,4,7] → 3 frames); opened audio link, state `hasAudioCue=true`, 3 frames; keyboard focus + teleport onto firefly collected f0 with `soundEvents=1`, audioState running; zero console errors.
+- Limits: explicit URL-query play binding only; completion/stumble still built-in tones; no persisted audio defaults/store or engine audio bank; Cinematic storyboards remain SVG previews only.
+
 ## CP-2026-12-21-110 — V6 Audio Studio + Cinematic Studio (procedural cues/storyboards)
 
 **Status: private development branch; 604 tests (603 pass, 1 skipped); goal active.**
