@@ -7,6 +7,10 @@ dist/
 **/dist/
 *.tsbuildinfo
 
+# Committed, validated static web reference game build
+!game/reference/dist/
+!game/reference/dist/**
+
 # Secrets & credentials — never commit
 .env
 .env.*

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#241a12" />
+<title>Lantern Meadows — Shall reference slice</title>
+<link rel="manifest" href="/game/manifest.webmanifest" />
+<link rel="icon" href="/game/icon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/game/style.css" />
+</head>
+<body data-variant="classic">
+<main class="game-shell">
+  <header class="game-topbar">
+    <div class="game-brand"><img src="/game/icon.svg" alt="Shall" width="28" height="28" /><div><strong data-i18n="title">Lantern Meadows</strong><span class="small" data-i18n="subtitle">Shall playable reference slice</span></div></div>
+    <div class="game-options">
+      <label><span data-i18n="language">Language</span><select id="language-select"><option value="en">English</option><option value="ar">العربية</option></select></label>
+      <label><span data-i18n="variant">Variant</span><select id="variant-select"><option value="classic" data-i18n="variantClassic">Classic</option><option value="twilight" data-i18n="variantTwilight">Twilight</option></select></label>
+      <button id="mute-button" type="button" aria-pressed="false" data-i18n="mute">Sound on</button>
+      <button id="reset-button" type="button" data-i18n="resetSave">Reset save</button>
+    </div>
+  </header>
+  <section class="game-hud" aria-label="Game status">
+    <div><span class="hud-label" data-i18n="level">Level</span><strong id="level-title"></strong></div>
+    <div><span class="hud-label" data-i18n="fireflies">Fireflies</span><strong id="firefly-count">0 / 0</strong></div>
+    <div><span class="hud-label" data-i18n="time">Time</span><strong id="elapsed">0:00</strong></div>
+    <div><span class="hud-label" data-i18n="stumbles">Stumbles</span><strong id="stumbles">0</strong></div>
+    <div><span class="hud-label" data-i18n="fps">Measured</span><strong id="fps">— fps</strong></div>
+  </section>
+  <div class="stage-wrap">
+    <canvas id="game-canvas" width="640" height="360" tabindex="0" role="img" aria-label="Lantern Meadows game world">An original fox-and-lantern game. Collect fireflies and reach the beacon. Use arrow keys or WASD, or the on-screen buttons.</canvas>
+    <div id="message" class="game-message" role="status" aria-live="assertive" hidden></div>
+  </div>
+  <section class="game-lower">
+    <div class="instructions">
+      <p data-i18n="instructions">Use arrow keys or WASD to move. Collect every firefly, then reach the glowing beacon. Avoid the wandering shadow.</p>
+      <p class="small"><span id="save-status" data-i18n="saved">Saved locally</span> · <span data-i18n="offlineNote">Works offline after the first load.</span></p>
+    </div>
+    <div class="dpad" aria-label="Touch controls">
+      <button type="button" data-dir="up" data-i18n-aria="up" aria-label="Move up">↑</button>
+      <button type="button" data-dir="left" data-i18n-aria="left" aria-label="Move left">←</button>
+      <button type="button" data-dir="down" data-i18n-aria="down" aria-label="Move down">↓</button>
+      <button type="button" data-dir="right" data-i18n-aria="right" aria-label="Move right">→</button>
+    </div>
+    <div class="game-actions"><button id="next-button" type="button" hidden data-i18n="nextLevel">Next level</button><button id="restart-button" type="button" data-i18n="restartLevel">Restart level</button></div>
+  </section>
+  <footer class="game-footer"><span data-i18n="boundary">Web reference slice only — engine and mobile builds are not included.</span> <a href="/" data-i18n="backToShall">Back to Shall</a></footer>
+</main>
+<script type="module" src="/game/game.js"></script>
+</body>
+</html>
