@@ -22,7 +22,11 @@ async function req(app, path, { method = 'GET', body, headers = {} } = {}) {
   return { status: res.status, body: data, headers: res.headers, text };
 }
 const newProject = async (app, name) => {
-  const created = await req(app, '/api/v1/projects', { method: 'POST', body: { name } });
+  // V6.2: project creation requires an explicit workspaceId (fixture reads the
+  // owner's listed workspaces and passes the first active id).
+  const listed = await req(app, '/api/v1/workspaces');
+  const workspaceId = listed.body.workspaces[0].id;
+  const created = await req(app, '/api/v1/projects', { method: 'POST', body: { name, workspaceId } });
   assert.equal(created.status, 201, JSON.stringify(created.body));
   return created.body.project;
 };

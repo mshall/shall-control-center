@@ -10,7 +10,7 @@ function setup() { return createApp({ dbPath: ':memory:', autoStartScheduler: fa
 
 test('V6 permission API enforces Manual read-only and Full Admin requires a live grant', async () => {
   const runtime = setup(); try {
-    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Permission QA', kind: 'greenfield' })).json.project;
+    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'V6 Permission QA', kind: 'greenfield' })).json.project;
     const base = { projectId: project.id, promptText: 'Permission gate check', queueOnly: true, mode: 'execute' };
     const manual = await request(runtime.app, '/api/v1/prompts', 'POST', { ...base, permissionMode: 'manual' });
     assert.equal(manual.res.status, 201); assert.equal(manual.json.approvalRequired, true); assert.ok(manual.json.proposalId);
@@ -52,7 +52,7 @@ test('V6 permission API enforces Manual read-only and Full Admin requires a live
 
 test('V6 composer model selector persists requested model and rejects unsupported choices without substitution', async () => {
   const runtime = setup(); try {
-    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Model Selection QA', kind: 'greenfield' })).json.project;
+    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'V6 Model Selection QA', kind: 'greenfield' })).json.project;
     runtime.db.prepare("INSERT INTO models (id, source, identifier, lifecycle) VALUES ('m_local','ollama','shall-test-local','qualified')").run();
     runtime.db.prepare("INSERT INTO models (id, source, identifier, lifecycle) VALUES ('m_ext','openai','shall-test-external','active')").run();
     const explicit = await request(runtime.app, '/api/v1/prompts', 'POST', { projectId: project.id, promptText: 'Explicit local model check', mode: 'ask', queueOnly: true, modelId: 'm_local' });

@@ -81,9 +81,9 @@ test('agent onboarding: read-only discovery, checkbox save, immediate verificati
 });
 
 test('DeepSeek handoff API: structured package, explicit open action, scoped listing/import/cancel', async () => {
-  const { app, scheduler } = boot();
-  const a = (await json(app, '/api/v1/projects', { method: 'POST', body: { name: 'Handoff A' } })).data.project;
-  const b = (await json(app, '/api/v1/projects', { method: 'POST', body: { name: 'Handoff B' } })).data.project;
+  const { app, scheduler, bootstrap } = boot();
+  const a = (await json(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Handoff A' } })).data.project;
+  const b = (await json(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Handoff B' } })).data.project;
   const created = await json(app, '/api/v1/handoffs', {
     method: 'POST', body: { projectId: a.id, promptText: 'Assess the proposed module boundaries and list risks.' },
   });

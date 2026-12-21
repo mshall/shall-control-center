@@ -1,6 +1,6 @@
 // V6.2 regression tests for the durable prompt queue read API:
 // newest-anchored stable pagination, accurate queue positions and a
-// deterministic default workspace on project creation.
+// required explicit workspace on project creation (no implicit fallback).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
@@ -24,7 +24,11 @@ async function req(app, path, { method = 'GET', body } = {}) {
 }
 
 async function createProject(app, name) {
-  const res = await req(app, '/api/v1/projects', { method: 'POST', body: { name } });
+  // V6.2: project creation names its workspace explicitly. The fixture uses
+  // the bootstrap owner's first listed (active) workspace by id.
+  const listed = await req(app, '/api/v1/workspaces');
+  const workspaceId = listed.body.workspaces[0].id;
+  const res = await req(app, '/api/v1/projects', { method: 'POST', body: { name, workspaceId } });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body.project;
 }
@@ -247,7 +251,7 @@ test('V6.2 prompt queue: position is a monotonic per-project ordinal and queuePo
   } finally { db.close(); }
 });
 
-test('V6.2 project creation: omitted workspaceId is deterministic; explicit workspaceId never silently falls back', async () => {
+test('V6.2 project creation: workspaceId is required and explicit; omitted/empty never falls back', async () => {
   const runtime = setup();
   const { app, db } = runtime;
   try {
@@ -257,31 +261,48 @@ test('V6.2 project creation: omitted workspaceId is deterministic; explicit work
       WHERE u.id = ? ORDER BY w.created_at ASC, w.rowid ASC LIMIT 1`).get(ownerId);
     assert.ok(ownerWorkspace?.id);
 
-    // Two extra workspaces in the owner's org: the older one must win the
-    // deterministic default; the newer one must never be picked by accident.
+    // Two extra workspaces in the owner's org: neither the oldest row, the
+    // newest row nor the previously active project may be chosen implicitly.
     db.prepare("INSERT INTO workspaces (id, org_id, name, created_at) VALUES ('w_v62_older', ?, 'Older', '2000-01-01T00:00:00.000Z')").run(ownerWorkspace.org_id);
     db.prepare("INSERT INTO workspaces (id, org_id, name, created_at) VALUES ('w_v62_newer', ?, 'Newer', '2099-01-01T00:00:00.000Z')").run(ownerWorkspace.org_id);
+    const activeProject = await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Active workspace fixture', workspaceId: 'w_v62_newer' } });
+    assert.equal(activeProject.status, 201, JSON.stringify(activeProject.body));
+    await req(app, `/api/v1/projects/${activeProject.body.project.id}/activate`, { method: 'POST', body: {} });
 
-    const byDefault = await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Default workspace project' } });
-    assert.equal(byDefault.status, 201, JSON.stringify(byDefault.body));
-    assert.equal(byDefault.body.project.workspace_id, 'w_v62_older');
-    const emptyString = await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Empty workspaceId project', workspaceId: '' } });
-    assert.equal(emptyString.status, 201);
-    assert.equal(emptyString.body.project.workspace_id, 'w_v62_older', 'empty workspaceId keeps the existing default behavior');
-
-    const explicit = await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Explicit workspace project', workspaceId: ownerWorkspace.id } });
-    assert.equal(explicit.status, 201);
-    assert.equal(explicit.body.project.workspace_id, ownerWorkspace.id);
-
-    for (const workspaceId of ['w_v62_missing', { id: 'w_v62_older' }]) {
-      const rejected = await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Rejected explicit workspace project', workspaceId } });
-      assert.equal(rejected.status, 404);
-      assert.match(rejected.body.error, /workspace not found/);
+    for (const body of [
+      { name: 'Omitted workspace project' },
+      { name: 'Empty workspaceId project', workspaceId: '' },
+      { name: 'Blank workspaceId project', workspaceId: '   ' },
+      { name: 'Null workspaceId project', workspaceId: null },
+    ]) {
+      const refused = await req(app, '/api/v1/projects', { method: 'POST', body });
+      assert.equal(refused.status, 400, JSON.stringify(refused.body));
+      assert.equal(refused.body.code, 'workspace/required');
     }
+    assert.equal(db.prepare("SELECT COUNT(*) c FROM projects WHERE name LIKE '% workspace project' OR name LIKE '% workspaceId project'").get().c, 0,
+      'omitted/empty workspaceId must never create a project in a fallback workspace');
+    // The previously active project is untouched navigation state only.
+    const listedAfter = await req(app, '/api/v1/projects');
+    assert.deepEqual(listedAfter.body.projects.filter((p) => p.active).map((p) => p.id), [activeProject.body.project.id]);
+
+    // Explicit workspaceId is honored exactly, including the oldest workspace
+    // and the workspace that is not active and not the lifecycle default.
+    for (const workspaceId of ['w_v62_older', 'w_v62_newer', ownerWorkspace.id]) {
+      const explicit = await req(app, '/api/v1/projects', { method: 'POST', body: { name: `Explicit ${workspaceId}`, workspaceId } });
+      assert.equal(explicit.status, 201, JSON.stringify(explicit.body));
+      assert.equal(explicit.body.project.workspace_id, workspaceId);
+    }
+
+    const missing = await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Rejected explicit workspace project', workspaceId: 'w_v62_missing' } });
+    assert.equal(missing.status, 404);
+    assert.match(missing.body.error, /workspace not found/);
+    const nonString = await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Rejected explicit workspace project', workspaceId: { id: 'w_v62_older' } } });
+    assert.equal(nonString.status, 400);
+    assert.equal(nonString.body.code, 'workspace/invalid-input');
     const rejectedCount = db.prepare("SELECT COUNT(*) c FROM projects WHERE name = 'Rejected explicit workspace project'").get().c;
     assert.equal(rejectedCount, 0, 'invalid explicit workspaceId must not create a project in the default workspace');
 
-    // A workspace in another tenant is never accepted, explicitly or by default.
+    // A workspace in another tenant is never accepted.
     db.exec(`
       INSERT INTO tenants (id, slug, name) VALUES ('t_v62_foreign', 'v62-foreign', 'Foreign');
       INSERT INTO organizations (id, tenant_id, name) VALUES ('o_v62_foreign', 't_v62_foreign', 'Foreign Org');

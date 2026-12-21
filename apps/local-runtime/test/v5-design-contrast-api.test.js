@@ -13,8 +13,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 design contrast: deterministic token-only WCAG report over HTTP with project scope and validation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Contrast project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Contrast project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other project' } })).body.project;
     const created = await req(app, '/api/v1/design/systems', { method: 'POST', body: { projectId: project.id, name: 'Contrast system' } });
     assert.equal(created.status, 201, JSON.stringify(created.body));
     const sys = created.body;

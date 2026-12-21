@@ -266,7 +266,7 @@ test('V6.2 structural prompt text round-trips verbatim through the prompt API', 
       });
       return { res, json: await res.json().catch(() => null) };
     };
-    const project = (await call('/api/v1/projects', 'POST', { name: 'V6.2 rich editor QA', kind: 'greenfield' })).json.project;
+    const project = (await call('/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'V6.2 rich editor QA', kind: 'greenfield' })).json.project;
     const promptText = ['Plan:', '- first', '  - nested', '- second', '1. one', '2. two'].join('\n');
     const created = await call('/api/v1/prompts', 'POST', { projectId: project.id, promptText, mode: 'ask', queueOnly: true });
     assert.equal(created.res.status, 201);

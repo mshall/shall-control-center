@@ -14,7 +14,7 @@ test('V5 proactive foreign webhook: owner allowlist, HMAC, dry-run, 2xx-only del
   const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false, proactiveWebhookAllowlist: origin, proactiveWebhookSecret: 'synthetic-test-secret' });
   try {
     const { app, db } = runtime;
-    const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Webhook project' }) })).json()).project;
+    const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: runtime.bootstrap.workspaceId, name: 'Webhook project' }) })).json()).project;
     const at = new Date().toISOString();
     db.prepare(`INSERT INTO proactive_findings (id,fingerprint,project_id,category,severity,title,summary,evidence_json,confidence,response_policy,status,first_detected_at,last_seen_at,created_at,updated_at) VALUES ('pf_webhook_fixture','wh:fixture',?,'test','high','Webhook fixture','Owned finding','[]',0.9,'notify','open',?,?,?,?)`).run(project.id, at, at, at, at);
     const post = async (body, id = 'pf_webhook_fixture') => { const res = await app.request(`/api/v1/intelligence/findings/${id}/webhook`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { status: res.status, body: await res.json() }; };

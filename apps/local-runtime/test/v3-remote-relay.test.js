@@ -53,7 +53,7 @@ test('V3 remote relay proxies to the single authoritative runtime and shares ses
   try {
     const { app: rt } = runtime;
     const relay = createRelayApp({ db: runtime.db, runtimeUrl: 'http://127.0.0.1:3995', fetchImpl: runtimeFetch(rt) });
-    const project = (await jsonRequest(rt, '/api/v1/projects', { method: 'POST', body: { name: 'Relay Project' } })).body.project;
+    const project = (await jsonRequest(rt, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Relay Project' } })).body.project;
 
     const noCookie = await jsonRequest(relay, '/');
     assert.equal(noCookie.res.status, 302);
@@ -144,7 +144,7 @@ test('V3 remote relay proxies to the single authoritative runtime and shares ses
 test('V3 remote relay reports honest offline state when the authoritative runtime is unreachable', async () => {
   const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false });
   try {
-    const project = (await jsonRequest(runtime.app, '/api/v1/projects', { method: 'POST', body: { name: 'Offline Host Project' } })).body.project;
+    const project = (await jsonRequest(runtime.app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Offline Host Project' } })).body.project;
     let offline = false;
     const relay = createRelayApp({
       db: runtime.db, runtimeUrl: 'http://127.0.0.1:3995',

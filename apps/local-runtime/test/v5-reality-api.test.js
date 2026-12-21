@@ -13,8 +13,8 @@ const evidence = (dimension, evidenceType, reference) => ({ dimension, evidenceT
 test('V5 Reality HTTP: evidence matrix, stale revision, proof, incidents and project isolation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Reality HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Reality HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const created = await req(app, '/api/v1/reality/capabilities', { method: 'POST', body: { projectId: project.id, featureKey: 'appointment-booking', name: 'Appointment Booking', businessOutcome: 'Book without conflicts', currentRevision: 'rev-1', environment: 'synthetic-test' } });
     assert.equal(created.status, 201, JSON.stringify(created.body)); const id = created.body.id;
     assert.equal(created.body.state, 'proposed');

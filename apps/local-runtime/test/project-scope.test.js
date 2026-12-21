@@ -27,7 +27,12 @@ function client(app) {
 }
 
 async function newProject(c, name) {
-  const res = await c.post('/api/v1/projects', { name });
+  // V6.2: project creation must name its workspace explicitly. The fixture
+  // reads the owner's listed workspaces and passes the first active id.
+  const listed = await c.get('/api/v1/workspaces');
+  assert.equal(listed.status, 200, 'workspace list must be available to the fixture');
+  const workspaceId = listed.body.workspaces[0].id;
+  const res = await c.post('/api/v1/projects', { name, workspaceId });
   assert.equal(res.status, 201, `project "${name}" should be created`);
   return res.body.project;
 }

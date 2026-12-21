@@ -10,8 +10,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 synthetic runner HTTP: plan steps, observed checks, skip, finish and project scope', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Journey API' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other journey project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Journey API' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other journey project' } })).body.project;
     const persona = (await req(app, '/api/v1/synthetic/personas', { method: 'POST', body: { projectId: project.id, name: 'Runner persona', role: 'QA', goals: [], experienceLevel: 'novice', language: 'en', permissions: [] } })).body;
     const run = (await req(app, '/api/v1/synthetic/runs', { method: 'POST', body: { projectId: project.id, personaId: persona.id, title: 'Local journey', environment: 'synthetic-test' } })).body;
     assert.equal(run.status, 'planned');

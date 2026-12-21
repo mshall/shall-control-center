@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Autopilot HTTP: gap analysis, evidence-gated correction status, plan and stop', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Autopilot HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Autopilot HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const prompt = await req(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, promptText: 'Build autopilot gaps', mode: 'plan', queueOnly: true } });
     const promptId = prompt.body.id;
     db.prepare("UPDATE prompt_runs SET status='completed' WHERE id=?").run(promptId);

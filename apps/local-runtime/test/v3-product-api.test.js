@@ -12,7 +12,7 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V3 product API: conversation, queue-only backlog, release/pause, verified scope and action center', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'V3 API Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'V3 API Project' } })).body.project;
     const conv = await req(app, '/api/v1/conversations', { method: 'POST', body: { projectId: project.id, title: 'Design conversation' } });
     assert.equal(conv.status, 201);
     const created = await req(app, '/api/v1/prompts', { method: 'POST', body: {
@@ -85,7 +85,7 @@ test('V3 product API: conversation, queue-only backlog, release/pause, verified 
 test('V3 product API: multiple named backlogs persist, reorder, move and safe delete', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Backlog Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Backlog Project' } })).body.project;
     const names = ['Shall Development', 'Kiorly Launch', 'UI/UX Improvements', 'Engineering Debt', 'Future Ideas'];
     const created = [];
     for (const name of names) created.push((await req(app, '/api/v1/backlogs', { method: 'POST', body: { name, scopeType: 'project', scopeId: project.id } })).body);
@@ -109,7 +109,7 @@ test('V3 product API: multiple named backlogs persist, reorder, move and safe de
 test('V3 plugin registry HTTP and versioned artifacts API', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Extensibility Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Extensibility Project' } })).body.project;
     const manifest = { id: 'synthetic-observer', name: 'Synthetic Observer', version: '1.0.0', apiVersion: '1', type: 'automation', description: 'Synthetic test', permissions: ['project:read'] };
     const installed = await req(app, '/api/v1/plugins/install', { method: 'POST', body: { manifest } });
     assert.equal(installed.status, 201, JSON.stringify(installed.body));
@@ -149,8 +149,8 @@ test('V3 plugin registry HTTP and versioned artifacts API', async () => {
 test('V3 remote command idempotency: duplicate prompt submission returns the same authoritative run', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Idempotency Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Idempotency Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const body = { projectId: project.id, promptText: 'Submit once from a flaky phone network', mode: 'plan', commandId: 'cmd_retry_001' };
     const first = await req(app, '/api/v1/prompts', { method: 'POST', body });
     assert.equal(first.status, 201);

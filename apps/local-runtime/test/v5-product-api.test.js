@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Proactive Intelligence HTTP: project-scoped scan, findings, policy and resolution', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Proactive Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Proactive Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const prompt = await req(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, promptText: 'Will be blocked', mode: 'execute', queueOnly: true } });
     db.prepare("UPDATE prompt_runs SET status='blocked', error=? WHERE id=?").run('Synthetic blocked migration', prompt.body.id);
     const scan = await req(app, '/api/v1/intelligence/scan', { method: 'POST', body: { projectId: project.id } });

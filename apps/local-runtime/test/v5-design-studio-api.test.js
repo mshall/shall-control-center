@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Design Studio HTTP: systems, tokens, components, annotations, review and export', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Design Studio HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Design Studio HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const created = await req(app, '/api/v1/design/systems', { method: 'POST', body: { projectId: project.id, name: 'Warm Neutral HTTP', description: 'Synthetic', direction: 'Calm, accessible, premium' } });
     assert.equal(created.status, 201, JSON.stringify(created.body)); const sid = created.body.id;
     assert.equal((await req(app, `/api/v1/design/systems?projectId=${other.id}`)).body.systems.length, 0);

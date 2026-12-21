@@ -13,8 +13,8 @@ const persona = (projectId) => ({ projectId, name: 'Synthetic Novice Owner', rol
 test('V5 Synthetic Personas HTTP: profiles, run result, labels, summary and project isolation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Synthetic HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Synthetic HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const created = await req(app, '/api/v1/synthetic/personas', { method: 'POST', body: persona(project.id) });
     assert.equal(created.status, 201, JSON.stringify(created.body)); const pid = created.body.id;
     assert.equal(created.body.experienceLevel, 'novice'); assert.deepEqual(created.body.goals, ['Complete onboarding']);

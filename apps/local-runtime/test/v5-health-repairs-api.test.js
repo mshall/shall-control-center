@@ -17,7 +17,7 @@ test('V5 Operational Trust: repair routes stay disabled by default and require e
   } finally { off.db.close(); }
 
   const runtime = setup({ allowHealthRepairs: true }); const { app, db } = runtime; try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Repair HTTP' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Repair HTTP' } })).body.project;
     db.prepare("INSERT INTO prompt_runs (id,project_id,prompt_text,status,mode,lease_owner,lease_expires_at,heartbeat_at,attempts,cancel_requested,updated_at,started_at) VALUES ('stale-http',?,'stale repair fixture','running','execute','worker-1','2020-01-01T00:00:00.000Z','2020-01-01T00:00:00.000Z',1,0,'2020-01-01T00:00:00.000Z','2020-01-01T00:00:00.000Z')").run(project.id);
     const caps = await req(app, '/api/v1/health/repairs/capabilities'); assert.equal(caps.body.ownerEnabled, true); assert.deepEqual(caps.body.allowedActions, ['requeue_stale_leases', 'refresh_backup']); assert.equal(caps.body.confirmRequired, true);
     const preview = await req(app, '/api/v1/health/repairs/plans', { method: 'POST', body: { projectId: project.id, actions: ['requeue_stale_leases'], reason: 'owner preview', dryRun: true } });

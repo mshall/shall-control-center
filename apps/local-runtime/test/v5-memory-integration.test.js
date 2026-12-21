@@ -18,8 +18,8 @@ test('approved scoped memory is injected into local conversation context without
   const { app, db, scheduler } = runtime;
   try {
     db.prepare("INSERT INTO models (id, source, identifier, publisher, lifecycle) VALUES ('m_memory_test','ollama','qwen2.5-coder:7b','Qwen','active')").run();
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Memory Context Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Memory Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Memory Context Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Memory Project' } })).body.project;
     const addMemory = (body) => req(app, '/api/v1/memory', { method: 'POST', body });
     assert.equal((await addMemory({ projectId: project.id, scope: 'project', title: 'Project verification preference', content: 'Always require independent verification for synthetic-project work.', kind: 'explicit_owner_instruction' })).status, 201);
     assert.equal((await addMemory({ projectId: null, scope: 'global_engineering', title: 'Global accessibility standard', content: 'Accessibility contrast must meet approved standards.', kind: 'explicit_owner_instruction' })).status, 201);

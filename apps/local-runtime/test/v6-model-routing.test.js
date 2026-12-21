@@ -22,7 +22,7 @@ function models(runtime) {
 
 test('V6 explicit local model is invoked with the selected model id and succeeds', async () => {
   const calls = []; const runtime = setup(async (args) => { calls.push(args); return `answer from ${args.model}`; }); try {
-    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Explicit Model Project', kind: 'greenfield' })).json.project; models(runtime);
+    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'V6 Explicit Model Project', kind: 'greenfield' })).json.project; models(runtime);
     const created = await request(runtime.app, '/api/v1/prompts', 'POST', { projectId: project.id, promptText: 'Explicit model question', mode: 'ask', modelId: 'm_good' });
     assert.equal(created.res.status, 201); assert.equal(created.json.requestedModelId, 'm_good');
     const row = await waitFor(runtime, created.json.id, ['completed']); assert.match(row.output_text, /answer from b-good-model/); assert.equal(calls.length, 1); assert.equal(calls[0].model, 'b-good-model'); assert.equal(calls[0].chat, true); assert.ok(Array.isArray(calls[0].messages));
@@ -31,7 +31,7 @@ test('V6 explicit local model is invoked with the selected model id and succeeds
 
 test('V6 explicit model failure is reported and never silently substitutes another model', async () => {
   const calls = []; const runtime = setup(async (args) => { calls.push(args.model); throw new Error('daily quota exhausted'); }); try {
-    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Strict Model Project', kind: 'greenfield' })).json.project; models(runtime);
+    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'V6 Strict Model Project', kind: 'greenfield' })).json.project; models(runtime);
     const created = await request(runtime.app, '/api/v1/prompts', 'POST', { projectId: project.id, promptText: 'Strict model question', mode: 'ask', modelId: 'm_bad' });
     assert.equal(created.res.status, 201);
     const row = await waitFor(runtime, created.json.id, ['failed']); assert.match(row.error ?? '', /Automatic fallback is disabled for explicit model selection/); assert.deepEqual(calls, ['a-bad-model']); assert.equal(runtime.db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE status = 'completed'").get().c, 0);
@@ -40,7 +40,7 @@ test('V6 explicit model failure is reported and never silently substitutes anoth
 
 test('V6 AUTO tries the next eligible local model after exhaustion but never uses a discovered external model', async () => {
   const calls = []; const runtime = setup(async (args) => { calls.push(args.model); if (args.model === 'a-bad-model') throw new Error('daily quota exhausted'); return 'automatic fallback answer'; }); try {
-    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Auto Fallback Project', kind: 'greenfield' })).json.project; models(runtime);
+    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'V6 Auto Fallback Project', kind: 'greenfield' })).json.project; models(runtime);
     const created = await request(runtime.app, '/api/v1/prompts', 'POST', { projectId: project.id, promptText: 'Auto model question', mode: 'ask' });
     assert.equal(created.res.status, 201); assert.equal(created.json.requestedModelId, null);
     const row = await waitFor(runtime, created.json.id, ['completed']); assert.match(row.output_text, /automatic fallback answer/); assert.deepEqual(calls, ['a-bad-model', 'b-good-model']); assert.ok(!calls.includes('z-discovered-model'));
@@ -53,7 +53,7 @@ test('V6 revoking Full Admin Access during an active model turn aborts it and bl
   let startedResolve; const started = new Promise((resolve) => { startedResolve = resolve; }); let abortedSignal = false; let calls = 0;
   const runtime = setup(async (args) => { calls++; startedResolve(); return await new Promise((resolve, reject) => { const mark = () => { abortedSignal = true; reject(new Error('model call aborted by grant revocation')); }; if (args.signal?.aborted) { mark(); return; } args.signal?.addEventListener('abort', mark, { once: true }); setTimeout(() => resolve('late answer that must not be recorded'), 2000); }); });
   try {
-    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Live Revocation Project', kind: 'greenfield' })).json.project; models(runtime);
+    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'V6 Live Revocation Project', kind: 'greenfield' })).json.project; models(runtime);
     const grantResponse = await request(runtime.app, '/api/v1/permissions/grants', 'POST', { projectId: project.id, mode: 'full_admin', scopeType: 'session', ttlSeconds: 3600 }); assert.equal(grantResponse.res.status, 201);
     const created = await request(runtime.app, '/api/v1/prompts', 'POST', { projectId: project.id, promptText: 'Active full-admin model turn', mode: 'ask', modelId: 'm_good', permissionMode: 'full_admin', permissionGrantId: grantResponse.json.id }); assert.equal(created.res.status, 201);
     await Promise.race([started, new Promise((_, reject) => setTimeout(() => reject(new Error('model stub did not start')), 2500))]);

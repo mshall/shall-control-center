@@ -13,7 +13,7 @@ async function req(app, path, { method = 'GET', body, headers = {} } = {}) {
 test('V5 compute claim/receipt HTTP: worker-header auth, claim before receipt, replay identity, no body token, owner read', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Receipts HTTP' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Receipts HTTP' } })).body.project;
     const node = await req(app, '/api/v1/compute/nodes', { method: 'POST', body: { name: 'Receipt node', os: 'macOS', arch: 'arm64', cpuCores: 8, memoryGb: 16, localRuntimes: [], installedModels: [], supportedTools: ['tests'], supportedClassifications: ['project_internal'], maxConcurrentLeases: 1 } });
     assert.equal(node.status, 201, JSON.stringify(node.body)); const token = node.body.workerToken; const auth = { 'x-compute-worker-token': token };
     assert.equal((await req(app, `/api/v1/compute/nodes/${node.body.id}/heartbeat`, { method: 'POST', body: { networkHealth: 'online' }, headers: auth })).status, 200);

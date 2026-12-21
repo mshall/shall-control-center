@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 session handoff HTTP coexists with V3 provider handoff routes and enforces ownership', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Handoff HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Handoff HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const prompt = await req(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, promptText: 'Continue handoff work', mode: 'plan', queueOnly: true } });
     const created = await req(app, '/api/v1/context-handoffs', { method: 'POST', body: { projectId: project.id, promptId: prompt.body.id, targetAgent: 'deepseek', exclusions: 'Production operations', dataClassification: 'project_confidential' } });
     assert.equal(created.status, 201, JSON.stringify(created.body));

@@ -774,6 +774,8 @@ function newProjectModal() {
     '<input id="np-name" placeholder="Project name" style="padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;" />' +
     '<input id="np-desc" placeholder="Description (optional)" style="padding:10px 12px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;" />' +
     '<select id="np-kind" class="inline"><option value="greenfield">Greenfield — start from scratch</option><option value="existing">Existing — has a codebase</option></select>' +
+    '<label class="l" for="np-workspace">Workspace (required — choose explicitly)</label>' +
+    '<select id="np-workspace" class="inline" aria-label="Workspace"><option value="">Loading workspaces…</option></select>' +
     '</div>' +
     '<div id="np-err" style="color:#c2202f;font-size:12.5px;margin-top:8px;display:none;"></div>' +
     '<div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">' +
@@ -781,12 +783,54 @@ function newProjectModal() {
     '<button class="btn primary" id="np-create">Create project</button></div>');
   document.getElementById('modal-cancel').addEventListener('click', closeModal);
   document.getElementById('np-name').focus();
-  document.getElementById('np-create').addEventListener('click', async () => {
+  const wsSel = document.getElementById('np-workspace');
+  const createBtn = document.getElementById('np-create');
+  const showError = (message) => {
+    const e = document.getElementById('np-err');
+    e.textContent = message;
+    e.style.display = 'block';
+  };
+  // Load the owner's active workspaces from the API. There is no implicit
+  // default: the placeholder stays selected until the owner picks a workspace.
+  const loadWorkspaces = async () => {
+    try {
+      const res = await fetch('/api/v1/workspaces');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? ('HTTP ' + res.status));
+      if (!Array.isArray(data.workspaces)) throw new Error('workspaces missing from response');
+      const workspaces = data.workspaces.filter((w) => w && w.status === 'active' && typeof w.id === 'string' && w.id);
+      if (!workspaces.length) {
+        wsSel.innerHTML = '<option value="">No active workspaces available</option>';
+        wsSel.disabled = true;
+        createBtn.disabled = true;
+        showError('No active workspace is available. Create or restore a workspace before creating a project.');
+        return;
+      }
+      wsSel.innerHTML = '<option value="">Select a workspace…</option>' + workspaces.map((w) =>
+        '<option value="' + esc(w.id) + '">' + esc(w.name) + '</option>').join('');
+      wsSel.disabled = false;
+      createBtn.disabled = false;
+    } catch (error) {
+      wsSel.innerHTML = '<option value="">Workspaces could not be loaded</option>';
+      wsSel.disabled = true;
+      createBtn.disabled = true;
+      showError('Workspaces could not be loaded: ' + (error && error.message ? error.message : 'unknown error'));
+    }
+  };
+  loadWorkspaces();
+  createBtn.addEventListener('click', async () => {
     const name = document.getElementById('np-name').value.trim();
-    if (!name) { const e = document.getElementById('np-err'); e.textContent = 'A project name is required.'; e.style.display = 'block'; return; }
+    if (!name) { showError('A project name is required.'); return; }
+    const workspaceId = wsSel.value;
+    if (!workspaceId) { showError('Select a workspace before creating the project.'); return; }
     const res = await fetch('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name, description: document.getElementById('np-desc').value, kind: document.getElementById('np-kind').value }) });
-    if (!res.ok) { const e = document.getElementById('np-err'); e.textContent = (await res.json()).error ?? 'failed'; e.style.display = 'block'; return; }
+      body: JSON.stringify({ name, description: document.getElementById('np-desc').value, kind: document.getElementById('np-kind').value, workspaceId }) });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      showError(data.error ?? ('Project could not be created (HTTP ' + res.status + ')'));
+      if (res.status === 404 || res.status === 409) await loadWorkspaces();
+      return;
+    }
     closeModal();
     Object.keys(loaded).forEach((k) => delete loaded[k]);
     await loadProjects();

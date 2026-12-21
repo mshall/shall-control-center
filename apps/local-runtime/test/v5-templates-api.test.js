@@ -29,14 +29,14 @@ test('V5 Startup Templates HTTP: built-ins, preview, custom versions, export/imp
     assert.equal(exported.body.format, 'shall-template-v1');
     const imported = await req(app, '/api/v1/templates/import', { method: 'POST', body: { template: exported.body, name: 'HTTP Imported Template' } });
     assert.equal(imported.status, 201, JSON.stringify(imported.body)); assert.equal(imported.body.name, 'HTTP Imported Template');
-    const instantiated = await req(app, `/api/v1/templates/${saas.id}/instantiate`, { method: 'POST', body: { name: 'Synthetic Template Company' } });
+    const instantiated = await req(app, `/api/v1/templates/${saas.id}/instantiate`, { method: 'POST', body: { name: 'Synthetic Template Company', workspaceId: runtime.bootstrap.workspaceId } });
     assert.equal(instantiated.status, 201, JSON.stringify(instantiated.body));
     assert.equal(instantiated.body.project.name, 'Synthetic Template Company'); assert.equal(instantiated.body.project.template_id, saas.id);
     assert.equal(instantiated.body.specification.status, 'DRAFT');
     const specs = await req(app, `/api/v1/specs?projectId=${instantiated.body.project.id}`);
     assert.equal(specs.body.specs.length, 1); assert.equal(specs.body.specs[0].projectId, instantiated.body.project.id);
     assert.ok(instantiated.body.specification.requirements.every((r) => r.classification !== 'owner_requested'));
-    assert.equal((await req(app, '/api/v1/templates/missing/instantiate', { method: 'POST', body: { name: 'No template' } })).status, 404);
+    assert.equal((await req(app, '/api/v1/templates/missing/instantiate', { method: 'POST', body: { name: 'No template', workspaceId: runtime.bootstrap.workspaceId } })).status, 404);
     assert.equal((await req(app, '/api/v1/templates', { method: 'POST', body: { name: 'Bad', category: 'bad', config } })).status, 400);
   } finally { runtime.db.close(); }
 });

@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Product Intelligence HTTP: source evidence, observation review, opportunity decision and isolation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Product Intel HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Product Intel HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const source = await req(app, '/api/v1/product-intelligence/sources', { method: 'POST', body: { projectId: project.id, url: 'https://example.invalid/public-pricing', title: 'Public pricing page', publisher: 'Synthetic Publisher', sourceType: 'pricing_page', publishedAt: '2026-12-19T10:00:00Z', market: 'Egypt', currency: 'USD', reliability: 'medium' } });
     assert.equal(source.status, 201, JSON.stringify(source.body)); const sid = source.body.id;
     assert.equal((await req(app, `/api/v1/product-intelligence/sources?projectId=${other.id}`)).body.sources.length, 0);

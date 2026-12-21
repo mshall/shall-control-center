@@ -71,7 +71,11 @@ async function json(app, path, { method = 'GET', body } = {}) {
 }
 
 async function createProject(app, name, extra = {}) {
-  const res = await json(app, '/api/v1/projects', { method: 'POST', body: { name, ...extra } });
+  // V6.2: project creation names its workspace explicitly (fixture uses the
+  // first workspace returned for the owner, never an implicit server fallback).
+  const listed = await json(app, '/api/v1/workspaces');
+  const workspaceId = listed.data?.workspaces?.[0]?.id;
+  const res = await json(app, '/api/v1/projects', { method: 'POST', body: { name, workspaceId, ...extra } });
   assert.equal(res.status, 201, JSON.stringify(res.data));
   return res.data.project;
 }
@@ -333,9 +337,9 @@ test('prompt with explicit worktreeId passes execution-directory resolution and 
       };
     },
   };
-  const { app, db } = bootT(t, { codingAgent: fakeAgent });
+  const { app, db, bootstrap } = bootT(t, { codingAgent: fakeAgent });
   seedLocalModel(db);
-  const createdProject = await json(app, '/api/v1/projects', { method: 'POST', body: { name: 'Prompt Worktree', repoPath: repo } });
+  const createdProject = await json(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Prompt Worktree', repoPath: repo } });
   assert.equal(createdProject.status, 201, JSON.stringify(createdProject.data));
   const project = createdProject.data.project;
   const repoRow = db.prepare('SELECT * FROM repositories WHERE project_id = ?').get(project.id);

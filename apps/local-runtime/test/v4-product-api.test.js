@@ -31,7 +31,7 @@ test('V4 default shell: / is Claude-inspired workspace, /classic keeps legacy da
 test('V4 traceability API: prompt requirements cooperate with prompt submission and requirement updates', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Traceability Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Traceability Project' } })).body.project;
     const created = await req(app, '/api/v1/prompts', { method: 'POST', body: {
       projectId: project.id, promptText: 'Build traceability and verification', mode: 'plan',
       requirements: ['Version the original prompt', { wording: 'Link requirements to tests and evidence', humanReadable: 'Traceable requirements' }],
@@ -57,7 +57,7 @@ test('V4 traceability API: prompt requirements cooperate with prompt submission 
 test('V4 objectives, verification and universal inbox HTTP journeys', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'V4 Governance Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'V4 Governance Project' } })).body.project;
     const prompt = await req(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, promptText: 'Deliver launch readiness', mode: 'plan' } });
     const promptId = prompt.body.id;
     // Objectives
