@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-242 — Settings Sharing & access UI merged from w96; 1551 tests
+
+**Status: goal round 45; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w96 (`6ac37ea`): Sharing & access Settings card (6 shareable types, current workspace/project prefill, account ID, action checkboxes, optional expiry → ISO, list active/expired/revoked, revoke confirm with required reason, per-share audit, honest error states, no public links); 10 tests; related 31 pass. 15-section search contract preserved via separate sharing search/card; audit/error field assumptions pending w95 real API/live E2E.
+- Full suite **1551 tests, 1541 pass, 0 fail, 10 skipped**. Active w95 share HTTP API + DB shareProvider wiring.
+
 ## CP-2026-12-22-241 — Diagnostics & safe repairs UI + live Chromium E2E merged from w92; 1541 tests
 
 **Status: goal round 44; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
