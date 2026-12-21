@@ -718,7 +718,7 @@ export function createApp({
   ]);
   const authPublicPaths = new Set([
     '/', '/classic', '/v3', '/app', '/game', '/manifest.webmanifest', '/sw.js',
-    '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/settingsRegistry.js',
+    '/v3/style.css', '/v3/client.js', '/v3/experienceRoute.js', '/v3/sidebarModel.js', '/v3/settingsRegistry.js',
     '/v3/shortcuts.js', '/v3/pluginDiscover.js', '/v3/updateCenter.js', '/v3/logoMotion.js',
     '/game/icon.svg', '/game/icon-192.png', '/game/icon-512.png',
     ...branding.assets.keys(), ...gameReference.files.keys(),
