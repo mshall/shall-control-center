@@ -494,6 +494,17 @@ async function switchPrimaryTab(id) {
   if (!EXPERIENCE_IDS.includes(id) || !nav || state.primaryTab === id) return;
   await navigateAction({ type: 'switchExperience', experience: id, source: 'experience-tab' });
 }
+// A shared panel (Plugins, Settings, …) keeps the active experience tab
+// highlighted. Clicking that tab there must still return to the experience:
+// switchPrimaryTab alone no-ops when state.primaryTab already equals the id.
+async function activatePrimaryTab(id) {
+  if (!EXPERIENCE_IDS.includes(id) || !nav) return;
+  if (state.primaryTab === id && !EXPERIENCE_IDS.includes(state.view)) {
+    await navigateAction({ type: 'navigate', experience: id, view: id, source: 'experience-tab' });
+    return;
+  }
+  await switchPrimaryTab(id);
+}
 function renderNav() {
   if (!authContentAllowed()) return;
   renderPrimaryTabs();
@@ -2970,6 +2981,11 @@ function focusToolsPickerAfterRender(previous) {
   if (typeof host.querySelectorAll === 'function' && previous) {
     target = [...host.querySelectorAll('[data-pd-action]')].find((b) => b.dataset && b.dataset.pdAction === previous.pdAction && b.dataset.tool === previous.tool) || null;
   }
+  // A click can disable the control it came from (e.g. Reset tool choices when
+  // nothing is left to reset). A disabled button cannot take focus, so fall
+  // back to the dialog search field — it keeps keyboard focus inside the host
+  // and its Escape handler working.
+  if (!target || target.disabled) target = $('#shall-pd-tools-search');
   if (!target) target = $('#shall-pd-tools-trigger');
   if (target) target.focus?.();
 }
@@ -3106,7 +3122,6 @@ async function refreshUpdatesForSettings() {
   if (updatesRefreshPromise) return updatesRefreshPromise;
   updatesRefreshPromise = (async () => {
     await controller.refresh();
-    await controller.resolveActiveTasks();
     paintUpdatesCard();
   })().catch(() => {}).finally(() => { updatesRefreshPromise = null; });
   return updatesRefreshPromise;
@@ -7121,7 +7136,7 @@ function openConversationMenu(id) {
 function buildPaletteItems() {
   const items = [];
   for (const n of NAV) items.push({ label: `Go to ${n.label}`, kind: 'view', run: () => setView(n.id) });
-  for (const id of EXPERIENCE_IDS) items.push({ label: `Switch experience — ${PRIMARY_TABS.find((t) => t.id === id)?.label || id}`, kind: 'experience', run: () => switchPrimaryTab(id) });
+  for (const id of EXPERIENCE_IDS) items.push({ label: `Switch experience — ${PRIMARY_TABS.find((t) => t.id === id)?.label || id}`, kind: 'experience', run: () => activatePrimaryTab(id) });
   for (const w of state.workspaces) items.push({ label: `Switch workspace — ${w.name || w.id}`, kind: 'workspace', run: () => chooseWorkspaceExplicitly(w.id) });
   items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
@@ -7725,9 +7740,9 @@ function bindStatic() {
   $('#v3-files').addEventListener('change', (e) => { state.pendingFiles.push(...e.target.files); e.target.value = ''; renderAttachChips(); });
   $('#v3-mode').addEventListener('change', (e) => toast(MODE_HELP[e.target.value] || ''));
   $('#v3-queue-mode').addEventListener('change', (e) => { $('#v3-schedule-row').hidden = false; $('#v3-schedule-at').style.display = e.target.value === 'schedule' ? '' : 'none'; });
-  $('#v3-primary-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) switchPrimaryTab(b.dataset.primaryTab); });
+  $('#v3-primary-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) activatePrimaryTab(b.dataset.primaryTab); });
   const headerTabs = $('#v3-header-tabs');
-  if (headerTabs) headerTabs.addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) switchPrimaryTab(b.dataset.primaryTab); });
+  if (headerTabs) headerTabs.addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) activatePrimaryTab(b.dataset.primaryTab); });
   const workspaceSelect = $('#v3-workspace-select');
   if (workspaceSelect) workspaceSelect.addEventListener('change', (e) => chooseWorkspaceExplicitly(e.target.value));
   window.addEventListener('popstate', () => { handlePopState().catch((error) => showNavigationError(error)); });
@@ -7816,6 +7831,13 @@ function bindStatic() {
       if (!$('#v3-palette').hidden) { closePalette(); return; }
       if (!$('#v3-modal').hidden) { closeModal(); return; }
       if ($('#v3-app').classList.contains('sidebar-open')) { closeSidebar(); return; }
+      if (toolsPickerUi && toolsPickerUi.open === true && typeof toolsPickerReducer === 'function') {
+        toolsPickerUi = toolsPickerReducer(toolsPickerUi, { type: 'tools.close' });
+        renderToolsPickerHost();
+        const trigger = $('#shall-pd-tools-trigger'); if (trigger) trigger.focus?.();
+        e.preventDefault();
+        return;
+      }
       if (state.view === 'settings' && updatesController && updatesController.handleKey(e.key)) { e.preventDefault(); return; }
     }
     if (state.auth.blocked) return;

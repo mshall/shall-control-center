@@ -1,0 +1,129 @@
+{
+  "kind": "v65-live-ui-e2e",
+  "startedAt": "2026-12-21T20:03:23.807Z",
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 56636,
+    "dataDirIsTemp": true,
+    "db": ":memory:",
+    "schedulerStarted": false,
+    "candidateVersion": "1.1.0",
+    "installedVersion": "1.0.0"
+  },
+  "checks": {
+    "boot": {
+      "localWorkspaceFooter": true,
+      "composerVisible": true,
+      "goalButtonVisible": true
+    },
+    "updates": {
+      "installed": "1.0.0",
+      "candidate": "1.1.0",
+      "previewReady": true,
+      "statusRequestsOnOpen": 1,
+      "consentTokenRendered": false,
+      "autoInstall": "disabled"
+    },
+    "logoMotion": {
+      "options": [
+        "system",
+        "on",
+        "off"
+      ],
+      "systemReduce": "none",
+      "explicitOnWithReduce": "shall-lm-breathe",
+      "off": "none",
+      "settingsRerenderKeptPreview": true
+    },
+    "quickControls": {
+      "themeLightDark": true,
+      "localeEnAr": true,
+      "immediateAriaLabels": true,
+      "rtl": true,
+      "settingsRerenderKeptPreview": true
+    },
+    "discover": {
+      "cards": 40,
+      "groups": 8,
+      "groupCounts": [
+        "cloud:6",
+        "source-control-ci:5",
+        "delivery-infrastructure:5",
+        "planning-design:5",
+        "collaboration:5",
+        "knowledge-storage:5",
+        "observability:4",
+        "local-tools:5"
+      ],
+      "stateCounts": {
+        "configuration-required": 34,
+        "ready": 4,
+        "missing-dependency": 2
+      },
+      "adapterRecords": 7,
+      "snapshotNote": "Offline catalog snapshot as of 2026-12-21 · catalog 6.5.0 · Live verified 4 · Configuration required 36. 7 adapter runtime records included — card status shows the reported state.",
+      "searchCount": 1,
+      "groupFilterCount": 5,
+      "detailOpened": true,
+      "escapeClosed": true
+    },
+    "activeExperienceTabReturns": true,
+    "composerQueueGoal": {
+      "promptCreated": true,
+      "goalIdAttachedOnce": true,
+      "nextPromptGoalId": null,
+      "queueCounts": "0 running · 2 queued",
+      "goalButtonCleared": true
+    },
+    "toolsPicker": {
+      "beforeEnable": "0 of 0 available",
+      "afterEnable": "2 of 2 available",
+      "tools": [
+        "git.status",
+        "git.diff"
+      ],
+      "searchDiffRows": 1,
+      "excludeCounts": "2 tools · 0 included · 1 excluded · 1 available",
+      "resetCounts": "2 tools · 0 included · 0 excluded · 2 available",
+      "escapeClosed": true
+    },
+    "installedBadgeAfterEnable": "Installed 1",
+    "desktopConsoleErrors": 0,
+    "updatesUnconfigured": {
+      "errorCodeShown": "update_root_not_configured",
+      "pageErrors": 0,
+      "expectedBrowserConsoleEntries": 1,
+      "httpStatusProbes": [
+        "503 http://127.0.0.1:56636/api/v1/updates/status"
+      ]
+    },
+    "mobile390": {
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "overflowAfterQueue": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "bodyScrollWidth": 390
+      },
+      "drawerQuickControlsVisible": true,
+      "drawerThemeToggle": "dark",
+      "consoleErrors": 0
+    }
+  },
+  "defectsFoundAndFixed": [
+    "Reduced motion: explicit Logo motion \"On\" was killed by the blanket v3-style.css reduce rule; the three logo-motion elements are now excluded so the logoMotion.js policy (System follows device, On overrides, Off never) applies.",
+    "Shared-panel experience tab: clicking the still-active Chat/Code/Game Studio tab from Settings/Plugins did nothing; activatePrimaryTab now returns to that experience view.",
+    "Updates & Versions opened with two identical GET /api/v1/updates/status requests; refreshUpdatesForSettings now relies on the status response activeTasks adopted by the controller (one request).",
+    "Tools picker: after \"Reset tool choices\" the disabled button dropped focus to <body>, so the host-scoped Escape handler no longer closed the open dialog. focusToolsPickerAfterRender falls back to the search field, and document Escape also closes an open Tools picker."
+  ],
+  "limits": [
+    "Chromium headless only (desktop 1440×900 + mobile 390×844 emulation); no physical phone, screen reader or native WKWebView pass.",
+    "Update flow stops after preview/Ready-to-install; apply/rollback were not clicked in the browser (real engine flows stay covered by v65-plugin-update-api.test.js / v64-updates.test.js).",
+    "Plugin tool list proves the git adapter installed/enabled through the existing API on a temp DB only; prompt tool include/exclude is still client-side (documented V6.5 limit).",
+    "Missing SHALL_UPDATE_ROOT path necessarily logs the browser standard \"Failed to load resource: 503\" console entry for the real 503 status probe; it is counted/expected and there are no JS/page errors. Configured-root path has zero console errors.",
+    "Adapter health is machine-dependent: state counts are asserted against the live /api/v1/plugins/adapters/status payload (7 local records) and the catalog snapshot note, not hard-coded readiness."
+  ],
+  "finishedAt": "2026-12-21T20:03:38.103Z",
+  "ok": true
+}
