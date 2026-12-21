@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-173 — Optional compute worker-token max-age enforcement; 756 tests
+
+**Status: goal active round 21; #35/BR-09 still Partial.**
+
+- Added `ComputeNetworkService({ workerTokenMaxAgeMs })` (positive integer <= one year or null) and `createApp({ computeWorkerTokenMaxAgeMs })` default env `SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS` (unset -> null, legacy tokens keep working). `verifyNodeToken` now rejects a matching token older than max age (missing issued_at also rejected when configured); rotation issues a fresh timestamp restores access.
+- New `v5-compute-token-expiry.test.js` 2/2 pass: old token 401 after issued_at aged, rotation new token 200, old token still 401; null max age opt-in-off path allows aged token.
+- Full suite **756 tests, 755 pass, 0 fail, 1 skipped**. Limits: default null; no one-time token consumption/cleanup or OS keychain.
+- Owner reported enabling macOS Screen Recording and approved standalone CUA, but current helper capabilities still report screenRecording=false; a standalone app access attempt still timed out (APP_ACCESS_TIMED_OUT) and was not retried.
+
 ## CP-2026-12-21-172 — Live browser smoke: encrypted backup repair via Diagnose UI; 754 tests
 
 **Status: goal active round 20; #35/BR-09 still Partial.**

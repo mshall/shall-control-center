@@ -88,6 +88,7 @@ export function createApp({
   proactiveWebhookSecret = process.env.SHALL_PROACTIVE_WEBHOOK_SECRET ?? null,
   backupPassphrase = process.env.SHALL_BACKUP_PASSPHRASE ?? null,
   backupDir = process.env.SHALL_BACKUP_DIR ?? null,
+  computeWorkerTokenMaxAgeMs = process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS === undefined ? null : Number(process.env.SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS),
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -164,7 +165,7 @@ export function createApp({
   const productIntelligence = new ProductIntelligenceService(db);
   const designStudio = new DesignStudioService(db);
   const previews = new PreviewService(db, { dataDir: effectiveDataDir });
-  const computeNetwork = new ComputeNetworkService(db);
+  const computeNetwork = new ComputeNetworkService(db, { workerTokenMaxAgeMs: computeWorkerTokenMaxAgeMs });
   const commercial = new CommercialReadinessService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {

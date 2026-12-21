@@ -54,7 +54,10 @@ const inTransaction = (db, fn) => {
 };
 
 export class ComputeNetworkService {
-  constructor(db) { this.db = db; }
+  constructor(db, { workerTokenMaxAgeMs = null } = {}) {
+    if (workerTokenMaxAgeMs !== null && (!Number.isInteger(workerTokenMaxAgeMs) || workerTokenMaxAgeMs <= 0 || workerTokenMaxAgeMs > 31536000000)) throw new Error('workerTokenMaxAgeMs must be a positive integer no larger than one year or null');
+    this.db = db; this.workerTokenMaxAgeMs = workerTokenMaxAgeMs;
+  }
   #nodeRow(id) { return this.db.prepare('SELECT * FROM compute_nodes WHERE id = ?').get(id) ?? null; }
   #nodeView(r) {
     if (!r) return null;
@@ -76,7 +79,9 @@ export class ComputeNetworkService {
     if (!row.worker_token_hash) return true;
     if (typeof token !== 'string' || !token) return false;
     const actual = Buffer.from(hashToken(token), 'hex'); const expected = Buffer.from(row.worker_token_hash, 'hex');
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
+    if (!(actual.length === expected.length && timingSafeEqual(actual, expected))) return false;
+    if (this.workerTokenMaxAgeMs !== null) { const issued = Date.parse(row.worker_token_issued_at ?? ''); if (!Number.isFinite(issued) || Date.now() - issued >= this.workerTokenMaxAgeMs) return false; }
+    return true;
   }
   rotateNodeToken(id) {
     const row = this.#nodeRow(id); if (!row) throw new Error('compute node not found');

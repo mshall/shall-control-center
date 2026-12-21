@@ -5,8 +5,9 @@
 
 ## Snapshot
 
-- **Tests:** **754 total, 753 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Tests:** **756 total, 755 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
 - **Release signing (CP-157):** owner-approved external release keystore outside the repository; built and `apksigner` v2/v3-verified `reports/builds/LanternMeadows-release.apk` (66,829 B, SHA `7cb8e80a…40c8`, cert SHA-256 `4fe074f1…28d5`), no INTERNET permission; wrapper content only — no engine build, Play submission, physical device, or monetization claim.
+- **Compute worker token max-age (CP-173):** optional `workerTokenMaxAgeMs` / `SHALL_COMPUTE_WORKER_TOKEN_MAX_AGE_MS` enforcement; old tokens return 401 and rotation restores access with new token; opt-in (null keeps legacy tokens working). Two new tests; full suite 756.
 - **Live backup repair UI (CP-172):** real Chromium + temp runtime with passphrase and old backup fixture: Diagnose repair enabled refresh_backup checkbox, created plan, applied; new completed `.shallbak` archive/row recorded, `backupFreshAfter`/`executed` shown; 0 console errors; screenshot saved. Full suite unchanged 754.
 - **Encrypted backup repair runner (CP-171):** runtime now wires `HealthService` `backupRunner` to the existing encrypted `createBackup` package only when owner repairs are enabled, a real file DB is used, and `SHALL_BACKUP_PASSPHRASE` is at least 12 chars; refresh_backup creates archive + records fresh completed backup row, no passphrase persisted. One new test; full suite 754.
 - **Live repair apply/rollback (CP-170):** repair UI now keeps the result after apply and preserves a reachable Rollback button; live Chromium smoke on a scheduler-disabled temp runtime created a plan, applied it (stale run queued), then rolled back (run restored running), zero console errors; screenshots saved.
