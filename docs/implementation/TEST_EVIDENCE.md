@@ -603,3 +603,7 @@ Scheduler-disabled temp runtime with `SHALL_ENABLE_HEALTH_REPAIRS=1`, a syntheti
 ### CP-174 — Proactive local macOS desktop notification API
 
 Added `ProactiveOsNotifier` (`packages/shall-product/src/proactiveOsNotify.js`) and `POST /api/v1/intelligence/findings/:id/os-notify`: explicit owner-triggered local macOS notification via escaped `osascript display notification`; injectable sender for tests; dry-run preview, active-finding gate, idempotent success audit id `posn_<hash>`, failure audit; no network/external provider. New `v5-proactive-os-notify.test.js` passes (dry-run no send, one send, replay skipped, resolved rejected, failure audit only). Full suite **757 tests · 756 pass · 0 fail · 1 skipped**. Limits: API-only (no UI button yet); only macOS desktop notification transport; no claim of delivered-to-user viewing or notification settings enforcement.
+
+### CP-175 — Proactive desktop notification UI modal
+
+Added **Notify desktop…** button on active Proactive finding cards and `openProactiveOsNotifyModal`: dry-run preview checked by default, explicit confirmation before real send, JSON result preview; states local macOS osascript/no network/no external provider/notification-only/no remediation. Extended `v5-proactive-os-notify.test.js` with static UI assertions; tests 2/2 pass. Full suite **758 tests · 757 pass · 0 fail · 1 skipped**. Limits: static UI test only (no live browser click; osascript delivery tested via injectable sender, not actual user notification display).

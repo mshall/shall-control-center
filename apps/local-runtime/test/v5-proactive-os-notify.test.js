@@ -17,3 +17,9 @@ test('V5 proactive desktop notification: explicit owner trigger, dry-run, active
     const failed = await post({}, 'pf_os_fail'); assert.ok(failed.status >= 400, JSON.stringify(failed.body)); assert.equal(db.prepare("SELECT COUNT(*) c FROM audit_events WHERE action='proactive.os_notification' AND json_extract(payload_json,'$.findingId')='pf_os_fail'").get().c, 0); assert.equal(db.prepare("SELECT COUNT(*) c FROM audit_events WHERE action='proactive.os_notification_failure' AND json_extract(payload_json,'$.findingId')='pf_os_fail'").get().c, 1);
   } finally { db.close(); }
 });
+
+test('V5 proactive desktop notification UI: dry-run default, explicit confirm and no remediation wording', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ui = readFileSync(new URL('../src/v3-client.js', import.meta.url), 'utf8');
+  for (const needle of ['data-proactive-os-notify="${esc(f.id)}"', 'if (t.dataset.proactiveOsNotify) { openProactiveOsNotifyModal(t.dataset.proactiveOsNotify); return; }', 'function openProactiveOsNotifyModal(findingId)', 'id="pon-dry" checked', 'Send a local macOS desktop notification for this proactive finding?', '/api/v1/intelligence/findings/${encodeURIComponent(findingId)}/os-notify', 'No network or external provider; notification only — no remediation.', 'Dry-run preview does not call osascript.']) assert.ok(ui.includes(needle), needle);
+});

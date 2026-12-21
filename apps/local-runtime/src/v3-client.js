@@ -1275,6 +1275,18 @@ async function runProactivePolicy(dryRun) {
     toast(error.message);
   }
 }
+function openProactiveOsNotifyModal(findingId) {
+  openModal(`<h2 id="v3-modal-title">Desktop notification</h2><p>Send a local macOS notification for this active proactive finding. Dry-run preview does not call osascript. No network or external provider; notification only — no remediation.</p>
+    <label class="small"><input type="checkbox" id="pon-dry" checked /> Dry-run preview (no desktop notification)</label>
+    <div id="pon-result" role="region" aria-live="polite" style="margin-top:8px;"></div>
+    <div class="form-actions"><button class="btn" id="pon-close">Close</button><button class="btn primary" id="pon-send">Send desktop notification…</button></div>`);
+  $('#pon-close').onclick = closeModal;
+  $('#pon-send').onclick = async () => {
+    const dryRun = $('#pon-dry')?.checked === true;
+    if (!dryRun && !confirm('Send a local macOS desktop notification for this proactive finding?')) return;
+    try { const r = await post(`/api/v1/intelligence/findings/${encodeURIComponent(findingId)}/os-notify`, { dryRun }); const box = $('#pon-result'); if (box) box.innerHTML = `<pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:26vh;overflow:auto;">${esc(JSON.stringify(r, null, 2))}</pre>`; if (r.delivered) toast('Desktop notification sent.'); else if (r.dryRun) toast('Dry-run preview prepared — no desktop notification sent.'); else if (r.skipped) toast('Already notified — skipped.'); } catch (error) { toast(error.message); }
+  };
+}
 function openProactiveWebhookModal(findingId) {
   openModal(`<h2 id="v3-modal-title">Webhook notification</h2><p>Send this active finding only to an owner-allowlisted origin configured on the server (<code>SHALL_PROACTIVE_WEBHOOK_ORIGINS</code>). Dry-run preview sends nothing. This is notification only — no remediation and no arbitrary URL fetch.</p>
     <div class="form-row"><label for="pw-url">Owner-allowlisted destination URL</label><input class="input" id="pw-url" placeholder="https://approved.example.invalid/hook" /></div>
@@ -1339,6 +1351,7 @@ async function loadIntelligence() {
         <button class="btn small ghost" data-proactive-action="snooze" data-proactive-id="${esc(f.id)}">${L('Snooze 24h', 'تأجيل 24 ساعة')}</button>
         <button class="btn small ghost" data-proactive-action="dismiss" data-proactive-id="${esc(f.id)}">${L('Dismiss', 'رفض')}</button>
         <button class="btn small ghost" data-proactive-webhook="${esc(f.id)}">${L('Webhook…', 'ويب هوك…')}</button>
+        <button class="btn small ghost" data-proactive-os-notify="${esc(f.id)}">${L('Notify desktop…', 'إشعار سطح المكتب…')}</button>
         <button class="btn small primary" data-proactive-action="resolve" data-proactive-id="${esc(f.id)}">${L('Resolve…', 'حل…')}</button>
         ${f.actionItemId ? `${f.actionItem ? `<span class="badge ${f.actionItem.status === 'open' ? 'orange' : 'neutral'}">${L('action', 'إجراء')} ${esc(actionStatusText(f.actionItem.status))}</span>` : `<span class="badge neutral">${L('action created', 'تم إنشاء إجراء')}</span>`}${f.actionItem ? (f.actionItem.status === 'open' ? `<button class="btn small ghost" data-proactive-resolve-action="${esc(f.actionItem.id)}">${L('Resolve action…', 'حل الإجراء…')}</button>` : `<button class="btn small ghost" data-proactive-reopen-action="${esc(f.actionItem.id)}">${L('Reopen action', 'إعادة فتح الإجراء')}</button>`) : ''}` : (f.projectId && ['open','acknowledged','snoozed'].includes(f.status) ? `<button class="btn small" data-proactive-create-action="${esc(f.id)}">${L('Create action…', 'إنشاء إجراء…')}</button>` : '')}
       </div>
@@ -3921,6 +3934,7 @@ function handleViewClick(e) {
     if (t.hasAttribute('data-proactive-policy-open')) { openProactivePolicyModal(); return; }
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveCreateAction) { if (!confirm('Create an Action Required review item from this proactive finding? No code or backlog work is changed automatically.')) return; post(`/api/v1/intelligence/findings/${encodeURIComponent(t.dataset.proactiveCreateAction)}/action`, state.projectId ? { projectId: state.projectId } : {}).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.proactiveOsNotify) { openProactiveOsNotifyModal(t.dataset.proactiveOsNotify); return; }
     if (t.dataset.proactiveWebhook) { openProactiveWebhookModal(t.dataset.proactiveWebhook); return; }
     if (t.dataset.proactiveResolveAction) { openProactiveActionModal(t.dataset.proactiveResolveAction); return; }
     if (t.dataset.proactiveReopenAction) { post(`/api/v1/action-items/${encodeURIComponent(t.dataset.proactiveReopenAction)}/reopen`, {}).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }

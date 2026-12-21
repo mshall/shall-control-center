@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-175 — Proactive desktop notification UI modal; 758 tests
+
+**Status: goal active round 23; #35/BR-09 still Partial.**
+
+- Added finding-card **Notify desktop…** button + modal: dry-run checked by default, explicit confirm before real send, result JSON preview; copy states local macOS osascript, no network/external provider, notification only/no remediation. Server-side os-notify gate/audit unchanged.
+- Extended `v5-proactive-os-notify.test.js` with static UI assertions; tests 2/2 pass. Full suite **758 tests, 757 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-174 — Proactive desktop notification API (macOS osascript, audited); 757 tests
 
 **Status: goal active round 22; #35/BR-09 still Partial.**
