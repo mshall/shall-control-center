@@ -1,0 +1,20 @@
+{
+  "systemId": "ds_b60b43da-ff7",
+  "previewCount": 2,
+  "light": {
+    "background": "rgb(245, 241, 233)",
+    "color": "rgb(51, 41, 31)",
+    "borderRadius": "16px",
+    "accentBackground": "rgb(201, 107, 50)"
+  },
+  "dark": {
+    "background": "rgb(36, 30, 25)",
+    "color": "rgb(241, 231, 216)",
+    "borderRadius": "16px",
+    "accentBackground": "rgb(226, 150, 97)"
+  },
+  "hasTokenPreviewText": true,
+  "hasApproximationBoundary": true,
+  "noUnsafeCss": true,
+  "consoleErrors": []
+}

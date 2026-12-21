@@ -45,7 +45,7 @@
 | Creative/audio/cinematic | Procedural original specs/previews only; no production-quality AI/3D/audio/cinematic rendering, sample library, engine export or full cinematic sequence. |
 | Monetization/store | Virtual-sparks sandbox only; no real payments, ads, store listing, purchase verification, licensing/subscription/tax. |
 | Branding | BR-09 packaged macOS app system icon verified via NSWorkspace (CP-130), branded owner report/PDF export verified (CP-131), GitHub API rendered README verified on pushed branch with matching remote masters (CP-132); actual browser-tab home-screen install UI click and real screen-reader still unverified; BR-10 other-OS native icons N/A here. Windows/Linux packaging not built. |
-| V5 modules | V5 roadmap still lists partial modules (proactive automation, missions execution, reality collection, autopilot execution, semantics/embeddings, commerce endpoints, preview streams/loop automation, compute worker install/enrollment, etc.); CP-141 added Smart Spec Builder Markdown export (PDF/AI drafting/collaboration still pending). |
+| V5 modules | V5 roadmap still lists partial modules (proactive automation, missions execution, reality collection, autopilot execution, semantics/embeddings, commerce endpoints, preview streams/loop automation, compute worker install/enrollment, etc.); CP-141 added Smart Spec Builder Markdown export (PDF/AI drafting/collaboration still pending); CP-147 added Design Studio token-driven light/dark preview (safe color validation; no streaming/screenshots/diff).  |
 
 ## Owner decisions needed before claiming final delivery
 

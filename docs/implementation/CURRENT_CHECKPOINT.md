@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-147 — V5 Design Studio token-driven light/dark preview with safe CSS value validation
+
+**Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
+
+- Design Studio system cards now render a **Token preview** beneath the component row: side-by-side Light/Dark sample panels ("Build with recorded tokens", body copy, Primary action button) driven by recorded color tokens (background/surface/bg, text/ink/foreground, primary/accent/brand, border/line/outline) and a recorded radius token. Swatches show recorded colors; boundary copy says browser approximation, not screenshot diff/source edit/publishing.
+- Added `safeDesignColor`/`safeDesignRadius` validation before using values in inline styles: hex/rgb/hsl/named colors and px/rem/em/% radius only; unsafe values fall back; UI escaped. No server/API/schema change; no new tests (browser QA + existing suite).
+- Browser QA `reports/evidence/v6-design-preview-qa-2026-12-21.json` + `v6-design-token-preview.png`: created system + surface/text/primary/border/radius tokens + unsafe `red;background:url(evil)`; computed light panel bg rgb(245,241,233), text rgb(51,41,31), accent rgb(201,107,50), radius 16px; dark panel bg rgb(36,30,25), text rgb(241,231,216), accent rgb(226,150,97), radius 16px; previewCount 2; boundary text present; unsafe CSS not applied; zero console errors.
+- V5 roadmap Design Studio + owner report updated. Tests remain 612; live restarted.
+- Limits: browser approximation only — no iframe/live preview streaming, screenshot capture/annotation overlay, diff/regression, design-to-code edits, arbitrary CSS (motion/shadow/typography tokens not previewed), tool integrations or accessibility contrast validation beyond existing checklist.
+
 ## CP-2026-12-21-146 — R-to-replay in generated Godot scaffold; real-keyboard double completion in one page; final-template 3-seed matrix
 
 **Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
