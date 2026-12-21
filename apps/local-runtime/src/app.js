@@ -129,6 +129,7 @@ const SOURCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 const V3_STYLE = readFileSync(new URL('./v3-style.css', import.meta.url), 'utf8');
 const V3_CLIENT = readFileSync(new URL('./v3-client.js', import.meta.url), 'utf8');
 const V3_EXPERIENCE_ROUTE = readFileSync(new URL('./experienceRoute.js', import.meta.url), 'utf8');
+const V3_SIDEBAR_MODEL = readFileSync(new URL('./sidebarModel.js', import.meta.url), 'utf8');
 const V3_SETTINGS_REGISTRY = readFileSync(new URL('./settingsRegistry.js', import.meta.url), 'utf8');
 const V3_SHORTCUTS = readFileSync(new URL('./shortcuts.js', import.meta.url), 'utf8');
 const V3_PLUGIN_DISCOVER = readFileSync(new URL('./pluginDiscover.js', import.meta.url), 'utf8');
@@ -7633,6 +7634,7 @@ export function createApp({
   app.get('/v3/style.css', (c) => c.body(V3_STYLE, 200, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/client.js', (c) => c.body(V3_CLIENT, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/experienceRoute.js', (c) => c.body(V3_EXPERIENCE_ROUTE, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/v3/sidebarModel.js', (c) => c.body(V3_SIDEBAR_MODEL, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/settingsRegistry.js', (c) => c.body(V3_SETTINGS_REGISTRY, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/shortcuts.js', (c) => c.body(V3_SHORTCUTS, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/pluginDiscover.js', (c) => c.body(V3_PLUGIN_DISCOVER, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
