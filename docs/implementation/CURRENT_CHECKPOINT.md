@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-222 — V6.5 live UI E2E + 4 real client fixes merged from w68; 1366 tests
+
+**Status: goal round 37; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified; actual Dock pin manual.**
+
+- Merged w68 (`c3159a4`) live Chromium temp-runtime E2E + fixes: Discover 40 cards/8 groups actual APIs, search/detail/tools picker (git enabled→2 real tools), Updates check/preview/token absent/unconfigured honest, Goal attachment→send→queue tray scoped/no carryover, quick theme/language RTL, logo motion reduced-motion/On/Off, mobile 390 scrollWidth==390; 4 fixes (reduced-motion CSS, active tab no-op, duplicate status GET, tools Escape focus). 10 screenshots/evidence; opt-in test skipped default.
+- Full suite **1366 tests, 1362 pass, 0 fail, 4 skipped**. Active w70 channel isolation, w71 emergency API, w72 Keychain vault. Limits: no live streaming/edit/delete/send-now browser flow; no screen reader/native WKWebView; updates browser apply/rollback not clicked; plugin UI no real artwork.
+
 ## CP-2026-12-21-221 — Authenticated route gate + sidebar IA model merged; full suite 1365 green
 
 **Status: goal round 37; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified; actual Dock pin manual.**
