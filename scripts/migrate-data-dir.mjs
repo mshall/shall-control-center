@@ -72,16 +72,23 @@ function tableCounts(dbPath) {
   } finally { db.close(); }
 }
 
-function countFiles(dir) {
-  if (!existsSync(dir)) return 0;
+function hashAttachmentTree(dir) {
+  const hashes = {};
+  let files = 0, bytes = 0;
+  if (!existsSync(dir)) return { files, bytes, hashes };
   const rootStat = lstatSync(dir);
   if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) throw new Error('refusing symlink or non-directory in attachment tree');
-  let n = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) throw new Error(`refusing symlink in attachment tree: ${entry.name}`);
-    n += entry.isDirectory() ? countFiles(join(dir, entry.name)) : entry.isFile() ? 1 : 0;
-  }
-  return n;
+  const visit = (current) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const abs = join(current, entry.name);
+      const rel = relative(dir, abs).replaceAll('\\', '/');
+      if (entry.isSymbolicLink()) throw new Error(`refusing symlink in attachment tree: ${rel}`);
+      if (entry.isDirectory()) visit(abs);
+      else if (entry.isFile()) { hashes[rel] = sha256(abs); files++; bytes += statSync(abs).size; }
+    }
+  };
+  visit(dir);
+  return { files, bytes, hashes };
 }
 
 function copyAttachments(src, dst) {
@@ -92,6 +99,7 @@ function copyAttachments(src, dst) {
   }
   mkdirSync(dst, { recursive: true });
   let files = 0, bytes = 0;
+  const hashes = {};
   const visit = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const from = join(dir, entry.name);
@@ -116,12 +124,14 @@ function copyAttachments(src, dst) {
           if (toHash !== fromHash) throw new Error(`attachment target already exists with different bytes: ${rel}`);
         } else copyFileSync(from, to);
         if (sha256(to) !== fromHash) throw new Error(`attachment copy hash mismatch: ${rel}`);
+        const relKey = rel.replaceAll('\\', '/');
+        hashes[relKey] = fromHash;
         files++; bytes += statSync(to).size;
       }
     }
   };
   visit(src);
-  return { files, bytes, verified: true };
+  return { files, bytes, verified: true, hashes };
 }
 
 if (!existsSync(sourceDb)) throw new Error(`legacy database not found: ${sourceDb}`);
@@ -141,9 +151,26 @@ if (existsSync(targetDb)) {
   try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); }
   catch { throw new Error('migration manifest is unreadable or invalid JSON'); }
   if (manifest?.reversible !== true || manifest?.target?.dataDir !== targetDir) throw new Error('migration manifest does not describe this target');
-  const actualFiles = countFiles(join(targetDir, 'attachments'));
+  const actual = hashAttachmentTree(join(targetDir, 'attachments'));
+  const actualFiles = actual.files;
   const expectedFiles = Number(manifest.attachments?.files ?? 0);
   if (actualFiles < expectedFiles) throw new Error(`migration manifest expects ${expectedFiles} attachments but only ${actualFiles} exist`);
+  if (manifest.attachments && Object.hasOwn(manifest.attachments, 'hashes')) {
+    for (const [rel, hash] of Object.entries(manifest.attachments.hashes)) {
+      if (actual.hashes[rel] !== hash) throw new Error(`migrated attachment is missing or changed: ${rel}`);
+    }
+  } else if (expectedFiles > 0) {
+    // Backward compatibility for manifests written before per-file hashes were
+    // added: verify against the untouched source attachment tree.
+    if (!existsSync(join(sourceDir, 'attachments'))) {
+      throw new Error('cannot verify legacy migration manifest: no per-file hashes and source attachments are unavailable');
+    }
+    const sourceTree = hashAttachmentTree(join(sourceDir, 'attachments'));
+    if (sourceTree.files < expectedFiles) throw new Error('legacy source attachments are fewer than the migration manifest recorded');
+    for (const [rel, hash] of Object.entries(sourceTree.hashes)) {
+      if (actual.hashes[rel] !== hash) throw new Error(`migrated attachment differs from preserved source: ${rel}`);
+    }
+  }
   console.log(JSON.stringify({
     target: targetDir, alreadyMigrated: true, integrity: check.integrity, tables: Object.keys(check.counts).length,
     attachmentFiles: actualFiles, manifestPath,
