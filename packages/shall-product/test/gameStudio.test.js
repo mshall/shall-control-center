@@ -105,3 +105,19 @@ test('Monetization sandbox defaults off, uses virtual sparks only and never enab
   assert.throws(() => svc.purchaseSandboxProduct(game.id, { productId: 'nope' }), /sandbox product not found/); assert.throws(() => svc.earnSandboxSparks(game.id, { sparks: 0 }), /sparks must be/); assert.throws(() => svc.getMonetization('missing'), /game project not found/);
   assert.equal(svc.setMonetizationPolicy(game.id, { sandboxEnabled: false }).sandboxEnabled, false); assert.throws(() => svc.purchaseSandboxProduct(game.id, { productId: 'lantern_trail' }), /enable the monetization sandbox/);
 });
+
+test('Per-game active play defaults persist, validate asset ownership/references and build a playable query URL', () => {
+  const db = setup(); const svc = new GameStudioService(db); const game = svc.createGame({ projectId: 'p1', name: 'Defaults Game', concept: 'Play defaults test.' }); const other = svc.createGame({ projectId: 'p1', name: 'Other Game', concept: 'Other.' });
+  const character = svc.createCharacter(game.id, { name: 'Fox One', palette: 'ember' }); const character2 = svc.createCharacter(game.id, { name: 'Fox Two', palette: 'moss' }); const world = svc.createWorld(game.id, { name: 'Default World', seed: 7 }); const animation = svc.createAnimation(game.id, { name: 'Idle Clip', characterAssetId: character.id, clip: 'idle' }); const otherWorld = svc.createWorld(other.id, { name: 'Foreign World', seed: 9 });
+  const empty = svc.getPlayProfile(game.id); assert.equal(empty.playable, false); assert.equal(empty.complete, false); assert.equal(empty.playUrl, '/game/'); assert.deepEqual(empty.defaults, { worldAssetId: null, characterAssetId: null, animationAssetId: null });
+  const withWorld = svc.setGamePlayDefaults(game.id, { worldAssetId: world.id }); assert.equal(withWorld.defaults.worldAssetId, world.id); assert.equal(withWorld.playable, true); assert.match(withWorld.playUrl, /^\/game\/\?world=/); assert.equal(withWorld.complete, false);
+  const withCharacter = svc.setGamePlayDefaults(game.id, { characterAssetId: character.id }); assert.equal(withCharacter.defaults.worldAssetId, world.id); assert.equal(withCharacter.defaults.characterAssetId, character.id);
+  const withAnim = svc.setGamePlayDefaults(game.id, { animationAssetId: animation.id }); assert.equal(withAnim.defaults.animationAssetId, animation.id); assert.equal(withAnim.complete, true); assert.match(withAnim.playUrl, /world=.*character=.*anim=/); const params = new URLSearchParams(withAnim.playUrl.split('?')[1]); assert.ok(JSON.parse(Buffer.from(params.get('world'), 'base64').toString('utf8')).walls.length === 6); assert.match(Buffer.from(params.get('character'), 'base64').toString('utf8'), /^<svg/); assert.equal(JSON.parse(Buffer.from(params.get('anim'), 'base64').toString('utf8')).clip, 'idle');
+  const changedChar = svc.setGamePlayDefaults(game.id, { characterAssetId: character2.id }); assert.equal(changedChar.defaults.characterAssetId, character2.id); assert.equal(changedChar.defaults.animationAssetId, null); assert.equal(changedChar.complete, false);
+  assert.throws(() => svc.setGamePlayDefaults(game.id, { animationAssetId: animation.id }), /animation must reference the active character/);
+  assert.throws(() => svc.setGamePlayDefaults(game.id, { worldAssetId: otherWorld.id }), /world asset not found in this game/);
+  assert.throws(() => svc.setGamePlayDefaults(game.id, { characterAssetId: animation.id }), /character asset not found in this game/);
+  assert.throws(() => svc.setGamePlayDefaults('missing', { worldAssetId: world.id }), /game project not found/);
+  const cleared = svc.setGamePlayDefaults(game.id, { worldAssetId: null, characterAssetId: null, animationAssetId: null }); assert.equal(cleared.playable, false); assert.equal(cleared.playUrl, '/game/');
+  assert.equal(svc.listGames({ projectId: 'p1' }).find((g) => g.id === game.id).playDefaults.worldAssetId, null);
+});

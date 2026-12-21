@@ -55,7 +55,7 @@ function detectInstalledEngines() {
 export class GameStudioService {
   constructor(db, { engineDiscover = detectInstalledEngines, dataDir = null } = {}) { this.db = db; this.engineDiscover = engineDiscover; this.dataDir = dataDir || null; }
   #gameRow(id) { return this.db.prepare('SELECT * FROM game_projects WHERE id = ?').get(id) ?? null; }
-  #gameView(r) { return { id: r.id, projectId: r.project_id, name: r.name, concept: r.concept, genre: r.genre ?? null, platforms: parse(r.platforms_json, []), engine: r.engine, status: r.status, workspaceRef: r.workspace_ref ?? null, createdAt: r.created_at, updatedAt: r.updated_at }; }
+  #gameView(r) { return { id: r.id, projectId: r.project_id, name: r.name, concept: r.concept, genre: r.genre ?? null, platforms: parse(r.platforms_json, []), engine: r.engine, status: r.status, workspaceRef: r.workspace_ref ?? null, playDefaults: { worldAssetId: r.default_world_asset_id ?? null, characterAssetId: r.default_character_asset_id ?? null, animationAssetId: r.default_animation_asset_id ?? null }, createdAt: r.created_at, updatedAt: r.updated_at }; }
   createGame({ projectId, name, concept, genre = null, platforms = ['android','ios'], engine = 'auto' } = {}) {
     if (!projectId || !this.db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) throw new Error('project not found');
     const cleanName = text(name, 'name', 160, true); const cleanConcept = text(concept, 'concept', 8000, true);
@@ -267,6 +267,28 @@ export class GameStudioService {
     if (policy.wallet.balanceSparks < product.priceSparks) throw new Error(`insufficient sandbox sparks: need ${product.priceSparks}, have ${policy.wallet.balanceSparks}`); const at = now();
     this.db.prepare('UPDATE game_sandbox_wallets SET balance_sparks=balance_sparks-?, updated_at=? WHERE game_id=?').run(product.priceSparks, at, gameId); this.db.prepare('INSERT INTO game_sandbox_ledger (id,game_id,kind,sparks,product_id,note,created_at) VALUES (?,?,?,?,?,?,?)').run(`gsl_${randomUUID().slice(0, 12)}`, gameId, 'spend', product.priceSparks, productId, `sandbox purchase: ${product.name}`, at); this.db.prepare('INSERT INTO game_sandbox_entitlements (game_id,product_id,source,granted_at) VALUES (?,?,?,?)').run(gameId, productId, 'sandbox_purchase', at);
     return { purchased: true, alreadyOwned: false, product, balanceSparks: policy.wallet.balanceSparks - product.priceSparks, entitlement: { productId, source: 'sandbox_purchase', grantedAt: at } };
+  }
+
+
+  #playDefaultsFromRow(r) { return { worldAssetId: r.default_world_asset_id ?? null, characterAssetId: r.default_character_asset_id ?? null, animationAssetId: r.default_animation_asset_id ?? null }; }
+  getPlayProfile(gameId) {
+    const row = this.#gameRow(gameId); if (!row) throw new Error('game project not found'); const defaults = this.#playDefaultsFromRow(row); const pick = (id, kind) => { const asset = id ? this.#assetRow(id) : null; return asset && asset.game_id === gameId && asset.kind === kind ? this.#assetView(asset) : null; };
+    const world = pick(defaults.worldAssetId, 'world'); const character = pick(defaults.characterAssetId, 'character'); const animation = pick(defaults.animationAssetId, 'animation'); const params = new URLSearchParams();
+    if (world?.spec?.world) params.set('world', Buffer.from(JSON.stringify(world.spec.world), 'utf8').toString('base64'));
+    if (character?.svgText) params.set('character', Buffer.from(character.svgText, 'utf8').toString('base64'));
+    if (animation?.spec) params.set('anim', Buffer.from(JSON.stringify({ clip: animation.spec.clip, durationMs: animation.spec.durationMs, keyframes: animation.spec.keyframes }), 'utf8').toString('base64'));
+    const query = params.toString(); return { gameId, defaults, world, character, animation, complete: Boolean(world && character && animation), playable: Boolean(world || character || animation), playUrl: '/game/' + (query ? `?${query}` : '') };
+  }
+  setGamePlayDefaults(gameId, patch = {}) {
+    const row = this.#gameRow(gameId); if (!row) throw new Error('game project not found'); if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new Error('play defaults must be an object');
+    const current = this.#playDefaultsFromRow(row); const next = { ...current };
+    const has = (key) => Object.prototype.hasOwnProperty.call(patch, key); const validate = (id, kind, label) => { if (id == null) return null; const asset = this.#assetRow(id); if (!asset || asset.game_id !== gameId || asset.kind !== kind) throw new Error(`${label} asset not found in this game`); return id; };
+    if (has('worldAssetId')) next.worldAssetId = validate(patch.worldAssetId, 'world', 'world');
+    if (has('characterAssetId')) next.characterAssetId = validate(patch.characterAssetId, 'character', 'character');
+    if (has('animationAssetId')) { next.animationAssetId = validate(patch.animationAssetId, 'animation', 'animation'); if (next.animationAssetId && patch.characterAssetId == null && has('characterAssetId')) { /* explicit character clear */ } }
+    if (next.animationAssetId) { const anim = this.#assetRow(next.animationAssetId); const char = next.characterAssetId ? this.#assetRow(next.characterAssetId) : null; if (!char || !anim || anim.kind !== 'animation' || parse(anim.spec_json, {}).characterAssetId !== char.id) { if (has('animationAssetId')) throw new Error('animation must reference the active character'); next.animationAssetId = null; } }
+    this.db.prepare('UPDATE game_projects SET default_world_asset_id=?, default_character_asset_id=?, default_animation_asset_id=?, updated_at=? WHERE id=?').run(next.worldAssetId ?? null, next.characterAssetId ?? null, next.animationAssetId ?? null, now(), gameId);
+    return this.getPlayProfile(gameId);
   }
 
 }

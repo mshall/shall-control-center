@@ -2870,6 +2870,8 @@ export function createApp({
   app.post('/api/v1/game-studio/games/:id/builds', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameBuilds.createJob({ gameId: c.req.param('id'), target: body.target }), 201); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/game-studio/builds/:id', (c) => { const job = gameBuilds.getJob(c.req.param('id')); return job ? c.json(job) : c.json({ error: 'build job not found' }, 404); });
   app.post('/api/v1/game-studio/builds/:id/run', (c) => { const job = gameBuilds.getJob(c.req.param('id')); if (!job) return c.json({ error: 'build job not found' }, 404); if (['running','completed'].includes(job.status)) return c.json(job, 202); try { void gameBuilds.runJob(job.id).catch(() => {}); return c.json(gameBuilds.getJob(job.id), 202); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/games/:id/play-profile', (c) => { try { return c.json(gameStudio.getPlayProfile(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/play-defaults', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setGamePlayDefaults(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
 
   // --- V5.0 Proactive Intelligence -------------------------------------------
   app.get('/api/v1/intelligence/scan/status', (c) => c.json(proactiveScheduler ? proactiveScheduler.status() : { enabled: false, running: false, intervalMs: 0, last: null, recent: [] }));

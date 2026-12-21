@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-108 — V6 persisted per-game play defaults and Play this game action
+
+**Status: private development branch; 602 tests (601 pass, 1 skipped); goal active.**
+
+- Migration `0054_v6_game_play_defaults`: `default_world_asset_id`, `default_character_asset_id`, `default_animation_asset_id` on game projects. `GameStudioService.getPlayProfile` returns active assets/defaults/`playable`/`complete` and a composed `/game/?world=…&character=…&anim=…` URL built from validated assets; `setGamePlayDefaults` validates same-game/kind, merges partial patches, auto-clears animation when active character changes unless an explicitly mismatched animation is rejected. Game views/list include `playDefaults`.
+- API GET `/api/v1/game-studio/games/:id/play-profile` and POST `/play-defaults`; Creative Studios asset cards have **Use as active world/character/animation** and show active IDs; game card **Play this game** opens the composed link (or instructs to set active assets). All game-side spec validation still applies.
+- Evidence `reports/evidence/v6-play-defaults-qa-2026-12-21.json`, `v6-play-defaults-modal.png`, `v6-play-defaults-game.png`: created Active Fox (moon), Active World seed 42, Glide Clip; clicked all three active buttons; profile complete with all query params; modal showed active IDs; Play this game popup loaded generated world with `characterLoaded=true`, `animationClip=glide`, 4 fireflies, status playing; zero console errors. Product test added for persistence/ownership/animation-character rule/URL round-trip/clear.
+- Limits: defaults are local per-game local-browser play composition; not engine export, cloud sync or multi-user publishing. Asset edits/regeneration after pin use current stored asset version. No actual store/multiplayer.
+
 ## CP-2026-12-21-107 — V6 generated Character + Animation bound into playable reference game
 
 **Status: private development branch; 601 tests (600 pass, 1 skipped); goal active.**

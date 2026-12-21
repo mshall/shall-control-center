@@ -1,0 +1,22 @@
+{
+  "gameId": "gp_46ff5079-28d",
+  "profile": {
+    "world": "Active World",
+    "character": "Active Fox",
+    "animation": "Glide Clip",
+    "complete": true,
+    "playable": true,
+    "hasParams": true
+  },
+  "modalShowsActiveProfile": true,
+  "gameState": {
+    "levelId": "generated",
+    "levelTitle": "Generated World",
+    "hasCharacter": true,
+    "characterLoaded": true,
+    "animationClip": "glide",
+    "firefliesTotal": 4,
+    "status": "playing"
+  },
+  "consoleErrors": []
+}
