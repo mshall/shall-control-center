@@ -1,0 +1,15 @@
+{
+  "plugins": {
+    "cards": 1,
+    "text": true,
+    "overflow": 0
+  },
+  "artifacts": {
+    "cards": 1,
+    "text": true,
+    "overflow": 0
+  },
+  "preview": "# Verified\n\nAll checks passed.",
+  "created": true,
+  "consoleErrors": []
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-artifacts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Versioned owner/agent artifacts with source references",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

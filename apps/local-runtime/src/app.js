@@ -46,6 +46,8 @@ import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   STATUS_CATEGORIES, ownerCategoryFor,
 } from '@shall/shall-product';
+import { PluginService } from '@shall/shall-plugins';
+import { ArtifactService } from '@shall/shall-artifacts';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
 import { spawn } from 'node:child_process';
@@ -96,6 +98,8 @@ export function createApp({
   const progress = new ProgressService(db);
   const actionCenter = new ActionCenterService(db);
   const promptRevisions = new PromptRevisionService(db);
+  const plugins = new PluginService(db);
+  const artifacts = new ArtifactService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2485,6 +2489,73 @@ export function createApp({
     } catch (error) { return c.json({ error: error.message }, 400); }
   });
 
+  // --- V3.0 plugin registry and versioned artifacts ---------------------------
+  app.get('/api/v1/plugins', (c) => c.json({ plugins: plugins.list() }));
+  app.post('/api/v1/plugins/install', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(plugins.install(body.manifest ?? body, { source: body.source ?? 'local' }), 201); }
+    catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/plugins/:id', (c) => { const p = plugins.get(c.req.param('id')); return p ? c.json(p) : c.json({ error: 'plugin not found' }, 404); });
+  app.patch('/api/v1/plugins/:id/config', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(plugins.configure(c.req.param('id'), body.config ?? body)); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/plugins/:id/enable', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(plugins.enable(c.req.param('id'), { acknowledgePermissions: body.acknowledgePermissions === true })); }
+    catch (error) { return c.json({ error: error.message, code: 'plugin/permission-ack-required' }, /acknowledgement/.test(error.message) ? 409 : 400); }
+  });
+  app.post('/api/v1/plugins/:id/disable', (c) => { try { return c.json(plugins.disable(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/plugins/:id/suspend', (c) => { try { return c.json(plugins.suspend(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/plugins/:id/update', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(plugins.update(c.req.param('id'), body.manifest ?? body)); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/plugins/:id/rollback', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(plugins.rollback(c.req.param('id'), body.version)); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/plugins/:id/events', (c) => { try { return c.json({ events: plugins.events(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+  app.delete('/api/v1/plugins/:id', (c) => { try { return c.json(plugins.remove(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+
+  app.get('/api/v1/artifacts', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    try { return c.json({ artifacts: artifacts.list({ projectId, promptId: c.req.query('promptId') ?? null, kind: c.req.query('kind') ?? null }) }); }
+    catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/artifacts', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(artifacts.create({ ...body, createdBy: body.createdBy ?? bootstrap.owner.id }), 201); }
+    catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/artifacts/:id', (c) => {
+    try { return c.json(artifacts.get(c.req.param('id'), { projectId: c.req.query('projectId') ?? null, withContent: c.req.query('content') !== '0' })); }
+    catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/artifacts/:id/versions', (c) => {
+    try { return c.json({ versions: artifacts.versions(c.req.param('id'), { projectId: c.req.query('projectId') ?? null, withContent: c.req.query('content') === '1' }) }); }
+    catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/artifacts/:id/versions', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(artifacts.addVersion(c.req.param('id'), { ...body, createdBy: body.createdBy ?? bootstrap.owner.id }), 201); }
+    catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/artifacts/:id/restore', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(artifacts.restore(c.req.param('id'), body.version, { projectId: body.projectId ?? null, createdBy: body.createdBy ?? bootstrap.owner.id })); }
+    catch (error) { return productError(c, error); }
+  });
+  app.delete('/api/v1/artifacts/:id', (c) => { try { return c.json(artifacts.remove(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/artifacts/:id/download', (c) => {
+    try {
+      const artifact = artifacts.get(c.req.param('id'), { projectId: c.req.query('projectId') ?? null, withContent: true });
+      return new Response(artifact.content ?? '', { status: 200, headers: { 'content-type': `${artifact.mime}; charset=utf-8`, 'content-disposition': `attachment; filename="${artifact.title.replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 80) || 'artifact'}.txt"` } });
+    } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2526,6 +2597,6 @@ self.addEventListener('fetch', (e) => {
   if (autoStartScheduler) scheduler.start();
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
-    conversations, backlogs, progress, actionCenter, promptRevisions,
+    conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts,
   };
 }

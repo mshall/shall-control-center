@@ -603,6 +603,34 @@ export function seedFullApplicationState(db, { dataDir }) {
     permission_profile: 'operator', created_at: '2026-12-20T10:05:00.000Z',
     expires_at: '2030-01-01T00:00:00.000Z', last_seen_at: '2026-12-20T10:05:01.000Z',
   });
+  const pluginManifest = {
+    id: 'synthetic-observer', name: 'Synthetic Observer', version: '1.0.0', apiVersion: '1',
+    type: 'tool', description: 'Synthetic plugin fixture', permissions: ['project:read'],
+  };
+  insert('plugins', {
+    id: 'synthetic-observer', name: 'Synthetic Observer', description: 'Synthetic plugin fixture',
+    type: 'tool', publisher: 'Synthetic', source: 'synthetic', api_version: '1', installed_version: '1.0.0',
+    enabled: 0, state: 'disabled', permissions_json: '["project:read"]', config_json: '{}',
+    manifest_json: JSON.stringify(pluginManifest), created_at: T0, updated_at: T0,
+  });
+  insert('plugin_versions', {
+    id: 'pv_syn_1', plugin_id: 'synthetic-observer', version: '1.0.0',
+    manifest_json: JSON.stringify(pluginManifest), installed_at: T0,
+  });
+  insert('plugin_events', {
+    id: 'pev_syn_1', plugin_id: 'synthetic-observer', type: 'installed',
+    details_json: JSON.stringify({ version: '1.0.0' }), created_at: T0,
+  });
+  const artifactContent = 'Synthetic artifact: backup verification report ✓';
+  insert('artifacts', {
+    id: 'art_syn_1', project_id: 'p_alpha', prompt_id: 'pr_syn_1', title: 'Synthetic report',
+    kind: 'markdown-report', description: 'Synthetic artifact fixture', mime: 'text/markdown',
+    source: 'synthetic-fixture', current_version: 1, created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('artifact_versions', {
+    id: 'av_syn_1', artifact_id: 'art_syn_1', version: 1, content: artifactContent,
+    content_hash: sha256Text(artifactContent), created_by: 'u_owner', created_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {

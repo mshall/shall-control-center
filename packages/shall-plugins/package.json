@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-plugins",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "V3.0 plugin manifest validation, registry, lifecycle and permission review",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

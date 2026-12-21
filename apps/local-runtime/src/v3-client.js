@@ -630,18 +630,26 @@ async function loadAgents() {
   $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Agents</h2><p>Selected agents can receive work; automatic routing picks the strongest eligible capacity.</p></div><button class="btn" onclick="location.href='/#integrations'">Discover agents</button></div><div class="setting-grid">${cards}</div></div>`;
 }
 async function loadPlugins() {
-  let items = [];
-  try { const data = await api('/api/v1/plugins'); items = data.plugins || []; } catch { /* plugin registry may not be installed yet */ }
-  state.plugins = items;
-  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Plugins</h2><p>Capability extensions with explicit permissions, versions and an auditable lifecycle.</p></div></div>
-    ${items.length ? `<div class="setting-grid">${items.map((p) => `<div class="card setting-card"><div class="row"><strong>${esc(p.name)}</strong><span class="badge ${p.enabled ? 'green' : 'neutral'}">${p.enabled ? 'enabled' : 'disabled'}</span></div><p>${esc(p.description || '')}</p><div class="muted small">${esc(p.id)} · v${esc(p.version || '1')}</div></div>`).join('')}</div>` : '<div class="empty"><h3>No plugins installed</h3><p>The V3.0 plugin registry is being introduced incrementally. Nothing is listed here until it is validated, permissioned and actually loaded — no placeholder cards.</p></div>'}</div>`;
+  const data = await api('/api/v1/plugins'); const items = data.plugins || []; state.plugins = items;
+  const cards = items.length ? items.map((p) => `<div class="card setting-card">
+      <div class="row"><strong>${esc(p.name)}</strong><span class="badge ${p.enabled ? 'green' : p.state === 'suspended' ? 'red' : 'neutral'}">${esc(p.state)}</span><span class="badge neutral">${esc(p.type)}</span></div>
+      <p style="margin-top:7px;">${esc(p.description || 'No description')}</p>
+      <div class="muted small">${esc(p.id)} · v${esc(p.installedVersion)} · ${esc(p.publisher || 'owner')} · ${esc(p.source)} · API ${esc(p.apiVersion)}</div>
+      <div class="muted small" style="margin-top:6px;">Permissions: ${p.permissions.length ? p.permissions.map((x) => `<span class="badge orange">${esc(x)}</span>`).join(' ') : '<span class="badge neutral">none declared</span>'}</div>
+      <div class="row" style="margin-top:9px;">
+        ${p.enabled ? `<button class="btn small" data-plugin-disable="${esc(p.id)}">Disable</button><button class="btn small ghost" data-plugin-suspend="${esc(p.id)}">Suspend</button>` : `<button class="btn small primary" data-plugin-enable="${esc(p.id)}">Review &amp; enable</button>`}
+        <button class="btn small" data-plugin-config="${esc(p.id)}">Configure</button>
+        ${p.versions.length > 1 ? `<button class="btn small" data-plugin-rollback="${esc(p.id)}">Rollback…</button>` : ''}
+        <button class="btn small danger" data-plugin-remove="${esc(p.id)}">Remove</button></div>
+      ${p.versions.length > 1 ? `<div class="muted small" style="margin-top:6px;">Versions: ${p.versions.map((v) => esc(v.version)).join(' · ')}</div>` : ''}
+    </div>`).join('') : '<div class="empty"><h3>No plugins installed</h3><p>Install a validated manifest or create one below. Plugins start disabled; permissions must be explicitly reviewed before enablement. This registry does not execute arbitrary plugin code yet.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Plugins</h2><p>Versioned manifests, explicit capabilities, permission review and audited lifecycle. Installs start disabled.</p></div><button class="btn primary" data-plugin-create>＋ Create plugin</button></div><div class="setting-grid">${cards}</div>
+    <div class="card" style="margin-top:10px;"><strong>Runtime boundary</strong><div class="muted small" style="margin-top:5px;">This slice implements manifest validation, registry install/configure/enable/disable/suspend/update/rollback/remove and permission acknowledgement. Arbitrary third-party code execution and OS sandboxing are not implemented, so no plugin action is advertised as executable.</div></div></div>`;
 }
 async function loadArtifacts() {
-  let items = [];
-  try { const data = await api('/api/v1/artifacts' + projectQuery()); items = data.artifacts || []; } catch { /* not yet available */ }
-  state.artifacts = items;
-  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Artifacts</h2><p>Reports, files and interactive outputs produced by your agents — separate from the trusted application interface.</p></div></div>
-    ${items.length ? `<div class="setting-grid">${items.map((a) => `<div class="card setting-card"><div class="row"><strong>${esc(a.title || a.name)}</strong><span class="badge neutral">${esc(a.kind || 'artifact')}</span></div><p>${esc(a.description || '')}</p></div>`).join('')}</div>` : '<div class="empty"><h3>No artifacts yet</h3><p>Artifacts will appear here with version history once an agent creates a report, file or interactive output. The legacy dashboard shows attachments under their projects.</p><a class="btn" href="/">Open classic dashboard</a></div>'}</div>`;
+  const data = await api('/api/v1/artifacts' + projectQuery()); const items = data.artifacts || []; state.artifacts = items;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Artifacts</h2><p>Versioned reports and outputs. History is append-only; restoring a version creates a new traceable version.</p></div><button class="btn primary" data-artifact-new>＋ New artifact</button></div>
+    ${items.length ? `<div class="setting-grid">${items.map((a) => `<div class="card setting-card"><div class="row"><strong>${esc(a.title)}</strong><span class="badge neutral">${esc(a.kind)}</span></div><p style="margin-top:7px;">${esc(a.description || 'No description')}</p><div class="muted small">v${esc(a.currentVersion)} · ${a.versionCount} version${a.versionCount === 1 ? '' : 's'} · updated ${esc(fmtTime(a.updatedAt))}${a.projectId ? ' · project ' + esc(a.projectId) : ''}</div><div class="row" style="margin-top:9px;"><button class="btn small" data-artifact-open="${esc(a.id)}">Preview &amp; history</button><a class="btn small ghost" href="/api/v1/artifacts/${encodeURIComponent(a.id)}/download${projectQuery()}">Download</a></div></div>`).join('')}</div>` : '<div class="empty"><h3>No artifacts yet</h3><p>Create a report or let an authorized workflow register one. Attachments selected in chat still live with their prompt evidence.</p><button class="btn" data-artifact-new>New artifact</button></div>'}</div>`;
 }
 async function loadAutomations() {
   const data = await api('/api/v1/progress' + projectQuery());
@@ -831,6 +839,21 @@ function handleViewClick(e) {
     if (t.id === 'v3-revoke-all-sessions') { revokeAllSessions(); return; }
     return;
   }
+  if (state.view === 'plugins') {
+    if (t.hasAttribute('data-plugin-create')) { openPluginCreateModal(); return; }
+    if (t.dataset.pluginEnable) { pluginAction(t.dataset.pluginEnable, 'enable'); return; }
+    if (t.dataset.pluginDisable) { pluginAction(t.dataset.pluginDisable, 'disable'); return; }
+    if (t.dataset.pluginSuspend) { pluginAction(t.dataset.pluginSuspend, 'suspend'); return; }
+    if (t.dataset.pluginConfig) { pluginAction(t.dataset.pluginConfig, 'config'); return; }
+    if (t.dataset.pluginRollback) { pluginAction(t.dataset.pluginRollback, 'rollback'); return; }
+    if (t.dataset.pluginRemove) { pluginAction(t.dataset.pluginRemove, 'remove'); return; }
+    return;
+  }
+  if (state.view === 'artifacts') {
+    if (t.hasAttribute('data-artifact-new')) { openArtifactNewModal(); return; }
+    if (t.dataset.artifactOpen) { openArtifactModal(t.dataset.artifactOpen); return; }
+    return;
+  }
   if (state.view === 'settings') {
     if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
     if (t.id === 'v3-reload') { location.reload(); return; }
@@ -878,6 +901,83 @@ async function revokeDevice(id) {
 async function revokeAllSessions() {
   if (!confirm('Revoke all remote browser sessions? Paired devices will need to pair again; signed device agents keep their own device credentials until revoked.')) return;
   try { const r = await post('/api/v1/remote/revoke-all', {}); toast(`Revoked ${r.revokedSessions} remote session(s).`); await loadRemote(); } catch (error) { toast(error.message); }
+}
+
+// ---------------------------------------------------------------------------
+// Plugins & artifacts
+// ---------------------------------------------------------------------------
+function openPluginCreateModal() {
+  const perms = ['project:read', 'prompt:write', 'backlog:write', 'progress:write', 'artifact:write', 'notification:send', 'network:loopback', 'files:project-read', 'config:read', 'ui:panel'];
+  openModal(`<h2 id="v3-modal-title">Create a plugin manifest</h2><p>Guided owner builder for a validated manifest. It installs disabled; review requested permissions before enabling. Arbitrary plugin code is not executed by this registry.</p>
+    <div class="form-row"><label for="plug-id">Plugin id</label><input class="input" id="plug-id" placeholder="my-failed-ci-monitor" maxlength="64" /></div>
+    <div class="form-row"><label for="plug-name">Display name</label><input class="input" id="plug-name" placeholder="Failed CI monitor" maxlength="120" /></div>
+    <div class="form-row"><label for="plug-version">Version</label><input class="input" id="plug-version" value="1.0.0" maxlength="40" /></div>
+    <div class="form-row"><label for="plug-type">Type</label><select class="select" id="plug-type"><option value="automation">Automation</option><option value="tool">Tool</option><option value="workflow">Workflow</option><option value="integration">Integration</option><option value="notification">Notification</option><option value="repository">Repository</option><option value="response-renderer">Response renderer</option><option value="skills-prompts">Skills &amp; prompts</option></select></div>
+    <div class="form-row"><label for="plug-desc">Description</label><input class="input" id="plug-desc" placeholder="What should it do?" maxlength="500" /></div>
+    <fieldset style="border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:11px 0;"><legend class="small muted">Requested permissions (explicit)</legend>${perms.map((p) => `<label class="small" style="display:inline-flex;align-items:center;gap:4px;margin:3px 9px 3px 0;"><input type="checkbox" value="${p}" class="plug-perm" /> <code>${p}</code></label>`).join('')}</fieldset>
+    <div class="form-actions"><button class="btn" id="plug-cancel">Cancel</button><button class="btn primary" id="plug-save">Install disabled</button></div>`);
+  $('#plug-cancel').onclick = closeModal;
+  $('#plug-save').onclick = async () => {
+    const manifest = {
+      id: $('#plug-id').value.trim(), name: $('#plug-name').value.trim(), version: $('#plug-version').value.trim(),
+      type: $('#plug-type').value, description: $('#plug-desc').value.trim() || null, publisher: 'owner', apiVersion: '1',
+      permissions: $$('.plug-perm:checked').map((x) => x.value),
+    };
+    try { await post('/api/v1/plugins/install', { manifest, source: 'owner-created' }); closeModal(); await loadPlugins(); toast('Plugin manifest installed disabled. Review its permissions before enabling.'); }
+    catch (error) { toast(error.message); }
+  };
+  $('#plug-id').focus();
+}
+async function pluginAction(id, action) {
+  const p = state.plugins.find((x) => x.id === id); if (!p) return;
+  try {
+    if (action === 'enable') {
+      if (p.permissions.length && !confirm(`Enable “${p.name}”?\n\nRequested permissions:\n${p.permissions.join('\n')}\n\nOnly continue if each permission is appropriate for your workspace.`)) return;
+      await post(`/api/v1/plugins/${encodeURIComponent(id)}/enable`, { acknowledgePermissions: true });
+    } else if (action === 'disable' || action === 'suspend') {
+      await post(`/api/v1/plugins/${encodeURIComponent(id)}/${action}`, {});
+    } else if (action === 'remove') {
+      if (!confirm(`Remove plugin “${p.name}”? Its registered versions and configuration will be deleted.`)) return;
+      await api(`/api/v1/plugins/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } else if (action === 'config') {
+      const raw = prompt('Plugin configuration (JSON object). Secrets are never accepted or stored here:', JSON.stringify(p.config || {}, null, 2));
+      if (raw == null) return; let parsed; try { parsed = JSON.parse(raw); } catch { toast('Configuration must be valid JSON.'); return; }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) { toast('Configuration must be a JSON object.'); return; }
+      await patch(`/api/v1/plugins/${encodeURIComponent(id)}/config`, { config: parsed });
+    } else if (action === 'rollback') {
+      const version = prompt(`Roll back “${p.name}” to which version?\nAvailable: ${p.versions.map((v) => v.version).join(', ')}`, p.versions.length > 1 ? p.versions[p.versions.length - 2].version : '');
+      if (!version) return;
+      await post(`/api/v1/plugins/${encodeURIComponent(id)}/rollback`, { version });
+    }
+    await loadPlugins(); toast('Plugin registry updated.');
+  } catch (error) { toast(error.message); }
+}
+function openArtifactNewModal() {
+  openModal(`<h2 id="v3-modal-title">New artifact</h2><p>Store a report or output with an immutable version history. Download and preview stay inside the authenticated workspace.</p>
+    <div class="form-row"><label for="art-title">Title</label><input class="input" id="art-title" placeholder="Backup verification report" maxlength="240" /></div>
+    <div class="form-row"><label for="art-kind">Kind</label><select class="select" id="art-kind"><option value="document">Document</option><option value="markdown-report">Markdown report</option><option value="specification">Specification</option><option value="test-report">Test report</option><option value="plan">Plan</option><option value="diagram">Diagram</option><option value="code">Code</option><option value="data">Data</option></select></div>
+    <div class="form-row"><label for="art-desc">Description</label><input class="input" id="art-desc" placeholder="Optional summary" maxlength="500" /></div>
+    <div class="form-row"><label for="art-content">Content (text/Markdown)</label><textarea class="input" id="art-content" rows="10" placeholder="Artifact content…"></textarea></div>
+    <div class="form-actions"><button class="btn" id="art-cancel">Cancel</button><button class="btn primary" id="art-save">Create artifact</button></div>`);
+  $('#art-cancel').onclick = closeModal;
+  $('#art-save').onclick = async () => {
+    const body = { title: $('#art-title').value.trim(), kind: $('#art-kind').value, description: $('#art-desc').value.trim() || null, content: $('#art-content').value, projectId: state.projectId || null, createdBy: 'owner' };
+    if (!body.title) { toast('Title is required.'); return; }
+    try { await post('/api/v1/artifacts', body); closeModal(); await loadArtifacts(); toast('Artifact created.'); } catch (error) { toast(error.message); }
+  };
+  $('#art-title').focus();
+}
+async function openArtifactModal(id) {
+  try {
+    const artifact = await api(`/api/v1/artifacts/${encodeURIComponent(id)}` + projectQuery());
+    const older = (artifact.versions || []).filter((v) => v.version !== artifact.currentVersion);
+    openModal(`<h2 id="v3-modal-title">${esc(artifact.title)}</h2><p>${esc(artifact.kind)} · version ${esc(artifact.currentVersion)} · ${esc(artifact.mime)} · updated ${esc(fmtTime(artifact.updatedAt))}</p>
+      <pre class="artifact-preview" dir="auto">${esc(artifact.content || '')}</pre>
+      <div class="row" style="margin-top:10px;"><a class="btn small" href="/api/v1/artifacts/${encodeURIComponent(id)}/download${projectQuery()}">Download</a>${older.length ? older.slice().reverse().map((v) => `<button class="btn small" data-artifact-restore="${esc(id)}" data-version="${v.version}">Restore v${v.version}</button>`).join('') : ''}<button class="btn small ghost" id="art-close">Close</button></div>
+      <div class="muted small" style="margin-top:8px;">History: ${(artifact.versions || []).map((v) => `v${v.version} (${esc(String(v.createdAt).slice(0, 10))})`).join(' · ')}</div>`);
+    $('#art-close').onclick = closeModal;
+    $$('[data-artifact-restore]', $('#v3-modal-box')).forEach((b) => { b.onclick = async () => { if (!confirm(`Restore version ${b.dataset.version}? This creates a new version; history is preserved.`)) return; try { await post(`/api/v1/artifacts/${encodeURIComponent(id)}/restore`, { version: Number(b.dataset.version), projectId: state.projectId || null }); closeModal(); await loadArtifacts(); toast('Artifact restored as a new version.'); } catch (e) { toast(e.message); } }; });
+  } catch (error) { toast(error.message); }
 }
 
 // ---------------------------------------------------------------------------

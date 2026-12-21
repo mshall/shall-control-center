@@ -100,3 +100,43 @@ test('V3 product API: multiple named backlogs persist, reorder, move and safe de
     assert.equal((await req(app, '/api/v1/remote/qr', { method: 'POST', body: { text: '' } })).status, 400);
   } finally { runtime.db.close(); }
 });
+
+test('V3 plugin registry HTTP and versioned artifacts API', async () => {
+  const runtime = setup(); const { app } = runtime;
+  try {
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Extensibility Project' } })).body.project;
+    const manifest = { id: 'synthetic-observer', name: 'Synthetic Observer', version: '1.0.0', apiVersion: '1', type: 'automation', description: 'Synthetic test', permissions: ['project:read'] };
+    const installed = await req(app, '/api/v1/plugins/install', { method: 'POST', body: { manifest } });
+    assert.equal(installed.status, 201, JSON.stringify(installed.body));
+    assert.equal(installed.body.plugin.enabled, false);
+    assert.equal((await req(app, '/api/v1/plugins/synthetic-observer/enable', { method: 'POST', body: {} })).status, 409);
+    assert.equal((await req(app, '/api/v1/plugins/synthetic-observer/configure', { method: 'PATCH', body: { interval: 60 } })).status, 404, 'unknown route is not silently accepted');
+    const configured = await req(app, '/api/v1/plugins/synthetic-observer/config', { method: 'PATCH', body: { config: { interval: 60 } } });
+    assert.equal(configured.status, 200); assert.equal(configured.body.config.interval, 60);
+    assert.equal((await req(app, '/api/v1/plugins/synthetic-observer/enable', { method: 'POST', body: { acknowledgePermissions: true } })).status, 200);
+    const updated = await req(app, '/api/v1/plugins/synthetic-observer/update', { method: 'POST', body: { manifest: { ...manifest, version: '2.0.0', permissions: ['project:read', 'artifact:write'] } } });
+    assert.equal(updated.status, 200); assert.equal(updated.body.enabled, false); assert.equal(updated.body.installedVersion, '2.0.0');
+    const rolled = await req(app, '/api/v1/plugins/synthetic-observer/rollback', { method: 'POST', body: { version: '1.0.0' } });
+    assert.equal(rolled.status, 200); assert.equal(rolled.body.installedVersion, '1.0.0');
+    assert.ok((await req(app, '/api/v1/plugins/synthetic-observer/events')).body.events.length >= 4);
+    assert.equal((await req(app, '/api/v1/plugins', { method: 'DELETE' })).status, 404, 'collection delete is not a route');
+    assert.equal((await req(app, '/api/v1/plugins/synthetic-observer', { method: 'DELETE' })).status, 200);
+    assert.equal((await req(app, '/api/v1/plugins')).body.plugins.length, 0);
+
+    const art = await req(app, '/api/v1/artifacts', { method: 'POST', body: { projectId: project.id, title: 'Verification report', kind: 'markdown-report', content: '# Verified\n\nAll checks passed.' } });
+    assert.equal(art.status, 201, JSON.stringify(art.body));
+    const v2 = await req(app, `/api/v1/artifacts/${art.body.id}/versions`, { method: 'POST', body: { projectId: project.id, content: '# Verified\n\nUpdated.' } });
+    assert.equal(v2.status, 201); assert.equal(v2.body.currentVersion, 2);
+    const left = await req(app, `/api/v1/artifacts/${art.body.id}`);
+    assert.equal(left.status, 200); assert.ok(left.body.content.includes('Updated.'));
+    const restored = await req(app, `/api/v1/artifacts/${art.body.id}/restore`, { method: 'POST', body: { projectId: project.id, version: 1 } });
+    assert.equal(restored.status, 200); assert.equal(restored.body.currentVersion, 3); assert.ok(restored.body.content.includes('All checks passed.'));
+    const versions = await req(app, `/api/v1/artifacts/${art.body.id}/versions?projectId=${project.id}&content=1`);
+    assert.equal(versions.body.versions.length, 3);
+    const download = await app.request(`/api/v1/artifacts/${art.body.id}/download?projectId=${project.id}`);
+    assert.equal(download.status, 200); assert.match(download.headers.get('content-disposition'), /attachment; filename=/); assert.match(await download.text(), /All checks passed/);
+    assert.equal((await req(app, '/api/v1/artifacts')).body.artifacts.length, 1);
+    assert.equal((await req(app, `/api/v1/artifacts/${art.body.id}`, { method: 'DELETE' })).status, 200);
+    assert.equal((await req(app, '/api/v1/artifacts')).body.artifacts.length, 0);
+  } finally { runtime.db.close(); }
+});
