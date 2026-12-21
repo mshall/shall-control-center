@@ -389,8 +389,8 @@ test('V6.5 live UI E2E — real headless Chromium against an isolated temp runti
     assert.equal(stateCounts['missing-dependency'], Object.values(localRecords).filter((r) => r.state === 'missing-dependency').length);
     const snapshotNote = await page.locator('.shall-pd-snapshot-note').innerText();
     assert.match(snapshotNote, /Offline catalog snapshot/);
-    assert.match(snapshotNote, /Live verified 4/);
-    assert.match(snapshotNote, /Configuration required 36/);
+    assert.match(snapshotNote, /Live verified 5/);
+    assert.match(snapshotNote, /Configuration required 35/);
     assert.match(snapshotNote, /7 adapter runtime records included/);
     assert.equal(await page.locator('#shall-pd-count').innerText(), 'Showing 40 of 40 plugins.');
 

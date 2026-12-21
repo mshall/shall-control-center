@@ -79,7 +79,7 @@ test('icons: every entry has a source/licence note; Huawei Cloud is honestly mar
 
 test('verification: no cloud/SaaS entry claims live verification; live states are only local reads actually probed', () => {
   const live = CATALOG_ENTRIES.filter((e) => e.verification.state === 'live-verified').map((e) => e.id).sort();
-  assert.deepEqual(live, ['docker', 'git', 'ollama', 'sqlite']);
+  assert.deepEqual(live, ['docker', 'git', 'ollama', 'playwright', 'sqlite']);
   const localLiveOrConfig = ['docker', 'git', 'ollama', 'sqlite', 'playwright', 'kubernetes', 'blender'];
   for (const e of CATALOG_ENTRIES) {
     if (!localLiveOrConfig.includes(e.id)) {
@@ -90,8 +90,8 @@ test('verification: no cloud/SaaS entry claims live verification; live states ar
   assert.equal(CATALOG_ENTRIES.filter((e) => e.verification.state === 'implemented-simulated').length, 0,
     'fixture-tested request builders must never be labelled as implemented/simulated working integrations');
   const byState = catalogCounts().byStatus;
-  assert.equal(byState['live-verified'], 4);
-  assert.equal(byState['configuration-required'], 36);
+  assert.equal(byState['live-verified'], 5);
+  assert.equal(byState['configuration-required'], 35);
 });
 
 test('search: common product names, aliases, capabilities and provider terms resolve to the right entries', () => {
@@ -166,7 +166,7 @@ test('filters: category chips, auth kind, verification state, capability and loc
   assert.deepEqual(local.entries.map((e) => e.id), ['git', 'playwright', 'sqlite', 'blender', 'ollama']);
 
   const live = queryCatalog({ status: 'live-verified' });
-  assert.deepEqual(live.entries.map((e) => e.id).sort(), ['docker', 'git', 'ollama', 'sqlite']);
+  assert.deepEqual(live.entries.map((e) => e.id).sort(), ['docker', 'git', 'ollama', 'playwright', 'sqlite']);
 
   const oauth = queryCatalog({ auth: 'oauth' });
   assert.ok(oauth.total >= 10);
