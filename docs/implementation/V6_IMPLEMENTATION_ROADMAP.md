@@ -34,3 +34,7 @@ the rest of V6 remains planned and tracked honestly.
 
 The existing V5 plan remains in `V5_ROADMAP.md`; unresolved V5 items are still
 listed in `NEXT_ACTIONS.md` and `V5_QA_REPORT.md`.
+
+## V6.2 addendum (merged 2026-12-21, baseline 57cd51b)
+
+V6.2 Workspaces, navigation, rich writing, live durable prompt queues, configurable shortcuts, centralized Settings, QR mobile pairing, relay/Travel Mode is now active and prioritized ahead of lower-priority advanced features. See `V6_2_ROADMAP.md` and `V6_2_ACCEPTANCE_REGISTER.md`. Preserve all V2–V6.1 rows and evidence below.

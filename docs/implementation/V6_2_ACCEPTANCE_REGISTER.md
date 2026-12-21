@@ -1,0 +1,36 @@
+# Shall Control Center V6.2 — Acceptance Register
+
+Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Statuses follow the V6.2 brief; proof means observed test/UI/evidence, not documentation or builds alone.
+
+| ID | Required proof (short) | Status | Evidence / next |
+|---|---|---|---|
+| W01 | Create/rename/duplicate-settings/archive/restore/export/import/soft-delete workspace; repos unchanged | In progress | w23 workspace lifecycle service slice dispatched; integration/UI/export not done |
+| W02 | Independent desktop/mobile/second-window contexts, upload switch, target/attachment/draft isolation | Planned | Requires view-state model, pairing/mobile |
+| W03 | Reject missing/mismatched execution targets; isolate search/memory/attachments/events/exports/costs/approvals | Partial | V6.1 projectId execution guard exists; explicit workspace validation/queue worker pending |
+| W04 | Nested folders, move/duplicate, cycle rejection, restore, provenance | Planned | Folder/conversation organization not started |
+| W05 | Authorized All Workspaces totals and explicit targets; permission changes | Planned | All Workspaces aggregate not started |
+| N01 | Reach all destinations from sidebar/header/palette/keyboard/search/progress/deep link/history; one active | Partial | V6.1 tabs exist; unified single route model not started |
+| N02 | Switch experiences during streaming/build/editing/draft; no stop/cross-context | Planned | Needs route + view state work |
+| E01 | Bilingual nested lists/checklist/code/links; Tab/Shift+Tab/Enter/send/undo/redo/copy safe | In progress | w25 rich editor slice dispatched |
+| E02 | Structure survives draft/provider/storage/render/export/reopen/mobile | Planned | Versioned editor doc + deterministic Markdown pending |
+| E03 | IME/voice/menu/offline/editor-failure/slow boot produce at most one prompt | Partial | w25 worker reviews single send owner/fallback |
+| Q01 | Rapid A/B/C then D during upload: visible counts/order/edit/draft protection/attachments | In progress | w24 queue/API slice dispatched; UI tray pending |
+| Q02 | Reorder/pause/cancel/retry/branch; dependency/stale/parallel semantics | Planned | Queue controls pending |
+| Q03 | Lost ack/reconnect/restart/mobile: no lost accepted prompt or duplicate execution | Planned | Requires idempotent acceptance tests + relay |
+| Q04 | >200 then 10,000 seeded runs: recent/pending/cursor/counts/filter responsive | In progress | w24 fixes ordering/history; 10k benchmark pending |
+| K01 | Remap/clear/reset/export/import conflicts, live hints/platform/device | In progress | w26 shortcut registry slice dispatched; UI/global wiring pending |
+| K02 | No accidental send/stop from terminal/code/preview/game/modal/IME/screen reader | Planned | Focus-priority integration/tests pending |
+| S01 | Settings relocation audit/canonical destination/migration/deep links/restore/defaults | Planned | Central Settings redesign not started |
+| R01 | iPhone QR scan → Mac approve → PWA resume; phone no compute privileges | Blocked / Planned | w27 pairing bootstrap slice dispatched; physical iPhone manual step required |
+| R02 | Manual pairing, expiry, regenerate, reuse/denied requests, revocation, no pre-enrollment data | In progress | w27 pairing slice; relay route integration/revocation tests pending |
+| R03 | Leave Wi‑Fi, cellular, reconnect, resolve decision, same host execution | Blocked | Requires iPhone + cellular/private overlay; no verified external run yet |
+| R04 | Desktop + relay restarts: one scheduler and one execution per accepted command | Planned | Architecture audit/integration required |
+| R05 | Sleep/offline, stale status, queued draft, expired permission, recovery, Travel Mode restore | Planned | Travel Mode checks not started |
+| P01 | Collapsed hierarchical progress, exact status colors, verified weights/actions desktop+mobile | Partial | V6.1 Progress exists; V6.2 mobile/verification audit pending |
+| V01 | Fresh/upgraded light/dark, Arabic/English at 7 viewports + 200% zoom | Partial | Prior V6.1 visual smokes exist; V6.2 full matrix not run |
+
+## Baseline limitations and honesty
+
+- No V6.2 case is marked Passed yet; worker branches are in progress and unmerged.
+- Real iPhone/cellular acceptance cannot be claimed from desktop emulation; will remain Blocked until owner performs the precise manual step and observed evidence is recorded.
+- Existing V6.1 Partial rows (#35 release/device, BR-09 real screen reader) remain separately tracked in `V6_ACCEPTANCE_REGISTER.md`.

@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-185 — V6.2 addendum merged into roadmap and baseline; swarm wave 1 dispatched
+
+**Status: goal active round 32; V6.2 active program; #35/BR-09 still Partial.**
+
+- Read the full V6.2 master prompt (workspaces/lifecycle, unified navigation, structural rich editor, live durable prompt queue, configurable shortcuts, centralized Settings, QR pairing/mobile relay, Travel Mode, acceptance W01–V01). Merged summary into `V6_2_ROADMAP.md`, `V6_2_ACCEPTANCE_REGISTER.md`, `V6_IMPLEMENTATION_ROADMAP.md`.
+- Baseline repo/remote/branch verified; HEAD 57cd51b; no dirty tracked files after CP-184. No V6.2 acceptance case is Passed yet; prior V6.1 limits preserved.
+- Dispatched 5 zero-history workers in exclusive worktrees/branches: w23 workspace lifecycle service, w24 prompt queue ordering/API (exclusive app.js), w25 structural rich editor (exclusive shell.js), w26 shortcut command registry, w27 QR pairing bootstrap. Lead integrates sequentially, runs full suite, inspects UI and records evidence.
+- Immediate priorities: workspace explicit-target validation + unified Chat/Code/Game Studio route model + editor/queue vertical slice; then shortcuts/Settings; then QR/Travel Mode; physical iPhone/cellular stays Blocked until manual verification.
+
 ## CP-2026-12-21-184 — Real Godot 4.8 macOS desktop export; 759 tests
 
 **Status: goal active; #35 still Partial (other platforms/store/device/monetization); BR-09 Partial.**
