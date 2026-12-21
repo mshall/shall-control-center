@@ -1797,7 +1797,7 @@ function openPreviewNewModal() {
 }
 function openProactiveActionModal(actionId) {
   openModal(`<h2 id="v3-modal-title">Resolve linked action</h2><p>Record the owner's decision on the Action Required item linked to this Proactive finding. This does not change the underlying finding or code.</p>
-    <div class="form-row"><label for="paa-status">Decision</label><select class="select" id="paa-status"><option value="resolved">resolved</option><option value="rejected">rejected</option><option value="deferred">deferred</option></select></div>
+    <div class="form-row"><label for="paa-status">Decision</label><select class="select" id="paa-status"><option value="resolved">resolved</option><option value="rejected">rejected</option><option value="deferred">deferred</option><option value="expired">expired</option></select></div>
     <div class="form-row"><label for="paa-note">Resolution note</label><textarea class="input" id="paa-note" rows="3"></textarea></div>
     <div class="form-actions"><button class="btn" id="paa-cancel">Cancel</button><button class="btn primary" id="paa-save">Save decision</button></div>`);
   $('#paa-cancel').onclick = closeModal;

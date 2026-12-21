@@ -64,6 +64,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-proactive-finding-action-2026-12-21.json`
 - `reports/evidence/v5-proactive-action-status-2026-12-21.json`
 - `reports/evidence/v5-proactive-action-decisions-2026-12-21.json`
+- `reports/evidence/v5-proactive-action-auto-resolve-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -327,6 +328,14 @@ Proactive **Resolve action…** now opens a modal with decision select (`resolve
 **Real browser QA:** Create action → Resolve action modal → deferred + note `Deferred pending owner review` → UI `action deferred` with Reopen button → Reopen action → UI `action open` with Resolve button → Resolve action modal → resolved + note `Verified from Proactive QA` → UI `action resolved`, no Resolve button, Reopen button present; final action status resolved with decision/by/note; zero console errors/overflow. Evidence: `reports/evidence/v5-proactive-action-decisions-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-action-decisions-ui.png`.
 
 **Limits:** decisions are limited to resolved/rejected/deferred with required note; no expired status selection, unlink, bulk conversion, or automatic resolution of linked action when a finding auto-resolves.
+
+## Proactive expired decision + linked-action auto-resolve QA
+
+The linked-action decision modal now includes `expired`. When a background/manual scan auto-resolves a finding because its condition disappeared, any linked **open** Action Required item is now set to resolved with `resolvedBy: proactive_scan` and resolution note `Finding condition no longer detected by proactive scan`; non-open linked actions are left untouched.
+
+**Real browser QA:** after deferred→reopen→resolved flow, reopened action → selected `expired` + note → UI `action expired` + Reopen button → reopened → fixed the blocked prompt in temp DB → clicked Scan now → UI showed `No active findings`; linked action became resolved by `proactive_scan` with the auto-resolve note; zero console errors/overflow. Unit test covers auto-resolve linked action closure. Evidence: `reports/evidence/v5-proactive-action-auto-resolve-2026-12-21.json`; screenshot `reports/screenshots/v5-proactive-action-auto-resolve-ui.png`.
+
+**Limits:** auto-resolve only closes a linked action still in `open` status; it does not reopen, reject/defer, unlink, bulk-convert, create backlog work or auto-remediate. Only manual/background proactive scans trigger the sync; resolving a finding via dismiss/acknowledge does not alter the linked action.
 
 ## Remaining V5 gaps after this QA
 

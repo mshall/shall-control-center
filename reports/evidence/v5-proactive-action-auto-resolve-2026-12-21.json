@@ -1,0 +1,185 @@
+{
+  "findingTitle": "Prompt blocked: Blocked prompt for proactive action QA",
+  "linked": {
+    "id": "pf_649dfb46-a02",
+    "fingerprint": "prompt-unhealthy:pr_f0a05c2a",
+    "projectId": "p_b974a4da",
+    "category": "execution_blocked",
+    "severity": "medium",
+    "title": "Prompt blocked: Blocked prompt for proactive action QA",
+    "summary": "Synthetic blocked migration",
+    "evidence": [
+      {
+        "type": "prompt_run",
+        "id": "pr_f0a05c2a",
+        "status": "blocked",
+        "error": "Synthetic blocked migration",
+        "updatedAt": "2026-12-21T10:20:45.871Z"
+      }
+    ],
+    "confidence": 0.95,
+    "businessImpact": "Requested outcome is delayed.",
+    "technicalImpact": "Execution is not progressing; downstream work may be waiting.",
+    "recommendedResponse": "Inspect the prompt in Progress, then retry, reassign or add an owner decision.",
+    "responsePolicy": "notify",
+    "status": "open",
+    "relatedRef": "pr_f0a05c2a",
+    "owner": null,
+    "firstDetectedAt": "2026-12-21T10:20:46.909Z",
+    "lastSeenAt": "2026-12-21T10:20:46.909Z",
+    "snoozedUntil": null,
+    "resolvedAt": null,
+    "resolutionEvidence": null,
+    "actionItemId": "act_40d5359d-f54",
+    "actionItem": {
+      "id": "act_40d5359d-f54",
+      "title": "Review proactive finding: Prompt blocked: Blocked prompt for proactive action QA",
+      "status": "open",
+      "resolution": null,
+      "resolvedAt": null,
+      "resolvedBy": null
+    },
+    "createdAt": "2026-12-21T10:20:46.909Z",
+    "updatedAt": "2026-12-21T10:20:47.007Z"
+  },
+  "actionItem": {
+    "id": "act_40d5359d-f54",
+    "projectId": "p_b974a4da",
+    "promptId": null,
+    "promptTitle": null,
+    "title": "Review proactive finding: Prompt blocked: Blocked prompt for proactive action QA",
+    "kind": "review",
+    "detail": "Proactive finding: Prompt blocked: Blocked prompt for proactive action QA\nSeverity: medium\nCategory: execution_blocked\nTechnical impact: Execution is not progressing; downstream work may be waiting.\nBusiness impact: Requested outcome is delayed.\nRecommended response: Inspect the prompt in Progress, then retry, reassign or add an owner decision.\nEvidence:\n{\"type\":\"prompt_run\",\"id\":\"pr_f0a05c2a\",\"status\":\"blocked\",\"error\":\"Synthetic blocked migration\",\"updatedAt\":\"2026-12-21T10:20:45.871Z\"}",
+    "requestedBy": "proactive_finding",
+    "options": [
+      "investigate",
+      "acknowledge",
+      "dismiss"
+    ],
+    "status": "open",
+    "requiresReauthentication": false,
+    "resolution": null,
+    "createdAt": "2026-12-21T10:20:47.007Z",
+    "resolvedAt": null,
+    "resolvedBy": null
+  },
+  "uiOpen": {
+    "hasActionOpen": true,
+    "hasResolveButton": true,
+    "noCreateButton": true,
+    "overflow": 0
+  },
+  "duplicateStatus": 400,
+  "uiDeferred": {
+    "hasActionDeferred": true,
+    "hasReopenButton": true,
+    "overflow": 0
+  },
+  "uiReopened": {
+    "hasActionOpen": true,
+    "hasResolveButton": true,
+    "overflow": 0
+  },
+  "uiResolved": {
+    "hasActionResolved": true,
+    "hasResolveButton": false,
+    "hasReopenButton": true,
+    "overflow": 0
+  },
+  "actionAfter": {
+    "id": "act_40d5359d-f54",
+    "projectId": "p_b974a4da",
+    "promptId": null,
+    "promptTitle": null,
+    "title": "Review proactive finding: Prompt blocked: Blocked prompt for proactive action QA",
+    "kind": "review",
+    "detail": "Proactive finding: Prompt blocked: Blocked prompt for proactive action QA\nSeverity: medium\nCategory: execution_blocked\nTechnical impact: Execution is not progressing; downstream work may be waiting.\nBusiness impact: Requested outcome is delayed.\nRecommended response: Inspect the prompt in Progress, then retry, reassign or add an owner decision.\nEvidence:\n{\"type\":\"prompt_run\",\"id\":\"pr_f0a05c2a\",\"status\":\"blocked\",\"error\":\"Synthetic blocked migration\",\"updatedAt\":\"2026-12-21T10:20:45.871Z\"}",
+    "requestedBy": "proactive_finding",
+    "options": [
+      "investigate",
+      "acknowledge",
+      "dismiss"
+    ],
+    "status": "resolved",
+    "requiresReauthentication": false,
+    "resolution": {
+      "value": {
+        "decision": "resolved",
+        "by": "owner",
+        "note": "Verified from Proactive QA"
+      },
+      "note": "Verified from Proactive QA"
+    },
+    "createdAt": "2026-12-21T10:20:47.007Z",
+    "resolvedAt": "2026-12-21T10:20:47.274Z",
+    "resolvedBy": "u_530c24922479802c"
+  },
+  "findingAfterAction": {
+    "id": "act_40d5359d-f54",
+    "title": "Review proactive finding: Prompt blocked: Blocked prompt for proactive action QA",
+    "status": "resolved",
+    "resolution": {
+      "value": {
+        "decision": "resolved",
+        "by": "owner",
+        "note": "Verified from Proactive QA"
+      },
+      "note": "Verified from Proactive QA"
+    },
+    "resolvedAt": "2026-12-21T10:20:47.274Z",
+    "resolvedBy": "u_530c24922479802c"
+  },
+  "uiExpired": {
+    "hasActionExpired": true,
+    "hasReopenButton": true,
+    "overflow": 0
+  },
+  "uiAfterAuto": {
+    "hasNoActive": true,
+    "overflow": 0
+  },
+  "actionAfterAuto": {
+    "id": "act_40d5359d-f54",
+    "projectId": "p_b974a4da",
+    "promptId": null,
+    "promptTitle": null,
+    "title": "Review proactive finding: Prompt blocked: Blocked prompt for proactive action QA",
+    "kind": "review",
+    "detail": "Proactive finding: Prompt blocked: Blocked prompt for proactive action QA\nSeverity: medium\nCategory: execution_blocked\nTechnical impact: Execution is not progressing; downstream work may be waiting.\nBusiness impact: Requested outcome is delayed.\nRecommended response: Inspect the prompt in Progress, then retry, reassign or add an owner decision.\nEvidence:\n{\"type\":\"prompt_run\",\"id\":\"pr_f0a05c2a\",\"status\":\"blocked\",\"error\":\"Synthetic blocked migration\",\"updatedAt\":\"2026-12-21T10:20:45.871Z\"}",
+    "requestedBy": "proactive_finding",
+    "options": [
+      "investigate",
+      "acknowledge",
+      "dismiss"
+    ],
+    "status": "resolved",
+    "requiresReauthentication": false,
+    "resolution": {
+      "value": {
+        "decision": "resolved",
+        "by": "proactive_scan",
+        "note": "Finding condition no longer detected by proactive scan"
+      },
+      "note": "Finding condition no longer detected by proactive scan"
+    },
+    "createdAt": "2026-12-21T10:20:47.007Z",
+    "resolvedAt": "2026-12-21T10:20:47.574Z",
+    "resolvedBy": "proactive_scan"
+  },
+  "findingAfterAutoAction": {
+    "id": "act_40d5359d-f54",
+    "title": "Review proactive finding: Prompt blocked: Blocked prompt for proactive action QA",
+    "status": "resolved",
+    "resolution": {
+      "value": {
+        "decision": "resolved",
+        "by": "proactive_scan",
+        "note": "Finding condition no longer detected by proactive scan"
+      },
+      "note": "Finding condition no longer detected by proactive scan"
+    },
+    "resolvedAt": "2026-12-21T10:20:47.574Z",
+    "resolvedBy": "proactive_scan"
+  },
+  "consoleErrors": []
+}

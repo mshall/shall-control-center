@@ -219,6 +219,10 @@ Finding views now include linked actionItem status/title/resolution; Proactive s
 
 Resolve action… now opens a decision modal (resolved/rejected/deferred + required note), and non-open linked actions offer Reopen action via existing action-item endpoint. Browser QA verified deferred→reopen→resolved flow. Next: expired status, unlink/bulk, auto-resolve linkage, notifications/backlog integration.
 
+### Proactive expired decision + auto-resolve update (CP-090)
+
+Decision modal now includes expired; scan auto-resolve closes linked open actions with proactive_scan resolution note. Browser QA verified expired→reopen→clear condition→No active findings and linked action resolved by proactive_scan. Next: sync manual finding resolve/dismiss to linked actions, unlink/bulk, notifications/backlog.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

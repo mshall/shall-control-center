@@ -139,14 +139,14 @@ export class ProactiveService {
       if (r.created) created++; else updated++;
     }
     const existing = projectId
-      ? this.db.prepare("SELECT id, fingerprint FROM proactive_findings WHERE project_id = ? AND status IN ('open','acknowledged','snoozed')").all(projectId)
-      : this.db.prepare("SELECT id, fingerprint FROM proactive_findings WHERE status IN ('open','acknowledged','snoozed')").all();
+      ? this.db.prepare("SELECT id, fingerprint, action_item_id FROM proactive_findings WHERE project_id = ? AND status IN ('open','acknowledged','snoozed')").all(projectId)
+      : this.db.prepare("SELECT id, fingerprint, action_item_id FROM proactive_findings WHERE status IN ('open','acknowledged','snoozed')").all();
     for (const row of existing) {
       if ((!projectId || true) && !fingerprints.has(row.fingerprint)) {
         if (projectId && candidates.some((c) => c.fingerprint === row.fingerprint)) continue;
         const changed = this.db.prepare("UPDATE proactive_findings SET status='resolved', resolved_at=?, resolution_evidence=?, updated_at=? WHERE id=? AND status IN ('open','acknowledged','snoozed')")
           .run(at, `Condition no longer detected by proactive scan at ${at}`, at, row.id).changes;
-        if (changed) resolved++;
+        if (changed) { resolved++; if (row.action_item_id) { const note = 'Finding condition no longer detected by proactive scan'; this.db.prepare("UPDATE action_items SET status='resolved', resolution_json=?, resolved_at=?, resolved_by=? WHERE id=? AND status='open'").run(JSON.stringify({ value: { decision: 'resolved', by: 'proactive_scan', note }, note }), at, 'proactive_scan', row.action_item_id); } }
       }
     }
     return { scannedAt: at, projectId, candidates: candidates.length, created, updated, resolved };

@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-090 — Expired linked-action decision + auto-resolve linked open action when finding clears
+
+**Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (53/500).**
+
+- Decision modal adds `expired`; scan auto-resolve now also sets a linked **open** Action Required item to resolved (`resolvedBy: proactive_scan`, note `Finding condition no longer detected by proactive scan`); non-open linked actions untouched. Unit test extended.
+- Real browser QA: deferred→reopen→resolved, reopen→expired + Reopen → reopen → fix blocked prompt in DB → Scan now → `No active findings`; linked action resolved by proactive_scan with note; zero errors/overflow. Evidence `reports/evidence/v5-proactive-action-auto-resolve-2026-12-21.json` + screenshot `v5-proactive-action-auto-resolve-ui.png`.
+- Limits: only linked `open` action auto-closed on scan condition clearing; manual dismiss/resolve/reopen of finding does not alter linked action; no reopen/reject/bulk/unlink/backlog/auto-remediation.
+
 ## CP-2026-12-21-089 — Linked action decision modal (resolved/rejected/deferred) + reopen in Proactive
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (52/500).**

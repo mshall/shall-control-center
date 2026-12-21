@@ -59,15 +59,17 @@ test('proactive finding actions: dismiss, snooze, resolve evidence, reopen and r
 });
 
 test('proactive scan auto-resolves findings when the condition is fixed', () => {
-  const db = setup(); const svc = new ProactiveService(db);
+  const db = setup(); const svc = new ProactiveService(db); const actions = new ActionCenterService(db);
   svc.scan({ projectId: 'p1' });
   const unhealthy = svc.list({ projectId: 'p1', status: 'open', category: 'execution_blocked' })[0];
+  const action = actions.create({ projectId: 'p1', title: 'Review auto-resolve finding', kind: 'review' }); svc.linkFindingAction(unhealthy.id, action.id);
   db.prepare("UPDATE prompt_runs SET status='completed', error=NULL WHERE id='failed1'").run();
   const rescan = svc.scan({ projectId: 'p1' });
   assert.ok(rescan.resolved >= 1);
   const after = svc.get(unhealthy.id);
   assert.equal(after.status, 'resolved');
   assert.match(after.resolutionEvidence, /no longer detected/);
+  const closed = actions.get(action.id); assert.equal(closed.status, 'resolved'); assert.equal(closed.resolvedBy, 'proactive_scan'); assert.match(closed.resolution.note, /no longer detected/); assert.equal(after.actionItem.status, 'resolved');
 });
 
 

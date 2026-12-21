@@ -266,3 +266,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-054 — Proactive linked-action resolution uses a decision modal (resolved/rejected/deferred) and supports reopen
 
 **Status:** Accepted · **Decision.** Proactive Resolve action… opens a modal selecting resolved, rejected or deferred with a required note and posts to the existing action-item resolve endpoint using decision/by/note. Non-open linked actions offer Reopen action calling the existing reopen endpoint. No expired status option, unlink, bulk action, or automatic linked-action resolution is added.
+
+
+## ADR-055 — Proactive scan auto-resolve closes linked open actions; expired is a manual decision option
+
+**Status:** Accepted · **Decision.** When a scan marks a previously active finding resolved because its condition is no longer detected, any linked action_item still in open status is set resolved with resolvedBy proactive_scan and resolution note `Finding condition no longer detected by proactive scan`; other action statuses are untouched. The Proactive decision modal also offers expired alongside resolved/rejected/deferred with required note. Manual finding dismiss/resolve/reopen does not sync linked actions, and no unlink/bulk/backlog/auto-remediation is added.
