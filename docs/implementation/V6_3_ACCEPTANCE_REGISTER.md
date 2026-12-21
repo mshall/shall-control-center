@@ -17,7 +17,7 @@ Baseline: `maturation/safety-foundation-2026-12-21`, integration `0046b9b`; no V
 | 11 | Bounded recovery from isolated crash incl. crash loop and intentional stop; no duplicated prompt/external action | Pending | Not built yet; recovery policy + tests |
 | 12 | Login startup enabled/disabled/approval pending/start minimized; distinguish simulation from real sign-in | Pending | Not built yet; real sign-in manual observation required for Passed |
 | 13 | Interrupted task recovery, revoked permission, unsent draft restore, no Full Admin revival | Pending | existing runtime guards partly; V6.3 recovery verification outstanding |
-| 14 | Menu bar actions match runtime; separately owned local AI survives quit | Pending | Menu bar/status not built; local AI ownership not verified |
+| 14 | Menu bar actions match runtime; separately owned local AI survives quit | Partial | w40 merged: status item/menu actions/state/restart/logs/quit static+compile tests 18 pass; no live menu interaction; local AI ownership not verified |
 | 15 | Remote continuity after window close, truthful offline after full quit, wake/reconnect | Pending | V6.2 QR/relay still partial/not wired; no real remote verification |
 | 16 | Upgrade older staging install preserves data/preferences; rollback without loss | Pending | w34 backup/rollback installer tests + actual staging rehearsal |
 | 17 | Actual Dock target, Finder location, bundle identity, approved 53B icon, no second persistent Chrome window | Pending | Baseline pin is Chrome app; final re-pin/location must be observed |

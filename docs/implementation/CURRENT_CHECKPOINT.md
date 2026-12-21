@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-202 — V6.3 native menu-bar integration merged from w40; 967 tests
+
+**Status: goal active; V6.4/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
+
+- Merged w40 (`9fa4e67`) native NSStatusItem menu: Open Shall, honest runtime state via same strict health probe, Restart Shall via canonical CLI restart and health re-gate, Open Host/Runtime Logs, Quit; one read-only health timer, no second scheduler; preserved Cmd+Q/Cmd+W/single WKWebView. 9 tests plus host static 9 pass.
+- Normalized canonical `restart` literal and relaxed prior static assertion; no live menu bar clicks verified. Installed app still prior build; rebuild/reinstall after w41 diagnostics lands. V6.4 workers w42–w45 active. Full suite **967 tests, 966 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-201 — Pre-V6.4 consistent owner backup (no live data modified)
 
 **Status: goal active; V6.4 active.**
