@@ -140,13 +140,13 @@ function verifyAllCriteria(svc, goalId, actorId = 'u_owner') {
 // migration
 // ---------------------------------------------------------------------------
 
-test('0063 is the next free migration, applies to a fresh store, and re-running the SQL is safe', (t) => {
+test('0063 applies to a fresh store (with later migrations present) and re-running the SQL is safe', (t) => {
   const files = readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort();
-  assert.equal(files.at(-1), '0063_v65_goals.sql', '0063 must be the next free migration number');
+  assert.ok(files.includes('0063_v65_goals.sql'), '0063 migration file must exist');
   assert.equal(files.filter((file) => file.startsWith('0063_')).length, 1);
   const { db } = tempStore(t);
   const ran = migrate(db);
-  assert.equal(ran.at(-1), MIGRATION_0063);
+  assert.ok(ran.includes(MIGRATION_0063), '0063 must run on a fresh store');
   assert.equal(ran.filter((version) => version === MIGRATION_0063).length, 1);
   for (const table of GOAL_TABLES) {
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table), `${table} was not created`);
@@ -167,7 +167,7 @@ test('0063 upgrades an existing 0062 store without rewriting any pre-existing ro
   const snapshot = () => Object.fromEntries(legacyTables.map((table) => [table, JSON.parse(JSON.stringify(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()))]));
   const before = snapshot();
   const ran = migrate(db);
-  assert.deepEqual(ran, [MIGRATION_0063]);
+  assert.equal(ran[0], MIGRATION_0063, '0063 applies first after 0062');
   assert.deepEqual(snapshot(), before, '0063 must not rewrite legacy rows');
   for (const table of GOAL_TABLES) assert.equal(Number(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n), 0);
   assert.equal(Number(db.prepare("SELECT COUNT(*) AS n FROM schema_migrations WHERE version = ?").get(MIGRATION_0063).n), 1);
