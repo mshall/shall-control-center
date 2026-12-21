@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-171 — Operational Trust refresh_backup wired to encrypted backup runner; 754 tests
+
+**Status: goal active round 19; #35/BR-09 still Partial.**
+
+- `createApp` now accepts `backupPassphrase`/`backupDir` defaults from `SHALL_BACKUP_PASSPHRASE`/`SHALL_BACKUP_DIR`; when owner repairs are enabled, the DB is a real file, and passphrase length >= 12, `HealthService` receives a `backupRunner` calling existing `@shall/shall-backup` `createBackup`, then inserts a completed `backups` row for the new archive. In-memory, disabled, absent/short passphrase stays unconfigured; passphrase never persisted/returned.
+- New `v5-health-backup-runner.test.js` passes: stale old backup → plan refresh_backup → apply confirm → `backupFreshAfter=true`, one new archive `.shallbak` + completed backups row; capabilities false for in-memory/disabled.
+- Full suite **754 tests, 753 pass, 0 fail, 1 skipped**. Limits: encrypted backup is local; no off-device restore drill in this increment.
+
 ## CP-2026-12-21-170 — Repair apply/rollback UI refinement + live end-to-end smoke; 753 tests
 
 **Status: goal active round 18; #35/BR-09 still Partial.**

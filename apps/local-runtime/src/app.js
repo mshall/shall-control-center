@@ -3,6 +3,7 @@
 // verified platform state (never fabricated) from the canonical store.
 import { Hono } from 'hono';
 import { openStore, migrate } from '@shall/shall-store';
+import { createBackup } from '@shall/shall-backup';
 import { IdentityService } from '@shall/shall-identity';
 import { PolicyEngine, DEFAULT_EXECUTION_POLICIES, ApprovalService } from '@shall/shall-policy';
 import { checkFlow, guardAiRequest, classifyContent, DATA_CLASSES } from '@shall/shall-classification';
@@ -85,12 +86,15 @@ export function createApp({
   allowHealthRepairs = process.env.SHALL_ENABLE_HEALTH_REPAIRS === '1',
   proactiveWebhookAllowlist = process.env.SHALL_PROACTIVE_WEBHOOK_ORIGINS ?? '',
   proactiveWebhookSecret = process.env.SHALL_PROACTIVE_WEBHOOK_SECRET ?? null,
+  backupPassphrase = process.env.SHALL_BACKUP_PASSPHRASE ?? null,
+  backupDir = process.env.SHALL_BACKUP_DIR ?? null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
   const effectiveDataDir = dataDir ?? (dbPath === ':memory:' ? mkdtempSync(join(tmpdir(), 'shall-app-')) : DATA_DIR);
   mkdirSync(effectiveDataDir, { recursive: true });
-  const db = openStore(dbPath ?? join(effectiveDataDir, 'shall-control-center.db'));
+  const databasePath = dbPath ?? join(effectiveDataDir, 'shall-control-center.db');
+  const db = openStore(databasePath);
   migrate(db);
   const identity = new IdentityService(db);
   const policy = new PolicyEngine(db);
@@ -139,7 +143,21 @@ export function createApp({
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
   const modelEvolution = new ModelEvolutionService(db);
-  const health = new HealthService(db, { allowRepairs: allowHealthRepairs === true });
+  // A fresh repair backup is only possible through the existing encrypted
+  // backup package, an explicit >=12-character passphrase and a real file DB.
+  // No passphrase is persisted or returned; in-memory test DBs stay unconfigured.
+  const effectiveBackupDir = backupDir ?? join(effectiveDataDir, 'backups');
+  const repairBackupRunner = allowHealthRepairs === true && databasePath !== ':memory:'
+    && typeof backupPassphrase === 'string' && backupPassphrase.length >= 12
+    ? async () => {
+      const created = createBackup({ dbPath: databasePath, outDir: effectiveBackupDir, passphrase: backupPassphrase });
+      const ts = new Date().toISOString();
+      db.prepare('INSERT INTO backups (id,ts,destination,manifest_json,integrity_hash,status) VALUES (?,?,?,?,?,?)')
+        .run(created.id, ts, created.path, JSON.stringify({ counts: created.manifestCounts, bytes: created.bytes, files: created.files }), created.dbSha256, 'completed');
+      return { id: created.id, path: created.path, bytes: created.bytes, dbSha256: created.dbSha256, manifestCounts: created.manifestCounts };
+    }
+    : null;
+  const health = new HealthService(db, { allowRepairs: allowHealthRepairs === true, backupRunner: repairBackupRunner });
   const variants = new VariantService(db);
   const syntheticUsers = new SyntheticUserService(db);
   const outcomeEconomics = new OutcomeEconomicsService(db);
