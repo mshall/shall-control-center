@@ -24,7 +24,7 @@
 
 | ID | Workstream | Exclusive ownership | Status |
 |---|---|---|---|
-| `w23` | Workspace lifecycle service | new `workspaceLifecycle.js` + tests | active swarm |
+| `w23` | Workspace lifecycle service | new `workspaceLifecycle.js` + tests | merged `5a3b3c6`; HTTP/UI wiring pending |
 | `w24` | Durable prompt queue ordering/API | exclusive `app.js` + new test | active swarm |
 | `w25` | Structural rich prompt editor | exclusive `shell.js` + editor helpers/tests | active swarm |
 | `w26` | Shortcut command registry | new `shortcuts.js` + tests | active swarm |

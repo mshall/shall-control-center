@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-186 — V6.2 WorkspaceLifecycleService merged from w23; 765 tests
+
+**Status: goal active; V6.2 active; #35/BR-09 still Partial.**
+
+- Merged `swarm/v62-workspace-service` (`5a3b3c6`) into main as `b53ec3d`: new `packages/shall-product/src/workspaceLifecycle.js` + 6 tests + handoff. Owner-scoped explicit organization/workspace lifecycle (create/list/get/update/setDefault/archive/restore/delete safeguard), exact-name confirmation, default protected, non-empty delete needs explicit project move, no filesystem access/migrations.
+- Limits preserved: not HTTP/UI wired yet; legacy app.js workspace fallback remains until w24/Lead integration; state is service-level `workforce_settings.workspace_lifecycle_v1`; no audit log or export/import yet. Full suite **765 tests, 764 pass, 0 fail, 1 skipped**.
+- Wave 2 workers w28 (unified navigation model), w29 (Travel Mode readiness), w30 (settings registry + relocation inventory) dispatched from `b53ec3d` in exclusive worktrees; w24–w27 still running.
+
 ## CP-2026-12-21-185 — V6.2 addendum merged into roadmap and baseline; swarm wave 1 dispatched
 
 **Status: goal active round 32; V6.2 active program; #35/BR-09 still Partial.**

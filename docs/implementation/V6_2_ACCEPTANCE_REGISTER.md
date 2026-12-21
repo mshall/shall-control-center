@@ -4,7 +4,7 @@ Baseline: branch `maturation/safety-foundation-2026-12-21`, HEAD `57cd51b`. Stat
 
 | ID | Required proof (short) | Status | Evidence / next |
 |---|---|---|---|
-| W01 | Create/rename/duplicate-settings/archive/restore/export/import/soft-delete workspace; repos unchanged | In progress | w23 workspace lifecycle service slice dispatched; integration/UI/export not done |
+| W01 | Create/rename/duplicate-settings/archive/restore/export/import/soft-delete workspace; repos unchanged | Partial | w23 lifecycle service merged (`5a3b3c6`, 6 tests: create/update/default/archive/restore/delete+safeguard); no HTTP/UI/export/import wiring yet |
 | W02 | Independent desktop/mobile/second-window contexts, upload switch, target/attachment/draft isolation | Planned | Requires view-state model, pairing/mobile |
 | W03 | Reject missing/mismatched execution targets; isolate search/memory/attachments/events/exports/costs/approvals | Partial | V6.1 projectId execution guard exists; explicit workspace validation/queue worker pending |
 | W04 | Nested folders, move/duplicate, cycle rejection, restore, provenance | Planned | Folder/conversation organization not started |
