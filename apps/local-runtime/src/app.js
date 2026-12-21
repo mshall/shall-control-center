@@ -44,7 +44,7 @@ import { loadCustomAdapters, mergeCustomAdapters } from '@shall/shall-providers/
 import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
-  STATUS_CATEGORIES, ownerCategoryFor,
+  BriefingService, STATUS_CATEGORIES, ownerCategoryFor,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -100,6 +100,7 @@ export function createApp({
   const promptRevisions = new PromptRevisionService(db);
   const plugins = new PluginService(db);
   const artifacts = new ArtifactService(db);
+  const briefings = new BriefingService(db, progress);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -2473,6 +2474,12 @@ export function createApp({
     } catch (error) { return productError(c, error); }
   });
 
+  app.get('/api/v1/briefing', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    const period = ['today', 'week', 'all'].includes(c.req.query('period')) ? c.req.query('period') : 'today';
+    return c.json(briefings.summary({ projectId, period }));
+  });
   app.get('/api/v1/action-items', (c) => {
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
@@ -2621,6 +2628,6 @@ self.addEventListener('fetch', (e) => {
   if (autoStartScheduler) scheduler.start();
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
-    conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts,
+    conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings,
   };
 }

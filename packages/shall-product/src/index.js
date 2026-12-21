@@ -564,3 +564,65 @@ export class PromptRevisionService {
     return { prompt: this.db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId), changed: true, followUp: false };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Factual owner briefing. Every statement comes from counted records; there is
+// no model-generated progress or completion claim in this service.
+// ---------------------------------------------------------------------------
+export class BriefingService {
+  constructor(db, progress = new ProgressService(db)) { this.db = db; this.progress = progress; }
+  summary({ projectId = null, period = 'today', now = new Date() } = {}) {
+    const nowDate = now instanceof Date ? now : new Date(now);
+    const end = Number.isNaN(nowDate.getTime()) ? new Date() : nowDate;
+    let start;
+    if (period === 'all') start = new Date('1970-01-01T00:00:00.000Z');
+    else if (period === 'week') start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
+    else { start = new Date(end); start.setUTCHours(0, 0, 0, 0); period = 'today'; }
+    const since = start.toISOString(); const at = end.toISOString();
+    const rows = this.db.prepare(`SELECT p.*,
+        COALESCE((SELECT COUNT(*) FROM action_items a WHERE a.prompt_id = p.id AND a.status='open'),0) AS open_actions
+      FROM prompt_runs p WHERE (? IS NULL OR p.project_id = ?)
+        AND (p.created_at >= ? OR COALESCE(p.updated_at, p.created_at) >= ? OR COALESCE(p.completed_at, p.created_at) >= ?)
+      ORDER BY COALESCE(p.updated_at, p.completed_at, p.created_at) DESC LIMIT 500`)
+      .all(projectId, projectId, since, since, since);
+    const item = (r) => {
+      const sum = this.progress.summary(r.id, { projectId: r.project_id });
+      return {
+        id: r.id, projectId: r.project_id, title: r.title?.trim() || r.prompt_text.trim().slice(0, 100),
+        promptText: r.prompt_text, status: r.status, ownerCategory: sum.ownerCategory,
+        percent: sum.percent, measuring: sum.measuring, label: sum.label,
+        verifiedCount: sum.verifiedCount, criteriaCount: sum.criteriaCount, openActions: r.open_actions,
+        updatedAt: r.updated_at ?? r.completed_at ?? r.created_at, conversationId: r.conversation_id ?? null,
+        scheduledFor: r.scheduled_for ?? null,
+      };
+    };
+    const allItems = rows.map(item);
+    const byCategory = (category) => allItems.filter((i) => i.ownerCategory === category);
+    const openActions = this.db.prepare(`SELECT * FROM action_items WHERE status = 'open' AND (? IS NULL OR project_id = ?) ORDER BY created_at DESC LIMIT 50`).all(projectId, projectId).map((a) => ({
+      id: a.id, projectId: a.project_id, promptId: a.prompt_id ?? null, title: a.title, kind: a.kind,
+      detail: a.detail ?? null, requestedBy: a.requested_by ?? null, requiresReauthentication: Boolean(a.requires_reauthentication), createdAt: a.created_at,
+    }));
+    const counts = {
+      total: allItems.length, done: byCategory('done').length, inProgress: byCategory('in_progress').length,
+      blocked: byCategory('blocked').length, pending: byCategory('pending').length,
+      actionRequired: byCategory('action_required').length, cancelled: byCategory('cancelled').length,
+      openActions: openActions.length,
+    };
+    const scheduled = this.db.prepare(`SELECT p.* FROM prompt_runs p WHERE p.scheduled_for IS NOT NULL AND p.scheduled_for > ? AND p.status IN ('queued','waiting')
+      AND (? IS NULL OR p.project_id = ?) ORDER BY p.scheduled_for ASC LIMIT 20`).all(at, projectId, projectId).map((r) => ({
+        id: r.id, projectId: r.project_id, title: r.title?.trim() || r.prompt_text.trim().slice(0, 100), scheduledFor: r.scheduled_for, status: r.status,
+      }));
+    const sinceExact = period === 'all' ? since : since.slice(0, 10);
+    const headline = `${counts.done} completed, ${counts.inProgress} in progress, ${counts.blocked} blocked, ${counts.pending} pending, ${counts.openActions} waiting for your decision.`;
+    return {
+      generatedAt: at, period, since: sinceExact, projectId,
+      headline, counts,
+      sections: {
+        completed: byCategory('done').slice(0, 20), inProgress: [...byCategory('in_progress'), ...byCategory('action_required')].slice(0, 20),
+        blocked: byCategory('blocked').slice(0, 20), pending: byCategory('pending').slice(0, 20), actions: openActions, scheduled,
+      },
+      next: openActions.length ? 'Resolve owner actions or review blocked work.' : counts.blocked ? 'Review blocked work and dependencies.' : scheduled.length ? 'Next scheduled prompt is in the queue.' : 'No owner action is pending.',
+      evidencePolicy: 'All numbers are counted from canonical records in the selected period; no AI-generated completion or progress claims.',
+    };
+  }
+}

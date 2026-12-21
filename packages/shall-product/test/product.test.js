@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openStore, migrate } from '@shall/shall-store';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
-  ownerCategoryFor,
+  BriefingService, ownerCategoryFor,
 } from '../src/index.js';
 
 function setup() {
@@ -147,4 +147,18 @@ test('action center creates, requires reauthentication, rejects double resolutio
   assert.throws(() => svc.resolve(a.id, { status: 'rejected' }), /already resolved/);
   assert.equal(svc.reopen(a.id).status, 'open');
   assert.throws(() => svc.create({ projectId: 'p1', promptId: 'wrong-project-prompt', title: 'x' }), /prompt not found|prompt/);
+});
+
+test('briefing facts are counted from records with no unsupported completion claims', () => {
+  const { db, addPrompt } = setup();
+  addPrompt('done1', 'p1', 'completed'); addPrompt('run1', 'p1', 'running'); addPrompt('block1', 'p1', 'blocked'); addPrompt('wait1', 'p1', 'waiting');
+  const actions = new ActionCenterService(db);
+  actions.create({ projectId: 'p1', promptId: 'run1', title: 'Owner decision', detail: 'Needs approval' });
+  const summary = new BriefingService(db).summary({ projectId: 'p1', period: 'today' });
+  assert.equal(summary.counts.done, 1); assert.equal(summary.counts.inProgress, 0); assert.equal(summary.counts.actionRequired, 1);
+  assert.equal(summary.counts.blocked, 1); assert.equal(summary.counts.pending, 1); assert.equal(summary.counts.openActions, 1);
+  assert.equal(summary.sections.completed[0].id, 'done1');
+  assert.ok(summary.headline.includes('1 completed'));
+  assert.match(summary.evidencePolicy, /no AI-generated/);
+  assert.equal(summary.sections.actions[0].title, 'Owner decision');
 });

@@ -66,6 +66,11 @@ test('V3 product API: conversation, queue-only backlog, release/pause, verified 
     assert.match(revs.body.revisions[0].promptText, /V3 progress journey/);
     assert.equal((await req(app, `/api/v1/prompts/${promptId}/revisions?projectId=wrong-project`)).status, 404);
     assert.equal((await req(app, `/api/v1/prompts/${promptId}/progress?projectId=wrong-project`)).status, 404);
+    const briefing = await req(app, `/api/v1/briefing?projectId=${project.id}&period=today`);
+    assert.equal(briefing.status, 200, JSON.stringify(briefing.body));
+    assert.equal(briefing.body.projectId, project.id);
+    assert.match(briefing.body.evidencePolicy, /no AI-generated/);
+    assert.ok(Array.isArray(briefing.body.sections.completed));
 
     // Messages endpoint returns the conversation history with safe pre-rendered rich output.
     db.prepare("UPDATE prompt_runs SET status='completed', output_text=? WHERE id=?").run('| A | B |\n| --- | --- |\n| 1 | 2 |\n\n<script>alert(1)</script>', promptId);

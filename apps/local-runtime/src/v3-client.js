@@ -11,6 +11,7 @@ const STATUS = {
 };
 const RAW_STATUS = { queued: 'Queued', waiting: 'Waiting', running: 'Running', completed: 'Completed', failed: 'Failed', blocked: 'Blocked', cancelled: 'Cancelled', scheduled: 'Scheduled' };
 const VIEW_META = {
+  home: ['Home', 'What changed, what is running and what needs you'],
   chat: ['Chat', 'Think, delegate and verify in one calm workspace'],
   backlog: ['Backlog', 'Every prompt has a home, an owner and a next state'],
   progress: ['Progress', 'Evidence-based completion across every execution prompt'],
@@ -23,6 +24,7 @@ const VIEW_META = {
   settings: ['Settings', 'Your workspace, appearance and runtime'],
 };
 const NAV = [
+  { id: 'home', label: 'Home', icon: '⌂' },
   { id: 'chat', label: 'Chat', icon: '◌' },
   { id: 'backlog', label: 'Backlog', icon: '☰' },
   { id: 'progress', label: 'Progress', icon: '◔' },
@@ -56,7 +58,7 @@ const state = {
   actions: [], actionCounts: 0,
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
-  paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null,
+  paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
 };
 if (!VIEW_META[state.view]) state.view = 'chat';
 let modalReturnFocus = null;
@@ -208,7 +210,8 @@ async function loadCurrentView() {
   const el = $('#v3-view'); if (!el) return;
   el.innerHTML = '<div class="view-inner"><div class="empty"><h3>Loading…</h3><p>Reading the authoritative runtime state.</p></div></div>';
   try {
-    if (state.view === 'chat') await loadChat();
+    if (state.view === 'home') await loadHome();
+    else if (state.view === 'chat') await loadChat();
     else if (state.view === 'backlog') await loadBacklog();
     else if (state.view === 'progress') await loadProgress();
     else if (state.view === 'actions') await loadActions();
@@ -227,6 +230,32 @@ async function refreshBadges() {
     const counts = await api('/api/v1/action-items/counts' + (state.projectId ? `?projectId=${encodeURIComponent(state.projectId)}` : ''));
     state.actionCounts = counts.open || 0; renderNav();
   } catch { /* keep prior badge */ }
+}
+
+// ---------------------------------------------------------------------------
+// Home — factual owner briefing
+// ---------------------------------------------------------------------------
+async function loadHome() {
+  const data = await api('/api/v1/briefing' + projectQuery({ period: state.homePeriod }));
+  const countCard = (label, value, category) => `<div class="card"><div class="row"><span class="status st-${category}">${esc(label)}</span><strong style="font-size:22px;margin-left:auto;">${Number(value) || 0}</strong></div></div>`;
+  const list = (items, empty) => items.length ? items.map((p) => `<div class="card" style="margin-bottom:7px;padding:11px 13px;"><div class="row">${statusBadge(p.ownerCategory || categoryOf(p.status), p.status)}<strong>${esc(p.title)}</strong>${p.percent != null ? `<span class="muted small">${p.percent}% verified</span>` : '<span class="muted small">Assessing scope</span>'}${p.openActions ? `<span class="badge orange">${p.openActions} action</span>` : ''}<span class="growth"><button class="btn small ghost" data-open-progress="${esc(p.id)}">Open</button></span></div></div>`).join('') : `<div class="muted small" style="padding:8px 2px;">${esc(empty)}</div>`;
+  const actions = data.sections.actions.length ? data.sections.actions.map((a) => `<div class="action-item"><div class="action-main"><div class="action-title">${esc(a.title)}</div><div class="action-detail">${esc(a.detail || 'Waiting for owner decision')}</div><div class="row"><span class="badge orange">${esc(a.kind)}</span><span class="muted small">${esc(fmtTime(a.createdAt))}</span><span class="growth"><button class="btn small primary" data-view="actions">Open Action Required</button></span></div></div></div>`).join('') : '<div class="muted small">Nothing is waiting for your decision.</div>';
+  const scheduled = data.sections.scheduled.length ? data.sections.scheduled.map((p) => `<div class="row" style="padding:5px 0;"><span class="badge blue">scheduled</span><strong>${esc(p.title)}</strong><span class="growth muted small">${esc(fmtTime(p.scheduledFor))}</span></div>`).join('') : '<div class="muted small">No scheduled prompt is waiting.</div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide">
+    <div class="view-title-row"><div><h2>Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}</h2><p>${esc(data.headline)}</p></div>
+      <div class="row"><button class="btn small ${state.homePeriod === 'today' ? 'primary' : ''}" data-briefing-period="today">Today</button><button class="btn small ${state.homePeriod === 'week' ? 'primary' : ''}" data-briefing-period="week">This week</button><button class="btn small ${state.homePeriod === 'all' ? 'primary' : ''}" data-briefing-period="all">All time</button></div></div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));">
+      ${countCard('Done', data.counts.done, 'done')}${countCard('In Progress', data.counts.inProgress, 'in_progress')}${countCard('Blocked', data.counts.blocked, 'blocked')}${countCard('Pending', data.counts.pending, 'pending')}${countCard('Action Required From Me', data.counts.openActions, 'action_required')}
+    </div>
+    <div class="setting-grid" style="margin-top:12px;">
+      <div class="card"><h3 style="margin-top:0;font:600 17px/1.25 Georgia, serif;">Waiting for you</h3>${actions}</div>
+      <div class="card"><h3 style="margin-top:0;font:600 17px/1.25 Georgia, serif;">Completed since ${esc(data.since)}</h3>${list(data.sections.completed, 'No completed, evidence-backed work in this period.')}</div>
+      <div class="card"><h3 style="margin-top:0;font:600 17px/1.25 Georgia, serif;">In progress</h3>${list(data.sections.inProgress, 'No active prompt in this period.')}</div>
+      <div class="card"><h3 style="margin-top:0;font:600 17px/1.25 Georgia, serif;">Blocked</h3>${list(data.sections.blocked, 'No blocked work in this period.')}</div>
+      <div class="card"><h3 style="margin-top:0;font:600 17px/1.25 Georgia, serif;">Scheduled next</h3>${scheduled}</div>
+    </div>
+    <div class="muted small" style="margin:11px 2px;">${esc(data.evidencePolicy)} Generated ${esc(fmtTime(data.generatedAt))} · period ${esc(data.period)}.</div>
+  </div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -797,6 +826,10 @@ function handleViewClick(e) {
   if (t.dataset.openProgress) { state.progressExpanded.add(t.dataset.openProgress); saveExpanded(); setView('progress').then(() => loadProgressDetail(t.dataset.openProgress, { silent: true })); return; }
   if (t.dataset.cancelPrompt) { cancelPrompt(t.dataset.cancelPrompt); return; }
   if (t.dataset.messageActions) { openConversationMenuForPrompt(t.dataset.messageActions); return; }
+  if (state.view === 'home') {
+    if (t.dataset.briefingPeriod) { state.homePeriod = t.dataset.briefingPeriod; loadHome().catch((error) => toast(error.message)); return; }
+    return;
+  }
   if (state.view === 'chat') return;
   if (state.view === 'backlog') {
     if (t.dataset.backlogFilter) { state.backlogId = t.dataset.backlogFilter; renderBacklog(); return; }
