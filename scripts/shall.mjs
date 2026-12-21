@@ -45,10 +45,11 @@ export const EXIT_CODES = Object.freeze({
 });
 
 export class CliError extends Error {
-  constructor(exitCode, message) {
+  constructor(exitCode, message, reasonCode = null) {
     super(message);
     this.name = 'CliError';
     this.exitCode = exitCode;
+    this.reasonCode = reasonCode;
   }
 }
 
@@ -116,9 +117,18 @@ export function resolveHost(hostFlag, env = process.env) {
   return host;
 }
 
-export function resolvePort(portFlag, env = process.env) {
+/**
+ * Resolve the preferred port. Precedence:
+ *   explicit CLI port > runtime profile SHALL_PORT > env PORT > DEFAULT_PORT (3985).
+ * `profilePort` is the already-validated numeric value from the profile file.
+ */
+export function resolvePort(portFlag, env = process.env, profilePort = undefined) {
   const envPort = env.PORT !== undefined && String(env.PORT).trim() !== '' ? env.PORT : undefined;
-  const raw = portFlag !== undefined ? portFlag : (envPort !== undefined ? envPort : DEFAULT_PORT);
+  const raw = portFlag !== undefined
+    ? portFlag
+    : (profilePort !== undefined && profilePort !== null
+      ? profilePort
+      : (envPort !== undefined ? envPort : DEFAULT_PORT));
   const text = String(raw).trim();
   if (!/^\d+$/.test(text)) {
     throw new CliError(EXIT_CODES.usage, `Invalid port "${raw}": expected an integer from 0 to 65535 (0 = OS-assigned).`);
@@ -144,6 +154,380 @@ function entryFor(repoRoot) {
 }
 
 // ---------------------------------------------------------------------------
+// Runtime profile config — safe KEY=VALUE lines, never evaluated as a shell
+// ---------------------------------------------------------------------------
+//
+// Accepted grammar (one assignment per line; blank lines and lines starting
+// with '#' are ignored):
+//
+//   KEY=value
+//   KEY='single quoted value'          (literal; '\'' yields an apostrophe)
+//   KEY="double quoted value"          (\" \\ \$ \` escapes only; no expansion)
+//   KEY=$'ansi-c quoted value'         (bash printf %q legacy form)
+//   KEY=unquoted\ escaped\ value
+//   ... followed by optional whitespace and a '#' comment
+//
+// Values are never run through a shell: `$VAR`, `$(...)`, backticks and glob
+// characters stay literal text. Only SHALL_ROOT, SHALL_NODE_BIN and SHALL_PORT
+// are recognized; unknown/duplicate keys and malformed lines are rejected with
+// bounded reason codes instead of being ignored.
+
+export const PROFILE_CONFIG_ENV = 'SHALL_PROFILE_CONFIG';
+export const PROFILE_KEYS = Object.freeze(['SHALL_ROOT', 'SHALL_NODE_BIN', 'SHALL_PORT']);
+const PROFILE_MAX_BYTES = 64 * 1024;
+const PROFILE_PATH_CONTROL = /[\u0000-\u001f\u007f]/;
+
+function profileError(message, reasonCode) {
+  return new CliError(EXIT_CODES.usage, message, reasonCode);
+}
+
+function parseAnsiCQuote(text, quoteIndex, fail) {
+  // quoteIndex points at the opening single quote of a $'...' word.
+  let i = quoteIndex + 1;
+  let out = '';
+  // Bash emits non-ASCII bytes as octal/hex escapes in printf %q output.
+  // Collect those raw bytes and decode them as UTF-8 together.
+  const pendingBytes = [];
+  const flushBytes = () => {
+    if (pendingBytes.length === 0) return;
+    out += Buffer.from(pendingBytes).toString('utf8');
+    pendingBytes.length = 0;
+  };
+  const appendText = (chunk) => { flushBytes(); out += chunk; };
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "'") { flushBytes(); return { value: out, nextIndex: i + 1 }; }
+    if (ch !== '\\') { appendText(ch); i++; continue; }
+    const escape = text[i + 1];
+    if (escape === undefined) throw fail("unterminated $'...' quote.");
+    switch (escape) {
+      case 'a': appendText('\x07'); i += 2; break;
+      case 'b': appendText('\b'); i += 2; break;
+      case 'e': case 'E': appendText('\x1b'); i += 2; break;
+      case 'f': appendText('\f'); i += 2; break;
+      case 'n': appendText('\n'); i += 2; break;
+      case 'r': appendText('\r'); i += 2; break;
+      case 't': appendText('\t'); i += 2; break;
+      case 'v': appendText('\v'); i += 2; break;
+      case '\\': appendText('\\'); i += 2; break;
+      case "'": appendText("'"); i += 2; break;
+      case '"': appendText('"'); i += 2; break;
+      case '?': appendText('?'); i += 2; break;
+      case 'x': {
+        const match = /^[0-9a-fA-F]{1,2}/.exec(text.slice(i + 2));
+        if (!match) throw fail("invalid \\x escape in $'...' quote.");
+        const byteValue = Number.parseInt(match[0], 16);
+        if (byteValue >= 0x80) pendingBytes.push(byteValue);
+        else appendText(String.fromCharCode(byteValue));
+        i += 2 + match[0].length;
+        break;
+      }
+      case 'u': case 'U': {
+        const width = escape === 'u' ? 4 : 8;
+        const match = new RegExp(`^[0-9a-fA-F]{1,${width}}`).exec(text.slice(i + 2));
+        if (!match) throw fail(`invalid \\${escape} escape in $'...' quote.`);
+        const codePoint = Number.parseInt(match[0], 16);
+        if (codePoint > 0x10ffff) throw fail("invalid Unicode escape in $'...' quote.");
+        appendText(String.fromCodePoint(codePoint));
+        i += 2 + match[0].length;
+        break;
+      }
+      case 'c': {
+        const control = text[i + 2];
+        if (control === undefined) throw fail("invalid \\c escape in $'...' quote.");
+        appendText(String.fromCharCode(control.toUpperCase().charCodeAt(0) & 0x1f));
+        i += 3;
+        break;
+      }
+      default: {
+        if (escape >= '0' && escape <= '7') {
+          const match = /^[0-7]{1,3}/.exec(text.slice(i + 1));
+          const byteValue = Number.parseInt(match[0], 8) & 0xff;
+          if (byteValue >= 0x80) pendingBytes.push(byteValue);
+          else appendText(String.fromCharCode(byteValue));
+          i += 1 + match[0].length;
+        } else {
+          // Bash keeps an unrecognized escape as backslash + character.
+          appendText(`\\${escape}`);
+          i += 2;
+        }
+      }
+    }
+  }
+  throw fail("unterminated $'...' quote.");
+}
+
+function parseProfileValue(text, lineNumber, source) {
+  let i = 0;
+  let value = '';
+  const fail = (why) => profileError(`${source}: line ${lineNumber}: ${why}`, 'profile-syntax');
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === ' ' || ch === '\t') {
+      let j = i;
+      while (j < text.length && (text[j] === ' ' || text[j] === '\t')) j++;
+      if (j >= text.length) { i = j; break; }
+      if (text[j] === '#') { i = j; break; }
+      throw fail('unexpected text after the value (quote values that contain spaces).');
+    }
+    if (ch === '$' && text[i + 1] === "'") {
+      const parsed = parseAnsiCQuote(text, i + 1, fail);
+      value += parsed.value;
+      i = parsed.nextIndex;
+      continue;
+    }
+    if (ch === '$' && text[i + 1] === '"') { i++; continue; }
+    if (ch === "'") {
+      const end = text.indexOf("'", i + 1);
+      if (end === -1) throw fail('unterminated single quote.');
+      value += text.slice(i + 1, end);
+      i = end + 1;
+      continue;
+    }
+    if (ch === '"') {
+      i++;
+      let closed = false;
+      while (i < text.length) {
+        const c = text[i];
+        if (c === '"') { closed = true; i++; break; }
+        if (c === '\\') {
+          const next = text[i + 1];
+          if (next === undefined) throw fail('unterminated double quote.');
+          if (next === '\\' || next === '"' || next === '$' || next === '`') value += next;
+          else value += `\\${next}`;
+          i += 2;
+          continue;
+        }
+        value += c;
+        i++;
+      }
+      if (!closed) throw fail('unterminated double quote.');
+      continue;
+    }
+    if (ch === '\\') {
+      const next = text[i + 1];
+      if (next === undefined) throw fail('dangling escape at end of line.');
+      value += next;
+      i += 2;
+      continue;
+    }
+    value += ch;
+    i++;
+  }
+  return value;
+}
+
+/** Parse profile config text. Pure: never touches the filesystem or a shell. */
+export function parseProfileConfig(text, { source = 'profile config' } = {}) {
+  if (typeof text !== 'string') throw profileError(`${source}: expected UTF-8 text.`, 'profile-syntax');
+  if (text.length > PROFILE_MAX_BYTES) {
+    throw profileError(`${source}: is larger than ${PROFILE_MAX_BYTES} bytes.`, 'profile-too-large');
+  }
+  if (text.includes('\0')) throw profileError(`${source}: contains a NUL byte.`, 'profile-syntax');
+  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const values = Object.create(null);
+  const lines = body.split(/\r\n|\n|\r/);
+  for (let index = 0; index < lines.length; index++) {
+    const lineNumber = index + 1;
+    // Trim leading whitespace only: a trailing escaped space is part of a
+    // shell-quoted value (bash printf %q emits '\ ' for it).
+    const line = lines[index].replace(/^[ \t]+/, '');
+    if (!line.trim() || line.startsWith('#')) continue;
+    const separator = line.indexOf('=');
+    if (separator <= 0) {
+      throw profileError(`${source}: line ${lineNumber}: expected KEY=VALUE.`, 'profile-syntax');
+    }
+    const key = line.slice(0, separator);
+    if (!/^[A-Z][A-Z0-9_]*$/.test(key)) {
+      throw profileError(`${source}: line ${lineNumber}: invalid key syntax.`, 'profile-syntax');
+    }
+    if (!PROFILE_KEYS.includes(key)) {
+      throw profileError(`${source}: line ${lineNumber}: unsupported key ${key} (allowed: ${PROFILE_KEYS.join(', ')}).`, 'profile-unknown-key');
+    }
+    if (key in values) {
+      throw profileError(`${source}: line ${lineNumber}: duplicate key ${key}.`, 'profile-duplicate-key');
+    }
+    values[key] = parseProfileValue(line.slice(separator + 1), lineNumber, source);
+  }
+  const keys = PROFILE_KEYS.filter((key) => key in values);
+  if (keys.length === 0) {
+    throw profileError(`${source}: no supported keys found (allowed: ${PROFILE_KEYS.join(', ')}).`, 'profile-empty');
+  }
+  const parsed = {};
+  for (const key of keys) parsed[key] = values[key];
+  return parsed;
+}
+
+/** Read and parse a profile config file. Returns its real path and values. */
+export function loadProfileConfig(configPath, { cwd = process.cwd() } = {}) {
+  const absolute = resolve(cwd, String(configPath));
+  let fileStat;
+  try {
+    fileStat = statSync(absolute);
+  } catch (error) {
+    throw profileError(`Cannot read profile config ${absolute} (${error.code || 'error'}).`, 'profile-unreadable');
+  }
+  if (!fileStat.isFile()) {
+    throw profileError(`Profile config ${absolute} is not a regular file.`, 'profile-unreadable');
+  }
+  if (fileStat.size > PROFILE_MAX_BYTES) {
+    throw profileError(`Profile config ${absolute} is larger than ${PROFILE_MAX_BYTES} bytes.`, 'profile-too-large');
+  }
+  let text;
+  try {
+    text = readFileSync(absolute, 'utf8');
+  } catch (error) {
+    throw profileError(`Cannot read profile config ${absolute} (${error.code || 'error'}).`, 'profile-unreadable');
+  }
+  const path = realpathSync(absolute);
+  // Resolve relative SHALL_ROOT/SHALL_NODE_BIN values against the config path
+  // the caller named (not its symlink target), which is what the operator can
+  // compute against. `path` itself is canonical for diagnostics.
+  return { path, dir: dirname(absolute), values: parseProfileConfig(text, { source: `profile config ${path}` }) };
+}
+
+function profilePathCandidate(raw, configDir, label, reasonCode) {
+  if (typeof raw !== 'string' || raw.trim() === '' || PROFILE_PATH_CONTROL.test(raw)) {
+    throw profileError(`${label} must be a non-empty path without control characters (absolute, or relative to the profile config directory).`, reasonCode);
+  }
+  if (raw === '~' || raw.startsWith('~/')) {
+    throw profileError(`${label} starts with '~': tilde expansion is never performed; use an absolute path (or a path relative to the profile config directory).`, reasonCode);
+  }
+  return isAbsolute(raw) ? raw : resolve(configDir, raw);
+}
+
+/** Validate SHALL_ROOT: directory + this checkout's local-runtime entry. */
+export function resolveProfileRoot(raw, { configDir = process.cwd() } = {}) {
+  const candidate = profilePathCandidate(raw, configDir, 'SHALL_ROOT', 'profile-root-invalid');
+  let root;
+  try {
+    root = realpathSync(candidate);
+  } catch (error) {
+    throw profileError(`SHALL_ROOT is not accessible: ${candidate} (${error.code || 'error'}).`, 'profile-root-invalid');
+  }
+  let rootStat;
+  try {
+    rootStat = statSync(root);
+  } catch (error) {
+    throw profileError(`SHALL_ROOT cannot be inspected: ${root} (${error.code || 'error'}).`, 'profile-root-invalid');
+  }
+  if (!rootStat.isDirectory()) {
+    throw profileError(`SHALL_ROOT is not a directory: ${root}.`, 'profile-root-invalid');
+  }
+  const entry = entryFor(root);
+  let entryStat = null;
+  try { entryStat = statSync(entry); } catch { /* missing entry */ }
+  if (!entryStat || !entryStat.isFile()) {
+    throw profileError(`SHALL_ROOT does not contain the local-runtime entry (${SERVER_RELATIVE}): ${root}.`, 'profile-entry-missing');
+  }
+  return root;
+}
+
+/** Validate SHALL_NODE_BIN: executable file that answers "node --version" >= MIN_NODE. */
+export function resolveProfileNodeBin(raw, { configDir = process.cwd() } = {}) {
+  const candidate = profilePathCandidate(raw, configDir, 'SHALL_NODE_BIN', 'profile-node-invalid');
+  let bin;
+  try {
+    bin = realpathSync(candidate);
+  } catch (error) {
+    throw profileError(`SHALL_NODE_BIN is not accessible: ${candidate} (${error.code || 'error'}).`, 'profile-node-invalid');
+  }
+  let binStat;
+  try {
+    binStat = statSync(bin);
+  } catch (error) {
+    throw profileError(`SHALL_NODE_BIN cannot be inspected: ${bin} (${error.code || 'error'}).`, 'profile-node-invalid');
+  }
+  if (!binStat.isFile()) {
+    throw profileError(`SHALL_NODE_BIN is not a regular file: ${bin}.`, 'profile-node-invalid');
+  }
+  try {
+    accessSync(bin, constants.X_OK);
+  } catch {
+    throw profileError(`SHALL_NODE_BIN is not executable: ${bin}.`, 'profile-node-not-executable');
+  }
+  let probe;
+  try {
+    probe = spawnSync(bin, ['--version'], {
+      encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch (error) {
+    throw profileError(`SHALL_NODE_BIN could not be probed: ${bin} (${error.code || 'error'}).`, 'profile-node-invalid');
+  }
+  if (probe.error || probe.status !== 0) {
+    throw profileError(`SHALL_NODE_BIN did not run "node --version": ${bin}.`, 'profile-node-invalid');
+  }
+  const match = String(probe.stdout ?? '').trim().match(/^v(\d+)\.(\d+)\.(\d+)/);
+  if (!match) {
+    throw profileError(`SHALL_NODE_BIN is not a Node.js executable (unexpected --version output): ${bin}.`, 'profile-node-invalid');
+  }
+  const version = `${match[1]}.${match[2]}.${match[3]}`;
+  if (!nodeVersionAtLeast(version, MIN_NODE)) {
+    throw profileError(`SHALL_NODE_BIN is Node ${version}; this workspace requires >=${MIN_NODE.join('.')} (${bin}).`, 'profile-node-version');
+  }
+  return { path: bin, version };
+}
+
+/** Validate SHALL_PORT: integer 0..65535 (0 = OS-assigned). */
+export function resolveProfilePort(raw) {
+  const text = String(raw ?? '').trim();
+  if (!/^\d+$/.test(text) || Number(text) > 65535) {
+    throw profileError(`Invalid SHALL_PORT "${raw}": expected an integer from 0 to 65535 (0 = OS-assigned).`, 'profile-port-invalid');
+  }
+  return Number(text);
+}
+
+/**
+ * Resolve the active runtime profile, if any. An explicit --profile-config path
+ * wins over SHALL_PROFILE_CONFIG. Relative SHALL_ROOT / SHALL_NODE_BIN values
+ * resolve against the profile config file's directory; '~' is not expanded.
+ */
+export function resolveProfile({ profileConfig, env = process.env, cwd = process.cwd() } = {}) {
+  const flagValue = typeof profileConfig === 'string' ? profileConfig : undefined;
+  const envValue = typeof env[PROFILE_CONFIG_ENV] === 'string' && env[PROFILE_CONFIG_ENV].trim() !== ''
+    ? env[PROFILE_CONFIG_ENV]
+    : undefined;
+  const source = flagValue !== undefined ? 'flag' : (envValue !== undefined ? 'env' : null);
+  if (source === null) return null;
+  const loaded = loadProfileConfig(source === 'flag' ? flagValue : envValue, { cwd });
+  const profile = {
+    source,
+    path: loaded.path,
+    keys: PROFILE_KEYS.filter((key) => key in loaded.values),
+    repoRoot: null,
+    nodePath: null,
+    nodeVersion: null,
+    port: null,
+  };
+  if (loaded.values.SHALL_ROOT !== undefined) {
+    profile.repoRoot = resolveProfileRoot(loaded.values.SHALL_ROOT, { configDir: loaded.dir });
+  }
+  if (loaded.values.SHALL_NODE_BIN !== undefined) {
+    const node = resolveProfileNodeBin(loaded.values.SHALL_NODE_BIN, { configDir: loaded.dir });
+    profile.nodePath = node.path;
+    profile.nodeVersion = node.version;
+  }
+  if (loaded.values.SHALL_PORT !== undefined) {
+    profile.port = resolveProfilePort(loaded.values.SHALL_PORT);
+  }
+  return profile;
+}
+
+/** JSON-safe diagnostics for a resolved profile (paths and keys only, no raw text). */
+export function profileDiagnostics(profile) {
+  if (!profile) return null;
+  return {
+    source: profile.source,
+    path: profile.path,
+    keys: [...profile.keys],
+    root: profile.repoRoot,
+    nodePath: profile.nodePath,
+    nodeVersion: profile.nodeVersion,
+    port: profile.port,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // PID/port metadata
 // ---------------------------------------------------------------------------
 
@@ -156,6 +540,9 @@ function metadataProblem(meta) {
   if (typeof meta.repoRoot !== 'string' || !isAbsolute(meta.repoRoot)) return 'repoRoot must be an absolute path';
   if (typeof meta.entry !== 'string' || !isAbsolute(meta.entry)) return 'entry must be an absolute path';
   if (meta.entry !== entryFor(meta.repoRoot)) return 'entry does not match repoRoot';
+  if (meta.nodePath !== undefined && (typeof meta.nodePath !== 'string' || !isAbsolute(meta.nodePath))) {
+    return 'nodePath must be an absolute path';
+  }
   if (!Number.isInteger(meta.requestedPort) || meta.requestedPort < 0 || meta.requestedPort > 65535) {
     return 'requestedPort must be an integer from 0 to 65535';
   }
@@ -264,7 +651,7 @@ export function readProcessCommand(pid) {
  * first argument of a Node executable. The health probe supplies the second,
  * independent identity check for stop/start decisions.
  */
-export function isLocalRuntimeCommand(command, repoRoot = REPO_ROOT) {
+export function isLocalRuntimeCommand(command, repoRoot = REPO_ROOT, nodePath = undefined) {
   if (typeof command !== 'string' || !command.trim()) return false;
   const expected = entryFor(repoRoot);
   const match = command.trimStart().match(/^(?:"([^"]+)"|'([^']+)'|(\S+))\s+/);
@@ -272,7 +659,9 @@ export function isLocalRuntimeCommand(command, repoRoot = REPO_ROOT) {
   const executable = match[1] ?? match[2] ?? match[3];
   const exeBase = basename(executable.replaceAll('\\', '/')).toLowerCase();
   const nodeLike = exeBase === 'node' || exeBase === 'nodejs' || exeBase === 'node.exe'
-    || (isAbsolute(executable) && resolve(executable) === resolve(process.execPath));
+    || (isAbsolute(executable) && resolve(executable) === resolve(process.execPath))
+    || (isAbsolute(executable) && typeof nodePath === 'string' && isAbsolute(nodePath)
+      && resolve(executable) === resolve(nodePath));
   if (!nodeLike) return false;
   const remainder = command.trimStart().slice(match[0].length).replace(/^["']/, '');
   return remainder === expected
@@ -392,6 +781,8 @@ export async function getRuntimeStatus({
 } = {}) {
   const base = {
     pidFile: paths.pidFile,
+    root: repoRoot,
+    repoRoot,
     running: false,
     state: 'not-managed',
     pid: null,
@@ -421,7 +812,7 @@ export async function getRuntimeStatus({
   if (!isPidAlive(meta.pid)) {
     return { ...fromMeta, reasonCode: 'not-running', reason: `PID ${meta.pid} is not running` };
   }
-  if (!isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot)) {
+  if (!isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot, meta.nodePath)) {
     return { ...fromMeta, reasonCode: 'command-mismatch', reason: `PID ${meta.pid} is alive, but its command is not this local-runtime server` };
   }
   if (meta.port === null) {
@@ -503,6 +894,23 @@ function checkTimeout(timeoutMs, flagName = '--timeout') {
   }
 }
 
+/**
+ * Fail closed before creating anything when the data/run/log directories are
+ * unusable (for example, a path that is a regular file or is not writable).
+ * Read-only commands (status/logs/doctor) do not call this.
+ */
+export function validateRuntimePaths(paths) {
+  const targets = [['data', paths.dataDir], ['run', paths.runDir], ['log', paths.logDir]];
+  for (const [name, dir] of targets) {
+    const inspected = inspectWritableDirectory(dir);
+    if (!inspected.ok) {
+      throw new CliError(EXIT_CODES.usage,
+        `Invalid ${name} directory ${dir}: ${inspected.detail}`,
+        `invalid-${name}-dir`);
+    }
+  }
+}
+
 async function startCore({
   env, paths, repoRoot, port, host, timeoutMs, cockpitAutostart, fetchImpl, nodePath = process.execPath,
 }) {
@@ -516,20 +924,33 @@ async function startCore({
   if (existing.error) {
     return failureResult('start', EXIT_CODES.refused,
       `Refusing to start: PID file ${paths.pidFile} is invalid (${existing.error}). Inspect or remove it manually; no process was signaled.`,
-      { state: 'invalid', reasonCode: 'invalid-metadata', reason: existing.error, pidFile: paths.pidFile });
+      {
+        state: 'invalid', reasonCode: 'invalid-metadata', reason: existing.error, pidFile: paths.pidFile,
+        requestedPort: port, root: repoRoot, repoRoot,
+      });
   }
   if (existing.exists) {
     const meta = existing.metadata;
     if (meta.repoRoot !== repoRoot || meta.entry !== entry) {
       return failureResult('start', EXIT_CODES.refused,
-        `Refusing to start: PID file ${paths.pidFile} belongs to a different repository or entry (${meta.entry}). Inspect it manually; no process was signaled.`,
-        { state: 'refused', reasonCode: 'metadata-mismatch', reason: 'PID file belongs to a different repository or entry path', pid: meta.pid, pidFile: paths.pidFile });
+        `Refusing to start: PID file ${paths.pidFile} belongs to a different repository or entry (${meta.entry}).${meta.port !== null ? ` Its recorded endpoint is ${meta.url} (port ${meta.port}).` : ''} Inspect it manually; no process was signaled.`,
+        {
+          state: 'refused', reasonCode: 'metadata-mismatch', reason: 'PID file belongs to a different repository or entry path',
+          pid: meta.pid, pidFile: paths.pidFile, requestedPort: port,
+          port: meta.port, actualPort: meta.port, host: meta.host, url: meta.url,
+          root: repoRoot, repoRoot, recordedRoot: meta.repoRoot, recordedEntry: meta.entry,
+        });
     }
     if (isPidAlive(meta.pid)) {
-      if (!isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot)) {
+      if (!isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot, meta.nodePath)) {
         return failureResult('start', EXIT_CODES.refused,
           `Refusing to start: PID file references live PID ${meta.pid}, whose command is not this local-runtime server. No signal was sent; inspect/remove ${paths.pidFile} manually.`,
-          { state: 'refused', reasonCode: 'command-mismatch', reason: 'PID file references a live process that is not this local-runtime server', pid: meta.pid, pidFile: paths.pidFile });
+          {
+            state: 'refused', reasonCode: 'command-mismatch', reason: 'PID file references a live process that is not this local-runtime server',
+            pid: meta.pid, pidFile: paths.pidFile, requestedPort: port,
+            port: meta.port, actualPort: meta.port, host: meta.host, url: meta.url,
+            root: repoRoot, repoRoot,
+          });
       }
       const health = meta.port === null
         ? { ok: false, reason: 'metadata has no bound port yet' }
@@ -542,13 +963,18 @@ async function startCore({
           text: `Shall Control Center is already running (pid ${meta.pid}) at ${url}. Refusing to start a second managed instance.`,
           json: {
             ok: false, command: 'start', code: EXIT_CODES.alreadyRunning, state: 'running', alreadyRunning: true,
-            pid: meta.pid, port: meta.port, host: meta.host, url, pidFile: paths.pidFile, reasonCode: 'already-running',
+            reused: true, pid: meta.pid, port: meta.port, actualPort: meta.port, requestedPort: port,
+            host: meta.host, url, root: repoRoot, repoRoot, pidFile: paths.pidFile, reasonCode: 'already-running',
           },
         };
       }
       return failureResult('start', EXIT_CODES.refused,
         `Refusing to start: managed process pid ${meta.pid} is alive but health did not match its metadata (${health.reason}). Refusing to start a second instance; run status/logs or stop it first.`,
-        { state: 'unhealthy', alreadyRunning: false, reasonCode: 'existing-unhealthy', reason: health.reason, pid: meta.pid, port: meta.port, host: meta.host, url: meta.url, pidFile: paths.pidFile });
+        {
+          state: 'unhealthy', alreadyRunning: false, reasonCode: 'existing-unhealthy', reason: health.reason,
+          pid: meta.pid, port: meta.port, actualPort: meta.port, requestedPort: port,
+          host: meta.host, url: meta.url, root: repoRoot, repoRoot, pidFile: paths.pidFile,
+        });
     }
     replacedStalePid = meta.pid;
   }
@@ -610,6 +1036,7 @@ async function startCore({
     state: 'starting',
     startedAt,
     cockpitAutostart: Boolean(cockpitAutostart),
+    nodePath,
   };
 
   try {
@@ -659,7 +1086,7 @@ async function startCore({
       {
         state: 'failed', reasonCode: earlyExit ? 'exited-during-start' : 'start-timeout',
         logFile: paths.logFile, pidFile: paths.pidFile, pidFileRemoved: Boolean(removal.removed || removal.alreadyGone),
-        pid: child.pid, port: actualPort,
+        pid: child.pid, port: actualPort, requestedPort: port, root: repoRoot, repoRoot, nodePath,
       });
   }
 
@@ -698,7 +1125,8 @@ async function startCore({
     text: lines.join('\n'),
     json: {
       ok: true, command: 'start', code: EXIT_CODES.ok, state: 'running',
-      pid: child.pid, port: actualPort, requestedPort: port, host, url,
+      pid: child.pid, port: actualPort, actualPort, requestedPort: port, host, url,
+      root: repoRoot, repoRoot, nodePath,
       pidFile: paths.pidFile, logFile: paths.logFile,
       cockpitAutostart: Boolean(cockpitAutostart), startedAt,
       stalePidReplaced: replacedStalePid,
@@ -708,18 +1136,19 @@ async function startCore({
 
 export async function startRuntime({
   env = process.env, paths = resolvePaths(env), repoRoot = REPO_ROOT,
-  port, host, timeoutMs = DEFAULT_START_TIMEOUT_MS, cockpitAutostart = false,
+  port, host, profilePort, timeoutMs = DEFAULT_START_TIMEOUT_MS, cockpitAutostart = false,
   fetchImpl = fetch, nodePath = process.execPath,
 } = {}) {
-  const resolvedPort = port === undefined ? resolvePort(undefined, env) : port;
+  const resolvedPort = resolvePort(port, env, profilePort);
   const resolvedHost = host === undefined ? resolveHost(undefined, env) : normalizeHost(host);
-  if (!Number.isInteger(resolvedPort) || resolvedPort < 0 || resolvedPort > 65535) {
-    throw new CliError(EXIT_CODES.usage, `Invalid port "${port}": expected an integer from 0 to 65535.`);
-  }
   if (!isLoopbackHost(resolvedHost)) {
     throw new CliError(EXIT_CODES.usage, `Refusing host "${resolvedHost}": only loopback hosts are managed.`);
   }
+  if (typeof nodePath !== 'string' || !isAbsolute(nodePath)) {
+    throw new CliError(EXIT_CODES.usage, `Invalid node executable path "${nodePath}": expected an absolute path.`, 'invalid-node-path');
+  }
   checkTimeout(timeoutMs);
+  validateRuntimePaths(paths);
   return withLock(paths, () => startCore({
     env, paths, repoRoot, port: resolvedPort, host: resolvedHost,
     timeoutMs, cockpitAutostart: Boolean(cockpitAutostart), fetchImpl, nodePath,
@@ -755,7 +1184,11 @@ async function stopCore({
   if (meta.repoRoot !== repoRoot || meta.entry !== entry) {
     return failureResult('stop', EXIT_CODES.refused,
       `Refusing to stop PID ${meta.pid}: PID file metadata belongs to a different repository or entry. No signal was sent; PID file left at ${paths.pidFile}.`,
-      { state: 'refused', reasonCode: 'metadata-mismatch', reason: 'PID file belongs to a different repository or entry path', pid: meta.pid, pidFile: paths.pidFile });
+      {
+        state: 'refused', reasonCode: 'metadata-mismatch', reason: 'PID file belongs to a different repository or entry path',
+        pid: meta.pid, pidFile: paths.pidFile, port: meta.port, host: meta.host, url: meta.url,
+        root: repoRoot, repoRoot, recordedRoot: meta.repoRoot,
+      });
   }
   if (!isPidAlive(meta.pid)) {
     const removal = removePidFileForPid(paths.pidFile, meta.pid);
@@ -774,7 +1207,7 @@ async function stopCore({
       `Managed process is not running, but the stale PID file ${paths.pidFile} could not be removed (${removal.error || 'it changed'}).`,
       { state: 'stale-removal-failed', stopped: false, pid: meta.pid, pidFile: paths.pidFile, reasonCode: 'pidfile-removal-failed', reason: removal.error || 'PID file changed' });
   }
-  if (!isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot)) {
+  if (!isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot, meta.nodePath)) {
     return failureResult('stop', EXIT_CODES.refused,
       `Refusing to stop PID ${meta.pid}: its command line is not this local-runtime server. No signal was sent; PID file left at ${paths.pidFile}.`,
       { state: 'refused', reasonCode: 'command-mismatch', reason: 'PID is alive but its command is not this local-runtime server', pid: meta.pid, pidFile: paths.pidFile });
@@ -798,7 +1231,7 @@ async function stopCore({
   if (!isPidAlive(meta.pid)) {
     alreadyGone = true;
   } else if (!current.exists || current.error || current.metadata.pid !== meta.pid
-    || !isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot)) {
+    || !isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot, meta.nodePath)) {
     // Re-check after the health probe so a process that exited and a PID that
     // was reused in the meantime cannot receive the signal.
     return failureResult('stop', EXIT_CODES.refused,
@@ -828,7 +1261,7 @@ async function stopCore({
       && again.metadata.pid === meta.pid
       && again.metadata.repoRoot === repoRoot
       && again.metadata.entry === entry
-      && isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot);
+      && isLocalRuntimeCommand(readProcessCommand(meta.pid), repoRoot, again.metadata.nodePath);
     if (!stillOurs) {
       return failureResult('stop', EXIT_CODES.refused,
         `PID ${meta.pid} did not exit after SIGTERM and could not be re-verified as this local-runtime server; refusing SIGKILL. Inspect manually; PID file left at ${paths.pidFile}.`,
@@ -894,21 +1327,22 @@ export async function stopRuntime({
 
 export async function restartRuntime({
   env = process.env, paths = resolvePaths(env), repoRoot = REPO_ROOT,
-  port, host, timeoutMs, startTimeoutMs, stopTimeoutMs,
+  port, host, profilePort, timeoutMs, startTimeoutMs, stopTimeoutMs,
   force = false, cockpitAutostart = false, fetchImpl = fetch, nodePath = process.execPath,
 } = {}) {
-  const resolvedPort = port === undefined ? resolvePort(undefined, env) : port;
+  const resolvedPort = resolvePort(port, env, profilePort);
   const resolvedHost = host === undefined ? resolveHost(undefined, env) : normalizeHost(host);
-  if (!Number.isInteger(resolvedPort) || resolvedPort < 0 || resolvedPort > 65535) {
-    throw new CliError(EXIT_CODES.usage, `Invalid port "${port}": expected an integer from 0 to 65535.`);
-  }
   if (!isLoopbackHost(resolvedHost)) {
     throw new CliError(EXIT_CODES.usage, `Refusing host "${resolvedHost}": only loopback hosts are managed.`);
+  }
+  if (typeof nodePath !== 'string' || !isAbsolute(nodePath)) {
+    throw new CliError(EXIT_CODES.usage, `Invalid node executable path "${nodePath}": expected an absolute path.`, 'invalid-node-path');
   }
   const startTimeout = startTimeoutMs ?? timeoutMs ?? DEFAULT_START_TIMEOUT_MS;
   const stopTimeout = stopTimeoutMs ?? timeoutMs ?? DEFAULT_STOP_TIMEOUT_MS;
   checkTimeout(startTimeout);
   checkTimeout(stopTimeout);
+  validateRuntimePaths(paths);
 
   return withLock(paths, async () => {
     const stopResult = await stopCore({ paths, repoRoot, timeoutMs: stopTimeout, force: Boolean(force), fetchImpl });
@@ -1031,9 +1465,9 @@ const OPTIONAL_PROVIDERS = ['ollama', 'codex', 'claude', 'cursor-agent', 'kimi',
 
 export async function doctorRuntime({
   env = process.env, paths = resolvePaths(env), repoRoot = REPO_ROOT,
-  port, host, fetchImpl = fetch,
+  port, host, profilePort, profile = null, fetchImpl = fetch,
 } = {}) {
-  const resolvedPort = port === undefined ? resolvePort(undefined, env) : port;
+  const resolvedPort = resolvePort(port, env, profilePort);
   const resolvedHost = host === undefined ? resolveHost(undefined, env) : normalizeHost(host);
   const checks = [];
   const add = (name, status, basic, detail, extra = {}) => {
@@ -1113,7 +1547,8 @@ export async function doctorRuntime({
     text: lines.join('\n'),
     json: {
       ok, command: 'doctor', code, readOnly: true,
-      host: resolvedHost, port: resolvedPort,
+      host: resolvedHost, port: resolvedPort, root: repoRoot, repoRoot,
+      profile: profileDiagnostics(profile),
       paths: {
         dataDir: paths.dataDir, runDir: paths.runDir, logDir: paths.logDir,
         pidFile: paths.pidFile, logFile: paths.logFile,
@@ -1215,6 +1650,7 @@ export function parseArgv(argv = []) {
     host: undefined,
     timeoutMs: undefined,
     lines: undefined,
+    profileConfig: undefined,
   };
   let i = 0;
   while (i < argv.length) {
@@ -1239,6 +1675,13 @@ export function parseArgv(argv = []) {
       if (!value.trim()) throw new CliError(EXIT_CODES.usage, '--host requires a non-empty value');
       out.host = value;
       i += arg === '--host' ? 2 : 1;
+      continue;
+    }
+    if (arg === '--profile-config' || arg.startsWith('--profile-config=')) {
+      const value = arg === '--profile-config' ? requireValue(argv, i, '--profile-config') : arg.slice('--profile-config='.length);
+      if (!value.trim()) throw new CliError(EXIT_CODES.usage, '--profile-config requires a non-empty path');
+      out.profileConfig = value;
+      i += arg === '--profile-config' ? 2 : 1;
       continue;
     }
     if (arg === '--timeout' || arg.startsWith('--timeout=')) {
@@ -1306,8 +1749,11 @@ Commands:
   help [command]      Show this help or command-specific help
 
 Options:
-  --port <n>            Preferred port; 0 lets the OS choose (default: $PORT or 3985)
+  --port <n>            Preferred port; 0 lets the OS choose. Precedence: --port >
+                        profile SHALL_PORT > $PORT > 3985
   --host <loopback>     Loopback host to bind (default: $SHALL_HOST or 127.0.0.1)
+  --profile-config <path>
+                        Runtime profile file (default: $SHALL_PROFILE_CONFIG)
   --timeout <ms>        Health-wait / stop timeout in ms (defaults: 30000 start, 10000 stop)
   --cockpit-autostart   Allow the runtime to auto-start the Cezar cockpit (default: off)
   --force               stop/restart: allow stopping a command+metadata verified PID
@@ -1330,20 +1776,34 @@ Paths:
   An explicit SHALL_DATA_DIR keeps run/ and logs/ inside that directory unless
   SHALL_STATE_DIR, SHALL_RUN_DIR, or SHALL_LOG_DIR overrides them.
 
+Profile config:
+  One KEY=VALUE per line; allowed keys: SHALL_ROOT, SHALL_NODE_BIN, SHALL_PORT.
+  Shell-style quoting is supported ('literal', "double", $'ansi-c', backslash
+  escapes); values are parsed, never evaluated or expanded. Blank lines and
+  lines starting with '#' are ignored; a trailing comment needs whitespace first.
+  SHALL_ROOT is the repository root and must contain
+  apps/local-runtime/src/server.js. SHALL_NODE_BIN is an executable Node.js
+  (>=${MIN_NODE.join('.')}) path; SHALL_PORT an integer 0..65535 (0 = OS-assigned).
+  Relative SHALL_ROOT / SHALL_NODE_BIN values resolve against the config file
+  directory ('~' is not expanded). Validation failures exit 2 with a bounded
+  reasonCode. The profile applies to every command; use the same profile for
+  status/stop/restart when it selects a non-default SHALL_ROOT. The profile is
+  configuration, not a secret store (mode 0644 is expected).
+
 Exit codes: 0 ok; 1 not running/check failed; 2 usage; 3 already running; 4 refused
 Safety: loopback-only management; only the verified PID from our own PID file is
 signalled. Servers started outside this CLI are never adopted or killed.
 Full guide: docs/guides/OPERATIONS_CLI.md`;
 
 const COMMAND_HELP = {
-  status: `Usage: node scripts/shall.mjs status [--json]
+  status: `Usage: node scripts/shall.mjs status [--profile-config <path>] [--json]
 
 Read the managed PID/metadata file, verify that the PID is alive, that its command
 line is this checkout's local-runtime server, and probe /api/v1/health.
 Exit 0 only when the managed runtime is running and healthy; otherwise exit 1.
 Status never creates or edits files and never signals a process.
 --json emits the same facts as one JSON object on stdout.`,
-  start: `Usage: node scripts/shall.mjs start [--port <n>] [--host <loopback>] [--timeout <ms>] [--cockpit-autostart] [--json]
+  start: `Usage: node scripts/shall.mjs start [--port <n>] [--host <loopback>] [--profile-config <path>] [--timeout <ms>] [--cockpit-autostart] [--json]
 
 Refuses to start if a managed instance is already alive and healthy (exit 3), or
 if the PID file/process cannot be verified (exit 4). The spawned runtime is
@@ -1356,8 +1816,16 @@ updated with the actual bound port after the health check succeeds. If the
 requested port is busy the server selects a later free port and the CLI reports
 the actual launch URL. On timeout or startup exit, only the freshly spawned PID
 is terminated and its metadata is removed.
---json emits {ok, pid, port, requestedPort, host, url, pidFile, logFile, ...}.`,
-  stop: `Usage: node scripts/shall.mjs stop [--timeout <ms>] [--force] [--json]
+--json emits {ok, pid, port, requestedPort, host, url, pidFile, logFile, ...}.
+
+--profile-config <path> (or SHALL_PROFILE_CONFIG) selects SHALL_ROOT, SHALL_NODE_BIN
+and SHALL_PORT from a parsed KEY=VALUE file. Port precedence is explicit --port,
+then profile SHALL_PORT, then $PORT, then 3985. An already-running verified
+managed instance on the same data profile is never duplicated: start exits 3 and
+reports its actual port/url even if a different preferred port was requested.
+--json includes state, pid, port, actualPort, requestedPort, root/repoRoot and
+profile diagnostics.`,
+  stop: `Usage: node scripts/shall.mjs stop [--profile-config <path>] [--timeout <ms>] [--force] [--json]
 
 Stops only the PID listed in this run directory's PID file after verifying:
   1. metadata belongs to this checkout's local-runtime entry;
@@ -1370,15 +1838,15 @@ file is removed only after the process is confirmed gone. No broad pkill.
 With no PID file, stop reports "not managed" and exits 0; a dead-PID stale file
 is removed. A file that references a live, non-runtime PID is left untouched
 and stop exits 4.`,
-  restart: `Usage: node scripts/shall.mjs restart [--port <n>] [--host <loopback>] [--timeout <ms>] [--cockpit-autostart] [--force] [--json]
+  restart: `Usage: node scripts/shall.mjs restart [--port <n>] [--host <loopback>] [--profile-config <path>] [--timeout <ms>] [--cockpit-autostart] [--force] [--json]
 
 Runs stop then start while holding the operations lock. The port comes from
---port, $PORT, or the default 3985 (not from the previous instance's metadata),
+--port, the profile SHALL_PORT, $PORT, or the default 3985 (not from the previous instance's metadata),
 so a restart after a port-conflict fallback returns to the preferred port when
 it is free. --force applies only to the stop half; --timeout applies to both
 halves when separate start/stop timeouts are not supplied. If stop is refused,
 start is not attempted.`,
-  doctor: `Usage: node scripts/shall.mjs doctor [--port <n>] [--host <loopback>] [--json]
+  doctor: `Usage: node scripts/shall.mjs doctor [--port <n>] [--host <loopback>] [--profile-config <path>] [--json]
 
 Strictly read-only. Checks the Node version, local-runtime entry presence, ps
 availability, data/run/log directory usability (no directories are created),
@@ -1386,7 +1854,7 @@ preferred port availability, PID-file state, and optional provider CLIs
 (ollama, codex, claude, cursor-agent, kimi, opencode) on PATH and documented
 app-support tool directories. Optional providers never affect the exit code.
 Exit 0 when all basic checks are ok, otherwise exit 1.`,
-  logs: `Usage: node scripts/shall.mjs logs [--lines <n>] [--json]
+  logs: `Usage: node scripts/shall.mjs logs [--profile-config <path>] [--lines <n>] [--json]
 
 Print trailing lines from the runtime log (default 50, max 10000). Missing log
 file is reported without error. Values of secret-named environment variables
@@ -1407,8 +1875,11 @@ export function formatHelp(command) {
 function emitError(error, { wantsJson, stdout, stderr, command = null, includeHelp = false }) {
   const code = error instanceof CliError ? error.exitCode : EXIT_CODES.error;
   const message = error?.message ?? String(error);
+  const reasonCode = error instanceof CliError && error.reasonCode ? error.reasonCode : undefined;
   if (wantsJson) {
-    stdout.write(`${JSON.stringify({ ok: false, command, code, error: message })}\n`);
+    const payload = { ok: false, command, code, error: message };
+    if (reasonCode) payload.reasonCode = reasonCode;
+    stdout.write(`${JSON.stringify(payload)}\n`);
   } else {
     stderr.write(`shall: ${message}\n`);
     if (includeHelp) stderr.write("Run 'node scripts/shall.mjs --help' for usage.\n");
@@ -1418,7 +1889,7 @@ function emitError(error, { wantsJson, stdout, stderr, command = null, includeHe
 
 export async function runCli(
   argv = process.argv.slice(2),
-  { env = process.env, stdout = process.stdout, stderr = process.stderr, repoRoot = REPO_ROOT, fetchImpl = fetch } = {},
+  { env = process.env, stdout = process.stdout, stderr = process.stderr, repoRoot: defaultRepoRoot = REPO_ROOT, fetchImpl = fetch } = {},
 ) {
   const wantsJson = argv.includes('--json');
   let parsed;
@@ -1468,10 +1939,16 @@ export async function runCli(
   let paths;
   let host;
   let port;
+  let profile = null;
+  let repoRoot = defaultRepoRoot;
+  let nodePath = process.execPath;
   try {
+    profile = resolveProfile({ profileConfig: parsed.profileConfig, env });
+    if (profile?.repoRoot) repoRoot = profile.repoRoot;
+    if (profile?.nodePath) nodePath = profile.nodePath;
     paths = resolvePaths(env);
     host = resolveHost(parsed.host, env);
-    port = resolvePort(parsed.port, env);
+    port = resolvePort(parsed.port, env, profile?.port ?? undefined);
   } catch (error) {
     return emitError(error, { wantsJson, stdout, stderr, command: parsed.command, includeHelp: true });
   }
@@ -1489,7 +1966,7 @@ export async function runCli(
           env, paths, repoRoot, port, host,
           timeoutMs: parsed.timeoutMs ?? DEFAULT_START_TIMEOUT_MS,
           cockpitAutostart: parsed.cockpitAutostart,
-          fetchImpl,
+          fetchImpl, nodePath,
         });
         break;
       }
@@ -1509,12 +1986,12 @@ export async function runCli(
           stopTimeoutMs: parsed.timeoutMs ?? DEFAULT_STOP_TIMEOUT_MS,
           force: parsed.force,
           cockpitAutostart: parsed.cockpitAutostart,
-          fetchImpl,
+          fetchImpl, nodePath,
         });
         break;
       }
       case 'doctor': {
-        result = await doctorRuntime({ env, paths, repoRoot, port, host, fetchImpl });
+        result = await doctorRuntime({ env, paths, repoRoot, port, host, profile, fetchImpl });
         break;
       }
       case 'logs': {
@@ -1526,6 +2003,10 @@ export async function runCli(
     }
   } catch (error) {
     return emitError(error, { wantsJson, stdout, stderr, command: parsed.command });
+  }
+
+  if (result && result.json && typeof result.json === 'object') {
+    result.json.profile = profileDiagnostics(profile);
   }
 
   if (parsed.json) {
