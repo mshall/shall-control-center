@@ -51,7 +51,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
+  AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -2392,6 +2392,56 @@ export function createApp({
     const metrics = raw.flatMap((value) => String(value).split(',')).map((value) => value.trim()).filter(Boolean);
     return metrics.length ? metrics : null;
   };
+  // V5 Wave-2 swarm-wiring helpers (reality receipts, autopilot execution,
+  // mission execution ledger, memory bundles/retrieval, product-intelligence
+  // snapshots). Explicit project scope, bounded query parsing and server-side
+  // actor labels live here so the route bodies stay small and consistent.
+  //
+  // Optional project scope for item routes: projectId stays optional for
+  // backwards compatibility, but when supplied (query or body, even as an
+  // empty string) it must agree with the loaded row's persisted project.
+  const scopeErrorFor = (c, row, body, notFoundMessage) => {
+    const q = c.req.query('projectId');
+    const b = body && typeof body === 'object' && Object.prototype.hasOwnProperty.call(body, 'projectId') ? body.projectId : undefined;
+    if (b !== undefined && typeof b !== 'string') return { status: 400, error: 'projectId must be text' };
+    if (q !== undefined && b !== undefined && q !== b) return { status: 400, error: 'projectId in query and body must match' };
+    const explicit = b ?? q;
+    if (explicit !== undefined && (row?.projectId ?? null) !== explicit) return { status: 404, error: notFoundMessage };
+    return null;
+  };
+  // Project-scoped reads (product-intelligence snapshot reads, memory retrieve)
+  // require an explicit projectId: missing/blank -> 400, unknown -> 404.
+  const requiredProjectQuery = (c) => {
+    const raw = c.req.query('projectId');
+    if (raw === undefined || raw.trim() === '') return { status: 400, error: 'projectId is required for this project-scoped operation' };
+    return explicitProject(raw);
+  };
+  const optionalQueryValue = (c, name) => {
+    const value = c.req.query(name);
+    return value === undefined || value === '' ? null : value;
+  };
+  const boundedLimitQuery = (c, max) => {
+    const raw = c.req.query('limit');
+    if (raw === undefined || raw === '') return { limit: undefined };
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 1 || value > max) return { status: 400, error: `limit must be an integer between 1 and ${max}` };
+    return { limit: value };
+  };
+  // Mission execution actor binding. The local runtime authenticates a single
+  // owner principal (bootstrap.owner); request-body actors are never trusted.
+  // Owner-only operations act as the persisted mission owner label (fallback
+  // 'owner', exactly as MissionService resolves it). Worker-only operations
+  // act as the step's persisted assignee (server-side assignment state), and
+  // verification is bound to the mission owner when it is independent of the
+  // assignee. The single-principal runtime cannot authenticate a second human.
+  const missionOwnerActor = (mission) => (typeof mission?.owner === 'string' ? mission.owner.trim() : '') || 'owner';
+  const missionStep = (mission, stepKey) => mission?.execution?.steps?.find((step) => step.key === stepKey) ?? null;
+  // Raw memory-import body cap, checked before JSON parsing. Defaults to the
+  // service bundle cap (64 MiB); an env override may only tighten it.
+  const memoryImportBodyLimit = (() => {
+    const override = Number(process.env.SHALL_MEMORY_IMPORT_MAX_BYTES ?? '');
+    return Number.isInteger(override) && override > 0 && override < MEMORY_EXPORT_LIMITS.maxBundleBytes ? override : MEMORY_EXPORT_LIMITS.maxBundleBytes;
+  })();
 
   app.get('/api/v1/conversations', (c) => {
     const scope = explicitProject(c.req.query('projectId'));
@@ -3037,6 +3087,131 @@ export function createApp({
     return c.json({ missionId: m.id, history: missions.history(m.id) });
   });
 
+  // --- V5 Wave-2 Mission execution ledger -----------------------------------
+  // All actors below are bound server-side: owner-only operations use the
+  // persisted mission owner label, worker operations use the step's persisted
+  // assignee, and verification uses the owner when independent of the assignee.
+  // A request-body `actor` is never read here. The runtime has one
+  // authenticated principal (the bootstrapped owner, via the local trust fence
+  // and optional SHALL_API_TOKEN), so worker/verifier actions are recorded via
+  // the persisted assignment rather than a separate worker login.
+  const missionForExecution = (c, body) => {
+    const mission = missions.get(c.req.param('id'));
+    if (!mission) return { error: { status: 404, error: 'mission not found' } };
+    const scoped = scopeErrorFor(c, mission, body, 'mission not found in the explicit project');
+    if (scoped) return { error: scoped };
+    return { mission };
+  };
+  app.get('/api/v1/missions/:id/execution', (c) => {
+    const found = missionForExecution(c, null);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    return c.json(missions.execution(found.mission.id));
+  });
+  app.post('/api/v1/missions/:id/execution/authorize', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    try {
+      return c.json(missions.authorizeExecution(found.mission.id, {
+        actor: missionOwnerActor(found.mission), note: body?.note ?? null, limits: body?.limits ?? {}, idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/steps', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    try {
+      return c.json(missions.queueSteps(found.mission.id, {
+        steps: body?.steps, actor: missionOwnerActor(found.mission), authorizationId: body?.authorizationId ?? null, idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/steps/:stepKey/assign', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    try {
+      return c.json(missions.assignStep(found.mission.id, c.req.param('stepKey'), {
+        assignee: body?.assignee, actor: missionOwnerActor(found.mission), authorizationId: body?.authorizationId ?? null, idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/steps/:stepKey/start', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    const step = missionStep(found.mission, c.req.param('stepKey'));
+    if (!step) return c.json({ error: `step "${c.req.param('stepKey')}" not found` }, 404);
+    if (!step.assignee) return c.json({ error: `step "${step.key}" must be assigned before it can start` }, 400);
+    try {
+      return c.json(missions.startStep(found.mission.id, step.key, {
+        actor: step.assignee, authorizationId: body?.authorizationId ?? null, idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/steps/:stepKey/submit', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    const step = missionStep(found.mission, c.req.param('stepKey'));
+    if (!step) return c.json({ error: `step "${c.req.param('stepKey')}" not found` }, 404);
+    if (!step.assignee) return c.json({ error: `step "${step.key}" is not assigned` }, 400);
+    try {
+      return c.json(missions.submitStep(found.mission.id, step.key, {
+        evidence: body?.evidence, summary: body?.summary ?? null, actualCostUsd: 0,
+        actor: step.assignee, authorizationId: body?.authorizationId ?? null, idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/steps/:stepKey/verify', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    const step = missionStep(found.mission, c.req.param('stepKey'));
+    if (!step) return c.json({ error: `step "${c.req.param('stepKey')}" not found` }, 404);
+    const ownerActor = missionOwnerActor(found.mission);
+    if (step.assignee === ownerActor) return c.json({ error: 'independent verification requires an authenticated verifier other than the assignee; the single-principal local runtime cannot record that verification' }, 403);
+    try {
+      return c.json(missions.verifyStep(found.mission.id, step.key, {
+        decision: body?.decision ?? 'accept', evidence: body?.evidence ?? null, note: body?.note ?? null,
+        actor: ownerActor, authorizationId: body?.authorizationId ?? null, idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/stop', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    try {
+      return c.json(missions.stopExecution(found.mission.id, {
+        condition: body?.condition, reason: body?.reason, actor: missionOwnerActor(found.mission), idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/escalations', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    try {
+      return c.json(missions.escalateExecution(found.mission.id, {
+        reason: body?.reason, condition: body?.condition ?? 'owner_attention', stepKey: body?.stepKey ?? null,
+        actor: missionOwnerActor(found.mission), authorizationId: body?.authorizationId ?? null, idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/missions/:id/execution/escalations/:escalationId/resolve', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const found = missionForExecution(c, body);
+    if (found.error) return c.json({ error: found.error.error }, found.error.status);
+    try {
+      return c.json(missions.resolveEscalation(found.mission.id, {
+        escalationId: c.req.param('escalationId'), resolution: body?.resolution, actor: missionOwnerActor(found.mission),
+        idempotencyKey: body?.idempotencyKey ?? null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+
   // --- V5.0 Engineering Reality Engine ---------------------------------------
   app.get('/api/v1/reality/capabilities', (c) => {
     const projectId = c.req.query('projectId') ?? null;
@@ -3097,6 +3272,46 @@ export function createApp({
     if (!projectId) return c.json({ error: 'projectId is required' }, 400);
     try { return c.json(reality.readiness({ projectId })); } catch (error) { return productError(c, error); }
   });
+  // --- V5 Wave-2 Reality receipts (caller-supplied local run records) --------
+  // Manual receipts only: the service never executes the command or verifies
+  // the digest/excerpt. projectId is stripped before ingestion (the receipt
+  // whitelist rejects unknown fields); the optional explicit project must
+  // match the capability's project.
+  app.post('/api/v1/reality/capabilities/:id/receipts', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const cap = reality.get(c.req.param('id')); if (!cap) return c.json({ error: 'capability not found' }, 404);
+      const scoped = scopeErrorFor(c, cap, body, 'capability not found in the explicit project');
+      if (scoped) return c.json({ error: scoped.error }, scoped.status);
+      const receipt = body && typeof body === 'object' && !Array.isArray(body) ? { ...body } : body;
+      if (receipt && typeof receipt === 'object' && !Array.isArray(receipt)) delete receipt.projectId;
+      const result = reality.ingestReceipt(cap.id, receipt);
+      return c.json(result, result.deduped ? 200 : 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/reality/capabilities/:id/receipts', (c) => {
+    const cap = reality.get(c.req.param('id'));
+    const projectId = c.req.query('projectId');
+    if (!cap || (projectId !== undefined && cap.projectId !== projectId)) return c.json({ error: 'capability not found in the explicit project' }, 404);
+    const rawIncident = c.req.query('incidentLinked');
+    if (rawIncident !== undefined && !['', '0', '1', 'true', 'false'].includes(rawIncident)) return c.json({ error: 'incidentLinked must be 1/true or 0/false' }, 400);
+    try {
+      return c.json({ capabilityId: cap.id, receipts: reality.listReceipts(cap.id, {
+        status: c.req.query('status') || null,
+        incidentLinked: rawIncident === '1' || rawIncident === 'true',
+      }) });
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/reality/receipts/:receiptId', (c) => {
+    const receipt = reality.getReceipt(c.req.param('receiptId'));
+    if (!receipt) return c.json({ error: 'receipt not found' }, 404);
+    const projectId = c.req.query('projectId');
+    if (projectId !== undefined) {
+      const cap = reality.get(receipt.capabilityId);
+      if (!cap || cap.projectId !== projectId) return c.json({ error: 'receipt not found in the explicit project' }, 404);
+    }
+    return c.json(receipt);
+  });
 
   // --- V5.0 Prompt Autopilot (gap analysis and bounded corrective plans) -----
   app.post('/api/v1/autopilot/analyze', async (c) => {
@@ -3122,6 +3337,55 @@ export function createApp({
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
     return c.json(autopilot.summary({ projectId }));
+  });
+
+  // --- V5 Wave-2 Prompt Autopilot execution ledger ---------------------------
+  // authorizedBy is bound to the bootstrapped owner user id server-side; a
+  // request-body actor/authorizedBy is ignored. Execution only queues bounded
+  // read-only $0 plan prompts — nothing is executed, edited or verified here.
+  app.post('/api/v1/autopilot/runs/:id/execute', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const run = autopilot.getRun(c.req.param('id'));
+      if (!run) return c.json({ error: 'autopilot run not found' }, 404);
+      const scoped = scopeErrorFor(c, run, body, 'autopilot run not found in the explicit project');
+      if (scoped) return c.json({ error: scoped.error }, scoped.status);
+      const execution = autopilot.executePlan(run.id, {
+        authorizedBy: bootstrap.owner.id,
+        authorizedGapIds: body?.authorizedGapIds,
+        projectId: run.projectId ?? null,
+        maxSteps: body?.maxSteps ?? null,
+        dryRun: body?.dryRun ?? false,
+        ...(body && Object.prototype.hasOwnProperty.call(body, 'maxSpendUsd') ? { maxSpendUsd: body.maxSpendUsd } : {}),
+      });
+      return c.json(execution, execution.dryRun ? 200 : 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/autopilot/runs/:id/executions', (c) => {
+    try {
+      const run = autopilot.getRun(c.req.param('id'));
+      if (!run) return c.json({ error: 'autopilot run not found' }, 404);
+      const scoped = scopeErrorFor(c, run, null, 'autopilot run not found in the explicit project');
+      if (scoped) return c.json({ error: scoped.error }, scoped.status);
+      const limit = boundedLimitQuery(c, 100);
+      if (limit.error) return c.json({ error: limit.error }, limit.status);
+      return c.json({ executions: autopilot.listExecutions({ runId: run.id, limit: limit.limit }) });
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/autopilot/runs/:id/steps', (c) => {
+    try {
+      const run = autopilot.getRun(c.req.param('id'));
+      if (!run) return c.json({ error: 'autopilot run not found' }, 404);
+      const scoped = scopeErrorFor(c, run, null, 'autopilot run not found in the explicit project');
+      if (scoped) return c.json({ error: scoped.error }, scoped.status);
+      const limit = boundedLimitQuery(c, 500);
+      if (limit.error) return c.json({ error: limit.error }, limit.status);
+      const outcome = optionalQueryValue(c, 'outcome');
+      if (outcome !== null && !['queued', 'failed', 'cancelled', 'cancel_requested'].includes(outcome)) return c.json({ error: 'outcome must be queued, failed, cancelled or cancel_requested' }, 400);
+      return c.json({ steps: autopilot.listSteps({
+        runId: run.id, gapId: optionalQueryValue(c, 'gapId'), outcome, limit: limit.limit,
+      }) });
+    } catch (error) { return productError(c, error); }
   });
 
   // --- V5.0 Session Handoff (portable context packages) ----------------------
@@ -3160,6 +3424,83 @@ export function createApp({
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
     return c.json(memory.summary({ projectId }));
+  });
+  // --- V5 Wave-2 memory export / import / lexical retrieve -------------------
+  // Registered before /api/v1/memory/:id so 'export' and 'retrieve' are never
+  // captured as memory ids. Owner-only in this runtime means the existing
+  // single-owner local trust fence (loopback/origin + optional SHALL_API_TOKEN).
+  // The export integrity digest is unkeyed tamper-evidence, not a signature.
+  app.get('/api/v1/memory/export', (c) => {
+    try {
+      const rawProject = c.req.query('projectId');
+      let projectId = null;
+      if (rawProject !== undefined) {
+        if (rawProject.trim() === '') return c.json({ error: 'projectId must not be empty' }, 400);
+        const scope = explicitProject(rawProject);
+        if (scope.error) return c.json({ error: scope.error }, scope.status);
+        projectId = scope.projectId;
+      }
+      const rawScope = c.req.query('scope');
+      const scope = rawScope === undefined || rawScope === '' ? null : rawScope;
+      const rawDeleted = c.req.query('includeDeleted');
+      if (rawDeleted !== undefined && !['', '0', '1', 'true', 'false'].includes(rawDeleted)) return c.json({ error: 'includeDeleted must be 1/true or 0/false' }, 400);
+      const includeDeleted = rawDeleted === '1' || rawDeleted === 'true';
+      const bundle = memory.exportBundle({ projectId, scope, includeDeleted });
+      return c.json(bundle, 200, {
+        'content-disposition': 'attachment; filename="shall-memory-export.json"',
+        'cache-control': 'no-store',
+      });
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/memory/import', async (c) => {
+    try {
+      const declaredLength = c.req.header('content-length');
+      if (declaredLength !== undefined && Number(declaredLength) > memoryImportBodyLimit) return c.json({ error: `memory import body exceeds ${memoryImportBodyLimit} bytes` }, 413);
+      const raw = await c.req.text();
+      if (Buffer.byteLength(raw, 'utf8') > memoryImportBodyLimit) return c.json({ error: `memory import body exceeds ${memoryImportBodyLimit} bytes` }, 413);
+      let body;
+      try { body = raw === '' ? null : JSON.parse(raw); } catch { return c.json({ error: 'memory import body must be valid JSON' }, 400); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'memory import body must be a JSON object' }, 400);
+      const wrapper = Object.prototype.hasOwnProperty.call(body, 'bundle');
+      if (wrapper) {
+        const unknown = Object.keys(body).filter((key) => !['bundle', 'projectIdMap', 'dryRun'].includes(key));
+        if (unknown.length) return c.json({ error: `unknown memory import field: ${unknown[0]}` }, 400);
+      }
+      const input = wrapper ? body.bundle : body;
+      const projectIdMap = wrapper && body.projectIdMap !== undefined ? body.projectIdMap : {};
+      const dryRun = wrapper && body.dryRun !== undefined ? body.dryRun : false;
+      // Destinations must exist in this single-owner runtime (the service also
+      // validates every map target before writing anything).
+      if (projectIdMap && typeof projectIdMap === 'object' && !Array.isArray(projectIdMap)) {
+        for (const destination of Object.values(projectIdMap)) {
+          if (typeof destination === 'string' && !db.prepare('SELECT id FROM projects WHERE id = ?').get(destination)) return c.json({ error: `projectIdMap destination project not found: ${destination}` }, 404);
+        }
+      }
+      const result = memory.importBundle(input, { projectIdMap, dryRun });
+      if (!result.dryRun) {
+        // Runtime-owned audit: ids, counts and map only — never memory content.
+        db.prepare('INSERT INTO audit_events (id, ts, user_id, project_id, action, payload_json) VALUES (?,?,?,?,?,?)').run(
+          `memimp_${randomUUID().slice(0, 12)}`, new Date().toISOString(), bootstrap.owner.id, null, 'memory.import',
+          JSON.stringify({
+            dryRun: false, format: result.format, version: result.version, counts: result.counts,
+            importedIds: result.imported.map((entry) => entry.id), skipped: result.skipped, projectIdMap,
+          }),
+        );
+      }
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/memory/retrieve', (c) => {
+    try {
+      const rawProject = c.req.query('projectId');
+      if (rawProject === undefined || rawProject.trim() === '') return c.json({ error: 'projectId is required' }, 400);
+      const scope = explicitProject(rawProject);
+      if (scope.error) return c.json({ error: scope.error }, scope.status);
+      const rawLimit = c.req.query('limit');
+      const limit = rawLimit === undefined || rawLimit === '' ? undefined : Number(rawLimit);
+      // Lexical only: the service response carries mode 'lexical', semantic false.
+      return c.json(memory.retrieve({ projectId: scope.projectId, query: c.req.query('q') ?? '', limit }));
+    } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/memory', (c) => {
     const projectId = c.req.query('projectId') ?? null;
@@ -3579,6 +3920,71 @@ export function createApp({
   app.post('/api/v1/product-intelligence/opportunities/:id/decide', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(productIntelligence.decideOpportunity(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/product-intelligence/summary', (c) => { try { return c.json(productIntelligence.summary({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/product-intelligence/landscape', (c) => { try { return c.json(productIntelligence.landscape({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); } });
+  // --- V5 Wave-2 Product Intelligence snapshots / history / linkage ----------
+  // Manual, source-bound observations only: no network fetch, no scheduler,
+  // no automatic work. Every read requires an explicit existing projectId.
+  app.post('/api/v1/product-intelligence/snapshots', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(productIntelligence.recordSnapshot({ ...body, projectId: scope.projectId }), 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/product-intelligence/snapshots', (c) => {
+    const scope = requiredProjectQuery(c);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const rawItems = c.req.query('includeItems');
+    if (rawItems !== undefined && !['', '0', '1', 'true', 'false'].includes(rawItems)) return c.json({ error: 'includeItems must be true or false' }, 400);
+    try {
+      return c.json(productIntelligence.listSnapshots({
+        projectId: scope.projectId, sourceId: optionalQueryValue(c, 'sourceId'),
+        includeItems: rawItems === 'true' || rawItems === '1',
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/product-intelligence/snapshot-diff', (c) => {
+    const scope = requiredProjectQuery(c);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(productIntelligence.snapshotDiff({
+        projectId: scope.projectId, sourceId: optionalQueryValue(c, 'sourceId'),
+        fromSnapshotId: optionalQueryValue(c, 'fromSnapshotId'), toSnapshotId: optionalQueryValue(c, 'toSnapshotId'),
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/product-intelligence/price-history', (c) => {
+    const scope = requiredProjectQuery(c);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(productIntelligence.priceHistory({
+        projectId: scope.projectId, sourceId: optionalQueryValue(c, 'sourceId'),
+        trackKey: optionalQueryValue(c, 'trackKey'), competitor: optionalQueryValue(c, 'competitor'),
+        from: optionalQueryValue(c, 'from'), to: optionalQueryValue(c, 'to'),
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/product-intelligence/change-summary', (c) => {
+    const scope = requiredProjectQuery(c);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(productIntelligence.changeSummary({
+        projectId: scope.projectId, sourceId: optionalQueryValue(c, 'sourceId'),
+        trackKey: optionalQueryValue(c, 'trackKey'), competitor: optionalQueryValue(c, 'competitor'),
+        from: optionalQueryValue(c, 'from'), to: optionalQueryValue(c, 'to'),
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/product-intelligence/backlog-linkage', (c) => {
+    const scope = requiredProjectQuery(c);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(productIntelligence.backlogLinkage({
+        projectId: scope.projectId, sourceId: optionalQueryValue(c, 'sourceId'), trackKey: optionalQueryValue(c, 'trackKey'),
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/product-intelligence/capabilities', (c) => c.json(productIntelligence.capabilities()));
 
   // --- V5.0 Shall Design Studio ------------------------------------------------
   app.get('/api/v1/design/systems', (c) => { try { return c.json({ systems: designStudio.listSystems({ projectId: c.req.query('projectId') }) }); } catch (error) { return productError(c, error); } });
