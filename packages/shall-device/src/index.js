@@ -18,12 +18,14 @@ export class DeviceService {
   }
 
   /** Step 4 of enrollment (spec §21): short-lived one-time pairing authorization. */
-  createPairingToken({ userId, label = null }) {
+  createPairingToken({ userId, label = null, permissionProfile = 'operator' }) {
+    const profiles = ['viewer', 'operator', 'reviewer', 'owner'];
+    if (!profiles.includes(permissionProfile)) throw new Error(`permissionProfile must be one of ${profiles.join(', ')}`);
     const token = randomBytes(6).toString('base64url').toUpperCase().replace(/[-_]/g, '').slice(0, 8); // human-typable code
     const id = `pt_${randomBytes(8).toString('hex')}`;
-    this.db.prepare('INSERT INTO pairing_tokens (id, user_id, token_hash, label, expires_at) VALUES (?,?,?,?,?)')
-      .run(id, userId, hash(token), label, new Date(Date.now() + PAIRING_TTL_MS).toISOString());
-    return { pairingId: id, code: token, expiresInSeconds: PAIRING_TTL_MS / 1000 };
+    this.db.prepare('INSERT INTO pairing_tokens (id, user_id, token_hash, label, expires_at, permission_profile) VALUES (?,?,?,?,?,?)')
+      .run(id, userId, hash(token), label, new Date(Date.now() + PAIRING_TTL_MS).toISOString(), permissionProfile);
+    return { pairingId: id, code: token, expiresInSeconds: PAIRING_TTL_MS / 1000, permissionProfile };
   }
 
   /**

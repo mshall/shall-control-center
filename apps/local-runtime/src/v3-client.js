@@ -1,0 +1,983 @@
+// Shall Control Center V3.0 browser shell.
+// No external dependencies or CDN imports. All data comes from the same
+// authenticated runtime APIs as the desktop and mobile remote clients.
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const STATUS = {
+  in_progress: { label: 'In Progress' }, done: { label: 'Done' }, blocked: { label: 'Blocked' },
+  pending: { label: 'Pending' }, action_required: { label: 'Action Required From Me' },
+};
+const RAW_STATUS = { queued: 'Queued', waiting: 'Waiting', running: 'Running', completed: 'Completed', failed: 'Failed', blocked: 'Blocked', cancelled: 'Cancelled', scheduled: 'Scheduled' };
+const VIEW_META = {
+  chat: ['Chat', 'Think, delegate and verify in one calm workspace'],
+  backlog: ['Backlog', 'Every prompt has a home, an owner and a next state'],
+  progress: ['Progress', 'Evidence-based completion across every execution prompt'],
+  actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
+  agents: ['Agents', 'Configured agents and their live availability'],
+  plugins: ['Plugins', 'Extend Shall without editing the core application'],
+  artifacts: ['Artifacts', 'Reports, files and outputs created by your agents'],
+  automations: ['Automations', 'Scheduled work that runs when your Mac is available'],
+  remote: ['Remote Control', 'Continue the same work from your phone over a private network'],
+  settings: ['Settings', 'Your workspace, appearance and runtime'],
+};
+const NAV = [
+  { id: 'chat', label: 'Chat', icon: '◌' },
+  { id: 'backlog', label: 'Backlog', icon: '☰' },
+  { id: 'progress', label: 'Progress', icon: '◔' },
+  { id: 'actions', label: 'Action Required', icon: '◉', badge: 'actions' },
+  { id: 'agents', label: 'Agents', icon: '◇' },
+  { id: 'plugins', label: 'Plugins', icon: '⬡' },
+  { id: 'artifacts', label: 'Artifacts', icon: '▣' },
+  { id: 'automations', label: 'Automations', icon: '◷' },
+  { id: 'remote', label: 'Remote Control', icon: '⌁' },
+  { id: 'settings', label: 'Settings', icon: '⚙' },
+];
+const MODE_HELP = {
+  ask: 'Answers only. Does not change files or run tools.',
+  think: 'Reasons through a question without side effects.',
+  plan: 'Read-only planning and decomposition; no edits.',
+  execute: 'Runs the controlled coding loop in an authorized repository/worktree, with verification and evidence.',
+  review: 'Read-only review of code, evidence and risk.',
+  research: 'Gathers and summarizes context without edits.',
+  discuss: 'Conversation and clarification without side effects.',
+  autonomous: 'Runs the controlled coding loop with workspace-write authorization. Still bounded by policy, classification and verification.',
+};
+const state = {
+  view: (location.hash.slice(1) || 'chat'),
+  projects: [], projectId: localStorage.getItem('shall.v3.project') || null,
+  roles: [],
+  conversations: [], conversationId: null, messages: [], chatTimer: null,
+  backlogs: [], backlogItems: [], backlogId: 'all', backlogMode: 'list', backlogCategory: 'all', backlogQuery: '', backlogSelected: new Set(),
+  progress: [], progressCounts: { all: 0, in_progress: 0, done: 0, blocked: 0, pending: 0, action_required: 0, cancelled: 0 },
+  progressDetails: {}, progressExpanded: new Set(JSON.parse(localStorage.getItem('shall.v3.expanded') || '[]')),
+  progressFilters: new Set(), progressQuery: '', progressTimer: null,
+  actions: [], actionCounts: 0,
+  agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
+  pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
+  paletteItems: [], paletteIndex: 0, modalCleanup: null,
+};
+if (!VIEW_META[state.view]) state.view = 'chat';
+let modalReturnFocus = null;
+let lastViewForBack = 'chat';
+
+function toast(message) {
+  const el = $('#v3-toast'); if (!el) return;
+  el.textContent = message; el.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { el.hidden = true; }, 3200);
+}
+
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}) };
+  if (opts.body !== undefined && !(opts.body instanceof FormData) && !headers['content-type']) headers['content-type'] = 'application/json';
+  const res = await fetch(path, { ...opts, headers });
+  const text = await res.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) { const error = new Error((data && data.error) || `HTTP ${res.status}`); error.status = res.status; error.data = data; throw error; }
+  return data;
+}
+const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body ?? {}) });
+const patch = (path, body) => api(path, { method: 'PATCH', body: JSON.stringify(body ?? {}) });
+function projectQuery(extra = '') {
+  const q = new URLSearchParams();
+  if (state.projectId) q.set('projectId', state.projectId);
+  if (extra) for (const [k, v] of Object.entries(extra)) if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  const s = q.toString(); return s ? `?${s}` : '';
+}
+function categoryOf(status, openActions = 0) {
+  if (openActions > 0 && status !== 'completed' && status !== 'cancelled') return 'action_required';
+  if (status === 'running') return 'in_progress';
+  if (status === 'completed') return 'done';
+  if (status === 'failed' || status === 'blocked') return 'blocked';
+  if (status === 'cancelled') return 'cancelled';
+  return 'pending';
+}
+function statusBadge(category, raw) {
+  const label = category === 'cancelled' ? (RAW_STATUS[raw] || 'Cancelled') : (STATUS[category]?.label ?? RAW_STATUS[raw] ?? raw ?? 'Pending');
+  return `<span class="status st-${esc(category)}" title="${esc(RAW_STATUS[raw] ?? raw ?? '')}">${esc(label)}</span>`;
+}
+function rawBadge(raw) { return statusBadge(categoryOf(raw), raw); }
+function fmtTime(iso) {
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  catch { return String(iso).slice(0, 16); }
+}
+function saveDraft() {
+  clearTimeout(state.draftTimer);
+  state.draftTimer = setTimeout(() => {
+    const key = `shall.v3.draft.${state.projectId || 'none'}.${state.conversationId || 'new'}`;
+    const text = $('#v3-input')?.value ?? '';
+    if (text.trim()) localStorage.setItem(key, text); else localStorage.removeItem(key);
+  }, 250);
+}
+function restoreDraft() {
+  const key = `shall.v3.draft.${state.projectId || 'none'}.${state.conversationId || 'new'}`;
+  const ta = $('#v3-input'); if (!ta) return;
+  ta.value = localStorage.getItem(key) || ''; autosize();
+}
+function autosize() {
+  const ta = $('#v3-input'); if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(210, Math.max(27, ta.scrollHeight)) + 'px';
+}
+function applyTheme(theme) {
+  const value = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = value;
+  localStorage.setItem('shall.v3.theme', value);
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', value === 'dark' ? '#171512' : '#f6f2eb');
+}
+function initTheme() {
+  const saved = localStorage.getItem('shall.v3.theme');
+  applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+}
+function openSidebar() { $('#v3-app').classList.add('sidebar-open'); $('#v3-scrim').hidden = false; }
+function closeSidebar() { $('#v3-app').classList.remove('sidebar-open'); $('#v3-scrim').hidden = true; }
+
+// ---------------------------------------------------------------------------
+// Boot / navigation
+// ---------------------------------------------------------------------------
+async function loadProjects() {
+  const data = await api('/api/v1/projects').catch(() => ({ projects: [] }));
+  state.projects = data.projects || data || [];
+  if (state.projectId && !state.projects.some((p) => p.id === state.projectId)) state.projectId = null;
+  if (!state.projectId && state.projects.length) state.projectId = state.projects[0].id;
+  renderProjectLists();
+}
+function renderProjectLists() {
+  const sel = $('#v3-project-select');
+  sel.innerHTML = `<option value="">All projects</option>` + state.projects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  sel.value = state.projectId || '';
+  $('#v3-projects').innerHTML = state.projects.map((p) => `<button class="project-item ${p.id === state.projectId ? 'active' : ''}" data-project-id="${esc(p.id)}"><span class="project-dot" aria-hidden="true"></span><span>${esc(p.name)}</span></button>`).join('') || '<div class="muted small" style="padding:6px 8px;">No projects yet</div>';
+}
+function renderHeader() {
+  const meta = VIEW_META[state.view] || VIEW_META.chat;
+  $('#v3-view-title').textContent = meta[0];
+  $('#v3-view-subtitle').textContent = meta[1];
+  $('#v3-project-select').value = state.projectId || '';
+}
+function renderNav() {
+  $('#v3-nav').innerHTML = NAV.map((item) => {
+    const badge = item.badge === 'actions' && state.actionCounts > 0 ? `<span class="badge orange">${state.actionCounts}</span>` : '';
+    return `<button class="${state.view === item.id ? 'active' : ''}" data-view="${item.id}" aria-current="${state.view === item.id ? 'page' : 'false'}"><span aria-hidden="true">${item.icon}</span><span>${esc(item.label)}</span>${badge}</button>`;
+  }).join('');
+  $$('#v3-bottom button').forEach((b) => {
+    const view = b.dataset.view;
+    const active = view === state.view || (view === 'more' && ['agents','plugins','artifacts','automations','remote','settings'].includes(state.view));
+    b.classList.toggle('active', active);
+  });
+  const dot = $('#v3-bottom-action-dot'); if (dot) dot.hidden = state.actionCounts === 0;
+}
+function renderConversationList() {
+  const el = $('#v3-conversations');
+  if (!el) return;
+  if (!state.projectId) { el.innerHTML = '<div class="muted small" style="padding:6px 8px;">Choose a project to see conversations</div>'; return; }
+  if (!state.conversations.length) { el.innerHTML = '<div class="muted small" style="padding:6px 8px;">No conversations yet</div>'; return; }
+  el.innerHTML = state.conversations.map((c) => `<div class="conversation-item ${c.id === state.conversationId ? 'active' : ''}">
+    <button class="conversation-main" data-open-conversation="${esc(c.id)}">${c.pinned ? '<span class="conv-pin" aria-label="Pinned">◆</span>' : ''}<span>${esc(c.title)}</span></button>
+    <button class="conv-more" data-conversation-menu="${esc(c.id)}" aria-label="Conversation actions">···</button></div>`).join('');
+}
+async function loadConversations() {
+  if (!state.projectId) { state.conversations = []; renderConversationList(); return; }
+  try {
+    const data = await api(`/api/v1/conversations?projectId=${encodeURIComponent(state.projectId)}`);
+    state.conversations = data.conversations || [];
+  } catch { state.conversations = []; }
+  renderConversationList();
+}
+async function selectProject(id) {
+  state.projectId = id || null;
+  if (state.projectId) localStorage.setItem('shall.v3.project', state.projectId); else localStorage.removeItem('shall.v3.project');
+  state.conversationId = null; state.messages = []; state.backlogSelected.clear();
+  renderProjectLists(); renderHeader(); closeSidebar();
+  await loadConversations();
+  if (state.view === 'chat') { restoreDraft(); await loadChat(); }
+  else await loadCurrentView();
+}
+async function setView(view, { keepSidebar = false } = {}) {
+  if (view === 'more') { openSidebar(); return; }
+  if (!VIEW_META[view]) view = 'chat';
+  if (state.view !== view) lastViewForBack = state.view;
+  state.view = view;
+  history.replaceState(null, '', '#' + view);
+  clearTimeout(state.chatTimer); clearTimeout(state.progressTimer);
+  $('#v3-composer-wrap').hidden = view !== 'chat';
+  $('#v3-view').className = 'view' + (view === 'chat' ? ' chat-view' : '');
+  renderHeader(); renderNav(); closeSidebar();
+  await loadCurrentView();
+}
+async function loadCurrentView() {
+  const el = $('#v3-view'); if (!el) return;
+  el.innerHTML = '<div class="view-inner"><div class="empty"><h3>Loading…</h3><p>Reading the authoritative runtime state.</p></div></div>';
+  try {
+    if (state.view === 'chat') await loadChat();
+    else if (state.view === 'backlog') await loadBacklog();
+    else if (state.view === 'progress') await loadProgress();
+    else if (state.view === 'actions') await loadActions();
+    else if (state.view === 'agents') await loadAgents();
+    else if (state.view === 'plugins') await loadPlugins();
+    else if (state.view === 'artifacts') await loadArtifacts();
+    else if (state.view === 'automations') await loadAutomations();
+    else if (state.view === 'remote') await loadRemote();
+    else if (state.view === 'settings') renderSettings();
+  } catch (error) {
+    el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
+  }
+}
+async function refreshBadges() {
+  try {
+    const counts = await api('/api/v1/action-items/counts' + (state.projectId ? `?projectId=${encodeURIComponent(state.projectId)}` : ''));
+    state.actionCounts = counts.open || 0; renderNav();
+  } catch { /* keep prior badge */ }
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+function welcomeHtml() {
+  const suggestions = ['Plan the next valuable milestone', 'Summarize what changed today', 'Review a blocked task and propose next steps', 'Show me the evidence for recent completions'];
+  return `<div class="welcome"><div class="mark-lg" aria-hidden="true">S</div><h2>What should we work on?</h2>
+    <p>Talk to your engineering workspace. Shall chooses the right agent and model, keeps the work durable, and shows evidence instead of unsupported progress claims.</p>
+    <div class="suggestions">${suggestions.map((s) => `<button class="suggestion" data-suggestion="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+}
+function renderMessage(m) {
+  const isUser = true; // every prompt_run row stores an owner prompt; assistant output is rendered beneath it
+  const acts = m.openActions ?? 0;
+  const badge = statusBadge(categoryOf(m.status, acts), m.status);
+  const time = fmtTime(m.created_at);
+  const title = m.title ? `<span class="muted">${esc(m.title)}</span>` : '';
+  const atts = (m.attachments || []).map((a) => `<span class="badge neutral">${esc(a.filename)}</span>`).join('');
+  let output = '';
+  if (m.output_text) {
+    output = `<div dir="auto" class="rich-response">${m.output_html || esc(m.output_text)}</div>`;
+  } else if (m.error) {
+    output = `<div class="muted" dir="auto" style="color:var(--red);">${esc(m.error)}</div>`;
+  } else if (['running','queued','waiting'].includes(m.status)) {
+    output = `<div class="muted">${m.status === 'running' ? 'Working…' : m.status === 'waiting' ? 'Waiting for an available local model or capacity.' : 'Queued — the authoritative scheduler will pick this up.'}</div>`;
+  } else if (m.status === 'cancelled') {
+    output = `<div class="muted">Cancelled by owner.</div>`;
+  } else {
+    output = `<div class="muted">No response text recorded.</div>`;
+  }
+  const controls = `<div class="message-actions">
+    ${['running','queued','waiting'].includes(m.status) ? `<button class="btn small ghost" data-cancel-prompt="${esc(m.id)}">Stop</button>` : ''}
+    <button class="btn small ghost" data-open-progress="${esc(m.id)}">Progress &amp; evidence</button>
+    <button class="btn small ghost" data-message-actions="${esc(m.id)}">More</button></div>`;
+  return `<div class="message user" data-message-id="${esc(m.id)}">
+    <div class="bubble-user" dir="auto">${esc(m.prompt_text)}</div></div>
+    <div class="message assistant"><div class="message-avatar" aria-hidden="true">S</div><div class="assistant-body">
+      <div class="message-meta">${badge}<span>${esc(time)}</span>${m.mode ? `<span class="muted">${esc(m.mode)}</span>` : ''}${m.model ? `<span class="muted">${esc(m.model)}</span>` : ''}${title}${atts}</div>
+      ${output}${controls}</div></div>`;
+}
+function renderChat({ forceBottom = false } = {}) {
+  const el = $('#v3-view'); el.className = 'view chat-view';
+  const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+  let body;
+  if (!state.projectId) {
+    body = '<div class="empty"><h3>Choose a project to start</h3><p>Use the project selector in the header or the sidebar. Your prompts are always bound to an explicit project.</p></div>';
+  } else if (!state.messages.length) {
+    body = welcomeHtml();
+  } else {
+    body = state.messages.map(renderMessage).join('');
+  }
+  el.innerHTML = `<div class="chat-shell">${body}</div>`;
+  if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
+}
+async function loadChat({ silent = false } = {}) {
+  clearTimeout(state.chatTimer);
+  if (state.view !== 'chat') return;
+  if (!state.projectId) { renderChat(); restoreDraft(); scheduleChatPoll(); return; }
+  if (!state.conversationId) { state.messages = []; if (!silent) renderChat(); restoreDraft(); scheduleChatPoll(); return; }
+  try {
+    const data = await api(`/api/v1/conversations/${encodeURIComponent(state.conversationId)}/messages?projectId=${encodeURIComponent(state.projectId)}`);
+    state.messages = data.messages || []; state.conversation = data.conversation;
+    renderChat();
+    restoreDraft();
+  } catch (error) {
+    if (!silent) { state.messages = []; renderChat(); toast(error.message); }
+  }
+  scheduleChatPoll();
+}
+function scheduleChatPoll() {
+  clearTimeout(state.chatTimer);
+  if (state.view !== 'chat') return;
+  const active = state.messages.some((m) => ['running','queued','waiting'].includes(m.status));
+  state.chatTimer = setTimeout(() => { if (state.view === 'chat') loadChat({ silent: true }); }, active ? 1600 : 6000);
+}
+async function newChat() {
+  state.conversationId = null; state.messages = []; state.pendingFiles = [];
+  closeSidebar(); await setView('chat');
+  renderConversationList(); restoreDraft();
+  const ta = $('#v3-input'); if (ta) ta.focus();
+}
+async function openConversation(id) {
+  state.conversationId = id; closeSidebar();
+  await post(`/api/v1/conversations/${encodeURIComponent(id)}/read`, { projectId: state.projectId }).catch(() => {});
+  renderConversationList();
+  if (state.view !== 'chat') await setView('chat'); else await loadChat();
+}
+async function sendPrompt() {
+  const ta = $('#v3-input'); const text = ta.value.trim(); if (!text) return;
+  if (text.startsWith('/')) { if (await handleSlash(text)) return; }
+  if (!state.projectId) { toast('Choose an explicit project first.'); return; }
+  const button = $('#v3-send'); button.disabled = true;
+  try {
+    const attachmentIds = [];
+    for (const file of state.pendingFiles) {
+      const fd = new FormData(); fd.append('file', file, file.name); fd.append('projectId', state.projectId);
+      const uploaded = await api('/api/v1/attachments', { method: 'POST', body: fd });
+      attachmentIds.push(uploaded.id);
+    }
+    const queueMode = $('#v3-queue-mode')?.value || 'now';
+    const scheduledRaw = $('#v3-schedule-at')?.value || '';
+    let scheduledFor = null;
+    if (queueMode === 'schedule') {
+      if (!scheduledRaw) { toast('Choose a date and time to schedule this prompt.'); return; }
+      const when = new Date(scheduledRaw); if (Number.isNaN(when.getTime())) { toast('Invalid schedule date.'); return; }
+      scheduledFor = when.toISOString();
+    }
+    const payload = {
+      projectId: state.projectId, conversationId: state.conversationId, promptText: text,
+      title: text.split('\n')[0].slice(0, 100), mode: $('#v3-mode').value,
+      priority: 'medium', attachmentIds, scheduledFor,
+      queueOnly: queueMode === 'backlog', requestedRole: $('#v3-agent-select')?.value || null,
+    };
+    const created = await post('/api/v1/prompts', payload);
+    state.conversationId = created.conversationId || state.conversationId;
+    ta.value = ''; autosize(); saveDraft();
+    state.pendingFiles = []; renderAttachChips();
+    const key = `shall.v3.draft.${state.projectId}.${state.conversationId || 'new'}`; localStorage.removeItem(key);
+    await loadConversations();
+    await loadChat({ forceBottom: true });
+    toast(queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
+  } catch (error) { toast(error.message); }
+  finally { button.disabled = false; }
+}
+async function handleSlash(text) {
+  const cmd = text.trim().split(/\s+/)[0].toLowerCase();
+  const modes = { '/ask': 'ask', '/think': 'think', '/plan': 'plan', '/execute': 'execute', '/review': 'review', '/research': 'research', '/discuss': 'discuss', '/autonomous': 'autonomous' };
+  if (modes[cmd]) { $('#v3-mode').value = modes[cmd]; $('#v3-input').value = ''; autosize(); toast('Mode: ' + modes[cmd] + ' — ' + MODE_HELP[modes[cmd]]); $('#v3-input').focus(); return true; }
+  const simple = {
+    '/new': () => newChat(), '/backlog': () => setView('backlog'), '/progress': () => setView('progress'),
+    '/blocked': async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); },
+    '/actions': () => setView('actions'), '/remote': () => setView('remote'), '/agents': () => setView('agents'),
+    '/plugins': () => setView('plugins'), '/artifacts': () => setView('artifacts'), '/help': () => openPalette(),
+    '/status': () => setView('settings'), '/cost': () => { location.href = '/#cost'; },
+  };
+  if (simple[cmd]) { $('#v3-input').value = ''; autosize(); await simple[cmd](); return true; }
+  if (['/queue','/parallel','/delegate','/assign','/models','/artifacts'].includes(cmd)) {
+    toast(cmd + ' is available from the backlog, model and assignment controls. Use plain text to submit it as an instruction.'); return true;
+  }
+  return false;
+}
+function renderAttachChips() {
+  $('#v3-attach-chips').innerHTML = state.pendingFiles.map((f, i) => `<span class="attach-chip">▣ ${esc(f.name)} <button data-remove-file="${i}" aria-label="Remove ${esc(f.name)}">✕</button></span>`).join('');
+}
+async function cancelPrompt(id) {
+  try { await post(`/api/v1/prompts/${encodeURIComponent(id)}/cancel`, { projectId: state.projectId }); toast('Cancellation requested.'); await loadChat(); }
+  catch (error) { toast(error.message); }
+}
+
+// ---------------------------------------------------------------------------
+// Backlog
+// ---------------------------------------------------------------------------
+async function loadBacklog() {
+  state.backlogSelected.clear();
+  const [bs, items] = await Promise.all([
+    api('/api/v1/backlogs?includeArchived=1'),
+    api('/api/v1/backlog/items' + projectQuery({ limit: 1000 })),
+  ]);
+  state.backlogs = bs.backlogs || []; state.backlogItems = items.items || [];
+  if (state.backlogId !== 'all' && !state.backlogs.some((b) => b.id === state.backlogId)) state.backlogId = 'all';
+  renderBacklog();
+}
+function filteredBacklogItems() {
+  let items = state.backlogItems;
+  if (state.backlogId !== 'all') items = items.filter((i) => i.backlogId === state.backlogId);
+  if (state.backlogCategory !== 'all') items = items.filter((i) => (i.ownerCategory || categoryOf(i.status)) === state.backlogCategory);
+  if (state.backlogQuery.trim()) { const q = state.backlogQuery.trim().toLowerCase(); items = items.filter((i) => `${i.title} ${i.promptText} ${i.backlogName || ''}`.toLowerCase().includes(q)); }
+  return items;
+}
+function backlogItemHtml(i) {
+  const cat = i.ownerCategory || categoryOf(i.status);
+  const backlogOptions = state.backlogs.filter((b) => !b.archivedAt).map((b) => `<option value="${esc(b.id)}" ${b.id === i.backlogId ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+  return `<article class="backlog-item" draggable="true" data-backlog-item="${esc(i.id)}">
+    <input class="backlog-check" type="checkbox" data-select-prompt="${esc(i.id)}" aria-label="Select ${esc(i.title)}" ${state.backlogSelected.has(i.id) ? 'checked' : ''} />
+    <div class="backlog-main">
+      <div class="backlog-top">${statusBadge(cat, i.status)}<div class="backlog-title">${esc(i.title)}</div>
+        <button class="btn small ghost" data-open-conversation="${esc(i.conversationId || '')}" ${i.conversationId ? '' : 'disabled'}>Open chat</button></div>
+      <div class="backlog-preview">${esc(i.promptText)}</div>
+      <div class="backlog-meta">
+        <label>Backlog <select class="plain-select" data-move-prompt="${esc(i.id)}" aria-label="Move to backlog">${backlogOptions}</select></label>
+        <label>Priority <select class="plain-select" data-priority-prompt="${esc(i.id)}" aria-label="Priority">${['low','medium','high','critical'].map((p) => `<option value="${p}" ${i.priority === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+        <span>${esc(i.mode || 'ask')}</span><span>${esc(fmtTime(i.createdAt))}</span>
+        ${i.scheduledFor ? `<span class="badge blue">scheduled ${esc(fmtTime(i.scheduledFor))}</span>` : ''}
+        ${i.dependencies?.length ? `<span class="badge neutral">${i.dependencies.length} dependency</span>` : ''}
+        ${i.status === 'waiting' ? `<button class="btn small" data-release-prompt="${esc(i.id)}">Release to queue</button>` : ''}
+      </div>
+    </div></article>`;
+}
+function renderBacklog() {
+  const all = state.backlogItems;
+  const base = state.backlogId === 'all' ? all : all.filter((i) => i.backlogId === state.backlogId);
+  const counts = { all: base.length, in_progress: 0, done: 0, blocked: 0, pending: 0, action_required: 0, cancelled: 0 };
+  for (const i of base) { const c = i.ownerCategory || categoryOf(i.status); if (counts[c] !== undefined) counts[c]++; }
+  const items = filteredBacklogItems();
+  const collectionChips = `<button class="chip ${state.backlogId === 'all' ? 'active' : ''}" data-backlog-filter="all">All <span class="n">${all.length}</span></button>` +
+    state.backlogs.filter((b) => !b.archivedAt).map((b) => `<button class="chip ${state.backlogId === b.id ? 'active' : ''}" data-backlog-filter="${esc(b.id)}">${esc(b.name)} <span class="n">${b.total}</span></button>`).join('');
+  const categoryChips = Object.entries(STATUS).map(([key, s]) => `<button class="chip ${state.backlogCategory === key ? 'active' : ''}" data-backlog-category="${key}"><span class="status st-${key}" style="padding:0;border:0;background:transparent;">${esc(s.label)}</span><span class="n">${counts[key]}</span></button>`).join('');
+  const selected = state.backlogSelected;
+  const bulk = selected.size ? `<div class="bulk-bar"><strong>${selected.size} selected</strong><button class="btn small" data-bulk-move>Move to…</button><button class="btn small" data-bulk-priority>Set priority…</button><button class="btn small danger" data-bulk-cancel>Cancel selected</button><button class="btn small ghost" data-bulk-clear>Clear</button></div>` : '';
+  const listHtml = items.length ? items.map(backlogItemHtml).join('') : '<div class="empty"><h3>No prompts here</h3><p>Add to a backlog from the chat composer or choose another collection.</p><button class="btn primary" data-view="chat">Start a chat</button></div>';
+  let content = listHtml;
+  if (state.backlogMode === 'kanban') {
+    const cols = ['pending','in_progress','action_required','blocked','done','cancelled'];
+    content = `<div class="kanban">${cols.map((cat) => { const col = items.filter((i) => (i.ownerCategory || categoryOf(i.status)) === cat); const label = cat === 'cancelled' ? 'Cancelled' : STATUS[cat].label; return `<section class="kanban-col" aria-label="${esc(label)}"><h3>${statusBadge(cat, cat)} <span class="muted">${col.length}</span></h3>${col.map(backlogItemHtml).join('') || '<div class="muted small" style="padding:6px;">Nothing here</div>'}</section>`; }).join('')}</div>`;
+  }
+  $('#v3-view').innerHTML = `<div class="view-inner wide">
+    <div class="view-title-row"><div><h2>Backlog</h2><p>Prompts are managed here and executed by the same durable scheduler — never a second queue.</p></div>
+      <div class="row"><button class="btn" data-open-new-backlog>＋ New backlog</button><button class="btn primary" data-view="chat">New prompt</button></div></div>
+    <div class="filters">${collectionChips}</div>
+    <div class="filters">${categoryChips}</div>
+    <div class="tools"><input id="v3-backlog-q" type="search" placeholder="Search backlog…" value="${esc(state.backlogQuery)}" aria-label="Search backlog" />
+      <button class="btn small ${state.backlogMode === 'list' ? 'primary' : ''}" data-backlog-mode="list">List</button>
+      <button class="btn small ${state.backlogMode === 'kanban' ? 'primary' : ''}" data-backlog-mode="kanban">Kanban</button></div>
+    ${bulk}${content}</div>`;
+}
+async function createBacklogFromModal() {
+  const name = $('#new-backlog-name')?.value.trim(); if (!name) { toast('Name is required'); return; }
+  try {
+    await post('/api/v1/backlogs', {
+      name, description: $('#new-backlog-desc')?.value.trim() || null,
+      scopeType: $('#new-backlog-scope')?.value || 'workspace',
+      scopeId: $('#new-backlog-scope-id')?.value.trim() || (state.projectId && $('#new-backlog-scope')?.value === 'project' ? state.projectId : null),
+    });
+    closeModal(); await loadBacklog(); toast('Backlog created.');
+  } catch (error) { toast(error.message); }
+}
+function openNewBacklogModal() {
+  openModal(`<h2 id="v3-modal-title">New backlog</h2><p>Name a collection for prompt groups — General, Shall Development, Kiorly Launch, Scheduled Instructions, anything that fits your work.</p>
+    <div class="form-row"><label for="new-backlog-name">Name</label><input class="input" id="new-backlog-name" maxlength="120" placeholder="e.g. Shall Development" /></div>
+    <div class="form-row"><label for="new-backlog-desc">Description</label><input class="input" id="new-backlog-desc" maxlength="500" placeholder="What belongs here?" /></div>
+    <div class="form-row"><label for="new-backlog-scope">Scope</label><select class="select" id="new-backlog-scope"><option value="workspace">Workspace</option><option value="project">Project</option><option value="owner">Owner</option><option value="repository">Repository</option><option value="team">Team</option><option value="agent">Agent</option><option value="initiative">Initiative</option><option value="custom">Custom</option></select></div>
+    <div class="form-row"><label for="new-backlog-scope-id">Scope id (optional)</label><input class="input" id="new-backlog-scope-id" placeholder="${esc(state.projectId || 'project or team id')}" /></div>
+    <div class="form-actions"><button class="btn" id="new-backlog-cancel">Cancel</button><button class="btn primary" id="new-backlog-save">Create backlog</button></div>`);
+  $('#new-backlog-cancel').onclick = closeModal;
+  $('#new-backlog-save').onclick = createBacklogFromModal;
+  $('#new-backlog-name').focus();
+}
+
+// ---------------------------------------------------------------------------
+// Progress
+// ---------------------------------------------------------------------------
+function renderCriterion(c) {
+  const removed = c.scopeState === 'removed';
+  const cat = c.status === 'verified' ? 'done' : c.status === 'failed' ? 'blocked' : c.status === 'blocked' ? 'blocked' : c.status === 'in_progress' ? 'in_progress' : 'pending';
+  return `<div class="criterion ${removed ? 'removed' : ''}">
+    <div class="criterion-main"><div class="criterion-title">${esc(c.criterion)} <span class="muted">· weight ${esc(c.weight)} · ${esc(c.scopeState)}</span></div>
+      ${c.whyItMatters ? `<div class="criterion-evidence">${esc(c.whyItMatters)}</div>` : ''}
+      ${c.evidence ? `<div class="criterion-evidence">Evidence: ${esc(c.evidence)} ${c.verifiedBy ? '— ' + esc(c.verifiedBy) : ''} ${c.verifiedAt ? '· ' + esc(fmtTime(c.verifiedAt)) : ''}</div>` : ''}</div>
+    <div class="criterion-actions"><span class="status st-${cat}">${esc(c.status)}</span>
+      ${removed ? '' : c.status === 'verified'
+        ? `<button class="btn small ghost" data-reopen-criterion="${esc(c.id)}" data-prompt-id="${esc(c.promptId)}">Reopen</button>`
+        : `<button class="btn small" data-verify-criterion="${esc(c.id)}" data-prompt-id="${esc(c.promptId)}">Verify…</button>`}
+      ${removed ? '' : `<button class="btn small ghost" data-remove-criterion="${esc(c.id)}" data-prompt-id="${esc(c.promptId)}">Remove scope</button>`}</div></div>`;
+}
+function progressDetailHtml(d) {
+  const s = d;
+  const pct = s.measuring ? s.percent : null;
+  const criteria = (s.criteria || []).map(renderCriterion).join('');
+  const events = (s.events || []).slice(-12).reverse().map((e) => `<div class="event-row">${esc(fmtTime(e.createdAt))} · ${esc(e.kind)} ${e.details?.reason ? '· ' + esc(e.details.reason) : ''}</div>`).join('');
+  return `<div class="progress-summary-line">
+      <span><strong>${pct == null ? 'Assessing scope' : pct + '% verified'}</strong></span>
+      <div class="progress-bar" role="progressbar" aria-label="Verified completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct == null ? 0 : pct}"><i style="width:${pct == null ? 0 : pct}%"></i></div>
+      <span>${s.verifiedWeight}/${s.totalWeight} weight verified</span>
+      ${s.scopeChanged ? `<span class="badge accent">scope changed +${esc(s.addedWeight)} / −${esc(s.removedWeight)}</span>` : ''}</div>
+    ${s.measuring ? '' : '<p class="muted small">Progress is not measurable yet. Add weighted acceptance criteria before any completion percentage is shown.</p>'}
+    <div class="criteria-list">${criteria || '<div class="muted small">No acceptance criteria defined for this prompt.</div>'}</div>
+    <div class="row"><button class="btn small" data-add-scope data-prompt-id="${esc(s.promptId)}">Add scope criterion</button>
+      <button class="btn small ghost" data-open-conversation="${esc(state.progress.find((p) => p.id === s.promptId)?.conversationId || '')}">Open conversation</button>
+      ${s.status === 'failed' || s.status === 'blocked' ? `<button class="btn small" data-retry-prompt="${esc(s.promptId)}">Retry</button>` : ''}</div>
+    ${events ? `<details style="margin-top:10px;"><summary class="small muted">Scope &amp; evidence history</summary><div class="event-list">${events}</div></details>` : ''}`;
+}
+function progressRowHtml(p) {
+  const open = state.progressExpanded.has(p.id);
+  const detail = state.progressDetails[p.id];
+  return `<div class="progress-prompt" data-progress-row="${esc(p.id)}"><details data-progress-id="${esc(p.id)}" ${open ? 'open' : ''}>
+    <summary><span class="progress-title">${esc(p.title)}</span>
+      ${statusBadge(p.ownerCategory, p.status)}
+      ${p.categories.filter((c) => c !== p.ownerCategory).map((c) => `<span class="badge neutral" title="Contains ${esc(STATUS[c]?.label || c)}">${esc(STATUS[c]?.label || c)}</span>`).join('')}
+      <span class="progress-percent">${p.measuring ? `${p.percent}%` : 'Assessing scope'}</span>
+      ${p.openActions ? `<span class="badge orange">${p.openActions} action${p.openActions > 1 ? 's' : ''}</span>` : ''}</summary>
+    <div class="progress-detail" data-progress-body="${esc(p.id)}">${detail ? progressDetailHtml(detail) : '<div class="muted small" style="padding:12px 0;">Loading verified scope…</div>'}</div>
+    </details></div>`;
+}
+function renderProgress() {
+  const chips = ['all', ...Object.keys(STATUS)].map((cat) => {
+    const active = cat === 'all' ? state.progressFilters.size === 0 : state.progressFilters.has(cat);
+    const label = cat === 'all' ? 'All' : STATUS[cat].label;
+    const n = cat === 'all' ? state.progressCounts.all : state.progressCounts[cat];
+    return `<button class="chip ${active ? 'active' : ''}" data-progress-filter="${cat}"><span class="${cat === 'all' ? '' : 'status st-' + cat}" style="${cat === 'all' ? '' : 'padding:0;border:0;background:transparent;'}">${esc(label)}</span><span class="n">${n ?? 0}</span></button>`;
+  }).join('');
+  const rows = state.progress.length ? state.progress.map(progressRowHtml).join('') : `<div class="empty"><h3>No prompts match this view</h3><p>Submit a prompt in a conversation or clear the current filters.</p><button class="btn primary" data-view="chat">Open chat</button></div>`;
+  const focus = document.activeElement?.id === 'v3-progress-q';
+  const selectionStart = focus ? document.activeElement.selectionStart : null;
+  $('#v3-view').innerHTML = `<div class="view-inner wide">
+    <div class="view-title-row"><div><h2>Progress</h2><p>Verified completion only: 100 × verified acceptance weight / approved current scope weight.</p></div>
+      <div class="row"><button class="btn small" data-expand="all">Expand all</button><button class="btn small" data-expand="none">Collapse all</button><button class="btn small" data-expand="active">Active</button><button class="btn small" data-expand="blocked">Blocked</button><button class="btn small" data-expand="actions">Action required</button></div></div>
+    <div class="filters">${chips}</div>
+    <div class="tools"><input id="v3-progress-q" type="search" placeholder="Search prompts, tasks, requirements, files, PRs, ids…" value="${esc(state.progressQuery)}" aria-label="Search progress" />
+      <span class="muted small">${state.progress.length} prompt${state.progress.length === 1 ? '' : 's'} shown${state.progressFilters.size ? ' · child statuses keep their parent visible' : ''}</span></div>
+    ${rows}</div>`;
+  if (focus) { const q = $('#v3-progress-q'); q.focus(); try { q.setSelectionRange(selectionStart, selectionStart); } catch { /* ignore */ } }
+  for (const p of state.progress) if (state.progressExpanded.has(p.id) && !state.progressDetails[p.id]) loadProgressDetail(p.id, { silent: true });
+}
+async function loadProgress({ silent = false } = {}) {
+  clearTimeout(state.progressTimer);
+  const el = $('#v3-view');
+  const scrollBefore = el.scrollTop;
+  const params = { q: state.progressQuery, category: [...state.progressFilters].join(',') };
+  const data = await api('/api/v1/progress' + projectQuery(params));
+  state.progress = data.prompts || []; state.progressCounts = data.counts || state.progressCounts;
+  renderProgress();
+  if (silent) el.scrollTop = scrollBefore;
+  if (state.view === 'progress') state.progressTimer = setTimeout(() => { if (state.view === 'progress') loadProgress({ silent: true }).catch(() => {}); }, 5000);
+}
+async function loadProgressDetail(id, { silent = false } = {}) {
+  if (state.progressDetailLoading.has(id)) return;
+  state.progressDetailLoading.add(id);
+  try {
+    const detail = await api(`/api/v1/prompts/${encodeURIComponent(id)}/progress` + (state.projectId ? `?projectId=${encodeURIComponent(state.projectId)}` : ''));
+    state.progressDetails[id] = detail;
+    const body = document.querySelector(`[data-progress-body="${CSS.escape(id)}"]`);
+    if (body) body.innerHTML = progressDetailHtml(detail);
+  } catch (error) { if (!silent) toast(error.message); }
+  finally { state.progressDetailLoading.delete(id); }
+}
+async function verifyCriterion(id, promptId) {
+  if (!state.projectId) { toast('Select a project first.'); return; }
+  const evidence = prompt('Paste the verification evidence (test output, commit, file path, link, reviewer note):');
+  if (!evidence || !evidence.trim()) return;
+  try {
+    await post(`/api/v1/criteria/${encodeURIComponent(id)}/verify`, { projectId: state.projectId, evidence: evidence.trim(), verifiedBy: 'owner' });
+    await loadProgressDetail(promptId); await loadProgress({ silent: true }); toast('Criterion verified with evidence.');
+  } catch (error) { toast(error.message); }
+}
+async function reopenCriterion(id, promptId) {
+  const reason = prompt('Why is this criterion reopened?', 'Evidence needs re-verification');
+  if (reason == null) return;
+  try { await post(`/api/v1/criteria/${encodeURIComponent(id)}/reopen`, { projectId: state.projectId, reason: reason || 'reopened by owner' }); await loadProgressDetail(promptId); await loadProgress({ silent: true }); toast('Criterion reopened.'); }
+  catch (error) { toast(error.message); }
+}
+async function removeCriterion(id, promptId) {
+  const reason = prompt('Why is this criterion removed from approved scope?', 'Out of approved scope');
+  if (reason == null) return;
+  try { await post(`/api/v1/criteria/${encodeURIComponent(id)}/remove`, { projectId: state.projectId, reason: reason || 'removed from approved scope' }); await loadProgressDetail(promptId); await loadProgress({ silent: true }); toast('Scope removed; progress recalculated.'); }
+  catch (error) { toast(error.message); }
+}
+async function addScope(promptId) {
+  if (!state.projectId) { toast('Select a project first.'); return; }
+  const criterion = prompt('Describe the new acceptance criterion:'); if (!criterion || !criterion.trim()) return;
+  const weightRaw = prompt('Approved weight (relative importance, > 0):', '10'); if (weightRaw == null) return;
+  const weight = Number(weightRaw); if (!Number.isFinite(weight) || weight <= 0) { toast('Weight must be a positive number.'); return; }
+  try { await post(`/api/v1/prompts/${encodeURIComponent(promptId)}/criteria`, { projectId: state.projectId, criteria: [{ criterion: criterion.trim(), weight, addedScope: true }] }); await loadProgressDetail(promptId); await loadProgress({ silent: true }); toast('Scope added; progress recalculated transparently.'); }
+  catch (error) { toast(error.message); }
+}
+function saveExpanded() { localStorage.setItem('shall.v3.expanded', JSON.stringify([...state.progressExpanded])); }
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+async function loadActions() {
+  const data = await api('/api/v1/action-items' + projectQuery({ status: 'open' }));
+  state.actions = data.items || []; state.actionCounts = data.counts?.open ?? state.actions.length;
+  renderActions(); renderNav();
+}
+function renderActions() {
+  const items = state.actions;
+  const html = items.length ? items.map((a) => `<article class="action-item" data-action-id="${esc(a.id)}">
+    <div class="action-main"><div class="action-title">${esc(a.title)}</div>
+      <div class="action-detail">${esc(a.detail || 'The agent needs your decision to continue safely.')}</div>
+      <div class="backlog-meta"><span class="badge orange">${esc(a.kind)}</span>${a.promptTitle ? `<span>${esc(a.promptTitle)}</span>` : ''}<span>from ${esc(a.requestedBy || 'agent')}</span><span>${esc(fmtTime(a.createdAt))}</span>${a.requiresReauthentication ? '<span class="badge red">reauthentication required</span>' : ''}</div>
+      ${(a.options || []).length ? `<div class="muted small" style="margin-top:7px;">Options: ${a.options.map((o) => esc(typeof o === 'string' ? o : o.label || o.value || JSON.stringify(o))).join(' · ')}</div>` : ''}
+      <div class="row" style="margin-top:10px;"><button class="btn small primary" data-resolve-action="${esc(a.id)}" data-status="resolved">Approve / Resolve</button><button class="btn small" data-resolve-action="${esc(a.id)}" data-status="rejected">Reject</button><button class="btn small ghost" data-resolve-action="${esc(a.id)}" data-status="deferred">Defer</button>${a.promptId ? `<button class="btn small ghost" data-open-progress="${esc(a.promptId)}">View progress</button>` : ''}</div>
+    </div></article>`).join('') : `<div class="empty"><h3>Nothing needs your decision</h3><p>Routine engineering decisions are handled within approved policy. New approvals, clarifications and sensitive requests will appear here with context.</p></div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner">
+    <div class="view-title-row"><div><h2>Action Required</h2><p>${items.length ? `${items.length} open decision${items.length === 1 ? '' : 's'} waiting for the owner` : 'You are clear — no open owner decisions'}</p></div><button class="btn small" data-view="chat">Back to chat</button></div>
+    <div class="filters"><span class="chip active"><span class="status st-action_required" style="border:0;background:transparent;padding:0;">Action Required From Me</span><span class="n">${items.length}</span></span></div>${html}</div>`;
+}
+async function resolveAction(id, status) {
+  const item = state.actions.find((a) => a.id === id); if (!item) return;
+  const label = status === 'resolved' ? 'Approve / resolve' : status === 'rejected' ? 'Reject' : 'Defer';
+  if (!confirm(`${label} this action?\n\n${item.title}`)) return;
+  if (item.requiresReauthentication && !confirm('This is a sensitive action. Confirm that you have reauthenticated as the owner to continue.')) return;
+  try {
+    await post(`/api/v1/action-items/${encodeURIComponent(id)}/resolve`, { status, resolvedBy: 'owner', reauthenticated: item.requiresReauthentication ? true : undefined, resolution: { decision: status, by: 'owner' } });
+    toast('Action ' + status + '. The authoritative state has been updated.');
+    await loadActions(); await refreshBadges();
+  } catch (error) { toast(error.message); }
+}
+
+// ---------------------------------------------------------------------------
+// Agents / Plugins / Artifacts / Automations
+// ---------------------------------------------------------------------------
+async function loadRoles() {
+  try { const data = await api('/api/v1/workforce/roles'); state.roles = data.roles || []; } catch { state.roles = []; }
+  const sel = $('#v3-agent-select');
+  sel.innerHTML = '<option value="">Automatic agent</option>' + state.roles.map((r) => `<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('');
+}
+async function loadAgents() {
+  const data = await api('/api/v1/agent-integrations'); state.agents = data.agents || [];
+  const cards = state.agents.length ? state.agents.map((a) => `<div class="card setting-card"><div class="row"><strong>${esc(a.display_name || a.name || a.agent_key)}</strong><span class="badge ${a.enabled ? 'green' : 'neutral'}">${a.enabled ? 'enabled' : a.selected ? 'selected' : 'not selected'}</span><span class="badge neutral">${esc(a.execution_mode || a.category || 'agent')}</span></div><p style="margin-top:7px;">${esc(a.health_status || a.status || 'status not yet verified')} · ${esc(a.version || 'version unknown')}</p><div class="muted small">Key ${esc(a.agent_key || a.key || '')}</div></div>`).join('') : '<div class="empty"><h3>No agents discovered</h3><p>Use the classic dashboard Integrations view to discover installed agents.</p><a class="btn" href="/#integrations">Open Integrations</a></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Agents</h2><p>Selected agents can receive work; automatic routing picks the strongest eligible capacity.</p></div><button class="btn" onclick="location.href='/#integrations'">Discover agents</button></div><div class="setting-grid">${cards}</div></div>`;
+}
+async function loadPlugins() {
+  let items = [];
+  try { const data = await api('/api/v1/plugins'); items = data.plugins || []; } catch { /* plugin registry may not be installed yet */ }
+  state.plugins = items;
+  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Plugins</h2><p>Capability extensions with explicit permissions, versions and an auditable lifecycle.</p></div></div>
+    ${items.length ? `<div class="setting-grid">${items.map((p) => `<div class="card setting-card"><div class="row"><strong>${esc(p.name)}</strong><span class="badge ${p.enabled ? 'green' : 'neutral'}">${p.enabled ? 'enabled' : 'disabled'}</span></div><p>${esc(p.description || '')}</p><div class="muted small">${esc(p.id)} · v${esc(p.version || '1')}</div></div>`).join('')}</div>` : '<div class="empty"><h3>No plugins installed</h3><p>The V3.0 plugin registry is being introduced incrementally. Nothing is listed here until it is validated, permissioned and actually loaded — no placeholder cards.</p></div>'}</div>`;
+}
+async function loadArtifacts() {
+  let items = [];
+  try { const data = await api('/api/v1/artifacts' + projectQuery()); items = data.artifacts || []; } catch { /* not yet available */ }
+  state.artifacts = items;
+  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Artifacts</h2><p>Reports, files and interactive outputs produced by your agents — separate from the trusted application interface.</p></div></div>
+    ${items.length ? `<div class="setting-grid">${items.map((a) => `<div class="card setting-card"><div class="row"><strong>${esc(a.title || a.name)}</strong><span class="badge neutral">${esc(a.kind || 'artifact')}</span></div><p>${esc(a.description || '')}</p></div>`).join('')}</div>` : '<div class="empty"><h3>No artifacts yet</h3><p>Artifacts will appear here with version history once an agent creates a report, file or interactive output. The legacy dashboard shows attachments under their projects.</p><a class="btn" href="/">Open classic dashboard</a></div>'}</div>`;
+}
+async function loadAutomations() {
+  const data = await api('/api/v1/progress' + projectQuery());
+  const scheduled = (data.prompts || []).filter((p) => p.scheduledFor);
+  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Automations</h2><p>Scheduled prompts wait in the same durable queue and run when this Mac is available.</p></div><button class="btn primary" data-view="chat">Schedule a prompt</button></div>
+    ${scheduled.length ? scheduled.map((p) => `<div class="card" style="margin-bottom:8px;"><div class="row">${statusBadge(p.ownerCategory, p.status)}<strong>${esc(p.title)}</strong><span class="growth muted small">${esc(fmtTime(p.scheduledFor))}</span></div><div class="backlog-preview">${esc(p.promptText)}</div></div>`).join('') : '<div class="empty"><h3>No scheduled prompts</h3><p>In the chat composer choose “schedule for later” and pick a date and time. This is one-time scheduling on the authoritative queue; recurring automations are not claimed yet.</p><button class="btn" data-view="chat">Open chat</button></div>'}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Remote Control
+// ---------------------------------------------------------------------------
+async function loadRemote() {
+  const data = await api('/api/v1/devices'); state.devices = data.devices || [];
+  renderRemote();
+}
+function renderRemote() {
+  const relay = localStorage.getItem('shall.v3.relay') || 'http://127.0.0.1:3100';
+  const code = state.remotePair;
+  const pairUrl = code ? `${relay.replace(/\/$/, '')}/pair?code=${encodeURIComponent(code.code)}` : '';
+  $('#v3-view').innerHTML = `<div class="view-inner">
+    <div class="view-title-row"><div><h2>Remote Control</h2><p>Your Mac remains the host. Pair a phone over a private network; remote and desktop share one runtime, queue and conversation history.</p></div></div>
+    <div class="setting-grid">
+      <div class="card setting-card"><h3>Enable Remote Control</h3><p>Start the private relay on your Mac. Choose a network path that costs nothing extra. No public ports are opened and inference APIs are never exposed.</p>
+        <div class="form-row"><label for="v3-relay-base">Relay address seen by your phone</label><input class="input" id="v3-relay-base" value="${esc(relay)}" placeholder="http://100.x.y.z:3100" /></div>
+        <div class="form-row"><label for="v3-pair-profile">Permission profile</label><select class="select" id="v3-pair-profile"><option value="operator">Operator — send prompts, queue, pause/resume, priorities</option><option value="viewer">Viewer — view progress and summaries</option><option value="reviewer">Reviewer — review changes and approve ordinary tasks</option><option value="owner">Owner — full control, subject to sensitive-action policy</option></select></div>
+        <div class="row"><button class="btn" id="v3-save-relay">Save relay address</button><button class="btn primary" id="v3-new-pairing">New pairing code</button></div>
+        ${code ? `<div class="pair-code" dir="ltr">${esc(code.code)}</div><div class="row"><span class="muted small">Short-lived · single-use · profile ${esc(code.permissionProfile || 'operator')} · ${esc(code.expiresInSeconds)}s</span><button class="btn small" id="v3-copy-pair">Copy pairing URL</button><button class="btn small" id="v3-open-pair">Open pair page</button></div><div class="muted small" style="margin-top:6px;overflow-wrap:anywhere;">Pair URL: <code>${esc(pairUrl)}</code></div><div class="qr-box" id="v3-qr" aria-label="Pairing QR code"><span class="muted small">Generating QR…</span></div>` : '<div class="muted small" style="margin-top:9px;">A pairing code appears here after you request one. It is never a long-lived secret.</div>'}
+      </div>
+      <div class="card setting-card"><h3>Private connectivity options</h3><p>Pick any approved path; the relay and device auth are provider-independent.</p>
+        <ul class="lead-list"><li><strong>Local network</strong> — trusted Wi-Fi only; bind the relay to this Mac's LAN address.</li><li><strong>Private mesh</strong> — Tailscale or NetBird when your specific usage is eligible; check current terms, including commercial-use restrictions.</li><li><strong>Owner-managed overlay</strong> — compatible WireGuard/VPN infrastructure you already operate.</li><li><strong>Self-hosted</strong> — existing authorized infrastructure; nothing billable is provisioned automatically.</li></ul>
+        <div class="muted small" style="margin-top:10px;">Start relay: <code>SHALL_BIND=&lt;private-ip&gt; npm --workspace @shall/remote-relay start</code>. Default runtime URL <code>http://127.0.0.1:3995</code>; override with <code>SHALL_RUNTIME_URL</code>.</div></div>
+    </div>
+    <div class="card" style="margin-top:10px;"><div class="row"><strong>Trusted devices</strong><span class="muted small">${state.devices.length} enrolled</span><span class="growth"><button class="btn small danger" id="v3-revoke-all-sessions">Revoke all remote sessions</button></span></div>
+      <div style="margin-top:7px;">${state.devices.length ? state.devices.map((d) => `<div class="device-row"><span class="status ${d.state === 'revoked' ? 'st-cancelled' : 'st-done'}">${esc(d.state)}</span><strong>${esc(d.name)}</strong><span class="muted small">${esc(d.os || '')} ${esc(d.arch || '')} · last seen ${esc(fmtTime(d.last_heartbeat_at))}</span><span class="growth"><button class="btn small" data-revoke-device="${esc(d.id)}" ${d.state === 'revoked' ? 'disabled' : ''}>Revoke</button></span></div>`).join('') : '<div class="muted small">No trusted devices enrolled yet.</div>'}</div></div>
+    <div class="muted small" style="margin:12px 2px;">Security: per-device binding, HttpOnly session cookies for browsers, optional Ed25519 request signatures for Node agents, profile enforcement, revocation, audit trail and emergency revoke-all. The Mac must be powered on and connected to execute local work; offline state is shown honestly.</div></div>`;
+}
+async function createPairingCode() {
+  const profile = $('#v3-pair-profile')?.value || 'operator';
+  const relayBase = $('#v3-relay-base')?.value.trim(); if (relayBase) localStorage.setItem('shall.v3.relay', relayBase);
+  try {
+    const data = await post('/api/v1/devices/pairing', { label: 'Mobile remote', permissionProfile: profile });
+    state.remotePair = { code: data.code, expiresInSeconds: data.expiresInSeconds, permissionProfile: data.permissionProfile || profile };
+    renderRemote(); toast('Pairing code created — it expires in 15 minutes and can be used once.');
+    const base = (relayBase || localStorage.getItem('shall.v3.relay') || '').replace(/\/$/, '');
+    if (base) renderPairQr(`${base}/pair?code=${encodeURIComponent(data.code)}`);
+  } catch (error) { toast(error.message); }
+}
+async function renderPairQr(url) {
+  const el = $('#v3-qr'); if (!el) return;
+  try {
+    const data = await post('/api/v1/remote/qr', { text: url });
+    const img = document.createElement('img'); img.alt = 'QR code to open the Short-lived Shall pairing page'; img.width = 220; img.height = 220;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data.svg);
+    el.innerHTML = ''; el.appendChild(img);
+    const caption = document.createElement('div'); caption.className = 'muted small'; caption.textContent = 'Scan with your phone camera to open the short-lived pairing page.';
+    el.appendChild(caption);
+  } catch { el.innerHTML = '<span class="muted small">QR unavailable — use the code or URL above.</span>'; }
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+function renderSettings() {
+  const theme = document.documentElement.dataset.theme;
+  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
+    <div class="setting-grid">
+      <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button></div></div>
+      <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/">Classic dashboard</a><a class="btn" href="/#settings">Providers &amp; devices</a></div></div>
+      <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/#cost">Cost &amp; governance</a></div>
+      <div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
+    </div>
+    <div class="card" style="margin-top:10px;"><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Modals / palette / conversation menu
+// ---------------------------------------------------------------------------
+function openModal(html) {
+  modalReturnFocus = document.activeElement;
+  const overlay = $('#v3-modal'); const box = $('#v3-modal-box'); const app = $('#v3-app');
+  box.innerHTML = html; overlay.hidden = false;
+  if (app) { app.inert = true; app.setAttribute('aria-hidden', 'true'); }
+  box.focus({ preventScroll: true });
+}
+function closeModal() {
+  $('#v3-modal').hidden = true; $('#v3-modal-box').innerHTML = '';
+  const app = $('#v3-app'); if (app) { app.inert = false; app.removeAttribute('aria-hidden'); }
+  if (modalReturnFocus?.focus) { try { modalReturnFocus.focus({ preventScroll: true }); } catch { /* element gone */ } }
+  modalReturnFocus = null;
+}
+function openConversationMenu(id) {
+  const c = state.conversations.find((x) => x.id === id); if (!c) return;
+  openModal(`<h2 id="v3-modal-title">${esc(c.title)}</h2><p>${c.messageCount} message${c.messageCount === 1 ? '' : 's'} · updated ${esc(fmtTime(c.updatedAt))}</p>
+    <div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap;">
+      <button class="btn" id="conv-rename">Rename</button><button class="btn" id="conv-pin">${c.pinned ? 'Unpin' : 'Pin'}</button>
+      <button class="btn" id="conv-archive">Archive</button><button class="btn danger" id="conv-delete">Delete</button><button class="btn ghost" id="conv-close">Close</button></div>`);
+  $('#conv-close').onclick = closeModal;
+  $('#conv-rename').onclick = async () => { const title = prompt('Rename conversation', c.title); if (!title || !title.trim()) return; try { await patch(`/api/v1/conversations/${id}`, { projectId: state.projectId, title: title.trim() }); closeModal(); await loadConversations(); toast('Conversation renamed.'); } catch (e) { toast(e.message); } };
+  $('#conv-pin').onclick = async () => { try { await post(`/api/v1/conversations/${id}/${c.pinned ? 'unpin' : 'pin'}`, { projectId: state.projectId }); closeModal(); await loadConversations(); } catch (e) { toast(e.message); } };
+  $('#conv-archive').onclick = async () => { try { await post(`/api/v1/conversations/${id}/archive`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; state.messages = []; renderChat(); } await loadConversations(); toast('Conversation archived.'); } catch (e) { toast(e.message); } };
+  $('#conv-delete').onclick = async () => { if (!confirm('Delete this conversation? It is soft-deleted and can be restored by the owner.')) return; try { await post(`/api/v1/conversations/${id}/delete`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; state.messages = []; renderChat(); } await loadConversations(); toast('Conversation deleted (recoverable).'); } catch (e) { toast(e.message); } };
+}
+function buildPaletteItems() {
+  const items = [];
+  for (const n of NAV) items.push({ label: `Go to ${n.label}`, kind: 'view', run: () => setView(n.id) });
+  items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
+  items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
+  items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
+  items.push({ label: 'Show items waiting for my decision', kind: 'filter', run: () => setView('actions') });
+  items.push({ label: 'Connect a phone (Remote Control)', kind: 'action', run: () => setView('remote') });
+  items.push({ label: 'Toggle theme', kind: 'action', run: () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); } });
+  for (const p of state.projects) items.push({ label: `Switch project — ${p.name}`, kind: 'project', run: () => selectProject(p.id) });
+  for (const c of state.conversations) items.push({ label: `Open conversation — ${c.title}`, kind: 'conversation', run: () => openConversation(c.id) });
+  return items;
+}
+function renderPalette() {
+  const q = $('#v3-palette-input').value.trim().toLowerCase();
+  const items = state.paletteItems.filter((i) => !q || i.label.toLowerCase().includes(q)).slice(0, 18);
+  state.paletteVisible = items;
+  $('#v3-palette-list').innerHTML = items.length ? `<div class="palette-group-label">Actions</div>` + items.map((i, idx) => `<button class="palette-item" data-palette-index="${idx}"><span>${esc(i.label)}</span><span class="kind">${esc(i.kind)}</span></button>`).join('') : '<div class="empty" style="padding:24px;"><p>No matching command.</p></div>';
+}
+function openPalette() {
+  state.paletteItems = buildPaletteItems(); state.paletteVisible = state.paletteItems;
+  $('#v3-palette').hidden = false; const input = $('#v3-palette-input'); input.value = ''; renderPalette(); input.focus();
+}
+function closePalette() { $('#v3-palette').hidden = true; }
+async function runPaletteIndex(index) {
+  const item = state.paletteVisible?.[index]; if (!item) return;
+  closePalette(); await item.run();
+}
+
+// ---------------------------------------------------------------------------
+// Delegated events
+// ---------------------------------------------------------------------------
+function handleViewClick(e) {
+  const t = e.target.closest('button, [data-suggestion]'); if (!t) return;
+  if (t.dataset.view) { e.preventDefault(); setView(t.dataset.view); return; }
+  if (t.dataset.suggestion) { const ta = $('#v3-input'); ta.value = t.dataset.suggestion; autosize(); saveDraft(); ta.focus(); return; }
+  if (t.dataset.openConversation !== undefined) { if (t.dataset.openConversation) openConversation(t.dataset.openConversation); return; }
+  if (t.dataset.openProgress) { state.progressExpanded.add(t.dataset.openProgress); saveExpanded(); setView('progress').then(() => loadProgressDetail(t.dataset.openProgress, { silent: true })); return; }
+  if (t.dataset.cancelPrompt) { cancelPrompt(t.dataset.cancelPrompt); return; }
+  if (t.dataset.messageActions) { openConversationMenuForPrompt(t.dataset.messageActions); return; }
+  if (state.view === 'chat') return;
+  if (state.view === 'backlog') {
+    if (t.dataset.backlogFilter) { state.backlogId = t.dataset.backlogFilter; renderBacklog(); return; }
+    if (t.dataset.backlogCategory) { state.backlogCategory = state.backlogCategory === t.dataset.backlogCategory ? 'all' : t.dataset.backlogCategory; renderBacklog(); return; }
+    if (t.dataset.backlogMode) { state.backlogMode = t.dataset.backlogMode; renderBacklog(); return; }
+    if (t.hasAttribute('data-open-new-backlog')) { openNewBacklogModal(); return; }
+    if (t.dataset.releasePrompt) { promptAction('release', t.dataset.releasePrompt, 'Release this prompt to the scheduler?'); return; }
+    if (t.hasAttribute('data-bulk-clear')) { state.backlogSelected.clear(); renderBacklog(); return; }
+    if (t.hasAttribute('data-bulk-cancel')) { bulkCancel(); return; }
+    if (t.hasAttribute('data-bulk-priority')) { bulkChange('priority'); return; }
+    if (t.hasAttribute('data-bulk-move')) { bulkChange('move'); return; }
+    return;
+  }
+  if (state.view === 'progress') {
+    if (t.dataset.progressFilter) {
+      if (t.dataset.progressFilter === 'all') state.progressFilters.clear();
+      else if (state.progressFilters.has(t.dataset.progressFilter)) state.progressFilters.delete(t.dataset.progressFilter);
+      else state.progressFilters.add(t.dataset.progressFilter);
+      loadProgress().catch((e) => toast(e.message)); return;
+    }
+    if (t.dataset.expand) {
+      const mode = t.dataset.expand;
+      if (mode === 'none') state.progressExpanded.clear();
+      else if (mode === 'all') state.progress.forEach((p) => state.progressExpanded.add(p.id));
+      else {
+        const cats = mode === 'active' ? ['in_progress'] : mode === 'blocked' ? ['blocked'] : ['action_required'];
+        state.progress.filter((p) => p.categories.some((c) => cats.includes(c))).forEach((p) => state.progressExpanded.add(p.id));
+      }
+      saveExpanded(); renderProgress(); return;
+    }
+    if (t.dataset.verifyCriterion) { verifyCriterion(t.dataset.verifyCriterion, t.dataset.promptId); return; }
+    if (t.dataset.reopenCriterion) { reopenCriterion(t.dataset.reopenCriterion, t.dataset.promptId); return; }
+    if (t.dataset.removeCriterion) { removeCriterion(t.dataset.removeCriterion, t.dataset.promptId); return; }
+    if (t.hasAttribute('data-add-scope')) { addScope(t.dataset.promptId); return; }
+    if (t.dataset.retryPrompt) { promptAction('retry', t.dataset.retryPrompt, 'Retry this prompt from the queue?'); return; }
+    return;
+  }
+  if (state.view === 'actions') { if (t.dataset.resolveAction) resolveAction(t.dataset.resolveAction, t.dataset.status); return; }
+  if (state.view === 'remote') {
+    if (t.id === 'v3-new-pairing') { createPairingCode(); return; }
+    if (t.id === 'v3-save-relay') { localStorage.setItem('shall.v3.relay', $('#v3-relay-base').value.trim()); toast('Relay address saved on this device.'); return; }
+    if (t.id === 'v3-copy-pair') { const base = ($('#v3-relay-base')?.value || localStorage.getItem('shall.v3.relay') || '').replace(/\/$/, ''); const url = `${base}/pair?code=${encodeURIComponent(state.remotePair?.code || '')}`; navigator.clipboard?.writeText(url).then(() => toast('Pairing URL copied.')).catch(() => toast('Clipboard unavailable — select the URL manually.')); return; }
+    if (t.id === 'v3-open-pair') { const base = ($('#v3-relay-base')?.value || '').replace(/\/$/, ''); if (base) window.open(`${base}/pair?code=${encodeURIComponent(state.remotePair?.code || '')}`, '_blank', 'noopener'); return; }
+    if (t.dataset.revokeDevice) { revokeDevice(t.dataset.revokeDevice); return; }
+    if (t.id === 'v3-revoke-all-sessions') { revokeAllSessions(); return; }
+    return;
+  }
+  if (state.view === 'settings') {
+    if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
+    if (t.id === 'v3-reload') { location.reload(); return; }
+  }
+}
+function handleViewChange(e) {
+  const t = e.target;
+  if (t.dataset.movePrompt) { const id = t.dataset.movePrompt; patch(`/api/v1/prompts/${id}/backlog`, { projectId: state.projectId, backlogId: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
+  if (t.dataset.priorityPrompt) { const id = t.dataset.priorityPrompt; patch(`/api/v1/prompts/${id}/priority`, { projectId: state.projectId, priority: t.value }).then(() => loadBacklog()).catch((err) => toast(err.message)); return; }
+  if (t.dataset.selectPrompt) {
+    if (t.checked) state.backlogSelected.add(t.dataset.selectPrompt); else state.backlogSelected.delete(t.dataset.selectPrompt);
+    renderBacklog(); return;
+  }
+  if (t.id === 'v3-backlog-q') { state.backlogQuery = t.value; renderBacklog(); const q = $('#v3-backlog-q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } return; }
+  if (t.id === 'v3-progress-q') { state.progressQuery = t.value.trim(); loadProgress().catch((err) => toast(err.message)); return; }
+}
+async function promptAction(action, id, question) {
+  if (!confirm(question)) return;
+  try { await post(`/api/v1/prompts/${encodeURIComponent(id)}/${action}`, { projectId: state.projectId }); toast('Updated.'); if (state.view === 'backlog') await loadBacklog(); else if (state.view === 'progress') await loadProgress(); }
+  catch (error) { toast(error.message); }
+}
+async function bulkCancel() {
+  const ids = [...state.backlogSelected]; if (!ids.length) return;
+  if (!confirm(`Cancel ${ids.length} selected prompt${ids.length === 1 ? '' : 's'}? Running work will be asked to stop cooperatively.`)) return;
+  let ok = 0; for (const id of ids) { try { await post(`/api/v1/prompts/${id}/cancel`, { projectId: state.projectId }); ok++; } catch { /* report count below */ } }
+  state.backlogSelected.clear(); await loadBacklog(); toast(`${ok} of ${ids.length} cancellation request(s) accepted.`);
+}
+async function bulkChange(kind) {
+  const ids = [...state.backlogSelected]; if (!ids.length) return;
+  if (kind === 'priority') {
+    const value = prompt('New priority for selected prompts: low, medium, high or critical', 'high'); if (!value || !['low','medium','high','critical'].includes(value)) return;
+    let ok = 0; for (const id of ids) { try { await patch(`/api/v1/prompts/${id}/priority`, { projectId: state.projectId, priority: value }); ok++; } catch { /* count */ } }
+    state.backlogSelected.clear(); await loadBacklog(); toast(`${ok} prompt(s) updated.`);
+  } else if (kind === 'move') {
+    const options = state.backlogs.filter((b) => !b.archivedAt).map((b) => `${b.id} — ${b.name}`).join('\n');
+    const id = prompt('Move selected prompts to which backlog id?\n\n' + options, state.backlogs[0]?.id || 'bl_general'); if (!id) return;
+    let ok = 0; for (const promptId of ids) { try { await patch(`/api/v1/prompts/${promptId}/backlog`, { projectId: state.projectId, backlogId: id }); ok++; } catch { /* count */ } }
+    state.backlogSelected.clear(); await loadBacklog(); toast(`${ok} prompt(s) moved.`);
+  }
+}
+async function revokeDevice(id) {
+  if (!confirm('Revoke this device? Its signed requests and browser sessions stop working immediately.')) return;
+  try { await post(`/api/v1/devices/${encodeURIComponent(id)}/revoke`, {}); await loadRemote(); toast('Device revoked.'); } catch (error) { toast(error.message); }
+}
+async function revokeAllSessions() {
+  if (!confirm('Revoke all remote browser sessions? Paired devices will need to pair again; signed device agents keep their own device credentials until revoked.')) return;
+  try { const r = await post('/api/v1/remote/revoke-all', {}); toast(`Revoked ${r.revokedSessions} remote session(s).`); await loadRemote(); } catch (error) { toast(error.message); }
+}
+
+// ---------------------------------------------------------------------------
+// Static event binding
+// ---------------------------------------------------------------------------
+function bindStatic() {
+  $('#v3-new-chat').addEventListener('click', newChat);
+  $('#v3-search-open').addEventListener('click', openPalette);
+  $('#v3-palette-open').addEventListener('click', openPalette);
+  $('#v3-collapse').addEventListener('click', () => { if (innerWidth <= 980) closeSidebar(); else { const a = $('#v3-app'); a.classList.toggle('collapsed'); localStorage.setItem('shall.v3.collapsed', a.classList.contains('collapsed') ? '1' : '0'); } });
+  $('#v3-menu').addEventListener('click', openSidebar);
+  $('#v3-scrim').addEventListener('click', closeSidebar);
+  $('#v3-theme-toggle').addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); });
+  $('#v3-project-select').addEventListener('change', (e) => selectProject(e.target.value));
+  $('#v3-agent-select').addEventListener('change', () => {});
+  $('#v3-panel-toggle').addEventListener('click', togglePanel);
+  $('#v3-panel-close').addEventListener('click', togglePanel);
+  $('#v3-send').addEventListener('click', sendPrompt);
+  $('#v3-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrompt(); } });
+  $('#v3-input').addEventListener('input', () => { autosize(); saveDraft(); });
+  $('#v3-files').addEventListener('change', (e) => { state.pendingFiles.push(...e.target.files); e.target.value = ''; renderAttachChips(); });
+  $('#v3-mode').addEventListener('change', (e) => toast(MODE_HELP[e.target.value] || ''));
+  $('#v3-queue-mode').addEventListener('change', (e) => { $('#v3-schedule-row').hidden = false; $('#v3-schedule-at').style.display = e.target.value === 'schedule' ? '' : 'none'; });
+  $('#v3-nav').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+  $('#v3-bottom').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+  $('#v3-projects').addEventListener('click', (e) => { const b = e.target.closest('[data-project-id]'); if (b) selectProject(b.dataset.projectId); });
+  $('#v3-conversations').addEventListener('click', (e) => {
+    const menu = e.target.closest('[data-conversation-menu]'); if (menu) { openConversationMenu(menu.dataset.conversationMenu); return; }
+    const open = e.target.closest('[data-open-conversation]'); if (open) openConversation(open.dataset.openConversation);
+  });
+  const viewEl = $('#v3-view');
+  viewEl.addEventListener('click', handleViewClick);
+  viewEl.addEventListener('change', handleViewChange);
+  viewEl.addEventListener('input', (e) => { if (e.target.id === 'v3-backlog-q') { state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t); handleViewChange._t = setTimeout(() => { const v = $('#v3-view'); if (state.view === 'backlog') renderBacklog(); }, 180); } });
+  viewEl.addEventListener('toggle', (e) => {
+    const details = e.target.closest?.('details[data-progress-id]'); if (!details || state.view !== 'progress') return;
+    const id = details.dataset.progressId;
+    if (details.open) { state.progressExpanded.add(id); saveExpanded(); loadProgressDetail(id, { silent: true }); }
+    else { state.progressExpanded.delete(id); saveExpanded(); }
+  }, true);
+  viewEl.addEventListener('click', (e) => {
+    const remove = e.target.closest('[data-remove-file]'); if (remove) { state.pendingFiles.splice(Number(remove.dataset.removeFile), 1); renderAttachChips(); }
+  });
+  // modal/palette backdrop + Escape
+  $('#v3-modal').addEventListener('click', (e) => { if (e.target.id === 'v3-modal') closeModal(); });
+  $('#v3-palette').addEventListener('click', (e) => { if (e.target.id === 'v3-palette') closePalette(); });
+  $('#v3-palette-input').addEventListener('input', renderPalette);
+  $('#v3-palette-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closePalette(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); const n = state.paletteVisible.length; if (!n) return;
+      state.paletteIndex = (state.paletteIndex + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+      $$('.palette-item').forEach((el, i) => el.classList.toggle('active', i === state.paletteIndex));
+    } else if (e.key === 'Enter') { e.preventDefault(); runPaletteIndex(state.paletteIndex); }
+  });
+  $('#v3-palette-list').addEventListener('click', (e) => { const b = e.target.closest('[data-palette-index]'); if (b) runPaletteIndex(Number(b.dataset.paletteIndex)); });
+  document.addEventListener('keydown', (e) => {
+    const meta = e.metaKey || e.ctrlKey;
+    if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); if ($('#v3-palette').hidden) openPalette(); else closePalette(); return; }
+    if (meta && e.key.toLowerCase() === 'b') { e.preventDefault(); $('#v3-collapse').click(); return; }
+    if (meta && e.key.toLowerCase() === 'n') { e.preventDefault(); newChat(); return; }
+    if (e.key === 'Escape') {
+      if (!$('#v3-palette').hidden) { closePalette(); return; }
+      if (!$('#v3-modal').hidden) { closeModal(); return; }
+      if ($('#v3-app').classList.contains('sidebar-open')) { closeSidebar(); return; }
+    }
+    if (e.metaKey && e.key === 'Enter') { e.preventDefault(); sendPrompt(); }
+  });
+  if (localStorage.getItem('shall.v3.collapsed') === '1' && innerWidth > 980) $('#v3-app').classList.add('collapsed');
+}
+function togglePanel() {
+  const panel = $('#v3-panel'); panel.hidden = !panel.hidden;
+  if (!panel.hidden) renderContextPanel();
+}
+function renderContextPanel() {
+  const p = state.progress.find((x) => x.id === state.messages.at(-1)?.id) || state.progress[0];
+  $('#v3-panel-body').innerHTML = `<div class="panel-card"><h3>Current workspace</h3><div class="muted small">${esc(state.projects.find((x) => x.id === state.projectId)?.name || 'All projects')} · ${state.messages.length} messages in this chat</div></div>
+    ${state.messages.at(-1) ? `<div class="panel-card"><h3>Latest prompt</h3><div class="small">${esc(state.messages.at(-1).title || state.messages.at(-1).prompt_text.slice(0, 120))}</div><div style="margin-top:7px;">${rawBadge(state.messages.at(-1).status)}</div></div>` : ''}
+    ${p ? `<div class="panel-card"><h3>${esc(p.title)}</h3><div class="row">${statusBadge(p.ownerCategory, p.status)}<span class="muted small">${p.measuring ? p.percent + '% verified' : 'Assessing scope'}</span></div><div class="progress-bar" role="progressbar" aria-label="Verified completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.percent ?? 0}" style="margin-top:8px;"><i style="width:${p.measuredPercent ?? p.percent ?? 0}%"></i></div><button class="btn small" style="margin-top:9px;" data-open-progress="${esc(p.id)}">Open progress</button></div>` : '<div class="panel-card muted small">No prompt selected yet.</div>'}
+    <div class="panel-card"><h3>How progress works</h3><div class="muted small">Only verified acceptance criteria earn completion credit. A response, a plan or an opened PR alone never advances the percentage.</div></div>`;
+}
+function openConversationMenuForPrompt(id) {
+  const m = state.messages.find((x) => x.id === id); if (!m) return;
+  openModal(`<h2 id="v3-modal-title">${esc(m.title || m.prompt_text.slice(0, 90))}</h2><p>${esc(fmtTime(m.created_at))} · ${esc(m.status)}</p><div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap;"><button class="btn" id="msg-progress">Progress &amp; evidence</button><button class="btn" id="msg-copy">Copy prompt</button><button class="btn ghost" id="msg-close">Close</button></div>`);
+  $('#msg-close').onclick = closeModal;
+  $('#msg-progress').onclick = () => { closeModal(); state.progressExpanded.add(id); saveExpanded(); setView('progress').then(() => loadProgressDetail(id, { silent: true })); };
+  $('#msg-copy').onclick = () => { navigator.clipboard?.writeText(m.prompt_text).then(() => toast('Prompt copied.')).catch(() => toast('Clipboard unavailable.')); closeModal(); };
+}
+
+async function init() {
+  initTheme(); bindStatic();
+  await loadProjects(); await loadRoles();
+  renderHeader(); renderNav(); renderConversationList();
+  await loadConversations();
+  $('#v3-composer-wrap').hidden = state.view !== 'chat';
+  await setView(state.view);
+  await refreshBadges();
+  renderAttachChips(); restoreDraft();
+}
+init().catch((error) => {
+  const el = $('#v3-view');
+  if (el) el.innerHTML = `<div class="empty"><h3>Shall could not start</h3><p>${esc(error.message)}</p><button class="btn" onclick="location.reload()">Reload</button></div>`;
+});

@@ -1,5 +1,18 @@
 # Current Checkpoint
 
+## CP-2026-12-21-035 — V3.0 product foundation: premium workspace, Backlog, Progress, Action Required and shared Remote Runtime
+
+**Status: private development branch; 490 tests (489 pass, 1 skipped uninitialized vendor submodule); V3.0 addendum only partially delivered — see `V3_ADDENDUM_TRACEABILITY.md`.**
+
+- **Repository safety:** active checkout moved to `/Users/shall/Documents/Peraonal/Work/ShallControlCenter` on local disk; iCloud path retained as frozen backup; DSH workspace project link repointed; live runtime restarted from local repo on `127.0.0.1:3995`.
+- **Shared authoritative runtime:** `apps/remote-relay` now authenticates (device signatures or hashed HttpOnly browser sessions) and proxies to one runtime at `SHALL_RUNTIME_URL`; it no longer calls `createApp()` or creates a second queue. Public `/pair` page enables one-time pairing bootstrap; permission profiles viewer/operator/reviewer/owner; revoke all; offline 502.
+- **V3 product layer:** migration `0014_v3_product`: `backlogs`, `conversations`, `prompt_revisions`, `acceptance_criteria`, `progress_scope_events`, `action_items`, `remote_sessions`, prompt_run columns for backlog/conversation/parent/schedule/dependencies; `@shall/shall-product` services and HTTP APIs. `prompt_runs` remains the one scheduler queue.
+- **Progress semantics:** exact five owner colors in light/dark with text/icons; weighted verified completion (`100 × verified weight / current scope weight`); evidence required; scope added/removed/reopened recalculates and records events; default collapsed progress rows; filter chips/counts; live polling preserves expansion.
+- **Scheduler:** scheduled prompts gated by `scheduled_for`; finish-to-start dependencies gated by terminal successful state; backlog waiting items released explicitly to queue; queued pause/resume-by-release; failed/cancelled retry; modes Think and Autonomous added (autonomous uses the same controlled workspace-write loop).
+- **V3 workspace at `/v3`:** original warm-neutral Claude-inspired shell with sidebar, chat, rich response rendering, composer attachments/drafts/stop, Backlog list/Kanban/bulk, Progress, Action Required, Remote Control pairing + QR, Agents, Plugins/Artifacts honest empty states, Automations scheduled list, Settings/theme, Cmd+K palette, mobile bottom navigation. Legacy dashboard stays at `/` for compatibility and has an "Open new workspace" link.
+- **Visual verification:** headless Chrome audit of `/v3` on an isolated synthetic DB: rich table/diff/callout/tasks render, 0 console/page errors, progress rows initially collapsed, mobile 390/390 no overflow, palette 18 commands. After accessibility fixes: 0 axe violations in chat and progress.
+- **Still not implemented / partial:** general Plugin framework + Plugin Studio, Artifacts, full recurring automations, notifications push/quiet hours, owner briefings, desktop packaging/menu bar, full streaming/SSE replay/offline outbox, mobile real-device test, real plugin isolation and many V3 list/management actions. Do not claim V3.0 complete.
+
 ## CP-2026-12-21-034 — Swarm integration & module wiring (20 workers, runtime cap 8)
 
 **Status: private integration branch; full suite 474/474 green; all worker worktrees integrated and removed; still not public-release/production-complete.**

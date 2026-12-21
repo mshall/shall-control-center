@@ -1,5 +1,20 @@
 # Next Actions
 
+## 2026-12-21 — V3.0 addendum execution (in progress)
+
+Delivered slice: local-disk repository; one authoritative runtime behind authenticated remote relay; browser pairing + profiles + sessions; migration 0014; product services/APIs for conversations, named backlogs, evidence-based progress, action center, prompt revisions; schedule/dependency-aware scheduler; V3 premium workspace at `/v3` with Backlog, Progress, Action Required, remote pairing/QR, palette, mobile bottom nav, rich rendering and theme.
+
+Next implementation waves (full register: `V3_ADDENDUM_TRACEABILITY.md`):
+1. Plugin ecosystem: versioned manifest/registry, permission review, install/configure/enable/disable/update/rollback/uninstall, controlled execution isolation; Plugin Studio (visual/code/AI); plugin marketplace and UI tabs. Do not fake sandbox isolation.
+2. Artifacts: versioned artifact records/API/UI with previews, downloads, compare/restore and isolated interactive rendering.
+3. Complete backlog/conversation management: drag reorder, duplicate/split/merge/convert, branch/duplicate/folders, saved filters, timeline/calendar views, dependency editing and overlap analysis.
+4. Remote: physical-device and separate-network test, guided NetBird/Tailscale eligibility/check, push, passkey/biometric reauth, rate limiting, SSE/event replay/idempotent commands/offline outbox with state revalidation, host keep-awake option.
+5. Desktop packaging: evaluate Tauri/native wrapper sharing the same UI/APIs; menu-bar status, multiple windows, deep links, launch-at-login, native notifications, graceful background-task shutdown.
+6. Notifications/automations/briefings: recurring schedule engine over the same queue, triggers, quiet hours/dedupe/push preferences, factual daily/weekly owner brief with record links.
+7. Full acceptance tests 01–25, synthetic 10k prompt/50k event scale, real screenshots across desktop/mobile/dark/RTL; record real-device/external blockers honestly.
+
+---
+
 ## 2026-12-21 — after 20-worker swarm integration (474/474 tests)
 
 Completed since the previous list: legacy project-scope gaps closed; worktree lifecycle/API/UI; migration tests; backup core hardening + encrypted attachments; visual/a11y audits + fixes; resource telemetry/scheduler; ops CLI; custom adapters; knowledge governance; handoff export/replace; rich render core + assistant wiring; live local AI verification; privacy scanner.

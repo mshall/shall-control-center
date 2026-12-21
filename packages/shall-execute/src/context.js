@@ -29,7 +29,7 @@ const DEFAULT_POLICY = Object.freeze({
 });
 
 const PERMISSION_PROFILES = new Set(['ask-only', 'read-only', 'project-default', 'workspace-write', 'owner-authorized']);
-const MODES = new Set(['ask', 'plan', 'execute', 'review', 'research', 'discuss']);
+const MODES = new Set(['ask', 'think', 'plan', 'execute', 'review', 'research', 'discuss', 'autonomous']);
 
 function requiredString(value, field, max = 256) {
   if (typeof value !== 'string' || !value.trim() || value.length > max) {
@@ -143,7 +143,7 @@ export function createExecutionContext(db, input = {}, { ownerId } = {}) {
     throw new ExecutionContextError('context/invalid-branch', 'branch contains unsupported characters');
   }
 
-  const defaultProfile = mode === 'ask' || mode === 'discuss' || mode === 'research' ? 'ask-only'
+  const defaultProfile = mode === 'ask' || mode === 'think' || mode === 'discuss' || mode === 'research' ? 'ask-only'
     : mode === 'plan' || mode === 'review' ? 'read-only'
       : 'workspace-write';
   const permissionProfile = input.permissionProfile == null ? defaultProfile : String(input.permissionProfile);
@@ -151,7 +151,7 @@ export function createExecutionContext(db, input = {}, { ownerId } = {}) {
     throw new ExecutionContextError('context/invalid-permission-profile', `unknown permission profile '${permissionProfile}'`);
   }
   if ((permissionProfile === 'owner-authorized' || permissionProfile === 'workspace-write') &&
-      !['execute'].includes(mode) && mode !== 'plan') {
+      !['execute', 'autonomous'].includes(mode) && mode !== 'plan') {
     throw new ExecutionContextError('context/permission-mismatch', `permission profile '${permissionProfile}' is not valid for mode '${mode}'`);
   }
 

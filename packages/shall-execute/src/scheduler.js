@@ -561,6 +561,12 @@ export class DurablePromptScheduler {
         SELECT r.id, r.project_id FROM prompt_runs r
         JOIN projects p ON p.id = r.project_id
         WHERE r.status = 'queued' AND r.cancel_requested = 0
+          AND (r.scheduled_for IS NULL OR r.scheduled_for <= ?)
+          AND NOT EXISTS (
+            SELECT 1 FROM json_each(r.dependencies_json) dep
+            JOIN prompt_runs d ON d.id = dep.value
+            WHERE d.status NOT IN ('completed','cancelled')
+          )
           AND (SELECT COUNT(*) FROM prompt_runs a
                WHERE a.project_id = r.project_id AND a.status = 'running'
                  AND a.lease_expires_at IS NOT NULL AND a.lease_expires_at > ?) < ?
@@ -568,7 +574,7 @@ export class DurablePromptScheduler {
           CASE r.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
           COALESCE(p.queue_last_dispatched_at, '') ASC,
           r.created_at ASC, r.rowid ASC
-        LIMIT 1`).get(nowIso, this.perProjectConcurrency);
+        LIMIT 1`).get(nowIso, nowIso, this.perProjectConcurrency);
       if (!candidate) {
         this.db.exec('COMMIT');
         return null;

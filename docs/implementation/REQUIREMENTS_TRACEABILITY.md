@@ -39,3 +39,7 @@ This table is the evidence-based reconciliation for the maturation mission. Olde
 | A11Y-01 | Accessibility/performance baseline | Verified baseline + post-fix targeted recheck | `a11y-perf-audit.mjs`; `ACCESSIBILITY_PERFORMANCE_REPORT.md`; `visual-fixes-2026-12-21.json` | Baseline 12/15 runs had color-contrast violations; post-fix constructed rich page 0 axe violations; modal focus/Escape passes; API p95 ~2ms, tab rAF p50 ~14.6ms. Limited conditions. |
 
 No item above is marked complete solely from documentation.
+
+## V3.0 addendum (2026-12-21)
+
+The Master Execution Prompt V3.0 addendum is merged into this roadmap via `docs/implementation/V3_ADDENDUM_TRACEABILITY.md` (section-by-section status, evidence, explicit gaps) and `ARCHITECTURE_DECISIONS.md` ADR-009…ADR-013. Delivered in this slice: shared authoritative remote runtime, browser remote sessions/profiles/pairing, conversations, named backlogs, evidence-based progress with exact semantic colors, action center, schedule/dependency-aware scheduler, V3 premium workspace `/v3`. **Not yet delivered:** general plugin framework/Plugin Studio, artifacts, notifications overhaul, recurring automations, owner briefings, desktop packaging, real-device remote verification and full V3 acceptance matrix. The addendum does not mark the overall product complete.

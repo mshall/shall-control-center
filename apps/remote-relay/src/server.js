@@ -1,33 +1,189 @@
-// Remote relay (Mode B, spec §18/§33) — serves the Shall Control Center API on
-// the private tailnet only, with enrolled-device Ed25519 signature auth on
-// every /api/* request. The shell HTML stays public-free too: everything goes
-// through device auth. Nothing binds publicly — enforced, not configured.
+// Shall Remote Relay (V3.0) — an authenticated private edge for the single
+// authoritative local runtime. It NEVER calls createApp(), never owns a queue,
+// scheduler, worker or second database of execution state.
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { createApp } from '@shall/local-runtime';
-import { assertPrivateBind, deviceAuth, isTailscaleAddress } from '@shall/shall-remote';
+import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { openStore } from '@shall/shall-store';
+import { DeviceService } from '@shall/shall-device';
+import {
+  assertPrivateBind, remoteAuth, authorizeRemoteRequest, requiredRemotePermission,
+  verifyRemoteSession, parseCookieHeader, createRemoteSession, REMOTE_SESSION_COOKIE,
+} from '@shall/shall-remote';
 
-const host = process.env.SHALL_BIND ?? '127.0.0.1';
-const port = Number(process.env.SHALL_RELAY_PORT ?? 3100);
-
-assertPrivateBind(host); // refuses public binds — hard fail at startup (§33)
-if (!isTailscaleAddress(host) && host !== '127.0.0.1' && host !== 'localhost') {
-  console.warn(`[remote-relay] note: binding to LAN address ${host}. Prefer the tailnet address (100.x) for mobile access.`);
+export function resolveRuntimeUrl(env = process.env) {
+  const raw = env.SHALL_RUNTIME_URL ?? `http://127.0.0.1:${env.SHALL_RUNTIME_PORT ?? 3995}`;
+  const url = new URL(raw);
+  if (!['127.0.0.1', 'localhost', '[::1]', '::1'].includes(url.hostname) && !/^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(url.hostname) && !/^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(url.hostname)) {
+    throw new Error('SHALL_RUNTIME_URL must point to the loopback or a private-network runtime');
+  }
+  if (url.username || url.password) throw new Error('SHALL_RUNTIME_URL must not contain credentials');
+  return url.origin;
 }
 
-const { app: inner, db } = createApp({});
-const app = new Hono();
-// Enrollment is the only unauthenticated endpoint: the one-time pairing code
-// (issued on the local shell, 15-min TTL) is the credential (spec §20).
-app.use('*', async (c, next) => {
-  if (c.req.method === 'POST' && c.req.path === '/api/v1/devices/enroll') return next();
-  return deviceAuth(db)(c, next);
-});
-app.all('*', (c) => inner.fetch(c.req.raw)); // proxy into the runtime app after auth
+export function resolveRelayDbPath(env = process.env) {
+  if (env.SHALL_DB_PATH) return resolve(env.SHALL_DB_PATH);
+  let root;
+  if (env.SHALL_DATA_DIR) root = resolve(env.SHALL_DATA_DIR);
+  else if (process.platform === 'darwin') root = join(homedir(), 'Library', 'Application Support', 'shall-control-center', 'data');
+  else if (process.platform === 'win32') root = join(env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'shall-control-center', 'data');
+  else root = join(env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'shall-control-center', 'data');
+  return join(root, 'shall-control-center.db');
+}
 
-serve({ fetch: app.fetch, hostname: host, port }, (info) => {
-  console.log(`Shall remote relay (Mode B) → http://${info.address}:${info.port}/ [device-auth required]`);
-  if (host === '127.0.0.1' || host === 'localhost') {
-    console.log('[remote-relay] loopback bind — for mobile access install Tailscale and restart with SHALL_BIND=<tailnet-IP>');
-  }
+const PAIR_PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#181613"><title>Pair with Shall</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f3eb;--surface:#fffdf8;--text:#231f1a;--muted:#6d6257;--line:#e5dccf;--accent:#a64b2a;--accent-ink:#fff;--ok:#166534;--err:#991b1b}
+@media(prefers-color-scheme:dark){:root{--bg:#171512;--surface:#211e1a;--text:#f0e9de;--muted:#b4a697;--line:#39332b;--accent:#e08a61;--accent-ink:#1a120d;--ok:#9fe6b8;--err:#ffc4c4}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+main{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:30px 26px;box-shadow:0 24px 70px rgba(50,30,10,.12)}
+.mark{width:42px;height:42px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:750;font-size:19px;margin-bottom:18px}
+h1{font-size:27px;line-height:1.15;letter-spacing:-.035em;margin:0 0 8px;font-family:Georgia,"Times New Roman",serif;font-weight:600}
+p{color:var(--muted);margin:0 0 22px}.row{display:grid;gap:7px;margin:14px 0}label{font-size:13px;font-weight:600}input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;color:var(--text);outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}button{width:100%;border:0;border-radius:12px;padding:14px 16px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:progress}.note{font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:18px}.err{color:var(--err);font-size:14px;min-height:21px;margin-top:10px}.help{font-size:12.5px;color:var(--muted);margin-top:14px}.help summary{cursor:pointer}
+</style></head><body><main>
+<div class="mark" aria-hidden="true">S</div>
+<h1>Pair this device with Shall</h1>
+<p>Pairing lets this browser control the Shall runtime on your Mac over your private network. Your Mac stays the execution host.</p>
+<form id="pair-form">
+<div class="row"><label for="code">Pairing code from your Mac</label><input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="8-character code" maxlength="16" required></div>
+<div class="row"><label for="name">Device name</label><input id="name" name="name" placeholder="My iPhone" maxlength="80" required></div>
+<button type="submit" id="pair-button">Pair this device</button>
+<div class="err" id="pair-error" role="alert"></div>
+</form>
+<details class="help"><summary>Where do I find the code?</summary><p style="margin-top:8px">On your Mac open Shall → Remote Control → Enable Remote Control, then choose <strong>New pairing code</strong>. Codes are single-use and expire after 15 minutes.</p></details>
+<div class="note">Only continue if you initiated this pairing on your own Mac. This page never exposes your projects, files, credentials or local models before pairing.</div>
+</main>
+<script>
+const form=document.getElementById('pair-form');const err=document.getElementById('pair-error');const btn=document.getElementById('pair-button');
+const initialCode=new URLSearchParams(location.search).get('code');if(initialCode)document.getElementById('code').value=initialCode.toUpperCase();
+form.addEventListener('submit',async(e)=>{e.preventDefault();err.textContent='';btn.disabled=true;btn.textContent='Pairing…';
+try{const res=await fetch('/api/v1/remote/pair',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:document.getElementById('code').value.trim(),name:document.getElementById('name').value.trim()})});
+const data=await res.json().catch(()=>({}));
+if(!res.ok){err.textContent=data.error||'Pairing failed. Create a new code on your Mac.';btn.disabled=false;btn.textContent='Pair this device';return}
+location.replace('/');}catch(error){err.textContent='Cannot reach your Mac right now. Check the private network and try again.';btn.disabled=false;btn.textContent='Pair this device'}
 });
+</script></body></html>`;
+
+function isPublicAsset(path, method) {
+  if (method !== 'GET' && method !== 'HEAD') return false;
+  return ['/manifest.webmanifest', '/sw.js', '/favicon.ico', '/icon.svg', '/icon-192.png', '/icon-512.png', '/brand.json'].includes(path);
+}
+
+/**
+ * Build the relay app. Exported for tests; server.js only listens when executed
+ * directly.
+ */
+export function createRelayApp({ db, runtimeUrl = resolveRuntimeUrl(), fetchImpl = fetch } = {}) {
+  if (!db) throw new Error('createRelayApp requires the shared store handle');
+  const base = new URL(runtimeUrl).origin;
+  const devices = new DeviceService(db);
+  const app = new Hono();
+
+  // Public: pairing page and minimal PWA assets. Never protected application data.
+  app.get('/pair', (c) => c.html(PAIR_PAGE));
+
+  app.post('/api/v1/remote/pair', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const code = String(body.code ?? '').trim().toUpperCase();
+    const name = String(body.name ?? '').trim().slice(0, 80);
+    if (!code || !name) return c.json({ error: 'pairing code and device name are required' }, 400);
+    try {
+      const tokenHash = createHash('sha256').update(code).digest('hex');
+      const pt = db.prepare('SELECT * FROM pairing_tokens WHERE token_hash = ?').get(tokenHash);
+      if (!pt) return c.json({ error: 'invalid pairing code' }, 401);
+      if (pt.used_at) return c.json({ error: 'pairing code already used' }, 401);
+      if (pt.expires_at <= new Date().toISOString()) return c.json({ error: 'pairing code expired' }, 401);
+      const profile = pt.permission_profile ?? 'operator';
+      const enrolled = devices.enroll({
+        code, name, os: 'web', arch: /iPhone|iPad/.test(c.req.header('user-agent') ?? '') ? 'ios' : 'web',
+        agentVersion: 'web-remote/1.0', publicKeyPem: null,
+      });
+      const session = createRemoteSession(db, { deviceId: enrolled.deviceId, permissionProfile: profile });
+      c.header('Set-Cookie', `${REMOTE_SESSION_COOKIE}=${session.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${30 * 24 * 60 * 60}`);
+      return c.json({ paired: true, deviceId: session.deviceId, permissionProfile: session.permissionProfile, expiresAt: session.expiresAt });
+    } catch (error) {
+      const message = String(error.message ?? 'pairing failed');
+      return c.json({ error: message.includes('Pairing code') ? message : 'pairing failed' }, 401);
+    }
+  });
+
+  app.use('*', async (c, next) => {
+    const method = c.req.method.toUpperCase();
+    const path = c.req.path;
+    if (path === '/pair') return next();
+    if (isPublicAsset(path, method)) return next();
+    // Legacy Node device-agent enrollment remains signature-bootstrap-free; it
+    // consumes a one-time code and returns a keypair/device id (no browser shell).
+    if (method === 'POST' && path === '/api/v1/devices/enroll') return next();
+
+    const cookies = parseCookieHeader(c.req.header('cookie'));
+    const token = cookies[REMOTE_SESSION_COOKIE];
+    if ((method === 'GET' || method === 'HEAD') && path === '/' && !token) return c.redirect('/pair', 302);
+    if ((method === 'GET' || method === 'HEAD') && path === '/' && token) {
+      const session = verifyRemoteSession(db, token, { touch: false });
+      if (!session.ok) return c.redirect('/pair', 302);
+    }
+    return remoteAuth(db)(c, next);
+  });
+
+  app.use('*', async (c, next) => {
+    const path = c.req.path;
+    if (path === '/pair' || path === '/api/v1/remote/pair' || path === '/api/v1/devices/enroll' || path.startsWith('/api/v1/health')) return next();
+    if (isPublicAsset(path, c.req.method.toUpperCase())) return next();
+    const profile = c.get('permissionProfile') ?? 'viewer';
+    const allowed = authorizeRemoteRequest(profile, c.req.method, path);
+    if (!allowed.ok) return c.json({ error: `remote permission denied: ${allowed.required} required`, required: allowed.required, profile }, 403);
+    return next();
+  });
+
+  app.all('*', async (c) => {
+    const method = c.req.method;
+    const target = `${base}${c.req.path}${new URL(c.req.url).search}`;
+    const headers = new Headers();
+    for (const [k, v] of c.req.raw.headers) {
+      const lower = k.toLowerCase();
+      if (['host', 'cookie', 'origin', 'referer', 'content-length', 'connection', 'transfer-encoding', 'accept-encoding', 'x-shall-remote-profile', 'x-shall-remote-device'].includes(lower)) continue;
+      headers.set(k, v);
+    }
+    headers.set('origin', base); // loopback runtime origin; browser origin is authenticated by this relay
+    const body = ['GET', 'HEAD'].includes(method) ? undefined : await c.req.arrayBuffer();
+    let upstream;
+    try {
+      upstream = await fetchImpl(target, { method, headers, body, redirect: 'manual' });
+    } catch {
+      return c.json({ error: 'Shall host is unavailable', offline: true }, 502);
+    }
+    const outHeaders = new Headers();
+    for (const [k, v] of upstream.headers) {
+      const lower = k.toLowerCase();
+      if (['content-encoding', 'content-length', 'transfer-encoding', 'connection'].includes(lower)) continue;
+      outHeaders.append(k, v);
+    }
+    outHeaders.set('x-shall-runtime', 'authoritative-proxy');
+    outHeaders.set('x-shall-auth', c.get('authMethod') ?? 'unknown');
+    return new Response(upstream.body, { status: upstream.status, headers: outHeaders });
+  });
+  return app;
+}
+
+export function startRelay({ env = process.env, db, fetchImpl = fetch } = {}) {
+  const host = env.SHALL_BIND ?? '127.0.0.1';
+  const port = Number(env.SHALL_RELAY_PORT ?? 3100);
+  assertPrivateBind(host);
+  const runtimeUrl = resolveRuntimeUrl(env);
+  const store = db ?? openStore(resolveRelayDbPath(env));
+  const app = createRelayApp({ db: store, runtimeUrl, fetchImpl });
+  const server = serve({ fetch: app.fetch, hostname: host, port }, (info) => {
+    console.log(`Shall remote relay → http://${info.address}:${info.port}/ [authenticated; authoritative runtime ${runtimeUrl}]`);
+  });
+  return { app, server, db: store, host, port, runtimeUrl };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  startRelay();
+}

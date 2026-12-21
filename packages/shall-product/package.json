@@ -1,0 +1,14 @@
+{
+  "name": "@shall/shall-product",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "V3.0 owner product layer: conversations, named backlogs, verified progress and action center",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@shall/shall-store": "*"
+  }
+}

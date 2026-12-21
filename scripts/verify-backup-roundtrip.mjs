@@ -189,6 +189,10 @@ export function seedFullApplicationState(db, { dataDir }) {
     repo_url: 'https://example.invalid/synthetic/beta.git', repo_path: 'synthetic/beta',
     queue_last_dispatched_at: null,
   });
+  insert('backlogs', {
+    id: 'bl_syn', name: 'Synthetic Backlog', scope_type: 'project', scope_id: 'p_alpha',
+    description: 'Synthetic named backlog for full-state coverage', position: 1, created_at: T0, updated_at: T0,
+  });
   insert('repositories', {
     id: 'repo_alpha', project_id: 'p_alpha', provider: 'github', owner: 'synthetic-org', name: 'alpha',
     url: 'https://example.invalid/synthetic/alpha.git', default_branch: 'main',
@@ -504,6 +508,20 @@ export function seedFullApplicationState(db, { dataDir }) {
     key: 'synthetic_backup_marker', value_json: JSON.stringify(markerSetting), updated_at: T0,
   });
 
+  // --- V3 product layer: conversations, verified progress and owner actions -----
+  insert('conversations', {
+    id: conversationId, project_id: 'p_alpha', title: 'Synthetic Alpha conversation',
+    pinned: 1, archived: 0, temporary: 0, created_at: '2026-12-20T10:05:00.000Z',
+    updated_at: '2026-12-20T10:05:04.000Z', last_message_at: '2026-12-20T10:05:04.000Z',
+    last_read_at: '2026-12-20T10:09:00.000Z', metadata_json: '{"synthetic":true}',
+  });
+  insert('conversations', {
+    id: 'conv_syn_beta', project_id: 'p_beta', title: 'Synthetic Beta conversation',
+    pinned: 0, archived: 0, temporary: 0, created_at: '2026-12-20T10:06:00.000Z',
+    updated_at: '2026-12-20T10:06:02.000Z', last_message_at: '2026-12-20T10:06:02.000Z',
+    metadata_json: '{}',
+  });
+
   // --- prompt runs + execution contexts (conversations) --------------------------
   insert('prompt_runs', {
     id: 'pr_syn_1', project_id: 'p_alpha', work_item_id: 'wi_child',
@@ -518,6 +536,8 @@ export function seedFullApplicationState(db, { dataDir }) {
     role: 'synthetic-builder', requested_role: 'synthetic-builder',
     capacity_json: JSON.stringify({ kind: 'local', model: 'synthetic/coder-test' }),
     updated_at: '2026-12-20T10:05:04.000Z',
+    backlog_id: 'bl_syn', conversation_id: conversationId, title: 'Synthetic Alpha progress',
+    version: 1, dependencies_json: '[]', metadata_json: '{}',
   });
   insert('prompt_runs', {
     id: 'pr_syn_2', project_id: 'p_beta', work_item_id: 'wi_beta',
@@ -533,6 +553,8 @@ export function seedFullApplicationState(db, { dataDir }) {
     heartbeat_at: '2026-12-20T10:06:01.500Z', attempts: 2,
     context_json: JSON.stringify({ conversation: 'conv_syn_beta', synthetic: true }),
     role: null, requested_role: null, capacity_json: null, updated_at: '2026-12-20T10:06:02.000Z',
+    backlog_id: 'bl_general', conversation_id: 'conv_syn_beta', title: 'Synthetic Beta follow-up',
+    version: 1, dependencies_json: '["pr_syn_1"]', metadata_json: '{}',
   });
   insert('execution_contexts', {
     id: 'ec_syn_1', prompt_run_id: 'pr_syn_1', work_item_id: 'wi_child',
@@ -553,6 +575,33 @@ export function seedFullApplicationState(db, { dataDir }) {
     environment: 'synthetic-local',
     execution_policy_json: JSON.stringify({ mode: 'ask', synthetic: true }),
     context_hash: sha256Text('synthetic-execution-context-beta'), created_at: '2026-12-20T10:06:00.500Z',
+  });
+  insert('prompt_revisions', {
+    id: 'prr_syn', prompt_id: 'pr_syn_1', version: 1, title: 'Synthetic Alpha progress',
+    prompt_text: 'Summarize the synthetic backup evidence for project Alpha.', changed_by: 'u_owner',
+    created_at: '2026-12-20T10:04:50.000Z',
+  });
+  insert('acceptance_criteria', {
+    id: 'ac_syn', prompt_id: 'pr_syn_1', project_id: 'p_alpha',
+    criterion: 'Synthetic evidence is restored and verifiable', why_it_matters: 'fixture coverage',
+    weight: 100, baseline_weight: 100, status: 'verified', evidence: 'Synthetic verification ✓',
+    verified_by: 'u_owner', verified_at: '2026-12-20T10:05:04.000Z',
+    scope_state: 'current', created_at: '2026-12-20T10:04:55.000Z', updated_at: '2026-12-20T10:05:04.000Z',
+  });
+  insert('progress_scope_events', {
+    id: 'pse_syn', prompt_id: 'pr_syn_1', criterion_id: 'ac_syn', kind: 'verified',
+    details_json: JSON.stringify({ evidence: 'Synthetic verification ✓' }), created_at: '2026-12-20T10:05:04.000Z',
+  });
+  insert('action_items', {
+    id: 'act_syn', project_id: 'p_alpha', prompt_id: 'pr_syn_1',
+    title: 'Synthetic owner decision', kind: 'decision', detail: 'Fixture action item requiring an owner response',
+    requested_by: 'synthetic-agent', options_json: '["approve","defer"]', status: 'open',
+    requires_reauthentication: 0, created_at: '2026-12-20T10:05:05.000Z',
+  });
+  insert('remote_sessions', {
+    id: 'rs_syn', device_id: 'dev_alpha', token_hash: sha256Text('synthetic-remote-session-token'),
+    permission_profile: 'operator', created_at: '2026-12-20T10:05:00.000Z',
+    expires_at: '2030-01-01T00:00:00.000Z', last_seen_at: '2026-12-20T10:05:01.000Z',
   });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
@@ -1070,7 +1119,11 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       startsWithSqliteHeader: restoredLooksLikeDb,
       dbSha256: restoredFileSha,
       dbSha256MatchesBackup: restoredFileSha === backup.dbSha256 && restoredFileSha === verified.dbSha256,
-      dbBytesMatchBackup: restoredFileBytes === sourceDbBytes,
+      // The encrypted payload carries a VACUUM INTO snapshot, whose physical
+      // page count can differ from the source file after additive migrations.
+      // Integrity means matching the snapshot hash, not matching an unrelated
+      // source-file byte count.
+      dbBytesMatchBackup: restoredFileSha === backup.dbSha256 && restoredFileSha === verified.dbSha256 && restoredFileBytes > 0,
       dbSha256UnchangedByReadOnlyChecks: restoredFileShaAfterRead === restoredFileSha,
       migrations: restored.migrations,
       migrationVersions: restoredMigrationVersions,

@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-21T04:38:29.562Z",
+  "syntheticProjectId": "p_9bccb464",
+  "chatSemantics": {
+    "activeConv": "Backup architecture review\n    \u00b7\u00b7\u00b7",
+    "table": 1,
+    "diffAdd": 1,
+    "callout": 1,
+    "tasks": 2,
+    "overflow": 0,
+    "messages": 8
+  },
+  "progressCollapsed": {
+    "rows": 4,
+    "open": 0
+  },
+  "progressDetailClickable": true,
+  "axeChat": [],
+  "axeProgress": [],
+  "backlog": {
+    "items": 4,
+    "collections": [
+      "All\n4",
+      "General\n3",
+      "Shall Development\n1"
+    ],
+    "overflow": 0
+  },
+  "paletteCount": 18,
+  "mobileMetrics": {
+    "innerWidth": 390,
+    "scrollWidth": 390,
+    "bottomNav": "flex",
+    "openRows": 0,
+    "sidebarVisible": "matrix(1, 0, 0, 1, -294.92, 0)"
+  },
+  "consoleErrors": [],
+  "mobileErrors": [],
+  "progressDetailHasPercent40": true
+}

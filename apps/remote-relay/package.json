@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@shall/shall-remote": "*",
+    "@shall/shall-store": "*",
+    "@shall/shall-device": "*",
     "@shall/local-runtime": "*",
     "@hono/node-server": "^2.1.3",
     "hono": "^4.6.0"

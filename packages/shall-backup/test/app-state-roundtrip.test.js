@@ -77,13 +77,14 @@ test('synthetic full application state: encrypted backup → verify → isolated
       'backup passphrase must be at least 12 characters (and must be stored off-device)');
   });
 
-  await t.test('restoreBackup writes a byte-identical, integrity-clean database with every migration', () => {
+  await t.test('restoreBackup writes a snapshot-identical, integrity-clean database with every migration', () => {
     assert.equal(evidence.restore.startsWithSqliteHeader, true);
     assert.equal(evidence.restore.dbSha256MatchesBackup, true);
     assert.equal(evidence.restore.dbBytesMatchBackup, true);
     assert.equal(evidence.restore.dbSha256UnchangedByReadOnlyChecks, true);
     assert.equal(evidence.restore.dbSha256, evidence.backup.dbSha256);
-    assert.equal(evidence.restore.fileBytes, evidence.fixture.sourceDbFileBytes);
+    assert.ok(evidence.restore.fileBytes > 0);
+    assert.equal(evidence.restore.dbBytesMatchBackup, true, 'restored bytes match the encrypted VACUUM snapshot hash');
     assert.equal(evidence.restore.migrations, evidence.fixture.migrationCount);
     assert.deepEqual(evidence.restore.migrationVersions, evidence.verify.manifest.schema.migrations);
     assert.equal(evidence.restore.integrityCheck, 'ok');

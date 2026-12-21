@@ -68,3 +68,23 @@ All provider and local-agent runs resolve a repository/worktree through `resolve
 The HTTP server binds loopback by default. Remote binding requires `SHALL_ALLOW_REMOTE=1` and `SHALL_API_TOKEN`. APIs reject untrusted Host/Origin/cross-site mutations and optionally require bearer auth.
 
 Agent discovery is read-only over documented command/config locations and the platform Applications folder. Selection/enabling is explicit, persisted separately from discovery, and never automatic. Providers without an authorized unattended interface (DeepSeek Harness) use a project-scoped structured handoff with owner-initiated open and result import; the system must not fabricate models, quotas or automation for them.
+
+## ADR-009 — V3.0 repository relocation to local disk (2026-12-21)
+
+**Status:** Accepted · **Decision.** The active repository moved from the iCloud-backed `…/Mobile Documents/…/Shall Control Center` path to `/Users/shall/Documents/Peraonal/Work/ShallControlCenter`. The iCloud directory is retained as a frozen backup; the DSH Shall workspace link and macOS application-support data paths remain stable. Reason: repeated Git pack/object read stalls and one pack loss made commits/pushes unreliable on the File Provider volume.
+
+## ADR-010 — One authoritative runtime; private relay only authenticates and proxies
+
+**Status:** Accepted · **Decision.** `apps/remote-relay` must not call `createApp()`. It opens the shared store only for device/session verification, then reverse-proxies authenticated requests to the runtime at `SHALL_RUNTIME_URL` (default loopback `:3995`). Desktop and mobile therefore share one queue, scheduler, conversations and evidence store. The relay never exposes inference ports; any additional proxy must preserve the loopback runtime as origin.
+
+## ADR-011 — Browser remote sessions alongside device signatures
+
+**Status:** Accepted · **Decision.** Short-lived single-use pairing codes enroll a device; the browser receives a random opaque session token in an `HttpOnly; SameSite=Strict` cookie, and only its SHA-256 hash is stored in `remote_sessions`. Existing Ed25519-signed device requests remain supported (owner capability). Session requests pass transport-level permission profile gates (`viewer < operator < reviewer < owner`) before the existing project/policy checks. Revoking the device invalidates all its sessions immediately. No cookie credentials are logged.
+
+## ADR-012 — V3 product metadata is layered on prompt_runs, never a second queue
+
+**Status:** Accepted · **Decision.** Migration `0014_v3_product` adds `backlogs`, `conversations`, prompt revision/acceptance/action metadata and `remote_sessions`. `prompt_runs` remains the only durable execution queue. Named backlogs are collections (`backlog_id`); delete re-assigns entries to General rather than deleting work. `queueOnly` stores a prompt as waiting until explicit release. Scheduled prompts are claimed only when `scheduled_for <= now`. Dependencies gate claims through `dependencies_json`. Conversation messages are `prompt_runs` rows with the same project id.
+
+## ADR-013 — Evidence-based progress and V3 interface rollout
+
+**Status:** Accepted · **Decision.** Progress is `100 × sum(weight of verified criteria) / sum(weight of current scope)`, with evidence and a verifier required for verification. Criteria additions/removals/reopens and weight changes emit auditable scope events and recalculate transparently. Owner-facing categories use the five required semantics (In Progress, Done, Blocked, Pending, Action Required From Me) with text/icon plus color; raw status remains in the API. The V3 warm-neutral workspace is served at `/v3` using the same APIs while the legacy dashboard remains at `/` until every old capability has a V3 home. This is progressive compatibility, not a competing backend.

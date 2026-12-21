@@ -24,6 +24,8 @@ import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { renderShell } from './shell.js';
+import { renderV3Shell } from './v3-shell.js';
+import QRCode from 'qrcode';
 import { IntegrationsService, LLM_PROVIDERS, LoginSessions } from './integrations.js';
 import { searchHuggingFace, evaluateEligibility, DiscoveryService } from '@shall/shall-model-discovery';
 import { assessHardwareFit, createOllamaRuntimeClient } from '@shall/shall-inference';
@@ -40,6 +42,10 @@ import {
 } from '@shall/shall-providers/discovery';
 import { loadCustomAdapters, mergeCustomAdapters } from '@shall/shall-providers/custom-adapters';
 import { renderMarkdownSafe } from '@shall/shall-render';
+import {
+  ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
+  STATUS_CATEGORIES, ownerCategoryFor,
+} from '@shall/shall-product';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
 import { spawn } from 'node:child_process';
@@ -59,6 +65,8 @@ const OLLAMA_ENV = {
   OLLAMA_HOST: process.env.OLLAMA_HOST ?? '127.0.0.1:11434',
 };
 const SOURCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const V3_STYLE = readFileSync(new URL('./v3-style.css', import.meta.url), 'utf8');
+const V3_CLIENT = readFileSync(new URL('./v3-client.js', import.meta.url), 'utf8');
 
 export function createApp({
   dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
@@ -83,6 +91,12 @@ export function createApp({
   const workforce = new WorkforceService(db);
   const collab = new CollabService(db);
   const handoffs = new HandoffService(db);
+  const conversations = new ConversationService(db);
+  const backlogs = new BacklogService(db);
+  const progress = new ProgressService(db);
+  const actionCenter = new ActionCenterService(db);
+  const promptRevisions = new PromptRevisionService(db);
+  backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
     catch { return null; }
@@ -630,7 +644,9 @@ export function createApp({
 
   app.post('/api/v1/devices/pairing', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    return c.json(devices.createPairingToken({ userId: bootstrap.owner.id, label: body.label ?? null }), 201);
+    try {
+      return c.json(devices.createPairingToken({ userId: bootstrap.owner.id, label: body.label ?? null, permissionProfile: body.permissionProfile ?? 'operator' }), 201);
+    } catch (error) { return c.json({ error: error.message }, 400); }
   });
 
   app.post('/api/v1/devices/enroll', async (c) => {
@@ -906,7 +922,7 @@ export function createApp({
       if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
 
       // Conversational modes are answered without creating engineering work.
-      if (run.mode !== 'execute') {
+      if (run.mode !== 'execute' && run.mode !== 'autonomous') {
         let cap = {};
         try { cap = JSON.parse(run.capacity_json ?? '{}'); } catch { /* no capacity */ }
         const modelId = cap.modelIdentifier;
@@ -1113,6 +1129,30 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
     if (!body.projectId) return c.json({ error: 'projectId is required; the UI active project is not an execution target' }, 400);
+    const title = body.title == null ? null : String(body.title).trim().slice(0, 240) || null;
+    let conversation;
+    try {
+      conversation = conversations.ensure({
+        id: body.conversationId ?? null, projectId: body.projectId,
+        title: title ?? (body.promptText.trim().split('\n')[0].slice(0, 80) || 'New chat'),
+      });
+    } catch (error) { return c.json({ error: error.message }, 400); }
+    const backlogId = body.backlogId ?? 'bl_general';
+    const backlogRow = db.prepare('SELECT id, archived_at FROM backlogs WHERE id = ?').get(backlogId);
+    if (!backlogRow) return c.json({ error: 'backlog not found' }, 400);
+    if (backlogRow.archived_at) return c.json({ error: 'cannot submit into an archived backlog' }, 400);
+    let scheduledFor = null;
+    if (body.scheduledFor != null && body.scheduledFor !== '') {
+      const when = new Date(body.scheduledFor);
+      if (Number.isNaN(when.getTime())) return c.json({ error: 'scheduledFor must be an ISO date/time' }, 400);
+      scheduledFor = when.toISOString();
+    }
+    let dependencies = [];
+    if (body.dependencies !== undefined) {
+      if (!Array.isArray(body.dependencies)) return c.json({ error: 'dependencies must be an array of prompt ids' }, 400);
+      dependencies = [...new Set(body.dependencies.filter((v) => typeof v === 'string' && v.trim()))];
+      if (dependencies.length > 50) return c.json({ error: 'at most 50 dependencies are allowed' }, 400);
+    }
     let ctx;
     try {
       ctx = createExecutionContext(db, {
@@ -1122,7 +1162,7 @@ export function createApp({
         branch: body.branch,
         agentId: body.agentId,
         sessionId: body.sessionId,
-        conversationId: body.conversationId,
+        conversationId: conversation.id,
         permissionProfile: body.permissionProfile,
         environment: body.environment,
         executionPolicy: body.executionPolicy,
@@ -1130,6 +1170,10 @@ export function createApp({
       }, { ownerId: bootstrap.owner.id });
     } catch (error) {
       return c.json({ error: error.message, code: error.code ?? 'context/invalid' }, 400);
+    }
+    for (const dependencyId of dependencies) {
+      const dep = db.prepare('SELECT id, project_id FROM prompt_runs WHERE id = ?').get(dependencyId);
+      if (!dep || dep.project_id !== ctx.projectId) return c.json({ error: `dependency '${dependencyId}' not found in the explicit project` }, 400);
     }
     const requestedRole = body.role ?? body.requestedRole ?? null;
     if (requestedRole != null && (typeof requestedRole !== 'string' || !/^[a-z0-9-]{1,80}$/.test(requestedRole))) {
@@ -1145,23 +1189,33 @@ export function createApp({
     const id = `pr_${randomUUID().slice(0, 8)}`;
     const priority = ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium';
     const position = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(ctx.projectId).c + 1;
+    const initialStatus = body.queueOnly === true ? 'waiting' : 'queued';
     // Conversational modes bind a local model at enqueue; if none exists they
     // honestly wait instead of creating a work item or calling a paid API.
-    const capacity = ctx.mode === 'execute' ? null : (() => {
+    const capacity = (ctx.mode === 'execute' || ctx.mode === 'autonomous') ? null : (() => {
       const m = pickConversationModel();
       return m ? { type: 'local_model', identifier: m.identifier, modelId: m.id, modelIdentifier: m.identifier } : null;
     })();
+    const parentPromptId = body.parentPromptId ?? null;
+    if (parentPromptId) {
+      const parent = db.prepare('SELECT id, project_id FROM prompt_runs WHERE id = ?').get(parentPromptId);
+      if (!parent || parent.project_id !== ctx.projectId) return c.json({ error: 'parent prompt not found in the explicit project' }, 400);
+    }
     db.prepare(`INSERT INTO prompt_runs
-        (id, project_id, prompt_text, priority, position, mode, requested_role, context_json, capacity_json)
-        VALUES (?,?,?,?,?,?,?,?,?)`).run(
-      id, ctx.projectId, body.promptText, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
+        (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
+         conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
+      conversation.id, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
+      initialStatus,
     );
     persistExecutionContext(db, ctx, { promptRunId: id });
     const linkAttachment = db.prepare('UPDATE attachments SET prompt_run_id = ? WHERE id = ? AND project_id = ?');
     for (const attachmentId of attachmentIds) linkAttachment.run(id, attachmentId, ctx.projectId);
-    pushStep(id, 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · priority ${priority}`);
+    conversations.markMessage(conversation.id, ctx.projectId, { titleHint: title });
+    pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · priority ${priority}`);
     scheduler.kick();
-    return c.json({ id, position, projectId: ctx.projectId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode }, 201);
+    return c.json({ id, position, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -2149,7 +2203,293 @@ export function createApp({
     return c.json(job);
   });
 
+  // --- V3.0 product layer: conversations, backlogs, verified progress, actions ---
+  const productError = (c, error) => c.json({ error: error.message }, /not found/i.test(error.message) ? 404 : 400);
+
+  app.get('/api/v1/conversations', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json({
+        projectId: scope.projectId,
+        conversations: conversations.list({
+          projectId: scope.projectId, includeArchived: c.req.query('includeArchived') === '1',
+          includeDeleted: c.req.query('includeDeleted') === '1', search: c.req.query('q') ?? null,
+        }),
+      });
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/conversations', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json(conversations.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/conversations/:id/messages', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      const rows = conversations.messages(c.req.param('id'), scope.projectId, { limit: Number(c.req.query('limit') ?? 200) });
+      return c.json({
+        conversation: conversations.get(c.req.param('id'), scope.projectId),
+        messages: rows.map((r) => ({
+          ...r,
+          output_html: r.output_text ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })() : null,
+          attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256 FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, scope.projectId),
+        })),
+      });
+    } catch (error) { return productError(c, error); }
+  });
+  app.patch('/api/v1/conversations/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try { return c.json(conversations.update(c.req.param('id'), scope.projectId, body)); } catch (error) { return productError(c, error); }
+  });
+  for (const [action, handler] of [
+    ['delete', (id, pid) => conversations.delete(id, pid)],
+    ['restore', (id, pid) => conversations.restore(id, pid)],
+    ['pin', (id, pid, body) => conversations.update(id, pid, { pinned: body.pinned !== false })],
+    ['unpin', (id, pid) => conversations.update(id, pid, { pinned: false })],
+    ['archive', (id, pid) => conversations.update(id, pid, { archived: true })],
+    ['unarchive', (id, pid) => conversations.update(id, pid, { archived: false })],
+    ['read', (id, pid) => conversations.update(id, pid, { lastReadAt: new Date().toISOString() })],
+  ]) {
+    app.post(`/api/v1/conversations/:id/${action}`, async (c) => {
+      const body = await c.req.json().catch(() => ({}));
+      const scope = scopedProject(c, body);
+      if (scope.error) return c.json({ error: scope.error }, scope.status);
+      try { return c.json(handler(c.req.param('id'), scope.projectId, body)); } catch (error) { return productError(c, error); }
+    });
+  }
+
+  app.get('/api/v1/backlogs', (c) => {
+    try {
+      return c.json({
+        backlogs: backlogs.list({
+          scopeType: c.req.query('scopeType') ?? null, scopeId: c.req.query('scopeId') ?? null,
+          includeArchived: c.req.query('includeArchived') === '1',
+        }),
+      });
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/backlogs', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(backlogs.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/backlogs/reorder', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json({ backlogs: backlogs.reorder(body.ids) }); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/backlogs/:id', (c) => {
+    const item = backlogs.get(c.req.param('id'));
+    return item ? c.json(item) : c.json({ error: 'backlog not found' }, 404);
+  });
+  app.patch('/api/v1/backlogs/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(backlogs.update(c.req.param('id'), body)); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/backlogs/:id/archive', (c) => {
+    try { return c.json(backlogs.update(c.req.param('id'), { archived: true })); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/backlogs/:id/restore', (c) => {
+    try { return c.json(backlogs.restore(c.req.param('id'))); } catch (error) { return productError(c, error); }
+  });
+  app.delete('/api/v1/backlogs/:id', (c) => {
+    try { return c.json(backlogs.delete(c.req.param('id'))); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/backlog/items', (c) => {
+    const projectId = c.req.query('projectId');
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    let items = backlogs.items({
+      backlogId: c.req.query('backlogId') ?? null, projectId: projectId ?? null,
+      includeArchived: c.req.query('includeArchived') === '1', limit: Number(c.req.query('limit') ?? 500),
+    });
+    const q = c.req.query('q');
+    if (q) { const needle = String(q).toLowerCase(); items = items.filter((i) => `${i.title} ${i.promptText}`.toLowerCase().includes(needle)); }
+    const status = c.req.query('status');
+    if (status) items = items.filter((i) => i.status === status);
+    const category = c.req.query('category');
+    if (category && category !== 'all') items = items.filter((i) => i.ownerCategory === category);
+    return c.json({ items, total: items.length, backlogs: backlogs.list({ includeArchived: c.req.query('includeArchived') === '1' }) });
+  });
+  app.patch('/api/v1/prompts/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      const result = promptRevisions.edit(c.req.param('id'), {
+        projectId: scope.projectId, promptText: body.promptText, title: body.title,
+        changedBy: body.changedBy ?? bootstrap.owner.id, conversationId: body.conversationId ?? null,
+      });
+      if (result.followUp) scheduler.kick();
+      return c.json(result, result.followUp ? 201 : 200);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/prompts/:id/revisions', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try { return c.json({ revisions: promptRevisions.revisions(c.req.param('id'), { projectId: scope.projectId }) }); }
+    catch (error) { return productError(c, error); }
+  });
+  app.patch('/api/v1/prompts/:id/backlog', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const prompt = db.prepare('SELECT id, project_id FROM prompt_runs WHERE id = ?').get(c.req.param('id'));
+    if (!prompt || prompt.project_id !== scope.projectId) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+    try { return c.json(backlogs.movePrompt(prompt.id, body.backlogId)); } catch (error) { return productError(c, error); }
+  });
+  app.patch('/api/v1/prompts/:id/priority', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    if (!['low','medium','high','critical'].includes(body.priority)) return c.json({ error: 'priority must be low, medium, high or critical' }, 400);
+    const row = db.prepare('SELECT id FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
+    if (!row) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+    db.prepare('UPDATE prompt_runs SET priority = ?, updated_at = ? WHERE id = ?').run(body.priority, new Date().toISOString(), row.id);
+    return c.json({ id: row.id, priority: body.priority });
+  });
+  app.post('/api/v1/prompts/:id/release', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const row = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
+    if (!row) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+    if (!['waiting', 'blocked'].includes(row.status) && !(row.status === 'queued' && c.req.query('force') === '1')) {
+      return c.json({ error: `prompt in status ${row.status} cannot be released; only backlog-waiting/blocked work can be released` }, 409);
+    }
+    const at = new Date().toISOString();
+    db.prepare("UPDATE prompt_runs SET status = 'queued', error = NULL, updated_at = ? WHERE id = ?").run(at, row.id);
+    pushStep(row.id, 'Released', 'backlog entry released to the authoritative scheduler');
+    scheduler.kick();
+    return c.json({ id: row.id, status: 'queued' });
+  });
+  app.post('/api/v1/prompts/:id/pause', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const row = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
+    if (!row) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+    if (row.status !== 'queued') return c.json({ error: `pause is currently supported for queued work only (status ${row.status}); running work can be stopped cooperatively` }, 409);
+    db.prepare("UPDATE prompt_runs SET status = 'waiting', updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
+    pushStep(row.id, 'Paused', 'queued prompt paused (held outside scheduler claim)');
+    return c.json({ id: row.id, status: 'waiting' });
+  });
+  app.post('/api/v1/prompts/:id/retry', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const row = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ? AND project_id = ?').get(c.req.param('id'), scope.projectId);
+    if (!row) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+    if (!['failed', 'blocked', 'cancelled', 'waiting'].includes(row.status)) return c.json({ error: `prompt in status ${row.status} cannot be retried` }, 409);
+    db.prepare("UPDATE prompt_runs SET status = 'queued', cancel_requested = 0, cancel_reason = NULL, error = NULL, completed_at = NULL, updated_at = ? WHERE id = ?").run(new Date().toISOString(), row.id);
+    pushStep(row.id, 'Retry', 'owner requested a retry through the authoritative queue');
+    scheduler.kick();
+    return c.json({ id: row.id, status: 'queued' });
+  });
+
+  app.get('/api/v1/progress', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    try {
+      const result = progress.listProgress({
+        projectId, backlogId: c.req.query('backlogId') ?? null, conversationId: c.req.query('conversationId') ?? null,
+        categories: c.req.query('category') ?? c.req.query('categories') ?? null,
+        filters: {
+          q: c.req.query('q') ?? null, priority: c.req.query('priority') ?? null, agent: c.req.query('agent') ?? null,
+          model: c.req.query('model') ?? null, provider: c.req.query('provider') ?? null,
+          from: c.req.query('from') ?? null, to: c.req.query('to') ?? null,
+        },
+      });
+      return c.json({ ...result, categories: STATUS_CATEGORIES });
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/prompts/:id/progress', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    try {
+      const prompt = db.prepare('SELECT id, project_id, title, prompt_text FROM prompt_runs WHERE id = ?').get(c.req.param('id'));
+      if (!prompt || (projectId && prompt.project_id !== projectId)) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+      return c.json({ title: prompt.title?.trim() || prompt.prompt_text.trim().slice(0, 100), promptText: prompt.prompt_text, ...progress.summary(prompt.id, { projectId: prompt.project_id }) });
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/prompts/:id/criteria', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json({ criteria: progress.addCriteria(c.req.param('id'), { projectId: body.projectId, criteria: body.criteria }) }, 201); }
+    catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/criteria/:id/verify', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json(progress.verifyCriterion(c.req.param('id'), { projectId: body.projectId, evidence: body.evidence, verifiedBy: body.verifiedBy ?? bootstrap.owner.id })); }
+    catch (error) { return productError(c, error); }
+  });
+  for (const [action, fn] of [
+    ['reopen', (id, projectId, body) => progress.reopenCriterion(id, { projectId, reason: body.reason ?? 'reopened by owner' })],
+    ['remove', (id, projectId, body) => progress.removeScope(id, { projectId, reason: body.reason ?? 'removed from approved scope' })],
+    ['weight', (id, projectId, body) => progress.setCriterionWeight(id, { projectId, weight: body.weight, reason: body.reason ?? 'weight changed by owner' })],
+    ['status', (id, projectId, body) => progress.setStatus(id, { projectId, status: body.status, reason: body.reason ?? null })],
+  ]) {
+    app.post(`/api/v1/criteria/:id/${action}`, async (c) => {
+      const body = await c.req.json().catch(() => ({}));
+      if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+      try { return c.json(fn(c.req.param('id'), body.projectId, body)); } catch (error) { return productError(c, error); }
+    });
+  }
+  app.get('/api/v1/prompts/:id/events', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    try {
+      const prompt = db.prepare('SELECT id, project_id FROM prompt_runs WHERE id = ?').get(c.req.param('id'));
+      if (!prompt || (projectId && prompt.project_id !== projectId)) return c.json({ error: 'prompt not found in the explicit project' }, 404);
+      return c.json({ events: progress.events(prompt.id, { projectId: prompt.project_id }) });
+    } catch (error) { return productError(c, error); }
+  });
+
+  app.get('/api/v1/action-items', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({
+      items: actionCenter.list({ projectId, status: c.req.query('status') ?? 'open', promptId: c.req.query('promptId') ?? null }),
+      counts: actionCenter.counts({ projectId }),
+    });
+  });
+  app.get('/api/v1/action-items/counts', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    return c.json(actionCenter.counts({ projectId }));
+  });
+  app.post('/api/v1/action-items', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(actionCenter.create(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/action-items/:id/resolve', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const existing = actionCenter.get(c.req.param('id'));
+    if (!existing) return c.json({ error: 'action item not found' }, 404);
+    if (existing.requiresReauthentication && body.reauthenticated !== true) return c.json({ error: 'reauthentication required for this action', requiresReauthentication: true }, 403);
+    try { return c.json(actionCenter.resolve(c.req.param('id'), { status: body.status ?? 'resolved', resolution: body.resolution ?? body.option ?? null, resolvedBy: body.resolvedBy ?? bootstrap.owner.id })); }
+    catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/action-items/:id/reopen', (c) => {
+    try { return c.json(actionCenter.reopen(c.req.param('id'))); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/remote/revoke-all', (c) => {
+    const changed = db.prepare("UPDATE remote_sessions SET revoked_at = ? WHERE revoked_at IS NULL").run(new Date().toISOString()).changes;
+    return c.json({ revokedSessions: changed });
+  });
+  app.post('/api/v1/remote/qr', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (typeof body.text !== 'string' || !body.text.trim() || body.text.length > 1000) return c.json({ error: 'text must be a non-empty string of at most 1000 characters' }, 400);
+    try {
+      const svg = await QRCode.toString(body.text, { type: 'svg', margin: 1, width: 220, errorCorrectionLevel: 'M' });
+      return c.json({ svg });
+    } catch (error) { return c.json({ error: error.message }, 400); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
+  app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
+  app.get('/app', (c) => c.redirect('/v3'));
+  app.get('/v3/style.css', (c) => c.body(V3_STYLE, 200, { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/v3/client.js', (c) => c.body(V3_CLIENT, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/manifest.webmanifest', (c) => c.json({
     name: brand.appName,
     short_name: brand.appName,
@@ -2184,5 +2524,8 @@ self.addEventListener('fetch', (e) => {
 });`, 200, { 'content-type': 'text/javascript' }));
 
   if (autoStartScheduler) scheduler.start();
-  return { app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge };
+  return {
+    app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
+    conversations, backlogs, progress, actionCenter, promptRevisions,
+  };
 }
