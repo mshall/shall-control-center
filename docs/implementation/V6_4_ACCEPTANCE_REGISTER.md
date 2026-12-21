@@ -4,14 +4,14 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 
 | ID | Expected proof (short) | Status | Evidence / dependency |
 |---|---|---|---|
-| A01 | Fresh signed-out launch shows no work; profile/Settings/Google sign-in; collapsed/expanded/mobile/keyboard paths | Pending | No auth/principal/UI yet; identity core w42 + migration w43 active |
+| A01 | Fresh signed-out launch shows no work; profile/Settings/Google sign-in; collapsed/expanded/mobile/keyboard paths | Partial | w47 UI merged (18 tests + mocked-auth Chrome smoke): signed-out welcome/Sign in/footer menu/Account & Login, gating hides data, 390x844 drawer/menu; real Google config/account absent, no full native/physical keyboard test |
 | A02 | Actual Google login on intended native host: system auth, returning session, repeat launch, sign-out | Blocked | Needs owner Google Cloud OAuth client IDs/registered redirects + real account; w42 core only |
 | A03 | Cancellation/timeout/denied/offline/missing config/expired/mismatched/late callback no disclosure | Partial | w42 core + w46 runtime routes (11 tests): loopback IdP start/callback/me/logout, denial/expiry/replay/mismatch, unknown identity refused; no live Google config/real account; UI w47 pending |
 | A04 | New user cannot claim old owner; authorized migration preserves counts, idempotent/recovery | Partial | w43 0062+AccountMigrationService merged (12 tests): one-time local owner proof + injected verified exact issuer+subject, transactional idempotent link/rollback/collision; no HTTP/IdP/UI wiring; pre-migration owner backup verified in isolation (CP-201) |
 | A05 | A/B see only own work across reads/writes/search/counts/files/conversations/games/queues/audit/exports/events | Pending | Migration/principal helper tables merged; runtime endpoints still bootstrap.owner; full isolation not implemented |
 | A06 | Share one synthetic workspace with B only; remove access while open enforces immediately; C excluded | Pending | Membership isolation UI/streams pending |
 | A07 | Switch user mid-stream with draft/detached/pending/job; no flash/stale events/badges/credential inheritance | Pending | Requires auth + account switch lifecycle |
-| A08 | Lock/local unlock/sign out here/everywhere/device revoke/provider removal/recovery/re-auth | Pending | Auth core/session model pending wiring |
+| A08 | Lock/local unlock/sign out here/everywhere/device revoke/provider removal/recovery/re-auth | Partial | w47 UI local lock/auto-lock/sign-out here/everywhere wording; w46 logout currently ends only this browser session; server lock/reauth/all-session revoke routes missing |
 | A09 | Agent execution cannot inherit another user’s repo/credentials/shell/privileges/budget; safe blocked states | Pending | Requires per-user execution isolation |
 | A10 | Same identity via authorized phone; pairing required; revocation; other Google account denied | Blocked | Physical phone/cellular + identity-bound remote session pending |
 | D01 | Stable staging install cold-launch with checkout unavailable and no system Node in PATH | Partial | w44 merged (6 tests): Dev temp app+DMG starts using bundled Node without system node in PATH on isolated port; Stable staging app built but not yet cold-launched from packaged app/DMG; source-free WKWebView window smoke pending |
@@ -27,7 +27,7 @@ Baseline: integration `f5e00a6`. No V6.4 row is Passed yet. Mock provider may es
 | U03 | Native notifications auth/refusal/actions/grouping/quiet hours/stale/account switch | Pending | Not built; existing proactive notification API/UI only |
 | U04 | Finder selection, screenshot preview/cancel/redaction/denial; no passive capture | Pending | Not built; macOS OS permissions manual |
 | U05 | Four isolated project windows with split/detach/restore/safe drag-drop/unchanged target | Pending | Native single window only |
-| U06 | Settings via profile/gear/shortcut/mobile; Arabic/English/light/dark/large text/search/defaults | Pending | V6.2 settings registry pure only; V6.4 account/profile Settings UI pending |
+| U06 | Settings via profile/gear/shortcut/mobile; Arabic/English/light/dark/large text/search/defaults | Partial | w47 merged: profile/gear/Cmd+, opens Account & Login, 390x844 mobile smoke; V6.2 registry not wired, new account content English only, no full light/dark/Arabic/large-text matrix |
 | O01 | Local-only offline work, expired session, interrupted upload, reconnect/outbox dedupe/privacy | Pending | Partial V6.2 queue; auth/outbox/offline pending |
 | O02 | Resource pressure/battery/game compile on-demand/cooldown/unrelated process safety | Pending | Travel Mode pure only; power profiles not wired |
 | O03 | Safe diagnostic faults/repair preview/safe repairs/bounded errors/unchanged data/redacted output | Partial | w41 diagnostics API/UI merged + live installed runtime report 6 pass/4 untested after parent-state fix; read-only only, no apply repairs/fault injection UI |

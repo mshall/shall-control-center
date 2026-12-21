@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-212 — V6.4 profile/account menu and Account & Login UI merged from w47; 1124 tests
+
+**Status: goal active; V6.5/V6.4 active; real Google login unverified; data routes still bootstrap.owner; live verified plugins 4/40.**
+
+- Merged w47 (`74ef75c`/`b089166`) as `c7f2cbe`: fixed sidebar account footer Chat/Code/Game Studio with neutral signed-out state and menu; signed-out welcome with official sign-in button and Account & Login; signed-in identity menu Settings first + Account & Login/Switch/Add/Lock/Sign out + direct gear/Cmd+,; Account & Login card; local lock screen; fail-closed boot no protected fetch signed-out/unverified; auth epoch rejects late old-account responses and clears account-specific memory/UI. 18 tests pass incl mocked-auth real Chromium smoke 5/5 (signedOut/signedIn/local/mobile/lock).
+- Limits: w46 logout only ends current browser session, no server lock/reauth/all-session revoke routes; full per-resource isolation not implemented; new Account UI English only/no settings registry wiring; live Google unverified. Full suite **1124 tests, 1122 pass, 0 fail, 2 skipped**.
+- Active w51 Goals HTTP + inline queue backend semantics.
+
 ## CP-2026-12-21-211 — V6.5 40-plugin catalog/adapters merged from w49; 4/40 live verified
 
 **Status: goal active; V6.5/V6.4 active. Live verified plugins 4/40; 36 configuration required; 0 simulated-only.**
