@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-240 — Resource-share persistence core + migration 0064 merged; 1524 tests
+
+**Status: goal round 44; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w94 (`e5c88ad`): migration `0064_v64_resource_shares.sql` (shares + audit tables, CHECKs, partial unique active index, 7 append-only/one-way revoke triggers); `ResourceShareService` create/list/revoke/listAudit and bound shareProvider(accountId,now) exact active account/tenant/no revoked/no expired fail-closed; 9 tests real temp SQLite migrations 0001–0064; no HTTP/UI/share invites/sweeper; principal authz not yet wired to use DB provider in app.js. Migration count assertions 63→64; backup roundtrip fixture synthetic share rows.
+- Full suite first run hit known transient v63 diagnostics live spawn flake; isolated 5/5 and full rerun **1524 tests, 1515 pass, 0 fail, 9 skipped**. Active w92 repair UI + live E2E.
+
 ## CP-2026-12-22-239 — Emergency live E2E + repair API/executor + reconciled registers merged; 1515 tests
 
 **Status: goal round 43; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
