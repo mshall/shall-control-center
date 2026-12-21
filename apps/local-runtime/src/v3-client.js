@@ -154,6 +154,7 @@ const UI_TEXT_AR = {
   conversationActions: 'إجراءات المحادثة',
   settingsSearchLabel: 'ابحث في الإعدادات', settingsSearchPlaceholder: 'ابحث في الإعدادات…',
   settingsSearchClear: 'مسح', settingsSearchNoResults: 'لا توجد أقسام مطابقة',
+  settingsSharingTitle: 'المشاركة والوصول',
 };
 const NAV = [
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -8270,6 +8271,18 @@ const SETTINGS_SEARCH_SECTIONS = Object.freeze([
   },
 ]);
 
+// V6.4 A06 Sharing & access is an extra, independently searchable Settings card.
+// It is deliberately NOT appended to SETTINGS_SEARCH_SECTIONS: the V6.5 RTL
+// settings suite pins that index to its 15 canonical sections. The filter adds
+// `sharingMatch` instead, and the status text counts this card only when it
+// actually matches a query (so every existing query keeps its exact result).
+const SETTINGS_SHARING_SEARCH = Object.freeze({
+  id: 'sharing',
+  titleEn: 'Sharing & access', titleAr: 'المشاركة والوصول',
+  keywordsEn: 'sharing share shared grant grants access account accounts exact explicit per-resource resource permissions expiry expires revoke revoked revocation audit history actions read view write edit execute approve manage export delete cost workspace project conversation prompt game artifact no public links',
+  keywordsAr: 'مشاركة المشاركة منح منحة الوصول وصول حساب حسابات محدد صريح لكل مورد صلاحيات انتهاء صلاحية إلغاء ملغى تدقيق سجل إجراءات قراءة عرض كتابة تعديل تنفيذ موافقة إدارة تصدير حذف تكلفة مساحة العمل مشروع محادثة موجّه لعبة مخرجات روابط عامة',
+});
+
 function normalizeSettingsSearchText(value) {
   return String(value ?? '')
     .normalize('NFKD')
@@ -8290,12 +8303,14 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0 };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
   }).map((section) => section.id);
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length };
+  const sharingHaystack = normalizeSettingsSearchText(`${SETTINGS_SHARING_SEARCH.titleEn} ${SETTINGS_SHARING_SEARCH.titleAr} ${SETTINGS_SHARING_SEARCH.keywordsEn} ${SETTINGS_SHARING_SEARCH.keywordsAr}`);
+  const sharingMatch = tokens.every((token) => sharingHaystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -8304,13 +8319,17 @@ function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(set
 
 function settingsSearchStatusText(filter) {
   if (!filter.active) return '';
-  if (!filter.matchedCount) {
+  if (!filter.matchedCount && !filter.sharingMatch) {
     const none = uiText('settingsSearchNoResults', 'No settings match');
     return filter.query ? (currentLocale() === 'ar' ? `${none} «${filter.query}»` : `${none} “${filter.query}”`) : none;
   }
+  // The sharing card is a 16th, supplemental match target. Existing queries
+  // (which never match it) keep reporting the canonical 15-section total.
+  const matched = filter.matchedCount + (filter.sharingMatch ? 1 : 0);
+  const total = filter.total + (filter.sharingMatch ? 1 : 0);
   return currentLocale() === 'ar'
-    ? `${filter.matchedCount} من ${filter.total} أقسام`
-    : `${filter.matchedCount} of ${filter.total} sections`;
+    ? `${matched} من ${total} أقسام`
+    : `${matched} of ${total} sections`;
 }
 
 function settingsSearchHtml(filter = filterSettingsSections(settingsSearchQuery)) {
@@ -8347,6 +8366,467 @@ function handleSettingsSearchKeydown(e) {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// V6.4 A06 — Settings → Sharing & access (explicit per-resource account shares).
+// Four runtime routes only:
+//   GET  /api/v1/shares?resourceType&resourceId&includeInactive=true -> {shares}
+//   POST /api/v1/shares { accountId, resourceType, resourceId, actions, expiresAt? } -> 201 {share}
+//   POST /api/v1/shares/:id/revoke { reason } -> {share}
+//   GET  /api/v1/shares/audit?shareId&limit=50 -> {entries}
+// Exact accounts only — no public link, invite or wildcard target is offered.
+// Every change is a request to the authoritative runtime; the UI never invents
+// a successful share or a local permission decision. 401/403/404/409/5xx and
+// network failures are shown as failures with nothing claimed about access.
+// ---------------------------------------------------------------------------
+const SHARE_UI_RESOURCE_TYPES = Object.freeze(['workspace', 'project', 'conversation', 'prompt', 'game', 'artifact']);
+const SHARE_UI_RESOURCE_LABELS = Object.freeze({ workspace: 'Workspace', project: 'Project', conversation: 'Conversation', prompt: 'Prompt', game: 'Game', artifact: 'Artifact' });
+const SHARE_UI_ACTION_ORDER = Object.freeze(['read', 'write', 'delete', 'execute', 'approve', 'manage', 'share', 'export', 'cost']);
+const SHARE_UI_ACTION_LABELS = Object.freeze({ read: 'View', write: 'Edit', delete: 'Delete', execute: 'Execute', approve: 'Approve', manage: 'Manage', share: 'Share again', export: 'Export', cost: 'Cost / spend' });
+const SHARE_UI_ACTIONS_BY_TYPE = Object.freeze({
+  workspace: SHARE_UI_ACTION_ORDER,
+  project: SHARE_UI_ACTION_ORDER,
+  conversation: Object.freeze(['read', 'write', 'delete', 'execute', 'approve', 'manage', 'share', 'export']),
+  prompt: Object.freeze(['read', 'write', 'delete', 'execute', 'approve', 'share', 'export']),
+  game: Object.freeze(['read', 'write', 'delete', 'execute', 'approve', 'manage', 'share', 'export', 'cost']),
+  artifact: Object.freeze(['read', 'write', 'delete', 'share', 'export']),
+});
+const SHARE_UI_AUDIT_LIMIT = 50;
+const shareUi = {
+  resourceType: 'workspace', resourceId: '',
+  shares: null, loaded: null, loading: false, busy: '',
+  error: null, notice: null, validation: null,
+  selectedShareId: null, audit: null, auditFor: null, auditLoading: false, auditError: null,
+  confirmRevokeId: null, revokeReason: '',
+  form: { accountId: '', actions: ['read'], expiresAt: '' },
+  loadSeq: 0, auditSeq: 0,
+};
+
+function shareResourceLabel(type) { return SHARE_UI_RESOURCE_LABELS[type] || String(type || 'unknown'); }
+function shareActionLabel(action) { return SHARE_UI_ACTION_LABELS[action] || String(action || 'unknown'); }
+function shareActionsForType(type) { return SHARE_UI_ACTIONS_BY_TYPE[type] || SHARE_UI_ACTION_ORDER; }
+function shareStateOf(share) {
+  if (!share || typeof share !== 'object') return { key: 'unknown', label: 'Unknown', badge: 'neutral' };
+  if (share.revokedAt) return { key: 'revoked', label: 'Revoked', badge: 'red' };
+  if (share.expiresAt) {
+    const at = Date.parse(share.expiresAt);
+    if (Number.isFinite(at) && at <= Date.now()) return { key: 'expired', label: 'Expired', badge: 'orange' };
+  }
+  if (share.active === false) return { key: 'inactive', label: 'Inactive', badge: 'orange' };
+  return { key: 'active', label: 'Active', badge: 'green' };
+}
+function shareErrorInfo(error, { action = 'share' } = {}) {
+  const status = Number(error && error.status);
+  const data = error && error.data && typeof error.data === 'object' ? error.data : null;
+  const code = data && typeof data.code === 'string' && /^[a-z][a-z0-9_/-]{0,79}$/i.test(data.code) ? data.code : null;
+  const detail = String((error && typeof error.message === 'string' ? error.message : '') || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  let message;
+  if (status === 401) message = 'Sign-in required — the session is missing, expired or ended. Nothing was changed.';
+  else if (status === 403) message = 'Forbidden — this account is not allowed to manage shares for this resource. Nothing was changed.';
+  else if (status === 404) message = action === 'load' ? 'Sharing is not available for this resource in this runtime, or the resource does not exist (HTTP 404). Nothing was changed.' : 'Not found — the share or resource does not exist in this scope (HTTP 404). Nothing was changed.';
+  else if (status === 409) message = 'Conflict — the runtime refused this share change (for example an active share already exists for this account and resource). Nothing was changed.';
+  else if (status === 400 || status === 422) message = 'The runtime rejected this request as invalid. Nothing was changed.';
+  else if (Number.isFinite(status) && status >= 500) message = `The runtime could not complete this request (HTTP ${status}). Nothing is claimed about changes; refresh to verify.`;
+  else if (!Number.isFinite(status) || status <= 0) message = 'Could not reach the local runtime. Nothing is claimed about changes; refresh to verify.';
+  else message = `The request was refused (HTTP ${status}). Nothing was changed.`;
+  let existingShareId = null;
+  const details = data && data.details && typeof data.details === 'object' ? data.details : null;
+  const rawExisting = (details && details.shareId) || (data && data.shareId);
+  if (typeof rawExisting === 'string' && rawExisting.trim()) existingShareId = rawExisting.trim().slice(0, 200);
+  return { status: Number.isFinite(status) && status > 0 ? status : 0, code, message, detail, existingShareId };
+}
+function shareErrorHtml(info) {
+  if (!info || typeof info !== 'object') return '';
+  return `<div class="share-error" role="alert" data-share-error="1">
+    <div class="share-row"><span class="badge red">${info.status ? `HTTP ${esc(String(info.status))}` : 'Unavailable'}</span>${info.code ? `<code>${esc(info.code)}</code>` : ''}</div>
+    <p>${esc(String(info.message || 'The request was not completed.'))}</p>
+    ${info.detail && info.detail !== info.message ? `<p class="muted small">Runtime response: ${esc(info.detail)}</p>` : ''}
+    ${info.existingShareId ? `<p class="muted small">Existing share: <code>${esc(info.existingShareId)}</code> — revoke it before creating a new share for this account.</p>` : ''}
+  </div>`;
+}
+function shareStateBadgeHtml(share) {
+  const state = shareStateOf(share);
+  return `<span class="badge ${state.badge}" data-share-state-label="${esc(state.key)}">${esc(state.label)}</span>`;
+}
+
+/** Client-side shape/range validation only. The server stays authoritative. */
+function buildShareCreateRequest(draft) {
+  const d = draft && typeof draft === 'object' ? draft : {};
+  const resourceType = String(d.resourceType ?? '').trim();
+  const resourceId = String(d.resourceId ?? '').trim();
+  const accountId = String(d.accountId ?? '').trim();
+  const rawActions = Array.isArray(d.actions) ? d.actions.map((a) => String(a).trim().toLowerCase()) : [];
+  const expiresInput = String(d.expiresAt ?? '').trim();
+  if (!SHARE_UI_RESOURCE_TYPES.includes(resourceType)) return { ok: false, message: 'Choose a supported resource type.' };
+  if (!resourceId) return { ok: false, message: 'Enter the exact resource ID to share.' };
+  if (resourceId.length > 500) return { ok: false, message: 'The resource ID is too long (max 500 characters).' };
+  if (!accountId) return { ok: false, message: 'Enter the exact account ID of the recipient.' };
+  if (accountId.length > 200) return { ok: false, message: 'The account ID is too long (max 200 characters).' };
+  const allowed = shareActionsForType(resourceType);
+  if (rawActions.some((a) => !allowed.includes(a))) return { ok: false, message: 'One or more selected actions are not valid for this resource type.' };
+  const unique = new Set(rawActions);
+  const actions = SHARE_UI_ACTION_ORDER.filter((a) => unique.has(a));
+  if (!actions.length) return { ok: false, message: 'Choose at least one allowed action (read = view).' };
+  let expiresAt;
+  if (expiresInput) {
+    const ms = Date.parse(expiresInput);
+    if (!Number.isFinite(ms)) return { ok: false, message: 'Enter a valid expiry time, or leave it blank for no expiry.' };
+    if (ms <= Date.now()) return { ok: false, message: 'The expiry must be in the future.' };
+    expiresAt = new Date(ms).toISOString();
+  }
+  const body = { accountId, resourceType, resourceId, actions };
+  if (expiresAt) body.expiresAt = expiresAt;
+  return { ok: true, body };
+}
+
+function renderShareSettings() {
+  if (state.view === 'settings') { renderSettings(); return true; }
+  return false;
+}
+
+async function loadResourceShares(resourceType = shareUi.resourceType, resourceId = shareUi.resourceId, options = {}) {
+  const type = String(resourceType ?? '').trim();
+  const id = String(resourceId ?? '').trim();
+  shareUi.validation = null;
+  if (!SHARE_UI_RESOURCE_TYPES.includes(type)) { shareUi.validation = 'Choose a supported resource type.'; renderShareSettings(); return false; }
+  if (!id) { shareUi.validation = 'Enter a resource ID to load its shares.'; renderShareSettings(); return false; }
+  if (id.length > 500) { shareUi.validation = 'The resource ID is too long (max 500 characters).'; renderShareSettings(); return false; }
+  const sameResource = !!(shareUi.loaded && shareUi.loaded.resourceType === type && shareUi.loaded.resourceId === id);
+  const priorSelected = sameResource ? shareUi.selectedShareId : null;
+  const priorAudit = sameResource ? shareUi.audit : null;
+  const priorAuditFor = sameResource ? shareUi.auditFor : null;
+  shareUi.resourceType = type;
+  shareUi.resourceId = id;
+  shareUi.loadSeq += 1;
+  const seq = shareUi.loadSeq;
+  shareUi.loading = true;
+  shareUi.error = null;
+  if (!options.keepNotice) shareUi.notice = null;
+  shareUi.shares = null;
+  shareUi.loaded = null;
+  if (!sameResource) {
+    shareUi.selectedShareId = null; shareUi.audit = null; shareUi.auditFor = null; shareUi.auditError = null;
+    shareUi.confirmRevokeId = null; shareUi.revokeReason = '';
+  }
+  renderShareSettings();
+  try {
+    const query = new URLSearchParams({ resourceType: type, resourceId: id, includeInactive: 'true' });
+    const result = await api(`/api/v1/shares?${query.toString()}`);
+    if (seq !== shareUi.loadSeq) return false;
+    if (!result || !Array.isArray(result.shares)) {
+      shareUi.error = { status: 0, code: null, message: 'The runtime returned an unexpected shares response. No shares are shown as loaded.', detail: '' };
+      shareUi.shares = null;
+      shareUi.loaded = null;
+      shareUi.selectedShareId = null; shareUi.audit = null; shareUi.auditFor = null; shareUi.auditError = null;
+      shareUi.confirmRevokeId = null; shareUi.revokeReason = '';
+      return false;
+    }
+    shareUi.shares = result.shares;
+    shareUi.loaded = { resourceType: type, resourceId: id };
+    if (priorSelected && result.shares.some((s) => s && s.id === priorSelected)) {
+      shareUi.selectedShareId = priorSelected; shareUi.audit = priorAudit; shareUi.auditFor = priorAuditFor;
+    } else {
+      shareUi.selectedShareId = null; shareUi.audit = null; shareUi.auditFor = null; shareUi.auditError = null;
+    }
+    return true;
+  } catch (error) {
+    if (seq !== shareUi.loadSeq) return false;
+    shareUi.error = shareErrorInfo(error, { action: 'load' });
+    shareUi.shares = null;
+    shareUi.loaded = null;
+    shareUi.selectedShareId = null; shareUi.audit = null; shareUi.auditFor = null; shareUi.auditError = null;
+    shareUi.confirmRevokeId = null; shareUi.revokeReason = '';
+    return false;
+  } finally {
+    if (seq === shareUi.loadSeq) { shareUi.loading = false; renderShareSettings(); }
+  }
+}
+
+async function submitShareCreate(draft = null) {
+  const input = draft && typeof draft === 'object' ? draft : {
+    accountId: shareUi.form.accountId, actions: shareUi.form.actions, expiresAt: shareUi.form.expiresAt,
+    resourceType: shareUi.resourceType, resourceId: shareUi.resourceId,
+  };
+  const built = buildShareCreateRequest(input);
+  if (!built.ok) { shareUi.validation = built.message; shareUi.notice = null; shareUi.error = null; renderShareSettings(); return false; }
+  if (shareUi.busy) return false;
+  shareUi.busy = 'create';
+  shareUi.validation = null; shareUi.notice = null; shareUi.error = null; shareUi.confirmRevokeId = null;
+  renderShareSettings();
+  try {
+    const result = await post('/api/v1/shares', built.body);
+    if (!result || !result.share || typeof result.share !== 'object') {
+      shareUi.error = { status: 0, code: null, message: 'The runtime did not return the created share. Nothing is shown as created; refresh the list to verify.', detail: '' };
+      return false;
+    }
+    shareUi.notice = `Share created for ${String(result.share.accountId || built.body.accountId)} (${String(result.share.id || 'share')}). Access applies on the next authorization check.`;
+    shareUi.form.accountId = '';
+    shareUi.form.expiresAt = '';
+    shareUi.form.actions = ['read'];
+    await loadResourceShares(built.body.resourceType, built.body.resourceId, { keepNotice: true });
+    return true;
+  } catch (error) {
+    shareUi.error = shareErrorInfo(error, { action: 'create' });
+    return false;
+  } finally {
+    shareUi.busy = '';
+    renderShareSettings();
+  }
+}
+
+function beginRevokeShare(shareId) {
+  const share = (shareUi.shares || []).find((s) => s && s.id === shareId);
+  if (!share) { shareUi.validation = 'Select a share from the loaded resource list first.'; renderShareSettings(); return false; }
+  if (share.revokedAt) { shareUi.validation = 'This share is already revoked.'; renderShareSettings(); return false; }
+  shareUi.confirmRevokeId = shareId;
+  shareUi.revokeReason = '';
+  shareUi.validation = null; shareUi.error = null;
+  renderShareSettings();
+  return true;
+}
+function cancelRevokeShare() {
+  shareUi.confirmRevokeId = null; shareUi.revokeReason = ''; shareUi.validation = null;
+  renderShareSettings();
+}
+async function confirmRevokeShare(shareId = shareUi.confirmRevokeId, reason = shareUi.revokeReason) {
+  const share = (shareUi.shares || []).find((s) => s && s.id === shareId);
+  if (!share) { shareUi.validation = 'Select a share from the loaded resource list first.'; renderShareSettings(); return false; }
+  if (share.revokedAt) { shareUi.confirmRevokeId = null; shareUi.validation = 'This share is already revoked.'; renderShareSettings(); return false; }
+  if (shareUi.confirmRevokeId !== shareId) { shareUi.validation = 'Open Revoke… on this share and confirm before the request is sent.'; renderShareSettings(); return false; }
+  const text = String(reason ?? '').trim();
+  if (!text) { shareUi.validation = 'Enter a reason for revoking this share.'; renderShareSettings(); return false; }
+  if (text.length > 500) { shareUi.validation = 'The revocation reason is too long (max 500 characters).'; renderShareSettings(); return false; }
+  if (shareUi.busy) return false;
+  shareUi.busy = 'revoke'; shareUi.validation = null; shareUi.notice = null; shareUi.error = null;
+  renderShareSettings();
+  try {
+    const result = await post(`/api/v1/shares/${encodeURIComponent(shareId)}/revoke`, { reason: text });
+    if (!result || !result.share || typeof result.share !== 'object') {
+      shareUi.error = { status: 0, code: null, message: 'The runtime did not return the revoked share. Nothing is shown as revoked; refresh the list to verify.', detail: '' };
+      return false;
+    }
+    shareUi.notice = `Share ${String(shareId)} revoked. Access is removed on the next authorization check.`;
+    shareUi.confirmRevokeId = null; shareUi.revokeReason = '';
+    const auditWasFor = shareUi.selectedShareId;
+    await loadResourceShares(shareUi.resourceType, shareUi.resourceId, { keepNotice: true });
+    if (auditWasFor && shareUi.selectedShareId === auditWasFor) await loadShareAudit(auditWasFor, { keepNotice: true });
+    return true;
+  } catch (error) {
+    shareUi.error = shareErrorInfo(error, { action: 'revoke' });
+    return false;
+  } finally {
+    shareUi.busy = '';
+    renderShareSettings();
+  }
+}
+
+function closeShareAudit() {
+  shareUi.auditSeq += 1;
+  shareUi.selectedShareId = null; shareUi.audit = null; shareUi.auditFor = null; shareUi.auditError = null; shareUi.auditLoading = false;
+  renderShareSettings();
+}
+async function loadShareAudit(shareId = shareUi.selectedShareId, options = {}) {
+  const share = (shareUi.shares || []).find((s) => s && s.id === shareId);
+  if (!share) { shareUi.validation = 'Select a share from the loaded resource list to read its audit trail.'; renderShareSettings(); return false; }
+  shareUi.auditSeq += 1;
+  const seq = shareUi.auditSeq;
+  shareUi.selectedShareId = shareId;
+  shareUi.audit = null; shareUi.auditFor = shareId; shareUi.auditError = null; shareUi.auditLoading = true;
+  shareUi.validation = null;
+  if (!options.keepNotice) shareUi.notice = null;
+  renderShareSettings();
+  try {
+    const query = new URLSearchParams({ shareId: String(shareId), limit: String(SHARE_UI_AUDIT_LIMIT) });
+    const result = await api(`/api/v1/shares/audit?${query.toString()}`);
+    if (seq !== shareUi.auditSeq) return false;
+    if (!result || !Array.isArray(result.entries)) {
+      shareUi.auditError = { status: 0, code: null, message: 'The runtime returned an unexpected audit response. No entries are shown.', detail: '' };
+      shareUi.audit = null;
+      return false;
+    }
+    shareUi.audit = result.entries;
+    return true;
+  } catch (error) {
+    if (seq !== shareUi.auditSeq) return false;
+    shareUi.auditError = shareErrorInfo(error, { action: 'audit' });
+    shareUi.audit = null;
+    return false;
+  } finally {
+    if (seq === shareUi.auditSeq) { shareUi.auditLoading = false; renderShareSettings(); }
+  }
+}
+
+function shareRevokeConfirmHtml(share) {
+  const id = String(share.id ?? '');
+  return `<div class="share-revoke-confirm" role="group" aria-label="Confirm share revocation" data-share-revoke-panel="${esc(id)}">
+    <p><strong>Revoke this share?</strong> Revocation is permanent: <code>${esc(String(share.accountId ?? ''))}</code> loses this access on the next authorization check.</p>
+    <div class="form-row"><label for="v3-share-revoke-reason">Reason for revocation</label><input class="input" id="v3-share-revoke-reason" maxlength="500" autocomplete="off" value="${esc(shareUi.revokeReason)}" placeholder="Required — recorded in the audit trail" /></div>
+    <div class="row"><button type="button" class="btn small" data-share-revoke-cancel>Cancel</button><button type="button" class="btn small danger" data-share-revoke-confirm="${esc(id)}"${shareUi.busy === 'revoke' ? ' disabled' : ''}>${shareUi.busy === 'revoke' ? 'Revoking…' : 'Confirm revoke'}</button></div>
+  </div>`;
+}
+function shareRowHtml(share) {
+  const id = String(share.id ?? '');
+  const actions = Array.isArray(share.actions) ? share.actions.map((a) => String(a)) : [];
+  const state = shareStateOf(share);
+  const selected = shareUi.selectedShareId === id;
+  return `<div class="share-row-card${selected ? ' share-row-selected' : ''}" data-share-id="${esc(id)}" data-share-state="${esc(state.key)}">
+    <div class="share-row-head"><span class="badge ${state.badge}" data-share-state-label="${esc(state.key)}">${esc(state.label)}</span><strong class="share-account"><code>${esc(String(share.accountId ?? 'account unknown'))}</code></strong><span class="muted small share-id">Share <code>${esc(id || 'unknown')}</code></span></div>
+    <div class="share-row-meta muted small">
+      <span>Actions: ${actions.length ? actions.map((a) => `<span class="badge neutral share-action-chip">${esc(shareActionLabel(a))} <code>${esc(a)}</code></span>`).join(' ') : 'none reported'}</span>
+      <span>Expiry: ${share.expiresAt ? `${esc(fmtTime(share.expiresAt) || String(share.expiresAt))} <span class="muted">(${esc(String(share.expiresAt))})</span>` : 'No expiry'}</span>
+      ${share.createdAt ? `<span>Created ${esc(fmtTime(share.createdAt) || String(share.createdAt))}</span>` : ''}
+      ${share.revokedAt ? `<span>Revoked ${esc(fmtTime(share.revokedAt) || String(share.revokedAt))}</span>` : ''}
+      ${share.createdBy ? `<span>Created by <code>${esc(String(share.createdBy))}</code></span>` : ''}
+    </div>
+    <div class="share-row-actions">
+      <button type="button" class="btn small" data-share-audit="${esc(id)}"${id ? '' : ' disabled'}>${selected ? 'Reload audit trail' : 'Audit trail'}</button>
+      ${share.revokedAt ? '' : `<button type="button" class="btn small danger" data-share-revoke="${esc(id)}"${id ? '' : ' disabled'}>Revoke…</button>`}
+    </div>
+    ${shareUi.confirmRevokeId === id ? shareRevokeConfirmHtml(share) : ''}
+  </div>`;
+}
+function shareListHtml() {
+  if (shareUi.loading) return '<p class="muted small share-empty" data-share-loading="1">Loading shares…</p>';
+  if (!shareUi.loaded) return '<p class="muted small share-empty" data-share-empty="1">Not loaded. Enter a resource ID and choose “Load shares”.</p>';
+  if (!Array.isArray(shareUi.shares)) return '<p class="muted small share-empty">No share list is loaded.</p>';
+  const counts = { active: 0, expired: 0, revoked: 0, inactive: 0, unknown: 0 };
+  for (const share of shareUi.shares) { const key = shareStateOf(share).key; counts[key] = (counts[key] || 0) + 1; }
+  const summary = `<div class="share-counts"><span class="badge green">Active ${esc(String(counts.active))}</span><span class="badge orange">Expired ${esc(String(counts.expired))}</span><span class="badge red">Revoked ${esc(String(counts.revoked))}</span>${counts.inactive ? `<span class="badge orange">Inactive ${esc(String(counts.inactive))}</span>` : ''}<span class="muted small">${esc(String(shareUi.shares.length))} recorded</span></div>`;
+  if (!shareUi.shares.length) return `${summary}<p class="muted small share-empty" data-share-empty="1">No shares recorded for this resource. Only an explicit account share you create will appear here.</p>`;
+  return `${summary}<div class="share-rows">${shareUi.shares.map(shareRowHtml).join('')}</div>`;
+}
+function shareAuditEntryHtml(entry) {
+  if (!entry || typeof entry !== 'object') return '';
+  const detail = entry.detail && typeof entry.detail === 'object' ? entry.detail : {};
+  const bits = [];
+  if (detail.reason) bits.push(`Reason: ${esc(String(detail.reason))}`);
+  if (Array.isArray(detail.actions)) bits.push(`Actions: ${detail.actions.map((a) => `<code>${esc(String(a))}</code>`).join(' ')}`);
+  if (detail.expiresAt) bits.push(`Expires: ${esc(String(detail.expiresAt))}`);
+  const event = String(entry.event ?? 'unknown');
+  const eventLabel = event === 'share_created' ? 'Share created' : event === 'share_revoked' ? 'Share revoked' : event;
+  return `<li class="share-audit-record" data-share-audit-event="${esc(event)}">
+    <div class="share-audit-record-head"><span class="badge neutral">${esc(eventLabel)}</span> <span class="muted small">${esc(fmtTime(entry.at) || (entry.at ? String(entry.at) : 'time unknown'))}</span>${entry.actorAccountId ? `<span class="muted small">by <code>${esc(String(entry.actorAccountId))}</code></span>` : ''}</div>
+    ${entry.id ? `<div class="muted small">Entry <code>${esc(String(entry.id))}</code></div>` : ''}
+    ${bits.length ? `<div class="share-audit-detail">${bits.join(' · ')}</div>` : ''}
+  </li>`;
+}
+function shareAuditHtml() {
+  if (!shareUi.selectedShareId) return '';
+  const selectedId = shareUi.selectedShareId;
+  const share = (shareUi.shares || []).find((s) => s && s.id === selectedId);
+  let body;
+  if (shareUi.auditLoading) body = '<p class="muted small" data-share-audit-loading="1">Loading audit trail…</p>';
+  else if (shareUi.auditError) body = shareErrorHtml(shareUi.auditError);
+  else if (shareUi.auditFor !== selectedId || !Array.isArray(shareUi.audit)) body = '<p class="muted small" data-share-audit-empty="1">No audit entries are loaded for this share.</p>';
+  else if (!shareUi.audit.length) body = '<p class="muted small" data-share-audit-empty="1">No audit entries recorded for this share.</p>';
+  else body = `<ol class="share-audit-list">${shareUi.audit.map(shareAuditEntryHtml).join('')}</ol>`;
+  return `<div class="share-audit" data-share-audit-panel="${esc(selectedId)}">
+    <div class="share-audit-head"><h4>Audit trail — <code>${esc(selectedId)}</code></h4>${share ? `<span class="muted small">for <code>${esc(String(share.accountId ?? 'account unknown'))}</code></span>` : ''}<button type="button" class="btn small" data-share-audit-close>Close audit</button></div>
+    ${body}
+  </div>`;
+}
+function sharingSettingsHiddenAttr(filter = filterSettingsSections(settingsSearchQuery)) {
+  return filter.active && !filter.sharingMatch ? ' hidden' : '';
+}
+function sharingSettingsBodyHtml() {
+  const type = SHARE_UI_RESOURCE_TYPES.includes(shareUi.resourceType) ? shareUi.resourceType : 'workspace';
+  const selectedActions = Array.isArray(shareUi.form.actions) ? shareUi.form.actions : [];
+  const allowed = shareActionsForType(type);
+  const presets = [
+    state.workspaceId ? `<button type="button" class="btn small" data-share-preset="workspace" title="${esc(String(state.workspaceId))}">Use current workspace</button>` : '',
+    state.projectId ? `<button type="button" class="btn small" data-share-preset="project" title="${esc(String(state.projectId))}">Use current project</button>` : '',
+  ].join('');
+  return `<h3>${esc(uiText('settingsSharingTitle', 'Sharing & access'))}</h3>
+    <p>Share one resource with one exact account. Access is explicit and per-resource: there are <strong>no public links</strong>, no email invites and no wildcard targets. The server re-checks ownership, the account and the resource on every request.</p>
+    <div class="share-picker">
+      <div class="share-picker-row">
+        <div class="form-row"><label for="v3-share-type">Resource type</label><select class="select" id="v3-share-type" autocomplete="off">${SHARE_UI_RESOURCE_TYPES.map((t) => `<option value="${esc(t)}"${t === type ? ' selected' : ''}>${esc(shareResourceLabel(t))}</option>`).join('')}</select></div>
+        <div class="form-row"><label for="v3-share-resource-id">Resource ID</label><input class="input" id="v3-share-resource-id" maxlength="500" autocomplete="off" spellcheck="false" value="${esc(shareUi.resourceId)}" placeholder="Exact ID of the resource" /></div>
+      </div>
+      <div class="row share-picker-actions">${presets}<button type="button" class="btn small primary" data-share-action="load"${shareUi.loading ? ' disabled' : ''}>${shareUi.loading ? 'Loading…' : 'Load shares'}</button><button type="button" class="btn small" data-share-action="refresh"${shareUi.loaded && !shareUi.loading ? '' : ' disabled'}>Refresh</button></div>
+      <div class="muted small">Use the current workspace or project to prefill its exact ID. Only the runtime decides who may manage shares.</div>
+    </div>
+    ${shareUi.error ? shareErrorHtml(shareUi.error) : ''}
+    ${shareUi.notice ? `<p class="share-notice" role="status" data-share-notice="1"><span class="badge green">OK</span> ${esc(shareUi.notice)}</p>` : ''}
+    ${shareUi.validation ? `<p class="share-validation" role="alert" data-share-validation="1">${esc(shareUi.validation)}</p>` : ''}
+    <div class="share-create">
+      <h4>Create an account share</h4>
+      <div class="share-picker-row">
+        <div class="form-row"><label for="v3-share-account">Account ID (exact account)</label><input class="input" id="v3-share-account" maxlength="200" autocomplete="off" spellcheck="false" value="${esc(shareUi.form.accountId)}" placeholder="The recipient account's exact ID" /></div>
+        <div class="form-row"><label for="v3-share-expiry">Expires at (optional)</label><input class="input" id="v3-share-expiry" type="datetime-local" value="${esc(shareUi.form.expiresAt)}" /><div class="muted small">Leave blank for no expiry. The server rejects a past expiry.</div></div>
+      </div>
+      <fieldset class="share-actions-fieldset"><legend>Allowed actions for this ${esc(shareResourceLabel(type).toLowerCase())}</legend>
+        <div class="share-actions-grid" id="v3-share-actions" data-share-actions-for="${esc(type)}">${allowed.map((a) => `<label class="share-action-option"><input type="checkbox" data-share-action-choice="${esc(a)}" value="${esc(a)}"${selectedActions.includes(a) ? ' checked' : ''} /> <span>${esc(shareActionLabel(a))} <code>${esc(a)}</code></span></label>`).join('')}</div>
+        <div class="muted small">The checked actions are the complete grant — nothing is implied. The server validates the action list again.</div>
+      </fieldset>
+      <div class="row"><button type="button" class="btn primary" data-share-action="create"${shareUi.busy === 'create' ? ' disabled' : ''}>${shareUi.busy === 'create' ? 'Creating…' : 'Create share'}</button></div>
+      <div class="muted small">An active share for the same account and resource is a 409 conflict; revoke the existing share first. Sharing with yourself is rejected by the server.</div>
+    </div>
+    <div class="share-list" data-share-list="1">
+      <div class="share-list-head"><h4>Shares for the loaded resource</h4></div>
+      ${shareUi.loaded ? `<div class="muted small">Loaded <code>${esc(shareUi.loaded.resourceType)}</code> · <code>${esc(shareUi.loaded.resourceId)}</code> · includes active, expired and revoked history (includeInactive=true).</div>` : ''}
+      ${shareListHtml()}
+    </div>
+    ${shareAuditHtml()}`;
+}
+function sharingSettingsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<div class="card setting-card share-card" id="v3-share-section" data-settings-card="sharing"${sharingSettingsHiddenAttr(filter)}>${sharingSettingsBodyHtml()}</div>`;
+}
+
+function bindShareSettings() {
+  const typeEl = $('#v3-share-type');
+  if (typeEl) typeEl.onchange = () => {
+    const next = SHARE_UI_RESOURCE_TYPES.includes(typeEl.value) ? typeEl.value : 'workspace';
+    shareUi.resourceType = next;
+    shareUi.validation = null; shareUi.notice = null; shareUi.error = null;
+    const allowed = shareActionsForType(next);
+    shareUi.form.actions = (Array.isArray(shareUi.form.actions) ? shareUi.form.actions : []).filter((a) => allowed.includes(a));
+    if (!shareUi.form.actions.length) shareUi.form.actions = ['read'];
+    renderShareSettings();
+  };
+  const idEl = $('#v3-share-resource-id');
+  if (idEl) {
+    idEl.oninput = () => { shareUi.resourceId = String(idEl.value ?? ''); };
+    idEl.onkeydown = (event) => { if (event && event.key === 'Enter') { event.preventDefault?.(); handleShareActionClick({ dataset: { shareAction: 'load' } }); } };
+  }
+  const accountEl = $('#v3-share-account'); if (accountEl) accountEl.oninput = () => { shareUi.form.accountId = String(accountEl.value ?? ''); };
+  const expiryEl = $('#v3-share-expiry'); if (expiryEl) expiryEl.oninput = () => { shareUi.form.expiresAt = String(expiryEl.value ?? ''); };
+  const reasonEl = $('#v3-share-revoke-reason'); if (reasonEl) reasonEl.oninput = () => { shareUi.revokeReason = String(reasonEl.value ?? ''); };
+  if (typeof document.querySelectorAll === 'function') {
+    for (const box of document.querySelectorAll('[data-share-action-choice]')) {
+      if (!box || !box.dataset) continue;
+      box.onchange = () => {
+        const action = box.dataset.shareActionChoice;
+        if (!action) return;
+        const set = new Set(Array.isArray(shareUi.form.actions) ? shareUi.form.actions : []);
+        if (box.checked) set.add(action); else set.delete(action);
+        shareUi.form.actions = SHARE_UI_ACTION_ORDER.filter((a) => set.has(a));
+      };
+    }
+  }
+}
+function handleShareActionClick(t) {
+  const action = t && t.dataset ? t.dataset.shareAction : '';
+  if (action === 'load') { loadResourceShares(shareUi.resourceType, shareUi.resourceId); return true; }
+  if (action === 'refresh') { if (shareUi.loaded) loadResourceShares(shareUi.loaded.resourceType, shareUi.loaded.resourceId); return true; }
+  if (action === 'create') { submitShareCreate(); return true; }
+  return false;
+}
+function handleSharePresetClick(t) {
+  const preset = t && t.dataset ? t.dataset.sharePreset : '';
+  const apply = (type, id) => {
+    if (!id) return false;
+    shareUi.resourceType = type;
+    shareUi.resourceId = String(id);
+    shareUi.form.actions = (Array.isArray(shareUi.form.actions) ? shareUi.form.actions : []).filter((a) => shareActionsForType(type).includes(a));
+    if (!shareUi.form.actions.length) shareUi.form.actions = ['read'];
+    loadResourceShares(type, shareUi.resourceId);
+    return true;
+  };
+  if (preset === 'workspace') return apply('workspace', state.workspaceId);
+  if (preset === 'project') return apply('project', state.projectId);
+  return false;
+}
+
 function renderSettings() {
   const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
   const settingsFilter = filterSettingsSections(settingsSearchQuery);
@@ -8363,11 +8843,13 @@ function renderSettings() {
       <div class="card setting-card" data-settings-section="workspace"${settingsSearchHiddenAttr('workspace', settingsFilter)}><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
       <div class="card setting-card" data-settings-section="privacy"${settingsSearchHiddenAttr('privacy', settingsFilter)}><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
       <div class="card setting-card" data-settings-section="permissions"${settingsSearchHiddenAttr('permissions', settingsFilter)}><h3>Permissions</h3><p>Auto is policy-bounded. Manual is read / plan / proposal only. Full Admin Access requires an explicit, expiring grant for the active project; it remains isolated from other projects and spending policy.</p><div class="row"><span class="badge orange">${esc(state.permissionMode === 'full_admin' && state.permissionGrant ? 'Full Admin Access · ' + state.permissionGrant.scopeType.replace('_', ' ') + ' · expires ' + fmtTime(state.permissionGrant.expiresAt) : state.permissionMode === 'manual' ? 'Manual · read-only' : 'Auto · policy-bounded')}</span>${state.permissionGrant ? '<button class="btn small" id="v3-settings-revoke-permission">Revoke access</button>' : ''}</div><div class="muted small" style="margin-top:6px;">Grant creation, expiry and revocation are recorded in the permission audit.</div></div>
+      ${sharingSettingsHtml(settingsFilter)}
       <div class="card setting-card" data-settings-section="local-models"${settingsSearchHiddenAttr('local-models', settingsFilter)}><h3>Local models</h3><p>Sync installed Ollama models into this workspace's selectable model catalog. This does not download models or change spending limits.</p><button class="btn" id="v3-sync-local-models">Sync installed local models</button></div>
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
     <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
+  bindShareSettings();
   try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
   const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
@@ -10787,6 +11269,13 @@ function handleViewClick(e) {
     if (t.id === 'v3-diagnose') { diagnoseShall(); return; }
     if (t.id === 'v3-runtime-diagnostics') { openRuntimeDiagnostics(); return; }
     if (t.id === 'v3-runtime-repairs') { openRepairPanel(); return; }
+    if (t.dataset && t.dataset.shareAction) { handleShareActionClick(t); return; }
+    if (t.dataset && t.dataset.sharePreset) { handleSharePresetClick(t); return; }
+    if (t.dataset && t.dataset.shareAudit) { loadShareAudit(t.dataset.shareAudit); return; }
+    if (t.dataset && t.dataset.shareAuditClose !== undefined) { closeShareAudit(); return; }
+    if (t.dataset && t.dataset.shareRevoke) { beginRevokeShare(t.dataset.shareRevoke); return; }
+    if (t.dataset && t.dataset.shareRevokeCancel !== undefined) { cancelRevokeShare(); return; }
+    if (t.dataset && t.dataset.shareRevokeConfirm) { confirmRevokeShare(t.dataset.shareRevokeConfirm); return; }
     if (t.id === 'v3-reload') { location.reload(); return; }
   }
 }

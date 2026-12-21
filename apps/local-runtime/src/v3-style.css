@@ -913,3 +913,58 @@ html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
   .repair-action, .repair-result, .repair-audit-record { padding: 8px 9px; }
   .repair-toolbar .btn { min-height: 38px; }
 }
+
+/* ==========================================================================
+   V6.4 A06 — Settings → Sharing & access. Exact-account per-resource shares.
+   Theme tokens only; wrapping rows/forms at narrow widths, no fixed assets.
+   ========================================================================== */
+.share-card { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.share-card h3 { margin: 0; }
+.share-card h4 { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.share-card p { margin: 0; }
+.share-picker, .share-create, .share-list { display: grid; gap: 8px; min-width: 0; border-top: 1px solid var(--line); padding-top: 9px; }
+.share-picker-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; min-width: 0; }
+.share-picker-row > * { min-width: 0; }
+.share-card .form-row { margin: 0 0 8px; min-width: 0; }
+.share-card .form-row label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+.share-picker-actions { align-items: center; gap: 6px; flex-wrap: wrap; }
+.share-actions-fieldset { border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; margin: 0; min-width: 0; }
+.share-actions-fieldset legend { padding: 0 4px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.share-actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px 10px; margin-bottom: 5px; }
+.share-action-option { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+.share-action-option input { flex: 0 0 auto; margin-top: 2px; }
+.share-action-option code { font-size: 11px; opacity: .75; }
+.share-notice, .share-validation { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.share-notice { border-color: color-mix(in srgb, var(--green) 32%, var(--line)); background: color-mix(in srgb, var(--green) 7%, var(--surface)); }
+.share-validation { border-color: color-mix(in srgb, var(--orange) 40%, var(--line)); background: color-mix(in srgb, var(--orange) 7%, var(--surface)); }
+.share-error { border: 1px solid color-mix(in srgb, var(--red) 40%, var(--line)); border-radius: 11px; padding: 9px 11px; background: color-mix(in srgb, var(--red) 7%, var(--surface)); display: grid; gap: 5px; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.share-error p { margin: 0; color: var(--text); }
+.share-error p.muted { color: var(--muted); }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; overflow-wrap: anywhere; }
+.share-counts { display: flex; flex-wrap: wrap; gap: 5px 7px; align-items: center; min-width: 0; }
+.share-rows { display: grid; gap: 8px; min-width: 0; }
+.share-row-card { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; background: var(--surface); display: grid; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+.share-row-selected { border-color: var(--line-strong, var(--line)); }
+.share-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; min-width: 0; }
+.share-account { min-width: 0; overflow-wrap: anywhere; }
+.share-id { min-width: 0; overflow-wrap: anywhere; }
+.share-row-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-width: 0; }
+.share-action-chip { white-space: normal; overflow-wrap: anywhere; }
+.share-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.share-revoke-confirm { border: 1px solid color-mix(in srgb, var(--red) 36%, var(--line)); border-radius: 10px; padding: 9px 10px; background: color-mix(in srgb, var(--red) 5%, var(--surface)); display: grid; gap: 7px; min-width: 0; }
+.share-audit { border-top: 1px solid var(--line); padding-top: 9px; display: grid; gap: 7px; min-width: 0; }
+.share-audit-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.share-audit-head h4 { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.share-audit-head .btn { margin-inline-start: auto; }
+.share-audit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.share-audit-record { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); font-size: 12px; display: grid; gap: 3px; min-width: 0; }
+.share-audit-record-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; overflow-wrap: anywhere; }
+.share-audit-detail { overflow-wrap: anywhere; }
+.share-card code { overflow-wrap: anywhere; word-break: break-word; }
+.share-card .btn { min-height: 32px; }
+@media (max-width: 620px) {
+  .share-picker-row { grid-template-columns: minmax(0, 1fr); }
+  .share-actions-grid { grid-template-columns: minmax(0, 1fr); }
+  .share-card .btn { min-height: 38px; }
+  .share-row-card { padding: 8px 9px; }
+}
