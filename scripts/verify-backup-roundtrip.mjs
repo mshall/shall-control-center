@@ -811,6 +811,25 @@ export function seedFullApplicationState(db, { dataDir }) {
     promoted_at: T0, updated_at: T0,
   });
 
+  insert('variant_groups', {
+    id: 'vg_syn_1', project_id: 'p_alpha', title: 'Synthetic variant group',
+    objective: 'Compare synthetic implementations', variant_type: 'code_implementation', status: 'draft',
+    created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('variants', {
+    id: 'var_syn_1', group_id: 'vg_syn_1', project_id: 'p_alpha', label: 'Synthetic variant A',
+    agent_name: 'synthetic-agent', provider_name: 'synthetic-provider', status: 'proposed',
+    notes: 'Isolated worktree fixture', created_at: T0, updated_at: T0,
+  });
+  insert('variant_measurements', {
+    id: 'vm_syn_1', variant_id: 'var_syn_1', metric: 'functional_correctness', value: 0.9, unit: 'ratio',
+    higher_is_better: 1, subjective: 0, evidence: 'Synthetic measured evidence ✓', measured_at: T0, created_at: T0,
+  });
+  insert('variant_decisions', {
+    id: 'vd_syn_1', group_id: 'vg_syn_1', variant_id: 'var_syn_1', action: 'selected',
+    reason: 'Synthetic selection rationale', actor: 'u_owner', created_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

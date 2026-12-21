@@ -160,3 +160,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-031 — Diagnose Shall reports explicit live checks and manual repair suggestions, not a health score
 
 **Status:** Accepted · **Decision.** `HealthService` derives status from explicit checks (`critical > attention > healthy`) over live SQLite/runtime facts: integrity, migrations, backup freshness, work failures, stale leases, QA/action/proactive counts, local model registration, scheduler and process info. It returns check status/detail/value and manual repair suggestions; it does not execute repairs or compute a composite score. Scope can be limited to one authorized project for project-owned facts; global operational facts remain visible. No migration was added.
+
+## ADR-032 — Variants compare evidence side by side and never auto-merge or auto-score
+
+**Status:** Accepted · **Decision.** Migration `0029_variants` stores candidate groups, isolated candidate metadata (optional link to existing active worktree in the same project), evidence-bearing per-metric measurements with direction/subjective flags, and append-only decision records. Comparison reports per-metric values/leaders and gaps, with no aggregate score or automatic winner. Selection/rejection requires a reason and freezes the group; rejection cannot be selected. Selection is recorded only — no branch merge, deployment, visual preview execution or conflict resolution is performed by this slice.

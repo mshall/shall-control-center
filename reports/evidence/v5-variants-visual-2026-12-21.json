@@ -1,0 +1,18 @@
+{
+  "measured": {
+    "hasA": true,
+    "hasB": true,
+    "hasSubjective": true,
+    "overflow": 0
+  },
+  "compare": {
+    "hasPolicy": true,
+    "hasComparison": true
+  },
+  "selected": {
+    "hasSelected": true,
+    "hasDecision": true,
+    "hasCompare": true
+  },
+  "consoleErrors": []
+}

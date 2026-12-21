@@ -63,6 +63,10 @@ Implemented migration 0028, gate/measurement/evaluation rules, manual per-catego
 
 Implemented live Diagnose Shall checks/repair suggestions, project-scoped endpoint and Settings/palette UI (546 tests, 545 pass, 1 skip; browser audit and screenshot; no migration). Next: explicit safe repair actions with authorization (backup trigger, recovery), provider/remote/plugin health, diagnostics history/timeline, memory pressure and dark/mobile/Arabic QA.
 
+### Variants update (CP-051)
+
+Implemented migration 0029, variant groups, candidate metadata/worktree linkage, 12-metric measurements, side-by-side comparison, reason-required selection/rejection, append-only decisions, HTTP and Variants UI (549 tests, 548 pass, 1 skip; browser audit and screenshot). Next: create isolated worktrees/branches/previews per variant, side-by-side visual rendering, adoption/merge conflict workflow, component merging, execute/compare browser evidence and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

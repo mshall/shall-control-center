@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -120,6 +120,7 @@ export function createApp({
   const templates = new TemplateService(db);
   const modelEvolution = new ModelEvolutionService(db);
   const health = new HealthService(db);
+  const variants = new VariantService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3152,6 +3153,56 @@ export function createApp({
     } catch (error) { return productError(c, error); }
   });
 
+  // --- V5.0 Parallel Implementation Variants ---------------------------------
+  app.get('/api/v1/variants/groups', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ groups: variants.listGroups({ projectId, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/variants/groups', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(variants.createGroup(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/variants/groups/:id', (c) => {
+    const g = variants.getGroup(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!g || (projectId && g.projectId !== projectId)) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+    return c.json(g);
+  });
+  app.post('/api/v1/variants/groups/:id/items', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const g = variants.getGroup(c.req.param('id')); if (!g) return c.json({ error: 'variant group not found' }, 404);
+      if (body.projectId && body.projectId !== g.projectId) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+      return c.json(variants.addVariant(g.id, body), 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/variants/items/:id/measurements', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const v = db.prepare('SELECT id, project_id, group_id FROM variants WHERE id = ?').get(c.req.param('id'));
+      if (!v || (body.projectId && body.projectId !== v.project_id)) return c.json({ error: 'variant not found in the explicit project' }, 404);
+      return c.json(variants.recordMeasurement(v.id, body), 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/variants/items/:id/reject', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(variants.rejectVariant(c.req.param('id'), { reason: body.reason, actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/variants/groups/:id/compare', (c) => {
+    const g = variants.getGroup(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!g || (projectId && g.projectId !== projectId)) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+    return c.json(variants.compare(g.id));
+  });
+  app.post('/api/v1/variants/groups/:id/select', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const g = variants.getGroup(c.req.param('id')); if (!g) return c.json({ error: 'variant group not found' }, 404);
+      if (body.projectId && body.projectId !== g.projectId) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+      return c.json(variants.select(g.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/variants/groups/:id/decisions', (c) => { try { return c.json({ groupId: c.req.param('id'), decisions: variants.decisions(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3198,6 +3249,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants,
   };
 }

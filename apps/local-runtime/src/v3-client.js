@@ -27,6 +27,7 @@ const VIEW_META = {
   challenger: ['Challenger', 'Independent critical review of decisions, assumptions and completion claims'],
   templates: ['Startup Templates', 'Reusable company/product templates with preview, versions and project instantiation'],
   modelevolution: ['Model Evolution', 'Champion vs Challenger qualification with measured comparisons, promotion and rollback'],
+  variants: ['Variants', 'Compare parallel implementation candidates side by side without automatic merging'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -54,6 +55,7 @@ const NAV = [
   { id: 'challenger', label: 'Challenger', icon: '⚔', secondary: true },
   { id: 'templates', label: 'Templates', icon: '▦', secondary: true },
   { id: 'modelevolution', label: 'Model Evolution', icon: '△', secondary: true },
+  { id: 'variants', label: 'Variants', icon: '⑂', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -71,7 +73,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -287,6 +289,7 @@ async function loadCurrentView() {
     else if (state.view === 'challenger') await loadChallenges();
     else if (state.view === 'templates') await loadTemplates();
     else if (state.view === 'modelevolution') await loadModelEvolution();
+    else if (state.view === 'variants') await loadVariants();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1361,6 +1364,67 @@ async function diagnoseShall() {
   } catch (error) { toast(error.message); }
 }
 
+const VARIANT_TYPES = ['ui_design','architecture_design','code_implementation','performance_optimization','product_workflow','documentation','business_proposal'];
+const VARIANT_METRICS = ['visual_quality','usability','accessibility','functional_correctness','acceptance_criteria','performance','maintainability','component_reuse','test_coverage','implementation_complexity','incremental_cost','execution_time'];
+async function loadVariants() {
+  const data = await api('/api/v1/variants/groups' + projectQuery());
+  const groups = data.groups || []; state.variantGroups = groups;
+  const cards = groups.length ? groups.map((g) => `<div class="card" style="margin-bottom:10px;">
+      <div class="row"><span class="status st-${g.status === 'selected' ? 'done' : 'in_progress'}">${esc(g.status)}</span><span class="badge neutral">${esc(g.variantType)}</span><strong style="flex:1;">${esc(g.title)}</strong></div>
+      <div class="muted small" style="margin-top:5px;">${esc(g.objective)}</div>
+      ${g.variants.map((v) => `<div class="criterion" style="margin-top:6px;"><div class="criterion-main"><div class="criterion-title">${esc(v.label)} ${v.status === 'selected' ? '<span class="badge green">selected</span>' : v.status === 'rejected' ? '<span class="badge red">rejected</span>' : ''}</div><div class="criterion-evidence">${esc(v.agentName || 'agent not specified')} · ${esc(v.providerName || 'provider not specified')} · branch ${esc(v.branch || '—')} · worktree ${esc(v.worktreeId || '—')}</div><div class="row" style="margin-top:4px;">${v.measurements.map((m) => `<span class="badge ${m.subjective ? 'orange' : 'blue'}">${esc(m.metric)} ${esc(m.value)}${m.unit ? ' ' + esc(m.unit) : ''}${m.subjective ? ' · subjective' : ''}</span>`).join('') || '<span class="muted small">No measurements yet.</span>'}</div></div>${g.status === 'draft' || g.status === 'comparing' ? `<div class="row" style="margin-top:4px;"><button class="btn small" data-variant-measure="${esc(v.id)}">+ Measurement</button>${v.status === 'rejected' ? '' : `<button class="btn small primary" data-variant-select="${esc(v.id)}">Select…</button>`}</div>` : ''}</div>`).join('') || '<div class="muted small">No candidate variants yet.</div>'}
+      <div class="row" style="margin-top:8px;">${g.status === 'draft' || g.status === 'comparing' ? `<button class="btn small" data-variant-add="${esc(g.id)}">+ Add variant</button>` : ''}<button class="btn small" data-variant-compare="${esc(g.id)}">Compare</button></div>
+      ${g.decisions.length ? `<details style="margin-top:6px;"><summary class="small muted">Decisions (${g.decisions.length})</summary>${g.decisions.map((d) => `<div class="muted small" style="margin-top:3px;"><strong>${esc(d.action)}</strong> · ${esc(d.reason)} · ${esc(d.actor)} · ${esc(fmtTime(d.createdAt))}</div>`).join('')}</details>` : ''}
+    </div>`).join('') : '<div class="empty"><h3>No variant groups yet</h3><p>Compare multiple independent implementations side by side with actual measurements. Selection is recorded; no branch is merged automatically.</p></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Variants</h2><p>Parallel candidates with isolated worktrees/branches. Compare actual measured criteria; subjective metrics are flagged. No aggregate score or automatic merge.</p></div><button class="btn primary" data-variant-new>＋ New variant group</button></div>${cards}</div>`;
+}
+function openVariantGroupModal() {
+  openModal(`<h2 id="v3-modal-title">New variant group</h2><p>Define the shared objective. Add independent candidates, then record actual measurements.</p>
+    <div class="form-row"><label for="vg-title">Title</label><input class="input" id="vg-title" placeholder="Provider onboarding variants" maxlength="240" /></div>
+    <div class="form-row"><label for="vg-objective">Objective</label><textarea class="input" id="vg-objective" rows="2"></textarea></div>
+    <div class="form-row"><label for="vg-type">Variant type</label><select class="select" id="vg-type">${VARIANT_TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div>
+    <div class="form-actions"><button class="btn" id="vg-cancel">Cancel</button><button class="btn primary" id="vg-save">Create group</button></div>`);
+  $('#vg-cancel').onclick = closeModal;
+  $('#vg-save').onclick = async () => {
+    if (!state.projectId) { toast('Select an explicit project first.'); return; }
+    try { await post('/api/v1/variants/groups', { projectId: state.projectId, title: $('#vg-title').value.trim(), objective: $('#vg-objective').value.trim(), variantType: $('#vg-type').value }); closeModal(); await loadVariants(); toast('Variant group created.'); } catch (error) { toast(error.message); }
+  };
+  $('#vg-title').focus();
+}
+function openVariantAddModal(groupId) {
+  openModal(`<h2 id="v3-modal-title">Add candidate variant</h2><p>Link an existing isolated worktree/branch if available. Never merge competitors automatically.</p>
+    <div class="form-row"><label for="va-label">Label</label><input class="input" id="va-label" placeholder="A · concise" maxlength="120" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="va-agent">Agent</label><input class="input" id="va-agent" placeholder="agent-a" /></div><div class="form-row" style="flex:1;"><label for="va-provider">Provider</label><input class="input" id="va-provider" placeholder="local" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="va-branch">Branch</label><input class="input" id="va-branch" placeholder="variant/a" /></div><div class="form-row" style="flex:1;"><label for="va-worktree">Existing worktree id (optional)</label><input class="input" id="va-worktree" /></div></div>
+    <div class="form-row"><label for="va-preview">Preview URL (optional)</label><input class="input" id="va-preview" placeholder="http://127.0.0.1:…" /></div>
+    <div class="form-actions"><button class="btn" id="va-cancel">Cancel</button><button class="btn primary" id="va-save">Add variant</button></div>`);
+  $('#va-cancel').onclick = closeModal;
+  $('#va-save').onclick = async () => {
+    try { await post(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/items`, { label: $('#va-label').value.trim(), agentName: $('#va-agent').value.trim() || null, providerName: $('#va-provider').value.trim() || null, branch: $('#va-branch').value.trim() || null, worktreeId: $('#va-worktree').value.trim() || null, previewUrl: $('#va-preview').value.trim() || null }); closeModal(); await loadVariants(); toast('Candidate variant added.'); } catch (error) { toast(error.message); }
+  };
+  $('#va-label').focus();
+}
+function openVariantMeasureModal(variantId) {
+  openModal(`<h2 id="v3-modal-title">Record measurement</h2><p>Evidence is required. Mark subjective metrics honestly; they are never treated as objective proof.</p>
+    <div class="form-row"><label for="vm-metric">Metric</label><select class="select" id="vm-metric">${VARIANT_METRICS.map((m) => `<option value="${m}">${m}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="vm-value">Value</label><input class="input" id="vm-value" type="number" step="any" /></div><div class="form-row" style="flex:1;"><label for="vm-unit">Unit</label><input class="input" id="vm-unit" placeholder="/10, %, ms, points" /></div></div>
+    <label class="small muted"><input type="checkbox" id="vm-subjective" /> Subjective assessment</label>
+    <div class="form-row"><label for="vm-evidence">Evidence</label><textarea class="input" id="vm-evidence" rows="2" placeholder="Synthetic walkthrough results, test run, screenshot evidence…"></textarea></div>
+    <div class="form-actions"><button class="btn" id="vm-cancel">Cancel</button><button class="btn primary" id="vm-save">Save measurement</button></div>`);
+  $('#vm-cancel').onclick = closeModal;
+  $('#vm-save').onclick = async () => {
+    try { await post(`/api/v1/variants/items/${encodeURIComponent(variantId)}/measurements`, { metric: $('#vm-metric').value, value: Number($('#vm-value').value), unit: $('#vm-unit').value.trim() || null, subjective: $('#vm-subjective').checked, evidence: $('#vm-evidence').value.trim() }); closeModal(); await loadVariants(); toast('Measurement recorded.'); } catch (error) { toast(error.message); }
+  };
+  $('#vm-value').focus();
+}
+async function compareVariants(groupId) {
+  try {
+    const c = await api(`/api/v1/variants/groups/${encodeURIComponent(groupId)}/compare`);
+    openModal(`<h2 id="v3-modal-title">Variant comparison — ${esc(c.title)}</h2><p>${esc(c.policy)}</p><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:55vh;overflow:auto;">${esc(JSON.stringify(c, null, 2))}</pre><div class="form-actions"><button class="btn primary" id="variant-compare-close">Close</button></div>`);
+    $('#variant-compare-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1517,6 +1581,19 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'variants') {
+    if (t.hasAttribute('data-variant-new')) { openVariantGroupModal(); return; }
+    if (t.dataset.variantAdd) { openVariantAddModal(t.dataset.variantAdd); return; }
+    if (t.dataset.variantMeasure) { openVariantMeasureModal(t.dataset.variantMeasure); return; }
+    if (t.dataset.variantCompare) { compareVariants(t.dataset.variantCompare); return; }
+    if (t.dataset.variantSelect) {
+      const why = prompt('Reason for selecting this variant (required):'); if (!why || !why.trim()) return;
+      const g = (state.variantGroups || []).find((x) => x.variants.some((v) => v.id === t.dataset.variantSelect));
+      if (!g) return;
+      post(`/api/v1/variants/groups/${encodeURIComponent(g.id)}/select`, { variantId: t.dataset.variantSelect, reason: why.trim() }).then(() => { toast('Variant selected (recorded only; nothing merged).'); return loadVariants(); }).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'modelevolution') {

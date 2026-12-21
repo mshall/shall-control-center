@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-051 — V5.0 Parallel Variants foundation
+
+**Status: private development branch; 549 tests (548 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0029_variants` (`variant_groups`, `variants`, `variant_measurements`, append-only `variant_decisions` triggers). `VariantService`: 7 variant types, labeled candidates with agent/provider/branch/commit/preview and optional active worktree in same project, 12 metrics with direction + subjective flag + evidence, side-by-side comparison with leaders and missing metrics (no aggregate score), reason-required selection/rejection, frozen selected group, append-only decisions, explicit no-merge note.
+- HTTP `/api/v1/variants`; Command Center/Professional **Variants** UI: groups/candidates, add variant/measure modals, compare modal, select with reason, decision history.
+- Tests: **549 tests, 548 pass, 0 fail, 1 skip**. Browser synthetic audit: two candidates, subjective usability measurements, comparison policy/values, selected variant with reason/history; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-variants-visual-2026-12-21.json`, `reports/screenshots/v5-variants-light.png`.
+- **Not done:** actual worktree/branch/preview creation, side-by-side visual rendering, merge/conflict resolution/adoption, component merging, automatic execution; plus remaining V5 capabilities (Computer Use/previews/annotation, compute network, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-050 — V5.0 Operational Trust — Diagnose Shall
 
 **Status: private development branch; 546 tests (545 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
