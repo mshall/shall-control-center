@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-180 — Signed Play-format Android App Bundle built/validated; 758 tests
+
+**Status: goal active round 28; #35 still Partial (no Play upload/physical device/engine mobile-desktop/monetization); BR-09 still Partial.**
+
+- Added `scripts/build-lantern-android-aab.mjs`: copies validated assets, builds proto-format aapt2 output, module zip, bundletool build-bundle/validate, jarsigner with owner external release keystore env credentials. Bundletool 1.18.1 downloaded to owner tools dir outside repo (`~/.shall-control-center/tools/`), not committed.
+- Artifact `reports/builds/LanternMeadows-release.aab` **51,731 B**, SHA `0229cec0a840c45730ce84155debadbf62a497aea4c51d5d70ba960b62cf8d7b`, same signer certificate `4fe074f1…28d5`; `bundletool validate` passes, `jarsigner -verify` true; entries include BundleConfig.pb, base/manifest/AndroidManifest.xml, base/dex/classes.dex, base/assets/www/*, base/resources.pb, META-INF/SHALL-RE.RSA.
+- Evidence `reports/evidence/v6-reference-android-aab-2026-12-21.json`, `android-release-aab-evidence.json`; extended `v6-android-release.test.js` to assert size/hash/entries/cert/jarsigner/bundletool/boundary; targeted passes; full suite **758 tests, 757 pass, 0 fail, 1 skipped**. No Play Console upload, physical-device run or monetization claim.
+
 ## CP-2026-12-21-179 — Live browser smoke: Compute recent worker receipts list; 758 tests
 
 **Status: goal active round 27; #35/BR-09 still Partial.**

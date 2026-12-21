@@ -28,4 +28,12 @@ test('release-signed Android WebView wrapper APK uses an external owner key and 
   assert.equal(apk.length, evidence.apkBytes); assert.equal(sha(apk), evidence.apkSha256); assert.equal(apk.readUInt32LE(0), 0x04034b50);
   for (const needle of ['AndroidManifest.xml', 'classes.dex', 'assets/www/game.js', 'assets/www/index.html', 'assets/www/icon.svg']) assert.ok(apk.includes(Buffer.from(needle)), `APK contains ${needle}`);
   assert.ok(existsSync(resolve(PROJECT, 'android-release-build-evidence.json')));
+
+  const aabEvidence = JSON.parse(readFileSync(resolve(ROOT, 'reports/evidence/v6-reference-android-aab-2026-12-21.json'), 'utf8'));
+  assert.equal(aabEvidence.status, 'release_aab_built_signed'); assert.equal(aabEvidence.aabBuilt, true); assert.equal(aabEvidence.jarsignerVerified, true); assert.equal(aabEvidence.bundletoolValidated, true);
+  assert.equal(aabEvidence.signerCertificateSha256, evidence.signerCertificateSha256); assert.equal(aabEvidence.storeSubmission, false); assert.equal(aabEvidence.deviceRun, false);
+  const aabPath = resolve(ROOT, aabEvidence.aabPath); assert.ok(existsSync(aabPath)); const aab = readFileSync(aabPath); assert.equal(aab.length, aabEvidence.aabBytes); assert.equal(sha(aab), aabEvidence.aabSha256); assert.equal(aab.readUInt32LE(0), 0x04034b50);
+  for (const needle of ['BundleConfig.pb', 'base/manifest/AndroidManifest.xml', 'base/dex/classes.dex', 'base/assets/www/game.js', 'base/resources.pb', 'META-INF/SHALL-RE.RSA']) assert.ok(aab.includes(Buffer.from(needle)), 'AAB contains ' + needle);
+  assert.ok(aabEvidence.aabBytes > 0 && aabEvidence.aabBytes < evidence.apkBytes); assert.match(aabEvidence.boundary, /not an engine build, Play Console upload\/review/);
+
 });
