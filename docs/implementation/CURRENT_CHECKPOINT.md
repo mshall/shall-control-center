@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-142 — V5 Model Evolution task-category filter UI and corrected champion-routing copy
+
+**Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
+
+- `loadModelEvolution` now uses `state.modelEvolutionCategory` and calls reviews API with `?taskCategory=` when a category is filtered; UI title row has **Filter task category** select (All categories + code_generation/architecture_analysis/testing/debugging/documentation/general); card heading shows active filter; direct onchange reloads.
+- Corrected stale copy: promoted champions are consumed by the router only when live-eligible for the matching category; promotion does not download/remove models or guarantee routing (view intro + promotion confirm). V5 roadmap row updated to reflect filter UI while noting router composer override UI still absent.
+- Browser QA `reports/evidence/v6-model-evolution-filter-qa-2026-12-21.json` + `v6-model-evolution-filter.png`: created code_generation review candidate-a and testing review candidate-b via API; default list showed both; selecting code_generation showed only candidate-a and hid candidate-b; selecting testing showed only candidate-b; clearing showed both; routing copy present; zero console errors.
+- Tests remain 612 (no new automated test; UI filter QA is Playwright). Limits: filter is client-driven query to existing API; no composer router-category override UI; no benchmark automation/model downloads/license verification; champions still need live-eligible models to affect routing.
+
 ## CP-2026-12-21-141 — V5 Smart Spec Builder Markdown export (download link, service, route, tests, browser QA)
 
 **Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**

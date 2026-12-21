@@ -1618,7 +1618,8 @@ async function useTemplate(id) {
 const MODEL_CATEGORIES = ['code_generation','architecture_analysis','testing','debugging','documentation','general'];
 const MODEL_REQ_METRICS = [['functional_quality','Functional quality'],['tool_reliability','Tool reliability'],['task_quality','Task quality'],['latency_ms','Latency (ms)'],['memory_gb','Memory (GB)']];
 async function loadModelEvolution() {
-  const [rData, cData] = await Promise.all([api('/api/v1/model-evolution/reviews'), api('/api/v1/model-evolution/champions')]);
+  const filterCategory = state.modelEvolutionCategory || '';
+  const [rData, cData] = await Promise.all([api('/api/v1/model-evolution/reviews' + (filterCategory ? '?taskCategory=' + encodeURIComponent(filterCategory) : '')), api('/api/v1/model-evolution/champions')]);
   const reviews = rData.reviews || []; const champions = cData.champions || []; state.modelReviews = reviews;
   const board = champions.length ? champions.map((c) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="badge neutral">${esc(c.task_category)}</span><strong style="flex:1;">${esc(c.model_identifier)}${c.model_version ? ' · ' + esc(c.model_version) : ''}</strong></div><div class="muted small">Previous: ${esc(c.previous_model_identifier || 'none')} · review ${esc(c.review_id || '—')} · promoted ${esc(fmtTime(c.promoted_at))}</div>${c.previous_model_identifier ? `<div class="row" style="margin-top:6px;"><button class="btn small ghost" data-model-rollback="${esc(c.task_category)}">Rollback…</button></div>` : ''}</div>`).join('') : '<div class="empty"><p>No champion has been promoted yet. Evaluate a challenger against the incumbent and promote by task category when the measured evidence supports it.</p></div>';
   const cards = reviews.length ? reviews.map((r) => `<div class="card" style="margin-bottom:10px;">
@@ -1629,8 +1630,9 @@ async function loadModelEvolution() {
       ${r.summary ? `<div class="muted small" style="margin-top:6px;">${esc(r.summary)}</div>` : ''}
       <div class="row" style="margin-top:8px;">${r.status === 'draft' || r.status === 'evaluated' ? `<button class="btn small" data-model-measure="${esc(r.id)}">Add measurements…</button>` : ''}${r.status === 'draft' || r.status === 'evaluated' ? `<button class="btn small primary" data-model-evaluate="${esc(r.id)}">Evaluate</button>` : ''}${r.status === 'evaluated' && r.recommendation === 'promote' ? `<button class="btn small primary" data-model-promote="${esc(r.id)}">Promote challenger</button>` : ''}</div>
     </div>`).join('') : '<div class="empty"><h3>No Champion vs Challenger reviews yet</h3><p>Record candidate identity, compatibility, license and storage gates, add measured results (not just a newer version), evaluate and promote only by task category with rollback history.</p></div>';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Model Evolution</h2><p>Champion vs Challenger. Recommendations require measured evidence and qualified gates; promotion is manual by task category. This records preference only — it does not change model routing or download/remove models.</p></div><button class="btn primary" data-model-new>＋ New comparison</button></div>
-    <div class="section-heading muted small">Champions</div>${board}<div class="section-heading muted small" style="margin-top:12px;">Challenger reviews</div>${cards}</div>`;
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Model Evolution</h2><p>Champion vs Challenger. Recommendations require measured evidence and qualified gates; promotion is manual by task category. Promoted champions are consumed by the router only when live-eligible for the matching category — promotion does not download/remove models or guarantee routing.</p></div><div class="row"><label class="muted small" for="mev-filter-category">Filter task category</label><select class="plain-select" id="mev-filter-category"><option value="">All categories</option>${MODEL_CATEGORIES.map((c) => `<option value="${c}" ${state.modelEvolutionCategory === c ? 'selected' : ''}>${c}</option>`).join('')}</select><button class="btn primary" data-model-new>＋ New comparison</button></div></div>
+    <div class="section-heading muted small">Champions</div>${board}<div class="section-heading muted small" style="margin-top:12px;">Challenger reviews${filterCategory ? ` · ${esc(filterCategory)}` : ''}</div>${cards}</div>`;
+  const mevFilter = $('#mev-filter-category'); if (mevFilter) mevFilter.onchange = async () => { state.modelEvolutionCategory = mevFilter.value; await loadModelEvolution(); };
 }
 function openModelReviewModal() {
   openModal(`<h2 id="v3-modal-title">New Champion vs Challenger review</h2><p>Verify identity/source, compatibility, license, storage and measured evidence before any promotion. This does not download or remove models.</p>
@@ -2464,7 +2466,7 @@ function handleViewClick(e) {
       post(`/api/v1/model-evolution/reviews/${encodeURIComponent(t.dataset.modelEvaluate)}/evaluate`, {}).then((r) => { toast('Evaluation: ' + r.recommendation); return loadModelEvolution(); }).catch((error) => toast(error.message)); return;
     }
     if (t.dataset.modelPromote) {
-      if (!confirm('Promote this challenger to the recorded champion for its task category? The previous champion is retained for rollback. This does not change routing or download/remove models.')) return;
+      if (!confirm('Promote this challenger to the recorded champion for its task category? The previous champion is retained for rollback. Promoted champions can be preferred by the router when live-eligible for the matching category; this does not download/remove models or guarantee routing.')) return;
       post(`/api/v1/model-evolution/reviews/${encodeURIComponent(t.dataset.modelPromote)}/promote`, { actor: 'owner' }).then(() => { toast('Challenger promoted with rollback history.'); return loadModelEvolution(); }).catch((error) => toast(error.message)); return;
     }
     if (t.dataset.modelRollback) {

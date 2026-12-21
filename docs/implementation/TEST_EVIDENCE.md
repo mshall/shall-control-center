@@ -471,3 +471,7 @@ Refactored `refreshModelOptions()` and wired Settings sync to await it. Real Oll
 ### V5 Smart Spec Markdown export (CP-141)
 
 **612 tests, 611 pass, 0 fail, 1 skipped** after adding a specs test for Markdown export (title/status/classified requirements/sections/counts/evidence boundary/id+version/missing spec). Browser QA `reports/evidence/v6-spec-markdown-export-qa-2026-12-21.json` + screenshot: Spec Builder UI exposes download href; GET 200 `text/markdown; charset=utf-8`, attachment spec-<id>.md, 826 bytes; title/classifications/sections/boundary true; format=pdf 400; zero console errors. Limits: Markdown only, no PDF layout/AI drafting/collaboration/signatures or implementation proof.
+
+### V5 Model Evolution category filter (CP-142)
+
+Browser QA `reports/evidence/v6-model-evolution-filter-qa-2026-12-21.json` + `v6-model-evolution-filter.png`: two populating reviews created (code_generation candidate-a, testing candidate-b); default list showed both; filter code_generation showed only candidate-a/hid candidate-b; testing showed only candidate-b; All restored both; view copy says promoted champions are consumed by router when live-eligible, not guarantee/download; zero console errors. Tests remain 612 (611 pass, 1 skip). Limits: client filter query only; no composer router-category override UI; no benchmark automation/download/license verification.
