@@ -1,0 +1,12 @@
+{
+  "result": {
+    "hasPlan": true,
+    "hasSeats": true,
+    "hasDefaultAllowed": true,
+    "hasNote": true,
+    "hasComputeNotIncluded": true,
+    "overflow": 0
+  },
+  "duringOverride": true,
+  "consoleErrors": []
+}

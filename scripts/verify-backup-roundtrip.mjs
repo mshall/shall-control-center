@@ -925,6 +925,25 @@ export function seedFullApplicationState(db, { dataDir }) {
     lease_expires_at: '2099-01-01T00:00:00.000Z', last_heartbeat_at: T0, created_at: T0, updated_at: T0,
   });
 
+  insert('commercial_editions', {
+    id: 'ce_syn_1', tenant_id: 't_syn', key: 'founder-synthetic', name: 'Founder Synthetic',
+    description: 'Synthetic edition fixture', license_model: 'subscription', seat_limit: 1,
+    included_features_json: '["adaptive_workspace","missions"]', limits_json: '{}', status: 'active',
+    created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('tenant_plans', {
+    tenant_id: 't_syn', edition_id: 'ce_syn_1', status: 'active', assigned_by: 'u_owner',
+    assigned_at: T0, note: 'Synthetic plan assignment', updated_at: T0,
+  });
+  insert('feature_overrides', {
+    id: 'fo_syn_1', tenant_id: 't_syn', feature_key: 'managed_previews', enabled: 1, limit_value: 5,
+    source: 'contract', expires_at: null, created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('commercial_events', {
+    id: 'cme_syn_1', tenant_id: 't_syn', type: 'plan_assigned', actor: 'u_owner',
+    detail_json: '{"editionId":"ce_syn_1"}', created_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

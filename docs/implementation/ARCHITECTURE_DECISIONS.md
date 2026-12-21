@@ -188,3 +188,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-038 — Compute workers are separate from remote-control devices; leases reserve ownership only under one coordinator
 
 **Status:** Accepted · **Decision.** Migration `0035_compute_network` stores owner-scoped engineering worker nodes and expiring work leases. One authoritative host coordinator remains; no duplicate executor/scheduler is created in this slice. Lease acquire requires enrolled node, non-offline/fresh heartbeat, supported classification and capacity; renew/release check worker ownership; pause/revoke expire active leases. Records do not install worker software, discover LAN nodes, authenticate tokens, transfer repositories/artifacts or execute tasks.
+
+## ADR-039 — Commercial editions are explicit entitlement bookkeeping; no payment or global gating is claimed
+
+**Status:** Accepted · **Decision.** Migration `0036_commercial_readiness` stores tenant-owned editions, one assigned plan, per-feature overrides with expiry and append-only commercial events. `getPlanFeature` combines edition defaults and active overrides; expired overrides are ignored and clear restores defaults. No payment processor, invoicing, tax, license activation, seat enforcement or automatic gating of existing endpoints is implemented. Edition templates are configuration examples only.

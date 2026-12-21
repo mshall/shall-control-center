@@ -91,6 +91,10 @@ Implemented migration 0034, scoped preview sessions, owner takeover/instruction/
 
 Implemented migration 0035, owner-scoped worker nodes with capability metadata, heartbeats, expiring leases, worker-owned renew/release, expiry recovery, HTTP and Compute Network UI (566 tests, 565 pass, 1 skip; browser audit and screenshot). Next: secure worker enrollment/auth, node installation/discovery, repository/artifact transfer, task execution and automatic scheduling; commercial edition readiness; full V5 QA.
 
+### Commercial Readiness update (CP-058)
+
+Implemented migration 0036, edition templates/tenant editions, plan assignment, feature overrides/expiry/clear, entitlement checks, append-only events, HTTP and Commercial Readiness UI (569 tests, 568 pass, 1 skip; browser audit and screenshot). Next: explicit gating where product policy requires it, seat/member enforcement, license activation, billing/invoicing integration and full V5 acceptance/visual QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

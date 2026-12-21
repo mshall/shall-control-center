@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -127,6 +127,7 @@ export function createApp({
   const designStudio = new DesignStudioService(db);
   const previews = new PreviewService(db);
   const computeNetwork = new ComputeNetworkService(db);
+  const commercial = new CommercialReadinessService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3322,6 +3323,18 @@ export function createApp({
   app.post('/api/v1/compute/leases/:id/release', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(computeNetwork.releaseLease(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/compute/summary', (c) => c.json(computeNetwork.summary({ ownerUserId: bootstrap.owner.id })));
 
+  // --- V5.0 Commercial Readiness / editions & entitlements ----------------------
+  app.get('/api/v1/commercial/templates', (c) => c.json({ templates: commercial.templateList() }));
+  app.get('/api/v1/commercial/editions', (c) => c.json({ editions: commercial.listEditions({ tenantId: bootstrap.owner.tenant_id }) }));
+  app.post('/api/v1/commercial/editions', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.createEdition({ ...body, tenantId: bootstrap.owner.tenant_id }), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/commercial/plan', (c) => c.json({ plan: commercial.getPlan(bootstrap.owner.tenant_id) }));
+  app.post('/api/v1/commercial/plan', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.assignPlan({ ...body, tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/commercial/overview', (c) => { try { return c.json(commercial.overview({ tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/commercial/check', (c) => { try { return c.json(commercial.getPlanFeature(bootstrap.owner.tenant_id, c.req.query('featureKey'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/commercial/overrides', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.setOverride({ ...body, tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/commercial/overrides/clear', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.clearOverride({ ...body, tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/commercial/events', (c) => c.json({ events: commercial.listEvents({ tenantId: bootstrap.owner.tenant_id }) }));
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3368,6 +3381,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews, computeNetwork,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews, computeNetwork, commercial,
   };
 }

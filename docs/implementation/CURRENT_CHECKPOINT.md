@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-058 — V5.0 Commercial Readiness / edition entitlement foundation
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0036_commercial_readiness` (`commercial_editions`, `tenant_plans`, `feature_overrides`, append-only `commercial_events`). `CommercialReadinessService`: five edition templates, validated tenant editions, active plan assignment, feature overrides with expiry/default restore, `getPlanFeature` checks, overview with all 22 features and boundary note, append-only events.
+- HTTP `/api/v1/commercial` templates/editions/plan/overview/check/overrides/events; Command Center/Professional **Commercial Readiness** UI: edition feature-checkbox modal, plan assignment, override modal + clear, plan/feature/event display.
+- Tests: **569 tests, 568 pass, 0 fail, 1 skip**. Browser synthetic audit: founder-synthetic edition with adaptive/missions/design studio + seat 1, assigned plan, contract override compute_network enabled limit 2, clear returned default excluded; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-commercial-visual-2026-12-21.json`, `reports/screenshots/v5-commercial-light.png`.
+- **Not done:** payments/checkout/invoices/tax, subscriptions billing lifecycle, license keys/activation, seat invitation/enforcement, provisioning, global feature gating; plus remaining V5 capabilities (real Computer Use/live preview/annotation streaming, worker execution/scheduling, full QA).
+
 ## CP-2026-12-21-057 — V5.0 Multi-Device Compute Network foundation
 
 **Status: private development branch; 566 tests (565 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

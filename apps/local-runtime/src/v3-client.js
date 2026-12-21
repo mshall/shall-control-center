@@ -34,6 +34,7 @@ const VIEW_META = {
   design: ['Shall Design Studio', 'Design systems, tokens, component inventory and visual annotations with explicit review checks'],
   previews: ['Managed Previews', 'Authorized preview scope, owner takeover/handover and append-only control history'],
   compute: ['Compute Network', 'Authorized engineering worker nodes with capabilities, heartbeats and expiring work leases'],
+  commercial: ['Commercial Readiness', 'Edition templates, plan assignment, feature entitlement overrides and honest bookkeeping boundaries'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -68,6 +69,7 @@ const NAV = [
   { id: 'design', label: 'Design Studio', icon: '✧', secondary: true },
   { id: 'previews', label: 'Previews', icon: '⊡', secondary: true },
   { id: 'compute', label: 'Compute Network', icon: '▥', secondary: true },
+  { id: 'commercial', label: 'Commercial', icon: '▦', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -85,7 +87,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'commercial', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -308,6 +310,7 @@ async function loadCurrentView() {
     else if (state.view === 'design') await loadDesign();
     else if (state.view === 'previews') await loadPreviews();
     else if (state.view === 'compute') await loadCompute();
+    else if (state.view === 'commercial') await loadCommercial();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1730,6 +1733,51 @@ function openComputeLeaseModal() {
   $('#cl-worker').focus();
 }
 
+const COMMERCIAL_FEATURES = ['adaptive_workspace','proactive_intelligence','missions','reality_engine','autopilot','session_handoff','personal_memory','smart_specs','context_graph','challenger','startup_templates','model_evolution','operational_trust','variants','synthetic_journeys','outcome_economics','product_intelligence','design_studio','managed_previews','compute_network','team_collaboration','self_hosted_deployment'];
+async function loadCommercial() {
+  const o = await api('/api/v1/commercial/overview'); state.commercialOverview = o;
+  const plan = o.plan;
+  const planCard = plan ? `<div class="card"><div class="row"><span class="status st-${plan.status === 'active' ? 'done' : 'pending'}">${esc(plan.status)}</span><strong style="flex:1;">${esc(plan.editionName)}</strong><span class="badge neutral">${esc(plan.licenseModel)}</span></div><div class="muted small" style="margin-top:4px;">Plan key ${esc(plan.editionKey)} · seat limit ${esc(plan.seatLimit ?? 'unlimited')} · assigned by ${esc(plan.assignedBy)} ${plan.assignedAt ? 'at ' + esc(fmtTime(plan.assignedAt)) : ''}${plan.note ? ' · ' + esc(plan.note) : ''}</div></div>` : '<div class="empty"><h3>No plan assigned</h3><p>Create an edition and assign a plan to evaluate entitlement defaults. No payment or license key is processed.</p></div>';
+  const editions = (o.editionsList || []).map((e) => `<div class="card" style="margin-bottom:6px;"><div class="row"><strong style="flex:1;">${esc(e.name)}</strong><span class="badge neutral">${esc(e.key)}</span></div><div class="muted small">${esc(e.description || 'No description')} · ${esc(e.licenseModel)} · seats ${esc(e.seatLimit ?? 'unlimited')} · ${e.includedFeatures.length} feature(s)</div></div>`).join('') || '<div class="muted small">No editions created.</div>';
+  const features = (o.features || []).map((f) => {
+    const ov = (o.overrides || []).find((x) => x.featureKey === f.featureKey);
+    return `<div class="criterion" style="margin-bottom:4px;"><div class="criterion-main"><div class="criterion-title">${esc(f.featureKey)}</div><div class="criterion-evidence">${esc(f.source)}${f.limitValue != null ? ' · limit ' + esc(f.limitValue) : ''}${f.overrideExpiresAt ? ' · expires ' + esc(fmtTime(f.overrideExpiresAt)) : ''}</div></div><span class="badge ${f.allowed ? 'green' : 'neutral'}">${f.allowed ? 'allowed' : 'not included'}</span>${ov ? `<button class="btn small" data-commercial-clear="${esc(f.featureKey)}">Clear override</button>` : ''}</div>`;
+  }).join('');
+  const events = (o.events || []).slice(-30).reverse().map((e) => `<div class="muted small" style="margin-bottom:3px;">${esc(fmtTime(e.createdAt))} · ${esc(e.type)} · ${esc(e.actor)}</div>`).join('') || '<div class="muted small">No commercial events yet.</div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Commercial Readiness</h2><p>Edition templates, plan assignment and feature entitlement bookkeeping. No payment/invoice/tax processing, license-key enforcement or global endpoint gating.</p></div><div class="row"><button class="btn" data-commercial-edition-new>＋ Edition</button><button class="btn" data-commercial-plan-assign>Assign plan</button><button class="btn primary" data-commercial-override-new>＋ Override</button></div></div>
+    <div class="muted small" style="margin:5px 0 9px;">${esc(o.note)}</div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Current plan</div>${planCard}<div class="section-heading muted small" style="margin-top:9px;">Editions (${o.editions})</div>${editions}</div><div><div class="section-heading muted small">Feature entitlements (${o.features.length})</div>${features}</div><div><div class="section-heading muted small">Commercial events</div>${events}</div></div></div>`;
+}
+function openCommercialEditionModal() {
+  openModal(`<h2 id="v3-modal-title">Create edition</h2><p>Define included features and limits for this tenant. Templates are available in the API; this records configuration, not a purchased plan.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cme-key">Edition key</label><input class="input" id="cme-key" placeholder="founder-synthetic" /></div><div class="form-row" style="flex:1;"><label for="cme-name">Name</label><input class="input" id="cme-name" /></div></div>
+    <div class="form-row"><label for="cme-desc">Description</label><input class="input" id="cme-desc" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cme-license">License model</label><select class="select" id="cme-license"><option value="subscription">subscription</option><option value="free">free</option><option value="one_time">one_time</option><option value="self_hosted">self_hosted</option><option value="internal">internal</option></select></div><div class="form-row" style="flex:1;"><label for="cme-seats">Seat limit (blank = unlimited)</label><input class="input" id="cme-seats" type="number" min="1" /></div></div>
+    <div class="form-row"><label>Included features</label><div style="max-height:160px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px;">${COMMERCIAL_FEATURES.map((k) => `<label class="muted small" style="display:inline-block;width:48%;"><input type="checkbox" class="cme-feature" value="${k}" ${['adaptive_workspace','missions'].includes(k) ? 'checked' : ''}> ${esc(k)}</label>`).join('')}</div></div>
+    <div class="form-actions"><button class="btn" id="cme-cancel">Cancel</button><button class="btn primary" id="cme-save">Create edition</button></div>`);
+  $('#cme-cancel').onclick = closeModal;
+  $('#cme-save').onclick = async () => { const includedFeatures = [...document.querySelectorAll('.cme-feature:checked')].map((el) => el.value); const seats = $('#cme-seats').value.trim(); try { await post('/api/v1/commercial/editions', { key: $('#cme-key').value.trim(), name: $('#cme-name').value.trim(), description: $('#cme-desc').value.trim() || null, licenseModel: $('#cme-license').value, seatLimit: seats === '' ? null : Number(seats), includedFeatures }); closeModal(); await loadCommercial(); toast('Edition created.'); } catch (error) { toast(error.message); } };
+  $('#cme-key').focus();
+}
+function openCommercialPlanModal() {
+  const editions = state.commercialOverview?.editionsList || []; if (!editions.length) { toast('Create an edition first.'); return; }
+  openModal(`<h2 id="v3-modal-title">Assign plan</h2><p>Assign one edition to this tenant. This changes entitlement defaults immediately; no payment is processed.</p>
+    <div class="form-row"><label for="cmp-edition">Edition</label><select class="select" id="cmp-edition">${editions.map((e) => `<option value="${esc(e.id)}">${esc(e.name)} · ${esc(e.key)} · ${e.includedFeatures.length} features</option>`).join('')}</select></div>
+    <div class="form-row"><label for="cmp-note">Assignment note</label><input class="input" id="cmp-note" placeholder="Synthetic plan evaluation" /></div>
+    <div class="form-actions"><button class="btn" id="cmp-cancel">Cancel</button><button class="btn primary" id="cmp-save">Assign plan</button></div>`);
+  $('#cmp-cancel').onclick = closeModal;
+  $('#cmp-save').onclick = async () => { try { await post('/api/v1/commercial/plan', { editionId: $('#cmp-edition').value, note: $('#cmp-note').value.trim() || null }); closeModal(); await loadCommercial(); toast('Plan assigned.'); } catch (error) { toast(error.message); } };
+}
+function openCommercialOverrideModal() {
+  openModal(`<h2 id="v3-modal-title">Set feature override</h2><p>Overrides apply to one feature for this tenant. Expired overrides are ignored; clearing restores edition defaults.</p>
+    <div class="form-row"><label for="cmo-feature">Feature</label><select class="select" id="cmo-feature">${COMMERCIAL_FEATURES.map((k) => `<option value="${k}">${k}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="cmo-enabled">Enabled</label><select class="select" id="cmo-enabled"><option value="true">true</option><option value="false">false</option></select></div><div class="form-row" style="flex:1;"><label for="cmo-limit">Limit value (optional)</label><input class="input" id="cmo-limit" type="number" min="0" /></div><div class="form-row" style="flex:1;"><label for="cmo-source">Source</label><select class="select" id="cmo-source"><option value="manual_override">manual_override</option><option value="trial">trial</option><option value="contract">contract</option></select></div></div>
+    <div class="form-row"><label for="cmo-expiry">Expires at (optional ISO)</label><input class="input" id="cmo-expiry" placeholder="2026-12-31T00:00:00Z" /></div>
+    <div class="form-actions"><button class="btn" id="cmo-cancel">Cancel</button><button class="btn primary" id="cmo-save">Save override</button></div>`);
+  $('#cmo-cancel').onclick = closeModal;
+  $('#cmo-save').onclick = async () => { const lim = $('#cmo-limit').value.trim(); try { await post('/api/v1/commercial/overrides', { featureKey: $('#cmo-feature').value, enabled: $('#cmo-enabled').value === 'true', limitValue: lim === '' ? null : Number(lim), source: $('#cmo-source').value, expiresAt: $('#cmo-expiry').value.trim() || null }); closeModal(); await loadCommercial(); toast('Feature override saved.'); } catch (error) { toast(error.message); } };
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1886,6 +1934,13 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'commercial') {
+    if (t.hasAttribute('data-commercial-edition-new')) { openCommercialEditionModal(); return; }
+    if (t.hasAttribute('data-commercial-plan-assign')) { openCommercialPlanModal(); return; }
+    if (t.hasAttribute('data-commercial-override-new')) { openCommercialOverrideModal(); return; }
+    if (t.dataset.commercialClear) { post('/api/v1/commercial/overrides/clear', { featureKey: t.dataset.commercialClear }).then(() => loadCommercial()).catch((error) => toast(error.message)); return; }
     return;
   }
   if (state.view === 'compute') {
