@@ -1,0 +1,37 @@
+{
+  "controlFetchStatus": 200,
+  "runStatus": 201,
+  "run": {
+    "id": "pscript_75b64cff-d41",
+    "sessionId": "ps_0ec7373c-895",
+    "projectId": "p_4cff7f6f",
+    "steps": [
+      {
+        "type": "navigate",
+        "url": "http://127.0.0.1:3943/"
+      },
+      {
+        "type": "click",
+        "selector": "#fetch"
+      },
+      {
+        "type": "wait",
+        "ms": 700
+      }
+    ],
+    "status": "completed",
+    "finalUrl": "http://127.0.0.1:3943/",
+    "title": "Network guard QA",
+    "textSnippet": "Network guard QA\nFetch localhost\nblocked",
+    "error": null,
+    "actor": "owner",
+    "createdAt": "2026-12-21T10:06:29.518Z"
+  },
+  "ui": {
+    "hasScriptRuns": true,
+    "hasCompleted": true,
+    "hasFormHost": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

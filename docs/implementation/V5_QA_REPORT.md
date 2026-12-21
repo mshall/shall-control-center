@@ -56,6 +56,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-annotation-edit-2026-12-21.json`
 - `reports/evidence/v5-preview-actions-2026-12-21.json`
 - `reports/evidence/v5-preview-scripts-2026-12-21.json`
+- `reports/evidence/v5-preview-network-guard-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -256,7 +257,15 @@ Added **Run steps…** modal and `POST /api/v1/previews/:id/run`: owner-triggere
 
 **Playwright with a local form page:** Run steps modal executed navigate → fill `#name` with `Shall` → click `#go` → wait 100ms; recorded run completed, title `Preview Form QA`, text snippet `Form preview / Submit / Hello Shall`, UI Script runs (1) completed, current URL form page, zero console errors/overflow. Unauthorized navigate step → 400 and run count stayed 1; missing selector click → 400 and a failed script run was recorded with the selector error. Evidence: `reports/evidence/v5-preview-scripts-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-scripts-ui.png`.
 
-**Limits:** one bounded owner-triggered batch, no loops/conditionals/scripting language/agent initiation, no network-level host interception, no file upload/hover/drag/keyboard shortcuts, no scheduled/repeated runs; Chrome required and stderr can appear in failure detail.
+**Limits:** one bounded owner-triggered batch, no loops/conditionals/scripting language/agent initiation, no file upload/hover/drag/keyboard shortcuts, no scheduled/repeated runs; Chrome required and stderr can appear in failure detail.
+
+## Preview browser HTTP(S) host interception QA
+
+Hardened both navigate/click and script runners with CDP `Fetch.enable`: every HTTP(S) request is continued only when its hostname is in the session's authorized domains, otherwise failed with `BlockedByClient`. Runners now start on `about:blank`, enable the guard before navigating to the target, and still recheck the final URL host.
+
+**Real Chrome QA:** allowed page at `http://127.0.0.1:3943/` clicked a button doing `fetch('http://localhost:3943/data')` (Node control fetch to the same endpoint returned 200). Recorded script run completed with snippet `Network guard QA / Fetch localhost / blocked`, proving the unauthorized-host request was blocked; UI Script runs (1) completed; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-network-guard-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-network-guard-ui.png`. Prior navigate/click and form-script Playwright QA were re-run successfully after the guard change.
+
+**Limits:** guard applies to CDP-intercepted HTTP(S) requests from the preview page; it is not an OS-level firewall, and non-HTTP schemes/WebSocket traffic are not covered by this rule. No per-request allowlist UI or blocked-request log/panel; authorization remains domain-level.
 
 ## Remaining V5 gaps after this QA
 

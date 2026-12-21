@@ -187,6 +187,10 @@ Added controlled CDP navigate and single CSS-selector click for isolated Chrome 
 
 Added bounded 1–12 step JSON preview scripts (navigate/click/fill/wait) in one isolated Chrome profile, API/UI Run steps modal, completed/failed run audit + currentUrl. Real QA filled a local form and clicked Submit → Hello Shall; invalid host/no-element errors handled 400 and failed run recorded. Next: loops/conditions, network-level interception, uploads/hover/drag/shortcuts, scheduled/agent-initiated runs and live streaming.
 
+### Preview network guard update (CP-082)
+
+CDP Fetch guard now blocks preview HTTP(S) requests to hosts outside authorized domains during navigate/click and script runs; runners start at about:blank before enabling the guard; final URL still checked. Real QA: cross-host localhost fetch shown blocked (control 200). Next: toggle/allowlist per request, blocked-request audit UI, WebSocket/non-HTTP policy, loops/conditions and scheduled/agent runs.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

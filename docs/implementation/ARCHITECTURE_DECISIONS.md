@@ -231,3 +231,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-047 — Preview scripts are bounded owner-triggered batches in one isolated Chrome profile, not autonomous agents
 
 **Status:** Accepted · **Decision.** Migration `0041_preview_script_runs` stores 1–12 step JSON runs (navigate authorized URL, click/fill selector, wait 0–3000ms) with completed/failed status, final URL/title/text snippet/error. Validation happens before launch; runner uses an ephemeral Chrome profile via CDP; final URL host is rechecked; no channels/loops/conditions, network-level host interception, upload/hover/drag/shortcuts or agent/schedule initiation exist. Both completed and runner-failed runs are retained; pre-launch rejected requests create no run row.
+
+
+## ADR-048 — Preview browser HTTP(S) traffic is guarded by CDP Fetch authorized-host checks
+
+**Status:** Accepted · **Decision.** Both preview browser runners attach via CDP, start at about:blank, enable Fetch interception before navigating to targets, and continue only HTTP(S) requests whose hostname is in the session authorized domains; others fail with BlockedByClient. Final URL hostname recheck remains. This adds request-level HTTP(S) domain guarding beyond pre/past URL validation but is not an OS firewall; WebSocket/non-HTTP traffic is not covered, and no per-request allowlist UI or blocked-request audit panel is provided.

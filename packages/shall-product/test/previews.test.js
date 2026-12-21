@@ -120,7 +120,7 @@ test('preview browser navigate/click uses injected runner only within authorized
     await assert.rejects(() => svc.navigate(s.id, { url: 'https://evil.invalid/' }), /authorized domains/);
     const navigated = await svc.navigate(s.id, { url: 'https://synthetic.example.invalid/' });
     assert.equal(navigated.actionType, 'navigate'); assert.equal(navigated.status, 'completed'); assert.equal(navigated.finalUrl, 'https://synthetic.example.invalid/#chat');
-    assert.equal(navigated.title, 'Shall'); assert.equal(navigated.textSnippet, 'Chat page'); assert.equal(calls[0].selector, null);
+    assert.equal(navigated.title, 'Shall'); assert.equal(navigated.textSnippet, 'Chat page'); assert.equal(calls[0].selector, null); assert.deepEqual(calls[0].allowedHosts, ['synthetic.example.invalid']);
     let session = svc.getSession(s.id); assert.equal(session.currentUrl, 'https://synthetic.example.invalid/#chat'); assert.equal(session.actions.length, 1);
     const clicked = await svc.click(s.id, { selector: '[data-view="settings"]' });
     assert.equal(clicked.actionType, 'click'); assert.equal(clicked.target, '[data-view="settings"]'); assert.equal(clicked.finalUrl, 'https://synthetic.example.invalid/#settings');
@@ -145,7 +145,7 @@ test('preview script runs validate bounded steps and record completed/failed scr
   await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'navigate', url: 'https://evil.invalid/' }] }), /authorized domains/);
   const run = await svc.runSteps(s.id, { steps: [{ type: 'navigate', url: 'https://synthetic.example.invalid/form' }, { type: 'fill', selector: '#name', value: 'Shall' }, { type: 'click', selector: '#go' }, { type: 'wait', ms: 100 }] });
   assert.equal(run.status, 'completed'); assert.equal(run.finalUrl, 'https://synthetic.example.invalid/#done'); assert.equal(run.textSnippet, 'Hello Shall'); assert.equal(run.steps.length, 4); assert.equal(run.steps[1].value, 'Shall');
-  assert.equal(calls[0].startUrl, 'https://synthetic.example.invalid/form'); assert.equal(calls[0].steps[2].type, 'click');
+  assert.equal(calls[0].startUrl, 'https://synthetic.example.invalid/form'); assert.equal(calls[0].steps[2].type, 'click'); assert.deepEqual(calls[0].allowedHosts, ['synthetic.example.invalid']);
   const session = svc.getSession(s.id); assert.equal(session.currentUrl, 'https://synthetic.example.invalid/#done'); assert.equal(session.scriptRuns.length, 1);
   const waitRun = await svc.runSteps(s.id, { steps: [{ type: 'wait', ms: 20 }] }); assert.equal(waitRun.status, 'completed'); assert.equal(calls[1].startUrl, 'https://synthetic.example.invalid/#done');
   await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'fill', selector: '#name', value: 42 }] }), /value must be text/);

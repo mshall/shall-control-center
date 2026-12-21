@@ -34,7 +34,7 @@ function runChromeCapture({ chromePath, url, width, height, filePath, profileDir
     });
   });
 }
-async function runBrowserAction({ chromePath, url, selector = null, timeoutMs = 20000 }) {
+async function runBrowserAction({ chromePath, url, selector = null, allowedHosts = [], timeoutMs = 20000 }) {
   const profile = mkdtempSync(join(tmpdir(), 'shall-preview-action-')); let child = null; let ws = null; let stderr = ''; let timer = null;
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const work = (async () => {
@@ -44,13 +44,27 @@ async function runBrowserAction({ chromePath, url, selector = null, timeoutMs = 
     const lines = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n');
     ws = new WebSocket(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('preview browser connection failed')); });
-    let seq = 0; const pending = new Map();
-    ws.onmessage = (event) => { const message = JSON.parse(event.data); if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); } };
+    let seq = 0; const pending = new Map(); const allowed = new Set(allowedHosts.map((h) => String(h).toLowerCase())); const blocked = [];
+    const dispatch = (method, params = {}, sessionId = null) => { ws.send(JSON.stringify({ id: ++seq, method, params, ...(sessionId ? { sessionId } : {}) })); };
+    ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      if (message.method === 'Fetch.requestPaused') {
+        const { requestId, request } = message.params || {};
+        try {
+          const requestUrl = new URL(request?.url || ''); const httpish = ['http:','https:'].includes(requestUrl.protocol);
+          if (httpish && !allowed.has(requestUrl.hostname.toLowerCase())) { blocked.push(requestUrl.href); dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
+          else dispatch('Fetch.continueRequest', { requestId }, message.sessionId);
+        } catch { dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
+        return;
+      }
+      if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); }
+    };
     const send = (method, params = {}, sessionId = null) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
-    const { targetId } = await send('Target.createTarget', { url });
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-    await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId);
-    for (let i = 0; i < 80; i += 1) { const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') break; await sleep(100); }
+    await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId); await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] }, sessionId);
+    await send('Page.navigate', { url }, sessionId);
+    for (let i = 0; i < 80; i += 1) { await sleep(100); const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') break; }
     await sleep(300);
     if (selector) {
       const expression = `(()=>{try{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return {ok:false,error:'selector did not match any element'};el.click();return {ok:true};}catch(e){return {ok:false,error:'invalid selector: '+e.message};}})()`;
@@ -61,7 +75,7 @@ async function runBrowserAction({ chromePath, url, selector = null, timeoutMs = 
     }
     const info = await send('Runtime.evaluate', { expression: 'JSON.stringify({url:location.href,title:document.title,text:(document.body?.innerText||"").slice(0,240)})', returnByValue: true }, sessionId);
     const parsed = JSON.parse(info.result?.value || '{}');
-    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null };
+    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null, blockedRequests: blocked.length };
   })();
   try {
     return await Promise.race([work, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`preview browser action timed out after ${timeoutMs}ms`)), timeoutMs); })]);
@@ -75,7 +89,7 @@ async function runBrowserAction({ chromePath, url, selector = null, timeoutMs = 
     try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort cleanup */ }
   }
 }
-async function runBrowserSteps({ chromePath, startUrl, steps, timeoutMs = 30000 }) {
+async function runBrowserSteps({ chromePath, startUrl, steps, allowedHosts = [], timeoutMs = 30000 }) {
   const profile = mkdtempSync(join(tmpdir(), 'shall-preview-script-')); let child = null; let ws = null; let stderr = ''; let timer = null;
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const work = (async () => {
@@ -85,14 +99,27 @@ async function runBrowserSteps({ chromePath, startUrl, steps, timeoutMs = 30000 
     const lines = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n');
     ws = new WebSocket(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('preview browser connection failed')); });
-    let seq = 0; const pending = new Map();
-    ws.onmessage = (event) => { const message = JSON.parse(event.data); if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); } };
+    let seq = 0; const pending = new Map(); const allowed = new Set(allowedHosts.map((h) => String(h).toLowerCase())); const blocked = [];
+    const dispatch = (method, params = {}, sessionId = null) => { ws.send(JSON.stringify({ id: ++seq, method, params, ...(sessionId ? { sessionId } : {}) })); };
+    ws.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      if (message.method === 'Fetch.requestPaused') {
+        const { requestId, request } = message.params || {};
+        try {
+          const requestUrl = new URL(request?.url || ''); const httpish = ['http:','https:'].includes(requestUrl.protocol);
+          if (httpish && !allowed.has(requestUrl.hostname.toLowerCase())) { blocked.push(requestUrl.href); dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
+          else dispatch('Fetch.continueRequest', { requestId }, message.sessionId);
+        } catch { dispatch('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, message.sessionId); }
+        return;
+      }
+      if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); }
+    };
     const send = (method, params = {}, sessionId = null) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
-    const { targetId } = await send('Target.createTarget', { url: startUrl });
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-    await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId);
+    await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId); await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] }, sessionId);
     const waitReady = async () => { for (let i = 0; i < 80; i += 1) { const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') return; await sleep(100); } };
-    await waitReady(); await sleep(250);
+    await send('Page.navigate', { url: startUrl }, sessionId); await sleep(200); await waitReady(); await sleep(250);
     for (const step of steps) {
       if (step.type === 'navigate') { await send('Page.navigate', { url: step.url }, sessionId); await sleep(150); await waitReady(); await sleep(300); }
       else if (step.type === 'click') {
@@ -109,7 +136,7 @@ async function runBrowserSteps({ chromePath, startUrl, steps, timeoutMs = 30000 
     }
     const info = await send('Runtime.evaluate', { expression: 'JSON.stringify({url:location.href,title:document.title,text:(document.body?.innerText||"").slice(0,240)})', returnByValue: true }, sessionId);
     const parsed = JSON.parse(info.result?.value || '{}');
-    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null };
+    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null, blockedRequests: blocked.length };
   })();
   try {
     return await Promise.race([work, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`preview script timed out after ${timeoutMs}ms`)), timeoutMs); })]);
@@ -267,10 +294,13 @@ export class PreviewService {
     if (!this.#row(id)) throw new Error('preview session not found');
     return this.#actions(id);
   }
+  #authorizedHosts(row) {
+    return JSON.parse(row.authorized_domains_json || '[]').map((d) => String(d).toLowerCase());
+  }
   #browserTarget(row, url) {
     let target; try { target = new URL(url); } catch { throw new Error('preview URL must be an absolute http(s) URL'); }
     if (!['http:','https:'].includes(target.protocol)) throw new Error('preview URL must be an absolute http(s) URL');
-    const domains = JSON.parse(row.authorized_domains_json || '[]').map((d) => d.toLowerCase());
+    const domains = this.#authorizedHosts(row);
     if (!domains.includes(target.hostname.toLowerCase())) throw new Error('preview URL host is not in this session\'s authorized domains');
     return target;
   }
@@ -289,7 +319,7 @@ export class PreviewService {
   }
   async navigate(id, { url, actor = 'owner', timeoutMs = 20000 } = {}) {
     const row = this.#browserSession(id); const target = this.#browserTarget(row, url);
-    const result = await (this.actionRunner ?? runBrowserAction)({ chromePath: this.chromePath, url: target.href, selector: null, timeoutMs });
+    const result = await (this.actionRunner ?? runBrowserAction)({ chromePath: this.chromePath, url: target.href, selector: null, allowedHosts: this.#authorizedHosts(row), timeoutMs });
     if (!result?.url) throw new Error('preview navigation returned no URL');
     const finalUrl = new URL(result.url); this.#browserTarget(row, finalUrl.href);
     return this.#recordAction(row, 'navigate', target.href, actor, { ...result, url: finalUrl.href });
@@ -299,7 +329,7 @@ export class PreviewService {
     if (/[\u0000-\u001f\u007f]/.test(sel)) throw new Error('selector must not contain control characters');
     if (!row.current_url) throw new Error('preview has no current URL; navigate to an authorized page first');
     this.#browserTarget(row, row.current_url);
-    const result = await (this.actionRunner ?? runBrowserAction)({ chromePath: this.chromePath, url: row.current_url, selector: sel, timeoutMs });
+    const result = await (this.actionRunner ?? runBrowserAction)({ chromePath: this.chromePath, url: row.current_url, selector: sel, allowedHosts: this.#authorizedHosts(row), timeoutMs });
     if (!result?.url) throw new Error('preview click returned no URL');
     const finalUrl = new URL(result.url); this.#browserTarget(row, finalUrl.href);
     return this.#recordAction(row, 'click', sel, actor, { ...result, url: finalUrl.href });
@@ -332,7 +362,7 @@ export class PreviewService {
     if (!startUrl) throw new Error('preview has no current URL; include a navigate step first');
     let result;
     try {
-      result = await (this.scriptRunner ?? runBrowserSteps)({ chromePath: this.chromePath, startUrl, steps: normalized, timeoutMs });
+      result = await (this.scriptRunner ?? runBrowserSteps)({ chromePath: this.chromePath, startUrl, steps: normalized, allowedHosts: this.#authorizedHosts(row), timeoutMs });
       if (!result?.url) throw new Error('preview script returned no URL');
       this.#browserTarget(row, result.url);
     } catch (error) {

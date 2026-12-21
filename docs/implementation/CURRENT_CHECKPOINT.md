@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-082 — Preview browser HTTP(S) host interception via CDP Fetch guard
+
+**Status: private development branch; 577 tests (576 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (45/500).**
+
+- Both preview browser runners (`runBrowserAction`, `runBrowserSteps`) start at `about:blank`, enable CDP `Fetch` before target navigation, continue only HTTP(S) requests whose hostname is in the session's authorized domains, fail others with `BlockedByClient`, and keep final-URL host recheck. `allowedHosts` is passed from session authorized domains; no schema migration.
+- Real Chrome QA: allowed 127.0.0.1 page's button fetched `http://localhost:3943/data` (Node control fetch 200); script run snippet ended `blocked`, UI Script runs (1) completed; zero errors/overflow. Prior navigate/click and form script QA re-run successfully after guard.
+- Limits: HTTP(S) requests intercepted by CDP Fetch only; not OS firewall, non-HTTP/WebSocket not covered; no per-request allowlist UI or blocked-request log.
+
 ## CP-2026-12-21-081 — Bounded multi-step preview script runs (navigate/fill/click/wait)
 
 **Status: private development branch; 577 tests (576 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (44/500).**
