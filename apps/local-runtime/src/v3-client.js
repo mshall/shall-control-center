@@ -56,7 +56,7 @@ const state = {
   actions: [], actionCounts: 0,
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
-  paletteItems: [], paletteIndex: 0, modalCleanup: null,
+  paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null,
 };
 if (!VIEW_META[state.view]) state.view = 'chat';
 let modalReturnFocus = null;
@@ -334,13 +334,18 @@ async function sendPrompt() {
       const when = new Date(scheduledRaw); if (Number.isNaN(when.getTime())) { toast('Invalid schedule date.'); return; }
       scheduledFor = when.toISOString();
     }
+    const commandId = state.pendingCommand?.text === text ? state.pendingCommand.id
+      : (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : 'cmd_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+    state.pendingCommand = { text, id: commandId };
     const payload = {
       projectId: state.projectId, conversationId: state.conversationId, promptText: text,
       title: text.split('\n')[0].slice(0, 100), mode: $('#v3-mode').value,
       priority: 'medium', attachmentIds, scheduledFor,
       queueOnly: queueMode === 'backlog', requestedRole: $('#v3-agent-select')?.value || null,
+      commandId,
     };
     const created = await post('/api/v1/prompts', payload);
+    state.pendingCommand = null;
     state.conversationId = created.conversationId || state.conversationId;
     ta.value = ''; autosize(); saveDraft();
     state.pendingFiles = []; renderAttachChips();

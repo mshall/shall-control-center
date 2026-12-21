@@ -1,0 +1,31 @@
+#!/bin/bash
+# Shall Control Center local macOS launcher.
+# It starts/reuses the one detached runtime, then opens the V3 workspace in the
+# default browser. Closing the browser window does NOT stop background tasks.
+# This wrapper owns no duplicate frontend or backend.
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+CONFIG="$APP_ROOT/Contents/Resources/runtime-config"
+if [ ! -f "$CONFIG" ]; then
+  osascript -e 'display alert "Shall Control Center" message "The app is not configured. Run scripts/install-macos-app.sh first." as critical' >/dev/null 2>&1 || true
+  exit 1
+fi
+# shellcheck disable=SC1090
+source "$CONFIG"
+NODE_BIN="${SHALL_NODE_BIN:-node}"
+SHALL_ROOT="${SHALL_ROOT:?runtime root missing from app configuration}"
+PORT_VALUE="${SHALL_PORT:-3995}"
+if [ ! -f "$SHALL_ROOT/scripts/shall.mjs" ]; then
+  osascript -e 'display alert "Shall Control Center" message "The configured repository was not found. Re-run the installer." as critical' >/dev/null 2>&1 || true
+  exit 1
+fi
+cd "$SHALL_ROOT"
+"$NODE_BIN" scripts/shall.mjs start --port "$PORT_VALUE" --timeout 30000 >/tmp/shall-macos-app-launch.log 2>&1 || true
+URL="http://127.0.0.1:$PORT_VALUE/v3"
+if curl -fsS --max-time 2 "http://127.0.0.1:$PORT_VALUE/api/v1/health" >/dev/null 2>&1; then
+  /usr/bin/open "$URL"
+else
+  osascript -e 'display alert "Shall Control Center" message "The local runtime did not start. Check /tmp/shall-macos-app-launch.log or run make doctor in the repository." as critical' >/dev/null 2>&1 || true
+  exit 1
+fi

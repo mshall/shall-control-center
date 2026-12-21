@@ -140,3 +140,26 @@ test('V3 plugin registry HTTP and versioned artifacts API', async () => {
     assert.equal((await req(app, '/api/v1/artifacts')).body.artifacts.length, 0);
   } finally { runtime.db.close(); }
 });
+
+test('V3 remote command idempotency: duplicate prompt submission returns the same authoritative run', async () => {
+  const runtime = setup(); const { app, db } = runtime;
+  try {
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Idempotency Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const body = { projectId: project.id, promptText: 'Submit once from a flaky phone network', mode: 'plan', commandId: 'cmd_retry_001' };
+    const first = await req(app, '/api/v1/prompts', { method: 'POST', body });
+    assert.equal(first.status, 201);
+    const second = await req(app, '/api/v1/prompts', { method: 'POST', body });
+    assert.equal(second.status, 200); assert.equal(second.body.idempotent, true); assert.equal(second.body.id, first.body.id);
+    assert.equal(db.prepare('SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ?').get(project.id).c, 1);
+    const conflict = await req(app, '/api/v1/prompts', { method: 'POST', body: { ...body, promptText: 'Different instruction reusing the same key' } });
+    assert.equal(conflict.status, 409); assert.match(conflict.body.error, /different prompt/);
+    // The same command key in another project is a separate scope; header form is accepted too.
+    const otherRun = await req(app, '/api/v1/prompts', { method: 'POST', body: { ...body, projectId: other.id } });
+    assert.equal(otherRun.status, 201); assert.notEqual(otherRun.body.id, first.body.id);
+    const viaHeader = await app.request('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'header-key-1' }, body: JSON.stringify({ projectId: project.id, promptText: 'Header command' }) });
+    assert.equal(viaHeader.status, 201);
+    const again = await app.request('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': 'header-key-1' }, body: JSON.stringify({ projectId: project.id, promptText: 'Header command' }) });
+    assert.equal(again.status, 200); assert.equal((await again.json()).idempotent, true);
+  } finally { runtime.db.close(); }
+});

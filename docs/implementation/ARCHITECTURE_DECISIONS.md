@@ -88,3 +88,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-013 — Evidence-based progress and V3 interface rollout
 
 **Status:** Accepted · **Decision.** Progress is `100 × sum(weight of verified criteria) / sum(weight of current scope)`, with evidence and a verifier required for verification. Criteria additions/removals/reopens and weight changes emit auditable scope events and recalculate transparently. Owner-facing categories use the five required semantics (In Progress, Done, Blocked, Pending, Action Required From Me) with text/icon plus color; raw status remains in the API. The V3 warm-neutral workspace is served at `/v3` using the same APIs while the legacy dashboard remains at `/` until every old capability has a V3 home. This is progressive compatibility, not a competing backend.
+
+## ADR-014 — Personal macOS launcher reuses the authoritative runtime (2026-12-21)
+
+**Status:** Accepted for the current slice · **Decision.** For personal installation without paid signing or a Tauri build toolchain, `packaging/macos/Shall Control Center.app` is a real macOS `.app` bundle whose launcher runs the existing operations CLI to start/reuse the one detached local runtime and opens `/v3` in the default browser. Closing the browser window does not stop detached background work. It is explicitly a browser-hosted workspace in an app wrapper, not a second frontend/backend. Native windows, menu-bar item, launch-at-login, native notifications, deep links and notarization remain future work.

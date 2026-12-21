@@ -1133,6 +1133,20 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
     if (!body.projectId) return c.json({ error: 'projectId is required; the UI active project is not an execution target' }, 400);
+    const commandId = body.commandId ?? c.req.header('idempotency-key') ?? null;
+    if (commandId != null && (typeof commandId !== 'string' || !commandId.trim() || commandId.length > 160)) {
+      return c.json({ error: 'commandId/Idempotency-Key must be a non-empty string of at most 160 characters' }, 400);
+    }
+    if (commandId) {
+      const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
+      if (existing) {
+        if (existing.prompt_text !== body.promptText) return c.json({ error: 'idempotency key was already used with a different prompt' }, 409);
+        return c.json({
+          id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id,
+          backlogId: existing.backlog_id, mode: existing.mode, idempotent: true,
+        }, 200);
+      }
+    }
     const title = body.title == null ? null : String(body.title).trim().slice(0, 240) || null;
     let conversation;
     try {
@@ -1205,14 +1219,24 @@ export function createApp({
       const parent = db.prepare('SELECT id, project_id FROM prompt_runs WHERE id = ?').get(parentPromptId);
       if (!parent || parent.project_id !== ctx.projectId) return c.json({ error: 'parent prompt not found in the explicit project' }, 400);
     }
-    db.prepare(`INSERT INTO prompt_runs
-        (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
-         conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-      id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
-      conversation.id, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
-      initialStatus,
-    );
+    try {
+      db.prepare(`INSERT INTO prompt_runs
+          (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
+           conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
+        conversation.id, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
+        initialStatus, JSON.stringify(commandId ? { commandId } : (body.metadata && typeof body.metadata === 'object' ? body.metadata : {})),
+      );
+    } catch (error) {
+      if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
+        const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
+        if (existing && existing.prompt_text === body.promptText) {
+          return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true }, 200);
+        }
+      }
+      throw error;
+    }
     persistExecutionContext(db, ctx, { promptRunId: id });
     const linkAttachment = db.prepare('UPDATE attachments SET prompt_run_id = ? WHERE id = ? AND project_id = ?');
     for (const attachmentId of attachmentIds) linkAttachment.run(id, attachmentId, ctx.projectId);

@@ -2,7 +2,7 @@
 
 ## CP-2026-12-21-035 — V3.0 product foundation: premium workspace, Backlog, Progress, Action Required and shared Remote Runtime
 
-**Status: private development branch; 495 tests (494 pass, 1 skipped uninitialized vendor submodule); V3.0 addendum only partially delivered — see `V3_ADDENDUM_TRACEABILITY.md`.**
+**Status: private development branch; 496 tests (495 pass, 1 skipped uninitialized vendor submodule); V3.0 addendum only partially delivered — see `V3_ADDENDUM_TRACEABILITY.md`.**
 
 - **Repository safety:** active checkout moved to `/Users/shall/Documents/Peraonal/Work/ShallControlCenter` on local disk; iCloud path retained as frozen backup; DSH workspace project link repointed; live runtime restarted from local repo on `127.0.0.1:3995`.
 - **Shared authoritative runtime:** `apps/remote-relay` now authenticates (device signatures or hashed HttpOnly browser sessions) and proxies to one runtime at `SHALL_RUNTIME_URL`; it no longer calls `createApp()` or creates a second queue. Public `/pair` page enables one-time pairing bootstrap; permission profiles viewer/operator/reviewer/owner; revoke all; offline 502.
@@ -12,6 +12,7 @@
 - **V3 workspace at `/v3`:** original warm-neutral Claude-inspired shell with sidebar, chat, rich response rendering, composer attachments/drafts/stop, Backlog list/Kanban/bulk, Progress, Action Required, Remote Control pairing + QR, Agents, Plugins manifest registry/builder, Artifacts preview/version/restore, Automations scheduled list, Settings/theme, Cmd+K palette, mobile bottom navigation. Legacy dashboard stays at `/` for compatibility and has an "Open new workspace" link.
 - **Visual verification:** headless Chrome audit of `/v3` on an isolated synthetic DB: rich table/diff/callout/tasks render, 0 console/page errors, progress rows initially collapsed, mobile 390/390 no overflow, palette 18 commands. After accessibility fixes: 0 axe violations in chat and progress.
 - **Plugin/Artifact slice:** migration 0015; `@shall/shall-plugins` strict manifest/registry/permission-ack/configure/update-rollback/suspend/remove/events; `@shall/shall-artifacts` append-only SHA-256 versions/restore/download. No arbitrary plugin code execution or sandbox; no Plugin Studio code/AI generator. `/v3` includes honest boundary notices, manifest builder, installed plugin lifecycle and artifact preview/history/restore.
+- **Continuity/desktop slice:** migration 0016 command idempotency index + prompt `commandId`/Idempotency-Key handling (duplicate returns same run; conflicting text 409) with V3 composer retry reuse; lightweight personal macOS `.app` wrapper installed at `~/Applications/Shall Control Center.app` via `scripts/install-macos-app.sh`, launching/reusing the detached runtime and `/v3`; closing browser leaves background work running. Not a native Tauri/webview app.
 - **Still not implemented / partial:** arbitrary plugin code execution/sandbox, install sources/MCP/marketplace, Plugin Studio code/AI, binary interactive artifact previews, full recurring automations, notifications push/quiet hours, owner briefings, desktop packaging/menu bar, full streaming/SSE replay/offline outbox, mobile real-device test and many V3 list/management actions. Do not claim V3.0 complete.
 
 ## CP-2026-12-21-034 — Swarm integration & module wiring (20 workers, runtime cap 8)
