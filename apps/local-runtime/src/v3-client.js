@@ -4157,10 +4157,32 @@ function pluginConnectionEnsureProviderDetail(providerId) {
   if (entry && (entry.loading || entry.loaded || entry.error)) return;
   loadPluginConnections(id).catch(() => {});
 }
+function pluginConnectionReplaceDetailPanel(providerId) {
+  try {
+    const host = $('#v3-plugin-discover-host');
+    if (!host || typeof host.querySelector !== 'function') return false;
+    const panel = host.querySelector('[data-plugin-connection-panel]');
+    if (!panel) return false;
+    const html = pluginConnectionDetailHtml(providerId);
+    if (!html) return false;
+    // Replace ONLY the injected accounts section. The focused Discover card,
+    // search field or detail close button lives outside this node, so focus
+    // stays inside #v3-view and the view-level Escape keydown handler still
+    // receives the key. A full paintDiscoverHost() here would replace the
+    // host's innerHTML and drop focus to <body> while a provider detail is
+    // open (async connection status completing after the user opened it).
+    panel.outerHTML = html;
+    return true;
+  } catch { return false; }
+}
 function pluginConnectionsChanged() {
   if (typeof state === 'undefined' || state.view !== 'plugins') return;
   if (pluginsTab === 'connections') { renderPluginsView(); return; }
-  if (pluginsTab === 'discover') paintDiscoverHost();
+  if (pluginsTab === 'discover') {
+    const selectedId = discoverUi && discoverUi.selectedId ? String(discoverUi.selectedId) : '';
+    if (selectedId && pluginConnectionReplaceDetailPanel(selectedId)) return;
+    paintDiscoverHost();
+  }
 }
 
 // --- callback return: capture BEFORE startNavigationWithRoute rewrites the URL
