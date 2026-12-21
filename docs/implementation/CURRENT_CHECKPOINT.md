@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-129 — Living V6 owner report: acceptance snapshot, delivered evidence, remaining gaps and owner decisions
+
+**Status: private development branch; 608 tests (607 pass, 1 skipped); goal active.**
+
+- Added `docs/implementation/V6_OWNER_REPORT.md` linked from README: overall executing/not final-complete; 608 tests (607 pass, 1 skip); 60 migrations; V6 register 45 rows → 42 Pass, 1 Partial (#35 full engine parity), 1 Pending (BR-09 real packaging/PWA/screen-reader/report branding), 1 N/A (BR-10). Summarizes delivered verified capabilities (shell/composer/permissions, real Ollama/Full Admin edit, Game Studio/creative/play defaults, workforce planning, Android APK emulator, iOS simulator, Godot scaffold/export/trace/relay, branding/a11y) with honest caveats, gap table and six owner decisions (release targets/signing, paid capacity, engine scope, automation scope, monetization, accessibility/localisation).
+- Docs-only change; no product/test count change. Previous docs/evidence remain authoritative; report intentionally says implementation is usable locally but not final-complete, and links acceptance register, TEST_EVIDENCE, CP-093–129, reports evidence/screenshots, APK and wrapper sources.
+- Limits: owner report is a living document reflecting current evidence, not a claim of final production readiness; remaining gaps/decisions listed explicitly.
+
 ## CP-2026-12-21-128 — V6 Godot web export review through authenticated remote relay verified; unauth 401, traversal 404
 
 **Status: private development branch; 608 tests (607 pass, 1 skipped); goal active.**

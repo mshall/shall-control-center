@@ -1,0 +1,67 @@
+# Shall Control Center — V6 owner report (living status)
+
+**Date:** 2026-12-21 · **Branch:** `maturation/safety-foundation-2026-12-21`
+**Overall status:** **Executing / not final-complete** — implementation is usable locally and verified across many slices, but several real-world/owner-dependent gaps remain. This report is updated as work lands; it does not claim the whole V6.0/V6.1 objective is finished.
+
+## Snapshot
+
+- **Tests:** 608 total, **607 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Migrations:** 60 applied on live runtime (`0001`–`0060`); readiness shows 60.
+- **V6 acceptance register:** 45 rows — **42 Pass, 1 Partial (#35), 1 Pending (BR-09), 1 N/A (BR-10)**. "Pass" often means the scoped capability is verified with explicit limits recorded in the register; it is not a claim that every adjacent production concern is solved.
+- **Live runtime:** `http://127.0.0.1:3995/` (restart: `node scripts/shall.mjs restart --port 3995 --timeout 30000 --json`).
+- **Latest verification commit:** see git log HEAD.
+
+## What is delivered and verified
+
+### Unified workspace, composer, permissions, models
+- Premium shell with persistent **Chat / Code / Game Studio** tabs, per-tab drafts, restored selected tab/conversation, waiting work visible in Chat and Code, Manual proposals in Action Required.
+- Shared composer with model selector and Auto / Manual / Full Admin permission selector; server-enforced grants, scope/expiry/revocation/audit, in-flight abort.
+- Real local **Ollama 0.40.25** QA: explicit `qwen2.5-coder:7b` returned `REAL_LOCAL_MODEL_OK` on a copied live DB; AUTO `qwen2.5:0.5b` answered 2+2=4; no stub runtime.
+- Real **Full Admin execute run**: qwen2.5-coder:7b edited an isolated git fixture `calc.js` (`a-b` → `a+b`) through read/replace/write/run_command, ran `npm test` exit 0, produced a verified checkpoint and left the work item in `testing`.
+
+### Game Studio and reference game
+- Game projects, deterministic 35-section GDD drafts/owner approval/traceability, isolated design workspace, $0 budgets/cost checks.
+- Engine registry/detection: real **Godot 4.8** detected/configured at `/Applications/Godot.app`; Unity/Unreal not detected. A local editable **Godot 4 project scaffold** is generated from the active generated world (walls, fireflies, start, exit), runs in **Godot 4.8 headless** with `verify.gd` scripted completion (`done=true collected=4`), exports to real Web (`index.html/js/wasm/pck`, ~32.3 MB), is served by the runtime `/godot-web` route with a UI Play link, and was launched in Chromium with real ArrowRight movement + live trace telemetry. Remote relay review is authenticated (200 with cookie, 401 unauth, 404 traversal).
+- Creative Studios: procedural **Character / World / Animation / Audio / Cinematic** assets, versions, check/approval, safe SVG import, local WebAudio preview, query play bindings (`world/character/anim/audio/cine`) and persisted five-asset play defaults + **Play this game**.
+- Workforce planning: 12 game production roles, per-game assignments, optional same-org AgentOrg agent link; explicitly planning metadata only.
+- Monetization: local virtual-sparks sandbox with purchases/entitlements; real payments/ads disabled.
+- Durable checkpointed web/iOS-simulator build jobs; real **Android debug APK** built/ad-hoc signed (37,980 B; v2/v3 verified, no permissions) and launched offline on an API 35 arm64 emulator with touch-right movement verified (46–47 fps). **iOS simulator WKWebView** wrapper built/launched.
+- **Lantern Meadows** original web reference: 3 levels, keyboard/touch, save/restore, audio, EN/AR, variants, offline PWA, measured FPS, deterministic tracked dist; Android/iOS wrappers bundle the same game.
+
+### Branding and accessibility
+- Only the three owner-approved 53B masters; shared `ShallLogo` resolver, themes, deterministic derivatives (web icons, maskable, ICO, ICNS, native resources), PWA/SW migration; pairing/remote assets.
+- V5 shell/view axe audits were 0 violations across prior view states; **V6 modal axe audit**: 5 newer game modals in light desktop, dark desktop, dark mobile — 15 states, fixed 12 `select-name` issues, re-audit 0 violations.
+
+## Honest remaining gaps
+
+| Area | What is still missing / unverified |
+|---|---|
+| Reference game #35 | Full feature-parity **Godot** version of Lantern Meadows is not built; the Godot scaffold is a minimal generated-world demo, not the complete web slice. No Unity/Unreal projects or automation. No full manual-input completion evidence (scripted selftest + real ArrowRight movement/trace only). |
+| Mobile | Android is debug-signed/emulator-verified only — no physical devices, multiple API levels, release bundle, signing/store submission, battery/thermal/performance matrix. iOS is simulator-only ad-hoc, no device provisioning/App Store/asset-catalog icon. |
+| Remote review | Relay auth is verified in-process; no physical phone rerun, NAT/TLS/mobile network conditions. |
+| Engine production | No export presets/builds for Android/iOS/desktop from Godot; no automated human-like playthrough; real engine C#/GDScript production pipeline or Unity/Unreal integration absent. |
+| Models/providers | Only local read-only ask/AUTO and one Full Admin coding edit verified; no paid provider/API calls, no provider CLI dispatch, no device execution, no real multi-model exhaustion. |
+| Workforce | Roles/assignments/AgentOrg links are planning metadata only — no work-item dispatch, scheduling, execution, hiring/payment, workload/capacity accounting. |
+| Creative/audio/cinematic | Procedural original specs/previews only; no production-quality AI/3D/audio/cinematic rendering, sample library, engine export or full cinematic sequence. |
+| Monetization/store | Virtual-sparks sandbox only; no real payments, ads, store listing, purchase verification, licensing/subscription/tax. |
+| Branding | BR-09 actual browser-tab install/PWA relaunch, real screen-reader, packaged Dock/Finder, GitHub README render and report/PDF branding not verified; BR-10 other-OS native icons N/A here. Windows/Linux packaging not built. |
+| V5 modules | V5 roadmap still lists partial modules (proactive automation, missions execution, reality collection, autopilot execution, semantics/embeddings, commerce endpoints, preview streams/loop automation, compute worker install/enrollment, etc.). |
+
+## Owner decisions needed before claiming final delivery
+
+1. **Release targets/signing:** which stores/devices (Play/App Store/macOS/Windows) and who owns signing keys, store accounts and privacy/compliance review.
+2. **Paid capacity:** whether to connect paid model/creative providers and accept spend; default remains $0 and non-charging.
+3. **Engine scope:** whether full parity is required in Godot only, or also Unity/Unreal; which export targets are release-critical.
+4. **Automation scope:** whether workforce roles should dispatch real work items/agents or remain planning metadata; how much autonomous execution is authorized.
+5. **Monetization:** real payments/ads/licensing decisions remain off by default.
+6. **Accessibility/localisation:** required conformance level (screen-reader/manual RTL review) and supported locales beyond Arabic presentation.
+
+## Evidence entry points
+
+- `docs/implementation/V6_ACCEPTANCE_REGISTER.md` — row-level status and limits.
+- `docs/implementation/TEST_EVIDENCE.md` — QA/evidence detail with CP IDs.
+- `docs/implementation/CURRENT_CHECKPOINT.md` — chronological CP-093–129.
+- `reports/evidence/` — JSON evidence: branding, shell, permissions, proposals, model routing, real Ollama, Full Admin coding, Game Studio, Creative Studios, monetization, builds, Android emulator, Godot discovery/scaffold/export/relay, axe audits.
+- `reports/screenshots/` — visual evidence for shell, game, CRUD/modals, Android emulator, Godot scaffold/export.
+- `reports/builds/LanternMeadows-debug.apk` — built debug APK (not release/store).
+- `game/reference/android/LanternMeadows/` — Android wrapper source/assets; `game/reference/ios/` — iOS simulator wrapper source.

@@ -419,3 +419,7 @@ Refreshed Chromium QA on real Godot 4.8 web export: `window.__shallGodotTrace` b
 ### V6 Godot export remote relay review (CP-128)
 
 Extended `v3-remote-relay.test.js` (2 tests pass): authenticated operator cookie requests for `/godot-web/<id>/index.html` + wasm through relay return 200 with `x-shall-runtime: authoritative-proxy`; unauthenticated request 401; authenticated traversal 404. Acceptance 32 → Pass (relay proxy; physical phone not rerun). Tests remain 608 (607 pass, 1 skip). Limits: in-process relay test, no physical phone/mobile network; minimal Godot export only.
+
+### V6 living owner report (CP-129)
+
+Docs-only: `docs/implementation/V6_OWNER_REPORT.md` created/linked; acceptance snapshot 42 Pass / 1 Partial (#35) / 1 Pending (BR-09) / 1 N/A (BR-10); delivered evidence summary, honest remaining gaps and six owner decision areas. Tests remain 608 (607 pass, 1 skip); not final-complete.
