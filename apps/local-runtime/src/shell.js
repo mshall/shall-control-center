@@ -193,7 +193,7 @@ export function renderShell({ brand }) {
     <div><div class="nm">${brand.appName}</div><div class="tg">${brand.tagline}</div></div>
   </div>
   <button class="btn primary" id="new-project-btn">+ New project</button>
-  <a href="/v3" class="btn" style="display:flex;justify-content:center;margin-top:6px;text-decoration:none;">Open new workspace →</a>
+  <a href="/" class="btn" style="display:flex;justify-content:center;margin-top:6px;text-decoration:none;">Open conversation workspace →</a>
   <div class="side-label">Projects</div>
   <div id="project-list"></div>
   <div class="side-label">Workspace</div>

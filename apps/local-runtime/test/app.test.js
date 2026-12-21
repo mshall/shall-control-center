@@ -27,7 +27,7 @@ function tempGitRepo(label = 'repo') {
 
 test('shell renders with brand identity and no fabricated metrics', async () => {
   const { app } = setup();
-  const res = await app.request('/');
+  const res = await app.request('/classic');
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /Shall Control Center/);
@@ -44,7 +44,7 @@ test('health and readiness endpoints', async () => {
   assert.equal(health.app, 'Shall Control Center');
   const readiness = await (await app.request('/api/v1/readiness')).json();
   assert.equal(readiness.ready, true);
-  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff', '0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency']);
+  assert.deepEqual(readiness.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff', '0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance']);
 });
 
 test('state summary reflects real store counts and $0 policy', async () => {
@@ -172,7 +172,7 @@ test('PWA: manifest, icon and service worker served; API never cached', async ()
   const sw = await (await app.request('/sw.js')).text();
   assert.match(sw, /service worker/);
   assert.match(sw, /startsWith\('\/api\/'\)/); // API calls bypass the cache
-  const html = await (await app.request('/')).text();
+  const html = await (await app.request('/classic')).text();
   assert.match(html, /manifest\.webmanifest/);
   assert.match(html, /esm\.sh\/@tiptap/);
   assert.match(html, /serviceWorker/);

@@ -1,5 +1,20 @@
 # Next Actions
 
+## 2026-12-21 — V4.0 addendum (in progress)
+
+Completed slice: `/` now serves the conversation workspace with `/classic` compatibility; Unified Inbox; prompt requirement traceability API; strategic objectives/milestones; independent verification runs/findings + boolean readiness; migration 0017; 504 tests (503 pass + 1 skipped).
+
+Next waves (full status: `V4_ADDENDUM_TRACEABILITY.md`):
+1. V3 views for Traceability matrix, Objectives and Verification readiness; capture light/dark/mobile screenshots and axe checks.
+2. Wire independent verification into real QA runner / corrective prompt loop; automatic finding ingestion from tests and synthetic fault injection.
+3. Autonomous CTO: requirement discovery + decomposition + agent assignment + objective progress monitoring, without inventing business requirements or scope.
+4. Night Shift: window config, pre-flight, resource/spend gates, morning briefing, controlled time simulation; stay on the one queue/scheduler.
+5. Automatic failover cutover with verified checkpoint continuation; token economy/accounting without fabricated savings.
+6. Digital Twin, AI Council, Time Machine checkpoints/restore previews, voice input, continuous learning, marketplace/business plugin modules.
+7. Full V4 scenarios A–M, large-scale performance, real-device/away-from-home tests, `V4_ADDENDUM_TRACEABILITY` updates and GitHub push.
+
+---
+
 ## 2026-12-21 — V3.0 addendum execution (in progress)
 
 Delivered slice: local-disk repository; one authoritative runtime behind authenticated remote relay; browser pairing + profiles + sessions; migration 0014; product services/APIs for conversations, named backlogs, evidence-based progress, action center, prompt revisions; schedule/dependency-aware scheduler; V3 premium workspace at `/v3` with Backlog, Progress, Action Required, remote pairing/QR, palette, mobile bottom nav, rich rendering and theme.

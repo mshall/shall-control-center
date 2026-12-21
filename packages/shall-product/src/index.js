@@ -4,6 +4,7 @@
 // and owner-action metadata around the existing durable prompt runs.
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+export * from './v4.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',
@@ -624,5 +625,53 @@ export class BriefingService {
       next: openActions.length ? 'Resolve owner actions or review blocked work.' : counts.blocked ? 'Review blocked work and dependencies.' : scheduled.length ? 'Next scheduled prompt is in the queue.' : 'No owner action is pending.',
       evidencePolicy: 'All numbers are counted from canonical records in the selected period; no AI-generated completion or progress claims.',
     };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Universal Inbox — normalizes owner decisions from action_items and the
+// existing approval store. It does not duplicate or own either record.
+// ---------------------------------------------------------------------------
+export class InboxService {
+  constructor(db, actions = new ActionCenterService(db)) { this.db = db; this.actions = actions; }
+  #approvalProject(row) {
+    if (row.scope === 'project') return row.scope_id;
+    if (row.scope === 'work_item') {
+      const wi = this.db.prepare('SELECT project_id FROM work_items WHERE id = ?').get(row.scope_id);
+      if (wi) return wi.project_id;
+    }
+    return null;
+  }
+  list({ projectId = null, status = 'open' } = {}) {
+    const items = [];
+    if (status === 'open' || status === 'all') {
+      for (const a of this.actions.list({ projectId, status: 'open' })) {
+        items.push({
+          id: `action:${a.id}`, source: 'action_item', refId: a.id, projectId: a.projectId, promptId: a.promptId,
+          promptTitle: a.promptTitle, title: a.title, kind: a.kind, detail: a.detail, requestedBy: a.requestedBy,
+          createdAt: a.createdAt, status: a.status, options: a.options, requiresReauthentication: a.requiresReauthentication,
+          resolvable: true, resolutionEndpoint: `/api/v1/action-items/${a.id}/resolve`, expiresAt: null,
+        });
+      }
+      const rows = this.db.prepare("SELECT * FROM approvals WHERE status = 'pending' AND expires_at > ? ORDER BY expires_at ASC").all(new Date().toISOString());
+      for (const row of rows) {
+        const approvalProject = this.#approvalProject(row);
+        if (projectId && approvalProject !== projectId) continue;
+        let payload = {};
+        // The approval store only exposes the payload hash; descriptive details
+        // cannot be reconstructed and must not be invented.
+        items.push({
+          id: `approval:${row.id}`, source: 'approval', refId: row.id, projectId: approvalProject, promptId: null,
+          promptTitle: null, title: `Approval required: ${String(row.kind).replaceAll('_', ' ')}`, kind: row.kind,
+          detail: `Scoped ${row.scope} approval. Payload is hash-protected; review the originating request before deciding.`,
+          requestedBy: row.requested_by ?? null, createdAt: null, status: row.status, options: ['approve', 'reject'],
+          requiresReauthentication: false, resolvable: true, resolutionEndpoint: `/api/v1/approvals/${row.id}/decide`,
+          expiresAt: row.expires_at, scope: row.scope, scopeId: row.scope_id,
+        });
+      }
+    }
+    const bySource = items.reduce((acc, item) => { acc[item.source] = (acc[item.source] ?? 0) + 1; return acc; }, {});
+    const byProject = items.reduce((acc, item) => { const key = item.projectId ?? 'unscoped'; acc[key] = (acc[key] ?? 0) + 1; return acc; }, {});
+    return { projectId, status, items, counts: { open: items.length, actions: bySource.action_item ?? 0, approvals: bySource.approval ?? 0, bySource, byProject } };
   }
 }

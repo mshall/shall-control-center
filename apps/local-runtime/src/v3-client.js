@@ -227,8 +227,8 @@ async function loadCurrentView() {
 }
 async function refreshBadges() {
   try {
-    const counts = await api('/api/v1/action-items/counts' + (state.projectId ? `?projectId=${encodeURIComponent(state.projectId)}` : ''));
-    state.actionCounts = counts.open || 0; renderNav();
+    const data = await api('/api/v1/inbox' + projectQuery({ status: 'open' }));
+    state.actionCounts = data.counts?.open || 0; renderNav();
   } catch { /* keep prior badge */ }
 }
 
@@ -394,7 +394,7 @@ async function handleSlash(text) {
     '/blocked': async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); },
     '/actions': () => setView('actions'), '/remote': () => setView('remote'), '/agents': () => setView('agents'),
     '/plugins': () => setView('plugins'), '/artifacts': () => setView('artifacts'), '/help': () => openPalette(),
-    '/status': () => setView('settings'), '/cost': () => { location.href = '/#cost'; },
+    '/status': () => setView('settings'), '/cost': () => { location.href = '/classic#cost'; },
   };
   if (simple[cmd]) { $('#v3-input').value = ''; autosize(); await simple[cmd](); return true; }
   if (['/queue','/parallel','/delegate','/assign','/models','/artifacts'].includes(cmd)) {
@@ -621,7 +621,7 @@ function saveExpanded() { localStorage.setItem('shall.v3.expanded', JSON.stringi
 // Actions
 // ---------------------------------------------------------------------------
 async function loadActions() {
-  const data = await api('/api/v1/action-items' + projectQuery({ status: 'open' }));
+  const data = await api('/api/v1/inbox' + projectQuery({ status: 'open' }));
   state.actions = data.items || []; state.actionCounts = data.counts?.open ?? state.actions.length;
   renderActions(); renderNav();
 }
@@ -630,9 +630,9 @@ function renderActions() {
   const html = items.length ? items.map((a) => `<article class="action-item" data-action-id="${esc(a.id)}">
     <div class="action-main"><div class="action-title">${esc(a.title)}</div>
       <div class="action-detail">${esc(a.detail || 'The agent needs your decision to continue safely.')}</div>
-      <div class="backlog-meta"><span class="badge orange">${esc(a.kind)}</span>${a.promptTitle ? `<span>${esc(a.promptTitle)}</span>` : ''}<span>from ${esc(a.requestedBy || 'agent')}</span><span>${esc(fmtTime(a.createdAt))}</span>${a.requiresReauthentication ? '<span class="badge red">reauthentication required</span>' : ''}</div>
+      <div class="backlog-meta"><span class="badge orange">${esc(a.source === 'approval' ? 'approval' : a.kind)}</span>${a.promptTitle ? `<span>${esc(a.promptTitle)}</span>` : ''}<span>from ${esc(a.requestedBy || 'agent')}</span>${a.createdAt ? `<span>${esc(fmtTime(a.createdAt))}</span>` : ''}${a.expiresAt ? `<span>expires ${esc(fmtTime(a.expiresAt))}</span>` : ''}${a.requiresReauthentication ? '<span class="badge red">reauthentication required</span>' : ''}</div>
       ${(a.options || []).length ? `<div class="muted small" style="margin-top:7px;">Options: ${a.options.map((o) => esc(typeof o === 'string' ? o : o.label || o.value || JSON.stringify(o))).join(' · ')}</div>` : ''}
-      <div class="row" style="margin-top:10px;"><button class="btn small primary" data-resolve-action="${esc(a.id)}" data-status="resolved">Approve / Resolve</button><button class="btn small" data-resolve-action="${esc(a.id)}" data-status="rejected">Reject</button><button class="btn small ghost" data-resolve-action="${esc(a.id)}" data-status="deferred">Defer</button>${a.promptId ? `<button class="btn small ghost" data-open-progress="${esc(a.promptId)}">View progress</button>` : ''}</div>
+      <div class="row" style="margin-top:10px;"><button class="btn small primary" data-resolve-action="${esc(a.id)}" data-status="resolved">Approve / Resolve</button><button class="btn small" data-resolve-action="${esc(a.id)}" data-status="rejected">Reject</button>${a.source === 'approval' ? '' : `<button class="btn small ghost" data-resolve-action="${esc(a.id)}" data-status="deferred">Defer</button>`}${a.promptId ? `<button class="btn small ghost" data-open-progress="${esc(a.promptId)}">View progress</button>` : ''}</div>
     </div></article>`).join('') : `<div class="empty"><h3>Nothing needs your decision</h3><p>Routine engineering decisions are handled within approved policy. New approvals, clarifications and sensitive requests will appear here with context.</p></div>`;
   $('#v3-view').innerHTML = `<div class="view-inner">
     <div class="view-title-row"><div><h2>Action Required</h2><p>${items.length ? `${items.length} open decision${items.length === 1 ? '' : 's'} waiting for the owner` : 'You are clear — no open owner decisions'}</p></div><button class="btn small" data-view="chat">Back to chat</button></div>
@@ -644,7 +644,12 @@ async function resolveAction(id, status) {
   if (!confirm(`${label} this action?\n\n${item.title}`)) return;
   if (item.requiresReauthentication && !confirm('This is a sensitive action. Confirm that you have reauthenticated as the owner to continue.')) return;
   try {
-    await post(`/api/v1/action-items/${encodeURIComponent(id)}/resolve`, { status, resolvedBy: 'owner', reauthenticated: item.requiresReauthentication ? true : undefined, resolution: { decision: status, by: 'owner' } });
+    if (item.source === 'approval') {
+      const decision = status === 'resolved' ? 'approved' : 'rejected';
+      await post(`/api/v1/approvals/${encodeURIComponent(item.refId)}/decide`, { decision, decidedBy: 'owner' });
+    } else {
+      await post(`/api/v1/action-items/${encodeURIComponent(item.refId)}/resolve`, { status, resolvedBy: 'owner', reauthenticated: item.requiresReauthentication ? true : undefined, resolution: { decision: status, by: 'owner' } });
+    }
     toast('Action ' + status + '. The authoritative state has been updated.');
     await loadActions(); await refreshBadges();
   } catch (error) { toast(error.message); }
@@ -660,8 +665,8 @@ async function loadRoles() {
 }
 async function loadAgents() {
   const data = await api('/api/v1/agent-integrations'); state.agents = data.agents || [];
-  const cards = state.agents.length ? state.agents.map((a) => `<div class="card setting-card"><div class="row"><strong>${esc(a.display_name || a.name || a.agent_key)}</strong><span class="badge ${a.enabled ? 'green' : 'neutral'}">${a.enabled ? 'enabled' : a.selected ? 'selected' : 'not selected'}</span><span class="badge neutral">${esc(a.execution_mode || a.category || 'agent')}</span></div><p style="margin-top:7px;">${esc(a.health_status || a.status || 'status not yet verified')} · ${esc(a.version || 'version unknown')}</p><div class="muted small">Key ${esc(a.agent_key || a.key || '')}</div></div>`).join('') : '<div class="empty"><h3>No agents discovered</h3><p>Use the classic dashboard Integrations view to discover installed agents.</p><a class="btn" href="/#integrations">Open Integrations</a></div>';
-  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Agents</h2><p>Selected agents can receive work; automatic routing picks the strongest eligible capacity.</p></div><button class="btn" onclick="location.href='/#integrations'">Discover agents</button></div><div class="setting-grid">${cards}</div></div>`;
+  const cards = state.agents.length ? state.agents.map((a) => `<div class="card setting-card"><div class="row"><strong>${esc(a.display_name || a.name || a.agent_key)}</strong><span class="badge ${a.enabled ? 'green' : 'neutral'}">${a.enabled ? 'enabled' : a.selected ? 'selected' : 'not selected'}</span><span class="badge neutral">${esc(a.execution_mode || a.category || 'agent')}</span></div><p style="margin-top:7px;">${esc(a.health_status || a.status || 'status not yet verified')} · ${esc(a.version || 'version unknown')}</p><div class="muted small">Key ${esc(a.agent_key || a.key || '')}</div></div>`).join('') : '<div class="empty"><h3>No agents discovered</h3><p>Use the classic dashboard Integrations view to discover installed agents.</p><a class="btn" href="/classic#integrations">Open Integrations</a></div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Agents</h2><p>Selected agents can receive work; automatic routing picks the strongest eligible capacity.</p></div><button class="btn" onclick="location.href='/classic#integrations'">Discover agents</button></div><div class="setting-grid">${cards}</div></div>`;
 }
 async function loadPlugins() {
   const data = await api('/api/v1/plugins'); const items = data.plugins || []; state.plugins = items;
@@ -751,8 +756,8 @@ function renderSettings() {
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="setting-grid">
       <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button></div></div>
-      <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/">Classic dashboard</a><a class="btn" href="/#settings">Providers &amp; devices</a></div></div>
-      <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/#cost">Cost &amp; governance</a></div>
+      <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
+      <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
       <div class="card setting-card"><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
     <div class="card" style="margin-top:10px;"><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;

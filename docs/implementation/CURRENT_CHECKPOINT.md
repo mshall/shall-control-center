@@ -1,5 +1,17 @@
 # Current Checkpoint
 
+## CP-2026-12-21-036 — V4.0 P0 governance slice on the V3 foundation
+
+**Status: private development branch; 504 tests (503 pass, 1 skipped vendor submodule); V4.0 partially delivered — see `V4_ADDENDUM_TRACEABILITY.md`.**
+
+- **Default shell:** `/` now serves the conversation workspace (Claude-inspired V3); legacy dashboard remains at `/classic`; V3 links updated.
+- **Universal Inbox:** `/api/v1/inbox` aggregates open action items + pending approvals; V3 Action Required view uses it; approvals still resolve through the existing approval service. No duplicate inbox store.
+- **Traceability:** migration `0017_v4_governance`; prompt requirements with version, wording, human translation, status, agent, files, commits, tests, evidence and independent verifier; `/api/v1/prompts/:id/requirements`, `/api/v1/prompts/:id/traceability`, `/api/v1/traceability`, `/api/v1/requirements/:id`. Prompt submission can attach `requirements`.
+- **Strategic objectives:** `/api/v1/objectives` + milestones; scope, explicit exclusions, success criteria, dependencies, risk, budget, deadline, status, evidence; milestone/objective completion evidence-gated.
+- **Independent QA:** verification runs/findings; reproducible evidence required; fixed findings need a corrective prompt; completion requires reviewer + independence confirmation and all findings verified or accepted risk; readiness is boolean + reasons + raw metrics, never an arbitrary score.
+- **Tests:** new `v4.test.js` (4) and `v4-product-api.test.js` (3); full suite 504 tests, 503 pass, 1 skipped uninitialized vendor submodule; backup fixture covers all new tables.
+- **Not done:** V4 objective/QA/traceability UI, autonomous CTO loop, automated Verify Everything runner, Night Shift runner, token economy, Digital Twin, AI Council, Time Machine, voice, continuous learning, marketplace/business plugins, automatic failover cutover, real-device tests. V4 is not complete.
+
 ## CP-2026-12-21-035 — V3.0 product foundation: premium workspace, Backlog, Progress, Action Required and shared Remote Runtime
 
 **Status: private development branch; 497 tests (496 pass, 1 skipped uninitialized vendor submodule); V3.0 addendum only partially delivered — see `V3_ADDENDUM_TRACEABILITY.md`.**

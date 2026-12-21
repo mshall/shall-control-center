@@ -631,6 +631,39 @@ export function seedFullApplicationState(db, { dataDir }) {
     id: 'av_syn_1', artifact_id: 'art_syn_1', version: 1, content: artifactContent,
     content_hash: sha256Text(artifactContent), created_by: 'u_owner', created_at: T0,
   });
+  insert('prompt_requirements', {
+    id: 'req_syn_1', prompt_id: 'pr_syn_1', project_id: 'p_alpha', requirement_key: 'R1',
+    wording: 'Synthetic prompt requirement preserved through backup', human_readable: 'Requirement one',
+    source_version: 1, status: 'verified', assigned_agent: 'synthetic-builder',
+    files_json: '["synthetic/alpha/report.md"]', commits_json: '["abc1234"]',
+    tests_json: '["synthetic-check"]', evidence: 'Synthetic evidence ✓', verified_by: 'u_owner',
+    verified_at: T0, created_at: T0, updated_at: T0,
+  });
+  insert('objectives', {
+    id: 'obj_syn_1', project_id: 'p_alpha', title: 'Synthetic strategic objective',
+    business_justification: 'Fixture coverage', scope: 'Synthetic scope', exclusions: 'Production operations',
+    success_criteria_json: '["Synthetic criterion verified"]', owner: 'Synthetic Owner',
+    dependencies_json: '[]', risk_assessment: 'Low synthetic risk', budget: '$0 additional',
+    deadline: '2026-12-31', status: 'active', evidence: 'Synthetic objective evidence',
+    created_at: T0, updated_at: T0,
+  });
+  insert('objective_milestones', {
+    id: 'ms_syn_1', objective_id: 'obj_syn_1', title: 'Synthetic milestone',
+    status: 'done', due_at: '2026-12-31', evidence: 'Synthetic milestone evidence ✓',
+    position: 0, created_at: T0, updated_at: T0,
+  });
+  insert('verification_runs', {
+    id: 'vr_syn_1', project_id: 'p_alpha', prompt_id: 'pr_syn_1',
+    title: 'Synthetic independent verification', scope: 'Synthetic fixture', status: 'completed',
+    reviewer: 'u_owner', independence_confirmed: 1, summary: 'Synthetic independent review ✓',
+    created_at: T0, completed_at: '2026-12-20T10:20:00.000Z', updated_at: T0,
+  });
+  insert('verification_findings', {
+    id: 'vf_syn_1', run_id: 'vr_syn_1', severity: 'low',
+    title: 'Synthetic finding', detail: 'Synthetic issue fixed and verified',
+    reproducible_evidence: 'Synthetic reproduction ✓', status: 'verified',
+    created_at: T0, updated_at: T0,
+  });
 
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {

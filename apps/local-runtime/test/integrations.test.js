@@ -120,7 +120,7 @@ test('API: /api/v1/integrations returns the full payload; refresh endpoint works
 
 test('shell HTML contains the Integrations Center sections', async () => {
   const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
-  const html = await (await app.request('/')).text();
+  const html = await (await app.request('/classic')).text();
   assert.match(html, /Integrations — AI Providers/);
   assert.match(html, /Integrations — Cloud Providers/);
   assert.match(html, /Remote Access/);
@@ -187,7 +187,7 @@ test('API: connect endpoints start and report a login session', async () => {
 // --- Tabs/themes shell + new feature endpoints -------------------------------
 test('shell renders as tabbed SPA with theme switcher', async () => {
   const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
-  const html = await (await app.request('/')).text();
+  const html = await (await app.request('/classic')).text();
   for (const tab of ['Overview', 'Cockpit', 'Command Center', 'Kanban', 'Models', 'Agents & Devices', 'Integrations'])
     assert.ok(html.includes(`data-tab="${tab.toLowerCase().replace(/ & .*/, '') === 'agents' ? 'fleet' : tab.toLowerCase()}"`) || html.includes(`>${tab}<`), tab);
   assert.match(html, /Dark Navy/);

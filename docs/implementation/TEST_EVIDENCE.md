@@ -2,6 +2,10 @@
 
 ## V3.0 addendum slice
 
+### V4.0 governance slice
+
+Recorded result after V4 root-shell, inbox, traceability, objectives and verification: **504 tests, 503 pass, 0 fail, 1 skipped** (`vendor/cezar` submodule in local symlink setup). Added `packages/shall-product/test/v4.test.js` (4) and `apps/local-runtime/test/v4-product-api.test.js` (3). Full suite includes migration 0017, backup fixture rows for all five new tables, and tests for root `/` vs `/classic`, requirement evidence gates, objective milestone evidence gates, verification independence/readiness, and inbox aggregation of action items + approvals. No V4-specific browser screenshot audit yet; prior V3 screenshots are unchanged.
+
 After the V3.0 foundation + plugin/artifact registries + command idempotency + factual briefing: **497 tests, 496 pass, 0 fail, 1 skipped** on the local repository (`vendor/cezar` submodule test skipped because the local checkout links the frozen vendor directory). Added tests: `packages/shall-product/test/product.test.js` (8), `apps/local-runtime/test/v3-product-api.test.js` (4), `apps/local-runtime/test/v3-remote-relay.test.js` (2), `packages/shall-remote/test/session.test.js` (2), `packages/shall-execute/test/scheduler-v3.test.js` (3), `packages/shall-plugins/test/plugins.test.js` (3), `packages/shall-artifacts/test/artifacts.test.js` (1), plus V3 browser audit (`reports/evidence/v3-visual-2026-12-21.json`, `v3-extras-visual-2026-12-21.json`): rich chat table/diff/callout/tasks, 0 axe violations, progress rows collapsed by default (0 open), mobile 390/390 no overflow, palette 18 commands, plugins/artifacts lifecycle UI, 0 console errors. Pure module tests are synthetic; remote UI is not a physical-device away-from-home test.
 
 ## Full automated suite

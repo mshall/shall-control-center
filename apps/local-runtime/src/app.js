@@ -44,7 +44,8 @@ import { loadCustomAdapters, mergeCustomAdapters } from '@shall/shall-providers/
 import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
-  BriefingService, STATUS_CATEGORIES, ownerCategoryFor,
+  BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
+  STATUS_CATEGORIES, ownerCategoryFor,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -101,6 +102,10 @@ export function createApp({
   const plugins = new PluginService(db);
   const artifacts = new ArtifactService(db);
   const briefings = new BriefingService(db, progress);
+  const inbox = new InboxService(db, actionCenter);
+  const traceability = new TraceabilityService(db);
+  const objectives = new ObjectiveService(db);
+  const verification = new VerificationService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -210,7 +215,10 @@ export function createApp({
     c.header('permissions-policy', 'camera=(), microphone=(), geolocation=()');
   });
 
-  app.get('/', (c) => c.html(renderShell({ brand, bootstrap })));
+  // V4: the calm Claude-inspired conversation workspace is the primary product.
+  // The original dashboard remains reachable at /classic for compatibility.
+  app.get('/', (c) => c.html(renderV3Shell({ brand })));
+  app.get('/classic', (c) => c.html(renderShell({ brand, bootstrap })));
 
   app.get('/api/v1/brand', (c) => c.json(brand));
 
@@ -1242,6 +1250,10 @@ export function createApp({
     const linkAttachment = db.prepare('UPDATE attachments SET prompt_run_id = ? WHERE id = ? AND project_id = ?');
     for (const attachmentId of attachmentIds) linkAttachment.run(id, attachmentId, ctx.projectId);
     conversations.markMessage(conversation.id, ctx.projectId, { titleHint: title });
+    if (body.requirements !== undefined) {
+      try { traceability.addRequirements(id, { projectId: ctx.projectId, requirements: body.requirements }); }
+      catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
+    }
     pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · priority ${priority}`);
     scheduler.kick();
     return c.json({ id, position, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode }, 201);
@@ -2492,6 +2504,12 @@ export function createApp({
     const projectId = c.req.query('projectId') ?? null;
     return c.json(actionCenter.counts({ projectId }));
   });
+  app.get('/api/v1/inbox', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    const status = c.req.query('status') === 'all' ? 'all' : 'open';
+    return c.json(inbox.list({ projectId, status }));
+  });
   app.post('/api/v1/action-items', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(actionCenter.create(body), 201); } catch (error) { return productError(c, error); }
@@ -2587,6 +2605,102 @@ export function createApp({
     } catch (error) { return productError(c, error); }
   });
 
+  // --- V4.0 prompt traceability, strategic objectives and independent QA ------
+  app.post('/api/v1/prompts/:id/requirements', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body.projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json({ requirements: traceability.addRequirements(c.req.param('id'), { projectId: body.projectId, requirements: body.requirements }) }, 201); }
+    catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/prompts/:id/traceability', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    try {
+      if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+      return c.json({ promptId: c.req.param('id'), ...traceability.matrix({ projectId, promptId: c.req.param('id') }) });
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/traceability', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    try { return c.json({ projectId, ...traceability.matrix({ projectId }) }); } catch (error) { return productError(c, error); }
+  });
+  app.patch('/api/v1/requirements/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(traceability.update(c.req.param('id'), body)); } catch (error) { return productError(c, error); }
+  });
+
+  app.get('/api/v1/objectives', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    const status = c.req.query('status') ?? null;
+    return c.json({ objectives: objectives.list({ projectId, status }) });
+  });
+  app.post('/api/v1/objectives', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(objectives.create({ ...body, owner: body.owner ?? bootstrap.owner.display_name ?? 'Owner' }), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/objectives/:id', (c) => { const o = objectives.get(c.req.param('id')); return o ? c.json(o) : c.json({ error: 'objective not found' }, 404); });
+  app.patch('/api/v1/objectives/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const current = objectives.get(c.req.param('id'));
+      if (!current) return c.json({ error: 'objective not found' }, 404);
+      if (current.projectId && body.projectId && body.projectId !== current.projectId) return c.json({ error: 'objective not found in the explicit project' }, 404);
+      if (!current.projectId && body.projectId) {
+        const patch = { ...body }; delete patch.projectId;
+        db.prepare('UPDATE objectives SET project_id = ? WHERE id = ?').run(body.projectId, current.id);
+        return c.json(objectives.update(current.id, patch));
+      }
+      return c.json(objectives.update(current.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/objectives/:id/milestones', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const current = objectives.get(c.req.param('id'));
+      if (!current) return c.json({ error: 'objective not found' }, 404);
+      if (body.projectId && current.projectId && body.projectId !== current.projectId) return c.json({ error: 'objective not found in the explicit project' }, 404);
+      return c.json(objectives.addMilestone(current.id, body), 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.patch('/api/v1/objective-milestones/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const row = db.prepare(`SELECT m.id, o.project_id FROM objective_milestones m JOIN objectives o ON o.id = m.objective_id WHERE m.id = ?`).get(c.req.param('id'));
+      if (!row || (body.projectId && row.project_id && body.projectId !== row.project_id)) return c.json({ error: 'milestone not found in the explicit project' }, 404);
+      return c.json(objectives.updateMilestone(row.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+
+  app.get('/api/v1/verification/runs', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ runs: verification.listRuns({ projectId, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/verification/runs', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(verification.createRun(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/verification/runs/:id', (c) => { const r = verification.getRun(c.req.param('id')); return r ? c.json(r) : c.json({ error: 'verification run not found' }, 404); });
+  app.post('/api/v1/verification/runs/:id/findings', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(verification.addFinding(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.patch('/api/v1/verification/findings/:id', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(verification.updateFinding(c.req.param('id'), body)); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/verification/runs/:id/complete', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(verification.completeRun(c.req.param('id'), body)); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/verification/runs/:id/cancel', (c) => { try { return c.json(verification.cancelRun(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/verification/readiness', (c) => {
+    const projectId = c.req.query('projectId');
+    if (!projectId) return c.json({ error: 'projectId is required' }, 400);
+    try { return c.json(verification.readiness({ projectId })); } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -2628,6 +2742,7 @@ self.addEventListener('fetch', (e) => {
   if (autoStartScheduler) scheduler.start();
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
-    conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings,
+    conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
+    traceability, objectives, verification,
   };
 }

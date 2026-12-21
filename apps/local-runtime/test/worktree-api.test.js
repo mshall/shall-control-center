@@ -403,7 +403,7 @@ test('D1: GET /api/v1/cost is 200 on a fresh data directory without cloud_connec
 
 test('shell: worktree manager UI + runtime hardening markers are rendered', async (t) => {
   const { app } = bootT(t);
-  const res = await app.request('/');
+  const res = await app.request('/classic');
   assert.equal(res.status, 200);
   const html = await res.text();
 
@@ -451,7 +451,7 @@ test('shell: worktree manager UI + runtime hardening markers are rendered', asyn
 
 test('rendered shell scripts parse with node --check', async (t) => {
   const { app } = bootT(t);
-  const html = await (await app.request('/')).text();
+  const html = await (await app.request('/classic')).text();
   const dir = mkdtempSync(join(TMP, 'shall-shell-check-'));
   t.after(() => { try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ } });
   const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];

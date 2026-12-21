@@ -92,3 +92,15 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-014 — Personal macOS launcher reuses the authoritative runtime (2026-12-21)
 
 **Status:** Accepted for the current slice · **Decision.** For personal installation without paid signing or a Tauri build toolchain, `packaging/macos/Shall Control Center.app` is a real macOS `.app` bundle whose launcher runs the existing operations CLI to start/reuse the one detached local runtime and opens `/v3` in the default browser. Closing the browser window does not stop detached background work. It is explicitly a browser-hosted workspace in an app wrapper, not a second frontend/backend. Native windows, menu-bar item, launch-at-login, native notifications, deep links and notarization remain future work.
+
+## ADR-015 — V4 conversation-first root; legacy dashboard at /classic
+
+**Status:** Accepted · **Decision.** The Claude-inspired conversation workspace is now the application at `/`; the earlier dashboard remains served at `/classic` for compatibility. Both use the same authenticated runtime, store, scheduler and APIs. Dashboard links inside the V3 client were updated to `/classic#…`. This is a single application with a compatibility surface, not a second backend.
+
+## ADR-016 — V4 governance records are evidence metadata over the one authoritative store
+
+**Status:** Accepted · **Decision.** Migration `0017_v4_governance` adds prompt requirements, strategic objectives/milestones and verification runs/findings. These are linked to existing project/prompt records; they do not schedule, claim or execute work. Traceability statuses beyond "implemented" require test/evidence and "verified" requires an explicit independent `verifiedBy`. Objectives and milestones require evidence for completion. The Universal Inbox reads action items and pending approvals in place, without copying them into a new store.
+
+## ADR-017 — Readiness is explicit boolean + reasons, not a fabricated score
+
+**Status:** Accepted · **Decision.** `VerificationService.readiness()` returns `ready`, named blocking reasons and raw metrics (runs completed, findings open/awaiting verification/verified/accepted-risk, acceptance-criteria counts). A completed independent verification run with an explicit independence confirmation is required, and no finding may remain open or awaiting verification. No weighted readiness percentage or invented confidence is computed. A future UI may summarize these raw facts but must not replace them with an arbitrary score.

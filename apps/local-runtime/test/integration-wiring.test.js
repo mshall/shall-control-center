@@ -222,7 +222,7 @@ test('assistant responses are pre-rendered with the safe rich renderer (tables, 
 
 test('shell accessibility hardening: modal semantics/focus trap and WCAG-safe status tokens are present', async () => {
   const { app } = boot();
-  const html = await (await app.request('/')).text();
+  const html = await (await app.request('/classic')).text();
   assert.ok(html.includes('role="dialog" aria-modal="true"'));
   assert.ok(html.includes("if (e.key === 'Escape')"));
   assert.ok(html.includes("box.setAttribute('aria-labelledby'"));
