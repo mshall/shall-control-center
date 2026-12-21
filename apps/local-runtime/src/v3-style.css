@@ -364,7 +364,15 @@ a { color: inherit; }
   .composer-left #v3-model { display: none; }
   .composer-status { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+/* V6.5 — logoMotion.js owns the reduced-motion policy for its three animated
+   elements (System follows the device, explicit On is an opt-in override, Off
+   never animates). Keep those elements out of the blanket reduce rule so an
+   explicit On choice can animate even when the device requests reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.shall-lm-mascot):not(.shall-lm-eyes):not(.shall-lm-pupil),
+  *:not(.shall-lm-mascot):not(.shall-lm-eyes):not(.shall-lm-pupil)::before,
+  *:not(.shall-lm-mascot):not(.shall-lm-eyes):not(.shall-lm-pupil)::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
 @supports (padding: max(0px)) { .bottom-nav { padding-bottom: max(5px, env(safe-area-inset-bottom)); } }
 
 /* Arabic/RTL localisation foundation — direction-aware shell layout. */

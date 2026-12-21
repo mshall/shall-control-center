@@ -1,0 +1,634 @@
+// V6.5 live UI E2E — REAL headless Chromium against an isolated in-process runtime.
+//
+// Default test runs skip this (like the other opt-in live GUI probes): it needs
+// playwright-core and a Chromium/Chrome executable. Run it explicitly:
+//
+//   SHALL_V65_LIVE_UI_E2E=1 \
+//   SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core \
+//   SHALL_V65_E2E_SCREENSHOT_DIR=reports/screenshots \
+//   SHALL_V65_E2E_EVIDENCE=reports/evidence/v65-live-ui-e2e-2026-12-21.json \
+//   node --test apps/local-runtime/test/v65-live-ui-e2e.test.js
+//
+// What it proves with the merged UI (no mocks, real routes):
+//   - boot with no console/page errors on a configured update root;
+//   - Settings → Updates & Versions renders the real 1.0.0 install and the real
+//     check → preview (1.1.0) flow, with one status request per Settings open and
+//     the one-time consent token never present in the DOM/localStorage;
+//   - Plugins → Discover renders 40 grouped rows (8 groups) from the real
+//     /api/v1/plugins/catalog + /api/v1/plugins/adapters/status, honest per-card
+//     states, search, group filter, layout, detail + Escape;
+//   - composer Tools picker is empty before enablement and lists the 2 real
+//     git.status/git.diff tools after installing+enabling git through the API;
+//   - inline queue tray + Goal button appear; choosing a Goal for the next prompt
+//     attaches it once (goalId sent), then clears (next prompt goalId null);
+//   - quick theme (light↔dark) and language (en↔ar RTL) toggle immediately with
+//     localized aria/title labels; logo motion System/On/Off incl. the documented
+//     "explicit On overrides reduced motion" policy;
+//   - the still-highlighted experience tab returns to Chat from a shared panel;
+//   - missing SHALL_UPDATE_ROOT shows the honest error (its standard browser
+//     503 network log is the ONE expected console entry, not a JS error);
+//   - mobile 390×844 has no horizontal overflow and the drawer quick controls work.
+//
+// No owner state is used: temp data dir + in-memory DB + dynamic port + temp
+// update root/source; the owner SHALL_* environment is cleared for the duration.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+
+const RUN_LIVE = process.env.SHALL_V65_LIVE_UI_E2E === '1';
+const PLAYWRIGHT_CORE_PATH = process.env.SHALL_PLAYWRIGHT_CORE_PATH || '';
+const SCREENSHOT_DIR_RAW = process.env.SHALL_V65_E2E_SCREENSHOT_DIR || '';
+const EVIDENCE_RAW = process.env.SHALL_V65_E2E_EVIDENCE || '';
+
+function loadPlaywright() {
+  const req = createRequire(import.meta.url);
+  const attempts = [
+    PLAYWRIGHT_CORE_PATH,
+    'playwright-core',
+    // Existing Playwright install on this workstation (created by the V6.4 UI smoke).
+    '/tmp/w47-pw/node_modules/playwright-core',
+  ].filter(Boolean);
+  for (const candidate of attempts) {
+    try { const mod = req(candidate); if (mod && mod.chromium) return mod; } catch { /* try the next candidate */ }
+  }
+  return null;
+}
+
+const playwright = RUN_LIVE ? loadPlaywright() : null;
+const SKIP = !RUN_LIVE
+  ? 'opt-in live GUI: set SHALL_V65_LIVE_UI_E2E=1 (and SHALL_PLAYWRIGHT_CORE_PATH if playwright-core is not resolvable)'
+  : (playwright ? false : 'playwright-core not resolvable — set SHALL_PLAYWRIGHT_CORE_PATH to its module directory');
+
+test('V6.5 live UI E2E — real headless Chromium against an isolated temp runtime', { skip: SKIP }, async (t) => {
+  const { chromium } = playwright;
+  const startedAt = new Date().toISOString();
+  const screenshotDir = SCREENSHOT_DIR_RAW ? resolve(process.cwd(), SCREENSHOT_DIR_RAW) : null;
+  const evidencePath = EVIDENCE_RAW ? resolve(process.cwd(), EVIDENCE_RAW) : null;
+
+  // --- Isolate the SHALL_* environment (owner credentials/config never leak in).
+  const savedShallEnv = new Map(Object.keys(process.env).filter((k) => k.startsWith('SHALL_')).map((k) => [k, process.env[k]]));
+  for (const key of Object.keys(process.env)) if (key.startsWith('SHALL_')) delete process.env[key];
+  process.env.SHALL_OWNER_EMAIL = 'v65-live-ui-e2e@shall.test';
+  process.env.SHALL_OWNER_NAME = 'V65 Live UI E2E Owner';
+
+  const { createApp } = await import('../src/app.js');
+  const { initializeInstall } = await import('../../../scripts/shall-updates.mjs');
+  const { toPluginManifest } = await import('../../../packages/shall-plugins/src/catalog.js');
+  const { serve } = await import('@hono/node-server');
+
+  const tempBase = mkdtempSync(join(tmpdir(), 'shall-v65-live-ui-e2e-'));
+  const dataDir = join(tempBase, 'data');
+  mkdirSync(dataDir, { recursive: true });
+  const installRoot = join(tempBase, 'install');
+  const sourceRoot = join(tempBase, 'candidate');
+
+  // Real local update fixture: initialized 1.0.0 install + a valid 1.1.0 candidate.
+  const init = initializeInstall({
+    root: installRoot, version: '1.0.0', channel: 'stable', dataSchemaVersion: 1,
+    files: { 'main.js': 'export const version = "1.0.0";\n' },
+  });
+  assert.equal(init.ok, true, `initializeInstall: ${JSON.stringify(init)}`);
+  mkdirSync(join(sourceRoot, 'payload'), { recursive: true });
+  const candidateBytes = Buffer.from('export const feature = "v65-live-ui-e2e";\n');
+  writeFileSync(join(sourceRoot, 'payload', 'feature.js'), candidateBytes);
+  writeFileSync(join(sourceRoot, 'manifest.json'), JSON.stringify({
+    schema: 'shall-update-manifest', schemaVersion: 1, channel: 'stable', version: '1.1.0',
+    releasedAt: '2026-12-21T12:00:00.000Z', notes: 'Synthetic V6.5 live UI E2E candidate',
+    compatibility: { minVersion: '1.0.0', maxVersion: null, allowDowngrade: false, dataSchema: { from: 1, to: 1 } },
+    artifacts: [{
+      path: 'payload/feature.js', target: 'lib/feature.js',
+      sha256: createHash('sha256').update(candidateBytes).digest('hex'), bytes: candidateBytes.length,
+    }],
+  }));
+  process.env.SHALL_UPDATE_ROOT = installRoot;
+  process.env.SHALL_UPDATE_SOURCE_DIR = sourceRoot;
+
+  let runtime = null;
+  let server = null;
+  let browser = null;
+  let base = '';
+  let ws = '';
+  let projectId = '';
+  let goalId = '';
+  const evidence = {
+    kind: 'v65-live-ui-e2e',
+    startedAt,
+    browser: null,
+    runtime: { port: null, dataDirIsTemp: true, db: ':memory:', schedulerStarted: false, candidateVersion: '1.1.0', installedVersion: '1.0.0' },
+    checks: {},
+    defectsFoundAndFixed: [
+      'Reduced motion: explicit Logo motion "On" was killed by the blanket v3-style.css reduce rule; the three logo-motion elements are now excluded so the logoMotion.js policy (System follows device, On overrides, Off never) applies.',
+      'Shared-panel experience tab: clicking the still-active Chat/Code/Game Studio tab from Settings/Plugins did nothing; activatePrimaryTab now returns to that experience view.',
+      'Updates & Versions opened with two identical GET /api/v1/updates/status requests; refreshUpdatesForSettings now relies on the status response activeTasks adopted by the controller (one request).',
+      'Tools picker: after "Reset tool choices" the disabled button dropped focus to <body>, so the host-scoped Escape handler no longer closed the open dialog. focusToolsPickerAfterRender falls back to the search field, and document Escape also closes an open Tools picker.',
+    ],
+    limits: [
+      'Chromium headless only (desktop 1440×900 + mobile 390×844 emulation); no physical phone, screen reader or native WKWebView pass.',
+      'Update flow stops after preview/Ready-to-install; apply/rollback were not clicked in the browser (real engine flows stay covered by v65-plugin-update-api.test.js / v64-updates.test.js).',
+      'Plugin tool list proves the git adapter installed/enabled through the existing API on a temp DB only; prompt tool include/exclude is still client-side (documented V6.5 limit).',
+      'Missing SHALL_UPDATE_ROOT path necessarily logs the browser standard "Failed to load resource: 503" console entry for the real 503 status probe; it is counted/expected and there are no JS/page errors. Configured-root path has zero console errors.',
+      'Adapter health is machine-dependent: state counts are asserted against the live /api/v1/plugins/adapters/status payload (7 local records) and the catalog snapshot note, not hard-coded readiness.',
+    ],
+  };
+
+  try {
+    runtime = createApp({ dbPath: ':memory:', dataDir, autoStartScheduler: false });
+    ws = runtime.bootstrap.workspaceId;
+    server = serve({ fetch: runtime.app.fetch, port: 0, hostname: '127.0.0.1' });
+    await once(server, 'listening');
+    const port = server.address().port;
+    base = `http://127.0.0.1:${port}`;
+    evidence.runtime.port = port;
+
+    const requestJson = async (path, { method = 'GET', body } = {}) => {
+      const res = await fetch(base + path, {
+        method,
+        headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      let json = null; try { json = await res.json(); } catch { /* non-JSON */ }
+      return { status: res.status, body: json };
+    };
+
+    const projectRes = await requestJson('/api/v1/projects', { method: 'POST', body: { workspaceId: ws, name: 'V65 Live UI E2E Project' } });
+    assert.equal(projectRes.status, 201, JSON.stringify(projectRes.body));
+    projectId = projectRes.body.project.id;
+    const goalRes = await requestJson('/api/v1/goals', {
+      method: 'POST',
+      body: { projectId, title: 'Ship live UI', objective: 'Verify the merged UI live end to end', acceptanceCriteria: [{ text: 'Live UI verified' }], priority: 'normal' },
+    });
+    assert.equal(goalRes.status, 201, JSON.stringify(goalRes.body));
+    goalId = goalRes.body.goal.id;
+    const goalActivate = await requestJson(`/api/v1/goals/${goalId}/activate`, { method: 'POST', body: {} });
+    assert.equal(goalActivate.status, 200, JSON.stringify(goalActivate.body));
+
+    browser = await chromium.launch({ headless: true });
+    evidence.browser = browser.version();
+    const newContext = (options) => browser.newContext(options);
+    const track = (page) => {
+      const state = { consoleErrors: [], pageErrors: [], serverErrors: [], requestFailures: [], updateStatusRequests: [] };
+      page.on('console', (msg) => { if (msg.type() === 'error') state.consoleErrors.push(msg.text()); });
+      page.on('pageerror', (err) => state.pageErrors.push(err.message));
+      page.on('response', (res) => {
+        if (res.status() >= 400) state.serverErrors.push(`${res.status()} ${res.url()}`);
+        if (res.url().endsWith('/api/v1/updates/status')) state.updateStatusRequests.push(res.status());
+      });
+      page.on('requestfailed', (req) => state.requestFailures.push(`${req.url()} ${req.failure()?.errorText || ''}`));
+      return state;
+    };
+    const shot = async (page, name, options = {}) => {
+      if (!screenshotDir) return;
+      mkdirSync(screenshotDir, { recursive: true });
+      await page.screenshot({ path: join(screenshotDir, name), ...options });
+    };
+    const scrollTop = (page) => page.evaluate(() => {
+      // #v3-view is the real scroll container (the window itself does not scroll).
+      for (const sel of ['#v3-view', '#v3-panel-body']) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        const previous = el.style.scrollBehavior;
+        el.style.scrollBehavior = 'auto';
+        el.scrollTop = 0;
+        el.style.scrollBehavior = previous;
+      }
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
+    });
+    const chatUrl = (pid) => `${base}/v3?workspaceId=${encodeURIComponent(ws)}&experience=chat&view=chat&projectId=${encodeURIComponent(pid)}`;
+    const waitBoot = async (page) => {
+      await page.waitForSelector('#v3-input', { state: 'visible', timeout: 30000 });
+      await page.waitForFunction(() => document.querySelector('#v3-account-button')?.innerText.includes('Local workspace'), null, { timeout: 30000 });
+    };
+
+    // =====================================================================
+    // A. Desktop: settings / updates / motion / quick controls / discover /
+    //    tools / composer / queue / goal — configured temp update root.
+    // =====================================================================
+    const contextA = await newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+    const page = await contextA.newPage();
+    const errorsA = track(page);
+    await page.goto(chatUrl(projectId), { waitUntil: 'domcontentloaded' });
+    await waitBoot(page);
+    await page.waitForFunction(() => document.querySelector('#shall-pd-tools-trigger')?.innerText.includes('0 of 0 available'), null, { timeout: 30000 });
+    evidence.checks.boot = { localWorkspaceFooter: true, composerVisible: await page.locator('#v3-input').isVisible(), goalButtonVisible: await page.locator('#v3-goal-button').isVisible() };
+    assert.equal(evidence.checks.boot.composerVisible, true);
+    assert.equal(evidence.checks.boot.goalButtonVisible, true);
+    assert.equal((await page.locator('#v3-queue-ui').innerText()).trim(), '', 'queue UI is empty before any work exists');
+
+    // --- Settings → Updates & Versions from the real routes.
+    await page.locator('#v3-nav button[data-view="settings"]').click();
+    await page.waitForFunction(() => document.querySelector('#v3-updates-mount')?.innerText.includes('1.0.0'), null, { timeout: 30000 });
+    await page.waitForTimeout(500);
+    assert.equal(errorsA.updateStatusRequests.length, 1, 'one status request per Settings open (no duplicate active-task refresh)');
+    assert.equal(errorsA.pageErrors.length, 0);
+    assert.equal(errorsA.consoleErrors.length, 0, 'configured-root Settings load has no console errors');
+    let updatesText = await page.locator('#v3-updates-mount').innerText();
+    assert.match(updatesText, /Updates & Versions/);
+    assert.match(updatesText, /Installed version/i);
+    assert.match(updatesText, /1\.0\.0/);
+    assert.match(updatesText, /Automatic installation/);
+    assert.match(updatesText, /Disabled — automatic installation is not supported/);
+
+    await page.locator('#v3-updates-mount [data-update-action="check"]').click();
+    await page.waitForFunction(() => {
+      const t = document.querySelector('#v3-updates-mount')?.innerText || '';
+      return t.includes('Update available') && t.includes('1.1.0');
+    }, null, { timeout: 30000 });
+    assert.match(await page.locator('#v3-updates-mount').innerText(), /Preview update/);
+
+    const previewResponsePromise = page.waitForResponse((res) => res.url().endsWith('/api/v1/updates/preview') && res.request().method() === 'POST', { timeout: 30000 });
+    await page.locator('#v3-updates-mount [data-update-action="preview"]:not([disabled])').first().click();
+    const previewResponse = await previewResponsePromise;
+    const previewBody = await previewResponse.json();
+    const consentToken = previewBody?.consent?.token;
+    assert.match(String(consentToken), /^[0-9a-f]{64}$/, 'preview returned the one-time consent token to the owner');
+    await page.waitForFunction(() => document.querySelector('#v3-updates-mount')?.innerText.includes('Ready to install'), null, { timeout: 30000 });
+    assert.ok(!(await page.locator('#v3-updates-mount').innerHTML()).includes(consentToken), 'consent token is never rendered');
+    assert.ok(!(await page.content()).includes(consentToken), 'consent token is not in the page HTML');
+    assert.ok(!JSON.stringify(await page.evaluate(() => ({ ...localStorage }))).includes(consentToken), 'consent token is not persisted');
+    await scrollTop(page);
+    await page.waitForTimeout(150);
+    await shot(page, 'v65-live-ui-e2e-updates.png', { fullPage: true });
+    evidence.checks.updates = { installed: '1.0.0', candidate: '1.1.0', previewReady: true, statusRequestsOnOpen: 1, consentTokenRendered: false, autoInstall: 'disabled' };
+
+    // --- Settings → Appearance → Logo motion (incl. reduced-motion policy).
+    const readMotion = () => page.evaluate(() => {
+      const visible = [...document.querySelectorAll('.shall-logo-motion')].find((el) => el.offsetParent !== null && el.closest('.brand'));
+      const mascot = visible?.querySelector('.shall-lm-mascot');
+      return {
+        attr: document.documentElement.getAttribute('data-logo-motion'),
+        stored: localStorage.getItem('shall.v3.logoMotion'),
+        pressed: [...document.querySelectorAll('[data-logo-motion-set]')].map((b) => `${b.dataset.logoMotionSet}=${b.getAttribute('aria-pressed')}`),
+        animation: mascot ? getComputedStyle(mascot).animationName : 'no-mascot',
+        paused: visible?.getAttribute('data-lm-paused') ?? null,
+      };
+    });
+    assert.equal(await page.locator('[data-logo-motion-set]').count(), 3, 'System / On / Off options exist');
+    assert.equal((await page.locator('[data-logo-motion-setting]').innerText()).includes('Logo motion'), true);
+    const motionLabels = await page.locator('[data-logo-motion-set]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+    assert.ok(motionLabels[1].includes('always animate, including when the device requests reduced motion'));
+
+    let motion = await readMotion();
+    assert.equal(motion.attr, 'system');
+    assert.equal(motion.animation, 'shall-lm-breathe');
+    await page.locator('[data-logo-motion-set="off"]').click();
+    await page.waitForTimeout(300);
+    motion = await readMotion();
+    assert.equal(motion.attr, 'off'); assert.equal(motion.stored, 'off'); assert.equal(motion.animation, 'none');
+    assert.ok(motion.pressed.includes('off=true'));
+    await page.locator('[data-logo-motion-set="on"]').click();
+    await page.waitForTimeout(300);
+    motion = await readMotion();
+    assert.equal(motion.attr, 'on'); assert.equal(motion.animation, 'shall-lm-breathe'); assert.equal(motion.paused, 'false');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(300);
+    await page.locator('[data-logo-motion-set="system"]').click();
+    await page.waitForTimeout(300);
+    motion = await readMotion();
+    assert.equal(motion.animation, 'none', 'System follows prefers-reduced-motion: reduce');
+    assert.equal(motion.paused, 'true');
+    await page.locator('[data-logo-motion-set="on"]').click();
+    await page.waitForTimeout(300);
+    motion = await readMotion();
+    assert.equal(motion.attr, 'on');
+    assert.equal(motion.animation, 'shall-lm-breathe', 'explicit On overrides device reduced motion (regression: blanket reduce rule used to win)');
+    assert.equal(motion.paused, 'false');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('[data-logo-motion-set="system"]').click();
+    await page.waitForTimeout(300);
+    motion = await readMotion();
+    assert.equal(motion.animation, 'shall-lm-breathe');
+    assert.ok((await page.locator('#v3-updates-mount').innerText()).includes('Ready to install'), 'logo-motion re-render keeps the update preview state');
+    evidence.checks.logoMotion = { options: ['system', 'on', 'off'], systemReduce: 'none', explicitOnWithReduce: 'shall-lm-breathe', off: 'none', settingsRerenderKeptPreview: true };
+
+    // --- Quick theme + language controls (immediate labels).
+    const readQuick = () => page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      themePreference: document.documentElement.dataset.themePreference,
+      themeStored: localStorage.getItem('shall.v3.theme'),
+      lang: document.documentElement.lang,
+      dir: document.documentElement.dir,
+      localeStored: localStorage.getItem('shall.v3.locale'),
+      themeAria: document.querySelector('#v3-quick-theme')?.getAttribute('aria-label'),
+      themeTitle: document.querySelector('#v3-quick-theme')?.getAttribute('title'),
+      localeAria: document.querySelector('#v3-quick-locale')?.getAttribute('aria-label'),
+      groupAria: document.querySelector('#v3-quick-controls')?.getAttribute('aria-label'),
+      navFirst: document.querySelector('#v3-nav button')?.innerText || '',
+    }));
+    let quick = await readQuick();
+    assert.equal(quick.theme, 'light'); assert.equal(quick.lang, 'en'); assert.equal(quick.dir, 'ltr');
+    assert.equal(quick.themeAria, 'Theme: Light. Activate to switch to Dark.');
+    await page.locator('#v3-quick-theme').click();
+    await page.waitForTimeout(200);
+    quick = await readQuick();
+    assert.equal(quick.theme, 'dark'); assert.equal(quick.themePreference, 'dark'); assert.equal(quick.themeStored, 'dark');
+    assert.equal(quick.themeAria, 'Theme: Dark. Activate to switch to Light.');
+    assert.equal(quick.themeTitle, 'Theme: Dark');
+    await page.locator('#v3-quick-theme').click();
+    await page.waitForTimeout(200);
+    quick = await readQuick();
+    assert.equal(quick.theme, 'light');
+
+    await page.locator('#v3-quick-locale').click();
+    await page.waitForTimeout(400);
+    quick = await readQuick();
+    assert.equal(quick.lang, 'ar'); assert.equal(quick.dir, 'rtl'); assert.equal(quick.localeStored, 'ar');
+    assert.equal(quick.groupAria, 'المظهر واللغة');
+    assert.ok(quick.themeAria.startsWith('المظهر: فاتح.'));
+    assert.ok(quick.localeAria.startsWith('اللغة: العربية.'));
+    assert.ok(quick.navFirst.includes('الرئيسية'));
+    assert.match(await page.locator('#v3-view h2').first().innerText(), /الإعدادات/);
+    assert.ok((await page.locator('#v3-updates-mount').innerText()).includes('Ready to install'), 'locale re-render keeps the update preview state');
+    await scrollTop(page);
+    await page.waitForTimeout(150);
+    await shot(page, 'v65-live-ui-e2e-ar.png', { fullPage: true });
+    await page.locator('#v3-quick-locale').click();
+    await page.waitForTimeout(300);
+    quick = await readQuick();
+    assert.equal(quick.lang, 'en'); assert.equal(quick.dir, 'ltr');
+    assert.equal(quick.themeAria, 'Theme: Light. Activate to switch to Dark.');
+    assert.equal(quick.groupAria, 'Appearance and language');
+    evidence.checks.quickControls = { themeLightDark: true, localeEnAr: true, immediateAriaLabels: true, rtl: true, settingsRerenderKeptPreview: true };
+    assert.equal(errorsA.consoleErrors.length, 0, 'no console errors after settings + motion + quick controls');
+
+    // --- Plugins → Discover from the real catalog + adapters status.
+    await page.locator('[data-mode-set="professional"]').click();
+    await page.waitForTimeout(300);
+    await page.locator('#v3-nav button[data-view="plugins"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.shall-pd-card').length === 40, null, { timeout: 30000 });
+    const cardCount = await page.locator('.shall-pd-card').count();
+    assert.equal(cardCount, 40);
+    const sections = await page.locator('.shall-pd-section').evaluateAll((els) => els.map((e) => ({
+      id: e.dataset.group,
+      count: e.querySelectorAll('.shall-pd-card').length,
+      heading: e.querySelector('.shall-pd-section-title')?.innerText || '',
+    })));
+    assert.equal(sections.length, 8, '40 entries are grouped into the 8 catalog groups');
+    assert.equal(sections.reduce((n, s) => n + s.count, 0), 40);
+    assert.ok(sections.every((s) => s.count > 0 && s.heading.trim().startsWith(s.heading.trim().split(' ')[0])));
+    const cardStates = await page.locator('.shall-pd-card').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.pluginId, e.dataset.pdState])));
+    const adaptersRes = await requestJson('/api/v1/plugins/adapters/status');
+    assert.equal(adaptersRes.status, 200);
+    const localRecords = adaptersRes.body.records;
+    assert.equal(Object.keys(localRecords).length, 7, 'seven local adapter runtime records');
+    for (const [id, record] of Object.entries(localRecords)) assert.equal(cardStates[id], record.state, `${id} card state mirrors the real adapters/status record`);
+    const nonRecordIds = Object.keys(cardStates).filter((id) => !(id in localRecords));
+    assert.equal(nonRecordIds.length, 33);
+    for (const id of nonRecordIds) assert.equal(cardStates[id], 'configuration-required', `${id} keeps its honest catalog snapshot state`);
+    const stateCounts = {};
+    for (const value of Object.values(cardStates)) stateCounts[value] = (stateCounts[value] || 0) + 1;
+    assert.equal(stateCounts.ready, Object.values(localRecords).filter((r) => r.state === 'ready').length);
+    assert.equal(stateCounts['missing-dependency'], Object.values(localRecords).filter((r) => r.state === 'missing-dependency').length);
+    const snapshotNote = await page.locator('.shall-pd-snapshot-note').innerText();
+    assert.match(snapshotNote, /Offline catalog snapshot/);
+    assert.match(snapshotNote, /Live verified 4/);
+    assert.match(snapshotNote, /Configuration required 36/);
+    assert.match(snapshotNote, /7 adapter runtime records included/);
+    assert.equal(await page.locator('#shall-pd-count').innerText(), 'Showing 40 of 40 plugins.');
+
+    // Search with the real input event (focus must survive the re-render).
+    await page.locator('#shall-pd-search').fill('github');
+    await page.waitForFunction(() => { const n = document.querySelectorAll('.shall-pd-card').length; return n > 0 && n < 40; }, null, { timeout: 15000 });
+    const searchCount = await page.locator('.shall-pd-card').count();
+    assert.ok((await page.locator('#shall-pd-results').innerText()).includes('GitHub'));
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'shall-pd-search', 'search input keeps focus across re-render');
+    assert.match(await page.locator('#shall-pd-count').innerText(), /match/);
+    await page.locator('#shall-pd-search').fill('');
+    await page.waitForFunction(() => document.querySelectorAll('.shall-pd-card').length === 40, null, { timeout: 15000 });
+
+    // Group filter (local-tools = 5) + layout toggle + back to all.
+    const localToolsLabel = await page.locator('.shall-pd-chips [data-pd-action="set-group"][data-group="local-tools"] .shall-pd-chip-count').innerText();
+    await page.locator('.shall-pd-chips [data-pd-action="set-group"][data-group="local-tools"]').click();
+    await page.waitForFunction((n) => document.querySelectorAll('.shall-pd-card').length === n, Number(localToolsLabel), { timeout: 15000 });
+    assert.match(await page.locator('#shall-pd-count').innerText(), /Local tools/);
+    await page.locator('.shall-pd-chips [data-pd-action="set-group"][data-group="all"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.shall-pd-card').length === 40, null, { timeout: 15000 });
+    await page.locator('[data-pd-action="set-layout"][data-layout="grid"]').click();
+    await page.waitForFunction(() => document.querySelector('#shall-pd')?.dataset.pdLayout === 'grid', null, { timeout: 15000 });
+    await page.locator('[data-pd-action="set-layout"][data-layout="list"]').click();
+    await page.waitForFunction(() => document.querySelector('#shall-pd')?.dataset.pdLayout === 'list', null, { timeout: 15000 });
+
+    // Detail panel + Escape.
+    await page.locator('.shall-pd-card-open[data-plugin-id="github"]').click();
+    await page.waitForSelector('#shall-pd-detail', { timeout: 15000 });
+    const detailText = await page.locator('#shall-pd-detail').innerText();
+    assert.match(detailText, /Verification/);
+    assert.match(detailText, /Requirements/);
+    assert.match(detailText, /GitHub/);
+    await shot(page, 'v65-live-ui-e2e-discover-detail.png', { fullPage: true });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#shall-pd-detail'), null, { timeout: 15000 });
+    await scrollTop(page);
+    await page.waitForTimeout(150);
+    await shot(page, 'v65-live-ui-e2e-discover.png', { fullPage: true });
+    evidence.checks.discover = { cards: 40, groups: sections.length, groupCounts: sections.map((s) => `${s.id}:${s.count}`), stateCounts, adapterRecords: Object.keys(localRecords).length, snapshotNote, searchCount, groupFilterCount: Number(localToolsLabel), detailOpened: true, escapeClosed: true };
+
+    // Regression: the active Chat tab on a shared panel must return to Chat.
+    await page.locator('#v3-primary-tabs [data-primary-tab="chat"]').click();
+    await page.waitForSelector('#v3-input', { state: 'visible', timeout: 15000 });
+    assert.ok(page.url().includes('view=chat'), 'active Chat tab from Plugins navigated back to the chat view');
+    evidence.checks.activeExperienceTabReturns = true;
+
+    // --- Tools picker: no enabled tools yet → honest empty state.
+    await page.waitForFunction(() => document.querySelector('#shall-pd-tools-trigger')?.innerText.includes('0 of 0 available'), null, { timeout: 15000 });
+    await page.locator('#shall-pd-tools-trigger').click();
+    await page.waitForSelector('#shall-pd-tools-panel', { state: 'visible' });
+    assert.match(await page.locator('#shall-pd-tools-panel').innerText(), /No tools available yet/);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#shall-pd-tools-panel')?.hidden === true, null, { timeout: 15000 });
+
+    // --- Goal button → picker lists the real Goal → choose for the next prompt.
+    await page.locator('#v3-goal-button').click();
+    await page.waitForSelector(`#v3-modal-box [data-goal-use="${goalId}"]`, { timeout: 15000 });
+    assert.ok((await page.locator('#v3-modal-box').innerText()).includes('Ship live UI'));
+    await page.locator(`#v3-modal-box [data-goal-use="${goalId}"]`).click();
+    await page.waitForFunction(() => (document.querySelector('#v3-goal-button')?.innerText || '').includes('Ship live UI'), null, { timeout: 15000 });
+    assert.match(await page.locator('#v3-goal-button').getAttribute('aria-label'), /Goal for the next prompt: Ship live UI/);
+
+    // --- Composer works; queue tray appears with the created prompt + goalId.
+    const promptWithGoal = 'Live E2E: verify the composer, queue tray and goal';
+    await page.locator('#v3-input').fill(promptWithGoal);
+    await page.locator('#v3-send').click();
+    await page.waitForFunction(() => document.querySelector('.queue-tray-counts')?.innerText.includes('1 queued'), null, { timeout: 30000 });
+    assert.equal(await page.locator('#v3-input').inputValue(), '', 'composer cleared after send');
+    assert.equal(await page.locator('.queue-row').count(), 1);
+    const trayText1 = await page.locator('#v3-queue-ui').innerText();
+    assert.match(trayText1, /Queued/);
+    assert.match(trayText1, /Live E2E: verify the composer/);
+    const runs1 = await requestJson(`/api/v1/prompts?projectId=${encodeURIComponent(projectId)}&limit=50`);
+    const firstRun = (runs1.body.runs || []).find((r) => r.prompt_text === promptWithGoal);
+    assert.ok(firstRun, 'the composer POST created the prompt');
+    assert.equal(firstRun.goalId, goalId, 'choosing a Goal attached it to exactly this prompt');
+    assert.match(await page.locator('#v3-goal-button').innerText(), /^◎ Goal$/, 'goal selection is cleared after a successful send');
+
+    // Second prompt carries NO goal (one-prompt selection only).
+    const promptWithoutGoal = 'Live E2E: plain follow-up without a Goal';
+    await page.locator('#v3-input').fill(promptWithoutGoal);
+    await page.locator('#v3-send').click();
+    await page.waitForFunction(() => document.querySelector('.queue-tray-counts')?.innerText.includes('2 queued'), null, { timeout: 30000 });
+    const runs2 = await requestJson(`/api/v1/prompts?projectId=${encodeURIComponent(projectId)}&limit=50`);
+    const secondRun = (runs2.body.runs || []).find((r) => r.prompt_text === promptWithoutGoal);
+    assert.ok(secondRun, 'the second composer POST created its prompt');
+    assert.equal(secondRun.goalId, null, 'no goal carryover to the next prompt');
+    await page.waitForTimeout(400);
+    evidence.checks.composerQueueGoal = { promptCreated: true, goalIdAttachedOnce: true, nextPromptGoalId: null, queueCounts: await page.locator('.queue-tray-counts').innerText(), goalButtonCleared: true };
+
+    // Screenshot the dark + light chat view later; enable git through the real API.
+    const installGit = await requestJson('/api/v1/plugins/install', { method: 'POST', body: { manifest: toPluginManifest('git') } });
+    assert.equal(installGit.status, 201, JSON.stringify(installGit.body));
+    const enableGit = await requestJson('/api/v1/plugins/git/enable', { method: 'POST', body: { acknowledgePermissions: true } });
+    assert.equal(enableGit.status, 200, JSON.stringify(enableGit.body));
+    const toolsStatus = await requestJson('/api/v1/plugins/adapters/status');
+    assert.deepEqual((toolsStatus.body.tools || []).map((x) => x.name), ['git.status', 'git.diff']);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await waitBoot(page);
+    await page.waitForFunction(() => document.querySelector('#shall-pd-tools-trigger')?.innerText.includes('2 of 2 available'), null, { timeout: 30000 });
+    await page.locator('#shall-pd-tools-trigger').click();
+    await page.waitForSelector('#shall-pd-tools-panel', { state: 'visible' });
+    assert.equal(await page.locator('.shall-pd-tool').count(), 2);
+    assert.ok((await page.locator('#shall-pd-tools-panel').innerText()).includes('git.status'));
+    assert.ok((await page.locator('#shall-pd-tools-panel').innerText()).includes('git.diff'));
+    assert.equal(await page.locator('.shall-pd-tools-count').innerText(), '2 tools · 0 included · 0 excluded · 2 available');
+    await page.locator('#shall-pd-tools-search').fill('diff');
+    await page.waitForFunction(() => document.querySelectorAll('.shall-pd-tool').length === 1, null, { timeout: 15000 });
+    assert.equal(await page.locator('.shall-pd-tool').getAttribute('data-pd-tool'), 'git.diff');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'shall-pd-tools-search');
+    await page.locator('#shall-pd-tools-search').fill('');
+    await page.waitForFunction(() => document.querySelectorAll('.shall-pd-tool').length === 2, null, { timeout: 15000 });
+    await page.locator('.shall-pd-tool[data-pd-tool="git.status"] [data-pd-action="tools-exclude"]').click();
+    await page.waitForFunction(() => document.querySelector('.shall-pd-tools-count')?.innerText.includes('1 excluded'), null, { timeout: 15000 });
+    assert.equal(await page.locator('.shall-pd-tools-count').innerText(), '2 tools · 0 included · 1 excluded · 1 available');
+    await shot(page, 'v65-live-ui-e2e-tools-picker.png', { fullPage: true });
+    await page.locator('#shall-pd-tools-panel [data-pd-action="tools-reset"]').click();
+    await page.waitForFunction(() => document.querySelector('.shall-pd-tools-count')?.innerText.includes('0 excluded'), null, { timeout: 15000 });
+    assert.equal(await page.locator('.shall-pd-tools-count').innerText(), '2 tools · 0 included · 0 excluded · 2 available');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'shall-pd-tools-search', 'focus stays inside the Tools dialog after Reset');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#shall-pd-tools-panel')?.hidden === true, null, { timeout: 15000 });
+    evidence.checks.toolsPicker = { beforeEnable: '0 of 0 available', afterEnable: '2 of 2 available', tools: ['git.status', 'git.diff'], searchDiffRows: 1, excludeCounts: '2 tools · 0 included · 1 excluded · 1 available', resetCounts: '2 tools · 0 included · 0 excluded · 2 available', escapeClosed: true };
+
+    // --- Light / dark screenshots on the chat view (queue tray + Tools visible).
+    await scrollTop(page);
+    await shot(page, 'v65-live-ui-e2e-light.png', { fullPage: true });
+    await page.locator('#v3-quick-theme').click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await scrollTop(page);
+    await shot(page, 'v65-live-ui-e2e-dark.png', { fullPage: true });
+    await page.locator('#v3-quick-theme').click();
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+
+    // Installed tab now reports the installed git plugin (real /api/v1/plugins).
+    await page.locator('#v3-nav button[data-view="plugins"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.shall-pd-card').length === 40, null, { timeout: 30000 });
+    await page.waitForFunction(() => /(^|\D)1(\D|$)/.test(document.querySelector('[data-plugin-tab="installed"]')?.innerText || ''), null, { timeout: 15000 });
+    assert.match(await page.locator('[data-plugin-tab="installed"]').innerText(), /1/, 'Installed tab badge reflects the 1 real installed plugin');
+    evidence.checks.installedBadgeAfterEnable = (await page.locator('[data-plugin-tab="installed"]').innerText()).replace(/\s+/g, ' ').trim();
+
+    assert.equal(errorsA.pageErrors.length, 0, `page errors: ${errorsA.pageErrors.join(' | ')}`);
+    assert.equal(errorsA.consoleErrors.length, 0, `console errors on configured-root path: ${errorsA.consoleErrors.join(' | ')}`);
+    assert.equal(errorsA.serverErrors.length, 0, `HTTP >=400 responses on configured-root path: ${errorsA.serverErrors.join(' | ')}`);
+    assert.equal(errorsA.requestFailures.length, 0, `failed requests: ${errorsA.requestFailures.join(' | ')}`);
+    evidence.checks.desktopConsoleErrors = 0;
+    await contextA.close();
+
+    // =====================================================================
+    // B. Missing SHALL_UPDATE_ROOT → honest error (expected browser 503 log).
+    // =====================================================================
+    delete process.env.SHALL_UPDATE_ROOT;
+    delete process.env.SHALL_UPDATE_SOURCE_DIR;
+    const contextB = await newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+    const pageB = await contextB.newPage();
+    const errorsB = track(pageB);
+    await pageB.goto(chatUrl(projectId), { waitUntil: 'domcontentloaded' });
+    await waitBoot(pageB);
+    await pageB.locator('#v3-nav button[data-view="settings"]').click();
+    await pageB.waitForFunction(() => document.querySelector('#v3-updates-mount')?.innerText.includes('update_root_not_configured'), null, { timeout: 30000 });
+    await pageB.waitForTimeout(400);
+    const unconfiguredText = await pageB.locator('#v3-updates-mount').innerText();
+    assert.match(unconfiguredText, /Could not complete: Refresh status/);
+    assert.match(unconfiguredText, /no managed update install root is configured/);
+    assert.match(unconfiguredText, /Code: update_root_not_configured/);
+    assert.equal(errorsB.pageErrors.length, 0);
+    assert.equal(errorsB.updateStatusRequests.length, 1, 'honest missing-root path probes status once');
+    assert.equal(errorsB.serverErrors.length, 1);
+    assert.match(errorsB.serverErrors[0], /^503 /);
+    assert.equal(errorsB.consoleErrors.length, 1, 'the standard browser 503 resource log is the only console entry');
+    assert.match(errorsB.consoleErrors[0], /Failed to load resource: the server responded with a status of 503/);
+    await shot(pageB, 'v65-live-ui-e2e-updates-unconfigured.png', { fullPage: true });
+    evidence.checks.updatesUnconfigured = { errorCodeShown: 'update_root_not_configured', pageErrors: 0, expectedBrowserConsoleEntries: errorsB.consoleErrors.length, httpStatusProbes: errorsB.serverErrors };
+    await contextB.close();
+    process.env.SHALL_UPDATE_ROOT = installRoot;
+    process.env.SHALL_UPDATE_SOURCE_DIR = sourceRoot;
+
+    // =====================================================================
+    // C. Mobile 390×844 — no horizontal overflow, drawer quick controls.
+    // =====================================================================
+    const mobileProjectRes = await requestJson('/api/v1/projects', { method: 'POST', body: { workspaceId: ws, name: 'V65 Live UI E2E Mobile Project' } });
+    assert.equal(mobileProjectRes.status, 201);
+    const mobileProjectId = mobileProjectRes.body.project.id;
+    const contextC = await newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light' });
+    const pageC = await contextC.newPage();
+    const errorsC = track(pageC);
+    await pageC.goto(chatUrl(mobileProjectId), { waitUntil: 'domcontentloaded' });
+    await waitBoot(pageC);
+    await pageC.waitForFunction(() => document.querySelector('#shall-pd-tools-trigger')?.innerText.includes('2 of 2 available'), null, { timeout: 30000 });
+    assert.equal(await pageC.locator('#v3-menu').isVisible(), true);
+    assert.equal(await pageC.locator('#v3-goal-button').isVisible(), true);
+    assert.equal(await pageC.locator('#shall-pd-tools-trigger').isVisible(), true);
+    const overflowBefore = await pageC.evaluate(() => ({ innerWidth: window.innerWidth, docScrollWidth: document.documentElement.scrollWidth, bodyScrollWidth: document.body.scrollWidth }));
+    assert.ok(overflowBefore.docScrollWidth <= overflowBefore.innerWidth, `no horizontal overflow at 390: ${JSON.stringify(overflowBefore)}`);
+
+    await pageC.locator('#v3-input').fill('Mobile live E2E prompt');
+    await pageC.locator('#v3-send').click();
+    await pageC.waitForFunction(() => document.querySelector('.queue-tray-counts')?.innerText.includes('1 queued'), null, { timeout: 30000 });
+    assert.equal(await pageC.locator('.queue-row').count(), 1);
+    assert.match(await pageC.locator('.queue-row').innerText(), /Mobile live E2E prompt/);
+    const overflowAfter = await pageC.evaluate(() => ({ innerWidth: window.innerWidth, docScrollWidth: document.documentElement.scrollWidth, bodyScrollWidth: document.body.scrollWidth }));
+    assert.ok(overflowAfter.docScrollWidth <= overflowAfter.innerWidth, `no horizontal overflow after queue render: ${JSON.stringify(overflowAfter)}`);
+    await pageC.waitForTimeout(2500);
+    await shot(pageC, 'v65-live-ui-e2e-mobile-390.png', { fullPage: true });
+
+    await pageC.locator('#v3-menu').click();
+    await pageC.waitForSelector('#v3-quick-theme', { state: 'visible', timeout: 15000 });
+    assert.equal(await pageC.locator('#v3-quick-locale').isVisible(), true);
+    const overflowDrawer = await pageC.evaluate(() => ({ innerWidth: window.innerWidth, docScrollWidth: document.documentElement.scrollWidth }));
+    assert.ok(overflowDrawer.docScrollWidth <= overflowDrawer.innerWidth, 'drawer adds no horizontal overflow');
+    await shot(pageC, 'v65-live-ui-e2e-mobile-drawer.png', { fullPage: false });
+    await pageC.locator('#v3-quick-theme').click();
+    await pageC.waitForTimeout(200);
+    assert.equal(await pageC.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    await pageC.evaluate(() => document.querySelector('#v3-scrim').click());
+    await pageC.waitForFunction(() => !document.querySelector('#v3-app').classList.contains('sidebar-open'), null, { timeout: 15000 });
+    assert.equal(errorsC.pageErrors.length, 0);
+    assert.equal(errorsC.consoleErrors.length, 0, `mobile console errors: ${errorsC.consoleErrors.join(' | ')}`);
+    assert.equal(errorsC.serverErrors.length, 0);
+    evidence.checks.mobile390 = { ...overflowBefore, overflowAfterQueue: overflowAfter, drawerQuickControlsVisible: true, drawerThemeToggle: 'dark', consoleErrors: 0 };
+    await contextC.close();
+
+    evidence.finishedAt = new Date().toISOString();
+    evidence.ok = true;
+    t.diagnostic(`V6.5 live UI E2E ok — browser ${evidence.browser}; discover states ${JSON.stringify(stateCounts)}; queue ${evidence.checks.composerQueueGoal.queueCounts}`);
+    if (evidencePath) {
+      mkdirSync(dirname(evidencePath), { recursive: true });
+      writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);
+    }
+  } finally {
+    try { if (browser) await browser.close(); } catch { /* best effort */ }
+    try { if (server) await new Promise((res) => server.close(res)); } catch { /* best effort */ }
+    try { runtime?.db?.close?.(); } catch { /* best effort */ }
+    try { rmSync(tempBase, { recursive: true, force: true }); } catch { /* best effort */ }
+    for (const key of Object.keys(process.env)) if (key.startsWith('SHALL_')) delete process.env[key];
+    for (const [key, value] of savedShallEnv) process.env[key] = value;
+  }
+});
