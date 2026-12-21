@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GODOT_REFERENCE_EXTERNAL_QUERY_GD } from './godotReferenceQuery.js';
 import { GODOT_REFERENCE_EXTERNAL_VERIFY_GD } from './godotReferenceExternalVerify.js';
+import { GODOT_REFERENCE_WORLD_GD, GODOT_REFERENCE_WORLD_VERIFY_GD } from './godotReferenceWorld.js';
 const ARABIC_FONT = fileURLToPath(new URL('../../../assets/fonts/NotoSansArabic-Regular.ttf', import.meta.url));
 const ARABIC_FONT_OFL = fileURLToPath(new URL('../../../assets/fonts/NotoSansArabic-OFL.txt', import.meta.url));
 // This is a separate, explicit project mode; failure/differences from the web
@@ -29,11 +30,15 @@ const PALETTES = {
     "twilight": {"bg": "#101827", "ground": "#172237", "wall": "#28453f", "wall_top": "#386158", "ink": "#f1e7d8", "firefly": "#ffe39a", "player": "#f19253", "lantern": "#ffd08a", "exit": "#6f6b52", "shadow": "#7460a0"},
 }
 const I18N = {
-    "en": {"lights": "Lights", "level": "Level", "time": "Time", "stumbles": "Stumbles", "controls": "Arrows/WASD move · R restart · N next · V variant · L language · M mute · Esc quit", "levelComplete": "Level complete — press N for the next meadow, R to restart.", "allComplete": "Reference slice complete — all three levels cleared. N replays; R resets.", "shadowHit": "A shadow brushed the lantern. Back to the path start.", "variantChanged": "Variant changed — a fresh run begins.", "fps": "fps"},
-    "ar": {"lights": "اليراعات", "level": "المستوى", "time": "الوقت", "stumbles": "التعثرات", "controls": "الأسهم/WASD للتحرك · R إعادة · N التالي · V النمط · L اللغة · M كتم · Esc خروج", "levelComplete": "اكتمل المستوى — اضغط N للمرج التالي، وR لإعادة المستوى.", "allComplete": "اكتملت اللعبة المرجعية — أُنجزت المستويات الثلاثة. N يعيد اللعب وR يعيد التعيين.", "shadowHit": "لمس الظل الفانوس. العودة إلى بداية الطريق.", "variantChanged": "تغير النمط — تبدأ جولة جديدة.", "fps": "إطار/ث"},
+    "en": {"lights": "Lights", "level": "Level", "time": "Time", "stumbles": "Stumbles", "controls": "Arrows/WASD move · R restart · N next · V variant · L language · M mute · Esc quit", "levelComplete": "Level complete — press N for the next meadow, R to restart.", "allComplete": "Reference slice complete — all three levels cleared. N replays; R resets.", "shadowHit": "A shadow brushed the lantern. Back to the path start.", "variantChanged": "Variant changed — a fresh run begins.", "fps": "fps", "hints": "M mute · L language · V variant · R restart · N next", "touchHint": "Touch / mouse: hold the arrow buttons to move", "worldLoaded": "Generated world loaded from Creative Studios."},
+    "ar": {"lights": "اليراعات", "level": "المستوى", "time": "الوقت", "stumbles": "التعثرات", "controls": "الأسهم/\\u2066WASD\\u2069 للتحرك · \\u2066R\\u2069 إعادة · \\u2066N\\u2069 التالي · \\u2066V\\u2069 النمط · \\u2066L\\u2069 اللغة · \\u2066M\\u2069 كتم · \\u2066Esc\\u2069 خروج", "levelComplete": "اكتمل المستوى — اضغط N للمرج التالي، وR لإعادة المستوى.", "allComplete": "اكتملت اللعبة المرجعية — أُنجزت المستويات الثلاثة. N يعيد اللعب وR يعيد التعيين.", "shadowHit": "لمس الظل الفانوس. العودة إلى بداية الطريق.", "variantChanged": "تغير النمط — تبدأ جولة جديدة.", "fps": "إطار/ث", "hints": "\\u2066M\\u2069 كتم · \\u2066L\\u2069 اللغة · \\u2066V\\u2069 النمط · \\u2066R\\u2069 إعادة · \\u2066N\\u2069 التالي", "touchHint": "اللمس / الماوس: استمر بالضغط على الأسهم للتحرك", "worldLoaded": "تم تحميل عالم مولد من استوديوهات الإبداع."},
 }
 const ExternalQuery = preload("res://external_query.gd")
+const WorldQuery = preload("res://world_query.gd")
 var LEVELS = JSON.parse_string(LEVELS_JSON)
+var default_levels: Array = []
+var world_status := "absent"
+var world_reason := ""
 var save_enabled := true
 var variant := "classic"
 var language := "en"
@@ -88,6 +93,7 @@ func _setup_font() -> void:
         print("SHALL_GODOT_REFERENCE_ARABIC_FONT_OK_RAW")
 
 func _ready() -> void:
+    default_levels = JSON.parse_string(LEVELS_JSON)
     _setup_font()
     _load_game()
     load_external_query(_query_string())
@@ -132,6 +138,27 @@ func _reset_shadow() -> void:
     else:
         has_shadow = true
         shadow_pos = Vector2(float(sh["x"]), float(sh["y"]))
+
+func _apply_world_query(search: String) -> void:
+    var parsed: Dictionary = WorldQuery.world_from_query(search)
+    var loaded := bool(parsed.get("ok", false))
+    if not parsed.get("present", false):
+        world_status = "absent"
+        world_reason = ""
+    elif not loaded:
+        world_status = "rejected"
+        world_reason = str(parsed.get("reason", "invalid"))
+    else:
+        world_status = "loaded"
+        world_reason = ""
+    var had_override: bool = LEVELS.size() == 1 and str(LEVELS[0].get("id", "")) == "generated"
+    LEVELS = [parsed["spec"]] if loaded else default_levels
+    if loaded or had_override:
+        _fresh_run(false)
+        if loaded:
+            message = _t("worldLoaded")
+            _save_game()
+    print("SHALL_GODOT_REFERENCE_WORLD " + JSON.stringify({"status": world_status, "reason": world_reason, "levels": LEVELS.size()}))
 
 func _circle_hits_rect(cx: float, cy: float, r: float, rect: Rect2) -> bool:
     var nx = clamp(cx, rect.position.x, rect.position.x + rect.size.x)
@@ -286,8 +313,12 @@ func _trace_state() -> Dictionary:
     var cinematic_scene = null
     if has_external_cinematic:
         cinematic_scene = str(external_cinematic["scene"])
+    var shadow_speed = null
+    if has_shadow:
+        shadow_speed = float(_level()["shadow"]["speed"]) * (1.55 if variant == "twilight" else 1.0)
     return {
         "x": player.x, "y": player.y, "level": level_index, "levelId": str(_level()["id"]),
+        "levelTitle": _level_title(), "levelCount": LEVELS.size(), "levelSeed": float(_level().get("seed", 0)),
         "collected": collected.size(), "total": _fireflies().size(), "stumbles": stumbles,
         "status": status, "done": run_complete, "remaining": remaining, "completed": completed.size(),
         "variant": variant, "language": language, "fps": fps_value, "soundEvents": sound_events,
@@ -302,6 +333,13 @@ func _trace_state() -> Dictionary:
         "cinematicScene": cinematic_scene, "cinematicActive": cinematic_active,
         "cinematicPanel": cinematic_panel, "cinematicFinished": cinematic_finished,
         "cinematicDismissed": cinematic_dismissed, "animationTime": animation_time,
+        "elapsed": elapsed, "elapsedMs": int(round(elapsed * 1000.0)),
+        "hasShadow": has_shadow,
+        "shadowX": shadow_pos.x if has_shadow else null,
+        "shadowY": shadow_pos.y if has_shadow else null,
+        "shadowSpeed": shadow_speed,
+        "world": world_status,
+        "worldReason": world_reason if world_status == "rejected" else null,
         "draws": draw_count,
     }
 
@@ -338,6 +376,7 @@ func _load_character_texture(spec: Dictionary) -> bool:
 
 func load_external_query(search: String) -> Dictionary:
     var parsed: Dictionary = ExternalQuery.parse_query(search)
+    _apply_world_query(search)
     external_status = {}
     external_audio = {}
     has_external_audio = false
@@ -557,6 +596,8 @@ func _cue_complete(all_done: bool) -> void:
             _tone(f, 0.18, "triangle", 0.06)
 
 func _dpad_rects() -> Dictionary:
+    if language == "ar":
+        return {"up": Rect2(524, 370, 54, 32), "left": Rect2(490, 406, 54, 32), "down": Rect2(524, 406, 54, 32), "right": Rect2(558, 406, 54, 32)}
     return {"up": Rect2(62, 370, 54, 32), "left": Rect2(28, 406, 54, 32), "down": Rect2(62, 406, 54, 32), "right": Rect2(96, 406, 54, 32)}
 
 func _dpad_at(pos: Vector2) -> Vector2:
@@ -572,8 +613,10 @@ func _dpad_at(pos: Vector2) -> Vector2:
 
 func _refresh_touch() -> void:
     var acc := Vector2.ZERO
-    for d in touch_dirs.values():
-        acc += d
+    for key in touch_dirs.keys():
+        if str(key) == "_sum":
+            continue
+        acc += touch_dirs[key]
     if acc.length() > 1.0:
         acc = acc.normalized()
     touch_dirs["_sum"] = acc
@@ -616,6 +659,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
         elif event.keycode == KEY_L:
             language = "ar" if language == "en" else "en"
             message = ""
+            touch_dirs.clear()
             _save_game()
             _signal("toggle_language")
             print("SHALL_GODOT_REFERENCE_LANGUAGE " + language)
@@ -624,6 +668,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
             _fresh_run()
             message = _t("variantChanged")
             _signal("toggle_variant")
+        # Language/mute/cinematic changes must repaint even when the run is no
+        # longer "playing" (e.g. toggling L on the completion overlay).
+        queue_redraw()
 
 func _process(delta: float) -> void:
     animation_time += delta
@@ -681,6 +728,14 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
     _save_game()
 
+func _draw_label(pos: Vector2, text: String, width: float, font_size: int, ink: Color) -> void:
+    # English stays left-aligned/LTR (unchanged layout); Arabic is explicitly
+    # right-aligned/RTL so the HUD, messages and hints read from the right.
+    if language == "ar":
+        draw_string(ui_font, pos, text, HORIZONTAL_ALIGNMENT_RIGHT, width, font_size, ink, 3, TextServer.DIRECTION_RTL)
+    else:
+        draw_string(ui_font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, ink, 3, TextServer.DIRECTION_LTR)
+
 func _draw() -> void:
     draw_count += 1
     var p = PALETTES[variant]
@@ -702,19 +757,37 @@ func _draw() -> void:
     if has_shadow:
         draw_circle(shadow_pos, 11.0, Color(p["shadow"]))
     _draw_player(p)
-    draw_string(ui_font, Vector2(20, 22), "%s  |  %s: %d/%d  |  %s %d/%d  |  %s %.1fs  |  %s: %d" % [_level_title(), _t("lights"), collected.size(), _fireflies().size(), _t("level"), level_index + 1, LEVELS.size(), _t("time"), elapsed, _t("stumbles"), stumbles], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(p["ink"]))
-    draw_string(ui_font, Vector2(20, 43), _t("controls"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(p["ink"]))
-    draw_string(ui_font, Vector2(500, 43), "%d %s · %.1f ms" % [int(fps_value), _t("fps"), 1000.0 / fps_value if fps_value > 0.0 else 0.0], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(p["ink"]))
+    var ink := Color(p["ink"])
+    var hud_line := "%s  |  %s: %d/%d  |  %s %d/%d  |  %s %.1fs  |  %s: %d" % [_level_title(), _t("lights"), collected.size(), _fireflies().size(), _t("level"), level_index + 1, LEVELS.size(), _t("time"), elapsed, _t("stumbles"), stumbles]
+    _draw_label(Vector2(20, 22), hud_line, 600, 12, ink)
+    _draw_label(Vector2(20, 43), _t("controls"), 600, 11, ink)
+    var fps_ms := "%.1f ms" % [1000.0 / fps_value if fps_value > 0.0 else 0.0]
+    var fps_line := "%d %s · %s" % [int(fps_value), _t("fps"), fps_ms]
+    # The FPS reading is a pure LTR measurement: force LTR direction and keep
+    # "18.2 ms" intact. In Arabic it moves to the mirrored (top-left) slot so
+    # it never collides with the right-aligned controls line.
+    if language == "ar":
+        # After Arabic letters bidi converts digits to Arabic numbers, which
+        # reorders "16.7 ms" ahead of the label. Isolate the measurement as an
+        # explicit LTR run so it stays "16.7 ms" after the Arabic fps word.
+        var fps_line_ar := "%d %s · \\u2066%s\\u2069" % [int(fps_value), _t("fps"), fps_ms]
+        draw_string(ui_font, Vector2(20, 43), fps_line_ar, HORIZONTAL_ALIGNMENT_LEFT, 180, 10, ink, 3, TextServer.DIRECTION_LTR)
+    else:
+        draw_string(ui_font, Vector2(500, 43), fps_line, HORIZONTAL_ALIGNMENT_LEFT, 140, 10, ink, 3, TextServer.DIRECTION_LTR)
     if has_external_cinematic and cinematic_active:
         _draw_cinematic(p)
     if status == "complete" or status == "all_complete":
         draw_rect(Rect2(66, 140, 508, 86), Color(p["bg"]))
         draw_rect(Rect2(66, 140, 508, 86), Color(p["wall_top"]), false, 1.5)
-        draw_string(ui_font, Vector2(86, 174), _t("allComplete") if status == "all_complete" else _t("levelComplete"), HORIZONTAL_ALIGNMENT_LEFT, 468, 20, Color(p["ink"]))
-        draw_string(ui_font, Vector2(86, 203), _t("controls"), HORIZONTAL_ALIGNMENT_LEFT, 468, 11, Color(p["ink"]))
+        var heading := _t("allComplete") if status == "all_complete" else _t("levelComplete")
+        var heading_size := 20
+        while heading_size > 12 and ui_font.get_string_size(heading, HORIZONTAL_ALIGNMENT_LEFT, -1, heading_size).x > 468.0:
+            heading_size -= 1
+        _draw_label(Vector2(86, 174), heading, 468, heading_size, ink)
+        _draw_label(Vector2(86, 203), _t("controls"), 468, 11, ink)
     elif message != "":
         draw_rect(Rect2(76, 326, 488, 26), Color(p["bg"]))
-        draw_string(ui_font, Vector2(86, 344), message, HORIZONTAL_ALIGNMENT_LEFT, 468, 12, Color(p["ink"]))
+        _draw_label(Vector2(86, 344), message, 468, 12, ink)
     var dp = _dpad_rects()
     for dir in ["up", "left", "down", "right"]:
         var rect: Rect2 = dp[dir]
@@ -732,8 +805,13 @@ func _draw() -> void:
         else:
             tri = PackedVector2Array([cc + Vector2(7, 0), cc + Vector2(-6, 8), cc + Vector2(-6, -8)])
         draw_colored_polygon(tri, Color(p["ink"]))
-    draw_string(ui_font, Vector2(180, 400), "Touch / mouse: hold the arrow buttons to move" if language == "en" else "اللمس / الماوس: استمر بالضغط على الأسهم للتحرك", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(p["ink"]))
-    draw_string(ui_font, Vector2(180, 425), "M mute · L language · V variant · R restart · N next", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(p["ink"]))
+    if language == "ar":
+        # Mirrored layout: the d-pad sits on the right, hints occupy the left box.
+        _draw_label(Vector2(20, 400), _t("touchHint"), 452, 12, ink)
+        _draw_label(Vector2(20, 425), _t("hints"), 452, 11, ink)
+    else:
+        draw_string(ui_font, Vector2(180, 400), _t("touchHint"), HORIZONTAL_ALIGNMENT_LEFT, 440, 12, ink, 3, TextServer.DIRECTION_LTR)
+        draw_string(ui_font, Vector2(180, 425), _t("hints"), HORIZONTAL_ALIGNMENT_LEFT, 440, 11, ink, 3, TextServer.DIRECTION_LTR)
 `;
 
   const verifyGd = `extends SceneTree
@@ -772,12 +850,26 @@ func _run() -> void:
     scene.player = scene.shadow_pos
     scene._process(0.016)
     var shadow_hit_ok = scene.stumbles == 1 and scene.player.distance_to(scene._start_pos()) < 0.01
-    passed = passed and shadow_hit_ok
-    print("SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=%d completed=%d runComplete=%s stumbles=%d soundEvents=%d shadowHit=%s" % [scene.LEVELS.size(), primary_completed, str(primary_run_complete), scene.stumbles, primary_sound_events, str(shadow_hit_ok)])
+    scene.language = "en"
+    scene.touch_dirs.clear()
+    scene._refresh_touch()
+    scene.touch_dirs["probe"] = Vector2(1, 0)
+    scene._refresh_touch()
+    var touch_press_ok = scene.touch_dirs.get("_sum", Vector2.ZERO).distance_to(Vector2(1, 0)) < 0.001
+    scene.touch_dirs.erase("probe")
+    scene._refresh_touch()
+    var touch_release_ok = scene.touch_dirs.get("_sum", Vector2.ZERO) == Vector2.ZERO
+    var en_dpad_ok = scene._dpad_at(Vector2(123, 422)) == Vector2(1, 0) and scene._dpad_at(Vector2(585, 422)) == Vector2.ZERO
+    scene.language = "ar"
+    var ar_dpad_ok = scene._dpad_at(Vector2(585, 422)) == Vector2(1, 0) and scene._dpad_at(Vector2(517, 422)) == Vector2(-1, 0) and scene._dpad_at(Vector2(123, 422)) == Vector2.ZERO
+    scene.language = "en"
+    var polish_ok = touch_press_ok and touch_release_ok and en_dpad_ok and ar_dpad_ok
+    passed = passed and shadow_hit_ok and polish_ok
+    print("SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=%d completed=%d runComplete=%s stumbles=%d soundEvents=%d shadowHit=%s rtlDpad=%s touchRelease=%s" % [scene.LEVELS.size(), primary_completed, str(primary_run_complete), scene.stumbles, primary_sound_events, str(shadow_hit_ok), str(ar_dpad_ok and en_dpad_ok), str(touch_press_ok and touch_release_ok)])
     scene.queue_free()
     await process_frame
     quit(0 if passed else 1)
 `;
-  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network access; optional creative payloads arrive only through the page URL query or \`--shall-query\` and are validated locally.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, M toggles synthesized sound cues, C dismisses the opening storyboard overlay when active, Esc quits.\n\nHeadless self-tests:\n- \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE\n- \`godot --headless --path . --script res://verify_external.gd\` → SHALL_GODOT_REFERENCE_EXTERNAL_SELFTEST_DONE failures=0\n\nExternal creative query pipeline (same field boundaries as game/reference/src/game.js, plus stricter size/UTF-8 checks):\n- Web export reads \`window.location.search\` through JavaScriptBridge; desktop/headless builds accept \`-- --shall-query=<query>\`; tests may call \`load_external_query(search)\`.\n- \`audio\`: base64url(JSON) {waveform: sine|triangle|square|sawtooth, durationMs: 80..4000, frequencies: 1..8 values in 80..4000}. Replaces the default two-tone collect cue with one sequential synthesized cue and counts one soundEvent.\n- \`anim\`: base64url(JSON) {clip: idle|hop|glide, durationMs: 120..6000, keyframes: 2..32 with at 0..1 and optional numeric scaleX, scaleY, translateX, translateY, rotate}. Keyframes are sorted, interpolated and applied to the player drawing.\n- \`cine\`: base64url(JSON) {scene: arrival|lantern|shadow, panels: 1..6 of {title <=160, caption <=200, durationMs: 200..10000, shot, camera <=80}}. Opens as a non-blocking sequential storyboard overlay with title, caption, scene/shot/camera, progress and C-to-dismiss.\n- \`character\`: base64url(SVG), 30..40000 chars, same script/event-handler/href/foreignObject/image/iframe/object/embed/style/animate/use/url()/external-scheme denylist as the web, plus control-character and intrinsic-size checks (max 1024px per side). Rasterized locally with Image.load_svg_from_string and drawn at 46x46 with the lantern; decode failure falls back to the classic player circle.\n- Unknown query keys are ignored and query content is never executed. Status values: absent, accepted, rejected (+Reason), loaded or load_failed. window.__shallGodotReferenceTrace exposes external, hasAudioCue, audioCueFrames, externalAudioPlays, animationClip, animationFrames, hasCharacter, characterLoaded, hasCinematic, cinematicShots, cinematicScene, cinematicActive, cinematicPanel, cinematicFinished, cinematicDismissed and draws.\n\nKnown parity gaps in this reference port: the web reference's generated \`world\` query override is not ported; the web UI's HTML buttons/selects are replaced by keyboard/touch controls; Arabic mixed-direction layout polish is not done; the synthesized audio envelope approximates the web's attack/decay shape; unlike the web, \`anim\` also applies to the default player circle and \`cine\` shows a sequential panel overlay rather than only flashing the first panel for 5 seconds. Touch/mouse d-pad is in a lower strip; Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout and synthesized sine/triangle/square/sawtooth cues with M mute are included. It is a real Godot reference game project, not a store/release build.\n`;
-  return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'external_query.gd': GODOT_REFERENCE_EXTERNAL_QUERY_GD, 'verify.gd': verifyGd, 'verify_external.gd': GODOT_REFERENCE_EXTERNAL_VERIFY_GD, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n', 'NotoSansArabic-Regular.ttf': readFileSync(ARABIC_FONT), 'NotoSansArabic-OFL.txt': readFileSync(ARABIC_FONT_OFL) };
+  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network access; optional creative payloads arrive only through the page URL query or \`--shall-query\` and are validated locally.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, M toggles synthesized sound cues, C dismisses the opening storyboard overlay when active, Esc quits.\n\nHeadless self-tests:\n- \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE\n- \`godot --headless --path . --script res://verify_external.gd\` → SHALL_GODOT_REFERENCE_EXTERNAL_SELFTEST_DONE failures=0\n- \`godot --headless --path . --script res://verify_world.gd\` → SHALL_GODOT_REFERENCE_WORLD_SELFTEST_DONE failures=0\n\nExternal creative query pipeline (same field boundaries as game/reference/src/game.js, plus stricter size/UTF-8 checks):\n- Web export reads \`window.location.search\` through JavaScriptBridge; desktop/headless builds accept \`-- --shall-query=<query>\`; tests may call \`load_external_query(search)\`.\n- \`audio\`: base64url(JSON) {waveform: sine|triangle|square|sawtooth, durationMs: 80..4000, frequencies: 1..8 values in 80..4000}. Replaces the default two-tone collect cue with one sequential synthesized cue and counts one soundEvent.\n- \`anim\`: base64url(JSON) {clip: idle|hop|glide, durationMs: 120..6000, keyframes: 2..32 with at 0..1 and optional numeric scaleX, scaleY, translateX, translateY, rotate}. Keyframes are sorted, interpolated and applied to the player drawing.\n- \`cine\`: base64url(JSON) {scene: arrival|lantern|shadow, panels: 1..6 of {title <=160, caption <=200, durationMs: 200..10000, shot, camera <=80}}. Opens as a non-blocking sequential storyboard overlay with title, caption, scene/shot/camera, progress and C-to-dismiss.\n- \`character\`: base64url(SVG), 30..40000 chars, same script/event-handler/href/foreignObject/image/iframe/object/embed/style/animate/use/url()/external-scheme denylist as the web, plus control-character and intrinsic-size checks (max 1024px per side). Rasterized locally with Image.load_svg_from_string and drawn at 46x46 with the lantern; decode failure falls back to the classic player circle.\n- \`world\`: base64url(JSON) {start:{x,y}, exit:{x,y,w,h}, walls:[[x,y,w,h]] (at most 80 after filtering), fireflies:[[x,y]] (1..40 after filtering), shadow, seed}. Same bounds as game.js: start inside a 20 px margin of 640x360, exit inside 640x360, every kept wall 0 < w <= 640 and 0 < h <= 360. Invalid wall/firefly entries are filtered; a valid world replaces the active level list with exactly ONE generated level and resets the run to its start; absent or rejected worlds keep the three built-in levels. Safe parsing: strict base64url/canonical/UTF-8, <=120000 raw base64 chars, <=20000 JSON chars, finite numeric fields; nothing is evaluated. trace.world is absent|loaded|rejected (+ trace.worldReason), and trace.levelCount / levelSeed / shadowX / shadowY / elapsed report the result.\n- Unknown query keys are ignored and query content is never executed. Status values: absent, accepted, rejected (+Reason), loaded or load_failed. window.__shallGodotReferenceTrace exposes external, hasAudioCue, audioCueFrames, externalAudioPlays, animationClip, animationFrames, hasCharacter, characterLoaded, hasCinematic, cinematicShots, cinematicScene, cinematicActive, cinematicPanel, cinematicFinished, cinematicDismissed, elapsed, elapsedMs, hasShadow, shadowX, shadowY, shadowSpeed, world, worldReason, levelCount, levelTitle, levelSeed and draws.\n\nKnown parity gaps in this reference port: the web UI's HTML buttons/selects are replaced by keyboard/touch controls; the synthesized audio envelope approximates the web's attack/decay shape; unlike the web, \`anim\` also applies to the default player circle and \`cine\` shows a sequential panel overlay rather than only flashing the first panel for 5 seconds. Touch/mouse d-pad is in a lower strip; Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout and synthesized sine/triangle/square/sawtooth cues with M mute are included. Arabic UI mirrors the HUD/d-pad to RTL, isolates LTR key tokens, keeps the FPS/ms reading LTR, right-aligns messages/completion text and localizes the bottom hints; English layout is unchanged. It is a real Godot reference game project, not a store/release build.\n`;
+  return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'external_query.gd': GODOT_REFERENCE_EXTERNAL_QUERY_GD, 'world_query.gd': GODOT_REFERENCE_WORLD_GD, 'verify.gd': verifyGd, 'verify_external.gd': GODOT_REFERENCE_EXTERNAL_VERIFY_GD, 'verify_world.gd': GODOT_REFERENCE_WORLD_VERIFY_GD, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n', 'NotoSansArabic-Regular.ttf': readFileSync(ARABIC_FONT), 'NotoSansArabic-OFL.txt': readFileSync(ARABIC_FONT_OFL) };
 }

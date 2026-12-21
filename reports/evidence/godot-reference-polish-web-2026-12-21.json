@@ -1,0 +1,736 @@
+{
+  "area": "godot-reference-polish",
+  "workstream": "godot-polish (worker-18)",
+  "mode": "web_export_chrome_headless",
+  "generatedAt": "2026-12-21T16:08:46.817Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "godotBinary": "/Applications/Godot.app/Contents/MacOS/Godot",
+    "chromeBinary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "playwrightCore": "/tmp/shall-godot-visual/node_modules/playwright-core",
+    "playwrightCoreVersion": "1.66.1",
+    "godotVersion": "4.8.stable.official.6b1d9928d",
+    "chromeVersion": "Google Chrome 159.0.8154.108"
+  },
+  "checks": [
+    {
+      "label": "Godot --import exits 0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "label": "Godot Web export exits 0",
+      "ok": true,
+      "detail": "exit=0"
+    },
+    {
+      "label": "Web export contains index.html/index.js/index.wasm/index.pck",
+      "ok": true
+    },
+    {
+      "label": "baseline: world status absent",
+      "ok": true
+    },
+    {
+      "label": "baseline: default three-level reference preserved",
+      "ok": true
+    },
+    {
+      "label": "baseline: meadow has no shadow and trace reports null shadow",
+      "ok": true
+    },
+    {
+      "label": "baseline: trace exposes numeric elapsed/elapsedMs",
+      "ok": true,
+      "detail": "elapsed=0.25 elapsedMs=250"
+    },
+    {
+      "label": "baseline: external channels absent",
+      "ok": true
+    },
+    {
+      "label": "baseline: trace keeps every legacy key and adds the new ones",
+      "ok": true
+    },
+    {
+      "label": "baseline: elapsed advances in the trace",
+      "ok": true,
+      "detail": "0.267 -> 0.635"
+    },
+    {
+      "label": "baseline: real ArrowRight moves the player",
+      "ok": true,
+      "detail": "x 76.0 -> 91.0"
+    },
+    {
+      "label": "baseline: real W key moves the player up",
+      "ok": true,
+      "detail": "y 190.0 -> 175.0"
+    },
+    {
+      "label": "baseline: real D key moves the player right",
+      "ok": true,
+      "detail": "x 91.0 -> 106.0"
+    },
+    {
+      "label": "baseline: default collect cue still fires (two tones)",
+      "ok": true,
+      "detail": "soundEvents 0 -> 2"
+    },
+    {
+      "label": "baseline: M mute suppresses new sound cues",
+      "ok": true,
+      "detail": "soundEvents stays 2"
+    },
+    {
+      "label": "baseline: unmute restores default collect cue",
+      "ok": true,
+      "detail": "soundEvents 2 -> 4"
+    },
+    {
+      "label": "arabic: language toggled and level title is Arabic",
+      "ok": true
+    },
+    {
+      "label": "arabic: mirrored right d-pad button moves right",
+      "ok": true,
+      "detail": "x 76.0 -> 101.0"
+    },
+    {
+      "label": "arabic: mirrored left d-pad button moves left",
+      "ok": true,
+      "detail": "x 76.0 -> 51.0"
+    },
+    {
+      "label": "arabic: variant message rendered in Arabic RTL layout",
+      "ok": true
+    },
+    {
+      "label": "baseline: English/classic/unmuted restored before closing",
+      "ok": true
+    },
+    {
+      "label": "world: valid override installs exactly one generated level",
+      "ok": true
+    },
+    {
+      "label": "world: generated level state is playable with 3 fireflies",
+      "ok": true
+    },
+    {
+      "label": "world: start position and seed come from the query",
+      "ok": true
+    },
+    {
+      "label": "world: generated shadow starts at (140,160) and homes toward the player at speed 36",
+      "ok": true,
+      "detail": "shadow=(133.211776733398,166.788223266602) distance 56.6 -> 47.0"
+    },
+    {
+      "label": "world: trace shadowX/shadowY follow the homing shadow",
+      "ok": true,
+      "detail": "(133.2,166.8) -> (132.7,167.3)"
+    },
+    {
+      "label": "world+external: generated world loads alongside external payloads",
+      "ok": true
+    },
+    {
+      "label": "world+external: all four external channels accepted/loaded",
+      "ok": true,
+      "detail": "{\"anim\":\"accepted\",\"audio\":\"accepted\",\"character\":\"loaded\",\"cine\":\"accepted\"}"
+    },
+    {
+      "label": "world+external: audio/anim/character state intact",
+      "ok": true
+    },
+    {
+      "label": "world+external: cinematic overlay still opens",
+      "ok": true
+    },
+    {
+      "label": "world+external: shadow:false produces no shadow",
+      "ok": true
+    },
+    {
+      "label": "world+external: C still dismisses the cinematic overlay",
+      "ok": true
+    },
+    {
+      "label": "world: collecting all fireflies and reaching the exit completes the single-level run",
+      "ok": true
+    },
+    {
+      "label": "world: elapsed/elapsedMs measured on completion",
+      "ok": true,
+      "detail": "elapsed=2.14 elapsedMs=2145"
+    },
+    {
+      "label": "world+external: completion overlay survives L to Arabic",
+      "ok": true
+    },
+    {
+      "label": "world+external: completion overlay repaints in Arabic RTL (screenshot differs from English)",
+      "ok": true
+    },
+    {
+      "label": "world: N replays the single generated world from its start",
+      "ok": true
+    },
+    {
+      "label": "world rejected: reason exposed and safe",
+      "ok": true,
+      "detail": "world_start_outside"
+    },
+    {
+      "label": "world rejected: default three-level game remains intact",
+      "ok": true
+    },
+    {
+      "label": "world rejected: render loop keeps running",
+      "ok": true,
+      "detail": "draws 5 -> 24"
+    },
+    {
+      "label": "malformed world base64 rejected safely, defaults intact",
+      "ok": true
+    },
+    {
+      "label": "no uncaught page errors in any page",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "label": "no console errors in any page",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "label": "Arabic font loads in the web export (log marker)",
+      "ok": true
+    }
+  ],
+  "pages": [
+    {
+      "name": "baseline",
+      "traceAtStart": {
+        "animationClip": null,
+        "animationFrames": 0,
+        "animationTime": 0.25,
+        "audioCueFrames": 0,
+        "characterLoaded": false,
+        "cinematicActive": false,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": null,
+        "cinematicShots": 0,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 5,
+        "elapsed": 0.25,
+        "elapsedMs": 250,
+        "external": {
+          "anim": "absent",
+          "audio": "absent",
+          "character": "absent",
+          "cine": "absent"
+        },
+        "externalAudioPlays": 0,
+        "fps": 1,
+        "hasAudioCue": false,
+        "hasCharacter": false,
+        "hasCinematic": false,
+        "hasShadow": false,
+        "language": "en",
+        "level": 0,
+        "levelCount": 3,
+        "levelId": "meadow",
+        "levelSeed": 11,
+        "levelTitle": "First Light",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "shadowSpeed": null,
+        "shadowX": null,
+        "shadowY": null,
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "world": "absent",
+        "worldReason": null,
+        "x": 76,
+        "y": 190
+      }
+    },
+    {
+      "name": "arabic_rtl",
+      "trace": {
+        "animationClip": null,
+        "animationFrames": 0,
+        "animationTime": 5.10189533333332,
+        "audioCueFrames": 0,
+        "characterLoaded": false,
+        "cinematicActive": false,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": null,
+        "cinematicShots": 0,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 312,
+        "elapsed": 0.516662,
+        "elapsedMs": 517,
+        "external": {
+          "anim": "absent",
+          "audio": "absent",
+          "character": "absent",
+          "cine": "absent"
+        },
+        "externalAudioPlays": 0,
+        "fps": 60,
+        "hasAudioCue": false,
+        "hasCharacter": false,
+        "hasCinematic": false,
+        "hasShadow": false,
+        "language": "ar",
+        "level": 0,
+        "levelCount": 3,
+        "levelId": "meadow",
+        "levelSeed": 11,
+        "levelTitle": "الضوء الأول",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "shadowSpeed": null,
+        "shadowX": null,
+        "shadowY": null,
+        "soundEvents": 4,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "world": "absent",
+        "worldReason": null,
+        "x": 76,
+        "y": 190
+      }
+    },
+    {
+      "name": "world_shadow",
+      "trace": {
+        "animationClip": null,
+        "animationFrames": 0,
+        "animationTime": 0.266666666666667,
+        "audioCueFrames": 0,
+        "characterLoaded": false,
+        "cinematicActive": false,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": null,
+        "cinematicShots": 0,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 4,
+        "elapsed": 0.266666666666667,
+        "elapsedMs": 267,
+        "external": {
+          "anim": "absent",
+          "audio": "absent",
+          "character": "absent",
+          "cine": "absent"
+        },
+        "externalAudioPlays": 0,
+        "fps": 1,
+        "hasAudioCue": false,
+        "hasCharacter": false,
+        "hasCinematic": false,
+        "hasShadow": true,
+        "language": "en",
+        "level": 0,
+        "levelCount": 1,
+        "levelId": "generated",
+        "levelSeed": 17,
+        "levelTitle": "Generated World",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "shadowSpeed": 36,
+        "shadowX": 133.211776733398,
+        "shadowY": 166.788223266602,
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "world": "loaded",
+        "worldReason": null,
+        "x": 100,
+        "y": 200
+      }
+    },
+    {
+      "name": "world_external",
+      "trace": {
+        "animationClip": "hop",
+        "animationFrames": 3,
+        "animationTime": 0.266666666666667,
+        "audioCueFrames": 3,
+        "characterLoaded": true,
+        "cinematicActive": true,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": "arrival",
+        "cinematicShots": 2,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 4,
+        "elapsed": 0.266666666666667,
+        "elapsedMs": 267,
+        "external": {
+          "anim": "accepted",
+          "audio": "accepted",
+          "character": "loaded",
+          "cine": "accepted"
+        },
+        "externalAudioPlays": 0,
+        "fps": 1,
+        "hasAudioCue": true,
+        "hasCharacter": true,
+        "hasCinematic": true,
+        "hasShadow": false,
+        "language": "en",
+        "level": 0,
+        "levelCount": 1,
+        "levelId": "generated",
+        "levelSeed": 42,
+        "levelTitle": "Generated World",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "shadowSpeed": null,
+        "shadowX": null,
+        "shadowY": null,
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "world": "loaded",
+        "worldReason": null,
+        "x": 100,
+        "y": 200
+      }
+    },
+    {
+      "name": "world_complete",
+      "trace": {
+        "animationClip": "hop",
+        "animationFrames": 3,
+        "animationTime": 2.1447,
+        "audioCueFrames": 3,
+        "characterLoaded": true,
+        "cinematicActive": false,
+        "cinematicDismissed": true,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": "arrival",
+        "cinematicShots": 2,
+        "collected": 3,
+        "completed": 1,
+        "done": true,
+        "draws": 118,
+        "elapsed": 2.1447,
+        "elapsedMs": 2145,
+        "external": {
+          "anim": "accepted",
+          "audio": "accepted",
+          "character": "loaded",
+          "cine": "accepted"
+        },
+        "externalAudioPlays": 3,
+        "fps": 60,
+        "hasAudioCue": true,
+        "hasCharacter": true,
+        "hasCinematic": true,
+        "hasShadow": false,
+        "language": "en",
+        "level": 0,
+        "levelCount": 1,
+        "levelId": "generated",
+        "levelSeed": 42,
+        "levelTitle": "Generated World",
+        "muted": false,
+        "remaining": [],
+        "shadowSpeed": null,
+        "shadowX": null,
+        "shadowY": null,
+        "soundEvents": 7,
+        "status": "all_complete",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "world": "loaded",
+        "worldReason": null,
+        "x": 319.994995117188,
+        "y": 200
+      }
+    },
+    {
+      "name": "world_rejected",
+      "trace": {
+        "animationClip": null,
+        "animationFrames": 0,
+        "animationTime": 0.25,
+        "audioCueFrames": 0,
+        "characterLoaded": false,
+        "cinematicActive": false,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": null,
+        "cinematicShots": 0,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 4,
+        "elapsed": 0.25,
+        "elapsedMs": 250,
+        "external": {
+          "anim": "absent",
+          "audio": "absent",
+          "character": "absent",
+          "cine": "absent"
+        },
+        "externalAudioPlays": 0,
+        "fps": 1,
+        "hasAudioCue": false,
+        "hasCharacter": false,
+        "hasCinematic": false,
+        "hasShadow": false,
+        "language": "en",
+        "level": 0,
+        "levelCount": 3,
+        "levelId": "meadow",
+        "levelSeed": 11,
+        "levelTitle": "First Light",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "shadowSpeed": null,
+        "shadowX": null,
+        "shadowY": null,
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "world": "rejected",
+        "worldReason": "world_start_outside",
+        "x": 76,
+        "y": 190
+      }
+    },
+    {
+      "name": "world_rejected_b64",
+      "trace": {
+        "animationClip": null,
+        "animationFrames": 0,
+        "animationTime": 0.2,
+        "audioCueFrames": 0,
+        "characterLoaded": false,
+        "cinematicActive": false,
+        "cinematicDismissed": false,
+        "cinematicFinished": false,
+        "cinematicPanel": 0,
+        "cinematicScene": null,
+        "cinematicShots": 0,
+        "collected": 0,
+        "completed": 0,
+        "done": false,
+        "draws": 4,
+        "elapsed": 0.2,
+        "elapsedMs": 200,
+        "external": {
+          "anim": "absent",
+          "audio": "absent",
+          "character": "absent",
+          "cine": "absent"
+        },
+        "externalAudioPlays": 0,
+        "fps": 1,
+        "hasAudioCue": false,
+        "hasCharacter": false,
+        "hasCinematic": false,
+        "hasShadow": false,
+        "language": "en",
+        "level": 0,
+        "levelCount": 3,
+        "levelId": "meadow",
+        "levelSeed": 11,
+        "levelTitle": "First Light",
+        "muted": false,
+        "remaining": [
+          0,
+          1,
+          2
+        ],
+        "shadowSpeed": null,
+        "shadowX": null,
+        "shadowY": null,
+        "soundEvents": 0,
+        "status": "playing",
+        "stumbles": 0,
+        "total": 3,
+        "variant": "classic",
+        "world": "rejected",
+        "worldReason": "invalid_base64_chars",
+        "x": 76,
+        "y": 190
+      }
+    }
+  ],
+  "screenshots": [
+    "reports/screenshots/godot-reference-polish-2026-12-21-english-hud.png",
+    "reports/screenshots/godot-reference-polish-2026-12-21-arabic-rtl-hud.png",
+    "reports/screenshots/godot-reference-polish-2026-12-21-arabic-rtl-message.png",
+    "reports/screenshots/godot-reference-polish-2026-12-21-world-shadow.png",
+    "reports/screenshots/godot-reference-polish-2026-12-21-world-external.png",
+    "reports/screenshots/godot-reference-polish-2026-12-21-world-complete-en.png",
+    "reports/screenshots/godot-reference-polish-2026-12-21-world-complete-ar.png",
+    "reports/screenshots/godot-reference-polish-2026-12-21-world-rejected.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "godotLogLines": [
+    "baseline:log: SHALL_GODOT_REFERENCE_RESTART",
+    "baseline:log: SHALL_GODOT_REFERENCE_MUTE true",
+    "baseline:log: SHALL_GODOT_REFERENCE_RESTART",
+    "baseline:log: SHALL_GODOT_REFERENCE_MUTE false",
+    "baseline:log: SHALL_GODOT_REFERENCE_RESTART",
+    "baseline:log: SHALL_GODOT_REFERENCE_RESTART",
+    "baseline:log: SHALL_GODOT_REFERENCE_LANGUAGE ar",
+    "baseline:log: SHALL_GODOT_REFERENCE_RESTART",
+    "baseline:log: SHALL_GODOT_REFERENCE_RESTART",
+    "baseline:log: SHALL_GODOT_REFERENCE_RESTART",
+    "baseline:log: SHALL_GODOT_REFERENCE_LANGUAGE en",
+    "world_shadow:log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+    "world_shadow:log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+    "world_shadow:log: SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+    "world_shadow:log: SHALL_GODOT_REFERENCE_WORLD {\"levels\":1,\"reason\":\"\",\"status\":\"loaded\"}",
+    "world_shadow:log: SHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}",
+    "world_shadow:log: SHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+    "world_external:log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+    "world_external:log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+    "world_external:log: SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+    "world_external:log: SHALL_GODOT_REFERENCE_WORLD {\"levels\":1,\"reason\":\"\",\"status\":\"loaded\"}",
+    "world_external:log: SHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"accepted\",\"audio\":\"accepted\",\"character\":\"loaded\",\"cine\":\"accepted\"}",
+    "world_external:log: SHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+    "world_external:log: SHALL_GODOT_REFERENCE_CINEMATIC_DISMISSED",
+    "world_external:log: SHALL_GODOT_REFERENCE_COMPLETE levels=1 stumbles=0",
+    "world_external:log: SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=generated stumbles=0",
+    "world_external:log: SHALL_GODOT_REFERENCE_LANGUAGE ar",
+    "world_external:log: SHALL_GODOT_REFERENCE_LANGUAGE en",
+    "world_rejected:log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+    "world_rejected:log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"world_start_outside\",\"status\":\"rejected\"}",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA",
+    "world_rejected:log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
+    "world_rejected:log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_WORLD {\"levels\":3,\"reason\":\"invalid_base64_chars\",\"status\":\"rejected\"}",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_EXTERNAL_QUERY {\"anim\":\"absent\",\"audio\":\"absent\",\"character\":\"absent\",\"cine\":\"absent\"}",
+    "world_rejected:log: SHALL_GODOT_REFERENCE_OK: Godot Reference Polish QA"
+  ],
+  "result": "PASS",
+  "export": {
+    "command": [
+      "godot",
+      "--headless",
+      "--path",
+      "<tmp>",
+      "--export-release",
+      "Web",
+      "<tmp>/build/web/index.html"
+    ],
+    "exitCode": 0,
+    "durationMs": 1771,
+    "stdoutTail": "[  84% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://world_query.gd.remap\u001b[39m\u001b[0m\n[  84% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://.godot/global_script_class_cache.cfg\u001b[39m\u001b[0m\n[  84% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://.godot/uid_cache.bin\u001b[39m\u001b[0m\n[  84% ] \u001b[90m\u001b[1msavepack\u001b[22m | Storing File: res://project.binary\u001b[39m\u001b[0m\n\u001b[92m[ DONE ]\u001b[39m \u001b[1msavepack\u001b[22m\n\u001b[0m",
+    "files": [
+      {
+        "name": "index.apple-touch-icon.png",
+        "bytes": 11928
+      },
+      {
+        "name": "index.audio.position.worklet.js",
+        "bytes": 2968
+      },
+      {
+        "name": "index.audio.worklet.js",
+        "bytes": 7298
+      },
+      {
+        "name": "index.html",
+        "bytes": 5455
+      },
+      {
+        "name": "index.icon.png",
+        "bytes": 5687
+      },
+      {
+        "name": "index.js",
+        "bytes": 282807
+      },
+      {
+        "name": "index.pck",
+        "bytes": 178180
+      },
+      {
+        "name": "index.png",
+        "bytes": 21443
+      },
+      {
+        "name": "index.wasm",
+        "bytes": 32012415
+      }
+    ]
+  },
+  "server": {
+    "bind": "127.0.0.1",
+    "port": 56927,
+    "singleThreadedExport": true
+  },
+  "durationMs": 18427,
+  "summary": {
+    "checks": 44,
+    "passed": 44,
+    "failed": 0
+  }
+}
