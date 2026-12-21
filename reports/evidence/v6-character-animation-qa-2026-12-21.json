@@ -1,0 +1,16 @@
+{
+  "characterId": "ast_15fd0376-75e",
+  "animationId": "ast_283fe3b3-72f",
+  "charLinkHasCharacter": true,
+  "animLinkHasCharacterAndAnim": true,
+  "state": {
+    "hasCharacter": true,
+    "characterLoaded": true,
+    "animationClip": "hop",
+    "animationFrames": 4,
+    "levelId": "meadow",
+    "status": "playing"
+  },
+  "moved": true,
+  "consoleErrors": []
+}

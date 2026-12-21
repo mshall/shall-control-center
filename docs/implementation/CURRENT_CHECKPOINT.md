@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-107 — V6 generated Character + Animation bound into playable reference game
+
+**Status: private development branch; 601 tests (600 pass, 1 skipped); goal active.**
+
+- Reference game accepts validated optional `?character=<base64 SVG>` and `&anim=<base64 JSON>` query inputs: sanitized SVG (size, `<svg>`, no script/events/foreignObject/image/iframe/object/embed/style/animate/use/href/external URL/url()), data-URL image load, fallback to built-in vector fox if invalid. Animation spec accepts finite allowed transforms at 0…1, duration 120–6000 ms, ≤32 keyframes; interpolated transform applied to the player sprite at render time. Character/animation metadata added to diagnostic state.
+- Creative Studios asset cards expose **Play with character** and **Play with animation** links (character + anim params); world play link remains. UI/client helper builds base64 URL safely.
+- Browser QA `reports/evidence/v6-character-animation-qa-2026-12-21.json` + `v6-character-animation-bound.png`: generated Ember Fox + Hop Clip; both links present; opening animation link loaded character (`characterLoaded=true`), clip `hop`, 4 frames, level meadow; real ArrowRight movement retained; zero console errors. Reference test extended for query validators/transform. Source/dist rebuilt.
+- Limits: character/animation binding is URL-query local play, not persisted project defaults or engine/animation graph export; generated character draws as a 46px sprite including its own background; generated clips not applied to enemy/shadow or engine build. World+character combination can be composed by query params only manually.
+
 ## CP-2026-12-21-106 — V6 generated Creative Studios world is playable through the reference game
 
 **Status: private development branch; 601 tests (600 pass, 1 skipped); goal active.**

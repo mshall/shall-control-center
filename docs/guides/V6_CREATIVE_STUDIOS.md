@@ -28,6 +28,13 @@ paid provider, AI image/audio service or network call is used.
   single generated level and completes normally. This is an explicit local play
   link, not an engine export; generated worlds are not written into the three
   default levels.
+- **Play with character / animation (CP-107):** character cards expose
+  `/game/?character=<base64-svg>` and animation cards expose the character link
+  plus `&anim=<base64-json>`. The game validates the SVG (bounded, no active/
+  external content) and animation keyframes (allowed finite fields, 0…1 times,
+  duration 120–6000 ms), loads the SVG as a data-URL image and applies the clip
+  transform to the player sprite. Invalid specs fall back to the built-in vector
+  fox. This is gameplay binding, not engine animation graph export.
 
 ## Animation Studio
 - `{kind:'animation', name, characterAssetId, clip:'idle'|'hop'|'glide', durationMs}`

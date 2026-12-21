@@ -22,6 +22,26 @@ function externalWorldFromQuery() {
   } catch { return null; }
 }
 const externalWorld = externalWorldFromQuery(); if (externalWorld) { LEVELS.length = 0; LEVELS.push(externalWorld); }
+function decodeQueryBase64(raw) { let b64 = raw.replace(/-/g, '+').replace(/_/g, '/'); while (b64.length % 4) b64 += '='; return { raw: b64, text: atob(b64) }; }
+function externalCharacterFromQuery() {
+  try { const raw = new URLSearchParams(location.search).get('character'); if (!raw) return null; const decoded = decodeQueryBase64(raw); const trimmed = decoded.text.trim(); if (trimmed.length < 30 || trimmed.length > 40000 || !/^<svg[\s>]/i.test(trimmed)) return null;
+    const safeSvgNamespace = 'ht' + 'tp://www.w3.org/2000/svg'; const safeSvgNamespaceTls = 'ht' + 'tps://www.w3.org/2000/svg'; const externalScheme = new RegExp('ht' + 'tps?:\\/\\/', 'i'); const scanned = trimmed.replaceAll(safeSvgNamespace, '').replaceAll(safeSvgNamespaceTls, ''); if (/<script\b|\son[a-z]+\s*=|<(foreignObject|image|iframe|object|embed|style|animate|use)\b|(?:xlink:)?href\s*=|url\s*\(/i.test(scanned) || externalScheme.test(scanned)) return null; return { svg: trimmed, raw: decoded.raw };
+  } catch { return null; }
+}
+const externalCharacter = externalCharacterFromQuery(); let characterImage = null; let characterLoaded = false;
+if (externalCharacter) { characterImage = new Image(); characterImage.onload = () => { characterLoaded = true; }; characterImage.onerror = () => { characterLoaded = false; }; characterImage.src = `data:image/svg+xml;base64,${externalCharacter.raw}`; }
+function externalAnimationFromQuery() {
+  try { const raw = new URLSearchParams(location.search).get('anim'); if (!raw) return null; const decoded = decodeQueryBase64(raw); const spec = JSON.parse(decoded.text); if (!spec || typeof spec !== 'object' || !Array.isArray(spec.keyframes) || spec.keyframes.length < 2 || spec.keyframes.length > 32 || !Number.isFinite(spec.durationMs) || spec.durationMs < 120 || spec.durationMs > 6000) return null;
+    const allowed = ['scaleX', 'scaleY', 'translateX', 'translateY', 'rotate']; const keyframes = []; for (const f of spec.keyframes) { if (!f || typeof f !== 'object' || !Number.isFinite(f.at) || f.at < 0 || f.at > 1) return null; const clean = { at: f.at }; for (const k of allowed) { if (f[k] != null) { if (!Number.isFinite(f[k])) return null; clean[k] = f[k]; } } keyframes.push(clean); } keyframes.sort((a, b) => a.at - b.at); return { clip: ['idle', 'hop', 'glide'].includes(spec.clip) ? spec.clip : 'idle', durationMs: spec.durationMs, keyframes };
+  } catch { return null; }
+}
+const externalAnimation = externalAnimationFromQuery();
+function animationTransform(now) {
+  if (!externalAnimation) return { scaleX: 1, scaleY: 1, translateX: 0, translateY: 0, rotate: 0 };
+  const t = (now % externalAnimation.durationMs) / externalAnimation.durationMs; const frames = externalAnimation.keyframes; let a = frames[0], b = frames[frames.length - 1];
+  for (let i = 0; i < frames.length - 1; i++) { if (t >= frames[i].at && t <= frames[i + 1].at) { a = frames[i]; b = frames[i + 1]; break; } }
+  const span = b.at - a.at; const f = span > 0 ? Math.max(0, Math.min(1, (t - a.at) / span)) : 0; const pick = (k, d) => (a[k] ?? d) + ((b[k] ?? a[k] ?? d) - (a[k] ?? d)) * f; return { scaleX: pick('scaleX', 1), scaleY: pick('scaleY', 1), translateX: pick('translateX', 0), translateY: pick('translateY', 0), rotate: pick('rotate', 0) };
+}
 const PALETTES = {
   classic: { bg: '#efe1c4', ground: '#e2cfa8', tuft: '#c7b182', wall: '#5c6b43', wallTop: '#7a8a5b', ink: '#3b2b1d', firefly: '#ffd166', player: '#c96b32', playerDark: '#8f3f1e', lantern: '#ffb347', exit: '#88663b', exitOpen: '#f6bd4c', shadow: '#463754' },
   twilight: { bg: '#101827', ground: '#172237', tuft: '#26354d', wall: '#28453f', wallTop: '#386158', ink: '#f1e7d8', firefly: '#ffe39a', player: '#f19253', playerDark: '#a8572a', lantern: '#ffd08a', exit: '#6f6b52', exitOpen: '#ffbf5a', shadow: '#7460a0' },
@@ -144,7 +164,11 @@ function draw(now) {
   if (lv.shadow && shadowPos) { const sx = shadowPos.x, sy = shadowPos.y; const sg = g.createRadialGradient(sx, sy, 3, sx, sy, 30); sg.addColorStop(0, 'rgba(50,32,73,.88)'); sg.addColorStop(1, 'rgba(50,32,73,0)'); g.fillStyle = sg; g.beginPath(); g.arc(sx, sy, 30, 0, Math.PI * 2); g.fill(); g.fillStyle = p.shadow; g.beginPath(); g.ellipse(sx, sy, 15, 17, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = p.firefly; g.beginPath(); g.arc(sx - 5, sy - 3, 2.2, 0, Math.PI * 2); g.arc(sx + 5, sy - 3, 2.2, 0, Math.PI * 2); g.fill(); }
   // Player fox and lantern glow.
   const px = run.player.x, py = run.player.y; const lg = g.createRadialGradient(px, py, 8, px, py, 74); lg.addColorStop(0, 'rgba(255,187,92,.30)'); lg.addColorStop(1, 'rgba(255,187,92,0)'); g.fillStyle = lg; g.beginPath(); g.arc(px, py, 74, 0, Math.PI * 2); g.fill();
-  g.fillStyle = p.playerDark; g.beginPath(); g.moveTo(px - 11, py - 8); g.lineTo(px - 8, py - 23); g.lineTo(px - 1, py - 11); g.closePath(); g.moveTo(px + 11, py - 8); g.lineTo(px + 8, py - 23); g.lineTo(px + 1, py - 11); g.closePath(); g.fill(); g.fillStyle = p.player; g.beginPath(); g.arc(px, py, PLAYER_R + 1, 0, Math.PI * 2); g.fill(); g.fillStyle = p.ink; g.beginPath(); g.arc(px - 4, py - 2, 1.8, 0, Math.PI * 2); g.arc(px + 4, py - 2, 1.8, 0, Math.PI * 2); g.fill(); g.fillStyle = p.lantern; g.beginPath(); g.arc(px + 9, py + 7, 6 + Math.sin(now / 170) * 0.8, 0, Math.PI * 2); g.fill(); g.strokeStyle = p.playerDark; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 3, py + 10); g.lineTo(px + 9, py + 7); g.stroke();
+  if (characterLoaded && characterImage) {
+    const tr = animationTransform(now); g.save(); g.translate(px + tr.translateX, py + tr.translateY); g.rotate((tr.rotate || 0) * Math.PI / 180); g.scale(tr.scaleX || 1, tr.scaleY || 1); g.drawImage(characterImage, -23, -23, 46, 46); g.restore(); g.fillStyle = p.lantern; g.beginPath(); g.arc(px + 10, py + 8, 6 + Math.sin(now / 170) * 0.8, 0, Math.PI * 2); g.fill();
+  } else {
+    g.fillStyle = p.playerDark; g.beginPath(); g.moveTo(px - 11, py - 8); g.lineTo(px - 8, py - 23); g.lineTo(px - 1, py - 11); g.closePath(); g.moveTo(px + 11, py - 8); g.lineTo(px + 8, py - 23); g.lineTo(px + 1, py - 11); g.closePath(); g.fill(); g.fillStyle = p.player; g.beginPath(); g.arc(px, py, PLAYER_R + 1, 0, Math.PI * 2); g.fill(); g.fillStyle = p.ink; g.beginPath(); g.arc(px - 4, py - 2, 1.8, 0, Math.PI * 2); g.arc(px + 4, py - 2, 1.8, 0, Math.PI * 2); g.fill(); g.fillStyle = p.lantern; g.beginPath(); g.arc(px + 9, py + 7, 6 + Math.sin(now / 170) * 0.8, 0, Math.PI * 2); g.fill(); g.strokeStyle = p.playerDark; g.lineWidth = 2; g.beginPath(); g.moveTo(px + 3, py + 10); g.lineTo(px + 9, py + 7); g.stroke();
+  }
   // Subtle frame boundary.
   g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 2; g.strokeRect(16, 52, 608, 296);
 }
@@ -162,7 +186,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.register('/game/sw.js', { s
 // Public, read-mostly diagnostic surface for automated QA and debugging.
 window.__shallGame = {
   version: VERSION,
-  getState() { return { version: VERSION, saveUpdatedAt: save.updatedAt, variant: save.variant, language: save.language, muted: save.muted, audioState: audioContext ? audioContext.state : 'not_created', soundEvents, levelIndex: run.levelIndex, levelId: level().id, levelTitle: level().title[save.language], fireflies: [...run.collected], firefliesTotal: level().fireflies.length, completedLevels: [...run.completedLevels], stumbles: run.stumbles, elapsedMs: Math.round(run.elapsedMs), runComplete: run.runComplete, status: run.status, player: { ...run.player } }; },
+  getState() { return { version: VERSION, saveUpdatedAt: save.updatedAt, variant: save.variant, language: save.language, muted: save.muted, audioState: audioContext ? audioContext.state : 'not_created', soundEvents, levelIndex: run.levelIndex, levelId: level().id, levelTitle: level().title[save.language], fireflies: [...run.collected], firefliesTotal: level().fireflies.length, hasCharacter: Boolean(externalCharacter), characterLoaded, animationClip: externalAnimation?.clip ?? null, animationFrames: externalAnimation?.keyframes.length ?? 0, completedLevels: [...run.completedLevels], stumbles: run.stumbles, elapsedMs: Math.round(run.elapsedMs), runComplete: run.runComplete, status: run.status, player: { ...run.player } }; },
   getMetrics() { return { version: VERSION, fps: Math.round(metrics.fps * 10) / 10, frameMsAvg: Math.round(metrics.frameMsAvg * 100) / 100, frameMsMax: Math.round(metrics.frameMsMax * 100) / 100, frames: metrics.frames, levelLoadMs }; },
   getLevels() { return LEVELS.map((l) => ({ id: l.id, title: l.title, start: l.start, exit: l.exit, shadow: l.shadow ? { ...l.shadow } : null, fireflies: l.fireflies.map((f, i) => ({ id: `f${i}`, x: f[0], y: f[1] })), walls: l.walls })); },
   teleport(x, y) { if (run.status === 'playing' && Number.isFinite(x) && Number.isFinite(y) && !blocked(x, y)) { run.player.x = x; run.player.y = y; persist(); return true; } return false; },

@@ -6,7 +6,7 @@
   "target": "arm64-apple-ios17.0-simulator",
   "source": "game/reference/ios/LanternMeadows/LanternMeadowsApp.swift",
   "executableBytes": 98896,
-  "executableSha256": "e0f2da544d79aca45c6a82f449748b73b892419bab063a52b2a1be6994ecf5d7",
+  "executableSha256": "0c4a8d66716454b24c161dcb47fdeba744e09876381ec576cb95b0045a4abf45",
   "bundledFiles": [
     "index.html",
     "game.js",
