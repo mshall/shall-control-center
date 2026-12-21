@@ -3476,14 +3476,33 @@ function paintDiscoverHost() {
     ? `<div class="plugins-note" role="status">Adapter runtime status is unavailable right now (${esc(discoverData.adaptersError)}). Showing the catalog snapshot only; no live health check is implied.</div>`
     : '';
   host.setAttribute?.('aria-busy', 'false');
-  host.innerHTML = `${warning}${renderDiscover({ model: discoverModel })}`;
+  let html = renderDiscover({ model: discoverModel });
+  const selectedId = discoverUi && discoverUi.selectedId ? String(discoverUi.selectedId) : '';
+  if (selectedId) {
+    const panel = pluginConnectionDetailHtml(selectedId);
+    if (panel) {
+      // Place the accounts panel inside the provider detail, right before its
+      // existing Disconnect section; fall back to the detail's closing tag.
+      const anchor = '<section class="shall-pd-detail-section" aria-labelledby="shall-pd-detail-disconnect-title">';
+      const anchorAt = html.indexOf(anchor);
+      if (anchorAt >= 0) html = `${html.slice(0, anchorAt)}${panel}${html.slice(anchorAt)}`;
+      else {
+        const closeAt = html.lastIndexOf('</aside>');
+        html = closeAt >= 0 ? `${html.slice(0, closeAt)}${panel}${html.slice(closeAt)}` : `${html}${panel}`;
+      }
+    }
+  }
+  host.innerHTML = `${warning}${html}`;
+  if (selectedId) pluginConnectionEnsureProviderDetail(selectedId);
 }
 
 function pluginsTabsHtml() {
-  const tab = pluginsTab === 'installed' ? 'installed' : 'discover';
+  const tab = pluginsTab === 'installed' ? 'installed' : pluginsTab === 'connections' ? 'connections' : 'discover';
   const installed = (state.plugins || []).length;
+  const connected = pluginConnectionConnectedCount();
   return `<div class="plugins-tabs" role="tablist" aria-label="Plugins sections">
     <button type="button" role="tab" class="btn ${tab === 'discover' ? 'primary' : 'ghost'}" data-plugin-tab="discover" aria-selected="${tab === 'discover' ? 'true' : 'false'}">Discover</button>
+    <button type="button" role="tab" class="btn ${tab === 'connections' ? 'primary' : 'ghost'}" data-plugin-tab="connections" aria-selected="${tab === 'connections' ? 'true' : 'false'}">Connections${connected ? ` <span class="badge neutral">${connected}</span>` : ''}</button>
     <button type="button" role="tab" class="btn ${tab === 'installed' ? 'primary' : 'ghost'}" data-plugin-tab="installed" aria-selected="${tab === 'installed' ? 'true' : 'false'}">Installed <span class="badge neutral">${installed}</span></button>
   </div>`;
 }
@@ -3515,14 +3534,23 @@ function renderPluginsView() {
   const view = $('#v3-view'); if (!view) return;
   if (!pluginDiscoverAvailable()) return;
   if (pluginsTab === 'installed') { view.innerHTML = pluginsInstalledInnerHtml(state.plugins || [], { withTabs: true }); return; }
-  view.innerHTML = `<div class="view-inner wide">${pluginsTabsHtml()}<p class="plugins-note plugins-install-note">Catalog entries are references, not automatic installs. Enabling an adapter requires the Installed registry permission review; setup and credential collection are not available in this build.</p><div id="v3-plugin-discover-host" aria-busy="${discoverData.loading ? 'true' : 'false'}"></div></div>`;
+  if (pluginsTab === 'connections') {
+    view.innerHTML = `<div class="view-inner wide">${pluginsTabsHtml()}${pluginConnectionsViewHtml()}</div>`;
+    return;
+  }
+  view.innerHTML = `<div class="view-inner wide">${pluginsTabsHtml()}<p class="plugins-note plugins-install-note">Catalog entries are references, not automatic installs. Enabling an adapter requires the Installed registry permission review. Account connections are available for OAuth providers from Connections or a provider's detail; other credential setup is not available in this build.</p><div id="v3-plugin-discover-host" aria-busy="${discoverData.loading ? 'true' : 'false'}"></div></div>`;
   paintDiscoverHost();
 }
 function setPluginsTab(tab) {
-  const next = tab === 'installed' ? 'installed' : 'discover';
+  const next = tab === 'installed' ? 'installed' : tab === 'connections' ? 'connections' : 'discover';
   if (pluginsTab === next) return;
   pluginsTab = next;
   if (!pluginDiscoverAvailable()) return;
+  if (next === 'connections') {
+    renderPluginsView();
+    loadPluginConnections('', { force: true }).catch(() => {});
+    return;
+  }
   renderPluginsView();
   if (pluginsTab === 'discover' && !discoverData.loaded) { loadPluginExplorer(); }
 }
@@ -3533,10 +3561,22 @@ async function loadPlugins() {
     return;
   }
   pluginsLoadError = null;
+  // Provider-filtered payloads belong to the workspace that loaded them. Drop
+  // them when the Plugins view (re)loads — which includes a workspace switch —
+  // so a detail can never show accounts from another workspace.
+  for (const key of Object.keys(pluginConnectionCache)) {
+    if (!key) continue;
+    delete pluginConnectionCache[key];
+    delete pluginConnectionPromises[key];
+  }
+  const returning = pluginConnectionConsumePendingReturn();
   renderPluginsView();
   const installed = api('/api/v1/plugins').then((data) => { state.plugins = data.plugins || []; })
     .catch((error) => { pluginsLoadError = pluginErrorMessage(error); });
-  await Promise.all([installed, loadPluginExplorer({ force: true })]);
+  const loads = [installed, loadPluginExplorer({ force: true }), loadPluginConnections('', { force: true })];
+  if (returning && returning.providerId) loads.push(loadPluginConnections(returning.providerId, { force: true }));
+  await Promise.all(loads);
+  if (returning) pluginConnectionFinalizeReturn(returning);
   renderPluginsView();
 }
 function isEditableTarget(target) {
@@ -3614,6 +3654,13 @@ function handlePluginDiscoverClick(t) {
     return true;
   }
   if (action === 'disconnect') {
+    const providerId = t.dataset.pluginId || '';
+    const active = pluginConnectionActiveRecords(providerId);
+    if (active.length) {
+      const preferred = active.find((record) => record.isDefault === true) || active[0];
+      pluginConnectionDisconnect(providerId, preferred.id).catch(() => {});
+      return true;
+    }
     toast('Disconnect is not available from this screen yet. No credential was changed.');
     return true;
   }
@@ -3634,7 +3681,12 @@ async function runPluginDiscoverAction(t) {
     toast('Review this plugin in Installed and acknowledge its permissions before enabling it.');
     return;
   }
-  if (intent === 'setup') { toast('Credential setup is not available in this build yet. No connection was made.'); return; }
+  if (intent === 'setup') {
+    const providerId = t.dataset.pluginId || '';
+    if (pluginConnectionHasProvider(providerId)) { await beginPluginConnection(providerId); return; }
+    toast('Credential setup is not available in this build yet. No connection was made.');
+    return;
+  }
   if (intent !== 'invoke') { toast('This action is not available in the current state.'); return; }
   const pluginId = t.dataset.pluginId || '';
   const actionId = t.dataset.actionId || '';
@@ -3790,6 +3842,837 @@ function handleToolsPickerKeydown(e) {
   else if (result.focus === 'tools-search') { const s = $('#shall-pd-tools-search'); if (s) s.focus?.(); }
   return true;
 }
+
+// ---------------------------------------------------------------------------
+// V6.5 §6.4 — Plugin connections / accounts. The runtime owns the OAuth
+// lifecycle (begin → provider → callback) and returns only safe public
+// connection metadata. This host renders provider/account states in the
+// Plugins → Connections tab and inside a provider's Discover detail, starts
+// browser authorization through POST /connections/:provider/begin, switches
+// the default account and disconnects with explicit confirmation plus the
+// provider's own revocation instructions. Tokens never enter this module:
+// payloads are copied through a strict field allow-list before rendering, the
+// authorization URL (which contains state) is only handed to location.assign,
+// and result messages come from a safe code allow-list — never raw query text.
+// ---------------------------------------------------------------------------
+let pluginConnectionCache = {};
+let pluginConnectionPromises = {};
+let pluginConnectionUi = { result: null, lastRevocation: null, busy: {} };
+let pluginConnectionPendingReturn = null;
+let pluginConnectionWindowIdValue = null;
+const PLUGIN_CONNECTION_MARKERS = ['return', 'connected', 'limited', 'denied', 'error', 'retry'];
+const PLUGIN_CONNECTION_QUERY_KEYS = ['pluginConnection', 'pluginConnectionProvider', 'pluginConnectionCode'];
+const PLUGIN_CONNECTION_ATTEMPT_KEY = 'shall.v3.pluginConnectionAttempt';
+const PLUGIN_CONNECTION_WINDOW_KEY = 'shall.v3.pluginConnectionWindow';
+const PLUGIN_CONNECTION_CODE_MESSAGES = {
+  configuration_required: 'This provider is not configured in this runtime yet. No account was connected. Add its public OAuth client ID and redirect URI to SHALL_PLUGIN_CONNECTION_FLOWS, then begin connect again.',
+  authorization_denied: 'Authorization was denied at the provider. No account was connected. You can try again.',
+  authorization_failed: 'The provider did not complete authorization. No account was connected. Try again.',
+  attempt_expired: 'The connection attempt expired. Begin connect again to get a fresh authorization link.',
+  attempt_replayed: 'That authorization link was already used. Begin connect again for a new attempt.',
+  state_mismatch: 'The callback did not match a pending attempt in this runtime. Begin connect again.',
+  missing_state: 'The callback was missing its state. Begin connect again.',
+  callback_mismatch: 'The provider callback did not match the registered redirect URI. Begin connect again.',
+  provider_mismatch: 'The callback provider did not match the pending attempt. Begin connect again.',
+  credential_expired: 'The stored credential expired. Reconnect this account.',
+  credential_missing: 'The stored credential is missing from the vault. Reconnect this account.',
+  reconnect_required: 'This account must be reconnected before it can be used.',
+  storage_failed: 'The credential could not be stored in the secure vault. No account was connected. Check that the vault is available, then retry.',
+  not_connected: 'No account is connected yet. Begin connect to start.',
+  identity_unverified: 'The provider did not return a verified identity. No account was connected.',
+  scopes_unverified: 'The provider did not report granted scopes. No account was connected.',
+  no_useful_capability: 'No useful capability was granted. No account was connected.',
+  refresh_failed: 'Refreshing the credential failed. Reconnect this account.',
+  unknown_provider: 'This provider is not registered in the runtime. Refresh the accounts list.',
+  not_found: 'That connection was not found in this workspace. Refresh the accounts list.',
+  return_target_mismatch: 'The connection return target did not match the originating window. Begin connect again.',
+  user_switched: 'The signed-in account changed during the attempt. Begin connect again from the current account.',
+  workspace_not_found: 'That workspace is not available to this account.',
+  workspace_unavailable: 'No active workspace is available for this account.',
+  invalid_request: 'The connection request was not valid.',
+  invalid_body: 'The connection request body was not valid.',
+  operation_failed: 'The connection operation failed. Try again.',
+  invalid_authorization_url: 'The runtime did not return a safe authorization URL (https, or loopback http for local tests). This provider is not configured for browser authorization yet. No account was connected.',
+  invalid_response: 'The runtime returned an unrecognized connection response. No account was connected.',
+  'auth/not-signed-in': 'Sign in to manage plugin accounts.',
+  'authz/route-not-wired': 'Only the instance owner can manage plugin connections from this screen.',
+  'session/locked': 'The session is locked. Unlock it to manage plugin accounts.',
+};
+
+function pluginConnectionKnownCode(code) {
+  return typeof code === 'string' && Object.prototype.hasOwnProperty.call(PLUGIN_CONNECTION_CODE_MESSAGES, code) ? code : '';
+}
+function pluginConnectionCodeMessage(code) {
+  return PLUGIN_CONNECTION_CODE_MESSAGES[code] || 'The connection request failed. No change was confirmed. Refresh the account list and try again.';
+}
+function pluginConnectionSafeCodeValue(value) {
+  const raw = String(value || '').trim();
+  return /^[a-z][a-z0-9_]{0,63}$/.test(raw) ? raw : '';
+}
+function pluginConnectionSafeProviderId(value) {
+  const raw = String(value || '').trim();
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(raw) ? raw : '';
+}
+function pluginConnectionSafeHttps(value) {
+  try {
+    const url = new URL(String(value || ''));
+    if (url.protocol === 'https:') return url.href;
+  } catch { /* not a URL */ }
+  return '';
+}
+function pluginConnectionAuthorizationUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    const url = new URL(raw);
+    if (url.username || url.password) return '';
+    const host = url.hostname.toLowerCase();
+    const loopback = host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+    if (url.protocol === 'https:') return url.href;
+    if (url.protocol === 'http:' && loopback) return url.href;
+  } catch { /* not a URL */ }
+  return '';
+}
+
+// --- allow-listed payload copies: tokens and unknown fields never reach state/DOM
+function pluginConnectionStringList(value) {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 100) : [];
+}
+function pluginConnectionSafeAccount(account) {
+  if (!account || typeof account !== 'object' || Array.isArray(account)) return null;
+  const out = {};
+  for (const key of ['subject', 'username', 'email', 'displayName']) {
+    if (typeof account[key] === 'string' && account[key]) out[key] = account[key].slice(0, 512);
+  }
+  return out;
+}
+function pluginConnectionSafeRecord(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id) return null;
+  const iso = (value) => (typeof value === 'string' ? value.slice(0, 64) : null);
+  const capabilities = Array.isArray(raw.capabilities)
+    ? raw.capabilities.filter((c) => c && typeof c === 'object' && typeof c.id === 'string')
+      .map((c) => ({ id: c.id.slice(0, 120), title: typeof c.title === 'string' ? c.title.slice(0, 200) : '' })).slice(0, 100)
+    : [];
+  const record = {
+    id: raw.id.slice(0, 200),
+    providerId: typeof raw.providerId === 'string' ? raw.providerId : '',
+    providerName: typeof raw.providerName === 'string' ? raw.providerName.slice(0, 200) : '',
+    account: pluginConnectionSafeAccount(raw.account),
+    identityVerified: raw.identityVerified === true,
+    identityVerifiedAt: iso(raw.identityVerifiedAt),
+    status: typeof raw.status === 'string' ? raw.status.slice(0, 64) : '',
+    requestedScopes: pluginConnectionStringList(raw.requestedScopes).map((s) => s.slice(0, 200)),
+    grantedScopes: pluginConnectionStringList(raw.grantedScopes).map((s) => s.slice(0, 200)),
+    missingScopes: pluginConnectionStringList(raw.missingScopes).map((s) => s.slice(0, 200)),
+    capabilities,
+    usefulCapabilityCount: Number.isFinite(Number(raw.usefulCapabilityCount)) ? Number(raw.usefulCapabilityCount) : capabilities.length,
+    createdAt: iso(raw.createdAt),
+    updatedAt: iso(raw.updatedAt),
+    connectedAt: iso(raw.connectedAt),
+    credentialPresent: raw.credentialPresent === true,
+    credentialExpiresAt: iso(raw.credentialExpiresAt),
+    credentialState: typeof raw.credentialState === 'string' ? raw.credentialState.slice(0, 64) : null,
+    lastRefreshedAt: iso(raw.lastRefreshedAt),
+    needsReconnect: raw.needsReconnect === true,
+    errorCode: typeof raw.errorCode === 'string' ? raw.errorCode.slice(0, 80) : null,
+    disconnectedAt: iso(raw.disconnectedAt),
+    isDefault: raw.isDefault === true,
+  };
+  if (raw.scope && typeof raw.scope === 'object' && typeof raw.scope.workspaceId === 'string') {
+    record.scope = { workspaceId: raw.scope.workspaceId.slice(0, 200) };
+  }
+  return record;
+}
+function pluginConnectionSafeProvider(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.providerId !== 'string' || !raw.providerId) return null;
+  const count = (value) => Math.max(0, Number.isFinite(Number(value)) ? Math.floor(Number(value)) : 0);
+  return {
+    providerId: raw.providerId.slice(0, 120),
+    providerName: typeof raw.providerName === 'string' ? raw.providerName.slice(0, 200) : raw.providerId.slice(0, 120),
+    configured: raw.configured === true,
+    requestedScopes: pluginConnectionStringList(raw.requestedScopes).map((s) => s.slice(0, 200)),
+    capabilities: Array.isArray(raw.capabilities)
+      ? raw.capabilities.filter((c) => c && typeof c === 'object' && typeof c.id === 'string')
+        .map((c) => ({ id: c.id.slice(0, 120), title: typeof c.title === 'string' ? c.title.slice(0, 200) : '' })).slice(0, 100)
+      : [],
+    status: typeof raw.status === 'string' ? raw.status.slice(0, 64) : 'Not connected',
+    connected: raw.connected === true,
+    activeConnectionCount: count(raw.activeConnectionCount),
+    connectionCount: count(raw.connectionCount),
+    connectedCount: count(raw.connectedCount),
+    limitedCount: count(raw.limitedCount),
+    reconnectRequiredCount: count(raw.reconnectRequiredCount),
+    defaultConnectionId: typeof raw.defaultConnectionId === 'string' ? raw.defaultConnectionId.slice(0, 200) : null,
+  };
+}
+function normalizePluginConnectionPayload(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!Array.isArray(raw.connections) || !Array.isArray(raw.providers)) return null;
+  const vault = raw.vault && typeof raw.vault === 'object'
+    ? { backend: typeof raw.vault.backend === 'string' ? raw.vault.backend : 'unknown', persistent: typeof raw.vault.persistent === 'boolean' ? raw.vault.persistent : null }
+    : null;
+  const persistence = raw.persistence && typeof raw.persistence === 'object'
+    ? {
+      metadata: typeof raw.persistence.metadata === 'string' ? raw.persistence.metadata : 'unknown',
+      pendingAttempts: typeof raw.persistence.pendingAttempts === 'string' ? raw.persistence.pendingAttempts : 'unknown',
+      credentials: typeof raw.persistence.credentials === 'string' ? raw.persistence.credentials : 'unknown',
+    }
+    : null;
+  const scope = raw.scope && typeof raw.scope === 'object' && typeof raw.scope.workspaceId === 'string'
+    ? { workspaceId: raw.scope.workspaceId.slice(0, 200) } : null;
+  return {
+    scope,
+    connections: raw.connections.map(pluginConnectionSafeRecord).filter(Boolean),
+    providers: raw.providers.map(pluginConnectionSafeProvider).filter(Boolean),
+    vault,
+    persistence,
+  };
+}
+
+function pluginConnectionStatusKind(status) {
+  const value = String(status || '').trim();
+  if (value === 'Connected') return 'connected';
+  if (value === 'Connected · Limited') return 'limited';
+  if (value === 'Reconnect required') return 'reconnect';
+  if (value === 'Disconnected') return 'disconnected';
+  if (value === 'Not connected' || !value) return 'not-connected';
+  return 'unknown';
+}
+function pluginConnectionAllPayload() {
+  const entry = pluginConnectionCache[''];
+  return entry && entry.payload ? entry.payload : null;
+}
+function pluginConnectionProviderSummary(providerId) {
+  const id = String(providerId || '');
+  if (!id) return null;
+  const fromAll = (pluginConnectionAllPayload()?.providers || []).find((p) => p && p.providerId === id);
+  if (fromAll) return fromAll;
+  for (const key of Object.keys(pluginConnectionCache)) {
+    if (!key) continue;
+    const payload = pluginConnectionCache[key] && pluginConnectionCache[key].payload;
+    if (!payload) continue;
+    const found = (payload.providers || []).find((p) => p && p.providerId === id);
+    if (found) return found;
+  }
+  return null;
+}
+function pluginConnectionHasProvider(providerId) {
+  return !!pluginConnectionProviderSummary(providerId);
+}
+function pluginConnectionRecordsFor(providerId) {
+  const id = String(providerId || '');
+  const seen = new Map();
+  const collect = (payload) => {
+    if (!payload || !Array.isArray(payload.connections)) return;
+    for (const record of payload.connections) {
+      if (record && record.providerId === id && record.id) seen.set(record.id, record);
+    }
+  };
+  collect(pluginConnectionAllPayload());
+  collect(pluginConnectionCache[id] && pluginConnectionCache[id].payload);
+  return [...seen.values()];
+}
+function pluginConnectionActiveRecords(providerId) {
+  return pluginConnectionRecordsFor(providerId).filter((c) => c.status === 'Connected' || c.status === 'Connected · Limited');
+}
+function pluginConnectionAccountLabel(connection) {
+  const account = connection && connection.account && typeof connection.account === 'object' ? connection.account : {};
+  const label = account.displayName || account.username || account.email || account.subject || '';
+  return String(label || 'Account');
+}
+
+// --- request helper: safe code + allow-listed message only (never raw envelopes)
+async function pluginConnectionRequest(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body !== undefined && !headers['content-type']) headers['content-type'] = 'application/json';
+  let res;
+  try { res = await fetch(path, { ...options, headers }); }
+  catch { const error = new Error('network error'); error.code = 'operation_failed'; throw error; }
+  let text = '';
+  try { text = await res.text(); } catch { text = ''; }
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  if (!res.ok) {
+    const envelope = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    const nested = envelope.error && typeof envelope.error === 'object' ? envelope.error : null;
+    const rawCode = (nested && nested.code) || envelope.code || '';
+    const error = new Error('connection request failed');
+    error.code = pluginConnectionKnownCode(rawCode) || (typeof rawCode === 'string' && /^[a-z][a-z0-9_/-]{0,79}$/i.test(rawCode) ? rawCode : 'operation_failed');
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+
+function pluginConnectionEnsureEntry(key) {
+  if (!pluginConnectionCache[key]) pluginConnectionCache[key] = { loaded: false, loading: false, error: null, code: '', payload: null, workspaceId: '' };
+  return pluginConnectionCache[key];
+}
+function loadPluginConnections(providerId = '', { force = false } = {}) {
+  const key = String(providerId || '');
+  const entry = pluginConnectionEnsureEntry(key);
+  const workspaceKey = state.workspaceId || '';
+  if (entry.loading && pluginConnectionPromises[key] && entry.workspaceId === workspaceKey) return pluginConnectionPromises[key];
+  if (entry.loaded && !force && entry.workspaceId === workspaceKey) return Promise.resolve(entry);
+  entry.loading = true;
+  entry.workspaceId = workspaceKey;
+  const params = new URLSearchParams();
+  if (state.workspaceId) params.set('workspaceId', String(state.workspaceId));
+  if (key) params.set('providerId', key);
+  params.set('includeDisconnected', '1');
+  const path = `/api/v1/plugins/connections?${params.toString()}`;
+  const promise = (async () => {
+    try {
+      const raw = await pluginConnectionRequest(path);
+      const payload = normalizePluginConnectionPayload(raw);
+      if (!payload) { const error = new Error('invalid response'); error.code = 'invalid_response'; throw error; }
+      if (entry.workspaceId !== workspaceKey) return entry; // superseded by a newer workspace/request
+      entry.payload = payload;
+      entry.loaded = true;
+      entry.error = null;
+      entry.code = '';
+    } catch (error) {
+      if (entry.workspaceId !== workspaceKey) return entry;
+      const code = error && error.code ? String(error.code) : 'operation_failed';
+      entry.code = pluginConnectionKnownCode(code) || code.slice(0, 80);
+      entry.error = pluginConnectionCodeMessage(pluginConnectionKnownCode(code) || 'operation_failed');
+    } finally {
+      if (entry.workspaceId === workspaceKey) {
+        entry.loading = false;
+        pluginConnectionPromises[key] = null;
+        pluginConnectionsChanged();
+      }
+    }
+    return entry;
+  })();
+  pluginConnectionPromises[key] = promise;
+  return promise;
+}
+function pluginConnectionEnsureProviderDetail(providerId) {
+  const id = pluginConnectionSafeProviderId(providerId);
+  if (!id) return;
+  if (!pluginConnectionHasProvider(id)) return;
+  const entry = pluginConnectionCache[id];
+  if (entry && (entry.loading || entry.loaded || entry.error)) return;
+  loadPluginConnections(id).catch(() => {});
+}
+function pluginConnectionsChanged() {
+  if (typeof state === 'undefined' || state.view !== 'plugins') return;
+  if (pluginsTab === 'connections') { renderPluginsView(); return; }
+  if (pluginsTab === 'discover') paintDiscoverHost();
+}
+
+// --- callback return: capture BEFORE startNavigationWithRoute rewrites the URL
+function pluginConnectionCaptureReturnFromLocation() {
+  try {
+    if (typeof location === 'undefined' || !location) return null;
+    const params = new URLSearchParams(location.search || '');
+    const markerRaw = params.get('pluginConnection');
+    if (!markerRaw) return null;
+    const marker = PLUGIN_CONNECTION_MARKERS.includes(markerRaw) ? markerRaw : 'return';
+    pluginConnectionPendingReturn = {
+      marker,
+      providerId: pluginConnectionSafeProviderId(params.get('pluginConnectionProvider')),
+      code: pluginConnectionSafeCodeValue(params.get('pluginConnectionCode')),
+    };
+    return pluginConnectionPendingReturn;
+  } catch { return null; }
+}
+function pluginConnectionStripQuery() {
+  try {
+    if (typeof location === 'undefined' || !location || typeof history === 'undefined' || !history) return;
+    const params = new URLSearchParams(location.search || '');
+    let changed = false;
+    for (const key of PLUGIN_CONNECTION_QUERY_KEYS) {
+      if (params.has(key)) { params.delete(key); changed = true; }
+    }
+    if (!changed) return;
+    const query = params.toString();
+    history.replaceState(null, '', `${location.pathname || '/'}${query ? `?${query}` : ''}${location.hash || ''}`);
+  } catch { /* URL cleanup is best effort */ }
+}
+function pluginConnectionProviderErrorCode(rawError) {
+  const value = String(rawError || '').trim().toLowerCase();
+  if (value === 'access_denied') return 'authorization_denied';
+  if (value === 'server_error' || value === 'temporarily_unavailable') return 'authorization_failed';
+  if (value === 'invalid_request') return 'invalid_request';
+  if (value === 'invalid_scope') return 'scopes_unverified';
+  return 'operation_failed';
+}
+// The runtime's callback HTML page links back to returnTarget.route without
+// appending the outcome. When the browser sends the same-origin callback page
+// as the referrer we read ONLY the provider's `error` code (mapped through an
+// allow-list) — never `code`, `state` or the URL itself.
+function pluginConnectionReferrerCode(expectedProviderId) {
+  try {
+    if (typeof document === 'undefined' || !document || typeof document.referrer !== 'string' || !document.referrer) return null;
+    if (typeof location === 'undefined' || !location) return null;
+    const ref = new URL(document.referrer);
+    if (ref.origin !== location.origin) return null;
+    const match = /^\/api\/v1\/plugins\/connections\/([^/]+)\/callback$/.exec(ref.pathname);
+    if (!match) return null;
+    const providerId = decodeURIComponent(match[1]);
+    if (expectedProviderId && providerId !== expectedProviderId) return null;
+    const rawError = ref.searchParams.get('error');
+    if (!rawError) return null;
+    return pluginConnectionProviderErrorCode(rawError);
+  } catch { return null; }
+}
+function pluginConnectionConsumePendingReturn() {
+  const pending = pluginConnectionPendingReturn || pluginConnectionCaptureReturnFromLocation();
+  if (!pending) return null;
+  pluginConnectionPendingReturn = null;
+  pluginConnectionStripQuery();
+  pluginConnectionUi.result = null;
+  pluginConnectionUi.lastRevocation = null;
+  pluginsTab = 'connections';
+  return pending;
+}
+function pluginConnectionReadAttempt() {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(PLUGIN_CONNECTION_ATTEMPT_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    return value && typeof value === 'object' ? value : null;
+  } catch { return null; }
+}
+function pluginConnectionWriteAttempt(value) {
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(PLUGIN_CONNECTION_ATTEMPT_KEY, JSON.stringify(value)); } catch { /* best effort */ }
+}
+function pluginConnectionClearAttempt() {
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(PLUGIN_CONNECTION_ATTEMPT_KEY); } catch { /* best effort */ }
+}
+function pluginConnectionAttemptSnapshot(providerId) {
+  const summary = pluginConnectionProviderSummary(providerId);
+  const records = pluginConnectionRecordsFor(providerId)
+    .filter((c) => c.status === 'Connected' || c.status === 'Connected · Limited' || c.status === 'Reconnect required')
+    .map((c) => ({ id: String(c.id || ''), status: String(c.status || ''), connectedAt: String(c.connectedAt || '') }))
+    .filter((c) => c.id).slice(0, 50);
+  return { providerId, startedAt: Date.now(), beforeStatus: String((summary && summary.status) || ''), records };
+}
+function pluginConnectionFinalizeReturn(pending) {
+  const providerId = pluginConnectionSafeProviderId(pending && pending.providerId);
+  const summary = providerId ? pluginConnectionProviderSummary(providerId) : null;
+  const providerName = summary && summary.providerName ? String(summary.providerName) : (providerId || 'the provider');
+  const statusNow = String((summary && summary.status) || '');
+  const kindNow = pluginConnectionStatusKind(statusNow);
+  const before = pluginConnectionReadAttempt();
+  const beforeMatch = before && before.providerId === providerId ? before : null;
+  const active = providerId ? pluginConnectionActiveRecords(providerId) : [];
+  let gained;
+  if (beforeMatch) {
+    const prior = Array.isArray(beforeMatch.records) ? beforeMatch.records : [];
+    gained = String(beforeMatch.beforeStatus || '') !== statusNow
+      || active.some((c) => {
+        const old = prior.find((x) => x && x.id === c.id);
+        return !old || old.connectedAt !== String(c.connectedAt || '') || old.status !== String(c.status || '');
+      });
+  } else {
+    gained = kindNow === 'connected' || kindNow === 'limited';
+  }
+  const refCode = pluginConnectionKnownCode(pending && pending.code) || pluginConnectionReferrerCode(providerId);
+  let kind = 'retry';
+  let code = '';
+  let message;
+  if (refCode === 'authorization_denied') {
+    kind = 'denied'; code = refCode; message = pluginConnectionCodeMessage(refCode);
+  } else if (refCode) {
+    kind = 'error'; code = refCode; message = pluginConnectionCodeMessage(refCode);
+  } else if (!summary) {
+    kind = 'retry';
+    message = 'Account status could not be reloaded, so the connection result is not confirmed. Refresh the accounts list or begin connect again.';
+  } else if (gained && kindNow === 'connected') {
+    kind = 'success'; message = `Account connected for ${providerName}.`;
+  } else if (gained && kindNow === 'limited') {
+    kind = 'limited'; message = `Account connected with limited access for ${providerName}. Some requested permissions were not granted.`;
+  } else if (gained && kindNow === 'reconnect') {
+    kind = 'error'; code = 'reconnect_required'; message = pluginConnectionCodeMessage('reconnect_required');
+  } else if (pending && pending.marker === 'denied') {
+    kind = 'denied'; message = pluginConnectionCodeMessage('authorization_denied');
+  } else if (pending && pending.marker === 'error') {
+    kind = 'error'; message = 'The connection was not completed. No account was connected. Begin connect to try again.';
+  } else if ((pending && (pending.marker === 'connected' || pending.marker === 'limited')) && (kindNow === 'connected' || kindNow === 'limited')) {
+    kind = kindNow === 'connected' ? 'success' : 'limited';
+    message = kindNow === 'connected'
+      ? `Account connected for ${providerName}.`
+      : `Account connected with limited access for ${providerName}. Some requested permissions were not granted.`;
+  } else {
+    kind = 'retry';
+    message = `The connection was not completed for ${providerName}. No new account is connected. Begin connect to try again.`;
+  }
+  pluginConnectionUi.result = { kind, code: pluginConnectionKnownCode(code), providerId, message, workspaceId: state.workspaceId || '' };
+  pluginConnectionClearAttempt();
+  return pluginConnectionUi.result;
+}
+
+// --- connect / disconnect / default actions
+function pluginConnectionWindowId() {
+  if (pluginConnectionWindowIdValue) return pluginConnectionWindowIdValue;
+  let saved = null;
+  try { if (typeof sessionStorage !== 'undefined') saved = sessionStorage.getItem(PLUGIN_CONNECTION_WINDOW_KEY); } catch { saved = null; }
+  if (typeof saved !== 'string' || !saved || saved.length > 200) {
+    let random = '';
+    try { if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') random = crypto.randomUUID(); } catch { random = ''; }
+    if (!random) random = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    saved = `win_${random}`.slice(0, 200);
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(PLUGIN_CONNECTION_WINDOW_KEY, saved); } catch { /* best effort */ }
+  }
+  pluginConnectionWindowIdValue = saved;
+  return saved;
+}
+function pluginConnectionReturnRoute(providerId) {
+  let base = '/v3';
+  try {
+    if (nav && nav.route) base = serializeRoute(nav.route, { pathname: location.pathname || '/v3' });
+  } catch { base = '/v3'; }
+  const separator = base.includes('?') ? '&' : '?';
+  return `${base}${separator}pluginConnection=return&pluginConnectionProvider=${encodeURIComponent(providerId)}`;
+}
+function setPluginConnectionResult(kind, code, providerId, message) {
+  pluginConnectionUi.result = {
+    kind,
+    code: pluginConnectionKnownCode(code),
+    providerId: pluginConnectionSafeProviderId(providerId),
+    message: String(message || ''),
+    workspaceId: state.workspaceId || '',
+  };
+  return pluginConnectionUi.result;
+}
+async function beginPluginConnection(providerId) {
+  const id = pluginConnectionSafeProviderId(providerId);
+  if (!id || pluginConnectionUi.busy[id]) return null;
+  pluginConnectionUi.busy[id] = true;
+  pluginConnectionUi.result = null;
+  pluginConnectionsChanged();
+  try {
+    const body = { returnTarget: { windowId: pluginConnectionWindowId(), route: pluginConnectionReturnRoute(id) } };
+    if (state.workspaceId) body.workspaceId = state.workspaceId;
+    const outcome = await pluginConnectionRequest(`/api/v1/plugins/connections/${encodeURIComponent(id)}/begin`, {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    const authorizationUrl = pluginConnectionAuthorizationUrl(outcome && outcome.authorizationUrl);
+    if (!outcome || outcome.ok !== true || !authorizationUrl) {
+      setPluginConnectionResult('error', 'invalid_authorization_url', id, pluginConnectionCodeMessage('invalid_authorization_url'));
+      delete pluginConnectionUi.busy[id];
+      pluginConnectionsChanged();
+      toast(pluginConnectionCodeMessage('invalid_authorization_url'));
+      return false;
+    }
+    const snapshot = pluginConnectionAttemptSnapshot(id);
+    pluginConnectionWriteAttempt(snapshot);
+    delete pluginConnectionUi.busy[id];
+    pluginConnectionsChanged();
+    location.assign(authorizationUrl);
+    return true;
+  } catch (error) {
+    const code = pluginConnectionKnownCode(error && error.code) || error?.code || 'operation_failed';
+    const safe = pluginConnectionKnownCode(code) || 'operation_failed';
+    setPluginConnectionResult('error', safe, id, pluginConnectionCodeMessage(safe));
+    delete pluginConnectionUi.busy[id];
+    pluginConnectionsChanged();
+    toast(pluginConnectionCodeMessage(safe));
+    return false;
+  }
+}
+async function pluginConnectionDisconnect(providerId, connectionId) {
+  const id = pluginConnectionSafeProviderId(providerId);
+  const cid = String(connectionId || '');
+  if (!id || !cid) return false;
+  if (pluginConnectionUi.busy[cid]) return false;
+  const record = pluginConnectionRecordsFor(id).find((c) => c.id === cid) || null;
+  const label = record ? pluginConnectionAccountLabel(record) : 'this account';
+  const providerName = (record && record.providerName) || (pluginConnectionProviderSummary(id) || {}).providerName || id;
+  let confirmed = false;
+  try {
+    confirmed = typeof confirm === 'function'
+      ? confirm(`Disconnect ${label} from ${providerName}? This removes the stored credential from this device. Your account at the provider is not changed, and access may stay active until you revoke it at the provider.`)
+      : false;
+  } catch { confirmed = false; }
+  if (!confirmed) return false;
+  pluginConnectionUi.busy[cid] = true;
+  pluginConnectionUi.result = null;
+  pluginConnectionsChanged();
+  try {
+    const scope = (pluginConnectionCache[id] && pluginConnectionCache[id].payload && pluginConnectionCache[id].payload.scope)
+      || (pluginConnectionAllPayload() && pluginConnectionAllPayload().scope) || null;
+    const body = {};
+    const workspaceId = (scope && scope.workspaceId) || state.workspaceId;
+    if (workspaceId) body.workspaceId = workspaceId;
+    const outcome = await pluginConnectionRequest(`/api/v1/plugins/connections/${encodeURIComponent(cid)}/disconnect`, {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (!outcome || outcome.ok !== true) {
+      const error = new Error('disconnect failed');
+      error.code = pluginConnectionKnownCode(outcome && outcome.code) || 'operation_failed';
+      throw error;
+    }
+    const revocation = outcome.revocation && typeof outcome.revocation === 'object' ? outcome.revocation : {};
+    pluginConnectionUi.lastRevocation = {
+      providerId: id,
+      providerName: String(revocation.providerName || providerName),
+      accountLabel: label,
+      workspaceId: state.workspaceId || '',
+      localCredentialRemoved: outcome.localCredentialRemoved === true,
+      alreadyDisconnected: outcome.alreadyDisconnected === true,
+      externalRevocationRequired: revocation.externalRevocationRequired !== false,
+      instructions: typeof revocation.instructions === 'string' ? revocation.instructions.slice(0, 800) : '',
+      url: pluginConnectionSafeHttps(revocation.url),
+    };
+    setPluginConnectionResult('success', '', id, outcome.alreadyDisconnected === true
+      ? 'That account was already disconnected. Review the provider revocation instructions below.'
+      : 'Disconnected locally. Review the provider revocation instructions below.');
+    delete pluginConnectionUi.busy[cid];
+    await Promise.all([loadPluginConnections('', { force: true }), loadPluginConnections(id, { force: true })]);
+    pluginConnectionsChanged();
+    toast('Account disconnected locally.');
+    return true;
+  } catch (error) {
+    const safe = pluginConnectionKnownCode(error && error.code) || 'operation_failed';
+    delete pluginConnectionUi.busy[cid];
+    setPluginConnectionResult('error', safe, id, pluginConnectionCodeMessage(safe));
+    pluginConnectionsChanged();
+    toast(pluginConnectionCodeMessage(safe));
+    return false;
+  }
+}
+async function pluginConnectionSetDefault(providerId, connectionId) {
+  const id = pluginConnectionSafeProviderId(providerId);
+  const cid = String(connectionId || '');
+  if (!id || !cid || pluginConnectionUi.busy[cid]) return false;
+  pluginConnectionUi.busy[cid] = true;
+  pluginConnectionUi.result = null;
+  pluginConnectionsChanged();
+  try {
+    const scope = (pluginConnectionCache[id] && pluginConnectionCache[id].payload && pluginConnectionCache[id].payload.scope)
+      || (pluginConnectionAllPayload() && pluginConnectionAllPayload().scope) || null;
+    const body = {};
+    const workspaceId = (scope && scope.workspaceId) || state.workspaceId;
+    if (workspaceId) body.workspaceId = workspaceId;
+    const outcome = await pluginConnectionRequest(`/api/v1/plugins/connections/${encodeURIComponent(cid)}/default`, {
+      method: 'POST', body: JSON.stringify(body),
+    });
+    if (!outcome || outcome.ok !== true) {
+      const error = new Error('default failed');
+      error.code = pluginConnectionKnownCode(outcome && outcome.code) || 'operation_failed';
+      throw error;
+    }
+    delete pluginConnectionUi.busy[cid];
+    setPluginConnectionResult('success', '', id, 'Default account updated.');
+    await Promise.all([loadPluginConnections('', { force: true }), loadPluginConnections(id, { force: true })]);
+    pluginConnectionsChanged();
+    toast('Default account updated.');
+    return true;
+  } catch (error) {
+    const safe = pluginConnectionKnownCode(error && error.code) || 'operation_failed';
+    delete pluginConnectionUi.busy[cid];
+    setPluginConnectionResult('error', safe, id, pluginConnectionCodeMessage(safe));
+    pluginConnectionsChanged();
+    toast(pluginConnectionCodeMessage(safe));
+    return false;
+  }
+}
+async function pluginConnectionRefresh(providerId) {
+  const id = pluginConnectionSafeProviderId(providerId);
+  if (id) await loadPluginConnections(id, { force: true });
+  await loadPluginConnections('', { force: true });
+  pluginConnectionsChanged();
+}
+function handlePluginConnectionClick(t) {
+  if (!t || !t.dataset) return false;
+  const action = t.dataset.pluginConnectionAction || '';
+  if (!action) return false;
+  const providerId = t.dataset.providerId || '';
+  const connectionId = t.dataset.connectionId || '';
+  if (action === 'connect') { beginPluginConnection(providerId).catch(() => {}); return true; }
+  if (action === 'disconnect') { pluginConnectionDisconnect(providerId, connectionId).catch(() => {}); return true; }
+  if (action === 'default') { pluginConnectionSetDefault(providerId, connectionId).catch(() => {}); return true; }
+  if (action === 'refresh') { pluginConnectionRefresh(providerId).catch(() => {}); return true; }
+  if (action === 'refresh-all') { loadPluginConnections('', { force: true }).catch(() => {}); return true; }
+  if (action === 'dismiss-result') { pluginConnectionUi.result = null; pluginConnectionsChanged(); return true; }
+  if (action === 'dismiss-revocation') { pluginConnectionUi.lastRevocation = null; pluginConnectionsChanged(); return true; }
+  return false;
+}
+
+// --- markup (every value escaped; allow-listed fields only)
+function pluginConnectionStatusBadgeHtml(status) {
+  const kind = pluginConnectionStatusKind(status);
+  return `<span class="plugin-connection-badge plugin-connection-badge--${esc(kind)}" data-plugin-connection-status-badge="${esc(kind)}">${esc(status || 'Status unavailable')}</span>`;
+}
+function pluginConnectionResultHtml() {
+  const result = pluginConnectionUi.result;
+  if (!result) return '';
+  if (result.workspaceId && state.workspaceId && result.workspaceId !== state.workspaceId) return '';
+  const kind = ['success', 'limited', 'denied', 'error', 'retry'].includes(result.kind) ? result.kind : 'error';
+  const role = kind === 'success' || kind === 'limited' ? 'status' : 'alert';
+  const providerId = pluginConnectionSafeProviderId(result.providerId);
+  const retry = providerId
+    ? `<button type="button" class="btn small primary" data-plugin-connection-action="connect" data-provider-id="${esc(providerId)}">${kind === 'success' || kind === 'limited' ? 'Connect another account' : 'Try again'}</button>`
+    : '';
+  const code = pluginConnectionKnownCode(result.code);
+  return `<div class="plugin-connection-result plugin-connection-result--${esc(kind)}" role="${role}" data-plugin-connection-result="${esc(kind)}"${code ? ` data-plugin-connection-code="${esc(code)}"` : ''}>
+    <p>${esc(result.message)}</p>
+    <div class="row">${retry}<button type="button" class="btn small ghost" data-plugin-connection-action="dismiss-result">Dismiss</button></div>
+  </div>`;
+}
+function pluginConnectionRevocationHtml() {
+  const revocation = pluginConnectionUi.lastRevocation;
+  if (!revocation) return '';
+  if (revocation.workspaceId && state.workspaceId && revocation.workspaceId !== state.workspaceId) return '';
+  const providerName = String(revocation.providerName || revocation.providerId || 'the provider');
+  const url = pluginConnectionSafeHttps(revocation.url);
+  const localLine = revocation.localCredentialRemoved
+    ? `The stored credential for ${esc(revocation.accountLabel || 'this account')} was removed from this device.`
+    : 'The runtime did not confirm that the local credential was removed. Check your vault before assuming it is gone.';
+  const externalLine = revocation.externalRevocationRequired !== false
+    ? `Disconnecting here does not revoke the app's access at ${esc(providerName)}.`
+    : '';
+  const instructions = revocation.instructions
+    ? `<p>${esc(revocation.instructions)}</p>`
+    : `<p>The runtime did not return revocation instructions. Open ${esc(providerName)} account settings and revoke this app's access manually.</p>`;
+  const link = url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open ${esc(providerName)} revocation settings <span aria-hidden="true">↗</span></a></p>` : '';
+  return `<section class="plugin-connection-revocation" role="status" aria-live="polite" data-plugin-connection-revocation data-plugin-connection-revocation-provider="${esc(String(revocation.providerId || ''))}">
+    <h3>Access at ${esc(providerName)} may still be active</h3>
+    <p>${localLine}</p>
+    ${externalLine ? `<p>${externalLine}</p>` : ''}
+    ${instructions}
+    ${link}
+    <div class="row"><button type="button" class="btn small ghost" data-plugin-connection-action="dismiss-revocation">Dismiss revocation instructions</button></div>
+  </section>`;
+}
+function pluginConnectionAccountHtml(connection, provider) {
+  if (!connection || typeof connection !== 'object' || !connection.id) return '';
+  const id = String(connection.id);
+  const providerId = String(connection.providerId || (provider && provider.providerId) || '');
+  const kind = pluginConnectionStatusKind(connection.status);
+  const label = pluginConnectionAccountLabel(connection);
+  const account = connection.account && typeof connection.account === 'object' ? connection.account : {};
+  const details = [];
+  const username = typeof account.username === 'string' ? account.username : '';
+  if (username && username.replace(/^@/, '') !== label) details.push(`@${username.replace(/^@/, '')}`);
+  if (typeof account.email === 'string' && account.email && account.email !== label) details.push(account.email);
+  if (typeof account.subject === 'string' && account.subject && account.subject !== label) details.push(`subject ${account.subject.slice(0, 80)}`);
+  const missing = Array.isArray(connection.missingScopes) ? connection.missingScopes.filter((s) => typeof s === 'string').slice(0, 20) : [];
+  const missingLine = kind === 'limited' && missing.length
+    ? `<p class="plugin-connection-missing" data-plugin-connection-missing-scopes>Missing permissions: ${missing.map((s) => `<code>${esc(s)}</code>`).join(' ')}</p>` : '';
+  const errorCode = pluginConnectionKnownCode(connection.errorCode);
+  const errorLine = errorCode && kind === 'reconnect'
+    ? `<p class="plugin-connection-error" role="status">${esc(pluginConnectionCodeMessage(errorCode))}</p>` : '';
+  const isDefault = connection.isDefault === true || (provider && provider.defaultConnectionId === id);
+  const capabilities = Array.isArray(connection.capabilities) ? connection.capabilities.length : Number(connection.usefulCapabilityCount) || 0;
+  const dates = [];
+  if (connection.connectedAt) dates.push(`connected ${fmtTime(connection.connectedAt)}`);
+  if (kind === 'disconnected' && connection.disconnectedAt) dates.push(`disconnected ${fmtTime(connection.disconnectedAt)}`);
+  if (connection.credentialExpiresAt) dates.push(`credential expires ${fmtTime(connection.credentialExpiresAt)}`);
+  const busy = !!pluginConnectionUi.busy[id];
+  let actions = '';
+  if (kind === 'reconnect') {
+    actions += `<button type="button" class="btn small primary" data-plugin-connection-action="connect" data-provider-id="${esc(providerId)}"${pluginConnectionUi.busy[providerId] ? ' disabled aria-disabled="true"' : ''}>Reconnect</button>`;
+  }
+  if (kind === 'connected' || kind === 'limited') {
+    if (!isDefault) actions += `<button type="button" class="btn small" data-plugin-connection-action="default" data-provider-id="${esc(providerId)}" data-connection-id="${esc(id)}"${busy ? ' disabled aria-disabled="true"' : ''}>Make default</button>`;
+    actions += `<button type="button" class="btn small danger" data-plugin-connection-action="disconnect" data-provider-id="${esc(providerId)}" data-connection-id="${esc(id)}"${busy ? ' disabled aria-disabled="true"' : ''}>Disconnect…</button>`;
+  }
+  return `<div class="plugin-connection-account" data-plugin-connection-account data-plugin-connection-id="${esc(id)}" data-plugin-connection-status="${esc(kind)}">
+    <div class="plugin-connection-account-main">
+      <div class="plugin-connection-account-title"><strong>${esc(label)}</strong>${pluginConnectionStatusBadgeHtml(connection.status)}${isDefault && kind !== 'disconnected' ? '<span class="badge green" data-plugin-connection-default>Default account</span>' : ''}</div>
+      ${details.length ? `<p class="muted small plugin-connection-account-meta">${esc(details.join(' · '))}</p>` : ''}
+      <p class="muted small">${capabilities} useful capabilit${capabilities === 1 ? 'y' : 'ies'}${dates.length ? ` · ${esc(dates.join(' · '))}` : ''}</p>
+      ${missingLine}
+      ${errorLine}
+    </div>
+    ${actions ? `<div class="plugin-connection-account-actions">${actions}</div>` : ''}
+  </div>`;
+}
+function pluginConnectionProviderCardHtml(provider, { detail = false } = {}) {
+  const id = String((provider && provider.providerId) || '');
+  if (!id) return '';
+  const name = String((provider && provider.providerName) || id);
+  const status = String((provider && provider.status) || 'Status unavailable');
+  const kind = pluginConnectionStatusKind(status);
+  const configured = provider && provider.configured === true;
+  const records = pluginConnectionRecordsFor(id);
+  const entry = pluginConnectionCache[id] || null;
+  const busy = !!pluginConnectionUi.busy[id];
+  const summaryLine = `${Number(provider && provider.connectedCount) || 0} connected · ${Number(provider && provider.limitedCount) || 0} limited · ${Number(provider && provider.reconnectRequiredCount) || 0} reconnect required · ${Number(provider && provider.connectionCount) || 0} recorded`;
+  const notConfigured = !configured
+    ? `<p class="plugin-connection-note" data-plugin-connection-not-configured><strong>Not configured.</strong> No OAuth client ID and redirect URI are set for ${esc(name)} in this runtime. Add SHALL_PLUGIN_CONNECTION_FLOWS to enable browser authorization; no account can be connected yet.</p>`
+    : '';
+  const detailError = entry && entry.error
+    ? `<div class="plugin-connection-error" role="alert" data-plugin-connection-load-error data-plugin-connection-code="${esc(pluginConnectionKnownCode(entry.code) || 'operation_failed')}"><p>${esc(entry.error)}</p><button type="button" class="btn small" data-plugin-connection-action="refresh" data-provider-id="${esc(id)}">Retry</button></div>`
+    : '';
+  const loading = !!(entry && entry.loading && !entry.loaded);
+  const accounts = records.length
+    ? records.map((connection) => pluginConnectionAccountHtml(connection, provider)).join('')
+    : (loading ? '' : '<p class="muted small" data-plugin-connection-empty>No accounts connected for this provider yet.</p>');
+  const connectLabel = kind === 'connected' || kind === 'limited' ? 'Connect another account' : 'Begin connect';
+  return `<article class="plugin-connection-card" data-plugin-connection-provider="${esc(id)}" data-plugin-connection-status="${esc(kind)}">
+    <header class="plugin-connection-card-head">
+      <div><h3>${esc(name)}</h3><p class="muted small"><code>${esc(id)}</code> · ${configured ? 'Configured in this runtime' : 'Not configured in this runtime'}</p></div>
+      ${pluginConnectionStatusBadgeHtml(status)}
+    </header>
+    <p class="muted small" data-plugin-connection-summary>${esc(summaryLine)}</p>
+    ${notConfigured}
+    ${detailError}
+    ${loading ? '<p class="muted small" role="status" data-plugin-connection-loading>Loading accounts for this provider…</p>' : ''}
+    <div class="plugin-connection-accounts">${accounts}</div>
+    <div class="plugin-connection-card-actions">
+      ${configured ? `<button type="button" class="btn small primary" data-plugin-connection-action="connect" data-provider-id="${esc(id)}"${busy ? ' disabled aria-disabled="true"' : ''}>${busy ? 'Working…' : esc(connectLabel)}</button>` : ''}
+      <button type="button" class="btn small ghost" data-plugin-connection-action="refresh" data-provider-id="${esc(id)}">Refresh</button>
+    </div>
+  </article>`;
+}
+function pluginConnectionConnectedCount() {
+  const payload = pluginConnectionAllPayload();
+  const records = Array.isArray(payload && payload.connections) ? payload.connections : [];
+  let total = records.filter((c) => c && (c.status === 'Connected' || c.status === 'Connected · Limited')).length;
+  if (!total && payload && Array.isArray(payload.providers)) total = payload.providers.reduce((sum, p) => sum + (Number(p && p.activeConnectionCount) || 0), 0);
+  return total;
+}
+function pluginConnectionsViewHtml() {
+  const entry = pluginConnectionCache[''] || null;
+  const payload = entry && entry.payload ? entry.payload : null;
+  const providers = payload && Array.isArray(payload.providers) ? payload.providers.filter((p) => p && typeof p === 'object' && p.providerId) : [];
+  const loading = !!(entry && entry.loading && !entry.loaded);
+  const errorHtml = entry && entry.error
+    ? `<div class="plugin-connection-error" role="alert" data-plugin-connection-load-error data-plugin-connection-code="${esc(pluginConnectionKnownCode(entry.code) || 'operation_failed')}"><p>${esc(entry.error)}</p><button type="button" class="btn small" data-plugin-connection-action="refresh-all">Retry accounts</button></div>`
+    : '';
+  const cards = providers.map((provider) => pluginConnectionProviderCardHtml(provider)).join('');
+  const vault = payload && payload.vault && typeof payload.vault === 'object' ? payload.vault : null;
+  const persistence = payload && payload.persistence && typeof payload.persistence === 'object' ? payload.persistence : null;
+  const storageBits = [];
+  if (vault) storageBits.push(`Credential vault: <strong>${esc(String(vault.backend || 'unknown'))}</strong> (${vault.persistent === true ? 'persistent' : vault.persistent === false ? 'not persistent' : 'persistence not reported'})`);
+  if (persistence) storageBits.push(`Connection metadata: <strong>${esc(String(persistence.metadata || 'unknown'))}</strong>`);
+  return `<section class="plugin-connections" data-plugin-connections-root aria-labelledby="v3-plugin-connections-title">
+    <div class="plugin-connections-head">
+      <div><h2 id="v3-plugin-connections-title">Connected accounts</h2><p class="muted small">Provider accounts connected through the runtime's OAuth lifecycle. Tokens stay in the credential vault and are never displayed here.</p></div>
+      <button type="button" class="btn small" data-plugin-connection-action="refresh-all"${loading ? ' disabled aria-disabled="true"' : ''}>Refresh accounts</button>
+    </div>
+    ${pluginConnectionResultHtml()}
+    ${pluginConnectionRevocationHtml()}
+    ${errorHtml}
+    ${loading ? '<div class="card plugins-loading" role="status">Loading connected accounts…</div>' : ''}
+    ${!loading && !errorHtml && !providers.length ? '<div class="empty"><h3>No connection providers</h3><p>This runtime reports no OAuth connection providers. Configure a provider flow to connect an account.</p></div>' : ''}
+    <div class="plugin-connection-cards">${cards}</div>
+    ${storageBits.length ? `<p class="plugin-connections-storage muted small">${storageBits.join(' · ')}</p>` : ''}
+    <p class="plugin-connections-disclaimer muted small">Disconnecting removes the local vault credential only. Access at the provider must be revoked separately — each disconnect shows the provider's revocation instructions.</p>
+  </section>`;
+}
+function pluginConnectionDetailHtml(providerId) {
+  const id = pluginConnectionSafeProviderId(providerId);
+  if (!id) return '';
+  const summary = pluginConnectionProviderSummary(id);
+  if (!summary) return '';
+  const entry = pluginConnectionCache[id] || null;
+  return `<section class="plugin-connection-panel" data-plugin-connection-panel data-plugin-connection-provider="${esc(id)}" aria-labelledby="v3-plugin-connection-panel-title" aria-busy="${entry && entry.loading ? 'true' : 'false'}">
+    <h3 id="v3-plugin-connection-panel-title">Connected accounts</h3>
+    <p class="muted small">Account status from the runtime connection API for this workspace. Tokens are never shown.</p>
+    ${pluginConnectionResultHtml()}
+    ${pluginConnectionRevocationHtml()}
+    ${pluginConnectionProviderCardHtml(summary, { detail: true })}
+  </section>`;
+}
+pluginConnectionCaptureReturnFromLocation();
 
 // --- Settings → Appearance → Logo motion (System / On / Off) ---
 function logoMotionSettingsHtml() {
@@ -8200,6 +9083,7 @@ function handleViewClick(e) {
   if (state.view === 'plugins') {
     if (t.dataset.pluginTab) { setPluginsTab(t.dataset.pluginTab); return; }
     if (t.hasAttribute('data-plugin-discover-retry')) { reloadPluginExplorer().catch((error) => toast(pluginErrorMessage(error))); return; }
+    if (t.dataset.pluginConnectionAction) { handlePluginConnectionClick(t); return; }
     if (t.dataset.pdAction) { handlePluginDiscoverClick(t); return; }
     if (t.hasAttribute('data-plugin-create')) { openPluginCreateModal(); return; }
     if (t.dataset.pluginEnable) { pluginAction(t.dataset.pluginEnable, 'enable'); return; }
