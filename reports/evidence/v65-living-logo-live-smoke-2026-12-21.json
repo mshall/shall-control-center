@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "normal": {
+    "svgCount": 4,
+    "ids": [],
+    "visible": [
+      "shall-logo-motion shall-logo-motion--light"
+    ],
+    "animation": "shall-lm-breathe",
+    "runtime": true,
+    "themes": "block/none"
+  },
+  "afterTheme": {
+    "theme": "dark",
+    "light": "none",
+    "dark": "block"
+  },
+  "reduced": {
+    "pref": "system",
+    "animations": [
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none",
+      "none"
+    ],
+    "active": 0
+  },
+  "consoleErrors": [],
+  "limits": [
+    "Temporary runtime; Chromium headless light theme at 1280x900; motion verified via computed style, not a video recording."
+  ]
+}

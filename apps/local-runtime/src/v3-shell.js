@@ -43,7 +43,7 @@ export function renderV3Shell({ brand } = {}) {
   <aside id="v3-sidebar" class="sidebar" aria-label="Workspace navigation">
     <div class="side-head">
       <a class="brand" href="/v3">
-        <span class="brand-wordmark">${renderLogoMotionSvg(SHALL_LOGO_LIGHT_SVG, { idPrefix: 'shall-lm-brand-light', variant: 'light', label: 'Shall' })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}<span hidden aria-hidden="true" data-shall-logo-static-fallback>${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span></span>
+        <span class="brand-wordmark">${renderLogoMotionSvg(SHALL_LOGO_LIGHT_SVG, { idPrefix: 'shall-lm-brand-light', variant: 'light', label: 'Shall' })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}<span hidden aria-hidden="true" data-shall-logo-static-fallback>${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span></span>
         <span class="brand-compact">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-brand-mark', variant: 'mark', decorative: true })}</span>
       </a>
       <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar (⇤)">⇤</button>
