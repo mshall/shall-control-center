@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-239 — Emergency live E2E + repair API/executor + reconciled registers merged; 1515 tests
+
+**Status: goal round 43; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w90: live Chromium + real scheduler/gate worker: Stop Current Task requested→409 confirm→ack→confirmed→resume; banner/effects/audit match API; pause_workspace preserves queued and freezes dispatch 700ms; goal still paused after resume until GoalService.resume; mobile 390; 7 labels/scopes; opt-in E2E 1/1 pass in main; 6 screenshots.
+- Merged w89: repair preview/apply/audit routes + repairExecutor: bounded collector, 64-hex planFingerprint+confirm, re-observe TOCTOU refusal, exclusive SHA-256 verified backups, allow-listed planner ready actions only, separate repair-audit.sqlite so owner DB byte-identical, owner-only auth gate; 8 tests. No repair UI/background/live fault injection.
+- Merged w91 reconciled registers/crosswalk at 01fabc8. Full suite **1515 tests, 1506 pass, 0 fail, 9 skipped**. No active workers.
+
 ## CP-2026-12-22-238 — Audit failures fixed: Discover Escape live UI pass; channel isolation re-evidenced; 1506 tests
 
 **Status: goal round 42; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
