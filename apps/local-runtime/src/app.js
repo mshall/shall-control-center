@@ -976,8 +976,12 @@ export function createApp({
       if (!ctx || ctx.projectId !== run.project_id) throw new Error('run has no valid immutable execution context');
       const promptMode = run.permission_mode ?? 'auto';
       permissions.resolvePromptPermission({ projectId: run.project_id, userId: bootstrap.owner.id, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null });
-      if (promptMode === 'manual' && ['execute','autonomous'].includes(run.mode)) return { status: 'blocked', error: 'Manual permission mode does not execute state-changing runs.' };
-      pushStep(run.id, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority} · mode ${run.mode} · permission ${promptMode}`);
+      let manualApprovedOnce = false;
+      if (promptMode === 'manual' && ['execute','autonomous'].includes(run.mode)) {
+        try { permissions.claimManualProposal({ id: run.manual_proposal_id, promptId: run.id, userId: bootstrap.owner.id, projectId: run.project_id }); manualApprovedOnce = true; pushStep(run.id, 'Manual approval consumed', 'one-shot owner approval for this run'); }
+        catch (error) { return { status: 'blocked', error: error.message, code: error.code ?? 'permission/manual-approval-required' }; }
+      }
+      pushStep(run.id, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority} · mode ${run.mode} · permission ${promptMode}${manualApprovedOnce ? ' · approved once' : ''}`);
       pushStep(run.id, 'Context', `project ${ctx.projectId} · repository ${ctx.repositoryId ?? 'none'} · execution ${ctx.executionId}`);
 
       const guard = guardAiRequest({ payload: run.prompt_text, channel: 'local_model', contentClassifier: classifyContent });
@@ -1249,8 +1253,8 @@ export function createApp({
     try { promptPermission = permissions.resolvePromptPermission({ projectId: body.projectId, userId: bootstrap.owner.id, permissionMode, permissionGrantId: body.permissionGrantId ?? null }); }
     catch (error) { return c.json({ error: error.message, code: error.code ?? 'permission/invalid' }, 400); }
     const requestedMode = body.mode ?? 'ask';
-    if (permissionMode === 'manual' && ['execute','autonomous'].includes(requestedMode)) return c.json({ error: 'Manual permission allows read, plan and proposal only; executing or state-changing runs need Auto or a verified Full Admin Access grant.', code: 'permission/manual-readonly' }, 400);
-    const effectivePermissionProfile = permissionMode === 'full_admin' ? (['execute','autonomous'].includes(requestedMode) ? 'owner-authorized' : undefined) : permissionMode === 'manual' ? 'read-only' : (['ask-only','read-only','project-default'].includes(body.permissionProfile) ? body.permissionProfile : undefined);
+    const manualApprovalRequired = permissionMode === 'manual' && ['execute','autonomous'].includes(requestedMode);
+    const effectivePermissionProfile = permissionMode === 'full_admin' ? (['execute','autonomous'].includes(requestedMode) ? 'owner-authorized' : undefined) : permissionMode === 'manual' ? (manualApprovalRequired ? 'workspace-write' : 'read-only') : (['ask-only','read-only','project-default'].includes(body.permissionProfile) ? body.permissionProfile : undefined);
     const requestedModelId = body.modelId == null || body.modelId === '' || body.modelId === 'auto' ? null : String(body.modelId);
     let selectedModel = null;
     if (requestedModelId) {
@@ -1294,7 +1298,7 @@ export function createApp({
     const id = `pr_${randomUUID().slice(0, 8)}`;
     const priority = ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium';
     const position = db.prepare("SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND status = 'queued'").get(ctx.projectId).c + 1;
-    const initialStatus = body.queueOnly === true ? 'waiting' : 'queued';
+    const initialStatus = (body.queueOnly === true || manualApprovalRequired) ? 'waiting' : 'queued';
     // Conversational modes bind a local model at enqueue; if none exists they
     // honestly wait instead of creating a work item or calling a paid API.
     const capacity = (ctx.mode === 'execute' || ctx.mode === 'autonomous') ? null : (() => {
@@ -1310,12 +1314,12 @@ export function createApp({
       db.prepare(`INSERT INTO prompt_runs
           (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
            conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json,
-           permission_mode, permission_grant_id, requested_model_id)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+           permission_mode, permission_grant_id, requested_model_id, manual_proposal_id)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
         id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
         conversation.id, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
         initialStatus, JSON.stringify(commandId ? { commandId } : (body.metadata && typeof body.metadata === 'object' ? body.metadata : {})),
-        permissionMode, promptPermission.grant?.id ?? null, requestedModelId,
+        permissionMode, promptPermission.grant?.id ?? null, requestedModelId, null,
       );
     } catch (error) {
       if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
@@ -1327,6 +1331,12 @@ export function createApp({
       throw error;
     }
     persistExecutionContext(db, ctx, { promptRunId: id });
+    let proposal = null;
+    if (manualApprovalRequired) {
+      proposal = permissions.createProposal({ userId: bootstrap.owner.id, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId: conversation.id, backlogId, attachmentIds }, ttlSeconds: 3600 });
+      db.prepare('UPDATE prompt_runs SET manual_proposal_id = ?, updated_at = ? WHERE id = ?').run(proposal.id, new Date().toISOString(), id);
+      pushStep(id, 'Manual approval required', `proposal ${proposal.id} · scope project ${ctx.projectId} · expires ${proposal.expiresAt}`);
+    }
     const linkAttachment = db.prepare('UPDATE attachments SET prompt_run_id = ? WHERE id = ? AND project_id = ?');
     for (const attachmentId of attachmentIds) linkAttachment.run(id, attachmentId, ctx.projectId);
     conversations.markMessage(conversation.id, ctx.projectId, { titleHint: title });
@@ -1336,7 +1346,7 @@ export function createApp({
     }
     pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
     scheduler.kick();
-    return c.json({ id, position, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId }, 201);
+    return c.json({ id, position, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -2588,7 +2598,10 @@ export function createApp({
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
     const status = c.req.query('status') === 'all' ? 'all' : 'open';
-    return c.json(inbox.list({ projectId, status }));
+    const base = inbox.list({ projectId, status });
+    const proposals = status === 'open' ? permissions.listProposals({ projectId, userId: bootstrap.owner.id, state: 'pending' }).map((p) => ({ id: `proposal:${p.id}`, source: 'manual_proposal', refId: p.id, projectId: p.projectId, promptId: p.promptId ?? null, promptTitle: p.payload?.title ?? null, title: `Manual action proposal: ${p.payload?.title || p.payload?.promptText?.slice(0, 80) || p.requestedMode}`, kind: 'manual_proposal', detail: `Approve once for one state-changing ${p.requestedMode} run in project ${p.projectId}. Requested action: ${p.payload?.promptText || ''}`, requestedBy: 'Manual permission policy', createdAt: p.createdAt, status: 'pending', options: ['Approve once', 'Reject'], requiresReauthentication: false, resolvable: true, resolutionEndpoint: `/api/v1/permission-proposals/${p.id}/decide`, expiresAt: p.expiresAt })) : [];
+    const items = [...proposals, ...base.items]; const bySource = items.reduce((acc, item) => { acc[item.source] = (acc[item.source] ?? 0) + 1; return acc; }, {}); const byProject = items.reduce((acc, item) => { const key = item.projectId ?? 'unscoped'; acc[key] = (acc[key] ?? 0) + 1; return acc; }, {});
+    return c.json({ ...base, items, counts: { open: items.length, actions: bySource.action_item ?? 0, manualProposals: bySource.manual_proposal ?? 0, approvals: bySource.approval ?? 0, bySource, byProject } });
   });
   app.post('/api/v1/action-items', async (c) => {
     const body = await c.req.json().catch(() => ({}));
@@ -2787,6 +2800,9 @@ export function createApp({
   app.post('/api/v1/permissions/grants/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/permissions/revoke-all', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' })); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/permissions/audit', (c) => { try { return c.json({ events: permissions.events({ projectId: c.req.query('projectId') ?? null, userId: bootstrap.owner.id, limit: Number(c.req.query('limit') ?? 100) }) }); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/permission-proposals', (c) => { try { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ proposals: permissions.listProposals({ projectId, userId: bootstrap.owner.id, state: c.req.query('state') ?? 'pending' }), manualApproval: 'Approve once permits one state-changing run; reject cancels it. No automatic approval and no paid fallback.' }); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/permission-proposals/:id', (c) => { try { const p = permissions.getProposal(c.req.param('id')); if (!p || p.userId !== bootstrap.owner.id) return c.json({ error: 'permission proposal not found' }, 404); return c.json(p); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permission-proposals/:id/decide', async (c) => { const body = await c.req.json().catch(() => ({})); try { const proposal = permissions.decideProposal(c.req.param('id'), { userId: bootstrap.owner.id, decision: body.decision ?? 'reject', note: body.note ?? null }); const prompt = proposal.promptId ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(proposal.promptId) : null; let promptStatus = prompt?.status ?? null; if (prompt) { if (proposal.state === 'approved' && prompt.status === 'waiting') { db.prepare("UPDATE prompt_runs SET status='queued', updated_at=? WHERE id=?").run(new Date().toISOString(), prompt.id); promptStatus = 'queued'; pushStep(prompt.id, 'Manual proposal approved once', `proposal ${proposal.id} · one-shot owner approval; policy gates still apply`); scheduler.kick(); } else if (proposal.state === 'rejected' && ['waiting','queued'].includes(prompt.status)) { db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=?, updated_at=? WHERE id=?").run(new Date().toISOString(), new Date().toISOString(), prompt.id); promptStatus = 'cancelled'; pushStep(prompt.id, 'Manual proposal rejected', `proposal ${proposal.id} · ${body.note ?? 'owner rejected'}`); } } return c.json({ proposal, promptId: proposal.promptId ?? null, promptStatus }); } catch (error) { return productError(c, error); } });
 
   // --- V6.0 Game Studio foundation -------------------------------------------
   app.get('/api/v1/game-studio/games', (c) => { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ games: gameStudio.listGames({ projectId }) }); });

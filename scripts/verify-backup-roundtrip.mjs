@@ -963,6 +963,7 @@ export function seedFullApplicationState(db, { dataDir }) {
 
   insert('permission_grants', { id: 'pg_syn_1', user_id: 'u_owner', project_id: 'p_alpha', mode: 'full_admin', scope_type: 'session', scope_id: 'sess_syn', ttl_seconds: 3600, metadata_json: '{}', created_at: T0, expires_at: '2027-01-01T00:00:00.000Z', revoked_at: null, revoked_reason: null });
   insert('permission_events', { id: 'pe_syn_1', grant_id: 'pg_syn_1', user_id: 'u_owner', event_type: 'grant_created', detail_json: '{"projectId":"p_alpha"}', created_at: T0 });
+  insert('permission_proposals', { id: 'pp_syn_1', user_id: 'u_owner', project_id: 'p_alpha', prompt_id: null, requested_mode: 'execute', payload_json: '{"promptText":"synthetic proposal"}', state: 'pending', created_at: T0, expires_at: '2027-01-01T00:00:00.000Z', decided_at: null, decided_by: null, decision_note: null, consumed_at: null });
   insert('game_budgets', { game_id: 'gp_syn_1', monthly_limit_cents: 0, spent_cents: 0, currency: 'USD', updated_at: T0 });
   insert('game_cost_events', { id: 'gce_syn_1', game_id: 'gp_syn_1', kind: 'estimate', amount_cents: 0, category: 'synthetic', description: 'synthetic fixture estimate', created_at: T0 });
   insert('game_creative_providers', { id: 'prov_syn_1', name: 'Synthetic provider', categories_json: '["2d_visuals"]', license: 'synthetic fixture only', cost_class: 'free', integration_key: null, status: 'catalog_only', notes: 'fixture', created_at: T0, updated_at: T0 });

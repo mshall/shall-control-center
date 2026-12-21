@@ -1,5 +1,16 @@
 # Current Checkpoint
 
+## CP-2026-12-21-098 — V6 Manual action proposals: review, approve once or reject; Auto stays uninterrupted
+
+**Status: private development branch; 592 tests (591 pass, 1 skipped); goal active.**
+
+- Migration `0050_v6_manual_proposals`: `permission_proposals` (pending/approved/rejected, payload, prompt binding, owner decision, expiry, one-shot consumed timestamp) and `prompt_runs.manual_proposal_id`.
+- `PermissionService`: create/list/get/decide/claim proposals; audit events `manual_proposal_created|approved|rejected|consumed` (grant_id null, projectId in detail); 1h default expiry, owner-only matching, quote/consume once, reject/cancel, expired/decided fail closed.
+- Prompt flow: Manual execute/autonomous now creates a waiting prompt (context workspace-write only gated by worker) + pending action proposal instead of 400; Chat message shows "Awaiting manual approval" + Review proposal; Action Required/inbox merges pending proposals with exact requested action, project/mode/expiry and Approve once / Reject; `POST /api/v1/permission-proposals/:id/decide` approves -> queues prompt, rejects -> cancels; worker claims/consumes approval once before any state change; missing/consumed/mismatched proposal blocks.
+- Auto execute still queues directly with no manual proposal (policy approvals remain). Manual read/plan asks remain read-only. UI resolveAction supports manual_proposal decisions and inbox badge counts include them.
+- Evidence: `reports/evidence/v6-manual-proposals-qa-2026-12-21.json`; `v6-manual-proposal-pending-chat.png`, `v6-manual-proposal-actions.png`; browser QA verified staging/waiting + exact action card, approve-once queues and consumed timestamp, reject cancels, Auto creates queued prompt with 0 proposals, zero console errors. Product test added proposal lifecycle; API test updated Manual semantics + inbox/approve/reject + Auto.
+- Limits: proposal is exact requested action/scope, not an AI-authored code diff preview; no per-tool approval inside an approved run; in-flight provider CLI revocation still pending; pending/approved proposal expiry 1h; approved once may still end blocked/waiting on capacity/policy.
+
 ## CP-2026-12-21-097 — V6 playable reference game: Lantern Meadows web vertical slice
 
 **Status: private development branch; 591 tests (590 pass, 1 skipped); goal active. Commits de1ffc9 + 695db9b (tracked validated dist).**

@@ -13,13 +13,24 @@ test('V6 permission API enforces Manual read-only and Full Admin requires a live
     const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Permission QA', kind: 'greenfield' })).json.project;
     const base = { projectId: project.id, promptText: 'Permission gate check', queueOnly: true, mode: 'execute' };
     const manual = await request(runtime.app, '/api/v1/prompts', 'POST', { ...base, permissionMode: 'manual' });
-    assert.equal(manual.res.status, 400); assert.equal(manual.json.code, 'permission/manual-readonly'); assert.match(manual.json.error, /Manual permission allows read/);
+    assert.equal(manual.res.status, 201); assert.equal(manual.json.approvalRequired, true); assert.ok(manual.json.proposalId);
+    const manualRow = runtime.db.prepare('SELECT status, permission_mode, manual_proposal_id, context_json FROM prompt_runs WHERE id = ?').get(manual.json.id);
+    assert.equal(manualRow.status, 'waiting'); assert.equal(manualRow.permission_mode, 'manual'); assert.equal(manualRow.manual_proposal_id, manual.json.proposalId); assert.equal(JSON.parse(manualRow.context_json).permissionProfile, 'workspace-write');
+    const inbox = await request(runtime.app, `/api/v1/inbox?projectId=${project.id}`); assert.ok(inbox.json.items.some((i) => i.source === 'manual_proposal' && i.refId === manual.json.proposalId)); assert.ok(inbox.json.counts.manualProposals >= 1); assert.match(inbox.json.items.find((i) => i.refId === manual.json.proposalId).detail, /Requested action: Permission gate check/);
+    const approveManual = await request(runtime.app, `/api/v1/permission-proposals/${manual.json.proposalId}/decide`, 'POST', { decision: 'approve_once', note: 'owner reviewed exact scope' });
+    assert.equal(approveManual.res.status, 200); assert.equal(approveManual.json.proposal.state, 'approved'); assert.equal(approveManual.json.promptStatus, 'queued');
+    assert.equal(runtime.db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(manual.json.id).status, 'queued');
+    const rejectedPrompt = await request(runtime.app, '/api/v1/prompts', 'POST', { ...base, promptText: 'Reject this manual action', permissionMode: 'manual' });
+    assert.equal(rejectedPrompt.res.status, 201); assert.equal(rejectedPrompt.json.approvalRequired, true);
+    const rejected = await request(runtime.app, `/api/v1/permission-proposals/${rejectedPrompt.json.proposalId}/decide`, 'POST', { decision: 'reject', note: 'do not change files' });
+    assert.equal(rejected.json.proposal.state, 'rejected'); assert.equal(rejected.json.promptStatus, 'cancelled');
+    assert.equal(runtime.db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(rejectedPrompt.json.id).status, 'cancelled');
     const manualAsk = await request(runtime.app, '/api/v1/prompts', 'POST', { ...base, mode: 'ask', permissionMode: 'manual', promptText: 'Manual read only question' });
     assert.equal(manualAsk.res.status, 201); assert.equal(manualAsk.json.permissionMode, 'manual');
     const noGrant = await request(runtime.app, '/api/v1/prompts', 'POST', { ...base, permissionMode: 'full_admin' });
     assert.equal(noGrant.res.status, 400); assert.equal(noGrant.json.code, 'permission/grant-required');
     const forged = await request(runtime.app, '/api/v1/prompts', 'POST', { ...base, permissionMode: 'auto', permissionProfile: 'owner-authorized' });
-    assert.equal(forged.res.status, 201); // auto keeps policy-bounded default; client cannot inject owner-authorized
+    assert.equal(forged.res.status, 201); assert.equal(forged.json.approvalRequired, false); assert.equal(forged.json.permissionMode, 'auto'); // auto keeps policy-bounded default; client cannot inject owner-authorized and needs no manual proposal
     const grantResponse = await request(runtime.app, '/api/v1/permissions/grants', 'POST', { projectId: project.id, mode: 'full_admin', scopeType: 'session', scopeId: 'qa-session', ttlSeconds: 3600 });
     assert.equal(grantResponse.res.status, 201); const grant = grantResponse.json; assert.equal(grant.status, 'active'); assert.equal(grant.scopeType, 'session');
     const status = await request(runtime.app, `/api/v1/permissions/status?projectId=${project.id}`); assert.equal(status.res.status, 200); assert.ok(status.json.activeGrants.some((g) => g.id === grant.id)); assert.equal(status.json.modes.find((m) => m.mode === 'full_admin').label, 'Full Admin Access');

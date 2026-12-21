@@ -8,7 +8,7 @@ This is an enforcement foundation, not a blanket sandbox guarantee.
 | UI option | Backend meaning | State-changing prompt |
 |---|---|---|
 | **Auto** | Policy-bounded defaults; client-supplied escalation profiles are ignored | Allowed within existing runtime policy, project/repository gate and $0 paid fallback policy |
-| **Manual** | Read/plan/proposal only (`read-only`, L1) | `execute` / `autonomous` rejected with `permission/manual-readonly`; read/plan asks allowed |
+| **Manual** | Read/plan/proposal only (`read-only`, L1) | `execute` / `autonomous` creates a waiting prompt + reviewable action proposal; read/plan asks allowed |
 | **Full Admin Access** | Explicit owner-issued grant (`owner-authorized`, L4) scoped to one project | Allowed only while grant is active, unexpired, unrevoked and belongs to user+project; rechecked before run, dispatch and local-coder model turns |
 
 Spending authorization, provider policy, project isolation, classification and
@@ -40,6 +40,17 @@ status/expiry and a Revoke button are shown in the composer; Settings shows the
 Permissions card and Revoke. Revocation is immediate for new submissions and
 for subsequent model turns/checkpoints.
 
+### Manual action proposals (CP-098)
+
+Manual `execute`/`autonomous` prompts are staged as `waiting` with a pending
+`permission_proposals` record and shown in Chat as **Awaiting manual approval**
+and in Action Required with the exact requested action, mode, project and
+expiry. **Approve once** changes the prompt to queued; the worker claims and
+consumes the one-shot approval before any state change. **Reject** cancels the
+prompt. The proposal is an action-scope review, not a code-diff preview; policy
+gates/capacity can still block after approval, and no per-tool approval UI is
+added inside an approved run. Auto prompts need no manual proposal.
+
 ## Explicit model selection
 
 The composer sends `modelId` from `/api/v1/models`. Only installed local Ollama
@@ -56,7 +67,7 @@ See CP-095, `TEST_EVIDENCE.md`, `permissions.test.js`, `v6-permissions.test.js`,
 `reports/evidence/v6-permissions-qa-2026-12-21.json` and
 `reports/screenshots/v6-permissions-*.png`.
 
-Not yet implemented: Manual reviewable diff/proposal with approve-once/reject
-and per-action approval queue; interrupting a provider-CLI dispatch already
-in flight on revocation; actual full-admin code-editing run against an installed
-local model. No paid fallback/spend was enabled.
+Not yet implemented: AI-authored code-diff proposal preview before approval;
+per-tool approval inside an approved run; interrupting a provider-CLI dispatch
+already in flight on revocation; actual full-admin code-editing run against an
+installed local model. No paid fallback/spend was enabled.

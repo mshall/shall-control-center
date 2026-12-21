@@ -1,0 +1,38 @@
+{
+  "proposal1": {
+    "id": "pp_043eb6e6-04c",
+    "state": "pending",
+    "requestedMode": "execute",
+    "promptStatus": "waiting",
+    "contextProfile": "workspace-write"
+  },
+  "chatPendingIncludes": true,
+  "actionsTextIncludes": true,
+  "approved": {
+    "state": "approved",
+    "decidedBy": "u_ce2b6aaf6f8969a4",
+    "decidedAt": true,
+    "consumedAt": "2026-12-21T10:55:28.801Z",
+    "promptStatus": "waiting",
+    "audit": [
+      "manual_proposal_consumed",
+      "manual_proposal_approved",
+      "manual_proposal_created"
+    ],
+    "inboxHasProposal": false
+  },
+  "rejected": {
+    "state": "rejected",
+    "promptStatus": "cancelled",
+    "decidedBy": "u_ce2b6aaf6f8969a4",
+    "note": "Rejected from Action Required"
+  },
+  "auto": {
+    "approvalRequired": true,
+    "status": "queued",
+    "permissionMode": "auto",
+    "proposalCount": 0,
+    "toast": "Sent to the authoritative scheduler."
+  },
+  "consoleErrors": []
+}

@@ -559,7 +559,8 @@ function renderMessage(m) {
   } else if (m.error) {
     output = `<div class="muted" dir="auto" style="color:var(--red);">${esc(m.error)}</div>`;
   } else if (['running','queued','waiting'].includes(m.status)) {
-    output = `<div class="muted">${m.status === 'running' ? 'Working…' : m.status === 'waiting' ? 'Waiting for an available local model or capacity.' : 'Queued — the authoritative scheduler will pick this up.'}</div>`;
+    const manualPending = m.status === 'waiting' && m.permission_mode === 'manual' && ['execute','autonomous'].includes(m.mode);
+    output = manualPending ? '<div class="muted">Awaiting manual approval — review the action proposal in Action Required. Approve once or reject it there; nothing has executed yet.</div>' : `<div class="muted">${m.status === 'running' ? 'Working…' : m.status === 'waiting' ? 'Waiting for an available local model or capacity.' : 'Queued — the authoritative scheduler will pick this up.'}</div>`;
   } else if (m.status === 'cancelled') {
     output = `<div class="muted">Cancelled by owner.</div>`;
   } else {
@@ -568,6 +569,7 @@ function renderMessage(m) {
   const controls = `<div class="message-actions">
     ${['running','queued','waiting'].includes(m.status) ? `<button class="btn small ghost" data-cancel-prompt="${esc(m.id)}">Stop</button>` : ''}
     <button class="btn small ghost" data-open-progress="${esc(m.id)}">Progress &amp; evidence</button>
+    ${m.status === 'waiting' && m.permission_mode === 'manual' && ['execute','autonomous'].includes(m.mode) ? '<button class="btn small primary" data-view="actions">Review proposal</button>' : ''}
     <button class="btn small ghost" data-message-actions="${esc(m.id)}">More</button></div>`;
   return `<div class="message user" data-message-id="${esc(m.id)}">
     <div class="bubble-user" dir="auto">${esc(m.prompt_text)}</div></div>
@@ -663,7 +665,7 @@ async function sendPrompt() {
     const key = `shall.v3.draft.${state.projectId}.${state.conversationId || 'new'}`; localStorage.removeItem(key);
     await loadConversations();
     if (state.view !== 'chat') { state.primaryTab = 'chat'; await setView('chat'); } else await loadChat({ forceBottom: true });
-    toast(queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
+    toast(created.approvalRequired ? 'Manual proposal submitted — review it in Action Required. Nothing has executed yet.' : queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; }
 }
@@ -912,7 +914,7 @@ function renderActions() {
   const html = items.length ? items.map((a) => `<article class="action-item" data-action-id="${esc(a.id)}">
     <div class="action-main"><div class="action-title">${esc(a.title)}</div>
       <div class="action-detail">${esc(a.detail || 'The agent needs your decision to continue safely.')}</div>
-      <div class="backlog-meta"><span class="badge orange">${esc(a.source === 'approval' ? 'approval' : a.kind)}</span>${a.promptTitle ? `<span>${esc(a.promptTitle)}</span>` : ''}<span>from ${esc(a.requestedBy || 'agent')}</span>${a.createdAt ? `<span>${esc(fmtTime(a.createdAt))}</span>` : ''}${a.expiresAt ? `<span>expires ${esc(fmtTime(a.expiresAt))}</span>` : ''}${a.requiresReauthentication ? '<span class="badge red">reauthentication required</span>' : ''}</div>
+      <div class="backlog-meta"><span class="badge orange">${esc(a.source === 'manual_proposal' ? 'manual approval' : a.source === 'approval' ? 'approval' : a.kind)}</span>${a.promptTitle ? `<span>${esc(a.promptTitle)}</span>` : ''}<span>from ${esc(a.requestedBy || 'agent')}</span>${a.createdAt ? `<span>${esc(fmtTime(a.createdAt))}</span>` : ''}${a.expiresAt ? `<span>expires ${esc(fmtTime(a.expiresAt))}</span>` : ''}${a.requiresReauthentication ? '<span class="badge red">reauthentication required</span>' : ''}</div>
       ${(a.options || []).length ? `<div class="muted small" style="margin-top:7px;">Options: ${a.options.map((o) => esc(typeof o === 'string' ? o : o.label || o.value || JSON.stringify(o))).join(' · ')}</div>` : ''}
       <div class="row" style="margin-top:10px;"><button class="btn small primary" data-resolve-action="${esc(a.id)}" data-status="resolved">Approve / Resolve</button><button class="btn small" data-resolve-action="${esc(a.id)}" data-status="rejected">Reject</button>${a.source === 'approval' ? '' : `<button class="btn small ghost" data-resolve-action="${esc(a.id)}" data-status="deferred">Defer</button>`}${a.promptId ? `<button class="btn small ghost" data-open-progress="${esc(a.promptId)}">View progress</button>` : ''}</div>
     </div></article>`).join('') : `<div class="empty"><h3>Nothing needs your decision</h3><p>Routine engineering decisions are handled within approved policy. New approvals, clarifications and sensitive requests will appear here with context.</p></div>`;
@@ -929,6 +931,8 @@ async function resolveAction(id, status) {
     if (item.source === 'approval') {
       const decision = status === 'resolved' ? 'approved' : 'rejected';
       await post(`/api/v1/approvals/${encodeURIComponent(item.refId)}/decide`, { decision, decidedBy: 'owner' });
+    } else if (item.source === 'manual_proposal') {
+      await post(`/api/v1/permission-proposals/${encodeURIComponent(item.refId)}/decide`, { decision: status === 'resolved' ? 'approve_once' : 'reject', note: status === 'resolved' ? 'Approved once from Action Required' : 'Rejected from Action Required' });
     } else {
       await post(`/api/v1/action-items/${encodeURIComponent(item.refId)}/resolve`, { status, resolvedBy: 'owner', reauthenticated: item.requiresReauthentication ? true : undefined, resolution: { decision: status, by: 'owner' } });
     }

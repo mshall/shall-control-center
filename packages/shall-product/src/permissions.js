@@ -90,4 +90,49 @@ export class PermissionService {
     const rows = this.db.prepare(sql).all(...args);
     return rows.filter((e) => { if (!projectId) return true; const g = e.grant_id ? this.#grantRow(e.grant_id) : null; if (g) return g.project_id === projectId; return parse(e.detail_json, {}).projectId === projectId; }).map((e) => ({ id: e.id, grantId: e.grant_id ?? null, userId: e.user_id ?? null, eventType: e.event_type, detail: parse(e.detail_json, {}), createdAt: e.created_at }));
   }
+
+  #proposalView(row) {
+    if (!row) return null;
+    const expired = row.state !== 'rejected' && !row.consumed_at && Date.parse(row.expires_at) <= this.now().getTime();
+    const state = row.consumed_at ? 'consumed' : expired ? 'expired' : row.state;
+    return { id: row.id, userId: row.user_id, projectId: row.project_id, promptId: row.prompt_id ?? null, requestedMode: row.requested_mode, payload: parse(row.payload_json, {}), state, storedState: row.state, active: state === 'pending', createdAt: row.created_at, expiresAt: row.expires_at, decidedAt: row.decided_at ?? null, decidedBy: row.decided_by ?? null, decisionNote: row.decision_note ?? null, consumedAt: row.consumed_at ?? null };
+  }
+  createProposal({ userId, projectId, promptId = null, requestedMode, payload = {}, ttlSeconds = 3600 } = {}) {
+    this.#user(userId); this.#project(projectId);
+    if (!['execute', 'autonomous'].includes(requestedMode)) throw new PermissionError('permission/invalid-proposal', 'requestedMode must be execute or autonomous');
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new PermissionError('permission/invalid', 'payload must be an object');
+    const cleanPromptId = text(promptId, 'promptId', 160); if (cleanPromptId && !this.db.prepare('SELECT id FROM prompt_runs WHERE id = ? AND project_id = ?').get(cleanPromptId, projectId)) throw new PermissionError('permission/prompt-not-found', 'prompt not found in this project');
+    const ttl = posInt(ttlSeconds, 'ttlSeconds', 3600, 60, 86400); const at = this.now(); const id = `pp_${randomUUID().slice(0, 12)}`; const expires = new Date(at.getTime() + ttl * 1000).toISOString();
+    this.db.prepare('INSERT INTO permission_proposals (id,user_id,project_id,prompt_id,requested_mode,payload_json,state,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?)').run(id, userId, projectId, cleanPromptId, requestedMode, JSON.stringify(payload), 'pending', nowIso(at), expires);
+    this.#event(null, userId, 'manual_proposal_created', { proposalId: id, projectId, promptId: cleanPromptId, requestedMode, expiresAt: expires });
+    return this.getProposal(id);
+  }
+  getProposal(id) { return this.#proposalView(this.db.prepare('SELECT * FROM permission_proposals WHERE id = ?').get(id)); }
+  listProposals({ projectId = null, userId = null, state = 'pending', includeInactive = false } = {}) {
+    let sql = 'SELECT * FROM permission_proposals WHERE 1=1'; const args = [];
+    if (projectId) { sql += ' AND project_id = ?'; args.push(projectId); }
+    if (userId) { sql += ' AND user_id = ?'; args.push(userId); }
+    sql += ' ORDER BY created_at DESC, rowid DESC LIMIT 200';
+    const views = this.db.prepare(sql).all(...args).map((r) => this.#proposalView(r));
+    return views.filter((p) => includeInactive || state === 'all' || p.state === state);
+  }
+  decideProposal(id, { userId, decision, note = null } = {}) {
+    const row = this.db.prepare('SELECT * FROM permission_proposals WHERE id = ?').get(id); if (!row) throw new PermissionError('permission/proposal-not-found', 'permission proposal not found');
+    if (row.user_id !== userId) throw new PermissionError('permission/proposal-not-found', 'permission proposal not found');
+    const normalized = ['approve_once', 'approved'].includes(decision) ? 'approved' : ['reject', 'rejected'].includes(decision) ? 'rejected' : null; if (!normalized) throw new PermissionError('permission/invalid-decision', 'decision must be approve_once or reject');
+    const view = this.#proposalView(row); if (view.state !== 'pending') { if (view.storedState === normalized) return view; throw new PermissionError('permission/proposal-decided', `permission proposal is ${view.state}`); }
+    const cleanNote = text(note, 'decision note', 2000); const at = nowIso(this.now());
+    this.db.prepare('UPDATE permission_proposals SET state=?, decided_at=?, decided_by=?, decision_note=? WHERE id=?').run(normalized, at, userId, cleanNote, id);
+    this.#event(null, userId, normalized === 'approved' ? 'manual_proposal_approved' : 'manual_proposal_rejected', { proposalId: id, projectId: row.project_id, promptId: row.prompt_id ?? null, note: cleanNote });
+    return this.getProposal(id);
+  }
+  claimManualProposal({ id, promptId, userId, projectId } = {}) {
+    const row = this.db.prepare('SELECT * FROM permission_proposals WHERE id = ?').get(id); if (!row) throw new PermissionError('permission/manual-approval-required', 'Manual approval proposal is missing');
+    if (row.user_id !== userId || row.project_id !== projectId || (row.prompt_id && row.prompt_id !== promptId)) throw new PermissionError('permission/manual-approval-invalid', 'Manual approval proposal does not match this prompt');
+    const view = this.#proposalView(row); if (view.state !== 'approved') throw new PermissionError(view.state === 'consumed' ? 'permission/manual-approval-consumed' : 'permission/manual-approval-required', `Manual approval is ${view.state}; owner approve-once is required`);
+    this.db.prepare('UPDATE permission_proposals SET consumed_at=? WHERE id=?').run(nowIso(this.now()), id);
+    this.#event(null, userId, 'manual_proposal_consumed', { proposalId: id, projectId, promptId });
+    return this.getProposal(id);
+  }
+
 }

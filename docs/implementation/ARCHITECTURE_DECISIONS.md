@@ -298,3 +298,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-061 — Reference game is an original validated static web slice before native/engine builds
 
 **Status:** Accepted · **Decision:** Lantern Meadows is authored as original local HTML/CSS/ESM Canvas + WebAudio code under `game/reference/src`, built byte-for-byte into `dist/` with a SHA manifest and served only after loader validation. It is a complete playable web reference slice (three levels, controls, save/restore, UI, audio, EN/AR, variants, dedicated offline cache, measured FPS) and is linked from Game Studio. It is not presented as an Unreal/Unity/Godot project, Android/iOS build, store submission or production asset pipeline; native/engine builds require installed/verified toolchains and explicit owner decisions.
+
+## ADR-062 — Manual state changes are staged as one-shot owner-approved proposals
+
+**Status:** Accepted · **Decision:** Migration `0050_v6_manual_proposals` stages Manual execute/autonomous prompts as `waiting` with a pending action proposal (exact prompt, mode, project, expiry) visible in Chat and Action Required. Approve once queues the prompt; the worker claims and consumes the approval before dispatch. Reject cancels it. Auto prompts do not create manual proposals. Proposals are action-scope reviews, not generated diffs; they do not bypass capacity, classification or spending policy.

@@ -10,8 +10,8 @@ external creative-provider integrations remain pending.
 | 02 | Chat continuity across tab switches | Partial | CP-093 verified return to chat view/composer; draft persistence/full context/scroll acceptance still pending |
 | 03 | Active execution continuity across tab switches | Pending | Existing scheduler preserved; V6 tab continuity test pending |
 | 04 | Permission selector + backend enforcement | Pass (prompt path) | Auto/Manual/Full Admin backend mapping; browser QA + API tests CP-095 |
-| 05 | Manual mode produces reviewable proposal first | Partial | Manual is enforced read/plan/proposal only; execute/autonomous rejected with explanation. No reviewable diff/proposal approval workflow yet. |
-| 06 | Auto mode avoids unnecessary approval interruptions | Pending | No V6 enforcement |
+| 05 | Manual mode produces reviewable proposal first | Pass (action-scope proposal) | CP-098 Manual execute/autonomous creates waiting prompt + pending action proposal (exact requested action/mode/project/expiry), visible in Chat + Action Required; approve once queues and consumes once, reject cancels; code-diff preview not generated |
+| 06 | Auto mode avoids unnecessary approval interruptions | Pass (prompt gate) | CP-098 Auto execute creates queued prompt with no manual proposal/approval; existing policy approvals still apply where required |
 | 07 | Full Admin scoped operations | Partial | Explicit project-scoped expiring grant; API/prompt/context binding tested; local-coder per-turn recheck wired. Actual full-admin code-editing run not exercised (no local model installed in QA). |
 | 08 | Permission revocation honored | Partial | Revoke removes active grant immediately; subsequent submissions fail; contract in browser/API tests. Revocation mid-provider-CLI dispatch is not interruptive yet. |
 | 09 | Individual model invoked | Pending | Selector lists catalog; not wired to invocation |

@@ -60,3 +60,23 @@ test('permission grant inputs fail closed on invalid scope, duration, mode and o
   const g = svc.createGrant({ userId: 'u1', projectId: 'p1', scopeType: 'project_policy', ttlSeconds: 604800 }); assert.equal(g.status, 'active'); assert.equal(g.ttlSeconds, 604800);
   assert.equal(svc.effective({ projectId: 'p1', userId: 'u1' }).activeGrants.length, 1);
 });
+
+test('Manual action proposals require review, approve once, reject and consume exactly once', () => {
+  const db = setup(); let now = new Date('2026-12-21T00:00:00.000Z'); const svc = new PermissionService(db, { now: () => now });
+  db.prepare("INSERT INTO prompt_runs (id, project_id, prompt_text, title, mode, status, permission_mode) VALUES ('pr_manual_1','p1','Change files','Change files','execute','waiting','manual')").run();
+  db.prepare("INSERT INTO prompt_runs (id, project_id, prompt_text, title, mode, status, permission_mode) VALUES ('pr_manual_2','p1','Another change','Another change','execute','waiting','manual')").run();
+  const proposal = svc.createProposal({ userId: 'u1', projectId: 'p1', promptId: 'pr_manual_1', requestedMode: 'execute', payload: { promptText: 'Change files', title: 'Change files' }, ttlSeconds: 3600 });
+  assert.equal(proposal.state, 'pending'); assert.equal(proposal.active, true); assert.equal(proposal.expiresAt, '2026-12-21T01:00:00.000Z');
+  assert.equal(svc.listProposals({ projectId: 'p1', userId: 'u1' }).length, 1);
+  assert.throws(() => svc.claimManualProposal({ id: proposal.id, promptId: 'pr_manual_1', userId: 'u1', projectId: 'p1' }), /Manual approval is pending/);
+  assert.throws(() => svc.decideProposal(proposal.id, { userId: 'u2', decision: 'approve_once' }), /proposal not found/);
+  const rejected = svc.decideProposal(proposal.id, { userId: 'u1', decision: 'reject', note: 'not now' }); assert.equal(rejected.state, 'rejected'); assert.equal(rejected.decisionNote, 'not now');
+  assert.equal(svc.decideProposal(proposal.id, { userId: 'u1', decision: 'reject' }).state, 'rejected'); assert.throws(() => svc.decideProposal(proposal.id, { userId: 'u1', decision: 'approve_once' }), /proposal is rejected/);
+  const approved = svc.createProposal({ userId: 'u1', projectId: 'p1', promptId: 'pr_manual_2', requestedMode: 'autonomous', payload: { promptText: 'Another change' } });
+  assert.equal(svc.decideProposal(approved.id, { userId: 'u1', decision: 'approve_once' }).state, 'approved');
+  assert.throws(() => svc.claimManualProposal({ id: approved.id, promptId: 'pr_manual_1', userId: 'u1', projectId: 'p1' }), /does not match/);
+  assert.equal(svc.claimManualProposal({ id: approved.id, promptId: 'pr_manual_2', userId: 'u1', projectId: 'p1' }).state, 'consumed');
+  assert.throws(() => svc.claimManualProposal({ id: approved.id, promptId: 'pr_manual_2', userId: 'u1', projectId: 'p1' }), /consumed/);
+  const expiring = svc.createProposal({ userId: 'u1', projectId: 'p1', requestedMode: 'execute', payload: {} }); now = new Date('2026-12-21T02:00:01.000Z'); assert.equal(svc.getProposal(expiring.id).state, 'expired'); assert.throws(() => svc.decideProposal(expiring.id, { userId: 'u1', decision: 'approve_once' }), /proposal is expired/);
+  assert.ok(svc.events({ projectId: 'p1', userId: 'u1' }).some((e) => e.eventType === 'manual_proposal_approved')); assert.ok(svc.events({ projectId: 'p1', userId: 'u1' }).some((e) => e.eventType === 'manual_proposal_consumed'));
+});
