@@ -24,11 +24,11 @@ test('backup → verify → restore roundtrip preserves data', () => {
   const b = createBackup({ dbPath, outDir, passphrase: PASS });
   const v = verifyBackup(b.path, PASS);
   assert.equal(v.ok, true);
-  assert.equal(v.manifest.schema.migrations.length, 58);
+  assert.equal(v.manifest.schema.migrations.length, 59);
   assert.equal(v.manifest.counts.projects, 0);
   const target = join(dir, 'restored');
   const r = restoreBackup(b.path, PASS, target);
-  assert.equal(r.migrations, 58);
+  assert.equal(r.migrations, 59);
   const db = openStore(r.restored);
   assert.equal(db.prepare("SELECT slug FROM tenants").get().slug, 'personal');
 });
@@ -91,7 +91,7 @@ test('recovery manifest reflects real versions and schema (§145)', () => {
   migrate(db);
   const m = buildRecoveryManifest({ db });
   assert.equal(m.foundation.cezar.sha.length, 40);
-  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff', '0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance', '0018_proactive_intelligence', '0019_missions', '0020_reality_engine', '0021_prompt_autopilot', '0022_session_handoff', '0023_personal_memory', '0024_smart_specs', '0025_context_graph', '0026_challenger', '0027_startup_templates', '0028_model_evolution', '0029_variants', '0030_synthetic_personas', '0031_outcome_economics', '0032_product_intelligence', '0033_design_studio', '0034_preview_sessions', '0035_compute_network', '0036_commercial_readiness', '0037_preview_captures', '0038_preview_annotations', '0039_preview_annotation_actions', '0040_preview_browser_actions', '0041_preview_script_runs', '0042_preview_blocked_requests', '0043_proactive_scan_runs', '0044_proactive_scan_controls', '0045_proactive_finding_actions', '0046_compute_worker_tokens', '0047_v6_game_studio', '0048_v6_permissions', '0049_v6_game_production', '0050_v6_manual_proposals', '0051_v6_creative_studios', '0052_v6_game_monetization', '0053_v6_game_build_jobs', '0054_v6_game_play_defaults', '0055_v6_audio_cinematic_studios', '0056_v6_game_workforce', '0057_v6_play_audio_cinematic_defaults', '0058_v6_workforce_agent_link']);
+  assert.deepEqual(m.schema.migrations, ['0001_init', '0002_device', '0003_discovery', '0004_soft_delete', '0005_routing', '0006_notifications', '0007_project_repo', '0008_attachments', '0009_workforce', '0010_prompt_runs', '0011_safe_execution', '0012_agent_discovery_handoff', '0013_knowledge_governance', '0014_v3_product', '0015_plugin_artifacts', '0016_command_idempotency', '0017_v4_governance', '0018_proactive_intelligence', '0019_missions', '0020_reality_engine', '0021_prompt_autopilot', '0022_session_handoff', '0023_personal_memory', '0024_smart_specs', '0025_context_graph', '0026_challenger', '0027_startup_templates', '0028_model_evolution', '0029_variants', '0030_synthetic_personas', '0031_outcome_economics', '0032_product_intelligence', '0033_design_studio', '0034_preview_sessions', '0035_compute_network', '0036_commercial_readiness', '0037_preview_captures', '0038_preview_annotations', '0039_preview_annotation_actions', '0040_preview_browser_actions', '0041_preview_script_runs', '0042_preview_blocked_requests', '0043_proactive_scan_runs', '0044_proactive_scan_controls', '0045_proactive_finding_actions', '0046_compute_worker_tokens', '0047_v6_game_studio', '0048_v6_permissions', '0049_v6_game_production', '0050_v6_manual_proposals', '0051_v6_creative_studios', '0052_v6_game_monetization', '0053_v6_game_build_jobs', '0054_v6_game_play_defaults', '0055_v6_audio_cinematic_studios', '0056_v6_game_workforce', '0057_v6_play_audio_cinematic_defaults', '0058_v6_workforce_agent_link', '0059_v6_godot_project_scaffold']);
   assert.ok(m.runtimes.node.startsWith('v'));
   void dir;
 });

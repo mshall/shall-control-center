@@ -1,0 +1,40 @@
+{
+  "gameId": "gp_8f7b5d7f-b05",
+  "engine": "godot",
+  "engineProjectRef": "game-projects/gp_8f7b5d7f-b05/godot",
+  "configuredGodot": "configured",
+  "cardShowsGodotRef": true,
+  "files": [
+    {
+      "file": "project.godot",
+      "exists": true
+    },
+    {
+      "file": "main.tscn",
+      "exists": true
+    },
+    {
+      "file": "main.gd",
+      "exists": true
+    },
+    {
+      "file": "README.md",
+      "exists": true
+    }
+  ],
+  "godotRun": {
+    "binary": "/Applications/Godot.app/Contents/MacOS/Godot",
+    "args": [
+      "--headless",
+      "--path",
+      "<temp>/game-projects/gp_8f7b5d7f-b05/godot",
+      "--quit-after",
+      "8"
+    ],
+    "exitCode": 0,
+    "timedOut": false,
+    "markerOk": true,
+    "outputTail": "Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org\n\nSHALL_GODOT_SCAFFOLD_OK: Godot Lantern Trial\n"
+  },
+  "consoleErrors": []
+}

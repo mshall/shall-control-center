@@ -48,7 +48,7 @@ test('Game Studio GDD approval, owner traceability, isolated workspace scaffold 
     assert.equal(game.workspaceRef, `game-projects/${game.id}`);
     const dir = join(dataDir, 'game-projects', game.id);
     assert.ok(existsSync(join(dir, 'game-project.json'))); assert.ok(existsSync(join(dir, 'README.md'))); assert.ok(existsSync(join(dir, 'GDD-v1.md')));
-    const manifest = JSON.parse(readFileSync(join(dir, 'game-project.json'), 'utf8')); assert.equal(manifest.id, game.id); assert.match(manifest.boundary, /no engine project/);
+    const manifest = JSON.parse(readFileSync(join(dir, 'game-project.json'), 'utf8')); assert.equal(manifest.id, game.id); assert.match(manifest.boundary, /optional Godot 4 project scaffold/);
     assert.equal(game.latestGdd.status, 'draft'); assert.equal(game.latestGdd.traceability.source, 'owner_concept_prompt'); assert.equal(game.latestGdd.traceability.gameId, game.id);
     const approved = svc.approveGdd(game.latestGdd.id, { userId: 'u1', note: 'Owner approved GDD v1 for validation' });
     assert.equal(approved.status, 'approved'); assert.equal(approved.approvedBy, 'u1'); assert.equal(approved.ownerNote, 'Owner approved GDD v1 for validation'); assert.ok(approved.approvedAt);
@@ -131,4 +131,18 @@ test('Audio Studio and Cinematic Studio generate versioned local specs with vali
   const cinematic = svc.createCinematic(game.id, { name: 'Shadow Beat', scene: 'shadow', characterAssetId: character.id }); assert.equal(cinematic.kind, 'cinematic'); assert.equal(cinematic.spec.scene, 'shadow'); assert.equal(cinematic.spec.panels.length, 3); assert.equal(cinematic.spec.characterAssetId, character.id); assert.match(cinematic.svgText, /viewBox="0 0 640 156"/); assert.match(cinematic.svgText, /Procedural cinematic storyboard/);
   assert.throws(() => svc.createCinematic(game.id, { name: 'Bad Scene', scene: 'explosion' }), /scene must be/); assert.throws(() => svc.createCinematic(game.id, { name: 'Bad Character', characterAssetId: audio.id }), /character asset not found/);
   assert.ok(svc.listAssets({ gameId: game.id, kind: 'audio' }).some((a) => a.id === audio.id)); assert.ok(svc.listAssets({ gameId: game.id, kind: 'cinematic' }).some((a) => a.id === cinematic.id)); assert.ok(svc.listAssets({ gameId: game.id }).length >= 3);
+});
+
+test('Godot project scaffold creates real local project files only for configured engine/game, with safe path and explicit boundary', () => {
+  const db = setup(); const dataDir = mkdtempSync(join(tmpdir(), 'shall-godot-sca-')); try {
+    const discover = () => [{ adapterKey:'godot', name:'Godot', version:'4.8', installPath:'/Applications/Godot.app', status:'detected' }, { adapterKey:'unity', name:'Unity', version:null, installPath:'', status:'not_detected' }, { adapterKey:'unreal', name:'Unreal Engine', version:null, installPath:'', status:'not_detected' }];
+    const svc = new GameStudioService(db, { dataDir, engineDiscover: discover }); const game = svc.createGame({ projectId:'p1', name:'Godot / Lantern: Trial', concept:'A minimal Godot scaffold test.', platforms:['web'], engine:'godot' }); const auto = svc.createGame({ projectId:'p1', name:'Auto Game', concept:'Not Godot.', platforms:['web'], engine:'auto' });
+    assert.throws(() => svc.createGodotProject(game.id), /configure a detected Godot engine/);
+    const eng = svc.discoverEngines().find((e) => e.adapterKey === 'godot'); assert.equal(eng.status, 'detected'); svc.setEngineConfigured(eng.id, true);
+    const result = svc.createGodotProject(game.id); assert.equal(result.created, true); assert.equal(result.engine, 'godot'); assert.equal(result.engineVersion, '4.8'); assert.equal(result.engineProjectRef, `game-projects/${game.id}/godot`); assert.equal(result.engineValidated, false); assert.match(result.boundary, /Real editable Godot 4 project scaffold/);
+    const dir = join(dataDir, result.engineProjectRef); for (const file of result.files) assert.ok(existsSync(join(dir, file)), `${file} exists`); const project = readFileSync(join(dir, 'project.godot'), 'utf8'); assert.match(project, /config_version=5/); assert.match(project, /run\/main_scene="res:\/\/main.tscn"/); assert.match(project, /config\/features=PackedStringArray\("4\.8"/); const gd = readFileSync(join(dir, 'main.gd'), 'utf8'); assert.match(gd, /extends Node2D/); assert.match(gd, /SHALL_GODOT_SCAFFOLD_OK/); assert.match(gd, /Input\.get_vector\("ui_left", "ui_right", "ui_up", "ui_down"\)/); assert.match(gd, /collected >= 3/); assert.match(readFileSync(join(dir, 'main.tscn'), 'utf8'), /res:\/\/main.gd/); assert.match(readFileSync(join(dir, 'README.md'), 'utf8'), /not a full export of Lantern Meadows/);
+    assert.equal(svc.getGame(game.id).engineProjectRef, result.engineProjectRef); assert.equal(svc.listGames({ projectId:'p1' }).find((g) => g.id === game.id).engineProjectRef, result.engineProjectRef); assert.throws(() => svc.createGodotProject(auto.id), /game engine must be godot/);
+    const noDir = new GameStudioService(db, { engineDiscover: discover }); assert.throws(() => noDir.createGodotProject(game.id), /runtime dataDir is not configured/);
+    const refreshed = svc.createGodotProject(game.id); assert.equal(refreshed.created, true); assert.equal(svc.listGames({ projectId:'p1' }).length, 2);
+  } finally { rmSync(dataDir, { recursive:true, force:true }); }
 });

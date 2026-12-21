@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-119 — V6 local Godot 4 project scaffold generated for a Godot game and run headless by Godot 4.8
+
+**Status: private development branch; 606 tests (605 pass, 1 skipped); goal active.**
+
+- Migration `0059_v6_godot_project_scaffold`: `engine_project_ref` on game projects. `GameStudioService.createGodotProject(gameId)` requires dataDir, game engine `godot`, and a configured detected Godot registry entry; safe data-dir path validation; writes real `project.godot` (config_version 5, main_scene, Godot 4.8 GL Compatibility, 640×360), `main.tscn`, `main.gd` (Node2D, arrow keys via ui_* actions, three collectible lights, Esc quits, built-in draw) and README boundary. Updates engineProjectRef; no export preset/build/automation claim.
+- API POST `/api/v1/game-studio/games/:id/godot-project`; game card shows **Create/refresh Godot project** for engine-godot games plus the stored engine project ref. Product test `gameStudio.test.js` (+1) covers no-configured rejection, file contents/project config/GDScript controls/objective, path ref/serialization, auto-engine rejection, missing dataDir, refresh; updated manifest boundary + migration count 59; README 606 tests.
+- Real engine QA `reports/evidence/v6-godot-scaffold-qa-2026-12-21.json` + `v6-godot-scaffold-created.png`: configured Godot 4.8 via UI/API, clicked Create Godot project, files existed, card showed ref; ran `/Applications/Godot.app/Contents/MacOS/Godot --headless --path <temp>/game-projects/<id>/godot --quit-after 8` → exit 0, output `SHALL_GODOT_SCAFFOLD_OK: Godot Lantern Trial`, timedOut false; zero console errors. Test: 606 tests (605 pass, 1 skip).
+- Limits: minimal editable 2D Godot scaffold (lights demo), **not a full Godot version/export of Lantern Meadows**; no export presets/templates, web/desktop/mobile export, store build, automated gameplay completion or engine runtime input test (headless marker load only). Still no Unity/Unreal detection.
+
 ## CP-2026-12-21-118 — V6 real Godot 4.8 engine discovery/registration/configure verified
 
 **Status: private development branch; 605 tests (604 pass, 1 skipped); goal active.**

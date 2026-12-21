@@ -45,8 +45,9 @@ tracked in CP-097 and `TEST_EVIDENCE.md`.
 
 - This is a **web reference slice**, not an Unreal/Unity/Godot engine project.
   Engine discovery verified Godot 4.8 installed/detected/configured on this Mac
-  (Unity/Unreal not detected); no engine project, export or automation is
-  verified (CP-118). **iOS simulator shell (CP-100):** a
+  (Unity/Unreal not detected); a separate minimal Godot 4 scaffold can be
+  generated and run headless (CP-119), but this reference game has no engine
+  version/export and no engine automation is verified. **iOS simulator shell (CP-100):** a
   SwiftUI/WKWebView native wrapper source and build script exist, and an ad-hoc
   arm64 iOS 17 simulator app was built, installed and launched on a booted
   iPhone 18 Pro simulator (screenshot evidence). It is simulator-only — no device
