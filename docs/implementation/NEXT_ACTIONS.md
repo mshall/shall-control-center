@@ -143,6 +143,10 @@ Router now consumes promoted model champions: live-eligible champion preferred i
 
 Seeded V5 data audit in dark desktop + dark mobile across 33 views. Fixed Context Graph mobile overflow (card min-width/overflow-wrap) and Traceability scroll-table keyboard focus (`role=region`, label, tabindex). Re-run zero errors/overflow/axe violations; four mobile screenshots + evidence. Next: validation/error states, V4 objectives/verify/traceability populated, screen-reader, Arabic/RTL, tablet/cross-browser.
 
+### Validation-state accessibility QA (CP-071)
+
+Submitted 20 open V5 modals with empty/default values: 18 showed validation toasts while staying open; 2 valid-default configuration modals succeeded. All 20 states had zero axe WCAG 2A/AA violations and polite/atomic status toasts with concrete messages. Evidence `v5-qa-validation-2026-12-21.json`. Next: partial-format/network failure states, V4 populated acceptance, screen-reader, Arabic/RTL, tablet/cross-browser.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -45,6 +45,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-palette-typeahead-2026-12-21.json`
 - `reports/evidence/v5-qa-populated-2026-12-21.json`
 - `reports/evidence/v5-qa-populated-responsive-2026-12-21.json`
+- `reports/evidence/v5-qa-validation-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -151,6 +152,14 @@ Re-seeded the same synthetic project and ran axe-core WCAG 2A/AA 2.1 + layout ov
 **Re-run result:** populated dark desktop and dark mobile — all 33 views each: **0 console errors, 0 document/view overflow, 0 axe violations**. Four dark-mobile populated screenshots published. Evidence: `reports/evidence/v5-qa-populated-responsive-2026-12-21.json`.
 
 **Limits:** view rendering with seeded data only; no validation/error states, screen-reader runtime, Arabic/RTL, touch gestures, tablet/4K or Safari/Firefox coverage.
+
+## Validation/error-state axe audit (20 modal forms)
+
+Submitted each seeded modal with its default (empty) values and audited the resulting state with axe-core WCAG 2A/AA 2.1 and checked the toast semantics. (Two configuration modals had valid defaults and therefore succeeded rather than erroring.)
+
+**Result:** 18 modals stayed open with a visible validation toast; 2 configuration modals succeeded and closed. **0 axe violation nodes across all 20 states.** Every visible toast carried `role="status"`, `aria-live="polite"`, `aria-atomic="true"` and a concrete validation message (for example: missing mission title, missing evidence, missing browser authorized domain, invalid edition key, invalid plugin slug, non-negative amount required). Evidence: `reports/evidence/v5-qa-validation-2026-12-21.json`.
+
+**Limits:** light desktop, default field values only; no partial/invalid formats beyond empty required values, no server-side race/network failure states, no keyboard focus behavior in error states, no screen-reader runtime.
 
 ## Remaining V5 gaps after this QA
 

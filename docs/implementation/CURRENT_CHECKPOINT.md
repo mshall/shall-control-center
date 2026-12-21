@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-071 — Validation/error-state axe audit (20 modal forms)
+
+**Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (34/500).**
+
+- Submitted 20 open V5 modal forms with empty/default values; 18 stayed open with validation toasts; 2 configuration modals (commercial plan, commercial override) had valid defaults and succeeded.
+- axe WCAG 2A/AA 2.1 across all 20 states: **0 violation nodes**. Each visible toast had role=status, aria-live=polite, aria-atomic=true and a concrete validation message. Evidence `reports/evidence/v5-qa-validation-2026-12-21.json`; `V5_QA_REPORT.md` updated. No code change this round.
+- Limits: light desktop, default values only (empty required fields), no partial-format/race/network failure states, no keyboard/error focus behavior or screen-reader runtime.
+
 ## CP-2026-12-21-070 — Populated dark desktop + mobile QA; mobile graph overflow and traceability focus fixes
 
 **Status: private development branch; 574 tests (573 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (33/500).**

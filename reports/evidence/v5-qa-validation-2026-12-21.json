@@ -1,0 +1,262 @@
+{
+  "missions-new": {
+    "title": "New mission",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "title must be text of at most 240 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "reality-new": {
+    "title": "New capability",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "featureKey must be text of at most 160 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "memory-new": {
+    "title": "New memory",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "title must be text of at most 240 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "specs-new": {
+    "title": "New specification",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "title must be text of at most 240 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "variants-new": {
+    "title": "New variant group",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "title must be text of at most 240 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "synthetic-persona": {
+    "title": "New synthetic persona",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "name must be text of at most 160 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "synthetic-run": {
+    "title": "New synthetic journey run",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "title must be text of at most 240 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "outcome-new": {
+    "title": "Record verified outcome",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "evidence must be text of at most 8000 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "outcome-usage": {
+    "title": "Record resource usage",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "amountUsd must be a non-negative number",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "market-source": {
+    "title": "Record market source",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "source url must be an absolute http(s) URL",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "market-observation": {
+    "title": "Record observation",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "statement must be text of at most 6000 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "market-opportunity": {
+    "title": "Propose opportunity",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "title must be text of at most 240 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "design-new": {
+    "title": "New design system",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "name must be text of at most 160 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "previews-new": {
+    "title": "New managed preview session",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "browser preview requires at least one authorized domain",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "compute-node": {
+    "title": "Register compute node",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "name must be text of at most 160 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "compute-lease": {
+    "title": "Acquire work lease",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "workerId must be text of at most 160 characters",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "commercial-edition": {
+    "title": "Create edition",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "edition key must be 2–64 lowercase letters, digits, dashes or underscores",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "commercial-plan": {
+    "title": "Assign plan",
+    "clicked": true,
+    "state": {
+      "modalOpen": false,
+      "toastVisible": true,
+      "toastText": "Plan assigned.",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "commercial-override": {
+    "title": "Set feature override",
+    "clicked": true,
+    "state": {
+      "modalOpen": false,
+      "toastVisible": true,
+      "toastText": "Feature override saved.",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  },
+  "plugins-create": {
+    "title": "Create a plugin manifest",
+    "clicked": true,
+    "state": {
+      "modalOpen": true,
+      "toastVisible": true,
+      "toastText": "plugin id must match a lowercase slug (3–64 chars: a-z, 0-9, hyphen)",
+      "toastRole": "status",
+      "toastLive": "polite",
+      "toastAtomic": "true"
+    },
+    "violations": []
+  }
+}
