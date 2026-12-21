@@ -1,0 +1,279 @@
+# Shall Control Center — Operations CLI
+
+`scripts/shall.mjs` is a user-space operations CLI for the local runtime. It can
+report status, start a detached runtime, stop the managed runtime, restart it,
+run read-only diagnostics, and tail the runtime log. It deliberately refuses
+broad process-name kills and only signals a PID from its own metadata file after
+checking that the PID's command line and health response belong to the runtime
+server in this checkout.
+
+The CLI is standalone. It does not change existing `Makefile`, `package.json`,
+or runtime entry-point behavior.
+
+## Quick start
+
+Run these from the repository root:
+
+```bash
+node scripts/shall.mjs --help
+node scripts/shall.mjs doctor
+node scripts/shall.mjs status
+node scripts/shall.mjs start
+node scripts/shall.mjs status
+node scripts/shall.mjs logs --lines 50
+node scripts/shall.mjs stop
+```
+
+`start` prints the launch URL, for example `http://127.0.0.1:3985/`. The default
+host is `127.0.0.1`, and the preferred port comes from `--port`, then `PORT`,
+then `3985`. If the preferred port is busy, the server selects a later free port
+(up to 19 attempts) without terminating anything; the CLI records the actual
+bound port and reports it.
+
+Useful variations:
+
+```bash
+node scripts/shall.mjs start --port 3990
+node scripts/shall.mjs start --host 127.0.0.1 --port 3990 --json
+node scripts/shall.mjs restart --port 3990
+node scripts/shall.mjs start --cockpit-autostart
+node scripts/shall.mjs stop --timeout 15000
+node scripts/shall.mjs doctor --port 3990
+node scripts/shall.mjs logs --lines 100
+```
+
+## Commands and exit codes
+
+| Command | Purpose |
+| --- | --- |
+| `status` | Read the managed PID/metadata file, verify the PID is alive and is this checkout's runtime server, and probe health. Exit `0` only when running and healthy; otherwise `1`. Never writes files or signals processes. |
+| `start` | Refuse a duplicate managed instance, spawn a detached runtime, write metadata, and wait for health. Exit `0` on success, `3` when a managed healthy instance is already running, `4` when state cannot be verified, `1` on startup failure. |
+| `stop` | Stop only the verified PID from this run directory's metadata file. SIGTERM first; re-verify the PID and send SIGKILL only after the timeout. Exit `0` when stopped or nothing is managed. |
+| `restart` | `stop` then `start` while holding one operations lock. The stop half must succeed before the start half runs. |
+| `doctor` | Strictly read-only environment checks. Exit `0` when all basic checks pass; `1` otherwise. |
+| `logs` | Print trailing runtime-log lines (default `50`). A missing log file is reported with exit `0`. |
+| `help [command]` | Show global help or help for one command. |
+
+Global options:
+
+| Option | Meaning |
+| --- | --- |
+| `--port <n>` | Preferred port; `0` lets the OS assign one. Default: `$PORT` or `3985`. |
+| `--host <loopback>` | Loopback host to bind: `127.0.0.1`, `localhost`, `::1`, or another `127.x.x.x` address. Default: `$SHALL_HOST` or `127.0.0.1`. Non-loopback values are rejected. |
+| `--timeout <ms>` | Start health wait or stop wait in milliseconds (`100`–`300000`). Defaults: `15000` for start, `10000` for stop; restart uses the same value for both halves unless a function caller supplies separate values. |
+| `--cockpit-autostart` | `start`/`restart`: allow the runtime to auto-start the Cezar cockpit. Without this flag the child always gets `SHALL_COCKPIT_AUTOSTART=0`, even if the parent environment sets another value. |
+| `--force` | `stop`/`restart`: allow stopping when the health probe fails, provided the PID metadata and process command line still verify. It never bypasses command or metadata checks. It never broadens which PID can be signalled. |
+| `--lines <n>` | `logs`: trailing line count (`0`–`10000`, default `50`). |
+| `--json` | Print one machine-readable JSON object on stdout. Secrets from the environment are never dumped. |
+| `--version`, `-h`, `--help` | Print the CLI version or help and exit `0`. |
+
+Exit codes are `0` ok, `1` not running or check/start/stop failed, `2` usage or
+configuration error, `3` already running (duplicate `start` refusal), and `4`
+refused because the managed state could not be safely verified.
+
+## Paths and environment overrides
+
+Default macOS locations (the data directory matches the runtime's own
+`resolveDataDir()` implementation):
+
+| Purpose | Default path |
+| --- | --- |
+| Data directory | `~/Library/Application Support/shall-control-center/data` |
+| PID/port metadata | `~/Library/Application Support/shall-control-center/run/local-runtime.json` |
+| Operations lock | `~/Library/Application Support/shall-control-center/run/local-runtime.lock` |
+| Runtime log | `~/Library/Application Support/shall-control-center/logs/local-runtime.log` |
+
+Path overrides:
+
+| Variable | Effect |
+| --- | --- |
+| `SHALL_DATA_DIR` | Same override the runtime uses for its SQLite data and attachments. When set alone, it also contains `run/` and `logs/` so an isolated data directory gets an isolated PID file and log. |
+| `SHALL_STATE_DIR` | Base directory for `data/`, `run/`, and `logs/` when `SHALL_DATA_DIR` is not set; also acts as the base for run/log files when `SHALL_DATA_DIR` is set. |
+| `SHALL_RUN_DIR` | Explicit directory for the metadata and lock files. |
+| `SHALL_LOG_DIR` | Explicit directory for `local-runtime.log`. |
+| `PORT` | Preferred port when `--port` is not supplied. |
+| `SHALL_HOST` | Default loopback host when `--host` is not supplied. A non-loopback value is rejected by this CLI. |
+
+Precedence for run/log locations is explicit `SHALL_RUN_DIR` / `SHALL_LOG_DIR`,
+then `SHALL_STATE_DIR`, then an explicit `SHALL_DATA_DIR`, then the platform
+app-support root. The child process receives the resolved `SHALL_DATA_DIR`,
+`SHALL_HOST`, and `PORT`, so its database matches what the CLI reports.
+
+Isolated example:
+
+```bash
+SHALL_DATA_DIR=/tmp/shall-ops-demo/data node scripts/shall.mjs start --port 3990
+SHALL_DATA_DIR=/tmp/shall-ops-demo/data node scripts/shall.mjs status
+SHALL_DATA_DIR=/tmp/shall-ops-demo/data node scripts/shall.mjs stop
+```
+
+Directories are created lazily by `start` (and by the lock for stop/restart),
+never by `status`, `logs`, or `doctor`.
+
+## What `start` does
+
+1. Validates the loopback host and port, then takes the exclusive
+   `local-runtime.lock` in the run directory.
+2. Reads `local-runtime.json`. Invalid metadata, metadata from a different
+   repository/entry, or a live PID whose command line is not this checkout's
+   `apps/local-runtime/src/server.js` is refused with exit `4`; nothing is
+   signalled and the file is left untouched.
+3. If the recorded PID is alive, its command line matches, and
+   `GET /api/v1/health` returns the Shall health payload at the recorded port,
+   `start` refuses with exit `3`. It does not spawn a second server. A live but
+   unhealthy recorded process also refuses with exit `4`.
+4. Replaces metadata only for a dead-PID stale file (reported in the result),
+   then spawns a detached child from this checkout with:
+
+   ```text
+   <node> <repo>/apps/local-runtime/src/server.js --port <requestedPort>
+   ```
+
+   The child runs with the repository root as cwd. Its environment inherits the
+   caller's environment plus resolved `SHALL_DATA_DIR`, `SHALL_HOST`, `PORT`, and
+   either `SHALL_COCKPIT_AUTOSTART=0` (default) or `1` with
+   `--cockpit-autostart`.
+5. Redirects child stdout/stderr to `logs/local-runtime.log` (append, mode
+   `0600`) and writes metadata atomically (same-directory temp file, `fsync`,
+   rename, mode `0600`) with `state: "starting"` and `port: null`.
+6. Reads the server's startup line from the new log bytes to learn the actual
+   bound port (important when the preferred port was busy), waits for
+   `/api/v1/health` to report `status: "ok"` and
+   `app: "Shall Control Center"` up to the timeout, then atomically rewrites the
+   metadata with `state: "running"`, `port`, and `url` and prints the launch URL.
+7. On an early exit or timeout, terminates only the freshly spawned PID
+   (SIGTERM, then SIGKILL for that exact PID after the grace period), removes the
+   metadata only if it still names that PID, and exits `1` with the log path.
+
+Final metadata fields are `schema`, `pid`, `port`, `requestedPort`, `host`, `url`,
+`repoRoot`, `entry`, `state`, `startedAt`, `readyAt`, and `cockpitAutostart`.
+It contains no environment dump and no token. If `start` is interrupted after
+spawning but before its final metadata write, the file can remain in `starting`
+state with no bound port; `status` reports that honestly, and `stop --force`
+can still stop it because the command line and metadata still verify.
+
+## What `stop` does
+
+`stop` reads only `local-runtime.json` in this run directory. It will not search
+for processes by name or kill a server that was started manually, by `make`, or
+by another checkout.
+
+1. No PID file: report `not managed` and exit `0`.
+2. Invalid metadata, metadata for another repository/entry, or a live PID whose
+   command line is not this checkout's local-runtime entry: refuse with exit `4`,
+   send no signal, and leave the PID file untouched.
+3. Dead recorded PID: remove the stale PID file and exit `0`.
+4. Live verified PID: additionally require the health response at the recorded
+   host/port to match unless `--force` was passed. Without a matching health
+   probe, stop refuses with exit `4` and sends nothing. `--force` skips only this
+   health requirement; command-line and metadata checks remain mandatory.
+5. Send SIGTERM to that exact PID and wait up to the stop timeout (default
+   `10000` ms). If it is still alive, re-read metadata and re-check the command
+   line. SIGKILL is sent only if the same PID still verifies; otherwise stop
+   refuses rather than killing a possibly reused or foreign PID.
+6. Remove the PID file only after the process is confirmed gone, and only if the
+   file still names that PID. If removal fails, the process state and the
+   remaining file are reported; `stop` does not claim clean success.
+
+No `pkill`, process-group kill, or pattern matching is used.
+
+## `status` meanings
+
+`status` is read-only. Its `state` is one of:
+
+| State | Meaning |
+| --- | --- |
+| `running` | PID alive, command line matches this checkout's server, recorded port/health match. Exit `0`. |
+| `not-managed` | No PID file. Exit `1`. |
+| `stale` | Dead PID, live PID with a foreign command, or metadata for another repository/entry; `reasonCode` explains which. Exit `1`. |
+| `starting` | Verified managed process is alive but metadata has no bound port yet. Exit `1`. |
+| `unhealthy` | Verified managed process is alive but its health probe failed. Exit `1`. |
+| `invalid` | PID file cannot be read, parsed, or validated. Exit `1`. |
+
+## `doctor` checks
+
+`doctor` never creates directories, writes PID/log files, removes stale files, or
+signals processes. It may briefly bind the requested loopback port to test
+availability and performs read-only health probes.
+
+Basic checks that affect the exit code:
+
+- Node version is at least `22.5` (workspace engine requirement).
+- This checkout contains `apps/local-runtime/src/server.js`.
+- `ps` can read process command lines on this platform (needed for PID safety).
+- Data, run, and log directories exist and are writable, or are missing with a
+  writable nearest existing parent so `start` can create them.
+- The preferred port is free, or is in use by the verified managed runtime
+  recorded in this PID file. Port busy by anything else fails the basic check.
+- PID file state is absent, healthy running, or a dead-PID stale file (warning
+  only; `start` replaces it and `stop` clears it). Invalid, foreign, unhealthy,
+  or mismatched metadata fails the basic check.
+
+Optional checks report presence of the provider CLIs `ollama`, `codex`, `claude`,
+`cursor-agent`, `kimi`, and `opencode` on `PATH` and in documented app-support
+tool directories. They are informational and do not affect the exit code.
+No provider credentials are read.
+
+## Logs and privacy
+
+- Runtime output is appended to `logs/local-runtime.log` with mode `0600` when
+  `start` creates/opens it. There is no rotation; the file grows until you manage
+  it. `logs` reads at most the last 2 MiB and prints the requested trailing lines.
+- `logs` redacts exact values of environment variables whose names look secret
+  (`TOKEN`, `SECRET`, `PASSWORD`, `PASSPHRASE`, `API_KEY`, `ACCESS_KEY`,
+  `PRIVATE_KEY`, `CREDENTIAL`) and `Bearer …` tokens before printing. This is a
+  best-effort safeguard, not a guarantee: the log file is not encrypted and may
+  contain operational data. Review a log before sharing it.
+- The CLI never dumps the environment or token values in status, start, stop,
+  doctor, help, or JSON output. Child processes inherit the caller environment
+  because the runtime needs its normal configuration; the CLI does not print it.
+
+## Limitations and caveats
+
+- **No macOS launcher, menu-bar app, Dock integration, login item, or launchd
+  service is included.** This is a command-line operations tool only.
+- The existing `Makefile` targets are unchanged. In particular, the old
+  `make stop` uses a broad process pattern; prefer
+  `node scripts/shall.mjs stop` for PID-verified stopping.
+- **Loopback only.** The CLI rejects non-loopback `--host`/`SHALL_HOST` values.
+  Remote binding via the server's token/opt-in path is out of scope for this CLI.
+- **POSIX process inspection is required.** The CLI checks command lines with
+  `ps`; macOS and Linux are supported. Windows process inspection is not
+  implemented, and `doctor` reports the missing capability.
+- **Unmanaged servers are not adopted or detected as duplicates.** Duplicate
+  protection depends on the CLI's own PID file. A server started manually or
+  with `make`/`npm` has no such file and will not be stopped or counted as a
+  managed duplicate. If it occupies the preferred port, a managed `start`
+  selects the next free port.
+- **Metadata is per run/data directory.** Two different `SHALL_DATA_DIR` or
+  `SHALL_STATE_DIR` values have independent PID files and logs and can each run
+  a managed instance; they do not coordinate with each other.
+- **Unhealthy processes require `--force` to stop.** If a managed process is
+  alive but health fails, plain `stop` refuses. `--force` still requires the
+  recorded PID, matching metadata and command line, and still uses SIGTERM then
+  SIGKILL after the timeout.
+- **A corrupt or foreign PID file requires inspection.** `start` and `stop`
+  refuse rather than overwrite or signal a live process whose relationship to
+  this checkout cannot be established. Remove the file manually only after
+  checking what owns that PID.
+- `restart` uses `--port`/`PORT`/default `3985` for the new instance, not the
+  previous instance's fallback port. It refuses to start if its stop half is
+  refused.
+- The lock serializes this CLI's mutating commands only; other tools that write
+  the same metadata directory can still race it.
+- No launch URL is opened in a browser automatically.
+
+## Verification
+
+The CLI test suite uses temporary `SHALL_DATA_DIR`/run/log directories, dynamic
+high loopback ports, and cleans up its children in `finally` blocks:
+
+```bash
+node --test apps/local-runtime/test/ops-cli.test.js
+```
+
+It covers help and argument validation, status with no instance, doctor's
+read-only behavior, start -> health/status -> duplicate-start refusal -> restart
+-> stop -> stopped, port-conflict fallback to the next free port, metadata mode
+`0600`, log redaction, stale dead-PID cleanup, and refusal to signal a live
+unrelated PID from a forged PID file.
