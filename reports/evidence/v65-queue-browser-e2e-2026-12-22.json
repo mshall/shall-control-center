@@ -1,0 +1,411 @@
+{
+  "kind": "v65-queue-browser-e2e",
+  "startedAt": "2026-12-21T20:43:57.518Z",
+  "finishedAt": "2026-12-21T20:44:09.545Z",
+  "ok": true,
+  "branch": "swarm/v65-queue-browser-e2e",
+  "baseCommit": "2f060b884a18a73efe65a46d0404fa4473b6d768",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "dataDirIsTemp": true,
+    "db": ":memory:",
+    "autoStartScheduler": true,
+    "scheduler": {
+      "concurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 20,
+      "leaseMs": 30000,
+      "heartbeatMs": 5000,
+      "monitorMs": 10
+    },
+    "workerSeam": "createApp({ scheduler: { worker } }) — real DurablePromptScheduler + real Goal-aware wrapper; inner worker waits on a deterministic gate (no model/provider/tool/network call)",
+    "queueUndoWindowMs": 120000,
+    "port": 53923,
+    "workspaceId": "w_51d89a3e61286953",
+    "projectId": "p_dddffbc9"
+  },
+  "fixture": {
+    "A": {
+      "id": "pr_9cde110d",
+      "conversationId": "conv_5c7048ce-218",
+      "title": "A — running (worker gate held)"
+    },
+    "B": {
+      "id": "pr_8044911d",
+      "conversationId": "conv_94b8342a-291",
+      "title": "B — original queued title",
+      "text": "B — original queued prompt text."
+    },
+    "C": {
+      "id": "pr_66ca295e",
+      "conversationId": "conv_ba093835-3b7",
+      "title": "C — queued for send-now parallel fork"
+    },
+    "D": {
+      "id": "pr_268d8ca4",
+      "conversationId": "conv_75d21471-660",
+      "title": "D — queued for delete and Undo"
+    }
+  },
+  "checks": {
+    "seed": {
+      "ids": {
+        "A": "pr_9cde110d",
+        "B": "pr_8044911d",
+        "C": "pr_66ca295e",
+        "D": "pr_268d8ca4"
+      },
+      "apiCounts": {
+        "running": 1,
+        "queued": 3,
+        "waiting": 0
+      },
+      "uiCounts": "1 running · 3 queued",
+      "uiOrder": [
+        {
+          "id": "pr_9cde110d",
+          "order": "#1",
+          "status": "running",
+          "title": "A — running (worker gate held)"
+        },
+        {
+          "id": "pr_8044911d",
+          "order": "#2",
+          "status": "queued",
+          "title": "B — original queued title"
+        },
+        {
+          "id": "pr_66ca295e",
+          "order": "#3",
+          "status": "queued",
+          "title": "C — queued for send-now parallel fork"
+        },
+        {
+          "id": "pr_268d8ca4",
+          "order": "#4",
+          "status": "queued",
+          "title": "D — queued for delete and Undo"
+        }
+      ],
+      "workerStarted": [
+        "pr_9cde110d"
+      ]
+    },
+    "editConflict": {
+      "expectedRevisionSentByUi": 1,
+      "serverRevisionAtConflict": 2,
+      "notice": "This prompt changed since you opened it — it is now revision 2. Your text is kept; review it, then Save again to update the latest revision. Nothing was overwritten.",
+      "editorRevisionAfterConflict": 2,
+      "textPreserved": true,
+      "apiAfterConflict": {
+        "version": 2,
+        "prompt_text": "B — server-side concurrent edit (bumped the revision while the inline editor was open).",
+        "title": "B — server edited title"
+      }
+    },
+    "editSaved": {
+      "revision": 3,
+      "title": "B — edited in the browser",
+      "promptText": "## B edited in the browser\n\nEdited via the inline queue tray after resolving the revision conflict.",
+      "notice": "Saved in place at revision 3. Earlier text is kept in revision history. ✕",
+      "historyVersions": [
+        1,
+        2
+      ],
+      "historyPromptTexts": [
+        "B — original queued prompt text.",
+        "B — server-side concurrent edit (bumped the revision while the inline editor was open)."
+      ]
+    },
+    "deleteUndo": {
+      "modalText": "Delete this queued prompt? D — queued for delete and Undo is removed from the queue. Its conversation, attachments, revision history and any Goal attachment are preserved. Undo stays available for a short window after deleting (reported by the runtime). After that the queue entry stays deleted. Cancel Delete from queue",
+      "undoStripText": "Removed “D — queued for delete and Undo” from the queue. Undo",
+      "countsAfterDelete": "1 running · 2 queued",
+      "tombstone": {
+        "id": "qt_0b2b87525b71f1810c",
+        "priorStatus": "queued",
+        "expiresAt": "2026-12-21T20:46:05.888Z",
+        "status": "cancelled"
+      },
+      "countsAfterUndo": "1 running · 3 queued",
+      "restoreNotice": "Restored to queued at position 3. ✕",
+      "restored": {
+        "status": "queued",
+        "queuePosition": 3,
+        "version": 3
+      },
+      "uiOrderAfterUndo": [
+        {
+          "id": "pr_9cde110d",
+          "order": "#1",
+          "status": "running"
+        },
+        {
+          "id": "pr_8044911d",
+          "order": "#2",
+          "status": "queued"
+        },
+        {
+          "id": "pr_66ca295e",
+          "order": "#3",
+          "status": "queued"
+        },
+        {
+          "id": "pr_268d8ca4",
+          "order": "#4",
+          "status": "queued"
+        }
+      ]
+    },
+    "sendNowParallel": {
+      "laneBusy": {
+        "code": "queue/lane-busy",
+        "options": [
+          "next",
+          "parallel",
+          "replace"
+        ],
+        "reasons": [
+          {
+            "code": "project_lane_busy",
+            "message": "project already has 1 running prompt (per-project concurrency 1)",
+            "runningPromptIds": [
+              "pr_9cde110d"
+            ]
+          }
+        ],
+        "lane": {
+          "effectiveConcurrency": 2,
+          "perProjectConcurrency": 1,
+          "globalActive": 1,
+          "projectRunningIds": [
+            "pr_9cde110d"
+          ]
+        },
+        "modalText": "The lane is busy Send C — queued for send-now parallel fork now — choose how to handle the running work. project_lane_busy project already has 1 running prompt (per-project concurrency 1) Running in this project: pr_9cde110d · global active 1 · project concurrency 1 · global concurrency 2 Run next When the lane frees, claim this prompt before other queued work. Parallel fork Start an independent copy in a new context now, leaving the current run alone. Requires a free global slot. Stop current & send now Cancel the oldest running prompt in this project, then claim this prompt. Confirmation required. Cancel"
+      },
+      "forkResponse": {
+        "action": "parallel_fork",
+        "originalPromptId": "pr_66ca295e",
+        "originalPromptStatus": "queued",
+        "forkPromptId": "pr_2ecde41e",
+        "fork": {
+          "id": "pr_2ecde41e",
+          "status": "running",
+          "forkOf": "pr_66ca295e",
+          "parentPromptId": null,
+          "independentContext": true
+        }
+      },
+      "api": {
+        "forkStatus": "running",
+        "originalCStatus": "queued",
+        "originalCQueuePosition": 2,
+        "conversationId": "conv_ba093835-3b7"
+      },
+      "contexts": {
+        "forkExecutionId": "ex_12595824-8f50-4405-aee9-2e98583bb040",
+        "originalExecutionId": "ex_e8054b91-0a99-4f53-aaf9-da72605d397c",
+        "forkContextHash": "e7cc25222bcf6e3fbf7f73c085c76bad5d5f97a8d33cb956c03e6a85ec1a4cb4",
+        "originalContextHash": "ebc03bb86895bfb1ab4b4ac850ef5d83091844fc7b78cd10261ab162d06aaca1"
+      },
+      "workerStarted": [
+        "pr_9cde110d",
+        "pr_2ecde41e"
+      ],
+      "counts": {
+        "running": 2,
+        "queued": 3,
+        "waiting": 0
+      },
+      "notice": "Started an independent parallel fork (pr_2ecde41e); the original prompt stays queued. ✕"
+    },
+    "goalAttach": {
+      "goalId": "goal_a1b7a50789d8dadcfa",
+      "title": "Verified goal progress in queue E2E",
+      "objective": "Prove Goal attach/create/pause/resume on queued work and the verified progress display.",
+      "stateAfterCreate": "draft",
+      "criteria": [
+        {
+          "id": "crit_a1cd2f03",
+          "text": "Criterion one — browser-verified"
+        },
+        {
+          "id": "crit_8a8edb00",
+          "text": "Criterion two — remains unverified"
+        }
+      ],
+      "attachment": {
+        "id": "gatt_b8ec6576a1f716c444",
+        "conversationId": "conv_94b8342a-291",
+        "promptRunId": null
+      },
+      "heldWhileDraft": {
+        "promptStatus": "waiting",
+        "blockedReasons": [
+          {
+            "code": "goal_not_active",
+            "message": "goal is draft; only an active goal may dispatch",
+            "state": "draft",
+            "goalId": "goal_a1b7a50789d8dadcfa",
+            "goalTitle": "Verified goal progress in queue E2E"
+          }
+        ]
+      },
+      "activateNotice": "Goal activated — 1 prompt(s) released. ✕",
+      "stateAfterActivate": "active"
+    },
+    "goalPaused": {
+      "notice": "Goal paused — new dispatch frozen; 1 queued prompt(s) moved to waiting. ✕",
+      "uiCounts": "2 running · 3 queued · 1 waiting",
+      "promptStatus": "waiting",
+      "blockedReasons": [
+        {
+          "code": "goal_paused",
+          "message": "goal is paused; new dispatch, scheduled runs and retries are frozen",
+          "goalId": "goal_a1b7a50789d8dadcfa",
+          "goalTitle": "Verified goal progress in queue E2E"
+        },
+        {
+          "code": "dispatch_frozen",
+          "message": "goal dispatch is frozen",
+          "goalId": "goal_a1b7a50789d8dadcfa",
+          "goalTitle": "Verified goal progress in queue E2E"
+        }
+      ],
+      "goalState": "paused"
+    },
+    "pauseFreeze": {
+      "uiCounts": "0 running · 1 queued · 1 waiting",
+      "apiCounts": {
+        "running": 0,
+        "queued": 0,
+        "waiting": 1
+      },
+      "workerStarted": [
+        "pr_9cde110d",
+        "pr_2ecde41e",
+        "pr_66ca295e",
+        "pr_268d8ca4"
+      ],
+      "promptStatus": "waiting",
+      "blockedReasons": [
+        {
+          "code": "goal_paused",
+          "message": "goal is paused; new dispatch, scheduled runs and retries are frozen",
+          "goalId": "goal_a1b7a50789d8dadcfa",
+          "goalTitle": "Verified goal progress in queue E2E"
+        },
+        {
+          "code": "dispatch_frozen",
+          "message": "goal dispatch is frozen",
+          "goalId": "goal_a1b7a50789d8dadcfa",
+          "goalTitle": "Verified goal progress in queue E2E"
+        }
+      ],
+      "goalState": "paused",
+      "roundsUsed": 0,
+      "idleWindowMs": 600,
+      "schedulerPollMs": 20
+    },
+    "resumeContinue": {
+      "notice": "Goal resumed — 1 held prompt(s) released. ✕",
+      "uiCounts": "1 running · 0 queued",
+      "promptStatusAfterResume": "running",
+      "promptStatusFinal": "completed",
+      "workerStarted": [
+        "pr_9cde110d",
+        "pr_2ecde41e",
+        "pr_66ca295e",
+        "pr_268d8ca4",
+        "pr_8044911d"
+      ],
+      "roundsUsed": 1,
+      "roundGuard": {
+        "maxRounds": 25,
+        "roundsUsed": 1,
+        "remaining": 24,
+        "exhausted": false
+      }
+    },
+    "progressDisplay": {
+      "apiProgress": {
+        "percent": 50,
+        "state": "active",
+        "roundsUsed": 1,
+        "isDone": false
+      },
+      "pickerText": {
+        "hasGoal": true,
+        "has50": true
+      },
+      "detail": {
+        "ariaValueNow": "50",
+        "text": "Verified goal progress in queue E2E Active revision 1 · priority high 50% verified OBJECTIVE Prove Goal attach/create/pause/resume on queued work and the verified progress display. ACCEPTANCE CRITERIA Verified Criterion one — browser-verified weight 1 Verified in the deterministic browser E2E run Unverified Criterion two — remains unverified weight 1 DISPATCH Dispatch allowed. Rounds 1 / 25 Attachments: conversation conv_94b8342a-291 Pause goal Edit goal View progress & proof Detach from this conversation Use for next prompt Delete goal Close"
+      },
+      "proof": {
+        "ariaValueNow": "50",
+        "hasEvidence": true,
+        "hasVerification": true,
+        "text": "Progress & proof — Verified goal progress in queue E2E Active revision 1 50% verified ACCEPTANCE CRITERIA Verified Criterion one — browser-verified weight 1 Verified in the deterministic browser E2E run Unverified Criterion two — remains unverified weight 1 CHECKPOINTS No checkpoints defined. DISPATCH & ROUNDS Dispatch allowed. Rounds 1 / 25 · state active · Not done PROOF TRAIL Evidence 1 · Verifications 1 · Checkpoint events 0 · Approvals 0 · Accepted results 0 Evidence Browser E2E evidence — criterion one test crit_a1cd2f03 — Recorded by v65-queue-browser-e2e while verifying the Goal progress display. Verifications verified crit_a1cd2f03 — Verified in the deterministic browser E2E run Close"
+      },
+      "evidenceId": "gevid_d44f4a5f0b0301da4b"
+    },
+    "console": {
+      "pageErrors": 0,
+      "requestFailures": 0,
+      "expectedConflictResponses": [
+        "409 PATCH /api/v1/prompts/pr_8044911d/queue",
+        "409 POST /api/v1/prompts/pr_66ca295e/send-now"
+      ],
+      "consoleErrorsTotal": 2,
+      "consoleErrorsNonConflict": 0,
+      "note": "the two intentional 409 responses (inline edit revision conflict, send-now lane busy) produce the browser's standard resource console entry; no JS exceptions"
+    }
+  },
+  "defectsFound": [],
+  "console": {
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "serverErrors": [
+      "409 PATCH /api/v1/prompts/pr_8044911d/queue",
+      "409 POST /api/v1/prompts/pr_66ca295e/send-now"
+    ],
+    "requestFailures": [],
+    "expectedConflicts": [
+      "409 PATCH /api/v1/prompts/pr_8044911d/queue",
+      "409 POST /api/v1/prompts/pr_66ca295e/send-now"
+    ]
+  },
+  "limits": [
+    "The worker body is a deterministic gate installed through the existing createApp scheduler.worker seam: claim/finalize, Goal eligibility, Goal dispatch rounds, HTTP routes, SQLite schema/migrations and client DOM are real, but no model inference, provider, tool or network call is executed and no model output is claimed.",
+    "Headless Chromium at 1440×900 only; no mobile, screen-reader, VoiceOver or native WKWebView pass.",
+    "The inline-edit revision conflict is produced by a real out-of-band API PATCH from the test while the editor is open (a genuine concurrent writer); no fake fetch or route interception is used.",
+    "Goal verified progress 50% is reached through the real /evidence + /verify HTTP routes (the client has no evidence/verify controls); the UI rendering of progress/proof is what the browser assertions cover.",
+    "queueUndoWindowMs is passed as 120000 for run stability (default 60000); expiry→410 remains covered by v65-goals-queue-api.test.js.",
+    "Scheduler timing values (pollMs 20, concurrency 2, perProjectConcurrency 1) are in-process test settings; the single positive freeze assertion waits a bounded 600 ms with the lane free and then also checks the API/state.",
+    "No app.js, client, CSS or shared contract changes were needed: scheduler.worker already exists in createApp; the Goal-aware wrapper still runs around the deterministic worker."
+  ],
+  "screenshots": [
+    "v65-queue-browser-e2e-running-queued.png",
+    "v65-queue-browser-e2e-edit-conflict.png",
+    "v65-queue-browser-e2e-edit-saved.png",
+    "v65-queue-browser-e2e-delete-undo.png",
+    "v65-queue-browser-e2e-undo-restored.png",
+    "v65-queue-browser-e2e-busy-lane-modal.png",
+    "v65-queue-browser-e2e-parallel-fork.png",
+    "v65-queue-browser-e2e-goal-created-attached.png",
+    "v65-queue-browser-e2e-goal-paused.png",
+    "v65-queue-browser-e2e-goal-paused-free-lane.png",
+    "v65-queue-browser-e2e-goal-resumed.png",
+    "v65-queue-browser-e2e-goal-progress-detail.png",
+    "v65-queue-browser-e2e-goal-progress-proof.png"
+  ]
+}
