@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-169 — Live browser smoke: Compute Claim & receipt modal; 753 tests
+
+**Status: goal active round 17; #35/BR-09 still Partial.**
+
+- Live Chromium against temporary local runtime: registered node, heartbeat, acquired lease, claimed and submitted succeeded receipt through API using `x-compute-worker-token`; opened Compute → **Claim & receipt** modal and verified receipt summary, `"outcome": "succeeded"`, and explicit no-execution/no-independent-verification wording; 0 console errors; screenshot `reports/screenshots/v5-compute-receipt-ui.png`.
+- Evidence `reports/evidence/v5-compute-receipt-live-smoke-2026-12-21.json`: `ok=true`, `hasReceiptSummary=true`, `hasOutcome=true`, `consoleErrors=[]`. Limits: temporary runtime; worker claim/receipt API; read-only modal; no token displayed.
+
 ## CP-2026-12-21-168 — Live browser smoke: Proactive webhook modal + repair preview; 753 tests
 
 **Status: goal active round 16; #35/BR-09 still Partial.**
