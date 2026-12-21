@@ -1,6 +1,6 @@
 # Shall Control Center V6.5 — Acceptance and 40-plugin matrix
 
-Baseline integration `fd92cfb`. **Live verified plugins: 0 / 40 at baseline.** Mock/simulated responses never count as working vendor integrations.
+Integration `9fd9d35`. **Live verified plugins: 4 / 40** (git, sqlite, docker, ollama); **36 / 40 Configuration required**; 0 simulated-only; catalog/adapters merged from w49. Baseline was 0/40. Mock/simulated responses never count as working vendor integrations.
 
 ## Test categories
 
@@ -9,7 +9,7 @@ Baseline integration `fd92cfb`. **Live verified plugins: 0 / 40 at baseline.** M
 | Inline queue | Stream A, enqueue B/C/D, edit B, delete D, send C now; actual execution order/transcript/draft | Pending |
 | Concurrency | Double-click Send now/race mobile delete vs desktop edit/restart dispatch/reconnect; single revision/no duplicate effects; ambiguous outcomes reconciled | Pending |
 | Goals | Create from prompt/edit criteria/pause during execution/enqueue more/relaunch/resume/delete/progress/child handling/history/no restart | Partial | w48 service/migration 0063 merged (17 tests): lifecycle/revisions/pause/resume/proof/integrity; no HTTP/UI/composer/scheduler binding |
-| Plugin inventory | Search/category/keyboard/all 40 icons/details/setup/health/tool discovery/actual minimum operation/disablement per row | Pending |
+| Plugin inventory | Search/category/keyboard/all 40 icons/details/setup/health/tool discovery/actual minimum operation/disablement per row | Partial | w49 merged: 40 distinct entries/adapters + search/typo/Arabic/filters/tests 44 (43 pass 1 skipped Playwright optional); 4 live verified (git/sqlite/docker/ollama), 36 config-required honest; no Plugins Discover UI/tool picker/icons assets yet |
 | Browser authentication | Return/denied/partial/wrong state/stale callback after switch/two simultaneous/expiry/revocation/reconnect; logs safe | Pending |
 | Local tools | Enable once and use Chat/Code/Game Studio; restrict one workspace enforced desktop/mobile/queued; disable pending call | Pending |
 | Isolation | Two Shall accounts/workspaces/provider accounts similar names: no cross-account search/notifications/tools/history/drafts | Pending |
@@ -22,43 +22,43 @@ States: **Pending audit** / Configuration required / Implemented and simulated o
 
 | ID | Group | Plugin | Status | Icon source / auth / tested operation |
 |---|---|---|---|---|
-| 01 | Cloud | Amazon Web Services (AWS) | Pending audit | none merged yet; minimum action pending |
-| 02 | Cloud | Google Cloud (GCP) | Pending audit | none merged yet; minimum action pending |
-| 03 | Cloud | Microsoft Azure | Pending audit | none merged yet; minimum action pending |
-| 04 | Cloud | Huawei Cloud | Pending audit | none merged yet; minimum action pending |
-| 05 | Cloud | Cloudflare | Pending audit | none merged yet; minimum action pending |
-| 06 | Cloud | DigitalOcean | Pending audit | none merged yet; minimum action pending |
-| 07 | Source control & CI | GitHub | Pending audit | none merged yet; minimum action pending |
-| 08 | Source control & CI | GitLab | Pending audit | none merged yet; minimum action pending |
-| 09 | Source control & CI | Bitbucket | Pending audit | none merged yet; minimum action pending |
-| 10 | Source control & CI | Azure DevOps | Pending audit | none merged yet; minimum action pending |
-| 11 | Source control & CI | CircleCI | Pending audit | none merged yet; minimum action pending |
-| 12 | Delivery & infrastructure | Docker | Pending audit | none merged yet; minimum action pending |
-| 13 | Delivery & infrastructure | Kubernetes | Pending audit | none merged yet; minimum action pending |
-| 14 | Delivery & infrastructure | Vercel | Pending audit | none merged yet; minimum action pending |
-| 15 | Delivery & infrastructure | Netlify | Pending audit | none merged yet; minimum action pending |
-| 16 | Delivery & infrastructure | HCP Terraform | Pending audit | none merged yet; minimum action pending |
-| 17 | Planning & design | Jira | Pending audit | none merged yet; minimum action pending |
-| 18 | Planning & design | Linear | Pending audit | none merged yet; minimum action pending |
-| 19 | Planning & design | Asana | Pending audit | none merged yet; minimum action pending |
-| 20 | Planning & design | Trello | Pending audit | none merged yet; minimum action pending |
-| 21 | Planning & design | Figma | Pending audit | none merged yet; minimum action pending |
-| 22 | Collaboration | Slack | Pending audit | none merged yet; minimum action pending |
-| 23 | Collaboration | Microsoft Teams | Pending audit | none merged yet; minimum action pending |
-| 24 | Collaboration | Discord | Pending audit | none merged yet; minimum action pending |
-| 25 | Collaboration | Gmail | Pending audit | none merged yet; minimum action pending |
-| 26 | Collaboration | Google Calendar | Pending audit | none merged yet; minimum action pending |
-| 27 | Knowledge & storage | Google Drive | Pending audit | none merged yet; minimum action pending |
-| 28 | Knowledge & storage | OneDrive | Pending audit | none merged yet; minimum action pending |
-| 29 | Knowledge & storage | Dropbox | Pending audit | none merged yet; minimum action pending |
-| 30 | Knowledge & storage | Notion | Pending audit | none merged yet; minimum action pending |
-| 31 | Knowledge & storage | Confluence | Pending audit | none merged yet; minimum action pending |
-| 32 | Observability | Sentry | Pending audit | none merged yet; minimum action pending |
-| 33 | Observability | Grafana | Pending audit | none merged yet; minimum action pending |
-| 34 | Observability | Datadog | Pending audit | none merged yet; minimum action pending |
-| 35 | Observability | Dynatrace | Pending audit | none merged yet; minimum action pending |
-| 36 | Local tools | Git | Pending audit | none merged yet; minimum action pending |
-| 37 | Local tools | Playwright | Pending audit | none merged yet; minimum action pending |
-| 38 | Local tools | SQLite | Pending audit | none merged yet; minimum action pending |
-| 39 | Local tools | Blender | Pending audit | none merged yet; minimum action pending |
-| 40 | Local tools | Ollama | Pending audit | none merged yet; minimum action pending |
+| 01 | Cloud | Amazon Web Services (AWS) | Configuration required | Not verified — no AWS profile credential. Health probe = STS GetCallerIdentity (fixture). `signAwsV4` matches published AWS doc example signature `5d672d79…b5d7`; fixture `identity.verify` → account `111122223333`, role ARN parsed; `lambda.list` → 1 function (`fn-one`, nodejs24.x), SigV4 headers on request. |
+| 02 | Cloud | Google Cloud (GCP) | Configuration required | Not verified — no OAuth token. Health = `oauth2/v3/userinfo` fixture. Fixture `run.services.list` (project `demo-project`, us-central1) → 1 service `svc-one`, state `CONDITION_SUCCEEDED`, URI, revision. `projects.list` builder included. |
+| 03 | Cloud | Microsoft Azure | Configuration required | Not verified — no ARM token. Health = subscriptions fixture. Fixture `resourceGroups.list` (GUID subscription) → `rg-one`, `eastus`, `Succeeded`. `subscriptions.list` builder included. |
+| 04 | Cloud | Huawei Cloud | Configuration required | Not verified — no KooCLI/token. Health = IAM `/v3/auth/projects` fixture. Fixture `ecs.list` (eu-west-101, project `proj-123`) → `ecs-one`, `ACTIVE`, flavor, addresses. Token only (X-Auth-Token); AK/SK signing **not** implemented. |
+| 05 | Cloud | Cloudflare | Configuration required | Not verified — no API token. Health = `/user/tokens/verify` fixture (`active`). Fixture `zones.list` → `example.com` active, plan `Free`, account; `zone.get` fixture → name servers. |
+| 06 | Cloud | DigitalOcean | Configuration required | Not verified — no token. Health = `/v2/account` fixture. Fixture `droplets.list` → `web-1`, region `nyc3`, public IPv4 `203.0.113.5`, total 1. |
+| 07 | Source control & CI | GitHub | Configuration required | Not verified — no token. Health = `/user` fixture. Fixture `repos.list` → 1 repo; fixture `pulls.summary` → PR #7 author `octo` + 1 check-run `success` (2 requests, second uses head SHA). |
+| 08 | Source control & CI | GitLab | Configuration required | Not verified — no token. Health = `/api/v4/user` fixture. Fixture `projects.list` → `group/project` private; fixture `pipelines.list` → latest `success`; encoded project path in URL. |
+| 09 | Source control & CI | Bitbucket | Configuration required | Not verified — no token. Health = `/2.0/user` fixture. Fixture `repositories.list` → `ws/repo` private. Basic-auth alternative (email+app password) fixture-tested. |
+| 10 | Source control & CI | Azure DevOps | Configuration required | Not verified — no PAT. No zero-param health probe (documented; returns configured-but-unverified). Fixture `projects.list` → `Project One`; fixture `builds.list` → build `20261221.1` `succeeded` (definition `CI`). |
+| 11 | Source control & CI | CircleCI | Configuration required | Not verified — no token. Health = `/api/v2/me` fixture. Fixture `pipelines.recent` → pipeline #5 `success`, branch main; `pipeline.workflows` builder included. |
+| 12 | Delivery & infrastructure | Docker | Live verified | `docker info` answered: server **29.9.3**, Docker Desktop, 18 CPU, 4 running containers. **Live** `engine.info` + `containers.list` limit 2 (4 total, `truncated:true`); labels/env intentionally absent. Missing binary → `missing_tool`. |
+| 13 | Delivery & infrastructure | Kubernetes | Configuration required | `kubectl` client **v1.36.1**; **no current-context** → `configuration_required` + remedy. Stub-kubectl test: `contexts.list` → 2 contexts; `deployments.list --context demo-context --namespace prod` → `api` 2 desired / 1 ready, image parsed; approval/namespace validation. |
+| 14 | Delivery & infrastructure | Vercel | Configuration required | Not verified — no token. Health = `/v2/user` fixture. Fixture `deployments.latest` (project `prj_demo123`) → `dpl_1` READY, target production, commit SHA. `projects.list` builder included. |
+| 15 | Delivery & infrastructure | Netlify | Configuration required | Not verified — no token. Health = `/api/v1/user` fixture. Fixture `sites.list` → `mysite`, published deploy `ready`. `deployments.list` builder included. |
+| 16 | Delivery & infrastructure | HCP Terraform | Configuration required | Not verified — no token. No zero-param health probe (documented). Fixture `runs.latest` (org `acme-org`, workspace `prod`) → run `run-1` `applied`, has-changes true. `workspaces.list` builder included. |
+| 17 | Planning & design | Jira | Configuration required | Not verified — no OAuth/API token. Health = `/rest/api/3/myself` fixture. Fixture `issues.search` on `/rest/api/3/search/jql` → `ENG-1` In Progress, assignee `Octo`; fixture `projects.list` with email+apiToken Basic auth → `ENG`. |
+| 18 | Planning & design | Linear | Configuration required | Not verified — no API key. Health GraphQL viewer fixture. Fixture `issues.assigned` (team ENG) → `ENG-1`, state In Progress; GraphQL body captured. `teams.list` builder included. |
+| 19 | Planning & design | Asana | Configuration required | Not verified — no token. Health = `/users/me` fixture. Fixture `tasks.list` (project GID) → `Task one`, assignee `Octo`, completed false. `projects.list`/`workspaces.list` builders included. |
+| 20 | Planning & design | Trello | Configuration required | Not verified — no key/token. Health = `/1/members/me` fixture. Fixture `board.view` → 2 lists (Todo/Done sorted by pos) + 1 card with URL; key/token only in query as documented, never in result/error. |
+| 21 | Planning & design | Figma | Configuration required | Not verified — no token. Health = `/v1/me` fixture. Fixture `file.metadata` → `Design Token Kit`, version `1234567890`. `nodes.inspect` builder included. |
+| 22 | Collaboration | Slack | Configuration required | Not verified — no token. Health = `auth.test` fixture. Fixture `conversations.history` → message text, `untrustedContent:true`; fixture `search.messages`; HTTP-200 `ok:false` mapped (`invalid_auth`→unauthorized, `missing_scope`→forbidden, `ratelimited`→rate_limited). |
+| 23 | Collaboration | Microsoft Teams | Configuration required | Not verified — no Graph token. Health = `/me` fixture. Fixture `teams.list` → `Team One`; `channels.list` builder. |
+| 24 | Collaboration | Discord | Configuration required | Not verified — no bot token. Health = `/users/@me` fixture. Fixture `guilds.list` → `Guild One`, features; `channels.list` (type names) builder; `Authorization: Bot …` header captured. |
+| 25 | Collaboration | Gmail | Configuration required | Not verified — no OAuth token. Health = `/users/me/profile` fixture. Fixture `messages.search` (limit 2) → 1 list request + 2 metadata requests; subjects/From/Date parsed; repeated `metadataHeaders` params verified; bodies never requested. |
+| 26 | Collaboration | Google Calendar | Configuration required | Not verified — no OAuth token. Health = calendarList fixture. Fixture `events.upcoming` (primary, fixed timeMin) → `Design sync` start/end. `calendarList.list` builder included. |
+| 27 | Knowledge & storage | Google Drive | Configuration required | Not verified — no OAuth token. Health = `/about` fixture. Fixture `files.search` (query `name contains 'report' and trashed = false`) → `Q4-report.pdf`, owner `Octo`. |
+| 28 | Knowledge & storage | OneDrive | Configuration required | Not verified — no Graph token. Health = `/me/drive` fixture. Fixture `children.list` (root) → `Docs` folder, isFolder true. |
+| 29 | Knowledge & storage | Dropbox | Configuration required | Not verified — no token. Health = `users/get_current_account` fixture. Fixture `folders.list` (POST JSON body) → folder + file entries, `hasMore:false`. |
+| 30 | Knowledge & storage | Notion | Configuration required | Not verified — no integration token. Health = `/users/me` fixture. Fixture `search` → page `Shared page`; fixture `pages.get` → properties + `/blocks/.../children` follow-up paragraph/heading text. `Notion-Version: 2025-09-03` header captured. |
+| 31 | Knowledge & storage | Confluence | Configuration required | Not verified — no OAuth/API token. Health = `/rest/api/user/current` fixture. Fixture `pages.search` (CQL) → `Runbook`, space `ENG`, web URL; `pages.get` HTML→text excerpt builder included. |
+| 32 | Observability | Sentry | Configuration required | Not verified — no auth token. Health = `/api/0/organizations/` fixture. Fixture `issues.list` (org acme, project web, `is:unresolved`) → `WEB-1` error, count 12, lastSeen. |
+| 33 | Observability | Grafana | Configuration required | Not verified — no service token. Health = `/api/user` fixture. Fixture `dashboards.search` (query overview) → `Overview`, folder General, tags `['prod']`. Basic-auth alternative fixture-tested. |
+| 34 | Observability | Datadog | Configuration required | Not verified — no API/application keys. Health = `/api/v1/validate` fixture (`valid:true`). Fixture `monitors.list` → `High CPU` overall_state `Alert`; `monitors.get` builder included. |
+| 35 | Observability | Dynatrace | Configuration required | Not verified — no API token. Health = problems probe fixture. Fixture `problems.list` (`status("OPEN")`) → `P-1` CPU saturation, severity AVAILABILITY, totalCount 1. |
+| 36 | Local tools | Git | Live verified | `git --version` → **2.54.0 (Apple Git-157)**. **Live** temp repo: `status` (branch main, modified a.txt, untracked new.txt), `diff` (`-one`/`+two`), staged diff, `maxBytes:1024` truncation, out-of-approval + symlink escape → policy_denied; missing git → missing_tool. |
+| 37 | Local tools | Playwright | Configuration required | Default: `playwright-core` not resolvable → `missing_tool`. With explicit module+Chromium config: health ok. **Live probe (configured)** vs local HTTP page: status 200, title `Shall Playwright Probe`, text excerpt, console error captured, screenshot PNG written; unapproved origin denied. Without config: missing_tool with remedy; URL/scheme/screenshot policy tested. |
+| 38 | Local tools | SQLite | Live verified | `node:sqlite` available on Node **v24.15.0**. **Live** temp DB opened `{readOnly:true}` + `PRAGMA query_only=1`: 2 tables / 1 view / 1 index, column PK/NOT NULL parsed, SQL excerpt; row data absent; invalid file → invalid_request; outside root → policy_denied. |
+| 39 | Local tools | Blender | Configuration required | **No Blender executable on PATH** → health/action `missing_tool` + remedy. Stub-executable test: args `--background --factory-startup --disable-autoexec --python-exit-code 1 <file> --python-expr <fixed>`; marker JSON parsed (scene, frame range, objects); `.txt` rejected; outside root denied. **No real Blender was run.** |
+| 40 | Local tools | Ollama | Live verified | CLI **0.40.25** + server **0.40.25** on 127.0.0.1:11434. **Live** `models.list` → 4 installed models (family/parameter size/quantization parsed); `runtime.discover`; non-loopback URL refused before fetch; unreachable server → configuration_required + remedy. |

@@ -19,3 +19,5 @@
 - No V6.5 acceptance category is Passed yet; none of 40 plugins is claimed Live verified out of 40 until adapter test evidence is merged.
 
 Goals w48 merged `52a4f1a` (`55f96ab`); logo motion w50 merged `026c453` (`2c35b6b`) + shell wiring `15b445a`.
+
+Plugins w49 merged `6dd606b`/`c06a5d8` (`9fd9d35`): 4/40 live verified, 36 configuration required, 0 simulated-only; UI/tool picker/icon asset wiring pending.

@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-211 — V6.5 40-plugin catalog/adapters merged from w49; 4/40 live verified
+
+**Status: goal active; V6.5/V6.4 active. Live verified plugins 4/40; 36 configuration required; 0 simulated-only.**
+
+- Merged w49 (`6dd606b`/`c06a5d8`) as `9fd9d35`: 40 distinct catalog entries in prompt order with groups/aliases/EN+AR keywords/auth/prerequisites/actions/risk/cost/icon refs; Damerau search/typo/Arabic/category filters/pagination/favorites; adapter contract with enablement/permission gate/secret redaction; 7 real local adapters + 32 credential-gated SaaS providers/AWS SigV4. **Live verified 4/40**: git, sqlite, docker, ollama. 36 configuration required (33 SaaS + playwright/k8s/blender); 0 simulated-only/missing. 44 tests: 43 pass, 1 optional Playwright skip; with cached Playwright env 44 pass.
+- Limits: no Plugins Discover UI/tools picker/icon assets/OAuth-token acquisition/Keychain/credential storage yet; UI wiring pending. Icons references present except Huawei parent mark; Simple Icons package not bundled. Full suite **1106 tests, 1104 pass, 0 fail, 2 skipped** (optional Playwright skip adds second skip). Full plugin matrix in V6_5_ACCEPTANCE_REGISTER.md and handoff. Active w47 account UI.
+
 ## CP-2026-12-21-210 — V6.5 Goals service/migration 0063 and living 53B mascot merged; 1065 tests
 
 **Status: goal active; V6.5/V6.4 active; live verified plugins 0/40 baseline; exact pinned-Dock click manual.**
