@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-140 — Composer model dropdown refreshes immediately after Settings local-model sync (no reload)
+
+**Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**
+
+- Extracted `refreshModelOptions()` from `initComposerSelectors()` (so model change listener is attached once; catalog fetch/options can refresh repeatedly). Settings **Sync installed local models** now awaits `refreshModelOptions()` after successful sync; no browser reload needed.
+- Real Ollama QA (restarted temporary Ollama, stopped after) `reports/evidence/v6-local-model-sync-composer-refresh-qa-2026-12-21.json` + screenshot: fresh DB 0 models; clicked Settings sync → toast 4 new; `#v3-model` options then **5**: AUTO + qwen2.5:0.5b/qwen3-coder:30b/gpt-oss:20b/qwen2.5-coder:7b (all local); hasQwenSmall=true; zero console errors. Catalog after sync listed 4 active local models.
+- Tests remain 611 (no test change; existing sync endpoint test still passes). Docs V6-05/owner report updated. Ollama stopped.
+- Limits: dropdown options loaded only when composer exists and catalog API works; saved model selection is respected only if still present; no UI to disable/remove catalog rows, no benchmark/quality screening; Ollama-only sync.
+
 ## CP-2026-12-21-139 — Settings "Sync installed local models": import installed Ollama models into selectable catalog (real sync QA)
 
 **Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**

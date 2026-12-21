@@ -2192,7 +2192,7 @@ function renderSettings() {
     </div>
     <div class="card" style="margin-top:10px;"><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
-  const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); } catch (error) { toast(error.message); } };
+  const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
 }
 
 // ---------------------------------------------------------------------------
@@ -2911,17 +2911,21 @@ async function initComposerSelectors() {
   }
   const model = $('#v3-model');
   if (model) {
-    try {
-      const data = await api('/api/v1/models'); const models = data.models || [];
-      const local = models.filter((m) => m.source === 'ollama'); const other = models.filter((m) => m.source !== 'ollama');
-      model.innerHTML = '<option value="">AUTO — Recommended automatic routing</option>' +
-        (local.length ? `<optgroup label="Local models">${local.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · local</option>`).join('')}</optgroup>` : '') +
-        (other.length ? `<optgroup label="Other configured models">${other.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · ${esc(m.source)}</option>`).join('')}</optgroup>` : '');
-      const saved = localStorage.getItem('shall.v3.modelId') || '';
-      if ([...model.options].some((o) => o.value === saved)) model.value = saved;
-      model.addEventListener('change', () => { if (model.value) localStorage.setItem('shall.v3.modelId', model.value); else localStorage.removeItem('shall.v3.modelId'); toast('Model preference saved for this browser.'); });
-    } catch { /* catalog optional */ }
+    model.addEventListener('change', () => { if (model.value) localStorage.setItem('shall.v3.modelId', model.value); else localStorage.removeItem('shall.v3.modelId'); toast('Model preference saved for this browser.'); });
+    await refreshModelOptions();
   }
+}
+async function refreshModelOptions() {
+  const model = $('#v3-model'); if (!model) return;
+  try {
+    const data = await api('/api/v1/models'); const models = data.models || [];
+    const local = models.filter((m) => m.source === 'ollama'); const other = models.filter((m) => m.source !== 'ollama');
+    model.innerHTML = '<option value="">AUTO — Recommended automatic routing</option>' +
+      (local.length ? `<optgroup label="Local models">${local.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · local</option>`).join('')}</optgroup>` : '') +
+      (other.length ? `<optgroup label="Other configured models">${other.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · ${esc(m.source)}</option>`).join('')}</optgroup>` : '');
+    const saved = localStorage.getItem('shall.v3.modelId') || '';
+    if ([...model.options].some((o) => o.value === saved)) model.value = saved;
+  } catch { /* catalog optional */ }
 }
 
 async function init() {

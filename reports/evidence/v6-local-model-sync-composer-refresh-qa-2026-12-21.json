@@ -1,0 +1,40 @@
+{
+  "beforeCount": 0,
+  "buttonText": "Sync installed local models",
+  "toast": "Synced 4 installed local model(s): 4 new, 0 known.",
+  "composerModelOptions": {
+    "count": 5,
+    "hasQwenSmall": true,
+    "sample": [
+      "AUTO — Recommended automatic routing",
+      "qwen2.5:0.5b · local",
+      "qwen3-coder:30b · local",
+      "gpt-oss:20b · local",
+      "qwen2.5-coder:7b · local"
+    ]
+  },
+  "models": [
+    {
+      "id": "m_4d59d467",
+      "identifier": "qwen2.5:0.5b",
+      "lifecycle": "active"
+    },
+    {
+      "id": "m_1a95059d",
+      "identifier": "qwen3-coder:30b",
+      "lifecycle": "active"
+    },
+    {
+      "id": "m_ab849783",
+      "identifier": "gpt-oss:20b",
+      "lifecycle": "active"
+    },
+    {
+      "id": "m_1f2f7d1d",
+      "identifier": "qwen2.5-coder:7b",
+      "lifecycle": "active"
+    }
+  ],
+  "hasQwenSmall": true,
+  "consoleErrors": []
+}

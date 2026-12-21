@@ -463,3 +463,7 @@ Added `mipmap-anydpi-v26/ic_launcher.xml` adaptive icon: approved maskable-512 a
 ### V6 local Ollama model sync (CP-139)
 
 Added `POST /api/v1/models/sync-local` and Settings **Local models → Sync installed local models** card. Extended injected-runtime integration test: first sync inserts 1, second updates 1, catalog shows active qwen2.5-coder:7b. Real Ollama QA `reports/evidence/v6-local-model-sync-qa-2026-12-21.json` + screenshot: temp DB 0 local models → button click → toast `Synced 4 installed local model(s): 4 new, 0 known.`; catalog had gpt-oss:20b, qwen2.5-coder:7b, qwen2.5:0.5b, qwen3-coder:30b all active; zero console errors. Ollama stopped after QA. Tests remain 611 (610 pass, 1 skip). Limits: all installed marked active without benchmark; Ollama path only; no disable/remove catalog UI; not a download/licensing workflow.
+
+### V6 composer model dropdown refresh after sync (CP-140)
+
+Refactored `refreshModelOptions()` and wired Settings sync to await it. Real Ollama QA `reports/evidence/v6-local-model-sync-composer-refresh-qa-2026-12-21.json` + screenshot: fresh DB 0 models → Settings Sync → toast 4 new; `#v3-model` options immediately 5 (AUTO + qwen2.5:0.5b, qwen3-coder:30b, gpt-oss:20b, qwen2.5-coder:7b · local) with no reload; hasQwenSmall=true, zero console errors. Ollama stopped after QA. Tests remain 611 (610 pass, 1 skip). Limits: no disable/remove catalog UI, no benchmark; Ollama-only sync.
