@@ -2,6 +2,7 @@
 // Serves the branded shell, brand config, health/readiness, and exposes
 // verified platform state (never fabricated) from the canonical store.
 import { Hono } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
 import { openStore, migrate } from '@shall/shall-store';
 import { createBackup } from '@shall/shall-backup';
 import { IdentityService } from '@shall/shall-identity';
@@ -57,6 +58,15 @@ import {
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
 import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
+// V6.4 auth runtime slice: direct source imports of the merged pure identity
+// core and the normalized account/session service (index.js stays untouched).
+import {
+  AuthIdentityError, AUTH_CHANNELS, GOOGLE_OIDC, assertGoogleClientId,
+  createAuthAttemptStore, verifyGoogleIdToken,
+} from '../../../packages/shall-product/src/authIdentity.js';
+import {
+  AccountMigrationService, AccountMigrationError, assertNoSelfAssertedIdentityHeaders,
+} from '../../../packages/shall-product/src/accountMigration.js';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
@@ -67,7 +77,7 @@ import { statfsSync } from 'node:fs';
 import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync, accessSync, constants } from 'node:fs';
 import { join, resolve, dirname, sep , basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
+import { randomUUID, randomBytes, createHash, timingSafeEqual, createPublicKey, verify as cryptoVerify } from 'node:crypto';
 // V6.3 Diagnose Shall — direct source import of the merged pure evaluator.
 import {
   evaluateRuntimeDiagnostics, validateRuntimeDiagnosticsReport, serializeRuntimeDiagnostics,
@@ -243,10 +253,99 @@ async function probeRuntimeHealth(healthUrl) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// V6.4 §4/§5 auth runtime slice — helpers (Google OIDC + first-party session).
+// Additive only: legacy bootstrap-owner routes keep their current behavior.
+// ---------------------------------------------------------------------------
+const AUTH_BINDING_COOKIE = 'shall_auth_binding';
+const AUTH_SESSION_COOKIE = 'shall_web_session';
+const AUTH_RETURN_TARGETS = Object.freeze(['/v3']);
+const AUTH_GOOGLE_ISSUERS = Object.freeze(['accounts.google.com', 'https://accounts.google.com']);
+const AUTH_TEST_IDP_ENV = 'SHALL_AUTH_TEST_IDP';
+const AUTH_TEST_DATA_ENV = 'SHALL_AUTH_TEST_DATA';
+const AUTH_CALLBACK_ERROR_STATUS = Object.freeze({
+  attempt_expired: 410,
+  authorization_denied: 403,
+  attempt_cancelled: 409,
+  attempt_replayed: 409,
+  too_many_pending_attempts: 429,
+  signature_verifier_required: 503,
+});
+
+function authLoopbackHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.username || url.password) return false;
+    const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+    return url.protocol === 'http:' && loopback;
+  } catch { return false; }
+}
+
+function authRedirectUriValid(value) {
+  try {
+    const url = new URL(value);
+    if (url.username || url.password || url.hash) return false;
+    if (url.protocol === 'https:') return true;
+    return url.protocol === 'http:' && authLoopbackHttpUrl(value);
+  } catch { return false; }
+}
+
+/** Default authorization-code exchange (PKCE verifier + client secret server-side only). */
+async function exchangeGoogleAuthorizationCode({ code, codeVerifier, redirectUri, clientId, clientSecret, tokenEndpoint }) {
+  const body = new URLSearchParams({
+    code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri,
+    grant_type: 'authorization_code', code_verifier: codeVerifier,
+  });
+  const response = await fetch(tokenEndpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+    body, redirect: 'error', signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error('token exchange failed');
+  const payload = await response.json();
+  if (!payload || typeof payload.id_token !== 'string' || payload.id_token.length === 0) throw new Error('token exchange returned no id_token');
+  return { idToken: payload.id_token };
+}
+
+/**
+ * Default RS256 ID-token signature verifier: fetch the JWKS from the configured
+ * URI only, select the key by kid, import it with node:crypto and verify RS256.
+ * Keys are cached briefly; an unknown kid forces one refetch.
+ */
+function createJwksSignatureVerifier({ jwksUri, now = Date.now, fetchImpl = fetch }) {
+  let cachedKeys = [];
+  let cacheExpiresAt = 0;
+  async function loadKeys(force) {
+    if (!force && cachedKeys.length > 0 && now() < cacheExpiresAt) return cachedKeys;
+    const response = await fetchImpl(jwksUri, {
+      headers: { accept: 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error('jwks fetch failed');
+    const data = await response.json();
+    const keys = Array.isArray(data?.keys) ? data.keys : [];
+    cachedKeys = keys.filter((key) => key && key.kty === 'RSA' && typeof key.kid === 'string'
+      && (key.alg === undefined || key.alg === 'RS256') && (key.use === undefined || key.use === 'sig'));
+    cacheExpiresAt = now() + 5 * 60 * 1000;
+    return cachedKeys;
+  }
+  return async ({ signingInput, signature, header }) => {
+    if (!header || header.alg !== 'RS256' || typeof header.kid !== 'string') return false;
+    let key = (await loadKeys(false)).find((candidate) => candidate.kid === header.kid);
+    if (!key) key = (await loadKeys(true)).find((candidate) => candidate.kid === header.kid);
+    if (!key) return false;
+    try {
+      const publicKey = createPublicKey({ key, format: 'jwk' });
+      return cryptoVerify('sha256', Buffer.from(signingInput, 'utf8'), publicKey, signature) === true;
+    } catch { return false; }
+  };
+}
+
 export function createApp({
   dbPath, integrationsRunner, loginSpawner, dataDir, scheduler: schedulerOptions,
   codingModelCall, codingAgent: codingAgentOverride, executionRunner, buildRunner, autoStartScheduler = true,
   discoveryOptions, openProvider, ollamaRuntime: ollamaRuntimeOverride,
+  authNow = null, authExchangeCode = null, authVerifySignature = null, authTestIdp = null,
   proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000),
   allowHealthRepairs = process.env.SHALL_ENABLE_HEALTH_REPAIRS === '1',
   proactiveWebhookAllowlist = process.env.SHALL_PROACTIVE_WEBHOOK_ORIGINS ?? '',
@@ -384,6 +483,58 @@ export function createApp({
 
   const app = new Hono();
 
+  // --- V6.4 auth runtime configuration (additive; no legacy route is re-gated) ---
+  // Google env placeholders (v64-auth-core handoff):
+  //   SHALL_GOOGLE_CLIENT_ID / SHALL_GOOGLE_CLIENT_SECRET / SHALL_GOOGLE_REDIRECT_URI
+  // SHALL_AUTH_COOKIE_SECURE=1 forces Secure cookies (an https redirect URI also does).
+  // The loopback test IdP is honoured ONLY with SHALL_AUTH_TEST_IDP=1 AND
+  // SHALL_AUTH_TEST_DATA=1 AND no production signal AND isolated/test data AND an
+  // injected loopback test IdP whose clientId/redirectUri match the configured
+  // placeholders. A release environment can never enable it through one env flag.
+  const authClientId = String(process.env.SHALL_GOOGLE_CLIENT_ID ?? '').trim();
+  const authClientSecret = String(process.env.SHALL_GOOGLE_CLIENT_SECRET ?? '').trim();
+  const authRedirectUri = String(process.env.SHALL_GOOGLE_REDIRECT_URI ?? '').trim();
+  const authNowMs = () => {
+    const value = typeof authNow === 'function' ? authNow() : Date.now();
+    const ms = value instanceof Date ? value.getTime() : Number(value);
+    if (!Number.isFinite(ms)) throw new Error('auth clock must return a finite epoch time');
+    return ms;
+  };
+  const authNonProduction = process.env.NODE_ENV !== 'production'
+    && process.env.SHALL_RELEASE !== '1'
+    && !['stable', 'release'].includes(String(process.env.SHALL_CHANNEL ?? '').toLowerCase());
+  const authIsolatedData = databasePath === ':memory:'
+    || (typeof dataDir === 'string' && dataDir.length > 0 && resolve(dataDir) !== resolve(DATA_DIR));
+  const authTestMode = Boolean(
+    process.env[AUTH_TEST_IDP_ENV] === '1'
+    && process.env[AUTH_TEST_DATA_ENV] === '1'
+    && authNonProduction && authIsolatedData
+    && authTestIdp
+    && authLoopbackHttpUrl(authTestIdp.authorizationEndpoint)
+    && authLoopbackHttpUrl(authTestIdp.tokenEndpoint)
+    && authLoopbackHttpUrl(authTestIdp.jwksUri)
+    && authTestIdp.clientId === authClientId
+    && authTestIdp.redirectUri === authRedirectUri,
+  );
+  let authClientIdValid = false;
+  try { assertGoogleClientId(authClientId); authClientIdValid = true; } catch { /* not configured */ }
+  const authConfigured = Boolean(authClientIdValid && authClientSecret && authRedirectUriValid(authRedirectUri));
+  const authCookieSecure = process.env.SHALL_AUTH_COOKIE_SECURE === '1'
+    || (() => { try { return new URL(authRedirectUri).protocol === 'https:'; } catch { return false; } })();
+  const authEndpoints = authTestMode
+    ? { authorizationEndpoint: authTestIdp.authorizationEndpoint, tokenEndpoint: authTestIdp.tokenEndpoint, jwksUri: authTestIdp.jwksUri }
+    : { authorizationEndpoint: GOOGLE_OIDC.authorizationEndpoint, tokenEndpoint: GOOGLE_OIDC.tokenEndpoint, jwksUri: GOOGLE_OIDC.jwksUri };
+  const authAttempts = createAuthAttemptStore({ now: authNowMs, allowedReturnTargets: AUTH_RETURN_TARGETS });
+  const accountMigration = new AccountMigrationService(db, { now: () => new Date(authNowMs()) });
+  const authVerifyResolved = typeof authVerifySignature === 'function'
+    ? authVerifySignature
+    : createJwksSignatureVerifier({ jwksUri: authEndpoints.jwksUri, now: authNowMs });
+  const authExchangeResolved = typeof authExchangeCode === 'function' ? authExchangeCode : exchangeGoogleAuthorizationCode;
+  const authNoStore = (c) => { c.header('cache-control', 'no-store'); };
+  const clearAuthCookie = (c, name, path, sameSite) => setCookie(c, name, '', {
+    path, httpOnly: true, sameSite, secure: authCookieSecure, maxAge: 0,
+  });
+
   // --- Explicit project scope (P0-009) ---------------------------------------
   // Every project-scoped API names its target project on the request. The
   // active_project navigation setting is never an authorization input, and a
@@ -455,8 +606,18 @@ export function createApp({
     if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && c.req.header('sec-fetch-site') === 'cross-site') {
       return c.json({ error: 'cross-site request refused' }, 403);
     }
+    // V6.4: caller-supplied identity/owner/role headers are never accepted, on
+    // any route, even when accompanied by a valid first-party session cookie.
+    try { assertNoSelfAssertedIdentityHeaders(c.req.raw.headers); }
+    catch (error) {
+      return c.json({ error: error.message, code: error.code ?? 'principal/self-asserted-identity' }, error.status ?? 400);
+    }
+    // Auth routes establish their own browser session (PKCE/state + HttpOnly
+    // SameSite=Strict cookie), so the optional static API-token fence does not
+    // apply to them. They remain behind the host/origin/cross-site fences.
+    const authRoute = c.req.path === '/api/v1/auth' || c.req.path.startsWith('/api/v1/auth/');
     const requiredToken = process.env.SHALL_API_TOKEN;
-    if (requiredToken && c.req.path.startsWith('/api/') && !['/api/v1/health', '/api/v1/readiness'].includes(c.req.path)) {
+    if (requiredToken && c.req.path.startsWith('/api/') && !['/api/v1/health', '/api/v1/readiness'].includes(c.req.path) && !authRoute) {
       const supplied = c.req.header('authorization')?.startsWith('Bearer ')
         ? c.req.header('authorization').slice(7)
         : c.req.header('x-shall-token') ?? '';
@@ -494,6 +655,149 @@ export function createApp({
 
   app.get('/api/v1/readiness', (c) => {
     return c.json(readDatabaseReadiness());
+  });
+
+  // --- V6.4 §4/§5 auth routes (Google OIDC → first-party revocable session) ----
+  // Every identity fact is derived from a verified ID token plus DB rows; no
+  // request-supplied owner/role header is consulted (global rejection above).
+  // Limit: these routes issue and revoke sessions but do NOT yet re-gate the
+  // legacy bootstrap-owner data routes (full per-resource isolation is pending).
+  app.get('/api/v1/auth/status', (c) => {
+    authNoStore(c);
+    let signedIn = false;
+    const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (token) {
+      try { accountMigration.resolveSession(token); signedIn = true; } catch { signedIn = false; }
+    }
+    return c.json({ configured: authConfigured, testMode: authTestMode, signedIn });
+  });
+
+  app.post('/api/v1/auth/google/start', async (c) => {
+    authNoStore(c);
+    if (!authConfigured) return c.json({ error: 'Google sign-in is not configured', code: 'auth/not-configured' }, 503);
+    const rawBody = await c.req.text();
+    let body = {};
+    if (rawBody.trim()) {
+      try { body = JSON.parse(rawBody); } catch { return c.json({ error: 'request body must be valid JSON', code: 'auth/invalid-request' }, 400); }
+    }
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+      return c.json({ error: 'request body must be a JSON object', code: 'auth/invalid-request' }, 400);
+    }
+    const returnTo = typeof body.returnTo === 'string' ? body.returnTo : undefined;
+    const binding = randomBytes(32).toString('base64url');
+    try {
+      const nowMs = authNowMs();
+      authAttempts.expireDue(nowMs);
+      authAttempts.prune({ now: nowMs });
+      const started = authAttempts.beginGoogleAuthorization({
+        clientId: authClientId, redirectUri: authRedirectUri, returnTo,
+        channel: AUTH_CHANNELS.WEB, binding, now: nowMs,
+        authorizationEndpoint: authEndpoints.authorizationEndpoint,
+      });
+      setCookie(c, AUTH_BINDING_COOKIE, binding, {
+        path: '/api/v1/auth', httpOnly: true, sameSite: 'Lax', secure: authCookieSecure,
+        maxAge: Math.max(1, Math.floor((started.expiresAt - nowMs) / 1000)),
+      });
+      return c.json({ authorizationUrl: started.url, expiresAt: new Date(started.expiresAt).toISOString() });
+    } catch (error) {
+      if (!(error instanceof AuthIdentityError)) throw error;
+      return c.json({ error: error.message, code: error.code }, error.code === 'too_many_pending_attempts' ? 429 : 400);
+    }
+  });
+
+  app.get('/api/v1/auth/google/callback', async (c) => {
+    authNoStore(c);
+    if (!authConfigured) return c.json({ error: 'Google sign-in is not configured', code: 'auth/not-configured' }, 503);
+    const binding = getCookie(c, AUTH_BINDING_COOKIE);
+    let grant;
+    try {
+      grant = authAttempts.handleCallback({ callbackUrl: c.req.url, binding, channel: AUTH_CHANNELS.WEB, now: authNowMs() });
+    } catch (error) {
+      if (!(error instanceof AuthIdentityError)) throw error;
+      if (['authorization_denied', 'attempt_expired', 'attempt_cancelled', 'attempt_replayed'].includes(error.code)) {
+        clearAuthCookie(c, AUTH_BINDING_COOKIE, '/api/v1/auth', 'Lax');
+      }
+      return c.json({ error: 'Google sign-in could not be completed', code: error.code }, AUTH_CALLBACK_ERROR_STATUS[error.code] ?? 400);
+    }
+    // The one-time attempt is consumed from this point on; the browser-binding
+    // cookie has served its purpose and is cleared for every downstream outcome.
+    clearAuthCookie(c, AUTH_BINDING_COOKIE, '/api/v1/auth', 'Lax');
+    let exchangeResult = null;
+    try {
+      exchangeResult = await authExchangeResolved({
+        code: grant.code, codeVerifier: grant.codeVerifier, redirectUri: grant.redirectUri,
+        clientId: authClientId, clientSecret: authClientSecret, tokenEndpoint: authEndpoints.tokenEndpoint,
+      });
+    } catch { exchangeResult = null; }
+    const idToken = exchangeResult && typeof exchangeResult === 'object' ? (exchangeResult.idToken ?? exchangeResult.id_token) : null;
+    if (typeof idToken !== 'string' || idToken.length === 0) {
+      return c.json({ error: 'Google sign-in could not be completed', code: 'auth/token-exchange-failed' }, 502);
+    }
+    let verified;
+    try {
+      verified = await verifyGoogleIdToken({
+        idToken, clientId: authClientId, nonce: grant.nonce,
+        verifySignature: authVerifyResolved, now: authNowMs(),
+      });
+    } catch (error) {
+      if (!(error instanceof AuthIdentityError)) throw error;
+      return c.json({ error: 'Google sign-in could not be completed', code: error.code }, 401);
+    }
+    // Link only through an ALREADY-verified identity row. Email/name/avatar are
+    // never identity inputs, and an unknown identity never creates a user,
+    // account, membership or admin role (no first-user-admin path).
+    const linkedIdentity = db.prepare(`SELECT * FROM shall_account_identities
+      WHERE subject = ? AND issuer IN (?, ?) AND verified_at IS NOT NULL AND length(trim(verified_at)) > 0
+      ORDER BY created_at ASC LIMIT 1`).get(verified.subject, AUTH_GOOGLE_ISSUERS[0], AUTH_GOOGLE_ISSUERS[1]);
+    if (!linkedIdentity) {
+      return c.json({ error: 'This Google identity is not linked to an account. Link it through the explicit owner migration or invite flow first.', code: 'auth/identity-not-linked' }, 403);
+    }
+    let created;
+    try {
+      created = accountMigration.createSession({ accountId: linkedIdentity.account_id });
+    } catch (error) {
+      if (!(error instanceof AccountMigrationError)) throw error;
+      return c.json({ error: 'Google sign-in could not be completed', code: error.code }, error.status ?? 403);
+    }
+    setCookie(c, AUTH_SESSION_COOKIE, created.token, {
+      path: '/', httpOnly: true, sameSite: 'Strict', secure: authCookieSecure,
+      maxAge: Math.max(1, Math.floor((Date.parse(created.absoluteExpiresAt) - authNowMs()) / 1000)),
+    });
+    return c.redirect(grant.returnTo, 302);
+  });
+
+  app.post('/api/v1/auth/logout', (c) => {
+    authNoStore(c);
+    const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (token) {
+      try { accountMigration.revokeSessionByToken({ token, reason: 'logout' }); }
+      catch (error) { if (!(error instanceof AccountMigrationError)) throw error; }
+    }
+    clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+    return c.json({ ok: true, signedIn: false });
+  });
+
+  app.get('/api/v1/auth/me', (c) => {
+    authNoStore(c);
+    const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (!token) return c.json({ error: 'not signed in', code: 'auth/not-signed-in' }, 401);
+    try {
+      const { principal, session } = accountMigration.resolveSession(token);
+      const identityRow = db.prepare('SELECT issuer, subject, verified_at FROM shall_account_identities WHERE account_id = ? ORDER BY created_at ASC LIMIT 1').get(principal.accountId) ?? null;
+      return c.json({
+        signedIn: true,
+        principal,
+        session: {
+          id: session.id, createdAt: session.createdAt, lastSeenAt: session.lastSeenAt,
+          idleExpiresAt: session.idleExpiresAt, absoluteExpiresAt: session.absoluteExpiresAt,
+        },
+        identity: identityRow ? { provider: 'google', issuer: identityRow.issuer, subject: identityRow.subject, verifiedAt: identityRow.verified_at } : null,
+      });
+    } catch (error) {
+      if (!(error instanceof AccountMigrationError)) throw error;
+      clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+      return c.json({ error: 'not signed in', code: error.code }, 401);
+    }
   });
 
   // Verified platform state only — counts derived from the canonical store, never invented.
@@ -4909,6 +5213,7 @@ self.addEventListener('fetch', (e) => {
   if (autoStartScheduler) { scheduler.start(); if (proactiveScheduler && proactiveScheduleInitiallyEnabled) proactiveScheduler.start(); }
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge, workspaceLifecycle,
+    accountMigration,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
     proactive, proactiveScheduler, proactivePolicyRunner,
