@@ -48,7 +48,13 @@ export class PreviewService {
     return this.db.prepare('SELECT * FROM preview_captures WHERE session_id = ? ORDER BY captured_at DESC, rowid DESC').all(id).map((r) => this.#captureView(r));
   }
   #captureView(r) {
-    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, url: r.url, width: r.width, height: r.height, bytes: r.bytes, capturedAt: r.captured_at, actor: r.actor, createdAt: r.created_at, fileUrl: `/api/v1/previews/captures/${r.id}/file?projectId=${encodeURIComponent(r.project_id)}`, labels: { evidenceType: 'preview_screenshot', liveStream: false } };
+    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, url: r.url, width: r.width, height: r.height, bytes: r.bytes, capturedAt: r.captured_at, actor: r.actor, createdAt: r.created_at, fileUrl: `/api/v1/previews/captures/${r.id}/file?projectId=${encodeURIComponent(r.project_id)}`, labels: { evidenceType: 'preview_screenshot', liveStream: false }, annotations: this.#captureAnnotations(r.id) };
+  }
+  #annotationView(r) {
+    return { id: r.id, captureId: r.capture_id, sessionId: r.session_id, projectId: r.project_id, xPercent: r.x_percent ?? null, yPercent: r.y_percent ?? null, comment: r.comment, severity: r.severity, status: r.status, author: r.author, createdAt: r.created_at, updatedAt: r.updated_at };
+  }
+  #captureAnnotations(captureId) {
+    return this.db.prepare('SELECT * FROM preview_annotations WHERE capture_id = ? ORDER BY created_at ASC, rowid ASC').all(captureId).map((r) => this.#annotationView(r));
   }
   #view(row, includeEvents = true) {
     if (!row) return null;
@@ -160,6 +166,24 @@ export class PreviewService {
   getCapture(captureId) {
     const r = this.db.prepare('SELECT * FROM preview_captures WHERE id = ?').get(captureId);
     return r ?? null;
+  }
+  addCaptureAnnotation(captureId, { xPercent = null, yPercent = null, comment, severity = 'medium', author = 'owner' } = {}) {
+    const cap = this.getCapture(captureId); if (!cap) throw new Error('preview capture not found');
+    if ((xPercent == null) !== (yPercent == null)) throw new Error('xPercent and yPercent must both be provided or both omitted');
+    if (xPercent != null) {
+      const x = Number(xPercent), y = Number(yPercent);
+      if (!Number.isFinite(x) || x < 0 || x > 100 || !Number.isFinite(y) || y < 0 || y > 100) throw new Error('xPercent and yPercent must be between 0 and 100');
+    }
+    if (!['low','medium','high'].includes(severity)) throw new Error('invalid annotation severity');
+    const body = text(comment, 'comment', 4000, true); const at = now(); const id = `pa_${randomUUID().slice(0, 12)}`;
+    this.db.prepare('INSERT INTO preview_annotations (id,capture_id,session_id,project_id,x_percent,y_percent,comment,severity,status,author,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').run(id, captureId, cap.session_id, cap.project_id, xPercent == null ? null : Number(xPercent), yPercent == null ? null : Number(yPercent), body, severity, 'open', author || 'owner', at, at);
+    return this.#annotationView(this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id));
+  }
+  updateCaptureAnnotation(id, { status } = {}) {
+    const row = this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id); if (!row) throw new Error('preview annotation not found');
+    if (!['open','resolved'].includes(status)) throw new Error('annotation status must be open or resolved');
+    this.db.prepare('UPDATE preview_annotations SET status=?, updated_at=? WHERE id=?').run(status, now(), id);
+    return this.#annotationView(this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id));
   }
   /** Owner-triggered one-shot screenshot capture for an authorized browser preview URL. */
   async capture(id, { url, width = 1280, height = 900, actor = 'owner', timeoutMs = 20000 } = {}) {

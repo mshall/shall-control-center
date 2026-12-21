@@ -159,6 +159,10 @@ Added locale preference + Language & direction settings card, lang/dir switching
 
 Implemented migration 0037 + owner-triggered Chrome headless screenshot capture for authorized-domain active browser preview sessions; PNGs stored under runtime data/previews, capture metadata API/UI with project-scoped file serving; Playwright real capture at 1280×900 and unauthorized host rejection. Next: live streaming/automation, screenshot interpretation and annotation capture, desktop/mobile emulator capture, capture retention/cleanup policy.
 
+### Preview annotation update (CP-075)
+
+Implemented migration 0038 + capture annotations (comment, optional x/y percentages, severity, open/resolved), API and UI Annotate…/Resolve/list. Playwright verified create/display/resolve + invalid coordinates 400. Next: visual marker overlay/markup, edit/delete, conversion to findings/backlog with owner decision, screenshot interpretation/AI annotation, live streaming/automation and retention policy.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -917,6 +917,12 @@ export function seedFullApplicationState(db, { dataDir }) {
     captured_at: T0, actor: 'u_owner', created_at: T0,
   });
 
+  insert('preview_annotations', {
+    id: 'pa_syn_1', capture_id: 'pc_syn_1', session_id: 'ps_syn_1', project_id: 'p_alpha',
+    x_percent: 40, y_percent: 60, comment: 'Synthetic preview annotation', severity: 'medium',
+    status: 'open', author: 'u_owner', created_at: T0, updated_at: T0,
+  });
+
   insert('compute_nodes', {
     id: 'cn_syn_1', owner_user_id: 'u_owner', name: 'Synthetic compute node', os: 'macOS', arch: 'arm64',
     cpu_cores: 8, memory_gb: 16, gpu: 'Apple Silicon synthetic', local_runtimes_json: '["ollama"]',

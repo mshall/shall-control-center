@@ -1,0 +1,48 @@
+{
+  "captureId": "pc_126548dd-07f",
+  "invalidCoordinateStatuses": {
+    "missingY": 400,
+    "outOfRange": 400
+  },
+  "created": {
+    "id": "pa_73c248bc-a70",
+    "captureId": "pc_126548dd-07f",
+    "sessionId": "ps_bce6f038-1f5",
+    "projectId": "p_9f65d854",
+    "xPercent": 40,
+    "yPercent": 60,
+    "comment": "Increase spacing above the primary action",
+    "severity": "high",
+    "status": "open",
+    "author": "owner",
+    "createdAt": "2026-12-21T09:51:18.946Z",
+    "updatedAt": "2026-12-21T09:51:18.946Z"
+  },
+  "uiAfterCreate": {
+    "hasComment": true,
+    "hasCoords": true,
+    "hasSeverity": true,
+    "hasOpen": true,
+    "overflow": 0
+  },
+  "afterResolve": {
+    "id": "pa_73c248bc-a70",
+    "captureId": "pc_126548dd-07f",
+    "sessionId": "ps_bce6f038-1f5",
+    "projectId": "p_9f65d854",
+    "xPercent": 40,
+    "yPercent": 60,
+    "comment": "Increase spacing above the primary action",
+    "severity": "high",
+    "status": "resolved",
+    "author": "owner",
+    "createdAt": "2026-12-21T09:51:18.946Z",
+    "updatedAt": "2026-12-21T09:51:19.333Z"
+  },
+  "uiAfterResolve": {
+    "hasResolved": true,
+    "hasResolveButton": false,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

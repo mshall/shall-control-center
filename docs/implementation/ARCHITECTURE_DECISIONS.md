@@ -206,3 +206,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-042 — Preview screenshot capture is explicit owner-triggered evidence for authorized browser sessions only
 
 **Status:** Accepted · **Decision.** Migration `0037_preview_captures` stores capture metadata under a preview session/project. A capture request requires a browser preview session in `active` or `owner_control`, an absolute http(s) URL whose hostname exactly matches an authorized domain, bounded dimensions, and configured data storage. The runtime invokes Chrome headless with argument-array spawn (no shell), writes the PNG under `data/previews/<session>/`, cleans the temporary profile, and serves bytes only to the matching explicit project. Captures are labelled `preview_screenshot` / `liveStream:false`; this is not continuous streaming, UI automation or screenshot interpretation. Failed/unauthorized captures do not insert a record.
+
+
+## ADR-043 — Preview annotations are explicit manual owner notes with optional percentage coordinates
+
+**Status:** Accepted · **Decision.** Migration `0038_preview_annotations` stores comments, optional x/y percentages (both required together; 0–100), severity low/medium/high and open/resolved status on a preview capture. API/UI add and resolve; capture views include annotations. Annotations are not burned into the screenshot, have no edit/delete flow and do not create findings/backlog work automatically. No image interpretation/AI annotation is performed.

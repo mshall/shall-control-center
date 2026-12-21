@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-075 — Manual preview capture annotations (coordinates, severity, resolve)
+
+**Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (38/500).**
+
+- Migration `0038_preview_annotations`; `PreviewService.addCaptureAnnotation/updateCaptureAnnotation`; capture views include annotations. Validates capture exists, x/y both provided or both omitted and 0–100, severity low/medium/high, nonempty comment; status open/resolved.
+- API `POST /api/v1/previews/captures/:cid/annotations` and `POST /api/v1/previews/annotations/:id/status`; UI Annotate… modal (x%, y%, severity, comment), annotation list and Resolve button in capture details.
+- Real browser QA: capture → UI annotate 40%,60%, high, comment → stored open & displayed; resolve → resolved/UI button removed; missing Y/out-of-range X → 400; zero console errors/overflow. Evidence `reports/evidence/v5-preview-annotations-2026-12-21.json` + screenshot `v5-preview-annotations-ui.png`.
+- Limits: manual text/coordinates only; no burned overlay, edit/delete, screenshot interpretation or automatic annotation/finding creation.
+
 ## CP-2026-12-21-074 — One-shot authorized preview screenshot capture (Chrome)
 
 **Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (37/500).**
