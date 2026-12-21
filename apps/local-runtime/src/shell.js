@@ -1,4 +1,5 @@
 import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
+import { createPromptEditorCore } from './editor/prompt-editor-core.js';
 // Branded shell renderer — tabbed single-page experience (spec §17, §79, §127).
 // Themes: light / dark / dark navy / sand / forest, persisted in localStorage;
 // default is dark. No fabricated metrics: every number
@@ -497,35 +498,195 @@ function showTab(name) {
 tabs.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
 if (location.hash) showTab(location.hash.slice(1));
 
-// ---------- composer watchdog (classic script) -------------------------------
-// If the module script (TipTap CDN, thread logic) ever fails to boot, the user
-// must still be able to type and send. After 3s, if the editor is dead, fall
-// back to a plain contentEditable + a direct send path.
-setTimeout(() => {
-  const ed = document.getElementById('editor');
-  if (!ed) return;
-  const alive = ed.querySelector('.ProseMirror') || ed.isContentEditable;
-  if (!alive) {
-    ed.contentEditable = 'true';
-    ed.style.cssText = 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;';
-    const btn = document.getElementById('submit-initiative');
-    if (btn && !btn.__fallbackBound) {
-      btn.__fallbackBound = true;
-      btn.addEventListener('click', async () => {
-        const text = ed.innerText.trim();
-        if (!text) return;
-        const proj = document.querySelector('.proj.active')?.dataset.pid;
-        if (!proj) { const st = document.getElementById('composer-status'); if (st) st.textContent = 'Select a project first.'; return; }
-        await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ projectId: proj, mode: document.getElementById('mode')?.value ?? 'ask', promptText: text, priority: 'medium' }) });
-        ed.innerText = '';
-        location.reload(); // simplest honest refresh of the thread
-      });
-      ed.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btn.click(); } });
-    }
+// ---------- prompt editor core + plain-text fallback (classic script) --------
+// The pure helpers come from editor/prompt-editor-core.js and are injected by
+// serializing the factory, so the browser and the unit tests execute exactly
+// the same list/Enter/draft logic. One stable text getter feeds every send path.
+const promptEditorCore = (${createPromptEditorCore.toString()})();
+(function installPromptEditorBridge() {
+  const root = document.getElementById('editor');
+  if (!root) return;
+  let richEditor = null;
+  let fallbackEl = null;
+  let draftProjectId = null;
+  let applyingDraft = false;
+
+  function activePid() { return document.querySelector('.proj.active')?.dataset.pid ?? null; }
+  function pidKey(pid) { return pid == null || pid === '' ? 'no-project' : String(pid); }
+
+  function currentText() {
+    if (richEditor) return promptEditorCore.serializePromptDoc(richEditor.getJSON());
+    if (fallbackEl) return fallbackEl.value;
+    return root.isContentEditable ? (root.innerText ?? '') : '';
+  }
+
+  function readDraft(pid) {
+    try { return promptEditorCore.parseDraftRecord(localStorage.getItem(promptEditorCore.draftStorageKey(pid))); }
+    catch { return null; }
+  }
+
+  function saveDraftFor(pid) {
+    if (applyingDraft) return;
+    let record = null;
+    if (richEditor) record = promptEditorCore.makeDraftRecord({ mode: 'rich', html: richEditor.getHTML(), text: currentText(), updatedAt: Date.now() });
+    else if (fallbackEl) record = promptEditorCore.makeDraftRecord({ mode: 'fallback', text: fallbackEl.value, updatedAt: Date.now() });
+    else return;
+    try {
+      const key = promptEditorCore.draftStorageKey(pid);
+      if (promptEditorCore.draftIsEmpty(record)) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(record));
+    } catch { /* storage may be unavailable (private mode / quota) */ }
+  }
+
+  function saveDraft() {
+    const pid = draftProjectId ?? pidKey(activePid());
+    saveDraftFor(pid);
+  }
+
+  function applyDraft(pid) {
+    const record = readDraft(pid);
+    applyingDraft = true;
+    try {
+      if (richEditor) {
+        if (record && record.html && record.mode === 'rich') richEditor.commands.setContent(record.html, false);
+        else if (record && record.text) richEditor.commands.setContent(promptEditorCore.promptTextToDoc(record.text), false);
+        else richEditor.commands.setContent('<p></p>', false);
+      } else if (fallbackEl) {
+        fallbackEl.value = record ? record.text : '';
+        try { fallbackEl.setSelectionRange(fallbackEl.value.length, fallbackEl.value.length); } catch { /* not focusable yet */ }
+      }
+    } catch { /* never let a malformed draft block typing */ }
+    finally { applyingDraft = false; }
+  }
+
+  function clearEditor() {
+    applyingDraft = true;
+    try {
+      if (richEditor) richEditor.commands.clearContent(true);
+      else if (fallbackEl) fallbackEl.value = '';
+      else if (root.isContentEditable) root.innerText = '';
+    } finally { applyingDraft = false; }
+    try { localStorage.removeItem(promptEditorCore.draftStorageKey(draftProjectId ?? pidKey(activePid()))); } catch {}
+  }
+
+  function syncDraftForActiveProject() {
+    const pid = pidKey(activePid());
+    if (draftProjectId === pid) return;
+    if (draftProjectId !== null && (richEditor || fallbackEl)) saveDraftFor(draftProjectId);
+    draftProjectId = pid;
+    applyDraft(pid);
+  }
+
+  async function legacySend() {
+    const bridge = window.shallPromptEditor;
+    if (bridge.sending) return;
+    const promptText = bridge.getText().trim();
+    if (!promptText) { const st = document.getElementById('composer-status'); if (st) st.textContent = 'Write a prompt first.'; return; }
+    const proj = activePid();
+    if (!proj) { const st = document.getElementById('composer-status'); if (st) st.textContent = 'Select a project first.'; return; }
+    bridge.sending = true;
+    try {
+      const res = await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ projectId: proj, mode: document.getElementById('mode')?.value ?? 'ask', promptText,
+          priority: document.getElementById('priority')?.value ?? 'medium', attachmentIds: [] }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) { const st = document.getElementById('composer-status'); if (st) st.textContent = 'Blocked: ' + (body.error ?? res.status); return; }
+      clearEditor();
+      location.reload(); // simplest honest refresh of the thread
+    } catch (error) {
+      const st = document.getElementById('composer-status'); if (st) st.textContent = 'Send failed: ' + (error?.message ?? 'network error');
+    } finally { bridge.sending = false; }
+  }
+
+  function requestSend() {
+    const bridge = window.shallPromptEditor;
+    if (typeof bridge.send === 'function') return bridge.send();
+    return legacySend();
+  }
+
+  function activateFallback() {
+    if (richEditor || fallbackEl) return false;
+    fallbackEl = document.createElement('textarea');
+    fallbackEl.id = 'editor-fallback';
+    fallbackEl.setAttribute('aria-label', 'Prompt (plain-text fallback)');
+    fallbackEl.placeholder = 'Write your prompt. Lists: - item or 1. item; indent nested items with two spaces.';
+    fallbackEl.rows = 1;
+    fallbackEl.spellcheck = true;
+    fallbackEl.style.cssText = 'display:block;width:100%;box-sizing:border-box;resize:vertical;outline:none;min-height:60px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;border:0;background:transparent;color:var(--text);font-family:inherit;padding:0;';
+    root.replaceChildren(fallbackEl);
+    root.classList.add('prompt-editor-fallback');
+    fallbackEl.addEventListener('input', saveDraft);
+    fallbackEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.shiftKey) {
+        e.preventDefault();
+        const value = fallbackEl.value;
+        const start = fallbackEl.selectionStart;
+        const end = fallbackEl.selectionEnd;
+        const insert = '\\n' + promptEditorCore.listSoftBreakIndent(value, start);
+        fallbackEl.value = value.slice(0, start) + insert + value.slice(end);
+        const caret = start + insert.length;
+        fallbackEl.setSelectionRange(caret, caret);
+        saveDraft();
+        return;
+      }
+      const edit = promptEditorCore.listEnterEdit(fallbackEl.value, fallbackEl.selectionStart, fallbackEl.selectionEnd);
+      if (edit) {
+        e.preventDefault();
+        fallbackEl.value = edit.value;
+        fallbackEl.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+        saveDraft();
+        return;
+      }
+      e.preventDefault();
+      requestSend();
+    });
+    if (draftProjectId === null) draftProjectId = pidKey(activePid());
+    applyDraft(draftProjectId);
     const st = document.getElementById('composer-status');
     if (st) st.textContent = 'Plain composer active (rich editor unavailable).';
+    return true;
   }
+
+  window.shallPromptEditor = {
+    core: promptEditorCore,
+    sending: false,
+    send: null,
+    getText: function () { return currentText(); },
+    getMode: function () { return richEditor ? 'rich' : fallbackEl ? 'fallback' : 'boot'; },
+    isFallback: function () { return !!fallbackEl; },
+    hasRichEditor: function () { return !!richEditor; },
+    setRichEditor: function (ed) {
+      if (fallbackEl) return false;
+      richEditor = ed;
+      root.classList.add('prompt-editor-rich');
+      ed.on('update', function () { saveDraft(); });
+      if (draftProjectId === null) draftProjectId = pidKey(activePid());
+      applyDraft(draftProjectId);
+      return true;
+    },
+    activateFallback: activateFallback,
+    syncDraftForActiveProject: syncDraftForActiveProject,
+    saveDraft: saveDraft,
+    clearEditor: clearEditor,
+    requestSend: requestSend,
+    legacySend: legacySend,
+  };
+  // One click binding for every mode: it dispatches to the module sendPrompt
+  // when loaded, or to legacySend if the module script never boots at all.
+  document.getElementById('submit-initiative')?.addEventListener('click', function () { window.shallPromptEditor.requestSend(); });
+  window.addEventListener('pagehide', saveDraft);
+})();
+
+// If the module script (TipTap CDN, thread logic) never boots, the user must
+// still be able to type and send — switch to the plain-text fallback after 3s.
+setTimeout(() => {
+  const bridge = window.shallPromptEditor;
+  if (!bridge) return;
+  const ed = document.getElementById('editor');
+  if (ed && ed.querySelector('.ProseMirror')) return;
+  bridge.activateFallback();
 }, 3000);
 
 // ---------- theme ----------
@@ -1806,7 +1967,7 @@ function renderHandoff() {
 async function createAgentHandoff(agentKey) {
   const projectId = document.querySelector('.proj.active')?.dataset.pid ?? null;
   if (!projectId) { setAgentStatus('Select a project in the sidebar first — a handoff is bound to an explicit project.'); return; }
-  const promptText = (typeof editorText === 'function' ? editorText() : '').trim();
+  const promptText = (window.shallPromptEditor?.getText?.() ?? '').trim();
   if (!promptText) { setAgentStatus('Write the task in the Command Center composer first, then press Create handoff.'); return; }
   const res = await fetch('/api/v1/handoffs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId, agentKey, promptText }) });
   const data = await res.json();
@@ -2108,30 +2269,78 @@ async function wfCollab() {
 <script type="module">
 // Prompt Center — chat-style composer + run thread with a visible action stream.
 let editor = null;
+let promptSending = false;
+const promptBridge = window.shallPromptEditor;
 const status = (msg) => { document.getElementById('composer-status').textContent = msg; };
+const EDITOR_STYLE = 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;';
+
+// Enter semantics: outside a list Enter sends; inside a list Enter creates the
+// next item and an empty item exits the list; Shift+Enter is always a soft
+// newline; IME composition Enter is left to the browser.
+function enterActionForView(view, event) {
+  const core = promptBridge && promptBridge.core;
+  if (!core) return 'default';
+  const from = view.state.selection && view.state.selection.$from ? view.state.selection.$from : null;
+  const inList = !!(from && Array.isArray(from.ancestors) && from.ancestors.some((node) => node.type && (node.type.name === 'listItem' || node.type.name === 'bulletList' || node.type.name === 'orderedList')));
+  const listItemEmpty = !!(inList && from.parent && from.parent.isTextblock && from.parent.content.size === 0);
+  return core.getEnterBehavior({ key: event.key, shiftKey: event.shiftKey,
+    isComposing: event.isComposing || event.keyCode === 229, inList: inList, listItemEmpty: listItemEmpty });
+}
+
 async function initEditor() {
+  if (!promptBridge) return;
   try {
     const [{ Editor }, { default: StarterKit }] = await Promise.all([
       import('https://esm.sh/@tiptap/core@2'), import('https://esm.sh/@tiptap/starter-kit@2'),
     ]);
-    editor = new Editor({ element: document.getElementById('editor'), extensions: [StarterKit], content: '<p></p>',
-      editorProps: { attributes: { style: 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;' } } });
-    // Enter sends, Shift+Enter newline — agent-tool convention.
-    editor.setOptions({ editorProps: { attributes: { style: 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;' },
-      handleKeyDown: (view, event) => {
-        if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendPrompt(); return true; }
-        return false;
-      } } });
-  } catch {
-    const el = document.getElementById('editor');
-    el.contentEditable = 'true';
-    el.style.cssText = 'outline:none;min-height:24px;max-height:180px;overflow-y:auto;font-size:14.5px;line-height:1.5;';
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrompt(); } });
+    if (promptBridge.isFallback()) return; // watchdog already switched to plain text while loading
+    editor = new Editor({
+      element: document.getElementById('editor'),
+      extensions: [StarterKit],
+      content: '<p></p>',
+      editorProps: {
+        attributes: { style: EDITOR_STYLE },
+        handleKeyDown: (view, event) => {
+          const action = enterActionForView(view, event);
+          if (action === 'send') { event.preventDefault(); sendPrompt(); return true; }
+          if (action === 'softNewline') {
+            event.preventDefault();
+            if (editor && typeof editor.commands.setHardBreak === 'function') editor.commands.setHardBreak();
+            else if (editor) editor.commands.insertContent('\\n');
+            return true;
+          }
+          if (action === 'newItem') {
+            event.preventDefault();
+            if (editor && typeof editor.commands.splitListItem === 'function') editor.commands.splitListItem('listItem');
+            return true;
+          }
+          if (action === 'exitList') {
+            event.preventDefault();
+            if (editor && typeof editor.commands.liftListItem === 'function') {
+              const lifted = editor.commands.liftListItem('listItem');
+              if (!lifted && typeof editor.commands.splitListItem === 'function') editor.commands.splitListItem('listItem');
+            } else if (editor && typeof editor.commands.splitListItem === 'function') {
+              editor.commands.splitListItem('listItem');
+            }
+            return true;
+          }
+          return false;
+        },
+      },
+    });
+    if (!promptBridge.setRichEditor(editor)) {
+      editor.destroy();
+      editor = null;
+    }
+  } catch (error) {
+    if (promptBridge && !promptBridge.isFallback() && !promptBridge.hasRichEditor()) promptBridge.activateFallback();
   }
 }
 initEditor();
-const editorText = () => editor ? editor.getText() : document.getElementById('editor').innerText;
-const clearEditor = () => { if (editor) editor.commands.clearContent(true); else document.getElementById('editor').innerText = ''; };
+// Stable text getter — every send path (Enter, button, fallback, watchdog) reads
+// through the bridge instead of asking TipTap/DOM for plain text directly.
+const editorText = () => promptBridge ? promptBridge.getText() : '';
+const clearEditor = () => { if (promptBridge) promptBridge.clearEditor(); };
 
 // File attachments: staged as chips, uploaded at send time, linked to the run.
 const pendingFiles = [];
@@ -2419,6 +2628,7 @@ function bindThreadRetry(el) {
 }
 async function loadThread() {
   clearTimeout(loadThread._t);
+  window.shallPromptEditor?.syncDraftForActiveProject?.();
   const projectId = activeProjectId();
   const el = document.getElementById('thread');
   if (!projectId) {
@@ -2476,37 +2686,43 @@ async function loadThread() {
 loadThread._t = null;
 
 async function sendPrompt() {
-  const promptText = editorText().trim();
-  if (!promptText) { status('Write a prompt first.'); return; }
-  const projectId = document.querySelector('.proj.active')?.dataset.pid ?? null;
-  if (!projectId) { status('Select a project first — the active sidebar project is the explicit target for this request.'); return; }
-  const attachmentIds = [];
-  if (pendingFiles.length) {
-    status('Uploading ' + pendingFiles.length + ' attachment(s)\u2026');
-    for (const f of pendingFiles) {
-      const fd = new FormData();
-      fd.append('file', f, f.name);
-      fd.append('projectId', projectId);
-      const up = await fetch('/api/v1/attachments', { method: 'POST', body: fd });
-      const ub = await up.json();
-      if (!up.ok) { status('Attachment failed: ' + (ub.error ?? up.status)); return; }
-      attachmentIds.push(ub.id);
+  if (promptSending) return;
+  promptSending = true;
+  try {
+    const promptText = editorText().trim();
+    if (!promptText) { status('Write a prompt first.'); return; }
+    const projectId = document.querySelector('.proj.active')?.dataset.pid ?? null;
+    if (!projectId) { status('Select a project first — the active sidebar project is the explicit target for this request.'); return; }
+    const attachmentIds = [];
+    if (pendingFiles.length) {
+      status('Uploading ' + pendingFiles.length + ' attachment(s)\u2026');
+      for (const f of pendingFiles) {
+        const fd = new FormData();
+        fd.append('file', f, f.name);
+        fd.append('projectId', projectId);
+        const up = await fetch('/api/v1/attachments', { method: 'POST', body: fd });
+        const ub = await up.json();
+        if (!up.ok) { status('Attachment failed: ' + (ub.error ?? up.status)); return; }
+        attachmentIds.push(ub.id);
+      }
     }
+    const res = await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        projectId, mode: document.getElementById('mode').value, priority: document.getElementById('priority').value,
+        promptText, attachmentIds,
+      }) });
+    const body = await res.json();
+    if (!res.ok) { status('Blocked: ' + (body.error ?? res.status)); return; }
+    pendingFiles.length = 0;
+    renderChips();
+    clearEditor();
+    status(body.position > 1 ? 'Queued at position ' + body.position : 'Sent');
+    loadThread();
+  } finally {
+    promptSending = false;
   }
-  const res = await fetch('/api/v1/prompts', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      projectId, mode: document.getElementById('mode').value, priority: document.getElementById('priority').value,
-      promptText, attachmentIds,
-    }) });
-  const body = await res.json();
-  if (!res.ok) { status('Blocked: ' + (body.error ?? res.status)); return; }
-  pendingFiles.length = 0;
-  renderChips();
-  clearEditor();
-  status(body.position > 1 ? 'Queued at position ' + body.position : 'Sent');
-  loadThread();
 }
-document.getElementById('submit-initiative').addEventListener('click', sendPrompt);
+if (promptBridge) promptBridge.send = sendPrompt;
 
 // Module-scoped tab loaders must be reachable from the classic tab switcher.
 // Expose them explicitly and retry a deep-linked tab once the module is ready.
