@@ -563,3 +563,7 @@ Added project-scoped routes under `/api/v1/synthetic/runs/:id/journey`: read, pl
 ### CP-164 — Synthetic journey UI modal
 
 Added Synthetic Journeys **Journey…** modal (`openSyntheticJourneyModal`) wiring the CP-163 API: JSON step planning, record pending step (observed JSON + optional evidence), skip with reason, finish with explicit not-a-browser-run confirm, status/list display and synthetic-only limits. Extended `v5-synthetic-journey-api.test.js` with static UI assertions; tests 2/2 pass. Full suite **751 tests · 750 pass · 0 fail · 1 skipped**. Limits: static UI test only (no live browser click/screenshot); local deterministic checks only.
+
+### CP-165 — Proactive finding external webhook delivery
+
+Added `ProactiveWebhookDeliverer` and `POST /api/v1/intelligence/findings/:id/webhook`. Explicit owner allowlist via `SHALL_PROACTIVE_WEBHOOK_ORIGINS` (empty = refuse), optional HMAC-SHA256 via `SHALL_PROACTIVE_WEBHOOK_SECRET`, dry-run preview (no network), redirect manual, 5s timeout, only 2xx success, idempotent success audit id `pweb_<hash>`, failure audit, active finding gate, no automatic remediation. New `apps/local-runtime/test/v5-proactive-webhook-api.test.js` passes with a real local HTTP receiver: HMAC header/body verified, unlisted origin/inactive finding rejected, replay skipped, 500 leaves no success audit. Full suite **752 tests · 751 pass · 0 fail · 1 skipped**. Limits: API only (no UI/destination-management screen); webhook is notification, not execution or remediation.

@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-165 — Proactive finding external webhook delivery (allowlist/HMAC/audit); 752 tests
+
+**Status: goal active round 13; #35/BR-09 still Partial.**
+
+- Added `ProactiveWebhookDeliverer` (`packages/shall-product/src/proactiveWebhook.js`) and `POST /api/v1/intelligence/findings/:id/webhook`: explicit owner-allowlisted origin (`SHALL_PROACTIVE_WEBHOOK_ORIGINS`), optional `SHALL_PROACTIVE_WEBHOOK_SECRET` HMAC-SHA256, dry-run preview, real fetch only to allowlisted origin, 2xx-only success, redirect manual, 5s timeout, idempotent success audit (`pweb_<hash>`), failure audit (`pwebf_...`), active-finding gate, no automatic remediation.
+- New `v5-proactive-webhook-api.test.js` passes against a real local HTTP receiver (HMAC verified, dry-run no request, unlisted origin rejected, replay skipped, 500 failure no success audit, resolved finding rejected). Full suite **752 tests, 751 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-164 — Synthetic journey UI form wired; 751 tests
 
 **Status: goal active round 12; #35/BR-09 still Partial.**

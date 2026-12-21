@@ -5,8 +5,9 @@
 
 ## Snapshot
 
-- **Tests:** **751 total, 750 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Tests:** **752 total, 751 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
 - **Release signing (CP-157):** owner-approved external release keystore outside the repository; built and `apksigner` v2/v3-verified `reports/builds/LanternMeadows-release.apk` (66,829 B, SHA `7cb8e80a…40c8`, cert SHA-256 `4fe074f1…28d5`), no INTERNET permission; wrapper content only — no engine build, Play submission, physical device, or monetization claim.
+- **Proactive external webhook (CP-165):** explicit owner-allowlisted origin (`SHALL_PROACTIVE_WEBHOOK_ORIGINS`), optional HMAC secret, dry-run preview, 2xx-only delivery, idempotent success audit, failure audit, inactive-finding gate; route `POST /api/v1/intelligence/findings/:id/webhook`. One local-receiver HTTP test; full suite 752.
 - **Synthetic journey UI (CP-164):** Synthetic Journeys now has a **Journey…** modal: plan steps from JSON, record owner-observed steps, skip with reason, finish and view statuses/labels; explicit local-only/no-browser limits. One new static UI test; full suite 751.
 - **Synthetic journey runner API (CP-163):** Wave-3 deterministic local journey runner wired to HTTP: plan steps, record/skip steps, finish, read journey (project-scoped; owner-supplied observations; no browser/network/emulator). One new HTTP test; full suite 750.
 - **Operational Trust repair API/UI (CP-162):** `allowHealthRepairs` app option/env (`SHALL_ENABLE_HEALTH_REPAIRS=1`) defaults off; added capabilities/plan/status/apply/rollback/audit routes and owner-enabled repair controls inside Diagnose Shall (preview, create executable plan, confirm apply, rollback) with server-bound owner actor. Two new tests; full suite 749.

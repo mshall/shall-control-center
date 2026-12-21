@@ -49,7 +49,7 @@ import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
-  ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
+  ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, ProactiveWebhookDeliverer, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
   AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
 } from '@shall/shall-product';
@@ -83,6 +83,8 @@ export function createApp({
   discoveryOptions, openProvider, ollamaRuntime: ollamaRuntimeOverride,
   proactiveScanIntervalMs = Number(process.env.SHALL_PROACTIVE_SCAN_MS ?? 300000),
   allowHealthRepairs = process.env.SHALL_ENABLE_HEALTH_REPAIRS === '1',
+  proactiveWebhookAllowlist = process.env.SHALL_PROACTIVE_WEBHOOK_ORIGINS ?? '',
+  proactiveWebhookSecret = process.env.SHALL_PROACTIVE_WEBHOOK_SECRET ?? null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -116,6 +118,7 @@ export function createApp({
   const verification = new VerificationService(db);
   const proactive = new ProactiveService(db);
   const proactivePolicyRunner = new ProactivePolicyRunner({ service: proactive, db });
+  const proactiveWebhook = new ProactiveWebhookDeliverer({ db, proactive, allowlist: proactiveWebhookAllowlist, secret: proactiveWebhookSecret });
   const savedProactiveSchedule = db.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
   const effectiveProactiveInterval = savedProactiveSchedule?.interval_ms ?? Number(proactiveScanIntervalMs);
   const proactiveScheduler = Number(effectiveProactiveInterval) > 0 ? new ProactiveScanScheduler({ service: proactive, db, intervalMs: Number(effectiveProactiveInterval) }) : null;
@@ -3014,6 +3017,14 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(proactive.setPolicy(c.req.param('id'), body.policy)); } catch (error) { return productError(c, error); }
   });
+  app.post('/api/v1/intelligence/findings/:id/webhook', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const result = await proactiveWebhook.deliver(c.req.param('id'), { url: body?.url, actor: bootstrap.owner.id, dryRun: body?.dryRun === true });
+      return c.json(result, result.delivered ? 201 : 200);
+    } catch (error) { return productError(c, error); }
+  });
+
   // --- V5.0 Owner-authorized proactive policy delivery -------------------------
   // Explicit owner invocation only: a stored response_policy never runs from
   // scan/scheduler. Dry runs write nothing; auto_remediate is refused by the
