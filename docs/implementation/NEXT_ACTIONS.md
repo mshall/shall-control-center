@@ -59,6 +59,10 @@ Implemented migration 0027, five built-in generic templates, custom version/dupl
 
 Implemented migration 0028, gate/measurement/evaluation rules, manual per-category champion promotion with rollback and append-only events, HTTP and Model Evolution UI (543 tests, 542 pass, 1 skip; browser audit and screenshot). Next: wire recorded champions into routing policy with explicit config/feature flag, build isolated benchmark execution and evidence ingestion, automatic source/license checks, update discovery and dark/mobile/Arabic QA.
 
+### Operational Trust update (CP-050)
+
+Implemented live Diagnose Shall checks/repair suggestions, project-scoped endpoint and Settings/palette UI (546 tests, 545 pass, 1 skip; browser audit and screenshot; no migration). Next: explicit safe repair actions with authorization (backup trigger, recovery), provider/remote/plugin health, diagnostics history/timeline, memory pressure and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -156,3 +156,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-030 — Model Evolution records measured recommendations and rollback history; router adoption is not claimed
 
 **Status:** Accepted · **Decision.** Migration `0028_model_evolution` stores reviews, measurements, champions and append-only promotion events. Evaluation derives `not_qualified` from missing gates, `insufficient_evidence` from missing required metrics, and `promote` only when zero required metrics regress and at least two improve. Promotion is manual and rollback requires a reason. The runtime router does not consume `model_champions` in this slice, and no benchmark harness, automatic license/source inspection, download/load/remove or configuration rollback is implemented. Measurements and gate checks are manually recorded evidence.
+
+## ADR-031 — Diagnose Shall reports explicit live checks and manual repair suggestions, not a health score
+
+**Status:** Accepted · **Decision.** `HealthService` derives status from explicit checks (`critical > attention > healthy`) over live SQLite/runtime facts: integrity, migrations, backup freshness, work failures, stale leases, QA/action/proactive counts, local model registration, scheduler and process info. It returns check status/detail/value and manual repair suggestions; it does not execute repairs or compute a composite score. Scope can be limited to one authorized project for project-owned facts; global operational facts remain visible. No migration was added.

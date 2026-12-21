@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-050 — V5.0 Operational Trust — Diagnose Shall
+
+**Status: private development branch; 546 tests (545 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- `HealthService` live diagnosis: DB integrity/migrations/WAL/size, backup freshness/recovery tests, prompt statuses/stale leases, open actions, open QA findings, high proactive findings, local models, scheduler started/active, process uptime/RSS. Boolean fact checks + named checks/repairs; no arbitrary score, no automatic repairs.
+- HTTP `GET /api/v1/health/diagnose?projectId=`; V3 Settings **Diagnose Shall** button, command palette action, diagnosis modal.
+- Tests: **546 tests, 545 pass, 0 fail, 1 skip**. Browser synthetic audit: diagnosis modal rendered status, DB integrity, backup freshness, checks/policy/repairs; zero console errors, 1440×1000 zero overflow; `reports/evidence/v5-diagnose-visual-2026-12-21.json`, `reports/screenshots/v5-diagnose-light.png`. No migration.
+- **Not done:** repair execution/backup trigger/lease recovery, provider/remote/plugin health, memory pressure heuristics, automatic recovery loops, diagnostics timeline persistence, dark/mobile/Arabic QA; plus remaining V5 capabilities (Computer Use/previews/annotation, variants, compute network, Product Intelligence, Design Studio, personas, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-049 — V5.0 Intelligent Model Evolution foundation
 
 **Status: private development branch; 543 tests (542 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

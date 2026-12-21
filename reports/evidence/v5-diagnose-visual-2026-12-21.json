@@ -1,0 +1,12 @@
+{
+  "diagnosed": {
+    "hasStatus": true,
+    "hasIntegrity": true,
+    "hasBackup": true,
+    "hasCheck": true,
+    "hasPolicy": true,
+    "hasRepairs": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

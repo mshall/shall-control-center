@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -119,6 +119,7 @@ export function createApp({
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
   const modelEvolution = new ModelEvolutionService(db);
+  const health = new HealthService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3143,6 +3144,14 @@ export function createApp({
   app.get('/api/v1/model-evolution/events', (c) => c.json({ events: modelEvolution.events({ taskCategory: c.req.query('taskCategory') ?? null }) }));
   app.get('/api/v1/model-evolution/summary', (c) => c.json(modelEvolution.summary()));
 
+  // --- V5.0 Operational Trust — Diagnose Shall --------------------------------
+  app.get('/api/v1/health/diagnose', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    try {
+      return c.json(health.diagnose({ projectId, runtime: { scheduler: { started: scheduler.started, active: scheduler.active?.size ?? 0 }, uptimeSeconds: Math.floor(process.uptime()), memoryBytes: process.memoryUsage().rss } }));
+    } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3189,6 +3198,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health,
   };
 }

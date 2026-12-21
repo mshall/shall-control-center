@@ -1351,6 +1351,16 @@ function openModelMeasureModal(reviewId) {
   };
 }
 
+async function diagnoseShall() {
+  try {
+    const d = await api('/api/v1/health/diagnose' + projectQuery());
+    const checks = d.checks.map((c) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title"><span class="badge ${c.status === 'ok' ? 'green' : c.status === 'warning' ? 'orange' : c.status === 'critical' ? 'red' : 'neutral'}">${esc(c.status)}</span> ${esc(c.label)}</div><div class="criterion-evidence">${esc(c.detail)}</div></div></div>`).join('');
+    const repairs = d.repairs.length ? d.repairs.map((r) => `<div class="criterion" style="margin-top:5px;"><div class="criterion-main"><div class="criterion-title">${esc(r.title)}</div><div class="criterion-evidence">${esc(r.detail)} · ${esc(r.execution)}</div></div></div>`).join('') : '<div class="muted small">No repair suggestions.</div>';
+    openModal(`<h2 id="v3-modal-title">Diagnose Shall — ${esc(d.status)}</h2><p>${esc(d.policy)}</p><div class="muted small">Project scope: ${esc(d.projectId || 'all projects')} · diagnosed ${esc(fmtTime(d.diagnosedAt))}</div><div class="section-heading muted small" style="margin-top:8px;">Checks</div>${checks}<div class="section-heading muted small" style="margin-top:10px;">Repair suggestions</div>${repairs}<div class="form-actions"><button class="btn primary" id="diagnose-close">Close</button></div>`);
+    $('#diagnose-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1359,6 +1369,7 @@ function renderSettings() {
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="setting-grid">
       <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button></div></div>
+      <div class="card setting-card"><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
       <div class="card setting-card"><h3>Experience mode</h3><p>${esc(MODE_META[state.mode].description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key, value]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(value.label)}</button>`).join('')}</div></div>
       <div class="card setting-card"><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
       <div class="card setting-card"><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
@@ -1400,6 +1411,7 @@ function buildPaletteItems() {
   for (const n of NAV) items.push({ label: `Go to ${n.label}`, kind: 'view', run: () => setView(n.id) });
   items.push({ label: 'New chat', kind: 'action', run: () => newChat() });
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
+  items.push({ label: 'Diagnose Shall', kind: 'action', run: () => diagnoseShall() });
   for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
   items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
   items.push({ label: 'Show items waiting for my decision', kind: 'filter', run: () => setView('actions') });
@@ -1655,6 +1667,7 @@ function handleViewClick(e) {
   if (state.view === 'settings') {
     if (t.dataset.themeSet) { applyTheme(t.dataset.themeSet); renderSettings(); return; }
     if (t.dataset.modeSet) { changeMode(t.dataset.modeSet); return; }
+    if (t.id === 'v3-diagnose') { diagnoseShall(); return; }
     if (t.id === 'v3-reload') { location.reload(); return; }
   }
 }
