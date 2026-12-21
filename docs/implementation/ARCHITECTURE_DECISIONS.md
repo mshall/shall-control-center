@@ -216,3 +216,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-044 — Open preview annotations may be explicitly promoted once into an Action Required review item
 
 **Status:** Accepted · **Decision.** Migration `0039_preview_annotation_actions` adds nullable `action_item_id` to preview annotations. `POST /api/v1/previews/annotations/:id/action` creates one open ActionCenter item (kind review, options fix/dismiss, detail containing capture URL/severity/coordinates/comment, requestedBy preview_annotation) only for an open unlinked annotation and links its id. Duplicate or resolved attempts return 400. Promotion is manual and does not edit code, auto-fix, assign work or create a bulk conversion; Previews does not resolve the action item.
+
+
+## ADR-045 — Unlinked preview annotations may be edited/deleted; linked annotations are immutable from Previews
+
+**Status:** Accepted · **Decision.** `PATCH /api/v1/previews/annotations/:id` revalidates coordinates (both or neither, 0–100), severity and comment and updates an unlinked annotation. `DELETE` removes an unlinked annotation. Once `action_item_id` is linked (CP-077), editing or deleting via Previews returns 400 so the downstream Action Required item is not silently invalidated; no edit history/undo/restore or bulk operation is provided.

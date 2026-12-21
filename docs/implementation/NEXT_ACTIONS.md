@@ -175,6 +175,10 @@ Open preview annotations can be explicitly converted into Action Required review
 
 Capture modal now offers desktop/mobile/tablet presets + custom bounded dimensions and same-host runtime URL default with port; real Chrome QA captured desktop 1280×900 and mobile 390×844 with two UI images. Next: live responsive preview, touch/DPR emulation, tablet/cross-browser capture, mobile emulator, interaction/annotation overlays on captures.
 
+### Preview annotation edit/delete update (CP-079)
+
+Unlinked annotations now Edit… (prefilled modal) and Delete… with confirmation; linked annotations reject edits/deletes 400. Playwright verified prefill/update/delete and linked immutability. Next: edit history/undo/restore, bulk operations, linked-annotation workflow, annotation regions, screenshot interpretation and live preview/automation.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

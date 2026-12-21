@@ -53,6 +53,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-markers-2026-12-21.json`
 - `reports/evidence/v5-preview-annotation-action-2026-12-21.json`
 - `reports/evidence/v5-preview-multiviewport-2026-12-21.json`
+- `reports/evidence/v5-preview-annotation-edit-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -232,6 +233,12 @@ Replaced the capture URL prompt with a modal offering URL, viewport presets (des
 **Result:** captures 1280×900 (100835 bytes) and 390×844 (47892 bytes); UI images naturalWidth 1280 and 390 matching heights; two captures displayed; width 100 rejected 400 with capture count unchanged; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-multiviewport-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-multiviewport-ui.png`.
 
 **Limits:** one-shot static screenshots only; no live responsive preview, device emulation features (touch/DPR), tablet preset was not exercised in this run, no mobile emulator or interactive automation.
+
+## Preview annotation edit/delete QA
+
+Added **Edit…** (prefilled modal updating comment, severity optional X/Y) and **Delete…** (confirmation) for annotations not linked to an action item; linked annotations refuse edit/delete with HTTP 400. Playwright with a real captured preview containing one editable and one linked annotation: only 1 edit/delete button shown; Edit modal prefill matched values; changed to 55%/45%, high, updated comment and UI/API reflected new values with old comment removed; Delete removed the annotation while linked note stayed and edit/delete buttons became 0; linked PATCH/DELETE → 400; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-annotation-edit-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-annotation-edit-ui.png`.
+
+**Limits:** linked annotations remain immutable from Previews; no history/audit trail of annotation edits, restore/undo, bulk edit/delete or editing after action linking.
 
 ## Remaining V5 gaps after this QA
 

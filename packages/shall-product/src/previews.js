@@ -185,6 +185,25 @@ export class PreviewService {
     this.db.prepare('UPDATE preview_annotations SET status=?, updated_at=? WHERE id=?').run(status, now(), id);
     return this.#annotationView(this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id));
   }
+  editCaptureAnnotation(id, { xPercent = null, yPercent = null, comment, severity = 'medium' } = {}) {
+    const row = this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id); if (!row) throw new Error('preview annotation not found');
+    if (row.action_item_id) throw new Error('linked preview annotation cannot be edited; review the linked action item instead');
+    if ((xPercent == null) !== (yPercent == null)) throw new Error('xPercent and yPercent must both be provided or both omitted');
+    if (xPercent != null) {
+      const x = Number(xPercent), y = Number(yPercent);
+      if (!Number.isFinite(x) || x < 0 || x > 100 || !Number.isFinite(y) || y < 0 || y > 100) throw new Error('xPercent and yPercent must be between 0 and 100');
+    }
+    if (!['low','medium','high'].includes(severity)) throw new Error('invalid annotation severity');
+    const body = text(comment, 'comment', 4000, true);
+    this.db.prepare('UPDATE preview_annotations SET x_percent=?, y_percent=?, comment=?, severity=?, updated_at=? WHERE id=?').run(xPercent == null ? null : Number(xPercent), yPercent == null ? null : Number(yPercent), body, severity, now(), id);
+    return this.getCaptureAnnotation(id);
+  }
+  deleteCaptureAnnotation(id) {
+    const row = this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id); if (!row) throw new Error('preview annotation not found');
+    if (row.action_item_id) throw new Error('linked preview annotation cannot be deleted; review the linked action item instead');
+    this.db.prepare('DELETE FROM preview_annotations WHERE id = ?').run(id);
+    return { deleted: true, id };
+  }
   getCaptureAnnotation(id) {
     const row = this.db.prepare('SELECT * FROM preview_annotations WHERE id = ?').get(id);
     return row ? this.#annotationView(row) : null;

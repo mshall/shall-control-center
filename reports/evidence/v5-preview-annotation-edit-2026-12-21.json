@@ -1,0 +1,51 @@
+{
+  "initial": {
+    "editButtons": 1,
+    "deleteButtons": 1,
+    "hasActionCreated": true
+  },
+  "prefill": {
+    "title": "Edit preview annotation",
+    "x": "20",
+    "y": "30",
+    "severity": "low",
+    "comment": "Original preview note"
+  },
+  "edited": {
+    "id": "pa_2fa8f44f-81c",
+    "captureId": "pc_158eb60a-885",
+    "sessionId": "ps_b6a7b52b-fce",
+    "projectId": "p_3cab3222",
+    "xPercent": 55,
+    "yPercent": 45,
+    "comment": "Updated preview note",
+    "severity": "high",
+    "status": "open",
+    "author": "owner",
+    "actionItemId": null,
+    "createdAt": "2026-12-21T09:57:54.452Z",
+    "updatedAt": "2026-12-21T09:57:55.169Z"
+  },
+  "uiAfterEdit": {
+    "hasUpdated": true,
+    "hasOld": false,
+    "hasCoords": true,
+    "hasHigh": true,
+    "overflow": 0
+  },
+  "afterDeleteCount": 1,
+  "afterDeleteIds": [
+    "pa_85592836-0f7"
+  ],
+  "uiAfterDelete": {
+    "hasDeleted": true,
+    "hasLinkedNote": true,
+    "editButtons": 0,
+    "deleteButtons": 0,
+    "overflow": 0
+  },
+  "linkedEditStatus": 400,
+  "linkedDeleteStatus": 400,
+  "linkedActionStatus": 201,
+  "consoleErrors": []
+}

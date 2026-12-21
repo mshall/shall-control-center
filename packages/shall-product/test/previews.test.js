@@ -86,6 +86,15 @@ test('preview captures are owner-triggered, authorized-domain bounded and stored
     const linked = svc.linkCaptureAnnotationAction(annotation.id, 'act_synthetic');
     assert.equal(linked.actionItemId, 'act_synthetic');
     assert.throws(() => svc.linkCaptureAnnotationAction(annotation.id, 'act_other'), /already linked/);
+    assert.throws(() => svc.editCaptureAnnotation(annotation.id, { comment: 'Edit linked' }), /linked preview annotation cannot be edited/);
+    assert.throws(() => svc.deleteCaptureAnnotation(annotation.id), /linked preview annotation cannot be deleted/);
+    const editable = svc.addCaptureAnnotation(capture.id, { comment: 'Original general note', severity: 'low' });
+    const edited = svc.editCaptureAnnotation(editable.id, { xPercent: 10, yPercent: 20, comment: 'Edited note', severity: 'high' });
+    assert.equal(edited.comment, 'Edited note'); assert.equal(edited.xPercent, 10); assert.equal(edited.yPercent, 20); assert.equal(edited.severity, 'high');
+    assert.throws(() => svc.editCaptureAnnotation(editable.id, { xPercent: 10, comment: 'No y' }), /both be provided or both omitted/);
+    assert.throws(() => svc.editCaptureAnnotation(editable.id, { comment: '', severity: 'low' }), /comment/);
+    assert.deepEqual(svc.deleteCaptureAnnotation(editable.id), { deleted: true, id: editable.id });
+    assert.equal(svc.getCaptureAnnotation(editable.id), null);
     const raw = svc.getCapture(capture.id);
     assert.equal(readFileSync(join(dir, raw.file_path), 'utf8'), 'synthetic-png-bytes');
     assert.equal(existsSync(join(dir, 'previews', s.id, `profile-${capture.id}`)), false, 'temporary profile cleaned up');

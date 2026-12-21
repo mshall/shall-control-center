@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-079 — Edit/delete unlinked preview annotations with linked-action immutability
+
+**Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (42/500).**
+
+- `PreviewService.editCaptureAnnotation`/`deleteCaptureAnnotation`; edits revalidate coordinates both-or-neither/0–100, severity and comment; linked annotations reject edit/delete. API PATCH/DELETE `/api/v1/previews/annotations/:id`; UI Edit… prefilled modal and Delete… confirmation for unlinked annotations only.
+- Real browser QA: one editable + one linked annotation → 1 edit/delete button; edit prefill correct; changed to 55%/45%/high/updated comment, API/UI reflected and old text gone; delete removed it while linked stayed; linked PATCH/DELETE 400; zero errors/overflow. Evidence `reports/evidence/v5-preview-annotation-edit-2026-12-21.json`; screenshot `v5-preview-annotation-edit-ui.png`.
+- Limits: no annotation edit history/undo/restore, bulk edit/delete, editing linked annotations or resolution from Previews.
+
 ## CP-2026-12-21-078 — Multi-viewport preview capture modal (desktop/mobile presets)
 
 **Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (41/500).**
