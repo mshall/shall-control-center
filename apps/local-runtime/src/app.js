@@ -69,6 +69,19 @@ import {
   AccountMigrationService, AccountMigrationError, assertNoSelfAssertedIdentityHeaders, hashAccountToken,
 } from '../../../packages/shall-product/src/accountMigration.js';
 import { PluginService } from '@shall/shall-plugins';
+// V6.5 plugin discover/action API: direct source imports of the merged offline
+// catalog, adapter set and registry/contract (the package index stays untouched).
+import {
+  CATALOG_VERSION, CATALOG_AS_OF, CATALOG_ENTRIES, getCatalogEntry,
+} from '../../../packages/shall-plugins/src/catalog.js';
+import { createCatalogAdapters, LOCAL_IDS as PLUGIN_LOCAL_ADAPTER_IDS } from '../../../packages/shall-plugins/src/adapters.js';
+import { createAdapterRegistry, pluginServiceGate } from '../../../packages/shall-plugins/src/adapter-contract.js';
+// V6.4 safe local update engine (sync, local-filesystem only; no network or auto-install).
+import {
+  getStatus as getUpdateStatus, checkNow as checkUpdatesNow, previewUpdate as previewUpdates,
+  applyUpdate as applyUpdates, rollbackUpdate as rollbackUpdates, setChannel as setUpdateEngineChannel,
+} from '../../../scripts/shall-updates.mjs';
+import { UPDATE_CHANNELS } from '../../../packages/shall-product/src/updatePolicy.js';
 import { ArtifactService } from '@shall/shall-artifacts';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
@@ -76,7 +89,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { totalmem, homedir, tmpdir } from 'node:os';
 import { statfsSync } from 'node:fs';
 import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync, accessSync, constants } from 'node:fs';
-import { join, resolve, dirname, sep , basename } from 'node:path';
+import { join, resolve, dirname, sep , basename, isAbsolute, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, randomBytes, createHash, timingSafeEqual, createPublicKey, verify as cryptoVerify } from 'node:crypto';
 // V6.3 Diagnose Shall — direct source import of the merged pure evaluator.
@@ -90,6 +103,9 @@ import {
   VERSION as SHALL_RUNTIME_VERSION, resolvePaths as resolveRuntimePaths,
   readPidFile as readRuntimePidFile, isPidAlive as isRuntimePidAlive,
 } from '../../../scripts/shall.mjs';
+// The UI state derivation is pure data (no DOM/Node imports) and is shared so
+// /adapters/status `state` agrees exactly with what the Discover module renders.
+import { derivePluginState } from './pluginDiscover.js';
 
 // Ollama resolution: user-space install preferred (same as Makefile), else PATH.
 const OLLAMA_DEFAULT = join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama/ollama');
@@ -105,6 +121,9 @@ const V3_CLIENT = readFileSync(new URL('./v3-client.js', import.meta.url), 'utf8
 const V3_EXPERIENCE_ROUTE = readFileSync(new URL('./experienceRoute.js', import.meta.url), 'utf8');
 const V3_SETTINGS_REGISTRY = readFileSync(new URL('./settingsRegistry.js', import.meta.url), 'utf8');
 const V3_SHORTCUTS = readFileSync(new URL('./shortcuts.js', import.meta.url), 'utf8');
+const V3_PLUGIN_DISCOVER = readFileSync(new URL('./pluginDiscover.js', import.meta.url), 'utf8');
+const V3_UPDATE_CENTER = readFileSync(new URL('./updateCenter.js', import.meta.url), 'utf8');
+const V3_LOGO_MOTION = readFileSync(new URL('./logoMotion.js', import.meta.url), 'utf8');
 
 // ---------------------------------------------------------------------------
 // V6.3 Diagnose Shall — read-only runtime snapshot collector helpers.
@@ -370,6 +389,11 @@ export function createApp({
   // the upper bound for waiting on a cooperative cancel acknowledgement.
   queueUndoWindowMs = process.env.SHALL_QUEUE_UNDO_MS === undefined ? 60_000 : Number(process.env.SHALL_QUEUE_UNDO_MS),
   queueCancelAckTimeoutMs = process.env.SHALL_QUEUE_CANCEL_ACK_MS === undefined ? 5_000 : Number(process.env.SHALL_QUEUE_CANCEL_ACK_MS),
+  // V6.5 local adapter health/action seam (tests may inject adapters or tune
+  // the bounded probe; production uses the real merged local adapters).
+  pluginAdapters: pluginAdapterOverride = null,
+  pluginHealthTimeoutMs = 2500,
+  pluginHealthCacheTtlMs = 30_000,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -4996,6 +5020,367 @@ export function createApp({
     } catch (error) { return c.json({ error: error.message }, 400); }
   });
 
+  // --- V6.5 §5/6 plugin catalog, adapter status and read-only local actions ---
+  // Contract (lead-defined, w61 consumes it):
+  //   GET  /api/v1/plugins/catalog            -> {version,asOf,count,entries}
+  //   GET  /api/v1/plugins/adapters/status    -> {records,tools}
+  //   POST /api/v1/plugins/:id/action         -> {ok,result} or {error,code}
+  // Every response is no-store. These routes sit behind the same single-owner
+  // local trust fence as every other data API (loopback host, origin/cross-site
+  // checks, self-asserted identity rejection, optional SHALL_API_TOKEN).
+  const pluginJson = (c, payload, status = 200) => {
+    c.header('cache-control', 'no-store');
+    return c.json(payload, status);
+  };
+  const pluginJsonError = (c, status, code, error) => pluginJson(c, { error, code }, status);
+  const readPluginJsonBody = async (c) => {
+    let raw;
+    try { raw = await c.req.text(); } catch { return { ok: false }; }
+    if (typeof raw !== 'string' || raw.trim() === '') return { ok: true, body: {} };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false };
+      return { ok: true, body: parsed };
+    } catch { return { ok: false }; }
+  };
+
+  // Offline catalog: the merged 40 entries only, no live status is invented here.
+  // Entries carry their own group/groupLabel hints; no catalog data is filtered.
+  app.get('/api/v1/plugins/catalog', (c) => pluginJson(c, {
+    version: CATALOG_VERSION,
+    asOf: CATALOG_AS_OF,
+    count: CATALOG_ENTRIES.length,
+    entries: CATALOG_ENTRIES,
+  }));
+
+  const pluginLocalEntries = CATALOG_ENTRIES.filter((entry) => PLUGIN_LOCAL_ADAPTER_IDS.has(entry.id));
+  let pluginAdapterListCache = null;
+  const pluginAdapters = () => {
+    if (!pluginAdapterListCache) {
+      const base = createCatalogAdapters();
+      if (Array.isArray(pluginAdapterOverride)) {
+        const overrides = new Map(pluginAdapterOverride
+          .filter((adapter) => adapter && typeof adapter.id === 'string')
+          .map((adapter) => [adapter.id, adapter]));
+        pluginAdapterListCache = base.map((adapter) => overrides.get(adapter.id) ?? adapter);
+      } else pluginAdapterListCache = base;
+    }
+    return pluginAdapterListCache;
+  };
+  const pluginLocalAdapters = () => pluginAdapters().filter((adapter) => PLUGIN_LOCAL_ADAPTER_IDS.has(adapter.id));
+  const pluginLocalAdapter = (id) => pluginLocalAdapters().find((adapter) => adapter.id === id) ?? null;
+
+  // Local health probes are bounded, run concurrently and are cached briefly.
+  // Only the seven local adapters are probed: version/context/loopback reads
+  // (git --version, docker info, kubectl client/current-context, node:sqlite
+  // import, playwright module resolution, blender --version, loopback Ollama
+  // discovery). No SaaS adapter is called and no provider network traffic is
+  // generated here.
+  const PLUGIN_HEALTH_TIMEOUT_MS = (Number.isFinite(pluginHealthTimeoutMs) && pluginHealthTimeoutMs > 0) ? pluginHealthTimeoutMs : 2500;
+  const PLUGIN_HEALTH_CACHE_TTL_MS = (Number.isFinite(pluginHealthCacheTtlMs) && pluginHealthCacheTtlMs >= 0) ? pluginHealthCacheTtlMs : 30_000;
+  const runPluginHealthProbe = async (adapter) => {
+    const controller = new AbortController();
+    let timer = null;
+    try {
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => {
+          try { controller.abort(); } catch { /* ignore */ }
+          resolve({
+            ok: false,
+            error: {
+              code: 'timeout',
+              message: `${adapter.name} health check did not answer within ${PLUGIN_HEALTH_TIMEOUT_MS} ms.`,
+              remedy: 'Retry later or confirm that the local tool responds.',
+              retryable: true,
+            },
+          });
+        }, PLUGIN_HEALTH_TIMEOUT_MS);
+        if (typeof timer.unref === 'function') timer.unref();
+      });
+      const result = await Promise.race([
+        Promise.resolve().then(() => adapter.healthCheck({ signal: controller.signal, timeoutMs: PLUGIN_HEALTH_TIMEOUT_MS })),
+        timeout,
+      ]);
+      if (!result || typeof result.ok !== 'boolean') {
+        return { ok: false, error: { code: 'adapter_error', message: 'Adapter health check returned an invalid result envelope.', remedy: 'Check the local adapter installation and retry.' } };
+      }
+      return result;
+    } catch {
+      return { ok: false, error: { code: 'adapter_error', message: 'Adapter health check failed.', remedy: 'Check the local adapter installation and retry.' } };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+  const pluginHealthCache = new Map();
+  const pluginHealthInFlight = new Map();
+  const pluginHealthFor = (adapter) => {
+    const cached = pluginHealthCache.get(adapter.id);
+    if (cached && PLUGIN_HEALTH_CACHE_TTL_MS > 0 && Date.now() - cached.atMs < PLUGIN_HEALTH_CACHE_TTL_MS) return Promise.resolve(cached);
+    if (pluginHealthInFlight.has(adapter.id)) return pluginHealthInFlight.get(adapter.id);
+    const pending = (async () => {
+      const envelope = await runPluginHealthProbe(adapter);
+      const entry = { atMs: Date.now(), envelope };
+      if (PLUGIN_HEALTH_CACHE_TTL_MS > 0) pluginHealthCache.set(adapter.id, entry);
+      return entry;
+    })();
+    const tracked = pending.finally(() => { pluginHealthInFlight.delete(adapter.id); });
+    pluginHealthInFlight.set(adapter.id, tracked);
+    return tracked;
+  };
+
+  app.get('/api/v1/plugins/adapters/status', async (c) => {
+    try {
+      const probed = new Map();
+      await Promise.all(pluginLocalEntries.map(async (entry) => {
+        const adapter = pluginLocalAdapter(entry.id);
+        if (!adapter) return; // absent adapter -> no health claim, record stays honest
+        probed.set(entry.id, await pluginHealthFor(adapter));
+      }));
+      const records = {};
+      for (const entry of pluginLocalEntries) {
+        const adapter = pluginLocalAdapter(entry.id);
+        const pluginRow = plugins.get(entry.id);
+        const enabled = Boolean(pluginRow?.enabled);
+        const installed = Boolean(pluginRow);
+        const actionIds = adapter ? adapter.actions.filter((action) => action.access === 'read').map((action) => action.id) : [];
+        const health = probed.get(entry.id);
+        const record = {
+          enabled,
+          installed,
+          health: health ? health.envelope : null,
+          checkedAt: health ? new Date(health.atMs).toISOString() : null,
+          credential: null, // local adapters need no credential
+          connectedAs: null,
+          limitations: [],
+          blockedActionIds: enabled ? [] : actionIds,
+          canDisconnect: false,
+          lastOperation: null,
+        };
+        // Use the shared pure UI derivation so `state` agrees exactly with what
+        // pluginDiscover.js renders. Health success/failure is never overridden.
+        const ui = derivePluginState(entry, record);
+        record.state = ui.id;
+        record.detail = ui.detail;
+        record.remedy = ui.remedy;
+        record.source = ui.source;
+        record.liveVerified = ui.liveVerified;
+        record.asOf = ui.asOf;
+        records[entry.id] = record;
+      }
+      const registry = createAdapterRegistry({ adapters: pluginLocalAdapters() });
+      for (const entry of pluginLocalEntries) {
+        if (plugins.get(entry.id)?.enabled && pluginLocalAdapter(entry.id)) registry.enable(entry.id);
+      }
+      return pluginJson(c, { records, tools: registry.discoverTools({ enabledOnly: true }) });
+    } catch {
+      return pluginJsonError(c, 500, 'plugin_status_failed', 'adapter status could not be collected');
+    }
+  });
+
+  const pluginEnvPathList = () => {
+    const raw = String(process.env.SHALL_PLUGIN_APPROVED_ROOTS ?? '');
+    const values = [];
+    for (const line of raw.split(/\r?\n/)) {
+      for (const part of line.split(delimiter)) {
+        const value = part.trim();
+        if (value) values.push(value);
+      }
+    }
+    return values;
+  };
+  const pluginEnvList = (name) => String(process.env[name] ?? '').split(',').map((part) => part.trim()).filter(Boolean);
+
+  app.post('/api/v1/plugins/:id/action', async (c) => {
+    const id = c.req.param('id');
+    const entry = getCatalogEntry(id);
+    if (!entry) return pluginJsonError(c, 404, 'plugin_not_found', 'plugin not found in the catalog');
+    if (!PLUGIN_LOCAL_ADAPTER_IDS.has(id)) {
+      return pluginJsonError(c, 403, 'adapter_not_local', 'only read-only local adapters can be invoked from this endpoint');
+    }
+    const parsed = await readPluginJsonBody(c);
+    if (!parsed.ok) return pluginJsonError(c, 400, 'invalid_body', 'request body must be a JSON object');
+    const { actionId, params } = parsed.body;
+    if (typeof actionId !== 'string' || !actionId.trim()) return pluginJsonError(c, 400, 'invalid_action', 'actionId is required');
+    if (params !== undefined && (params === null || typeof params !== 'object' || Array.isArray(params))) {
+      return pluginJsonError(c, 400, 'invalid_params', 'params must be a JSON object when provided');
+    }
+    const installedPlugin = plugins.get(id);
+    if (!installedPlugin) return pluginJsonError(c, 403, 'plugin_not_installed', 'install the plugin and acknowledge its permissions before invoking it');
+    if (!installedPlugin.enabled) return pluginJsonError(c, 403, 'plugin_not_enabled', 'the plugin is not enabled');
+    const adapter = pluginLocalAdapter(id);
+    if (!adapter) return pluginJsonError(c, 404, 'adapter_not_found', 'no local adapter is registered for this plugin');
+    const action = adapter.actions.find((candidate) => candidate.id === actionId);
+    if (!action) return pluginJsonError(c, 404, 'action_not_found', 'the adapter does not support this action');
+    if (action.access !== 'read') return pluginJsonError(c, 403, 'action_not_read_only', 'only read-only actions can be invoked');
+
+    const projectId = 'catalog';
+    const serviceGate = pluginServiceGate(plugins, { permission: 'project:read', defaultProjectId: projectId });
+    const permissionCheck = async (input) => {
+      await serviceGate(input);
+      const scope = input?.ctx?.projectId ?? input?.params?.projectId ?? projectId;
+      // Every local adapter manifest declares files:project-read; Ollama also
+      // declares loopback network. Require the installed manifest to hold the
+      // declared capabilities and to declare the exact tool being invoked.
+      plugins.assertPermission(id, 'files:project-read', { projectId: scope });
+      if (id === 'ollama') plugins.assertPermission(id, 'network:loopback', { projectId: scope });
+      const expectedTool = `${id}_${actionId}`.replace(/[^a-z0-9_-]+/g, '_').toLowerCase().slice(0, 64);
+      const declared = Array.isArray(installedPlugin.manifest?.tools) ? installedPlugin.manifest.tools : [];
+      if (!declared.some((tool) => tool && tool.name === expectedTool)) {
+        throw new Error('the installed plugin manifest does not declare this tool');
+      }
+      return true;
+    };
+    try {
+      const registry = createAdapterRegistry({ adapters: [adapter], permissionCheck });
+      registry.enable(id);
+      // Approvals are server-side configuration, never request-body input.
+      const ctx = {
+        projectId,
+        timeoutMs: 10_000,
+        approvedRoots: pluginEnvPathList(),
+        approvedContexts: pluginEnvList('SHALL_PLUGIN_APPROVED_CONTEXTS'),
+        approvedOrigins: pluginEnvList('SHALL_PLUGIN_APPROVED_ORIGINS'),
+      };
+      const result = await registry.invoke(id, actionId, params ?? {}, ctx);
+      if (!result || result.ok !== true) {
+        const failure = result && typeof result.error === 'object' && result.error ? result.error : {};
+        return pluginJson(c, {
+          ok: false,
+          error: typeof failure.message === 'string' && failure.message ? failure.message : 'adapter action failed',
+          code: typeof failure.code === 'string' ? failure.code : 'adapter_error',
+          result,
+        });
+      }
+      return pluginJson(c, { ok: true, result });
+    } catch {
+      return pluginJsonError(c, 500, 'plugin_action_failed', 'adapter action could not be completed');
+    }
+  });
+
+  // --- V6.4 §8 safe local updates API (wraps scripts/shall-updates.mjs) -------
+  // The managed install root comes only from SHALL_UPDATE_ROOT. `check` accepts
+  // a local candidate source only from SHALL_UPDATE_SOURCE_DIR (optionally a
+  // subdirectory inside it); there is no URL/download, no auto-install and no
+  // network path. The active-task count is a real prompt_runs probe.
+  const updateRoot = () => {
+    const value = process.env.SHALL_UPDATE_ROOT;
+    return typeof value === 'string' && value.trim() ? value.trim() : null;
+  };
+  const activePromptTaskCount = () => {
+    try {
+      const row = db.prepare("SELECT COUNT(*) AS count FROM prompt_runs WHERE status IN ('running','queued','waiting')").get();
+      const count = Number(row?.count);
+      return Number.isInteger(count) && count >= 0 ? count : null;
+    } catch { return null; }
+  };
+  const updateSourceSelection = (requested) => {
+    const configured = process.env.SHALL_UPDATE_SOURCE_DIR;
+    if (typeof configured !== 'string' || !configured.trim()) {
+      return { ok: false, status: 503, code: 'update_source_not_configured', error: 'no local update source is configured; set SHALL_UPDATE_SOURCE_DIR and retry' };
+    }
+    let configuredReal;
+    try {
+      configuredReal = realpathSync(configured.trim());
+      if (!statSync(configuredReal).isDirectory()) throw new Error('not a directory');
+    } catch {
+      return { ok: false, status: 503, code: 'update_source_invalid', error: 'the configured SHALL_UPDATE_SOURCE_DIR is not a readable directory' };
+    }
+    let selected = configuredReal;
+    if (requested !== undefined && requested !== null && requested !== '') {
+      if (typeof requested !== 'string' || requested.length > 4096 || requested.includes('\0')) {
+        return { ok: false, status: 400, code: 'invalid_source', error: 'sourceDir must be a local path string' };
+      }
+      const candidate = isAbsolute(requested) ? resolve(requested) : resolve(configuredReal, requested);
+      try { selected = realpathSync(candidate); }
+      catch { return { ok: false, status: 400, code: 'source_not_found', error: 'the requested local source directory does not exist' }; }
+      if (!(selected === configuredReal || selected.startsWith(configuredReal + sep))) {
+        return { ok: false, status: 400, code: 'update_source_not_allowed', error: 'sourceDir must stay inside the configured SHALL_UPDATE_SOURCE_DIR' };
+      }
+      try { if (!statSync(selected).isDirectory()) throw new Error('not a directory'); }
+      catch { return { ok: false, status: 400, code: 'invalid_source', error: 'sourceDir must be a directory' }; }
+    }
+    return { ok: true, source: selected };
+  };
+  const updateNoStoreError = (c, code, error, status = 500) => pluginJsonError(c, status, code, error);
+
+  app.get('/api/v1/updates/status', (c) => {
+    const root = updateRoot();
+    if (!root) return updateNoStoreError(c, 'update_root_not_configured', 'no managed update install root is configured; set SHALL_UPDATE_ROOT and retry', 503);
+    try {
+      return pluginJson(c, { ...getUpdateStatus({ root }), activeTasks: activePromptTaskCount() });
+    } catch { return updateNoStoreError(c, 'update_failed', 'the local update status could not be read'); }
+  });
+
+  app.post('/api/v1/updates/check', async (c) => {
+    const root = updateRoot();
+    if (!root) return updateNoStoreError(c, 'update_root_not_configured', 'no managed update install root is configured; set SHALL_UPDATE_ROOT and retry', 503);
+    const parsed = await readPluginJsonBody(c);
+    if (!parsed.ok) return updateNoStoreError(c, 'invalid_body', 'request body must be a JSON object', 400);
+    const selectedSource = updateSourceSelection(parsed.body.sourceDir);
+    if (!selectedSource.ok) return updateNoStoreError(c, selectedSource.code, selectedSource.error, selectedSource.status);
+    try {
+      return pluginJson(c, { ...checkUpdatesNow({ root, source: selectedSource.source }), activeTasks: activePromptTaskCount() });
+    } catch { return updateNoStoreError(c, 'update_failed', 'the local update check could not be completed'); }
+  });
+
+  app.post('/api/v1/updates/preview', async (c) => {
+    const root = updateRoot();
+    if (!root) return updateNoStoreError(c, 'update_root_not_configured', 'no managed update install root is configured; set SHALL_UPDATE_ROOT and retry', 503);
+    const parsed = await readPluginJsonBody(c);
+    if (!parsed.ok) return updateNoStoreError(c, 'invalid_body', 'request body must be a JSON object', 400);
+    const candidateId = parsed.body.candidateId ?? undefined;
+    if (candidateId !== undefined && typeof candidateId !== 'string') return updateNoStoreError(c, 'invalid_candidate', 'candidateId must be a string when supplied', 400);
+    const activeTasks = activePromptTaskCount(); // server-derived; any client activeTasks is ignored
+    try {
+      return pluginJson(c, { ...previewUpdates({ root, candidateId, activeTasks: activeTasks === null ? undefined : activeTasks }), activeTasks });
+    } catch { return updateNoStoreError(c, 'update_failed', 'the local update preview could not be completed'); }
+  });
+
+  app.post('/api/v1/updates/apply', async (c) => {
+    const root = updateRoot();
+    if (!root) return updateNoStoreError(c, 'update_root_not_configured', 'no managed update install root is configured; set SHALL_UPDATE_ROOT and retry', 503);
+    const parsed = await readPluginJsonBody(c);
+    if (!parsed.ok) return updateNoStoreError(c, 'invalid_body', 'request body must be a JSON object', 400);
+    const consentToken = parsed.body.consentToken;
+    if (consentToken !== undefined && typeof consentToken !== 'string') return updateNoStoreError(c, 'invalid_consent_token', 'consentToken must be the string issued by preview', 400);
+    const candidateId = parsed.body.candidateId ?? undefined;
+    if (candidateId !== undefined && typeof candidateId !== 'string') return updateNoStoreError(c, 'invalid_candidate', 'candidateId must be a string when supplied', 400);
+    const activeTasks = activePromptTaskCount(); // server-derived; any client activeTasks is ignored
+    try {
+      // The consent token is only passed to the engine; it is never logged or
+      // echoed in an error/response by this route.
+      return pluginJson(c, applyUpdates({ root, candidateId, consentToken, activeTasks: activeTasks === null ? undefined : activeTasks }));
+    } catch { return updateNoStoreError(c, 'update_failed', 'the local update could not be applied'); }
+  });
+
+  app.post('/api/v1/updates/rollback', async (c) => {
+    const root = updateRoot();
+    if (!root) return updateNoStoreError(c, 'update_root_not_configured', 'no managed update install root is configured; set SHALL_UPDATE_ROOT and retry', 503);
+    const parsed = await readPluginJsonBody(c);
+    if (!parsed.ok) return updateNoStoreError(c, 'invalid_body', 'request body must be a JSON object', 400);
+    const { confirm } = parsed.body;
+    const backupId = parsed.body.backupId ?? undefined;
+    if (backupId !== undefined && typeof backupId !== 'string') return updateNoStoreError(c, 'invalid_backup', 'backupId must be a string when supplied', 400);
+    try {
+      // The engine itself refuses anything except explicit confirm === true.
+      return pluginJson(c, rollbackUpdates({ root, backupId, confirm }));
+    } catch { return updateNoStoreError(c, 'update_failed', 'the local update could not be rolled back'); }
+  });
+
+  app.post('/api/v1/updates/channel', async (c) => {
+    const root = updateRoot();
+    if (!root) return updateNoStoreError(c, 'update_root_not_configured', 'no managed update install root is configured; set SHALL_UPDATE_ROOT and retry', 503);
+    const parsed = await readPluginJsonBody(c);
+    if (!parsed.ok) return updateNoStoreError(c, 'invalid_body', 'request body must be a JSON object', 400);
+    const { channel } = parsed.body;
+    if (typeof channel !== 'string' || !UPDATE_CHANNELS.includes(channel)) {
+      return updateNoStoreError(c, 'invalid_channel', `channel must be one of ${UPDATE_CHANNELS.join(', ')}`, 400);
+    }
+    try {
+      return pluginJson(c, setUpdateEngineChannel({ root, channel }));
+    } catch { return updateNoStoreError(c, 'update_failed', 'the update channel could not be changed'); }
+  });
+
   // --- V3.0 plugin registry and versioned artifacts ---------------------------
   app.get('/api/v1/plugins', (c) => c.json({ plugins: plugins.list() }));
   app.post('/api/v1/plugins/install', async (c) => {
@@ -6628,6 +7013,9 @@ export function createApp({
   app.get('/v3/experienceRoute.js', (c) => c.body(V3_EXPERIENCE_ROUTE, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/settingsRegistry.js', (c) => c.body(V3_SETTINGS_REGISTRY, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/shortcuts.js', (c) => c.body(V3_SHORTCUTS, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/v3/pluginDiscover.js', (c) => c.body(V3_PLUGIN_DISCOVER, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/v3/updateCenter.js', (c) => c.body(V3_UPDATE_CENTER, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+  app.get('/v3/logoMotion.js', (c) => c.body(V3_LOGO_MOTION, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/manifest.webmanifest', (c) => c.json({
     name: brand.appName,
     short_name: brand.appName,
