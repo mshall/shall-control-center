@@ -49,7 +49,7 @@ import { renderMarkdownSafe } from '@shall/shall-render';
 import {
   ConversationService, BacklogService, ProgressService, ActionCenterService, PromptRevisionService,
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
-  ProactiveService, ProactiveScanScheduler, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
+  ProactiveService, ProactiveScanScheduler, ProactivePolicyRunner, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
   AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
 } from '@shall/shall-product';
@@ -114,6 +114,7 @@ export function createApp({
   const objectives = new ObjectiveService(db);
   const verification = new VerificationService(db);
   const proactive = new ProactiveService(db);
+  const proactivePolicyRunner = new ProactivePolicyRunner({ service: proactive, db });
   const savedProactiveSchedule = db.prepare("SELECT * FROM proactive_scan_settings WHERE id = 'default'").get();
   const effectiveProactiveInterval = savedProactiveSchedule?.interval_ms ?? Number(proactiveScanIntervalMs);
   const proactiveScheduler = Number(effectiveProactiveInterval) > 0 ? new ProactiveScanScheduler({ service: proactive, db, intervalMs: Number(effectiveProactiveInterval) }) : null;
@@ -2378,6 +2379,19 @@ export function createApp({
 
   // --- V3.0 product layer: conversations, backlogs, verified progress, actions ---
   const productError = (c, error) => c.json({ error: error.message }, /not found/i.test(error.message) ? 404 : 400);
+  // V5 swarm-wiring route helpers. projectId stays optional on item GETs for
+  // backwards compatibility, but when supplied (even as an empty string) it
+  // must match the loaded row's project, so no cross-project read slips by.
+  const queryProjectId = (c) => { const value = c.req.query('projectId'); return value === undefined ? null : value; };
+  const inQueryProject = (row, projectId) => Boolean(row) && (projectId === null || row.projectId === projectId);
+  // requiredMetrics accepts comma-separated and/or repeated query params; an
+  // absent/empty param means "not supplied" (service default applies).
+  const queryMetrics = (c) => {
+    const raw = c.req.queries('requiredMetrics');
+    if (!raw || raw.length === 0) return null;
+    const metrics = raw.flatMap((value) => String(value).split(',')).map((value) => value.trim()).filter(Boolean);
+    return metrics.length ? metrics : null;
+  };
 
   app.get('/api/v1/conversations', (c) => {
     const scope = explicitProject(c.req.query('projectId'));
@@ -2949,6 +2963,32 @@ export function createApp({
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(proactive.setPolicy(c.req.param('id'), body.policy)); } catch (error) { return productError(c, error); }
   });
+  // --- V5.0 Owner-authorized proactive policy delivery -------------------------
+  // Explicit owner invocation only: a stored response_policy never runs from
+  // scan/scheduler. Dry runs write nothing; auto_remediate is refused by the
+  // runner before any write. Deliveries are in-app notifications or linked
+  // Action Required review items — never remediation, work items or prompts.
+  app.post('/api/v1/intelligence/policies/run', async (c) => {
+    const raw = await c.req.json().catch(() => ({}));
+    const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    try { return c.json(proactivePolicyRunner.runOnce(body)); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/intelligence/policies/status', (c) => {
+    try { return c.json(proactivePolicyRunner.status()); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/intelligence/policies/deliveries', (c) => {
+    const rawLimit = c.req.query('limit');
+    let limit;
+    if (rawLimit !== undefined) {
+      limit = Number(rawLimit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 500) return c.json({ error: 'limit must be an integer between 1 and 500' }, 400);
+    }
+    const outcome = c.req.query('outcome');
+    if (outcome !== undefined && !['delivered', 'failed'].includes(outcome)) return c.json({ error: 'outcome must be delivered or failed' }, 400);
+    try {
+      return c.json({ deliveries: proactivePolicyRunner.listDeliveries({ findingId: c.req.query('findingId') || null, outcome: outcome || null, limit }) });
+    } catch (error) { return productError(c, error); }
+  });
 
   // --- V5.0 Missions lifecycle / replanning / immutable history ---------------
   app.get('/api/v1/missions', (c) => {
@@ -3207,9 +3247,16 @@ export function createApp({
   });
 
   // --- V5.0 Universal Context Graph -------------------------------------------
+  app.get('/api/v1/context-graph/preview', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(contextGraph.previewIndex({ projectId: scope.projectId, mode: c.req.query('mode') ?? undefined }));
+    } catch (error) { return productError(c, error); }
+  });
   app.post('/api/v1/context-graph/index', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(contextGraph.index({ projectId: body.projectId })); } catch (error) { return productError(c, error); }
+    try { return c.json(contextGraph.index({ projectId: body.projectId, mode: body.mode })); } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/context-graph/summary', (c) => {
     try { return c.json(contextGraph.summary({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); }
@@ -3287,6 +3334,18 @@ export function createApp({
   app.get('/api/v1/templates/:id', (c) => { const t = templates.get(c.req.param('id')); return t ? c.json(t) : c.json({ error: 'template not found' }, 404); });
   app.get('/api/v1/templates/:id/preview', (c) => { try { return c.json(templates.preview(c.req.param('id'))); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/templates/:id/export', (c) => { try { return c.json(templates.exportTemplate(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  // Deterministic starter file map: JSON preview + JSON attachment download.
+  // Nothing is written to disk; the filename comes from the safe package slug.
+  app.get('/api/v1/templates/:id/scaffold/export', (c) => {
+    try {
+      const payload = templates.exportScaffold(c.req.param('id'), { projectName: c.req.query('projectName') || undefined });
+      c.header('content-disposition', `attachment; filename="${payload.packageName}.scaffold.json"`);
+      return c.json(payload);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/templates/:id/scaffold', (c) => {
+    try { return c.json(templates.scaffold(c.req.param('id'), { projectName: c.req.query('projectName') || undefined })); } catch (error) { return productError(c, error); }
+  });
   app.post('/api/v1/templates/:id/versions', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(templates.createVersion(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
@@ -3389,6 +3448,47 @@ export function createApp({
     } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/variants/groups/:id/decisions', (c) => { try { return c.json({ groupId: c.req.param('id'), decisions: variants.decisions(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+  // Read-only recorded-evidence previews: no browser rendering, source diff,
+  // git/worktree/filesystem operation, adoption or merge. There is no POST
+  // adopt/merge route — the readiness digest is integrity metadata only.
+  const scopedVariantGroup = (c) => {
+    const g = variants.getGroup(c.req.param('id'));
+    return inQueryProject(g, queryProjectId(c)) ? g : null;
+  };
+  app.get('/api/v1/variants/groups/:id/preview', (c) => {
+    const g = scopedVariantGroup(c);
+    if (!g) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+    try { return c.json(variants.candidatePreview(g.id, { variantId: c.req.query('variantId') || null, requiredMetrics: queryMetrics(c) })); }
+    catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/variants/groups/:id/diff', (c) => {
+    const g = scopedVariantGroup(c);
+    if (!g) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+    try {
+      return c.json(variants.diffSummary(g.id, {
+        baseVariantId: c.req.query('baseVariantId') || null,
+        candidateVariantId: c.req.query('candidateVariantId') || null,
+        requiredMetrics: queryMetrics(c),
+      }));
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/variants/groups/:id/adoption-readiness', (c) => {
+    const g = scopedVariantGroup(c);
+    if (!g) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+    try { return c.json(variants.adoptionReadiness(g.id, { variantId: c.req.query('variantId') || null, requiredMetrics: queryMetrics(c) })); }
+    catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/variants/groups/:id/worktree-plan', (c) => {
+    const g = scopedVariantGroup(c);
+    if (!g) return c.json({ error: 'variant group not found in the explicit project' }, 404);
+    try {
+      return c.json(variants.worktreeLinkPlan(g.id, {
+        variantId: c.req.query('variantId') || null,
+        repositoryId: c.req.query('repositoryId') || null,
+        worktreeRoot: c.req.query('worktreeRoot') || null,
+      }));
+    } catch (error) { return productError(c, error); }
+  });
 
   // --- V5.0 Synthetic Personas & Journey Testing ------------------------------
   app.get('/api/v1/synthetic/personas', (c) => {
@@ -3441,6 +3541,24 @@ export function createApp({
   app.get('/api/v1/outcome-economics/usage', (c) => { try { return c.json({ projectId: c.req.query('projectId') ?? null, usage: outcomeEconomics.listUsage({ projectId: c.req.query('projectId') ?? null, costClass: c.req.query('costClass') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null }) }); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/outcome-economics/usage', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(outcomeEconomics.recordUsage(body), 201); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/outcome-economics/analytics', (c) => { const projectId = c.req.query('projectId'); if (!projectId) return c.json({ error: 'projectId is required' }, 400); try { return c.json(outcomeEconomics.analytics({ projectId, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null })); } catch (error) { return productError(c, error); } });
+  // Source-tracked usage batch capture (all-or-nothing, idempotent replay) and
+  // the standalone economics joins view. Existing usage/analytics routes above
+  // are unchanged and now expose provenance/joins from the service.
+  app.post('/api/v1/outcome-economics/usage/capture', async (c) => {
+    const raw = await c.req.json().catch(() => ({}));
+    const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try { return c.json(outcomeEconomics.captureUsageBatch({ ...body, projectId: scope.projectId }), 201); }
+    catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/outcome-economics/joins', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    try {
+      return c.json(outcomeEconomics.economicsJoins({ projectId: scope.projectId, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null }));
+    } catch (error) { return productError(c, error); }
+  });
 
   // --- V5.0 Product Intelligence -----------------------------------------------
   app.get('/api/v1/product-intelligence/sources', (c) => { try { return c.json({ sources: productIntelligence.listSources({ projectId: c.req.query('projectId') }) }); } catch (error) { return productError(c, error); } });
@@ -3473,6 +3591,27 @@ export function createApp({
   app.post('/api/v1/design/systems/:id/annotations', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addAnnotation(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/design/annotations/:id/status', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.updateAnnotation(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/design/systems/:id/tokens/export', (c) => { try { return c.json(designStudio.exportTokens(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  // Deterministic CSS token export and read-only token snapshot diff. Both
+  // enforce the explicit projectId (when supplied) against BOTH systems.
+  app.get('/api/v1/design/systems/:id/tokens/css', (c) => {
+    const s = designStudio.getSystem(c.req.param('id'));
+    if (!inQueryProject(s, queryProjectId(c))) return c.json({ error: 'design system not found in the explicit project' }, 404);
+    const prefix = c.req.query('prefix');
+    try { return c.json(designStudio.exportCss(s.id, prefix === undefined ? {} : { prefix })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/design/systems/:id/tokens/diff', (c) => {
+    const id = c.req.param('id');
+    const against = c.req.query('against');
+    if (against === undefined || against === '') return c.json({ error: 'against is required' }, 400);
+    const requestedProject = queryProjectId(c);
+    if (requestedProject !== null) {
+      const before = designStudio.getSystem(id); const after = designStudio.getSystem(against);
+      if (!before || before.projectId !== requestedProject || !after || after.projectId !== requestedProject) {
+        return c.json({ error: 'design system not found in the explicit project' }, 404);
+      }
+    }
+    try { return c.json(designStudio.diffTokens(id, against)); } catch (error) { return productError(c, error); }
+  });
 
   // --- V5.0 Managed Preview / Computer Use control state ----------------------
   app.get('/api/v1/previews', (c) => {
@@ -3610,7 +3749,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, executor, workflow, knowledge,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
-    proactive, proactiveScheduler,
+    proactive, proactiveScheduler, proactivePolicyRunner,
     gameStudio,
     gameBuilds,
     permissions,
