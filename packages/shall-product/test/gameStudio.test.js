@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore, migrate } from '@shall/shall-store';
@@ -145,5 +145,18 @@ test('Godot project scaffold creates real local project files only for configure
     assert.equal(svc.getGame(game.id).engineProjectRef, result.engineProjectRef); assert.equal(svc.listGames({ projectId:'p1' }).find((g) => g.id === game.id).engineProjectRef, result.engineProjectRef); assert.throws(() => svc.createGodotProject(auto.id), /game engine must be godot/);
     const noDir = new GameStudioService(db, { engineDiscover: discover }); assert.throws(() => noDir.createGodotProject(game.id), /runtime dataDir is not configured/);
     const refreshed = svc.createGodotProject(game.id); assert.equal(refreshed.created, true); assert.equal(svc.listGames({ projectId:'p1' }).length, 2);
+  } finally { rmSync(dataDir, { recursive:true, force:true }); }
+});
+
+test('Godot web export uses configured engine binary, writes web preset, validates outputs and persists engineExportRef', () => {
+  const db = setup(); const dataDir = mkdtempSync(join(tmpdir(), 'shall-godot-web-')); try {
+    const discover = () => [{ adapterKey:'godot', name:'Godot', version:'4.8', installPath:'/Applications/Godot.app', status:'detected' }, { adapterKey:'unity', name:'Unity', version:null, installPath:'', status:'not_detected' }, { adapterKey:'unreal', name:'Unreal Engine', version:null, installPath:'', status:'not_detected' }];
+    const calls = []; const fakeRun = (cmd, args, opts) => { calls.push({ cmd, args, opts }); const out = args[args.length - 1]; const web = out.replace(/index\.html$/, ''); writeFileSync(out, '<html>Godot</html>'); writeFileSync(web + 'index.js', '// godot loader'); writeFileSync(web + 'index.wasm', 'wasm'); writeFileSync(web + 'index.pck', 'pack'); return { status:0, stdout:'exported' }; };
+    const svc = new GameStudioService(db, { dataDir, engineDiscover: discover, godotRun: fakeRun }); const game = svc.createGame({ projectId:'p1', name:'Web Export Game', concept:'Godot web export test.', platforms:['web'], engine:'godot' }); const auto = svc.createGame({ projectId:'p1', name:'Auto Export', concept:'not godot', platforms:['web'], engine:'auto' });
+    assert.throws(() => svc.exportGodotWeb(game.id), /configure a detected Godot engine/); const eng = svc.discoverEngines().find((e) => e.adapterKey === 'godot'); svc.setEngineConfigured(eng.id, true); assert.throws(() => svc.exportGodotWeb(game.id), /create the Godot project scaffold/); assert.throws(() => svc.exportGodotWeb(auto.id), /game engine must be godot/);
+    svc.setGamePlayDefaults(game.id, { worldAssetId: svc.createWorld(game.id, { name:'Export World', seed:4 }).id }); svc.createGodotProject(game.id); const web = join(dataDir, 'game-projects', game.id, 'godot', 'build', 'web'); mkdirSync(web, { recursive:true });
+    const result = svc.exportGodotWeb(game.id); assert.equal(result.exported, true); assert.equal(result.target, 'web'); assert.equal(result.engineVersion, '4.8'); assert.equal(result.engineExportRef, `game-projects/${game.id}/godot/build/web`); assert.ok(result.files.includes('index.wasm')); assert.ok(result.bytes > 20); assert.match(result.boundary, /Real Godot 4\.8 web export/); assert.equal(svc.getGame(game.id).engineExportRef, result.engineExportRef); assert.equal(svc.listGames({ projectId:'p1' }).find((g) => g.id === game.id).engineExportRef, result.engineExportRef);
+    assert.equal(calls.length, 1); assert.equal(calls[0].cmd, '/Applications/Godot.app/Contents/MacOS/Godot'); assert.deepEqual(calls[0].args.slice(0, 4), ['--headless', '--path', join(dataDir, 'game-projects', game.id, 'godot'), '--export-release']); assert.equal(calls[0].args[4], 'Web'); assert.equal(calls[0].args[5], join(web, 'index.html')); const preset = readFileSync(join(dataDir, 'game-projects', game.id, 'godot', 'export_presets.cfg'), 'utf8'); assert.match(preset, /platform="Web"/); assert.match(preset, /exclude_filter="verify\.gd"/); assert.match(preset, /variant\/thread_support=false/);
+    const badSvc = new GameStudioService(db, { dataDir, engineDiscover: discover, godotRun: () => ({ status:1, stderr:'missing template', stdout:'' }) }); assert.throws(() => badSvc.exportGodotWeb(game.id), /Godot web export failed \(code 1\): missing template/); const noOut = new GameStudioService(db, { dataDir, engineDiscover: discover, godotRun: () => ({ status:0, stdout:'' }) }); rmSync(join(web, 'index.pck'), { force:true }); assert.throws(() => noOut.exportGodotWeb(game.id), /Godot web export is missing index\.pck/);
   } finally { rmSync(dataDir, { recursive:true, force:true }); }
 });

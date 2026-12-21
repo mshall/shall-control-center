@@ -390,3 +390,8 @@ Updated expectations in existing store/backup/app tests for migrations through `
 - Real commercial provider subscription-exhaustion/failover, real DeepSeek automated session, real GitHub PR/CI merge, live candidate-upgrade rollback.
 - Full history privacy/secret audit; Cezar scheduler delegation; live recovery from a real interrupted OS process (automated expiry/shutdown tests only).
 - The fresh-clone full suite is 474 tests: 473 pass, 0 fail, **1 skipped** because `vendor/cezar` submodule is not initialized in a plain clone. The owner's original checkout with the vendored submodule reports 474 pass.
+
+
+### V6 Godot web export launched in Chromium (CP-122)
+
+**607 tests, 606 pass, 0 fail, 1 skipped** after adding a `gameStudio.test.js` web-export test (prerequisites, fake runner command/args, export preset, required output validation/failure messages, persisted engineExportRef). Browser QA `reports/evidence/v6-godot-web-export-qa-2026-12-21.json`: app created Godot scaffold with active generated world; clicked Export Godot web; card showed export ref; files exist (index.html 5,443 B, index.js 282,807 B, index.wasm 32,012,415 B, index.pck 5,484 B; ~32.3 MB total). Served exported dir over local HTTP, loaded in Chromium: title Godot Web Trial, 1 canvas, console marker `SHALL_GODOT_SCAFFOLD_OK: Godot Web Trial`, zero page errors, zero app console errors. Screenshots `v6-godot-web-export-game-card.png` and `v6-godot-web-export-play.png`. Limits: minimal Godot 2D generated-world scaffold export, not full Lantern Meadows feature parity/release/store/Android/iOS engine build; tested in Chromium only; WebGL warnings present.

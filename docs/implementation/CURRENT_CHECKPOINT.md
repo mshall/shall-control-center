@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-122 — V6 real Godot 4.8 Web export of the minimal scaffold launched in Chromium
+
+**Status: private development branch; 607 tests (606 pass, 1 skipped); goal active.**
+
+- Installed Godot 4.8 web export templates locally (from official `Godot_v4.8-stable_export_templates.tpz`; web nothreads debug/release) and verified real `--export-release "Web"` works. Migration `0060_v6_godot_web_export`: `engine_export_ref` on games. `GameStudioService.exportGodotWeb(gameId)` requires dataDir, engine godot, configured Godot, existing Godot scaffold; writes local `export_presets.cfg` (Web, single-thread, excludes verify.gd), runs configured binary `--headless --path <godot> --export-release Web <godot>/build/web/index.html` with 90s timeout via injectable `godotRun`; checks exit status and required index.html/index.js/index.wasm/index.pck; sums bytes; persists `engineExportRef`; boundary explicitly minimal scaffold, not Lantern Meadows engine version.
+- API POST `/api/v1/game-studio/games/:id/godot-export`; game card shows **Export Godot web**, export ref and toast. Product test (+1; total 607 tests, 606 pass, 1 skip) uses fake runner for prerequisites, command/args, preset, required-output/failure behavior and engineExportRef persistence; README count 607; counts updated to migration 60.
+- Browser QA `reports/evidence/v6-godot-web-export-qa-2026-12-21.json` + `v6-godot-web-export-game-card.png`/`v6-godot-web-export-play.png`: active Godot Export World, clicked create then Export Godot web; card showed ref; files index.html 5,443 / index.js 282,807 / index.wasm 32,012,415 / index.pck 5,484 (~32.3MB). Served locally with correct MIME; Chromium title **Godot Web Trial**, 1 canvas, console marker `SHALL_GODOT_SCAFFOLD_OK: Godot Web Trial`, zero page errors/app console errors. Screenshot shows generated-world 2D scene (4 lights, walls, player).
+- Limits: real Godot Web export of the **minimal Godot scaffold**, not the full Lantern Meadows engine version/feature parity and not Android/iOS/store/release export; tested in Chromium only; WebGL performance warnings present; requires local Godot + export templates; verify.gd excluded from export; no real input automation.
+
 ## CP-2026-12-21-121 — V6 Godot scaffold includes `verify.gd` headless scripted completion; Godot 4.8 selftest passes
 
 **Status: private development branch; 606 tests (605 pass, 1 skipped); goal active.**
