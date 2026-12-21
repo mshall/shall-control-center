@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-197 — Explicit workspace targets enforced (w39); 910 tests
+
+**Status: goal active; V6.2/V6.3 active; #35/BR-09 Partial; Dock pin manual pending.**
+
+- Merged w39 `48ae70d` as `a96f13e` (with relay test conflict resolved preserving approval-gated pairing + workspaceId fixture): POST /api/v1/projects and template instantiate require explicit active workspaceId (missing 400 workspace/required, archived 409, mismatch/foreign validation); PATCH /api/v1/projects/:id/workspace with expectedWorkspaceId conflict guard; classic shell selector requires explicit choice; 46 existing test files updated for fixtures; 5 new tests. v3-client template instantiate UI pending w35.
+- Full suite **910 tests, 909 pass, 0 fail, 1 skipped**. Native installed app from CP-196 still at ~/Applications; Dock target still old Chrome app; exact pinned-Dock click not observed. w37 diagnostics finishing; w40 native menu-bar worker dispatched.
+
 ## CP-2026-12-21-196 — Native AppKit host installed; launcher reuse fixed; QR relay wired; 905 tests
 
 **Status: goal active; V6.3/V6.2 active; #35/BR-09 still Partial. Exact pinned-Dock cold click NOT yet claimed.**
