@@ -1,7 +1,7 @@
 # Shall Control Center — operational commands (spec §161)
 SHELL := /bin/bash
 
-.PHONY: doctor setup dev start stop status test lint build cockpit \
+.PHONY: doctor setup dev start stop restart status logs test test-cezar lint build cockpit \
         inference-start inference-stop inference-status models-register \
         device-install device-enroll device-status device-diagnostics \
         remote-check remote-private aws-cost-check aws-plan aws-deploy aws-suspend \
@@ -9,29 +9,38 @@ SHELL := /bin/bash
         context-export context-import context-rebuild context-validate
 
 doctor: ## Environment diagnostics (read-only)
-	@bash scripts/doctor.sh
+	node scripts/shall.mjs doctor
 
 setup: ## Install dependencies (user-space)
 	@echo "setup: installing workspace + vendored Cezar dependencies"
 	npm install --no-audit --no-fund
 	cd vendor/cezar && npm install --no-audit --no-fund
 
-dev: ## Start Shall Control Center shell (http://localhost:3985)
+dev: ## Run the local runtime in the foreground (Ctrl-C to stop)
 	npm run start -w @shall/local-runtime
 
-start: dev
+start: ## Start the runtime detached using the safe PID/port-verified operations CLI
+	node scripts/shall.mjs start
 
 cockpit: ## Start the Cezar engineering cockpit (http://localhost:5467/p/cezar/)
 	cd vendor/cezar && CEZ_API_PORT=5467 npm run dev
 
-stop: ## Stop local services
-	@pkill -f "apps/local-runtime/src/server.js" 2>/dev/null && echo "shell stopped" || echo "shell not running"
+stop: ## Stop only the runtime started through the operations CLI (never unrelated processes)
+	node scripts/shall.mjs stop
 
-status: ## Service status
-	@pgrep -fl "local-runtime|dev.mjs" || echo "not running"
+restart: ## Restart the managed runtime using the operations CLI
+	node scripts/shall.mjs restart
+
+status: ## Managed runtime status with PID/health verification
+	node scripts/shall.mjs status
+
+logs: ## Show recent runtime logs (best-effort secret redaction)
+	node scripts/shall.mjs logs
 
 test: ## Automated tests (all workspaces)
-	npm test --workspaces --if-present
+	node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
+
+test-cezar: ## Bounded upstream Cezar unit suite
 	cd vendor/cezar && npm run test:unit
 
 lint: ## Lint
@@ -42,7 +51,9 @@ build: ## Production build
 
 # --- Local inference (Phase 7) ---
 OLLAMA := $(HOME)/Library/Application Support/shall-control-center/tools/ollama/ollama
-OLLAMA_ENV := OLLAMA_HOME=$(HOME)/Library/Application\ Support/shall-control-center/tools/ollama-home OLLAMA_HOST=127.0.0.1:11434
+OLLAMA_HOME_DIR ?= $(HOME)/Library/Application Support/shall-control-center/tools/ollama-home
+OLLAMA_MODELS_DIR ?= $(HOME)/.ollama/models
+OLLAMA_ENV := OLLAMA_HOME="$(OLLAMA_HOME_DIR)" OLLAMA_MODELS="$(OLLAMA_MODELS_DIR)" OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1
 
 inference-start: ## Start Ollama (localhost only, spec §51)
 	@$(OLLAMA_ENV) nohup "$(OLLAMA)" serve >/tmp/ollama-serve.log 2>&1 & sleep 2; curl -s http://127.0.0.1:11434/api/version
