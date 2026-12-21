@@ -11,7 +11,7 @@
 // - a target without a verified manifest/attachments is never reported as
 //   successfully migrated.
 import {
-  copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync,
+  copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -74,6 +74,8 @@ function tableCounts(dbPath) {
 
 function countFiles(dir) {
   if (!existsSync(dir)) return 0;
+  const rootStat = lstatSync(dir);
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) throw new Error('refusing symlink or non-directory in attachment tree');
   let n = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isSymbolicLink()) throw new Error(`refusing symlink in attachment tree: ${entry.name}`);
@@ -84,6 +86,10 @@ function countFiles(dir) {
 
 function copyAttachments(src, dst) {
   if (!existsSync(src)) return { files: 0, bytes: 0, verified: true };
+  if (existsSync(dst)) {
+    const dstStat = lstatSync(dst);
+    if (dstStat.isSymbolicLink() || !dstStat.isDirectory()) throw new Error(`refusing symlink or non-directory attachment target: ${dst}`);
+  }
   mkdirSync(dst, { recursive: true });
   let files = 0, bytes = 0;
   const visit = (dir) => {
@@ -92,8 +98,19 @@ function copyAttachments(src, dst) {
       const rel = relative(src, from);
       const to = join(dst, rel);
       if (entry.isSymbolicLink()) throw new Error(`refusing to migrate symlink attachment: ${rel}`);
-      if (entry.isDirectory()) { mkdirSync(to, { recursive: true }); visit(from); }
+      if (entry.isDirectory()) {
+        if (existsSync(to)) {
+          const toStat = lstatSync(to);
+          if (toStat.isSymbolicLink() || !toStat.isDirectory()) throw new Error(`refusing symlink or non-directory attachment target: ${rel}`);
+        }
+        mkdirSync(to, { recursive: true });
+        visit(from);
+      }
       else if (entry.isFile()) {
+        if (existsSync(to)) {
+          const toStat = lstatSync(to);
+          if (toStat.isSymbolicLink() || !toStat.isFile()) throw new Error(`refusing symlink or non-file attachment target: ${rel}`);
+        }
         const fromHash = sha256(from), toHash = existsSync(to) ? sha256(to) : null;
         if (existsSync(to)) {
           if (toHash !== fromHash) throw new Error(`attachment target already exists with different bytes: ${rel}`);
@@ -110,6 +127,10 @@ function copyAttachments(src, dst) {
 if (!existsSync(sourceDb)) throw new Error(`legacy database not found: ${sourceDb}`);
 if (sourceDir === targetDir) throw new Error('source and target data directories must differ');
 mkdirSync(dirname(targetDir), { recursive: true });
+if (existsSync(targetDir)) {
+  const targetStat = lstatSync(targetDir);
+  if (targetStat.isSymbolicLink() || !targetStat.isDirectory()) throw new Error('refusing symlink or non-directory migration target');
+}
 
 // Idempotent path: only accept an already-published target if it is a coherent
 // verified migration, not a half-published directory from an interrupted run.
