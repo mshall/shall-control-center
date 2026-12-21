@@ -67,6 +67,10 @@ Implemented live Diagnose Shall checks/repair suggestions, project-scoped endpoi
 
 Implemented migration 0029, variant groups, candidate metadata/worktree linkage, 12-metric measurements, side-by-side comparison, reason-required selection/rejection, append-only decisions, HTTP and Variants UI (549 tests, 548 pass, 1 skip; browser audit and screenshot). Next: create isolated worktrees/branches/previews per variant, side-by-side visual rendering, adoption/merge conflict workflow, component merging, execute/compare browser evidence and dark/mobile/Arabic QA.
 
+### Synthetic Personas & Journey Testing update (CP-052)
+
+Implemented migration 0030, persona config, planned journey runs, evidence-bearing synthetic results, synthetic-only labels, summary denominators and Synthetic Journeys UI (552 tests, 551 pass, 1 skip; browser audit and screenshot). Next: connect authorized browser/computer-use runner to execute journeys in isolated test profiles, capture verified evidence automatically, generate corrective backlog per policy, and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

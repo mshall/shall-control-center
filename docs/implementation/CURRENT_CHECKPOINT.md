@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-052 — V5.0 Synthetic Personas & Journey Testing foundation
+
+**Status: private development branch; 552 tests (551 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0030_synthetic_personas` (`synthetic_personas`, `synthetic_journey_runs`). `SyntheticUserService`: persona config (role/goals/experience/language/accessibility/device/permissions/domain/workflows/outcomes/allowed test data), planned runs per persona in same project, recordResult on planned runs only with required evidence + success/interactions/duration/failure counts/notes, closeRun failed/cancelled with reason, summary with explicit numerator/denominator and synthetic-only disclaimer. Labels `synthetic_persona_result` and `notHumanResearch: true` on runs.
+- HTTP `/api/v1/synthetic` persona/run/result/close/summary; Command Center/Professional **Synthetic Journeys** UI: new persona/run modals, result recording, synthetic-only labels and summary.
+- Tests: **552 tests, 551 pass, 0 fail, 1 skip**. Browser synthetic audit: created persona, planned journey, recorded result (1/1 success, 5 interactions, 12345ms, validation/accessibility findings, evidence), human-research disclaimer visible; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-synthetic-visual-2026-12-21.json`, `reports/screenshots/v5-synthetic-light.png`.
+- **Not done:** actual browser/computer-use execution of journeys, automatic corrective backlog creation, live synthetic environments, human usability studies; plus remaining V5 capabilities (Computer Use/previews/annotation, compute network, Product Intelligence, Design Studio, economics, commercial editions, full QA).
+
 ## CP-2026-12-21-051 — V5.0 Parallel Variants foundation
 
 **Status: private development branch; 549 tests (548 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

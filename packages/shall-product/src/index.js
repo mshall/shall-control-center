@@ -18,6 +18,7 @@ export * from './templates.js';
 export * from './modelEvolution.js';
 export * from './health.js';
 export * from './variants.js';
+export * from './syntheticUsers.js';
 
 export const BACKLOG_SCOPE_TYPES = Object.freeze([
   'owner', 'workspace', 'project', 'repository', 'team', 'agent', 'initiative', 'custom',

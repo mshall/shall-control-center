@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -121,6 +121,7 @@ export function createApp({
   const modelEvolution = new ModelEvolutionService(db);
   const health = new HealthService(db);
   const variants = new VariantService(db);
+  const syntheticUsers = new SyntheticUserService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3203,6 +3204,51 @@ export function createApp({
   });
   app.get('/api/v1/variants/groups/:id/decisions', (c) => { try { return c.json({ groupId: c.req.param('id'), decisions: variants.decisions(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
 
+  // --- V5.0 Synthetic Personas & Journey Testing ------------------------------
+  app.get('/api/v1/synthetic/personas', (c) => {
+    const projectId = c.req.query('projectId');
+    try { return c.json({ projectId, personas: syntheticUsers.listPersonas({ projectId }) }); } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/synthetic/personas', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(syntheticUsers.createPersona(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/synthetic/personas/:id', (c) => {
+    const p = syntheticUsers.getPersona(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!p || (projectId && p.projectId !== projectId)) return c.json({ error: 'persona not found in the explicit project' }, 404);
+    return c.json(p);
+  });
+  app.get('/api/v1/synthetic/runs', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ runs: syntheticUsers.listRuns({ projectId, personaId: c.req.query('personaId') ?? null, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/synthetic/runs', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(syntheticUsers.createRun(body), 201); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/synthetic/runs/:id', (c) => {
+    const r = syntheticUsers.getRun(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
+    if (!r || (projectId && r.projectId !== projectId)) return c.json({ error: 'journey run not found in the explicit project' }, 404);
+    return c.json(r);
+  });
+  app.post('/api/v1/synthetic/runs/:id/result', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const run = syntheticUsers.getRun(c.req.param('id')); if (!run) return c.json({ error: 'journey run not found' }, 404);
+      if (body.projectId && body.projectId !== run.projectId) return c.json({ error: 'journey run not found in the explicit project' }, 404);
+      return c.json(syntheticUsers.recordResult(run.id, body));
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/synthetic/runs/:id/close', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try { return c.json(syntheticUsers.closeRun(c.req.param('id'), { status: body.status, reason: body.reason })); } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/synthetic/summary', (c) => {
+    const projectId = c.req.query('projectId');
+    try { return c.json(syntheticUsers.summary({ projectId })); } catch (error) { return productError(c, error); }
+  });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3249,6 +3295,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers,
   };
 }

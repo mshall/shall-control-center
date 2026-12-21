@@ -1,0 +1,11 @@
+{
+  "result": {
+    "hasPersona": true,
+    "hasSyntheticOnly": true,
+    "hasTaskSuccess": true,
+    "hasHumanNote": true,
+    "hasAccessibility": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

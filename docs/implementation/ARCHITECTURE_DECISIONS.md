@@ -164,3 +164,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-032 — Variants compare evidence side by side and never auto-merge or auto-score
 
 **Status:** Accepted · **Decision.** Migration `0029_variants` stores candidate groups, isolated candidate metadata (optional link to existing active worktree in the same project), evidence-bearing per-metric measurements with direction/subjective flags, and append-only decision records. Comparison reports per-metric values/leaders and gaps, with no aggregate score or automatic winner. Selection/rejection requires a reason and freezes the group; rejection cannot be selected. Selection is recorded only — no branch merge, deployment, visual preview execution or conflict resolution is performed by this slice.
+
+## ADR-033 — Synthetic persona results are explicit synthetic evidence, manually recorded and never human research
+
+**Status:** Accepted · **Decision.** Migration `0030_synthetic_personas` stores project-scoped personas and journey runs. Results can be recorded only for planned runs with evidence; every run exposes `evidenceType: synthetic_persona_result` and `notHumanResearch: true`. Summary rates report numerator/denominator and completed-run sample size. This slice does not execute browsers or computer use; results are manually/API-recorded synthetic evidence, not genuine customer feedback or human usability research.

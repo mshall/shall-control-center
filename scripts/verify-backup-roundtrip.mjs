@@ -830,6 +830,22 @@ export function seedFullApplicationState(db, { dataDir }) {
     reason: 'Synthetic selection rationale', actor: 'u_owner', created_at: T0,
   });
 
+  insert('synthetic_personas', {
+    id: 'sp_syn_1', project_id: 'p_alpha', name: 'Synthetic clinic owner',
+    role: 'Clinic owner', goals_json: '["Complete a synthetic onboarding"]', experience_level: 'novice',
+    language: 'en', device: 'desktop', permissions_json: '["synthetic project read/write"]',
+    domain_knowledge: 'Basic clinic administration', expected_workflows_json: '["Onboarding"]',
+    expected_outcomes_json: '["Synthetic onboarding succeeded"]', allowed_test_data: 'Synthetic data only',
+    created_at: T0, updated_at: T0,
+  });
+  insert('synthetic_journey_runs', {
+    id: 'sj_syn_1', project_id: 'p_alpha', persona_id: 'sp_syn_1', title: 'Synthetic onboarding journey',
+    environment: 'synthetic', application_url: 'http://127.0.0.1/synthetic', status: 'completed',
+    task_success: 1, interactions: 5, duration_ms: 12345, validation_failures: 0, navigation_issues: 0,
+    missing_feedback: 0, unnecessary_steps: 1, evidence: 'Synthetic browser journey evidence ✓',
+    recorded_by: 'u_owner', recorded_at: T0, created_at: T0, updated_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

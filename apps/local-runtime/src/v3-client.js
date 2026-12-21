@@ -28,6 +28,7 @@ const VIEW_META = {
   templates: ['Startup Templates', 'Reusable company/product templates with preview, versions and project instantiation'],
   modelevolution: ['Model Evolution', 'Champion vs Challenger qualification with measured comparisons, promotion and rollback'],
   variants: ['Variants', 'Compare parallel implementation candidates side by side without automatic merging'],
+  synthetic: ['Synthetic Journeys', 'Synthetic personas and evidence-bearing journey results, explicitly not human research'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -56,6 +57,7 @@ const NAV = [
   { id: 'templates', label: 'Templates', icon: '▦', secondary: true },
   { id: 'modelevolution', label: 'Model Evolution', icon: '△', secondary: true },
   { id: 'variants', label: 'Variants', icon: '⑂', secondary: true },
+  { id: 'synthetic', label: 'Synthetic Journeys', icon: '☺', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -73,7 +75,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -290,6 +292,7 @@ async function loadCurrentView() {
     else if (state.view === 'templates') await loadTemplates();
     else if (state.view === 'modelevolution') await loadModelEvolution();
     else if (state.view === 'variants') await loadVariants();
+    else if (state.view === 'synthetic') await loadSynthetic();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1425,6 +1428,66 @@ async function compareVariants(groupId) {
   } catch (error) { toast(error.message); }
 }
 
+async function loadSynthetic() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Synthetic personas and journey results are project-scoped.</p></div></div>'; return; }
+  const [pData, rData, summary] = await Promise.all([
+    api('/api/v1/synthetic/personas' + projectQuery()),
+    api('/api/v1/synthetic/runs' + projectQuery()),
+    api('/api/v1/synthetic/summary' + projectQuery()),
+  ]);
+  const personas = pData.personas || []; const runs = rData.runs || []; state.syntheticPersonas = personas;
+  const personaCards = personas.length ? personas.map((p) => `<div class="card" style="margin-bottom:8px;"><div class="row"><span class="badge neutral">${esc(p.experienceLevel)}</span><strong style="flex:1;">${esc(p.name)}</strong><span class="muted small">${esc(p.role)}</span></div><div class="muted small" style="margin-top:4px;">${esc((p.goals || []).join(' · ') || 'No goals')} · ${esc(p.language)} · ${esc(p.device || 'device unspecified')}</div><div class="muted small">${p.accessibilityNeeds ? 'Accessibility: ' + esc(p.accessibilityNeeds) + ' · ' : ''}Permissions: ${esc((p.permissions || []).join(', ') || 'none recorded')} · Test data: ${esc(p.allowedTestData || 'not specified')}</div></div>`).join('') : '<div class="empty"><p>No synthetic personas for this project yet.</p></div>';
+  const runCards = runs.length ? runs.map((r) => `<div class="card" style="margin-bottom:8px;"><div class="row"><span class="status st-${r.status === 'completed' ? (r.taskSuccess ? 'done' : 'blocked') : r.status === 'planned' ? 'in_progress' : 'pending'}">${esc(r.status)}</span><strong style="flex:1;">${esc(r.title)}</strong><span class="badge orange">synthetic only</span></div><div class="muted small" style="margin-top:4px;">${esc(r.personaName || r.personaId)} · ${esc(r.environment)}${r.applicationUrl ? ' · ' + esc(r.applicationUrl) : ''}</div>${r.status === 'completed' ? `<div class="muted small" style="margin-top:4px;">Task ${r.taskSuccess ? 'succeeded' : 'failed'} · ${esc(r.interactions)} interaction(s) · ${esc(r.durationMs)} ms · validation failures ${esc(r.validationFailures)} · nav issues ${esc(r.navigationIssues)} · missing feedback ${esc(r.missingFeedback)} · unnecessary steps ${esc(r.unnecessarySteps)}</div>${r.accessibilityIssues ? `<div class="muted small">Accessibility: ${esc(r.accessibilityIssues)}</div>` : ''}${r.evidence ? `<details style="margin-top:5px;"><summary class="small muted">Synthetic evidence</summary><div class="muted small" style="margin-top:4px;">${esc(r.evidence)}</div></details>` : ''}` : ''}${r.status === 'planned' ? `<div class="row" style="margin-top:6px;"><button class="btn small primary" data-synthetic-result="${esc(r.id)}">Record synthetic result…</button></div>` : ''}</div>`).join('') : '<div class="empty"><p>No synthetic journey runs yet.</p></div>';
+  const rate = summary.taskSuccessRate ? `${summary.taskSuccessRate.numerator}/${summary.taskSuccessRate.denominator}` : '—';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Synthetic Journeys</h2><p>Configured personas and evidence-bearing synthetic journey results. These are explicitly not genuine human usability research or customer feedback.</p></div><div class="row"><button class="btn" data-synthetic-run-new>＋ New journey run</button><button class="btn primary" data-synthetic-persona-new>＋ New persona</button></div></div>
+    <div class="card" style="margin-bottom:10px;"><strong>Summary:</strong> ${summary.personas} persona(s) · ${summary.totalRuns} run(s) · ${summary.completedRuns} completed · task success ${esc(rate)} · ${summary.plannedRuns} planned · mean ${esc(summary.meanInteractions ?? '—')} interaction(s) · ${esc(summary.meanDurationMs ?? '—')} ms. <span class="muted small">${esc(summary.note)}</span></div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Personas</div>${personaCards}</div><div><div class="section-heading muted small">Journey runs</div>${runCards}</div></div></div>`;
+}
+function openSyntheticPersonaModal() {
+  openModal(`<h2 id="v3-modal-title">New synthetic persona</h2><p>Define a role with explicit goals, accessibility needs, permissions and allowed synthetic test data.</p>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="sp-name">Persona name</label><input class="input" id="sp-name" placeholder="First-time clinic owner" /></div><div class="form-row" style="flex:1;"><label for="sp-role">Role</label><input class="input" id="sp-role" placeholder="Clinic owner" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="sp-exp">Experience</label><select class="select" id="sp-exp"><option value="novice">novice</option><option value="intermediate" selected>intermediate</option><option value="expert">expert</option></select></div><div class="form-row" style="flex:1;"><label for="sp-lang">Language</label><input class="input" id="sp-lang" value="en" /></div><div class="form-row" style="flex:1;"><label for="sp-device">Device</label><input class="input" id="sp-device" placeholder="desktop / mobile" /></div></div>
+    <div class="form-row"><label for="sp-goals">Goals (one per line)</label><textarea class="input" id="sp-goals" rows="2"></textarea></div>
+    <div class="form-row"><label for="sp-workflows">Expected workflows (one per line)</label><textarea class="input" id="sp-workflows" rows="2"></textarea></div>
+    <div class="form-row"><label for="sp-outcomes">Expected outcomes (one per line)</label><textarea class="input" id="sp-outcomes" rows="2"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="sp-access">Accessibility needs</label><input class="input" id="sp-access" /></div><div class="form-row" style="flex:1;"><label for="sp-perms">Permissions (one per line)</label><textarea class="input" id="sp-perms" rows="2"></textarea></div></div>
+    <div class="form-row"><label for="sp-domain">Domain knowledge</label><input class="input" id="sp-domain" /></div>
+    <div class="form-row"><label for="sp-data">Allowed test data</label><input class="input" id="sp-data" placeholder="Synthetic data only; no real patient/customer records" /></div>
+    <div class="form-actions"><button class="btn" id="sp-cancel">Cancel</button><button class="btn primary" id="sp-save">Create persona</button></div>`);
+  $('#sp-cancel').onclick = closeModal;
+  $('#sp-save').onclick = async () => {
+    const lines = (id) => document.getElementById(id).value.split('\n').map((x) => x.trim()).filter(Boolean);
+    try { await post('/api/v1/synthetic/personas', { projectId: state.projectId, name: $('#sp-name').value.trim(), role: $('#sp-role').value.trim(), goals: lines('sp-goals'), expectedWorkflows: lines('sp-workflows'), expectedOutcomes: lines('sp-outcomes'), experienceLevel: $('#sp-exp').value, language: $('#sp-lang').value.trim() || 'en', accessibilityNeeds: $('#sp-access').value.trim() || null, device: $('#sp-device').value.trim() || null, permissions: lines('sp-perms'), domainKnowledge: $('#sp-domain').value.trim() || null, allowedTestData: $('#sp-data').value.trim() || null }); closeModal(); await loadSynthetic(); toast('Synthetic persona created.'); } catch (error) { toast(error.message); }
+  };
+  $('#sp-name').focus();
+}
+function openSyntheticRunModal() {
+  const personas = state.syntheticPersonas || [];
+  if (!personas.length) { toast('Create a synthetic persona first.'); return; }
+  openModal(`<h2 id="v3-modal-title">New synthetic journey run</h2><p>Plan a journey in an isolated/synthetic environment. Results must be recorded explicitly as synthetic evidence.</p>
+    <div class="form-row"><label for="sr-persona">Persona</label><select class="select" id="sr-persona">${personas.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.role)}</option>`).join('')}</select></div>
+    <div class="form-row"><label for="sr-title">Journey title</label><input class="input" id="sr-title" placeholder="Clinic onboarding journey" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="sr-env">Environment</label><input class="input" id="sr-env" value="synthetic-test" /></div><div class="form-row" style="flex:1;"><label for="sr-url">Application URL (approved test env)</label><input class="input" id="sr-url" placeholder="http://127.0.0.1:…" /></div></div>
+    <div class="form-actions"><button class="btn" id="sr-cancel">Cancel</button><button class="btn primary" id="sr-save">Plan journey</button></div>`);
+  $('#sr-cancel').onclick = closeModal;
+  $('#sr-save').onclick = async () => { try { await post('/api/v1/synthetic/runs', { projectId: state.projectId, personaId: $('#sr-persona').value, title: $('#sr-title').value.trim(), environment: $('#sr-env').value.trim() || 'synthetic', applicationUrl: $('#sr-url').value.trim() || null }); closeModal(); await loadSynthetic(); toast('Journey run planned.'); } catch (error) { toast(error.message); } };
+  $('#sr-title').focus();
+}
+function openSyntheticResultModal(runId) {
+  openModal(`<h2 id="v3-modal-title">Record synthetic journey result</h2><p>These measurements are synthetic evidence, not genuine human usability research or customer feedback.</p>
+    <label class="small muted"><input type="checkbox" id="sj-success" /> Task succeeded</label>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="sj-inter">Interactions</label><input class="input" id="sj-inter" type="number" min="0" /></div><div class="form-row" style="flex:1;"><label for="sj-dur">Duration (ms)</label><input class="input" id="sj-dur" type="number" min="0" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="sj-vf">Validation failures</label><input class="input" id="sj-vf" type="number" min="0" value="0" /></div><div class="form-row" style="flex:1;"><label for="sj-nav">Navigation issues</label><input class="input" id="sj-nav" type="number" min="0" value="0" /></div><div class="form-row" style="flex:1;"><label for="sj-mf">Missing feedback</label><input class="input" id="sj-mf" type="number" min="0" value="0" /></div><div class="form-row" style="flex:1;"><label for="sj-us">Unnecessary steps</label><input class="input" id="sj-us" type="number" min="0" value="0" /></div></div>
+    <div class="form-row"><label for="sj-access">Accessibility issues</label><input class="input" id="sj-access" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="sj-mobile">Mobile usability issues</label><input class="input" id="sj-mobile" /></div><div class="form-row" style="flex:1;"><label for="sj-missing">Missing permissions</label><input class="input" id="sj-missing" /></div></div>
+    <div class="form-row"><label for="sj-recovery">Recovery notes</label><input class="input" id="sj-recovery" /></div>
+    <div class="form-row"><label for="sj-evidence">Evidence reference / observations (required)</label><textarea class="input" id="sj-evidence" rows="2" placeholder="Synthetic browser trace path, screenshot, observed validation errors"></textarea></div>
+    <div class="form-actions"><button class="btn" id="sj-cancel">Cancel</button><button class="btn primary" id="sj-save">Save synthetic result</button></div>`);
+  $('#sj-cancel').onclick = closeModal;
+  $('#sj-save').onclick = async () => { try { await post(`/api/v1/synthetic/runs/${encodeURIComponent(runId)}/result`, { taskSuccess: $('#sj-success').checked, interactions: Number($('#sj-inter').value || 0), durationMs: Number($('#sj-dur').value || 0), validationFailures: Number($('#sj-vf').value || 0), navigationIssues: Number($('#sj-nav').value || 0), missingFeedback: Number($('#sj-mf').value || 0), unnecessarySteps: Number($('#sj-us').value || 0), accessibilityIssues: $('#sj-access').value.trim() || null, mobileIssues: $('#sj-mobile').value.trim() || null, missingPermissions: $('#sj-missing').value.trim() || null, recoveryNotes: $('#sj-recovery').value.trim() || null, evidence: $('#sj-evidence').value.trim() }); closeModal(); await loadSynthetic(); toast('Synthetic journey result recorded.'); } catch (error) { toast(error.message); } };
+  $('#sj-inter').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1581,6 +1644,12 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'synthetic') {
+    if (t.hasAttribute('data-synthetic-persona-new')) { openSyntheticPersonaModal(); return; }
+    if (t.hasAttribute('data-synthetic-run-new')) { openSyntheticRunModal(); return; }
+    if (t.dataset.syntheticResult) { openSyntheticResultModal(t.dataset.syntheticResult); return; }
     return;
   }
   if (state.view === 'variants') {
