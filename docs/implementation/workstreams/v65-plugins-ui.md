@@ -220,7 +220,7 @@ node --test --test-reporter=spec apps/local-runtime/test/v65-plugins-ui.test.js
 - Tools tests use the real adapter contract: `createAdapterRegistry({adapters: createCatalogAdapters()})`, `enable('git')`, `enable('github')`, `discoverTools()` → 4 tools (`github.repos.list`, `github.pulls.summary`, `git.status`, `git.diff`) — no mocks, no provider call.
 - All 40 catalog rows: detail panel content checked for every row; card/state/CTA checked for every row; only the 4 snapshot-live local tools get an invocable CTA, the other 36 get `Set up to …`.
 - Full local-runtime suite (same worktree): `cd apps/local-runtime && node --test test/*.test.js` → **tests 403 · pass 402 · fail 1**; the one failure is `test/ops-cli.test.js` "port conflict: the server selects the next free port…" (`exited-during-start` while many parallel test servers run). It **passes in isolation** (`node --test test/ops-cli.test.js` → 6/6 pass), and the same suite **without** this new test also fails one live-server test (different one: `v63 runtime diagnostics live`). Treat the parallel-suite failure as environment flake, not a regression from this module (the module is not imported by the runtime server and starts no process/port).
-- `node scripts/secret-scan.mjs` → `secret scan passed: 784 tracked text files, 0 findings (current tree only)` (new files are untracked at scan time; the module contains no credential strings).
+- `node scripts/secret-scan.mjs` → `secret scan passed: 785 tracked text files, 0 findings (current tree only)` after commit (784 before the new files were tracked; the module contains no credential strings).
 - `git status --short` before commit: only the three new scoped files. No existing file touched.
 
 Re-run:
