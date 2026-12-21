@@ -1,5 +1,21 @@
 # Current Checkpoint
 
+## CP-2026-12-21-104 — V6 primary-tab continuity: per-tab drafts, conversation/tab reload persistence, active work
+
+**Status: private development branch; 599 tests (598 pass, 1 skipped); goal active.**
+
+- Composer drafts are now keyed by project + conversation + primary tab (chat/code/game); switching primary tabs immediately saves old draft and restores target tab draft; send clears active key only; debounce preserved. Persisted selected primaryTab as initial view on no-hash reload. Remember selected conversation per project (`shall.v3.conversation.<projectId>`), restore after reload/project switch only if still in conversation list; new/archive/delete clear it. Primary tabs no longer collapse all state into one shared composer.
+- Browser QA `reports/evidence/v6-shell-continuity-qa-2026-12-21.json` + `v6-continuity-code-active.png`: created real Manual waiting prompt, filled distinct Chat/Code/Game drafts, switched tabs → each draft restored (codeInitial/gameInitial empty, chatReturn/codeReturn/gameReturn correct); Code active work contains waiting prompt; Chat keeps Awaiting manual approval; reload while Game selected keeps Game view + Game draft; switching to Chat restores same conversation/message + Chat draft; 3 draft keys; proposal still pending; zero console errors.
+- Limits: active continuity QA uses waiting Manual proposal (no local model installed), not a live long-running model turn; unsent attachments/scroll coordinates/contextual sub-navigation are not persisted. Docs `docs/guides/V6_SHELL_CONTINUITY.md`.
+
+## CP-2026-12-21-103 — V6 Full Admin revocation during active execution aborts further work
+
+**Status: private development branch; goal active.**
+
+- Active Full Admin runs register an AbortController per grant in `activePermissionAborts`; revoke/revoke-all abort all controllers for that grant and return `abortedRuns`. Combined `AbortSignal.any([scheduler signal, permission abort])` is passed to chat model calls, provider CLI dispatch and local coding agent; post-dispatch/post-agent guards return `blocked` with `permission/grant-revoked-in-flight` instead of recording a result or further operations. Step log records **Permission revoked in flight**; work item blocked. Cleanup in finally removes controllers.
+- Test `v6-model-routing.test.js` added: a real scheduled Full Admin prompt starts an abortable model stub; owner revokes grant mid-turn → API `abortedRuns:1`, stub signal aborts, prompt becomes blocked with error, no output recorded, only one model call, audit includes grant_revoked.
+- Limits: real provider CLI not installed/run; its signal is wired and post-dispatch guarded but verified only through shared abort path/model stub. Local coding agent gets combined signal and per-turn permission recheck. No actual local model installed.
+
 ## CP-2026-12-21-102 — V6 local monetization sandbox + authenticated remote game review
 
 **Status: private development branch; 598 tests (597 pass, 1 skipped); goal active.**

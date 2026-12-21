@@ -1,0 +1,22 @@
+{
+  "codeInitial": "",
+  "gameInitial": "",
+  "chatReturn": "Chat draft only",
+  "codeReturn": "Code draft only",
+  "gameReturn": "Game draft only",
+  "reloadGameDraft": "Game draft only",
+  "reloadTab": "game",
+  "chatAfterReloadDraft": "Chat draft only",
+  "codeActiveVisibleFirst": true,
+  "codeHasActive": true,
+  "chatStillWaiting": true,
+  "reloadGameViewSelected": true,
+  "draftKeys": 3,
+  "drafts": {
+    "shall.v3.draft.p_eb3e0ebe.conv_9b82a47e-c56.code": "Code draft only",
+    "shall.v3.draft.p_eb3e0ebe.conv_9b82a47e-c56.chat": "Chat draft only",
+    "shall.v3.draft.p_eb3e0ebe.conv_9b82a47e-c56.game": "Game draft only"
+  },
+  "proposalStillPending": true,
+  "consoleErrors": []
+}

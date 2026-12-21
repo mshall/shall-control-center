@@ -125,6 +125,8 @@ export function createApp({
   const contextGraph = new ContextGraphService(db);
   const gameStudio = new GameStudioService(db, { dataDir: effectiveDataDir });
   const permissions = new PermissionService(db);
+  const activePermissionAborts = new Map();
+  function abortPermissionRuns(grantId) { const set = activePermissionAborts.get(grantId); if (!set) return 0; let aborted = 0; for (const controller of [...set]) { try { controller.abort(); aborted++; } catch { /* already aborted */ } } activePermissionAborts.delete(grantId); return aborted; }
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
   const modelEvolution = new ModelEvolutionService(db);
@@ -965,7 +967,7 @@ export function createApp({
   };
 
   async function runPromptRun(run, { signal }) {
-    let wiId = null;
+    let wiId = null; let permissionAbort = null;
     /**
      * Worker outcome. The scheduler owns prompt_runs finalization so a late
      * success can never overwrite an owner cancellation.
@@ -981,6 +983,13 @@ export function createApp({
         try { permissions.claimManualProposal({ id: run.manual_proposal_id, promptId: run.id, userId: bootstrap.owner.id, projectId: run.project_id }); manualApprovedOnce = true; pushStep(run.id, 'Manual approval consumed', 'one-shot owner approval for this run'); }
         catch (error) { return { status: 'blocked', error: error.message, code: error.code ?? 'permission/manual-approval-required' }; }
       }
+      let runSignal = signal;
+      if (promptMode === 'full_admin' && run.permission_grant_id) {
+        permissionAbort = new AbortController(); let set = activePermissionAborts.get(run.permission_grant_id); if (!set) { set = new Set(); activePermissionAborts.set(run.permission_grant_id, set); } set.add(permissionAbort);
+        runSignal = typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, permissionAbort.signal]) : signal;
+      }
+      const permissionRevoked = () => Boolean(permissionAbort?.signal.aborted);
+      const revokedResult = () => { pushStep(run.id, 'Permission revoked in flight', 'Full Admin Access grant revoked; no further operations are permitted'); if (wiId) moveWorkItem(run.id, wiId, 'blocked', 'Full Admin Access grant revoked during execution'); return { status: 'blocked', error: 'Full Admin Access grant was revoked during execution; further operations stopped.', code: 'permission/grant-revoked-in-flight' }; };
       pushStep(run.id, 'Prompt received', `${run.prompt_text.length} chars · priority ${run.priority} · mode ${run.mode} · permission ${promptMode}${manualApprovedOnce ? ' · approved once' : ''}`);
       pushStep(run.id, 'Context', `project ${ctx.projectId} · repository ${ctx.repositoryId ?? 'none'} · execution ${ctx.executionId}`);
 
@@ -1013,12 +1022,14 @@ export function createApp({
           if (i > 0) pushStep(run.id, 'Automatic routing fallback', `attempting "${candidate.identifier}" after "${candidates[i - 1].identifier}" failed; still local-only, no paid fallback`);
           pushStep(run.id, 'Dispatch', `local conversational model "${candidate.identifier}" via Ollama chat (read-only)`);
           try {
-            const out = await chatModelCall({ model: candidate.identifier, messages, signal, contextWindow: 16_384 });
+            const out = await chatModelCall({ model: candidate.identifier, messages, signal: runSignal, contextWindow: 16_384 });
+            if (permissionRevoked()) return revokedResult();
             if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
             if (out == null || String(out).trim() === '') throw new Error('model returned an empty response');
             pushStep(run.id, 'Answered', `${(Date.now() - started) / 1000}s · ${String(out).length} chars · no work item created`);
             return { status: 'completed', output: String(out).slice(0, 40_000), model: candidate.identifier };
           } catch (error) {
+            if (permissionRevoked()) return revokedResult();
             if (signal.aborted) throw error; lastError = error;
             pushStep(run.id, 'Model attempt failed', `${candidate.identifier}: ${error.message}`);
             if (explicitSelection) return { status: 'failed', error: `Selected model "${candidate.identifier}" failed: ${error.message}. Automatic fallback is disabled for explicit model selection.` };
@@ -1123,9 +1134,10 @@ export function createApp({
         pushStep(run.id, 'Dispatch', `provider CLI "${kind}" (subscription, unattended-eligible)`);
         collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind, executionId: ctx.executionId } });
         const result = await executor.dispatch({
-          workItemId: wiId, provider: kind, category: 'B', channel: 'subscription_provider', context: ctx, signal,
+          workItemId: wiId, provider: kind, category: 'B', channel: 'subscription_provider', context: ctx, signal: runSignal,
           progress: (label, detail) => pushStep(run.id, `Provider ${label}`, detail),
         });
+        if (permissionRevoked()) return revokedResult();
         if (result.status === 'cancelled') { moveWorkItem(run.id, wiId, 'cancelled', 'Cancelled by owner during provider execution'); return { status: 'cancelled', error: 'cancelled by owner', provider: kind }; }
         if (result.status === 'completed') {
           pushStep(run.id, 'Provider exited zero', `${(result.durationMs / 1000).toFixed(1)}s · unverified · ${result.git?.changedFiles?.length ?? 0} changed file(s)`);
@@ -1155,7 +1167,7 @@ export function createApp({
       const approvedMemory = memoryContextForProject(run.project_id);
       if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
       const agentResult = await agent.run({
-        task: run.prompt_text + (approvedMemory?.text ?? ''), directory: target.directory, signal,
+        task: run.prompt_text + (approvedMemory?.text ?? ''), directory: target.directory, signal: runSignal,
         verification: { requiredChange: true },
         limits: ctx.executionPolicy ?? {},
         onEvent: (event) => {
@@ -1167,6 +1179,7 @@ export function createApp({
           else if (event.type === 'verification_finished') pushStep(run.id, 'Verification result', `exit ${event.exitCode}`);
         },
       });
+      if (permissionRevoked()) return revokedResult();
       checkpointForAgent(run, ctx, wiId, decision, agentResult);
       const printable = agentResult.summary ?? (agentResult.changedFiles?.length ? `Changed: ${agentResult.changedFiles.join(', ')}` : 'No summary returned');
       if (agentResult.status === 'cancelled' || cancelled()) {
@@ -1190,6 +1203,7 @@ export function createApp({
     try {
       return await work();
     } catch (error) {
+      if (permissionAbort?.signal.aborted) { pushStep(run.id, 'Permission revoked in flight', 'Full Admin Access grant revoked; no further operations are permitted'); if (wiId) moveWorkItem(run.id, wiId, 'blocked', 'Full Admin Access grant revoked during execution'); return { status: 'blocked', error: 'Full Admin Access grant was revoked during execution; further operations stopped.', code: 'permission/grant-revoked-in-flight' }; }
       if (signal.aborted) {
         if (wiId) moveWorkItem(run.id, wiId, 'cancelled', 'Cancelled by owner');
         return { status: 'cancelled', error: 'cancelled by owner' };
@@ -1198,6 +1212,8 @@ export function createApp({
       if (String(error.code ?? '').startsWith('permission/')) { if (wiId) moveWorkItem(run.id, wiId, 'blocked', `Permission gate: ${error.message}`); return { status: 'blocked', error: error.message, code: error.code }; }
       if (wiId) moveWorkItem(run.id, wiId, 'failed', `Runtime error: ${error.message}`);
       return { status: 'failed', error: error.message };
+    } finally {
+      if (permissionAbort && run.permission_grant_id) { const set = activePermissionAborts.get(run.permission_grant_id); if (set) { set.delete(permissionAbort); if (set.size === 0) activePermissionAborts.delete(run.permission_grant_id); } }
     }
   }
 
@@ -2815,8 +2831,8 @@ export function createApp({
   // --- V6.0 permission engine (Auto / Manual / Full Admin Access) -------------
   app.get('/api/v1/permissions/status', (c) => { const projectId = c.req.query('projectId') ?? null; if (!projectId) return c.json({ modes: ['auto','manual','full_admin'], activeGrants: [], note: 'Project scope required for grants.' }); try { return c.json(permissions.effective({ projectId, userId: bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/permissions/grants', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.createGrant({ ...body, userId: bootstrap.owner.id, mode: 'full_admin' }), 201); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/permissions/grants/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/permissions/revoke-all', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permissions/grants/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { const revoked = permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id }); const abortedRuns = abortPermissionRuns(revoked.id); return c.json({ ...revoked, abortedRuns }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permissions/revoke-all', async (c) => { const body = await c.req.json().catch(() => ({})); try { const active = permissions.listGrants({ projectId: body.projectId ?? null, userId: bootstrap.owner.id }); const result = permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' }); let abortedRuns = 0; for (const grant of active) abortedRuns += abortPermissionRuns(grant.id); return c.json({ ...result, abortedRuns }); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/permissions/audit', (c) => { try { return c.json({ events: permissions.events({ projectId: c.req.query('projectId') ?? null, userId: bootstrap.owner.id, limit: Number(c.req.query('limit') ?? 100) }) }); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/permission-proposals', (c) => { try { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ proposals: permissions.listProposals({ projectId, userId: bootstrap.owner.id, state: c.req.query('state') ?? 'pending' }), manualApproval: 'Approve once permits one state-changing run; reject cancels it. No automatic approval and no paid fallback.' }); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/permission-proposals/:id', (c) => { try { const p = permissions.getProposal(c.req.param('id')); if (!p || p.userId !== bootstrap.owner.id) return c.json({ error: 'permission proposal not found' }, 404); return c.json(p); } catch (error) { return productError(c, error); } });

@@ -51,6 +51,16 @@ prompt. The proposal is an action-scope review, not a code-diff preview; policy
 gates/capacity can still block after approval, and no per-tool approval UI is
 added inside an approved run. Auto prompts need no manual proposal.
 
+### In-flight revocation (CP-103)
+
+Full Admin runs register an AbortController with the active grant. Revoking the
+grant (or revoke-all) aborts those controllers and returns `abortedRuns`; the
+combined scheduler+permission signal is passed to chat models, provider CLI
+dispatch and the local coding agent. Post-call/post-dispatch guards return
+`blocked` with `permission/grant-revoked-in-flight`, record a step, and stop
+further operations. Tested with an active model stub; a real provider CLI was
+not run.
+
 ## Explicit model selection
 
 The composer sends `modelId` from `/api/v1/models`. Only installed local Ollama
@@ -80,6 +90,6 @@ See CP-095, `TEST_EVIDENCE.md`, `permissions.test.js`, `v6-permissions.test.js`,
 `reports/screenshots/v6-permissions-*.png`.
 
 Not yet implemented: AI-authored code-diff proposal preview before approval;
-per-tool approval inside an approved run; interrupting a provider-CLI dispatch
-already in flight on revocation; actual full-admin code-editing run against an
-installed local model. No paid fallback/spend was enabled.
+per-tool approval inside an approved run; actual full-admin code-editing run
+against an installed local model; real provider-CLI revocation was not run
+(the signal and post-dispatch guard are wired). No paid fallback/spend was enabled.

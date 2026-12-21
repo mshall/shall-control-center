@@ -185,6 +185,7 @@ const state = {
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
   primaryTab: ['chat','code','game'].includes(localStorage.getItem('shall.v3.primaryTab')) ? localStorage.getItem('shall.v3.primaryTab') : (['code','game'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'chat'),
 };
+if (!location.hash && ['chat','code','game'].includes(state.primaryTab)) state.view = state.primaryTab;
 if (!VIEW_META[state.view]) state.view = 'chat';
 if (!MODE_VISIBLE[state.mode]) state.mode = 'simple';
 if (!MODE_VISIBLE[state.mode].has(state.view)) state.view = 'chat';
@@ -233,18 +234,18 @@ function fmtTime(iso) {
   try { return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   catch { return String(iso).slice(0, 16); }
 }
+function conversationStorageKey(projectId = state.projectId) { return `shall.v3.conversation.${projectId || 'none'}`; }
+function rememberConversation(id) { if (!state.projectId) return; if (id) localStorage.setItem(conversationStorageKey(), id); else localStorage.removeItem(conversationStorageKey()); }
+function savedConversation(projectId = state.projectId) { if (!projectId) return null; try { return localStorage.getItem(conversationStorageKey(projectId)); } catch { return null; } }
+function draftKey(tab = state.primaryTab || 'chat') { return `shall.v3.draft.${state.projectId || 'none'}.${state.conversationId || 'new'}.${tab}`; }
+function writeDraftNow(text = $('#v3-input')?.value ?? '', tab = state.primaryTab || 'chat') { if (!tab) return; const key = draftKey(tab); if (text.trim()) localStorage.setItem(key, text); else localStorage.removeItem(key); }
 function saveDraft() {
-  clearTimeout(state.draftTimer);
-  state.draftTimer = setTimeout(() => {
-    const key = `shall.v3.draft.${state.projectId || 'none'}.${state.conversationId || 'new'}`;
-    const text = $('#v3-input')?.value ?? '';
-    if (text.trim()) localStorage.setItem(key, text); else localStorage.removeItem(key);
-  }, 250);
+  clearTimeout(state.draftTimer); const tab = state.primaryTab || 'chat';
+  state.draftTimer = setTimeout(() => { writeDraftNow($('#v3-input')?.value ?? '', tab); }, 250);
 }
-function restoreDraft() {
-  const key = `shall.v3.draft.${state.projectId || 'none'}.${state.conversationId || 'new'}`;
+function restoreDraft(tab = state.primaryTab || 'chat') {
   const ta = $('#v3-input'); if (!ta) return;
-  ta.value = localStorage.getItem(key) || ''; autosize();
+  ta.value = localStorage.getItem(draftKey(tab)) || ''; autosize();
 }
 function autosize() {
   const ta = $('#v3-input'); if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(210, Math.max(27, ta.scrollHeight)) + 'px';
@@ -327,7 +328,7 @@ function renderPrimaryTabs() {
   const el = $('#v3-primary-tabs'); if (!el) return;
   el.innerHTML = PRIMARY_TABS.map((tab) => { const label = currentLocale() === 'ar' ? (PRIMARY_LABELS_AR[tab.id] ?? tab.label) : tab.label; const active = state.primaryTab === tab.id; return `<button class="primary-tab ${active ? 'active' : ''}" data-primary-tab="${tab.id}" aria-current="${active ? 'page' : 'false'}"><span aria-hidden="true">${tab.icon}</span><span>${esc(label)}</span></button>`; }).join('');
 }
-async function switchPrimaryTab(id) { if (!PRIMARY_TABS.some((t) => t.id === id)) return; state.primaryTab = id; localStorage.setItem('shall.v3.primaryTab', id); await setView(id); }
+async function switchPrimaryTab(id) { if (!PRIMARY_TABS.some((t) => t.id === id) || state.primaryTab === id) return; clearTimeout(state.draftTimer); writeDraftNow($('#v3-input')?.value ?? '', state.primaryTab); state.primaryTab = id; localStorage.setItem('shall.v3.primaryTab', id); await setView(id); restoreDraft(id); }
 function renderNav() {
   renderPrimaryTabs();
   const visible = MODE_VISIBLE[state.mode] ?? MODE_VISIBLE.simple;
@@ -372,17 +373,20 @@ async function loadConversations() {
 async function selectProject(id) {
   state.projectId = id || null;
   if (state.projectId) localStorage.setItem('shall.v3.project', state.projectId); else localStorage.removeItem('shall.v3.project');
-  state.conversationId = null; state.messages = []; state.backlogSelected.clear();
+  state.conversationId = savedConversation(id || null); state.messages = []; state.backlogSelected.clear();
   renderProjectLists(); renderHeader(); closeSidebar();
   await refreshPermissionState();
   await loadConversations();
+  if (state.conversationId && !state.conversations.some((c) => c.id === state.conversationId)) { state.conversationId = null; rememberConversation(null); }
   if (state.view === 'chat') { restoreDraft(); await loadChat(); }
   else await loadCurrentView();
 }
 async function setView(view, { keepSidebar = false } = {}) {
   if (view === 'more') { openSidebar(); return; }
   if (!VIEW_META[view]) view = 'chat';
-  if (['chat','code','game'].includes(view)) { state.primaryTab = view; localStorage.setItem('shall.v3.primaryTab', view); }
+  const targetTab = ['chat','code','game'].includes(view) ? view : null;
+  if (targetTab && state.primaryTab !== targetTab && state.view !== view) { clearTimeout(state.draftTimer); writeDraftNow($('#v3-input')?.value ?? '', state.primaryTab); }
+  if (targetTab) { state.primaryTab = targetTab; localStorage.setItem('shall.v3.primaryTab', targetTab); }
   if (state.view !== view) lastViewForBack = state.view;
   state.view = view;
   history.replaceState(null, '', '#' + view);
@@ -391,6 +395,7 @@ async function setView(view, { keepSidebar = false } = {}) {
   $('#v3-view').className = 'view' + (view === 'chat' ? ' chat-view' : (['code','game'].includes(view) ? ' experience-view' : ''));
   renderHeader(); renderNav(); closeSidebar();
   await loadCurrentView();
+  if (targetTab) restoreDraft(targetTab);
 }
 async function loadCodeWorkspace() {
   const project = (state.projects || []).find((p) => p.id === state.projectId);
@@ -651,13 +656,13 @@ function scheduleChatPoll() {
   state.chatTimer = setTimeout(() => { if (state.view === 'chat') loadChat({ silent: true }); }, active ? 1600 : 6000);
 }
 async function newChat() {
-  state.conversationId = null; state.messages = []; state.pendingFiles = [];
+  state.conversationId = null; rememberConversation(null); state.messages = []; state.pendingFiles = [];
   closeSidebar(); await setView('chat');
   renderConversationList(); restoreDraft();
   const ta = $('#v3-input'); if (ta) ta.focus();
 }
 async function openConversation(id) {
-  state.conversationId = id; closeSidebar();
+  state.conversationId = id; rememberConversation(id); closeSidebar();
   await post(`/api/v1/conversations/${encodeURIComponent(id)}/read`, { projectId: state.projectId }).catch(() => {});
   renderConversationList();
   if (state.view !== 'chat') await setView('chat'); else await loadChat();
@@ -697,10 +702,10 @@ async function sendPrompt() {
     };
     const created = await post('/api/v1/prompts', payload);
     state.pendingCommand = null;
-    state.conversationId = created.conversationId || state.conversationId;
+    state.conversationId = created.conversationId || state.conversationId; rememberConversation(state.conversationId);
     ta.value = ''; autosize(); saveDraft();
     state.pendingFiles = []; renderAttachChips();
-    const key = `shall.v3.draft.${state.projectId}.${state.conversationId || 'new'}`; localStorage.removeItem(key);
+    localStorage.removeItem(draftKey());
     await loadConversations();
     if (state.view !== 'chat') { state.primaryTab = 'chat'; await setView('chat'); } else await loadChat({ forceBottom: true });
     toast(created.approvalRequired ? 'Manual proposal submitted — review it in Action Required. Nothing has executed yet.' : queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
@@ -2169,8 +2174,8 @@ function openConversationMenu(id) {
   $('#conv-close').onclick = closeModal;
   $('#conv-rename').onclick = async () => { const title = prompt('Rename conversation', c.title); if (!title || !title.trim()) return; try { await patch(`/api/v1/conversations/${id}`, { projectId: state.projectId, title: title.trim() }); closeModal(); await loadConversations(); toast('Conversation renamed.'); } catch (e) { toast(e.message); } };
   $('#conv-pin').onclick = async () => { try { await post(`/api/v1/conversations/${id}/${c.pinned ? 'unpin' : 'pin'}`, { projectId: state.projectId }); closeModal(); await loadConversations(); } catch (e) { toast(e.message); } };
-  $('#conv-archive').onclick = async () => { try { await post(`/api/v1/conversations/${id}/archive`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; state.messages = []; renderChat(); } await loadConversations(); toast('Conversation archived.'); } catch (e) { toast(e.message); } };
-  $('#conv-delete').onclick = async () => { if (!confirm('Delete this conversation? It is soft-deleted and can be restored by the owner.')) return; try { await post(`/api/v1/conversations/${id}/delete`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; state.messages = []; renderChat(); } await loadConversations(); toast('Conversation deleted (recoverable).'); } catch (e) { toast(e.message); } };
+  $('#conv-archive').onclick = async () => { try { await post(`/api/v1/conversations/${id}/archive`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; rememberConversation(null); state.messages = []; renderChat(); } await loadConversations(); toast('Conversation archived.'); } catch (e) { toast(e.message); } };
+  $('#conv-delete').onclick = async () => { if (!confirm('Delete this conversation? It is soft-deleted and can be restored by the owner.')) return; try { await post(`/api/v1/conversations/${id}/delete`, { projectId: state.projectId }); closeModal(); if (state.conversationId === id) { state.conversationId = null; rememberConversation(null); state.messages = []; renderChat(); } await loadConversations(); toast('Conversation deleted (recoverable).'); } catch (e) { toast(e.message); } };
 }
 function buildPaletteItems() {
   const items = [];
@@ -2873,7 +2878,9 @@ async function init() {
   await loadProjects(); await loadRoles();
   await refreshPermissionState();
   renderHeader(); renderNav(); renderConversationList();
+  state.conversationId = savedConversation(state.projectId);
   await loadConversations();
+  if (state.conversationId && !state.conversations.some((c) => c.id === state.conversationId)) { state.conversationId = null; rememberConversation(null); }
   $('#v3-composer-wrap').hidden = !['chat','code','game'].includes(state.view);
   await setView(state.view);
   await refreshBadges();

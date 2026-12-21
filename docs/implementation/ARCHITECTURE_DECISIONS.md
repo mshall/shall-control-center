@@ -314,3 +314,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-065 — Monetization is a virtual-sparks sandbox; remote game review stays authenticated through the relay
 
 **Status:** Accepted · **Decision:** Migration `0052_v6_game_monetization` stores local sandbox policy/wallet/ledger/entitlements. Real payments and live ads are constrained off and rejected by API; purchases spend virtual sparks only and duplicate ownership does not charge. Remote game pages are not public assets: authenticated relay sessions may GET `/game/` and static game files via the authoritative proxy; unauthenticated requests are rejected. Neither grants store, engine-control or real-payment authority.
+
+## ADR-066 — Primary tabs own their own drafts and conversation; revocation aborts active Full Admin work
+
+**Status:** Accepted · **Decision:** Composer drafts are keyed by project+conversation+primary tab, and the selected tab/conversation are restored from local storage on reload/project switch (validated against conversations). Active Full Admin runs register an AbortController per grant; revoke aborts chat/provider/coder signals and post-dispatch guards return `permission/grant-revoked-in-flight`. The evidence uses a waiting Manual prompt for continuity and a model stub for revocation; real provider/local-model runs remain unverified.

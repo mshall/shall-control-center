@@ -48,3 +48,18 @@ test('V6 AUTO tries the next eligible local model after exhaustion but never use
     assert.match(steps, /Automatic routing fallback.*b-good-model/); assert.match(steps, /Model attempt failed.*a-bad-model.*daily quota exhausted/); assert.doesNotMatch(steps, /z-discovered-model/);
   } finally { await runtime.scheduler.stop?.(); runtime.db.close(); }
 });
+
+test('V6 revoking Full Admin Access during an active model turn aborts it and blocks further operations', async () => {
+  let startedResolve; const started = new Promise((resolve) => { startedResolve = resolve; }); let abortedSignal = false; let calls = 0;
+  const runtime = setup(async (args) => { calls++; startedResolve(); return await new Promise((resolve, reject) => { const mark = () => { abortedSignal = true; reject(new Error('model call aborted by grant revocation')); }; if (args.signal?.aborted) { mark(); return; } args.signal?.addEventListener('abort', mark, { once: true }); setTimeout(() => resolve('late answer that must not be recorded'), 2000); }); });
+  try {
+    const project = (await request(runtime.app, '/api/v1/projects', 'POST', { name: 'V6 Live Revocation Project', kind: 'greenfield' })).json.project; models(runtime);
+    const grantResponse = await request(runtime.app, '/api/v1/permissions/grants', 'POST', { projectId: project.id, mode: 'full_admin', scopeType: 'session', ttlSeconds: 3600 }); assert.equal(grantResponse.res.status, 201);
+    const created = await request(runtime.app, '/api/v1/prompts', 'POST', { projectId: project.id, promptText: 'Active full-admin model turn', mode: 'ask', modelId: 'm_good', permissionMode: 'full_admin', permissionGrantId: grantResponse.json.id }); assert.equal(created.res.status, 201);
+    await Promise.race([started, new Promise((_, reject) => setTimeout(() => reject(new Error('model stub did not start')), 2500))]);
+    const revoked = await request(runtime.app, `/api/v1/permissions/grants/${grantResponse.json.id}/revoke`, 'POST', { reason: 'owner revoke during run' }); assert.equal(revoked.res.status, 200); assert.equal(revoked.json.status, 'revoked'); assert.equal(revoked.json.abortedRuns, 1);
+    const row = await waitFor(runtime, created.json.id, ['blocked'], 3000); assert.match(row.error ?? '', /revoked during execution; further operations stopped/); assert.equal(row.output_text ?? null, null); assert.equal(abortedSignal, true); assert.equal(calls, 1);
+    const steps = JSON.parse(row.steps_json).map((s) => `${s.label}: ${s.detail}`).join('\n'); assert.match(steps, /Permission revoked in flight/); assert.doesNotMatch(steps, /Answered:/);
+    const audit = (await request(runtime.app, `/api/v1/permissions/audit?projectId=${project.id}`)).json.events; assert.ok(audit.some((e) => e.eventType === 'grant_revoked'));
+  } finally { await runtime.scheduler.stop?.(); runtime.db.close(); }
+});

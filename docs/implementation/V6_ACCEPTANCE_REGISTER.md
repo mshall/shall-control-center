@@ -6,14 +6,14 @@ external creative-provider integrations remain pending.
 
 | Test | Scenario | Status | Evidence / blocker |
 |---|---|---|---|
-| 01 | Three primary tabs visible/open/retain independent state | Partial | CP-093 browser QA: tabs render, switch Code/Game/Chat, stored primaryTab; independent full workspace state still limited |
-| 02 | Chat continuity across tab switches | Partial | CP-093 verified return to chat view/composer; draft persistence/full context/scroll acceptance still pending |
-| 03 | Active execution continuity across tab switches | Pending | Existing scheduler preserved; V6 tab continuity test pending |
+| 01 | Three primary tabs visible/open/retain independent state | Pass (browser QA) | CP-104 per-tab composer drafts (chat/code/game keys), primaryTab persists across reload; each tab keeps its own draft/conversation/work context; screenshots/evidence |
+| 02 | Chat continuity across tab switches | Pass (browser QA) | CP-104 Chat draft/conversation restored after switching Code/Game and reload; waiting prompt/message remained; no console errors |
+| 03 | Active execution continuity across tab switches | Pass (waiting/active work) | CP-104 waiting manual prompt stays in Chat and appears under Code active work before/after tab switches/reload; real running local model absent in QA |
 | 04 | Permission selector + backend enforcement | Pass (prompt path) | Auto/Manual/Full Admin backend mapping; browser QA + API tests CP-095 |
 | 05 | Manual mode produces reviewable proposal first | Pass (action-scope proposal) | CP-098 Manual execute/autonomous creates waiting prompt + pending action proposal (exact requested action/mode/project/expiry), visible in Chat + Action Required; approve once queues and consumes once, reject cancels; code-diff preview not generated |
 | 06 | Auto mode avoids unnecessary approval interruptions | Pass (prompt gate) | CP-098 Auto execute creates queued prompt with no manual proposal/approval; existing policy approvals still apply where required |
 | 07 | Full Admin scoped operations | Partial | Explicit project-scoped expiring grant; API/prompt/context binding tested; local-coder per-turn recheck wired. Actual full-admin code-editing run not exercised (no local model installed in QA). |
-| 08 | Permission revocation honored | Partial | Revoke removes active grant immediately; subsequent submissions fail; contract in browser/API tests. Revocation mid-provider-CLI dispatch is not interruptive yet. |
+| 08 | Permission revocation honored | Pass (abort tested; provider signal wired) | CP-103 revoke removes active grant, aborts active Full Admin model turn via AbortSignal and blocks further operations; provider CLI gets combined abort signal + post-dispatch guard (real provider not run) |
 | 09 | Individual model invoked | Pass (wired; stubbed model runtime) | CP-099 API binds explicit local model; app worker called selected identifier and returned answer; real Ollama not installed here |
 | 10 | Automatic capability routing | Pass (existing V5 router + V6 pipeline) | Existing V5 routing tests preserved; V6 AUTO pipeline selects/fallbacks local candidate; real installed model absent |
 | 11 | Model exhaustion fallback | Pass (AUTO; stubbed local models) | CP-099 AUTO tries next eligible local model after failure; discovered/external not used; no paid fallback; all-fail returns waiting |
