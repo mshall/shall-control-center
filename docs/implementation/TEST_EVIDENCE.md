@@ -415,3 +415,7 @@ Refreshed Chromium QA on real Godot 4.8 web export: `window.__shallGodotTrace` b
 ### V6 served Godot web export route (CP-127)
 
 **608 tests, 607 pass, 0 fail, 1 skipped** after adding `v6-godot-web-route.test.js` (persisted-export gating, MIME html/wasm/js, no-store, traversal/unknown file/missing game 404). Browser QA `reports/evidence/v6-godot-export-served-qa-2026-12-21.json`: `/godot-web/<id>/index.html` 200 HTML, traversal 404, card **Play Godot web export** link present; Chromium loaded route directly: canvas 1, title Godot Web Trial, trace moved 68→163.333 after ArrowRight, marker/arrow movement true, zero page/app console errors. Screenshots refreshed `v6-godot-web-export-game-card.png`, `v6-godot-web-export-play.png`. Limits: local runtime route only (no remote relay-auth test for this route), minimal Godot scaffold, Chromium only, WebGL warnings; manual full completion still not reliably verified.
+
+### V6 Godot export remote relay review (CP-128)
+
+Extended `v3-remote-relay.test.js` (2 tests pass): authenticated operator cookie requests for `/godot-web/<id>/index.html` + wasm through relay return 200 with `x-shall-runtime: authoritative-proxy`; unauthenticated request 401; authenticated traversal 404. Acceptance 32 → Pass (relay proxy; physical phone not rerun). Tests remain 608 (607 pass, 1 skip). Limits: in-process relay test, no physical phone/mobile network; minimal Godot export only.

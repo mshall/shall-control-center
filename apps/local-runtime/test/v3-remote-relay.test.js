@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createApp } from '../src/app.js';
 import { createRelayApp } from '../../remote-relay/src/server.js';
 
@@ -64,6 +66,10 @@ test('V3 remote relay proxies to the single authoritative runtime and shares ses
     const remoteGame = await jsonRequest(relay, '/game/', { headers: cookieHeaders }); assert.equal(remoteGame.res.status, 200, remoteGame.text); assert.match(remoteGame.text, /Lantern Meadows/); assert.equal(remoteGame.res.headers.get('x-shall-runtime'), 'authoritative-proxy');
     const remoteGameScript = await jsonRequest(relay, '/game/game.js', { headers: cookieHeaders }); assert.equal(remoteGameScript.res.status, 200); assert.match(remoteGameScript.text, /window\.__shallGame/);
     const unauthGame = await jsonRequest(relay, '/game/'); assert.equal(unauthGame.res.status, 401);
+    // Godot web export review follows the same authenticated relay boundary.
+    const godotGame = runtime.gameStudio.createGame({ projectId: project.id, name: 'Relay Godot Game', concept: 'Remote review of a Godot web export.', platforms: ['web'], engine: 'godot' }); const godotRef = `game-projects/${godotGame.id}/godot/build/web`; const godotWeb = join(runtime.gameStudio.dataDir, godotRef); mkdirSync(godotWeb, { recursive: true }); writeFileSync(join(godotWeb, 'index.html'), '<!doctype html><title>Godot Relay Review</title>'); writeFileSync(join(godotWeb, 'index.wasm'), Buffer.from([0, 97, 115, 109])); runtime.db.prepare('UPDATE game_projects SET engine_export_ref=? WHERE id=?').run(godotRef, godotGame.id);
+    const remoteGodot = await jsonRequest(relay, `/godot-web/${godotGame.id}/index.html`, { headers: cookieHeaders }); assert.equal(remoteGodot.res.status, 200, remoteGodot.text); assert.match(remoteGodot.text, /Godot Relay Review/); assert.equal(remoteGodot.res.headers.get('x-shall-runtime'), 'authoritative-proxy'); const remoteGodotWasm = await jsonRequest(relay, `/godot-web/${godotGame.id}/index.wasm`, { headers: cookieHeaders }); assert.equal(remoteGodotWasm.res.status, 200); assert.match(remoteGodotWasm.res.headers.get('content-type'), /application\/wasm/);
+    assert.equal((await jsonRequest(relay, `/godot-web/${godotGame.id}/index.html`)).res.status, 401); assert.equal((await jsonRequest(relay, `/godot-web/${godotGame.id}/..%2Fpackage.json`, { headers: cookieHeaders })).res.status, 404);
     const progress = await jsonRequest(relay, `/api/v1/progress?projectId=${project.id}`, { headers: cookieHeaders });
     assert.equal(progress.res.status, 200, progress.text);
     assert.equal(progress.res.headers.get('x-shall-auth'), 'session');

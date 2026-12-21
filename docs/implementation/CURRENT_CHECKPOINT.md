@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-128 — V6 Godot web export review through authenticated remote relay verified; unauth 401, traversal 404
+
+**Status: private development branch; 608 tests (607 pass, 1 skipped); goal active.**
+
+- Extended existing remote-relay test (`v3-remote-relay.test.js`, no new test count): creates a Godot game/export files in the runtime data dir and persists engineExportRef, pairs an operator session, fetches `/godot-web/<id>/index.html` and `/index.wasm` through relay with session cookie → 200, title/Godot Relay Review, wasm content-type, `x-shall-runtime: authoritative-proxy`; without cookie → 401; encoded traversal with cookie → 404. Existing `/game/` relay assertions still pass.
+- No production code change (existing relay auth/authorization covers GET viewer; runtime route already validates). Docs: acceptance **32 → Pass (relay proxy; no physical phone rerun)** with explicit physical phone caveat; roadmap/V6-12 updated.
+- Limits: in-process relay test only; no physical phone rerun, no mobile network/NAT/TLS condition; Godot export route remains minimal local scaffold only.
+
 ## CP-2026-12-21-127 — V6 Godot web export served by runtime `/godot-web/:gameId/:file` with UI Play link; route tests
 
 **Status: private development branch; 608 tests (607 pass, 1 skipped); goal active.**
