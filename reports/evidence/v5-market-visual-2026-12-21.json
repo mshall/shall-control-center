@@ -1,0 +1,13 @@
+{
+  "result": {
+    "hasSource": true,
+    "hasObservation": true,
+    "hasReviewed": true,
+    "hasOpportunity": true,
+    "hasDecision": true,
+    "hasAbsenceNote": true,
+    "hasMandatoryNote": true,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

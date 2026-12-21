@@ -75,6 +75,10 @@ Implemented migration 0030, persona config, planned journey runs, evidence-beari
 
 Implemented migration 0031, evidence-bearing verified outcomes, classed usage facts, class-separated cost analytics, paid-cost-per-outcome basis and Outcome Economics UI (555 tests, 554 pass, 1 skip; browser audit and screenshot). Next: automatic token/invoice ingestion within approved policy, outcome type joins (defect/PR/journey), rework/first-pass/handoff efficiency metrics, time-period comparisons and dark/mobile/Arabic QA.
 
+### Product Intelligence update (CP-054)
+
+Implemented migration 0032, source-bound observations with review state, opportunity backlog with owner decisions, landscape/summary disclaimers, HTTP and Product Intelligence UI (558 tests, 557 pass, 1 skip; browser audit and screenshot). Next: approved research connectors with currentness/reliability checks, historical diff tracking, opportunity-to-backlog flow and dark/mobile/Arabic QA.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

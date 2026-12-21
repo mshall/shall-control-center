@@ -858,6 +858,25 @@ export function seedFullApplicationState(db, { dataDir }) {
     evidence: 'Synthetic usage measurement ✓', recorded_at: T0, created_by: 'u_owner', created_at: T0,
   });
 
+  insert('product_sources', {
+    id: 'pis_syn_1', project_id: 'p_alpha', url: 'https://example.invalid/synthetic-public-pricing',
+    title: 'Synthetic public pricing page', publisher: 'Synthetic Publisher', source_type: 'pricing_page',
+    retrieved_at: T0, published_at: T0, market: 'Egypt', currency: 'USD', reliability: 'medium',
+    created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('product_observations', {
+    id: 'pio_syn_1', project_id: 'p_alpha', source_id: 'pis_syn_1', competitor: 'Synthetic Competitor',
+    category: 'pricing', statement: 'Synthetic public pricing is $10 per month', evidence_excerpt: 'Public pricing page excerpt',
+    price_amount: 10, price_currency: 'USD', price_period: 'month', market: 'Egypt', confidence: 0.6,
+    verification_status: 'reviewed', reviewed_by: 'u_owner', reviewed_at: T0, created_by: 'u_owner', created_at: T0, updated_at: T0,
+  });
+  insert('product_opportunities', {
+    id: 'piopp_syn_1', project_id: 'p_alpha', observation_id: 'pio_syn_1',
+    title: 'Synthetic pricing opportunity', rationale: 'Synthetic market observation rationale',
+    proposed_experiment: 'Synthetic interview experiment', status: 'proposed', created_by: 'u_owner',
+    created_at: T0, updated_at: T0,
+  });
+
   // --- attachments metadata + real file bytes on disk ---------------------------
   insert('attachments', {
     id: 'at_syn_1', project_id: 'p_alpha', initiative_id: 'wi_child', filename: 'synthetic-note.txt',

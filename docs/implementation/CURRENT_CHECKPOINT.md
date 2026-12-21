@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-054 — V5.0 Product Intelligence foundation
+
+**Status: private development branch; 558 tests (557 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**
+
+- Migration `0032_product_intelligence` (`product_sources`, `product_observations`, `product_opportunities`). `ProductIntelligenceService`: source URLs/dates/market/currency/reliability/access notes; source-bound observations with category/evidence/price/confidence/verification state and review; reviewable opportunity backlog with owner decision required for accept/reject; landscape/summary with explicit missing-evidence/no-mandatory-work notes.
+- HTTP `/api/v1/product-intelligence`; Command Center/Professional **Product Intelligence** UI: add source/observation/opportunity modals, mark reviewed, accept/reject with owner rationale, summary/landscape disclaimers.
+- Tests: **558 tests, 557 pass, 0 fail, 1 skip**. Browser synthetic audit: recorded pricing source, $10/month observation, marked reviewed, proposed opportunity, accepted with owner decision; disclaimers visible; zero console errors; 1440×1000 zero overflow; `reports/evidence/v5-market-visual-2026-12-21.json`, `reports/screenshots/v5-market-light.png`.
+- **Not done:** automated web monitoring/scraping/pricing refresh, automatic reliability/currentness verification, historical change diffing, opportunity→backlog conversion, external communications; plus remaining V5 capabilities (Computer Use/previews/annotation, compute network, Design Studio, commercial editions, full QA).
+
 ## CP-2026-12-21-053 — V5.0 Engineering Cost per Outcome foundation
 
 **Status: private development branch; 555 tests (554 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

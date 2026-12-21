@@ -30,6 +30,7 @@ const VIEW_META = {
   variants: ['Variants', 'Compare parallel implementation candidates side by side without automatic merging'],
   synthetic: ['Synthetic Journeys', 'Synthetic personas and evidence-bearing journey results, explicitly not human research'],
   outcomes: ['Outcome Economics', 'Verified outcomes, classed usage costs and no fabricated cost-per-outcome'],
+  market: ['Product Intelligence', 'Source-tracked market observations and reviewable opportunity backlog'],
   objectives: ['Objectives', 'Strategic objectives, explicit scope and evidence-gated milestones'],
   verify: ['Verify Everything', 'Independent verification runs, findings and readiness facts'],
   traceability: ['Traceability', 'Original prompt requirements linked to tests, files and evidence'],
@@ -60,6 +61,7 @@ const NAV = [
   { id: 'variants', label: 'Variants', icon: '⑂', secondary: true },
   { id: 'synthetic', label: 'Synthetic Journeys', icon: '☺', secondary: true },
   { id: 'outcomes', label: 'Outcomes', icon: '◫', secondary: true },
+  { id: 'market', label: 'Product Intel', icon: '◍', secondary: true },
   { id: 'objectives', label: 'Objectives', icon: '◎', secondary: true },
   { id: 'verify', label: 'Verify Everything', icon: '✓', secondary: true },
   { id: 'traceability', label: 'Traceability', icon: '⇢', secondary: true },
@@ -77,7 +79,7 @@ const MODE_META = {
 };
 const MODE_VISIBLE = {
   simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'remote', 'settings']),
+  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'remote', 'settings']),
   command: new Set(NAV.map((item) => item.id)),
 };
 const MODE_HELP = {
@@ -296,6 +298,7 @@ async function loadCurrentView() {
     else if (state.view === 'variants') await loadVariants();
     else if (state.view === 'synthetic') await loadSynthetic();
     else if (state.view === 'outcomes') await loadOutcomes();
+    else if (state.view === 'market') await loadMarket();
   } catch (error) {
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
@@ -1535,6 +1538,61 @@ function openUsageModal() {
   $('#ru-amount').focus();
 }
 
+const PI_SOURCE_TYPES = ['competitor','review','app_store','pricing_page','publication','regulatory','owner_feedback','other'];
+const PI_CATEGORIES = ['feature','pricing','complaint','market_trend','technology','regulatory','customer_feedback'];
+async function loadMarket() {
+  if (!state.projectId) { $('#v3-view').innerHTML = '<div class="view-inner"><div class="empty"><h3>Select a project</h3><p>Product Intelligence is project-scoped.</p></div></div>'; return; }
+  const q = projectQuery();
+  const [sData, oData, oppData, summary] = await Promise.all([api('/api/v1/product-intelligence/sources' + q), api('/api/v1/product-intelligence/observations' + q), api('/api/v1/product-intelligence/opportunities' + q), api('/api/v1/product-intelligence/summary' + q)]);
+  const sources = sData.sources || []; const observations = oData.observations || []; const opportunities = oppData.opportunities || [];
+  state.marketSources = sources; state.marketObservations = observations;
+  const sourceCards = sources.map((s) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="badge neutral">${esc(s.sourceType)}</span><strong style="flex:1;">${esc(s.title || s.url)}</strong><span class="muted small">${esc(s.reliability)}</span></div><div class="muted small" style="margin-top:4px;"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.url)}</a></div><div class="muted small">${esc(s.publisher || 'publisher unknown')} · retrieved ${esc(fmtTime(s.retrievedAt))}${s.publishedAt ? ' · published ' + esc(fmtTime(s.publishedAt)) : ''}${s.market ? ' · ' + esc(s.market) : ''}${s.currency ? ' · ' + esc(s.currency) : ''}</div></div>`).join('') || '<div class="muted small">No sources yet.</div>';
+  const obsCards = observations.map((o) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="badge neutral">${esc(o.category)}</span><strong style="flex:1;">${esc(o.competitor || 'unattributed')}</strong><span class="badge ${o.verificationStatus === 'reviewed' ? 'green' : o.verificationStatus === 'outdated' ? 'orange' : 'neutral'}">${esc(o.verificationStatus)}</span></div><div class="muted small" style="margin-top:4px;">${esc(o.statement)}</div>${o.evidenceExcerpt ? `<div class="muted small">Evidence excerpt: ${esc(o.evidenceExcerpt)}</div>` : ''}<div class="muted small">confidence ${esc(o.confidence)}${o.priceAmount != null ? ' · price ' + esc(o.priceAmount) + ' ' + esc(o.priceCurrency || '') + (o.pricePeriod ? ' / ' + esc(o.pricePeriod) : '') : ''}${o.reviewedBy ? ' · reviewed by ' + esc(o.reviewedBy) : ''}</div>${o.verificationStatus === 'unverified' ? `<div class="row" style="margin-top:5px;"><button class="btn small" data-market-review="${esc(o.id)}">Mark reviewed</button></div>` : ''}</div>`).join('') || '<div class="muted small">No observations yet.</div>';
+  const oppCards = opportunities.map((o) => `<div class="card" style="margin-bottom:7px;"><div class="row"><span class="status st-${o.status === 'accepted' ? 'done' : o.status === 'rejected' ? 'blocked' : 'pending'}">${esc(o.status)}</span><strong style="flex:1;">${esc(o.title)}</strong></div><div class="muted small" style="margin-top:4px;">${esc(o.rationale)}</div>${o.proposedExperiment ? `<div class="muted small">Proposed experiment: ${esc(o.proposedExperiment)}</div>` : ''}${o.ownerDecision ? `<div class="muted small"><strong>Owner decision:</strong> ${esc(o.ownerDecision)} · ${esc(o.decidedBy || '')}</div>` : ''}${['proposed','reviewing'].includes(o.status) ? `<div class="row" style="margin-top:5px;"><button class="btn small" data-market-decision="accepted" data-market-opp="${esc(o.id)}">Accept</button><button class="btn small ghost" data-market-decision="rejected" data-market-opp="${esc(o.id)}">Reject</button></div>` : ''}</div>`).join('') || '<div class="muted small">No opportunity proposals yet.</div>';
+  $('#v3-view').innerHTML = `<div class="view-inner wide"><div class="view-title-row"><div><h2>Product Intelligence</h2><p>Source-tracked market observations and a reviewable opportunity backlog. Missing evidence is never treated as proof of absence; no automatic mandatory work.</p></div><div class="row"><button class="btn" data-market-source-new>＋ Source</button><button class="btn" data-market-observation-new>＋ Observation</button><button class="btn primary" data-market-opportunity-new>＋ Opportunity</button></div></div>
+    <div class="filters"><span class="chip active">Sources <span class="n">${summary.sources}</span></span><span class="chip">Observations <span class="n">${summary.observations}</span></span><span class="chip">Opportunities <span class="n">${summary.opportunities}</span></span><span class="chip">Accepted <span class="n">${summary.byOpportunityStatus?.accepted ?? 0}</span></span></div>
+    <div class="muted small" style="margin:5px 0 9px;">${esc(summary.note)}</div>
+    <div class="setting-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));"><div><div class="section-heading muted small">Sources</div>${sourceCards}</div><div><div class="section-heading muted small">Observations</div>${obsCards}</div><div><div class="section-heading muted small">Opportunity backlog</div>${oppCards}</div></div></div>`;
+}
+function openMarketSourceModal() {
+  openModal(`<h2 id="v3-modal-title">Record market source</h2><p>Record the exact URL, retrieval/publication dates, market, currency and reliability. Respect website access conditions; do not copy protected assets.</p>
+    <div class="form-row"><label for="mis-url">Source URL</label><input class="input" id="mis-url" placeholder="https://…" /></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mis-title">Title</label><input class="input" id="mis-title" /></div><div class="form-row" style="flex:1;"><label for="mis-publisher">Publisher</label><input class="input" id="mis-publisher" /></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mis-type">Source type</label><select class="select" id="mis-type">${PI_SOURCE_TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select></div><div class="form-row" style="flex:1;"><label for="mis-reliability">Reliability</label><select class="select" id="mis-reliability"><option value="unknown">unknown</option><option value="low">low</option><option value="medium">medium</option><option value="high">high</option></select></div></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mis-published">Published at (optional ISO)</label><input class="input" id="mis-published" placeholder="2026-12-19T10:00:00Z" /></div><div class="form-row" style="flex:1;"><label for="mis-market">Market</label><input class="input" id="mis-market" placeholder="Egypt" /></div><div class="form-row" style="flex:1;"><label for="mis-currency">Currency</label><input class="input" id="mis-currency" placeholder="USD" /></div></div>
+    <div class="form-row"><label for="mis-notes">Access notes</label><input class="input" id="mis-notes" /></div>
+    <div class="form-actions"><button class="btn" id="mis-cancel">Cancel</button><button class="btn primary" id="mis-save">Save source</button></div>`);
+  $('#mis-cancel').onclick = closeModal;
+  $('#mis-save').onclick = async () => { try { await post('/api/v1/product-intelligence/sources', { projectId: state.projectId, url: $('#mis-url').value.trim(), title: $('#mis-title').value.trim() || null, publisher: $('#mis-publisher').value.trim() || null, sourceType: $('#mis-type').value, reliability: $('#mis-reliability').value, publishedAt: $('#mis-published').value.trim() || null, market: $('#mis-market').value.trim() || null, currency: $('#mis-currency').value.trim() || null, accessNotes: $('#mis-notes').value.trim() || null }); closeModal(); await loadMarket(); toast('Market source recorded.'); } catch (error) { toast(error.message); } };
+  $('#mis-url').focus();
+}
+function openMarketObservationModal() {
+  const sources = state.marketSources || []; if (!sources.length) { toast('Record a source first.'); return; }
+  openModal(`<h2 id="v3-modal-title">Record observation</h2><p>State only what the source supports. Do not infer missing competitor capabilities from missing evidence.</p>
+    <div class="form-row"><label for="mio-source">Source</label><select class="select" id="mio-source">${sources.map((s) => `<option value="${esc(s.id)}">${esc(s.title || s.url)} · ${esc(s.publisher || '')}</option>`).join('')}</select></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mio-competitor">Competitor / product</label><input class="input" id="mio-competitor" /></div><div class="form-row" style="flex:1;"><label for="mio-category">Category</label><select class="select" id="mio-category">${PI_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join('')}</select></div></div>
+    <div class="form-row"><label for="mio-statement">Observation (factual, source-bound)</label><textarea class="input" id="mio-statement" rows="2"></textarea></div>
+    <div class="form-row"><label for="mio-excerpt">Evidence excerpt / notes</label><textarea class="input" id="mio-excerpt" rows="2"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="mio-price">Observed price amount (optional)</label><input class="input" id="mio-price" type="number" step="any" min="0" /></div><div class="form-row" style="flex:1;"><label for="mio-currency">Price currency</label><input class="input" id="mio-currency" placeholder="USD" /></div><div class="form-row" style="flex:1;"><label for="mio-period">Period</label><input class="input" id="mio-period" placeholder="month" /></div></div>
+    <div class="form-row"><label for="mio-confidence">Confidence (0–1)</label><input class="input" id="mio-confidence" type="number" min="0" max="1" step="0.05" value="0.5" /></div>
+    <div class="form-actions"><button class="btn" id="mio-cancel">Cancel</button><button class="btn primary" id="mio-save">Save observation</button></div>`);
+  $('#mio-cancel').onclick = closeModal;
+  $('#mio-save').onclick = async () => { const price = $('#mio-price').value.trim(); try { await post('/api/v1/product-intelligence/observations', { projectId: state.projectId, sourceId: $('#mio-source').value, competitor: $('#mio-competitor').value.trim() || null, category: $('#mio-category').value, statement: $('#mio-statement').value.trim(), evidenceExcerpt: $('#mio-excerpt').value.trim() || null, priceAmount: price === '' ? null : Number(price), priceCurrency: $('#mio-currency').value.trim() || null, pricePeriod: $('#mio-period').value.trim() || null, confidence: Number($('#mio-confidence').value) }); closeModal(); await loadMarket(); toast('Observation recorded (unverified until reviewed).'); } catch (error) { toast(error.message); } };
+  $('#mio-statement').focus();
+}
+function openMarketOpportunityModal() {
+  const observations = state.marketObservations || [];
+  openModal(`<h2 id="v3-modal-title">Propose opportunity</h2><p>Opportunities are reviewable suggestions, not mandatory work. The owner decides explicitly.</p>
+    <div class="form-row"><label for="mip-observation">Related observation (optional)</label><select class="select" id="mip-observation"><option value="">None</option>${observations.map((o) => `<option value="${esc(o.id)}">${esc(o.category)} · ${esc(o.competitor || 'unattributed')} · ${esc(o.statement.slice(0, 60))}</option>`).join('')}</select></div>
+    <div class="form-row"><label for="mip-title">Opportunity title</label><input class="input" id="mip-title" /></div>
+    <div class="form-row"><label for="mip-rationale">Rationale</label><textarea class="input" id="mip-rationale" rows="2"></textarea></div>
+    <div class="form-row"><label for="mip-experiment">Proposed validation experiment</label><input class="input" id="mip-experiment" /></div>
+    <div class="form-actions"><button class="btn" id="mip-cancel">Cancel</button><button class="btn primary" id="mip-save">Propose opportunity</button></div>`);
+  $('#mip-cancel').onclick = closeModal;
+  $('#mip-save').onclick = async () => { try { await post('/api/v1/product-intelligence/opportunities', { projectId: state.projectId, observationId: $('#mip-observation').value || null, title: $('#mip-title').value.trim(), rationale: $('#mip-rationale').value.trim(), proposedExperiment: $('#mip-experiment').value.trim() || null }); closeModal(); await loadMarket(); toast('Opportunity proposed for review.'); } catch (error) { toast(error.message); } };
+  $('#mip-title').focus();
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -1691,6 +1749,17 @@ function handleViewClick(e) {
   if (state.view === 'intelligence') {
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveAction && t.dataset.proactiveId) { proactiveAction(t.dataset.proactiveId, t.dataset.proactiveAction); return; }
+    return;
+  }
+  if (state.view === 'market') {
+    if (t.hasAttribute('data-market-source-new')) { openMarketSourceModal(); return; }
+    if (t.hasAttribute('data-market-observation-new')) { openMarketObservationModal(); return; }
+    if (t.hasAttribute('data-market-opportunity-new')) { openMarketOpportunityModal(); return; }
+    if (t.dataset.marketReview) { post(`/api/v1/product-intelligence/observations/${encodeURIComponent(t.dataset.marketReview)}/review`, { verificationStatus: 'reviewed', reviewedBy: 'owner' }).then(() => loadMarket()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.marketDecision && t.dataset.marketOpp) {
+      const why = prompt('Owner decision rationale (required):'); if (!why || !why.trim()) return;
+      post(`/api/v1/product-intelligence/opportunities/${encodeURIComponent(t.dataset.marketOpp)}/decide`, { status: t.dataset.marketDecision, ownerDecision: why.trim(), decidedBy: 'owner' }).then(() => loadMarket()).catch((error) => toast(error.message)); return;
+    }
     return;
   }
   if (state.view === 'outcomes') {

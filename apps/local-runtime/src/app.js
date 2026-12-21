@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -123,6 +123,7 @@ export function createApp({
   const variants = new VariantService(db);
   const syntheticUsers = new SyntheticUserService(db);
   const outcomeEconomics = new OutcomeEconomicsService(db);
+  const productIntelligence = new ProductIntelligenceService(db);
   backlogs.ensureDefault();
   const ollamaRuntime = ollamaRuntimeOverride ?? (() => {
     try { return createOllamaRuntimeClient({ endpoint: process.env.SHALL_OLLAMA_URL ?? 'http://127.0.0.1:11434' }); }
@@ -3257,6 +3258,26 @@ export function createApp({
   app.post('/api/v1/outcome-economics/usage', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(outcomeEconomics.recordUsage(body), 201); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/outcome-economics/analytics', (c) => { const projectId = c.req.query('projectId'); if (!projectId) return c.json({ error: 'projectId is required' }, 400); try { return c.json(outcomeEconomics.analytics({ projectId, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null })); } catch (error) { return productError(c, error); } });
 
+  // --- V5.0 Product Intelligence -----------------------------------------------
+  app.get('/api/v1/product-intelligence/sources', (c) => { try { return c.json({ sources: productIntelligence.listSources({ projectId: c.req.query('projectId') }) }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/product-intelligence/sources', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(productIntelligence.addSource(body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/product-intelligence/observations', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ observations: productIntelligence.listObservations({ projectId, sourceId: c.req.query('sourceId') ?? null, category: c.req.query('category') ?? null, verificationStatus: c.req.query('verificationStatus') ?? null }) });
+  });
+  app.post('/api/v1/product-intelligence/observations', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(productIntelligence.addObservation(body), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/product-intelligence/observations/:id/review', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(productIntelligence.reviewObservation(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/product-intelligence/opportunities', (c) => {
+    const projectId = c.req.query('projectId') ?? null;
+    if (!projectId || !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ opportunities: productIntelligence.listOpportunities({ projectId, status: c.req.query('status') ?? null }) });
+  });
+  app.post('/api/v1/product-intelligence/opportunities', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(productIntelligence.createOpportunity(body), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/product-intelligence/opportunities/:id/decide', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(productIntelligence.decideOpportunity(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/product-intelligence/summary', (c) => { try { return c.json(productIntelligence.summary({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/product-intelligence/landscape', (c) => { try { return c.json(productIntelligence.landscape({ projectId: c.req.query('projectId') })); } catch (error) { return productError(c, error); } });
+
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));
   app.get('/app', (c) => c.redirect('/v3'));
@@ -3303,6 +3324,6 @@ self.addEventListener('fetch', (e) => {
     proactive,
     missions,
     reality,
-    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics,
+    autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence,
   };
 }

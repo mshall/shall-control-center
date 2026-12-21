@@ -172,3 +172,7 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-034 — Outcome cost classes stay separate; paid cost per verified outcome uses only paid incremental spend
 
 **Status:** Accepted · **Decision.** Migration `0031_outcome_economics` stores verified outcome events and classed resource usage. Only `actual_billed` + `incremental_spend` are divided by verified outcomes in `paidCostPerVerifiedOutcome`; existing subscription fees, explicitly allocated subscription estimates and local estimates are reported separately and never labelled incremental spend. Unavailable cost data is recorded without an amount and is never fabricated. Evidence and verifiedBy are required for outcomes; evidence and cost-class rules (allocation method, amount availability) are enforced for usage. Automatic token/invoice capture and additional efficiency joins are not implemented.
+
+## ADR-035 — Product Intelligence keeps source-bound observations unverified until reviewed and never auto-creates mandatory work
+
+**Status:** Accepted · **Decision.** Migration `0032_product_intelligence` stores sources, source-bound observations and reviewable opportunities. URLs must be absolute http(s) and unique per project; observations default `unverified` and need explicit review; landscape notes that missing evidence is not proof of absence; opportunity acceptance/rejection needs an owner rationale and never automatically creates tasks. No web scraping/monitoring or automatic currentness verification is implemented; entries are manually/API recorded.
