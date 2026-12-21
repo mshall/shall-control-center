@@ -1,0 +1,22 @@
+{
+  "name": "Signed AAB universal APK — touch right-arrow movement smoke on API35 emulator",
+  "ok": true,
+  "date": "2026-12-21",
+  "aabSha256": "0229cec0a840c45730ce84155debadbf62a497aea4c51d5d70ba960b62cf8d7b",
+  "universalApkSha256": "37e3c923fbc715ccc61fcff99c4c2bca85f3d86070640b27cc3af502407be249",
+  "avd": "shall_api35",
+  "accessibilityNodes": {
+    "Move up": "[162,1656][286,1769]",
+    "Move left": "[31,1774][154,1890]",
+    "Move down": "[162,1774][286,1890]",
+    "Move right": "[294,1774][417,1890]"
+  },
+  "touch": "6 adb input tap 355 1832 over Move right button; 0.25s apart",
+  "before": { "timer": "0:01", "measured": "15 fps · 33.3 ms" },
+  "after": { "timer": "0:08", "measured": "36 fps · 27.8 ms" },
+  "observed": "fox moved right; right-arrow button showed focus outline; timer advanced; topResumedActivity com.shall.controlcenter.lanternmeadows/.MainActivity",
+  "screenshot": "reports/screenshots/v6-aab-emulator-moved.png",
+  "screenshotSha256": "84dba8a8fcfb5635b0b56cc35d160642713c1dbefd24626cb5cb024d0a8c2672",
+  "fatalLogcatMatches": [],
+  "limits": ["Local headless emulator only; no physical-device test.", "Touch movement smoke only, not full-level completion, long-run performance, battery or monetization.", "No Play Console upload/review."]
+}

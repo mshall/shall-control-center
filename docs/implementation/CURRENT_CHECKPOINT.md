@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-182 — AAB universal APK touch movement on API35 emulator; 758 tests
+
+**Status: goal active round 30; #35 still Partial; BR-09 still Partial.**
+
+- Cold-boot headless AVD `shall_api35`; installed universal APK built from signed AAB; UIAutomator exposed Move right bounds `[294,1774][417,1890]`; six `adb shell input tap 355 1832` moved fox right, timer `0:01 → 0:08`, measured `15 fps · 33.3 ms → 36 fps · 27.8 ms`; right-arrow focus outline visible; top MainActivity; no fatal logcat matches in sampled log.
+- Evidence `reports/evidence/v6-aab-emulator-touch-qa-2026-12-21.json` (`ok=true`); screenshot `reports/screenshots/v6-aab-emulator-moved.png`. Limits: local emulator only; touch smoke, not full-level/battery/performance/physical device/Play upload.
+
 ## CP-2026-12-21-181 — Signed AAB universal APK installs and launches on API35 emulator; 758 tests
 
 **Status: goal active round 29; #35 still Partial; BR-09 still Partial.**
