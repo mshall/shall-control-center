@@ -1,13 +1,13 @@
 # Current Checkpoint
 
-## CP-2026-12-21-196 — Native AppKit host installed; launcher reuse fixed; QR relay wired; 903 tests
+## CP-2026-12-21-196 — Native AppKit host installed; launcher reuse fixed; QR relay wired; 905 tests
 
 **Status: goal active; V6.3/V6.2 active; #35/BR-09 still Partial. Exact pinned-Dock cold click NOT yet claimed.**
 
 - Merged w33 native host (`9ee84ec`→`11b7f47`), w34 installer (`a1d95f2`→`5d5d8be`), w36 startup policy (`01dcc55`→`e67b0dd`), w38 QR relay wiring (`d02d6fb`→`16d1206`). Lead fixed launcher exit-3 reuse, integrated native host build into installer, re-signs after writing config; installer tests 11 pass.
 - Actual install to `~/Applications/Shall Control Center.app` succeeded: executable `ShallHost`, bundle id com.shall.controlcenter.personal, version 3.1.0, approved 53B icon, codesign --verify --deep --strict valid (ad-hoc), old shell wrapper backed up at `~/Applications/.Shall Control Center.app.backup-20261221-221907-63853`. Native host launched installed app reusing owner runtime 3995; log showed health verified and workspace loaded `/v3`.
 - Verified actual installed app deliberate quit via Apple event (idle runtime; DB showed no active prompt_runs): host gone, runtime 3995 stopped, health down. Cold launch via `open -n`/LaunchServices started one runtime pid 77789, log canonical start exit 0, health verified, workspace `/v3` loaded; host pid 77604. This is NOT an actual pinned-Dock click: Dock target still old Chrome app shortcut; owner manual re-pin required before Yes.
-- QR relay now wired: legacy browser POST pair 410; claim→ApprovalService decide→complete; PAIR_PAGE claim/poll; Secure cookie env; remote-relay 26 tests + v3-remote-relay 3 tests pass. No physical iPhone/cellular. Startup policy pure 15 tests; not host-wired. Full suite **903 tests, 902 pass, 0 fail, 1 skipped**.
+- QR relay now wired: legacy browser POST pair 410; claim→ApprovalService decide→complete; PAIR_PAGE claim/poll; Secure cookie env; remote-relay 26 tests + v3-remote-relay 3 tests pass. No physical iPhone/cellular. Startup policy pure 15 tests; not host-wired. Full suite **905 tests, 904 pass, 0 fail, 1 skipped**.
 
 ## CP-2026-12-21-195 — V6.3 runtime profile/single-runtime CLI merged from w32; 869 tests
 

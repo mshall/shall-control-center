@@ -5,7 +5,7 @@
 
 ## Snapshot
 
-- **Tests:** **903 total, 902 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Tests:** **905 total, 904 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
 - **Release signing (CP-157):** owner-approved external release keystore outside the repository; built and `apksigner` v2/v3-verified `reports/builds/LanternMeadows-release.apk` (66,829 B, SHA `7cb8e80a…40c8`, cert SHA-256 `4fe074f1…28d5`), no INTERNET permission; wrapper content only — no engine build, Play submission, physical device, or monetization claim.
 - **Live compute receipt list (CP-179):** real Chromium + temp runtime: after API worker claim/receipt, Compute page **Recent worker receipts** showed the receipt summary/task and worker-reported-only note; 0 console errors; screenshot saved. Full suite unchanged 758.
 - **AAB touch QA (CP-182):** universal APK from signed AAB exposed accessible Move right bounds; 6 touch taps moved fox right, timer 0:01→0:08 and right-arrow focus outline visible; top MainActivity, no fatal logcat; screenshot saved. Emulator only.
