@@ -1,0 +1,351 @@
+{
+  "kind": "v64-repair-live-e2e",
+  "startedAt": "2026-12-21T22:33:51.624Z",
+  "finishedAt": "2026-12-21T22:33:55.127Z",
+  "ok": true,
+  "branch": "swarm/v64-repair-ui",
+  "baseCommit": "fd86878",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v64-repair-ui"
+  },
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "dataDirIsTemp": true,
+    "dbFileIsInsideTempDataDir": true,
+    "dynamicPort": true,
+    "autoStartScheduler": false,
+    "port": 53492
+  },
+  "fixture": {
+    "pidMetadata": true,
+    "staleLock": true,
+    "oversizedLogBytes": 5244928,
+    "oldCache": true,
+    "freshCache": true,
+    "oldTemp": true,
+    "freshTemp": true,
+    "ownerNotes": true,
+    "ownerCredentials": true,
+    "ownerBackup": true,
+    "diagnosticsSeam": "createApp({ repairDiagnostics }) — one synthetic allow-listed port-conflict check so manual guidance renders; filesystem observations, routes, executor, backups, audit and browser are real",
+    "pidLivenessSeam": "createApp({ repairIsPidAlive: () => false }) — deterministic dead PIDs; no process is signalled"
+  },
+  "checks": {
+    "settingsEntry": {
+      "repairButton": "Review safe repairs…",
+      "existingDiagnosticsButton": "Open runtime diagnostics"
+    },
+    "baseline": {
+      "fixture": {
+        "pid": "6fd3493b0df571a843b027f9ac96d5130f07db21c3faf5202f43870e1336dc47",
+        "lock": "d55f231bffd5bea2f0a34f6a031301233a522c1179e2645e55c3a06d29f7ea47",
+        "log": "3f2302c38df8dcde1b832ccbea0192db8e2337abbc6d1d15dd49f611cf337423",
+        "logSize": 5244928,
+        "archive": null,
+        "oldCache": "a76060c189b0953ed5aa6b54ef353ac82fe49a23ee0865b004bdda647624d6b4",
+        "freshCache": "e883b2c0c1687433adf6b75d5e9f86b91ed7324296916d1e661f7fe531197ddf",
+        "oldTemp": "4107036fbd2c44f9e558b3f408dc2560e88709c9a5cfc201e9d6eef580cc734f",
+        "freshTemp": "c013b8a8f7c19cae058be09a6b27d7f094274c19737f34003cd4247bc055c17a",
+        "notes": "02ed7593867ec5f8b0cba232fb75abc63eaa49fddf30f51e1293a746102ca99f",
+        "credentials": "13901ed856d5d2bd08d06b5939f3765f48919aec1e6ef56f4681a3aea0c69723",
+        "ownerBackup": "857e7ad634203bccf9b19fda8bbf37054447d29330603e0546dd8d717571cb39",
+        "auditDb": false
+      },
+      "db": {
+        "dbSha256": "ee9f63dda9f350e2cc45bdfe705eb20667754e1eb4622817dd1f71ab1f756dff",
+        "dbBytes": 2465792,
+        "walSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "walBytes": 0
+      },
+      "migrations": 64
+    },
+    "preview": {
+      "status": "preview",
+      "fingerprint": "91076ba70bcc5867754a6d9798a6d54c2e6e960f2973ed29a8756c5821c34f49",
+      "needsConfirmation": 5,
+      "manual": 1,
+      "kinds": [
+        "manual-guidance",
+        "prune-cache",
+        "prune-temp",
+        "remove-stale-lock",
+        "remove-stale-pid",
+        "rotate-log"
+      ],
+      "redacted": true,
+      "absolutePathInResponse": false,
+      "absolutePathInUi": false,
+      "credentialMarkerLeaked": false
+    },
+    "review": {
+      "checkboxInitiallyUnchecked": true,
+      "applyInitiallyDisabled": true,
+      "applyEnabledAfterCheck": true
+    },
+    "stale409": {
+      "httpStatus": 409,
+      "code": "repair/plan-stale",
+      "oldFingerprint": "91076ba70bcc5867754a6d9798a6d54c2e6e960f2973ed29a8756c5821c34f49",
+      "freshFingerprint": "5d18e530c9a053f2d1c3a54d4f6452b6c4859e67a3b402d5e51a327122463032",
+      "autoRefreshedPreview": true,
+      "displayedAsError": true,
+      "claimedApplied": false,
+      "change": "temp PID metadata rewritten to another dead PID (changed idempotency key/fingerprint)",
+      "audit": {
+        "total": 1,
+        "status": "refused",
+        "code": "repair/plan-stale"
+      },
+      "fixtureUntouched": true
+    },
+    "apply": {
+      "httpStatus": 200,
+      "outcome": "applied",
+      "verified": true,
+      "fingerprint": "5d18e530c9a053f2d1c3a54d4f6452b6c4859e67a3b402d5e51a327122463032",
+      "actions": 5,
+      "allActionsApplied": true,
+      "allVerificationPassed": true,
+      "backupCopies": 4,
+      "auditStatus": "applied",
+      "auditId": 2,
+      "refreshedPreviewStatus": "manual",
+      "noMutationsRemain": true,
+      "absolutePathInUi": false,
+      "credentialMarkerLeaked": false
+    },
+    "filesystem": {
+      "stalePidRemoved": true,
+      "staleLockRemoved": true,
+      "logRotated": true,
+      "archiveBytes": 5244928,
+      "archiveSizeMatchesOriginal": true,
+      "archiveDigestMatchesOriginalLog": true,
+      "expiredCachePruned": true,
+      "expiredTempPruned": true,
+      "freshCacheKept": true,
+      "freshTempKept": true,
+      "ownerNotesUnchanged": true,
+      "ownerCredentialsUnchanged": true,
+      "ownerBackupUnchanged": true,
+      "backupCopies": [
+        {
+          "relativePath": "repairs/4e41b3648eb8/old-scratch.tmp.bak",
+          "bytes": 35,
+          "sha256": "4107036fbd2c44f9e558b3f408dc2560e88709c9a5cfc201e9d6eef580cc734f"
+        },
+        {
+          "relativePath": "repairs/d1b942442fd9/old-cache.bin.bak",
+          "bytes": 36,
+          "sha256": "a76060c189b0953ed5aa6b54ef353ac82fe49a23ee0865b004bdda647624d6b4"
+        },
+        {
+          "relativePath": "repairs/e20ad3ee1688/local-runtime.json.bak",
+          "bytes": 330,
+          "sha256": "1ad9d3f986b597345470b40d280ad0da655ee148e9f4d276ecae807df51b0c09"
+        },
+        {
+          "relativePath": "repairs/ee79e53d966e/local-runtime.lock.bak",
+          "bytes": 53,
+          "sha256": "d55f231bffd5bea2f0a34f6a031301233a522c1179e2645e55c3a06d29f7ea47"
+        }
+      ],
+      "auditDbSeparate": true
+    },
+    "ownerDb": {
+      "byteIdentical": true,
+      "baseline": {
+        "dbSha256": "ee9f63dda9f350e2cc45bdfe705eb20667754e1eb4622817dd1f71ab1f756dff",
+        "dbBytes": 2465792,
+        "walSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "walBytes": 0
+      },
+      "after": {
+        "dbSha256": "ee9f63dda9f350e2cc45bdfe705eb20667754e1eb4622817dd1f71ab1f756dff",
+        "dbBytes": 2465792,
+        "walSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "walBytes": 0
+      },
+      "migrations": 64,
+      "note": "SHA-256 of the SQLite file + WAL; WAL checkpointed before preview only; -shm excluded"
+    },
+    "audit": {
+      "total": 2,
+      "newest": {
+        "status": "applied",
+        "code": null,
+        "verified": true,
+        "actions": 5
+      },
+      "previous": {
+        "status": "refused",
+        "code": "repair/plan-stale"
+      }
+    },
+    "refresh": {
+      "auditGet": 200,
+      "previewPost": 200,
+      "previewStatus": "manual",
+      "applyReportClearedOnManualRefresh": true
+    },
+    "browserHealth": {
+      "pageErrors": 0,
+      "requestFailures": 0,
+      "serverErrors": [
+        "503 GET /api/v1/updates/status",
+        "409 POST /api/v1/repairs/apply"
+      ],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "expectedConsoleEntries": [
+        "Failed to load resource: the server responded with a status of 409 (Conflict)"
+      ],
+      "preExistingUnrelated": [
+        "503 GET /api/v1/updates/status",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "unexpectedConsoleErrors": [],
+      "previewPosts": 4,
+      "applyPosts": 2
+    },
+    "requests": {
+      "preview": [
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "body": {}
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "body": {}
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "body": {}
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "body": {}
+        }
+      ],
+      "apply": [
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/apply",
+          "body": {
+            "planFingerprint": "91076ba70bcc5867754a6d9798a6d54c2e6e960f2973ed29a8756c5821c34f49",
+            "confirm": true,
+            "confirmedBy": "owner"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/apply",
+          "body": {
+            "planFingerprint": "5d18e530c9a053f2d1c3a54d4f6452b6c4859e67a3b402d5e51a327122463032",
+            "confirm": true,
+            "confirmedBy": "owner"
+          }
+        }
+      ],
+      "responses": [
+        {
+          "method": "GET",
+          "path": "/api/v1/repairs/audit?limit=10",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/apply",
+          "status": 409
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/repairs/audit?limit=10",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/apply",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/repairs/audit?limit=10",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/repairs/audit?limit=10",
+          "status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/repairs/preview",
+          "status": 200
+        }
+      ]
+    }
+  },
+  "defectsFound": [],
+  "console": {
+    "pageErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "serverErrors": [
+      "503 GET /api/v1/updates/status",
+      "409 POST /api/v1/repairs/apply"
+    ],
+    "requestFailures": []
+  },
+  "screenshots": [
+    "v64-repair-live-e2e-preview.png",
+    "v64-repair-live-e2e-preview-actions.png",
+    "v64-repair-live-e2e-review.png",
+    "v64-repair-live-e2e-stale-409.png",
+    "v64-repair-live-e2e-applied.png",
+    "v64-repair-live-e2e-applied-audit.png",
+    "v64-repair-live-e2e-refreshed-manual.png"
+  ],
+  "limits": [
+    "Headless Chromium only at 1440×900; no physical display, mobile emulation, screen reader or native WKWebView pass.",
+    "The runtime is a real in-process createApp + @hono/node-server on a dynamic loopback port with temp roots; auth is the unconfigured single-owner local mode (403/409/normalization are also exercised by the v64-repair-ui VM tests).",
+    "Diagnostics come from the createApp repairDiagnostics seam: a single synthetic allow-listed port-conflict check supplies manual guidance. Direct filesystem observations, preview/apply/audit routes, the executor, backups, the dedicated audit DB and the browser are real.",
+    "After the successful apply the refreshed preview is \"manual only\" (no mutations remain; the injected port-conflict manual guidance is still present), not a no-op — the portal with zero diagnostics would be a no-op.",
+    "Opening the existing Settings view also issues the pre-existing GET /api/v1/updates/status, which returns 503 because SHALL_UPDATE_ROOT is not configured in this isolated temp profile. That unrelated request is recorded and excluded from the repair assertions.",
+    "PID liveness comes from the createApp repairIsPidAlive seam returning false; no real process is stopped, started, signalled or claimed.",
+    "The owner DB is compared by SHA-256 of the SQLite file and its WAL after a WAL checkpoint taken before preview and without any further checkpoint. The -shm file is omitted from comparison (SQLite shared-memory bookkeeping).",
+    "The 409 conflict is a deliberate real HTTP 409 after rewriting the temp PID metadata fixture to another dead PID (a changed idempotency key/fingerprint); Chromium logs one expected \"Failed to load resource … 409\" console entry (page errors stay 0). Appending bytes to an already-oversized rotate-log file does not alter its planner fingerprint (rotate-log key is the log name only) — the executor re-observes and archives the current bytes; this is recorded as an observation, not exercised as a stale-plan trigger."
+  ],
+  "observations": [
+    "Planner fingerprint scope (pre-existing w88/w89, not a UI defect): appending bytes to an already-oversized rotate-log file does not change the fingerprint (the rotate-log idempotencyKey hashes the log name only). Apply re-observes and archives the current bytes; the stale-plan 409 step therefore rewrites the temp PID metadata to another dead PID (pid is part of the idempotency key).",
+    "The Settings view also issues the pre-existing GET /api/v1/updates/status, which returns 503 when SHALL_UPDATE_ROOT is unset in the isolated temp profile. It is unrelated to safe repairs, recorded, and excluded from repair assertions."
+  ]
+}

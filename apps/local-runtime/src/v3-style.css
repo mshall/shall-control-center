@@ -864,3 +864,52 @@ html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
   .emergency-kv dt, .emergency-confirm-list dt { margin-top: 4px; }
   .emergency-actions .btn { min-height: 36px; }
 }
+
+/* ==========================================================================
+   V6.4 O03 — Diagnostics & safe repairs. Reachable from Settings, the
+   read-only runtime diagnostics panel and the command palette. Preview is
+   read-only; apply only after the explicit review checkbox. Theme tokens
+   only; long fingerprints/hashes wrap, never scroll the modal sideways.
+   ========================================================================== */
+.repair-panel { display: grid; gap: 12px; min-width: 0; }
+.repair-panel > p { margin: 0; }
+.repair-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.repair-toolbar .btn { min-height: 34px; }
+.repair-section { border: 1px solid var(--line); border-radius: 14px; padding: 12px 13px; background: color-mix(in srgb, var(--surface-2) 34%, var(--surface)); display: grid; gap: 8px; min-width: 0; }
+.repair-section h3 { margin: 0; font-size: 14px; }
+.repair-section h4 { margin: 2px 0 0; font-size: 13px; }
+.repair-section p { margin: 0; }
+.repair-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.repair-section-head h3 { margin-inline-end: auto; overflow-wrap: anywhere; }
+.repair-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; overflow-wrap: anywhere; }
+.repair-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
+.repair-summary-text { font-weight: 600; overflow-wrap: anywhere; min-width: 0; flex: 1 1 220px; }
+.repair-fingerprint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; font-size: 12px; }
+.repair-panel code { overflow-wrap: anywhere; word-break: break-all; }
+.repair-details { font-size: 12px; min-width: 0; }
+.repair-details > summary { cursor: pointer; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+.repair-list { margin: 4px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 12px; min-width: 0; }
+.repair-list li { min-width: 0; overflow-wrap: anywhere; }
+.repair-issue-list { padding-inline-start: 18px; }
+.repair-action, .repair-result { border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; background: var(--surface); display: grid; gap: 5px; min-width: 0; }
+.repair-target { font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+.repair-reasons { border-color: color-mix(in srgb, var(--orange) 34%, var(--line)); }
+.repair-reasons ul { margin-top: 4px; }
+.repair-review { border-color: color-mix(in srgb, var(--orange) 42%, var(--line)); background: color-mix(in srgb, var(--orange) 7%, var(--surface)); }
+.repair-check { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.repair-check input { flex: 0 0 auto; margin-top: 3px; }
+.repair-error { border: 1px solid color-mix(in srgb, var(--red) 40%, var(--line)); border-radius: 11px; padding: 10px 11px; background: color-mix(in srgb, var(--red) 7%, var(--surface)); display: grid; gap: 5px; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.repair-error p { margin: 0; color: var(--text); }
+.repair-error p.muted { color: var(--muted); }
+.repair-empty { padding: 6px 0; }
+.repair-note { margin: 0; }
+.repair-subsection { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 4px; min-width: 0; }
+.repair-result-section { border-color: color-mix(in srgb, var(--green) 30%, var(--line)); }
+.repair-audit-record { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); font-size: 12px; min-width: 0; }
+.repair-audit-record > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; overflow-wrap: anywhere; }
+.repair-panel details > * { min-width: 0; }
+@media (max-width: 620px) {
+  .repair-section { padding: 10px; }
+  .repair-action, .repair-result, .repair-audit-record { padding: 8px 9px; }
+  .repair-toolbar .btn { min-height: 38px; }
+}

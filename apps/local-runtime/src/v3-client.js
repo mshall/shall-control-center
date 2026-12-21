@@ -6439,9 +6439,10 @@ function renderRuntimeDiagnostics(report) {
 
 function openRuntimeDiagnostics() {
   runtimeDiagnosticsRequest += 1;
-  openModal(`<h2 id="v3-modal-title">Runtime diagnostics</h2><p class="muted small">Read-only checks collected by this local runtime. Nothing is started, stopped, repaired or restarted from this panel.</p><div id="runtime-diagnostics-body" role="region" aria-live="polite"><div class="muted small">Collecting read-only runtime facts…</div></div><div class="form-actions"><button class="btn" id="runtime-diagnostics-refresh">Refresh</button><button class="btn primary" id="runtime-diagnostics-close">Close</button></div>`);
+  openModal(`<h2 id="v3-modal-title">Runtime diagnostics</h2><p class="muted small">Read-only checks collected by this local runtime. Nothing is started, stopped, repaired or restarted from this panel.</p><div id="runtime-diagnostics-body" role="region" aria-live="polite"><div class="muted small">Collecting read-only runtime facts…</div></div><div class="form-actions"><button class="btn" id="runtime-diagnostics-refresh">Refresh</button><button class="btn" id="runtime-diagnostics-repairs">Review safe repairs…</button><button class="btn primary" id="runtime-diagnostics-close">Close</button></div>`);
   $('#runtime-diagnostics-close').onclick = closeModal;
   $('#runtime-diagnostics-refresh').onclick = () => refreshRuntimeDiagnostics();
+  $('#runtime-diagnostics-repairs').onclick = () => { closeModal(); openRepairPanel(); };
   refreshRuntimeDiagnostics();
 }
 async function refreshRuntimeDiagnostics() {
@@ -6462,6 +6463,549 @@ async function refreshRuntimeDiagnostics() {
 
 const VARIANT_TYPES = ['ui_design','architecture_design','code_implementation','performance_optimization','product_workflow','documentation','business_proposal'];
 const VARIANT_METRICS = ['visual_quality','usability','accessibility','functional_correctness','acceptance_criteria','performance','maintainability','component_reuse','test_coverage','implementation_complexity','incremental_cost','execution_time'];
+// ---------------------------------------------------------------------------
+// V6.4 O03 — Diagnostics & safe repairs (real /api/v1/repairs/* routes).
+// Preview is read-only. Apply happens only after an explicit review checkbox
+// and sends exactly { planFingerprint (64-hex), confirm: true, confirmedBy }.
+// Only allow-listed roots + safe relative paths are rendered: absolute paths
+// are never shown, and a malformed target is withheld rather than echoed.
+// ---------------------------------------------------------------------------
+const REPAIR_STATUS_BADGES = Object.freeze({ preview: 'blue', ready: 'green', blocked: 'orange', refused: 'red', manual: 'neutral', 'no-op': 'neutral' });
+const REPAIR_STATUS_LABELS = Object.freeze({ preview: 'Preview only — nothing applied', ready: 'Ready to apply', blocked: 'Blocked — nothing applied', refused: 'Refused — nothing applied', manual: 'Manual guidance only', 'no-op': 'No-op — nothing to apply' });
+const REPAIR_ACTION_BADGES = Object.freeze({ 'needs-confirmation': 'blue', ready: 'green', blocked: 'orange', refused: 'red', manual: 'neutral', 'no-op': 'neutral' });
+const REPAIR_ACTION_STATE_LABELS = Object.freeze({ 'needs-confirmation': 'Needs your confirmation', ready: 'Ready', blocked: 'Blocked', refused: 'Refused', manual: 'Manual only', 'no-op': 'No-op' });
+const REPAIR_RESULT_BADGES = Object.freeze({ applied: 'green', failed: 'red', skipped: 'neutral' });
+const REPAIR_UI_ROOTS = Object.freeze(['dataDir', 'backupDir', 'runDir', 'logDir', 'cacheDir', 'tempDir']);
+const REPAIR_REASON_LABELS = Object.freeze({
+  'awaiting-confirmation': 'explicit owner confirmation is still required',
+  'already-clean': 'nothing to repair in the observed state',
+  'already-absent': 'the target is already absent',
+  'already-applied': 'this action was already applied (ledger)',
+  'already-exists': 'the directory already exists',
+  'observation-missing': 'a required observation was not available',
+  'observation-invalid': 'an observation was not valid',
+  'observation-too-large': 'an observation exceeded the planner bound',
+  'budget-exceeded': 'an action bound was reached — the plan is truncated and blocked',
+  'unknown-fault': 'the issue code is not in the repair allow-list',
+  'path-invalid': 'the target path is not safe or allow-listed',
+  'path-traversal': 'the target attempted path traversal',
+  'outside-approved-root': 'the target is outside the approved root',
+  'symlink-not-allowed': 'the target is a symlink',
+  'symlink-escape': 'the realpath escapes the approved root',
+  'realpath-unobserved': 'the target realpath could not be observed',
+  'protected-target': 'the target is protected owner/security data',
+  'unexpected-target': 'the target shape is not allow-listed',
+  'not-regular-file': 'the target is not a regular file',
+  'not-expired': 'the entry is not old enough to prune',
+  'not-writable': 'a required directory is not writable',
+  'backup-unavailable': 'the repair backup directory is not ready',
+  'backup-required': 'a verified backup is required before applying',
+  'backup-invalid': 'the backup attestation is missing or invalid',
+  'backup-mismatch': 'the backup attestation does not match this plan',
+  'backup-exists': 'the deterministic backup path already exists',
+  'approval-invalid': 'the confirmation object is invalid',
+  'pid-alive': 'the recorded process appears alive',
+  'liveness-unobserved': 'process liveness could not be observed',
+  'metadata-invalid': 'runtime metadata did not validate',
+  'manual-only': 'manual guidance only — no automatic action',
+  'not-allowlisted-log': 'the log name is not in the allow-list',
+});
+const repairUi = {
+  open: false, busy: '', previewSeq: 0, auditSeq: 0,
+  preview: null, previewError: null,
+  reviewOpen: false, reviewAcknowledged: false,
+  applyReport: null, applyError: null,
+  audit: null, auditError: null, auditLoading: false,
+};
+
+function repairFingerprintValid(value) { return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value); }
+function repairSafeRelative(value) {
+  return typeof value === 'string' && value.length <= 300 && !value.startsWith('/') && !value.startsWith('\\')
+    && !/[\\\u0000-\u001f\u007f]/.test(value) && !/(^|\/)\.\.(\/|$)/.test(value);
+}
+function repairTargetHtml(target) {
+  if (!target || typeof target !== 'object') return '<span class="muted small">No target — the plan changes nothing.</span>';
+  const root = typeof target.root === 'string' ? target.root : '';
+  const rel = typeof target.relativePath === 'string' ? target.relativePath : '';
+  if (!REPAIR_UI_ROOTS.includes(root) || !repairSafeRelative(rel)) {
+    return '<span class="badge red">Target withheld</span> <span class="muted small">This UI only displays allow-listed roots and safe relative paths.</span>';
+  }
+  if (!rel) return `<code>${esc(root)}</code> <span class="muted small">· the approved root directory itself</span>`;
+  return `<code>${esc(root)}</code> / <code>${esc(rel)}</code>`;
+}
+function repairReasonHtml(token) {
+  const key = typeof token === 'string' ? token : '';
+  const label = REPAIR_REASON_LABELS[key];
+  return `<code>${esc(key || 'unknown')}</code>${label ? ` <span class="muted small">— ${esc(label)}</span>` : ''}`;
+}
+function repairStatusBadgeHtml(status) {
+  const key = typeof status === 'string' ? status : 'unknown';
+  const cls = REPAIR_STATUS_BADGES[key] || 'neutral';
+  const label = REPAIR_STATUS_LABELS[key] || key;
+  return `<span class="badge ${cls}" data-repair-status="${esc(key)}">${esc(label)}</span>`;
+}
+function repairErrorInfo(error, fallback) {
+  const status = Number(error && error.status);
+  const data = error && error.data && typeof error.data === 'object' ? error.data : null;
+  const code = data && typeof data.code === 'string' && /^[a-z][a-z0-9_/-]{0,79}$/i.test(data.code) ? data.code : null;
+  const detail = String((error && typeof error.message === 'string' ? error.message : '') || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  let message;
+  if (status === 403) message = 'Forbidden — only the runtime owner can review or apply safe repairs. Nothing was changed.';
+  else if (status === 401) message = 'Sign-in is required or the session expired. Nothing was changed.';
+  else if (status === 404 || status === 405 || status === 501) message = `Safe repairs are not available in this runtime (HTTP ${status}).`;
+  else if (status === 409) message = 'Conflict — the runtime refused this request. Read the outcome above; re-preview for the current plan before retrying.';
+  else if (status === 400 || status === 413) message = 'The runtime rejected this request as invalid. Nothing was changed.';
+  else if (Number.isFinite(status) && status >= 500) message = `The runtime could not complete this request (HTTP ${status}). Nothing is claimed about changes; re-preview to verify.`;
+  else if (!Number.isFinite(status)) message = 'Could not reach the local runtime. Nothing is claimed about changes; re-preview to verify.';
+  else message = fallback;
+  return { status: Number.isFinite(status) && status > 0 ? status : 0, code, message, detail };
+}
+function repairErrorHtml(info) {
+  if (!info || typeof info !== 'object') return '';
+  return `<div class="repair-error" role="alert" data-repair-error="1">
+    <div class="repair-row"><span class="badge red">${info.status ? `HTTP ${esc(String(info.status))}` : 'Unavailable'}</span>${info.code ? `<code>${esc(info.code)}</code>` : ''}</div>
+    <p>${esc(String(info.message || 'The request was not completed.'))}</p>
+    ${info.detail && info.detail !== info.message ? `<p class="muted small">Runtime response: ${esc(info.detail)}</p>` : ''}
+  </div>`;
+}
+function repairCountsHtml(plan) {
+  const c = plan && plan.counts && typeof plan.counts === 'object' ? plan.counts : {};
+  const n = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  const chip = (label, value, cls = 'neutral') => `<span class="badge ${cls}">${esc(label)} ${esc(String(n(value)))}</span>`;
+  return [chip('Issues', c.issues), chip('Actions', c.actions), chip('Need confirmation', c.needsConfirmation, n(c.needsConfirmation) ? 'blue' : 'neutral'), chip('Blocked', c.blocked, n(c.blocked) ? 'orange' : 'neutral'), chip('Refused', c.refused, n(c.refused) ? 'red' : 'neutral'), chip('Manual', c.manual), chip('No-op', c.noOp)].join('');
+}
+function repairBoundedHtml(plan) {
+  const b = plan && plan.bounded && typeof plan.bounded === 'object' ? plan.bounded : null;
+  if (!b) return '';
+  const n = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+  const pieces = [
+    `${n(b.actions)} of ${n(b.maxActions)} actions used`,
+    `cleanup ${n(b.cleanupEntries)}/${n(b.maxCleanupEntries)} entries, ${n(b.cleanupBytes)}/${n(b.maxCleanupBytes)} bytes`,
+    `log rotations ${n(b.logRotations)}/${n(b.maxLogRotations)}`,
+  ];
+  return `<div class="muted small" data-repair-bounded="1">Bounded plan: ${esc(pieces.join(' · '))}${b.truncated === true ? ' <span class="badge orange">Truncated — blocked</span>' : ''}</div>`;
+}
+function repairDiagnosticsHtml(preview) {
+  const d = preview && preview.diagnostics && typeof preview.diagnostics === 'object' ? preview.diagnostics : {};
+  const bits = [];
+  if (d.available === false) bits.push('<span class="badge orange">Diagnostics source unavailable</span> Only direct filesystem observations were used for this preview.');
+  else if (d.available === true) {
+    const c = d.counts && typeof d.counts === 'object' ? d.counts : null;
+    const n = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+    bits.push(`Runtime diagnostics available${d.overall ? ` · overall ${esc(String(d.overall))}` : ''}${c ? ` · pass ${esc(String(n(c.pass)))} · warn ${esc(String(n(c.warn)))} · fail ${esc(String(n(c.fail)))} · untested ${esc(String(n(c.untested)))}` : ''}.`);
+  } else bits.push('Runtime diagnostics availability was not reported.');
+  if (Array.isArray(d.mappedIssues) && d.mappedIssues.length) bits.push(`Mapped diagnostic codes: ${d.mappedIssues.map((x) => `<code>${esc(String(x))}</code>`).join(', ')}.`);
+  if (d.unmappedFailure === true) bits.push('<span class="badge red">Unmapped failure</span> A failing diagnostic had no allow-listed repair code — the plan fails closed.');
+  return `<div class="muted small" data-repair-diagnostics="1">${bits.join(' ')}</div>`;
+}
+function repairProfileHtml(preview) {
+  const profile = preview && preview.profile && typeof preview.profile === 'object' ? preview.profile : {};
+  const db = profile.database && typeof profile.database === 'object' ? profile.database : null;
+  const port = profile.port && typeof profile.port === 'object' ? profile.port : null;
+  const lines = [];
+  const bool = (value) => (value === true ? 'yes' : value === false ? 'no' : 'unknown');
+  if (db) lines.push(`Database: migrations ${esc(String(db.migrations ?? 'unknown'))} · ready ${esc(bool(db.ready))} · integrity ok ${esc(bool(db.integrityOk))}`);
+  if (port) lines.push(`Port: ${esc(String(port.port ?? 'unknown'))} · ${esc(String(port.availability ?? 'unknown'))}${port.conflict === true ? ' · conflict' : ''}`);
+  if (!lines.length) return '';
+  return `<details class="repair-details"><summary>Redacted runtime facts</summary>${lines.map((line) => `<div class="muted small">${line}</div>`).join('')}<div class="muted small">No raw observations, paths or log lines are included.</div></details>`;
+}
+function repairReasonsHtml(plan) {
+  const blocked = Array.isArray(plan.blockedReasons) ? plan.blockedReasons : [];
+  const refused = Array.isArray(plan.refusalReasons) ? plan.refusalReasons : [];
+  if (!blocked.length && !refused.length) return '';
+  const group = (label, items, attr) => `<div class="repair-reason-group" ${attr}="1"><strong>${esc(label)}</strong><ul class="repair-list">${items.map((item) => `<li>${repairReasonHtml(typeof item === 'string' ? item : '')}</li>`).join('')}</ul></div>`;
+  return `<section class="repair-section repair-reasons" data-repair-reasons="1">${refused.length ? group('Refused — reasons', refused, 'data-repair-refusal-reasons') : ''}${blocked.length ? group('Blocked — reasons', blocked, 'data-repair-blocked-reasons') : ''}</section>`;
+}
+function repairIssuesHtml(plan) {
+  const issues = Array.isArray(plan.issues) ? plan.issues : [];
+  const items = issues.map((issue) => {
+    const i = issue && typeof issue === 'object' ? issue : {};
+    const code = typeof i.code === 'string' ? i.code : 'unknown';
+    const known = i.known === true ? '<span class="badge neutral">known</span>' : '<span class="badge red">unknown</span>';
+    const outcome = typeof i.outcome === 'string' ? i.outcome : 'unknown';
+    const ids = Array.isArray(i.actionIds) ? i.actionIds.filter((x) => typeof x === 'string') : [];
+    const count = Number.isFinite(Number(i.occurrences)) ? Number(i.occurrences) : 0;
+    return `<li data-repair-issue="${esc(code)}"><code>${esc(code)}</code> ${known} <span class="badge neutral">${esc(outcome)}</span> <span class="muted small">×${esc(String(count))}</span><div class="muted small">${repairReasonHtml(i.reason)}${ids.length ? ` · actions ${ids.map((x) => esc(x)).join(', ')}` : ''}</div></li>`;
+  }).join('');
+  return `<section class="repair-section" data-repair-issues="1"><div class="repair-section-head"><h3>Issues (${issues.length})</h3><span class="muted small">Bounded, code-only issue list</span></div>${issues.length ? `<ul class="repair-list repair-issue-list">${items}</ul>` : '<p class="muted small">No issues were observed in this preview.</p>'}${plan.counts && Number(plan.counts.issues) > issues.length ? `<div class="muted small">Showing ${issues.length} of ${esc(String(Number(plan.counts.issues)))} observed issues (bounded).</div>` : ''}</section>`;
+}
+function repairActionCardHtml(action) {
+  const a = action && typeof action === 'object' ? action : {};
+  const state = typeof a.state === 'string' ? a.state : 'unknown';
+  const stateCls = REPAIR_ACTION_BADGES[state] || 'neutral';
+  const stateLabel = REPAIR_ACTION_STATE_LABELS[state] || state;
+  const kind = typeof a.kind === 'string' ? a.kind : 'unknown';
+  const title = typeof a.title === 'string' ? a.title : '';
+  const reasonText = typeof a.reasonText === 'string' ? a.reasonText : '';
+  const requires = a.requires && typeof a.requires === 'object' ? a.requires : {};
+  const requirementBits = [];
+  if (requires.confirmation === true) requirementBits.push('owner confirmation required');
+  if (requires.backup === true) requirementBits.push('verified backup required first');
+  const requirement = requirementBits.length ? `<div class="muted small">${esc(requirementBits.join(' · '))}</div>` : '';
+  const backup = a.backup && typeof a.backup === 'object' ? a.backup : null;
+  let backupHtml = '';
+  if (backup) {
+    if (backup.required === true) {
+      const safe = backup.root === 'backupDir' && repairSafeRelative(backup.relativePath);
+      backupHtml = `<div class="muted small">Backup first: ${safe ? `<code>${esc(backup.root)}</code> / <code>${esc(backup.relativePath)}</code>` : '<span class="badge red">Backup path withheld</span>'}${backup.note ? ` — ${esc(String(backup.note))}` : ''}</div>`;
+    } else {
+      backupHtml = `<div class="muted small">Backup: not required${backup.note ? ` — ${esc(String(backup.note))}` : ''}</div>`;
+    }
+  }
+  const preconditions = Array.isArray(a.preconditions) ? a.preconditions : [];
+  const preconditionItems = preconditions.map((p) => {
+    const ok = Boolean(p && p.passed === true);
+    const id = p && typeof p.id === 'string' ? p.id : 'unknown';
+    const value = p && Object.prototype.hasOwnProperty.call(p, 'value') ? ` = ${esc(String(p.value))}` : '';
+    return `<li><span class="badge ${ok ? 'green' : 'red'}">${ok ? 'Pass' : 'Fail'}</span> <code>${esc(id)}</code>${value}</li>`;
+  }).join('');
+  const steps = Array.isArray(a.steps) ? a.steps : [];
+  const stepItems = steps.map((step) => `<li>${esc(String(step))}</li>`).join('');
+  const verification = Array.isArray(a.verification) ? a.verification : [];
+  const verificationItems = verification.map((v) => {
+    const id = v && typeof v.id === 'string' ? v.id : 'unknown';
+    const description = v && typeof v.description === 'string' ? v.description : '';
+    const expect = v && typeof v.expect === 'string' ? v.expect : '';
+    return `<li><code>${esc(id)}</code> — ${esc(description)} <span class="muted small">expect <code>${esc(expect)}</code></span></li>`;
+  }).join('');
+  const rollback = a.rollback && typeof a.rollback === 'object' ? a.rollback : null;
+  const rollbackHtml = rollback ? `<div class="muted small"><strong>Rollback:</strong> ${esc(String(rollback.description ?? (rollback.available === true ? 'Backup-based restore.' : 'No automatic rollback.')))}</div>` : '';
+  const manual = a.mutation !== true;
+  const details = [
+    preconditionItems ? `<details class="repair-details"><summary>Preconditions (${preconditions.length})</summary><ul class="repair-list">${preconditionItems}</ul></details>` : '',
+    stepItems ? `<details class="repair-details"${manual ? ' open' : ''}><summary>Steps (${steps.length})</summary><ol class="repair-list">${stepItems}</ol></details>` : '',
+    verificationItems ? `<details class="repair-details"><summary>Verification (${verification.length})</summary><ul class="repair-list">${verificationItems}</ul></details>` : '',
+  ].join('');
+  return `<article class="repair-action" data-repair-action="${esc(typeof a.id === 'string' ? a.id : '')}" data-repair-kind="${esc(kind)}" data-repair-action-state="${esc(state)}">
+    <div class="repair-row"><span class="badge ${stateCls}">${esc(stateLabel)}</span> <strong>${esc(title || kind)}</strong> <code>${esc(kind)}</code></div>
+    <div class="repair-target"><span class="muted small">Target</span> ${repairTargetHtml(a.target)}</div>
+    ${reasonText ? `<div>${esc(reasonText)}</div>` : ''}
+    <div class="muted small">Reason: ${repairReasonHtml(a.reason)}${typeof a.guidance === 'string' && a.guidance ? ` · guidance <code>${esc(a.guidance)}</code>` : ''}</div>
+    ${requirement}${backupHtml}${details}${rollbackHtml}
+  </article>`;
+}
+function repairActionsHtml(plan) {
+  const actions = Array.isArray(plan.actions) ? plan.actions : [];
+  const mutations = actions.filter((a) => a && a.mutation === true);
+  const manual = actions.filter((a) => !a || a.mutation !== true);
+  return `<section class="repair-section" data-repair-actions="1"><div class="repair-section-head"><h3>Repair actions (${mutations.length})</h3><span class="muted small">Allow-listed kinds only · redacted relative targets</span></div>${mutations.length ? mutations.map(repairActionCardHtml).join('') : '<p class="muted small">No automatic repair action was proposed.</p>'}</section>
+    <section class="repair-section" data-repair-manual="1"><div class="repair-section-head"><h3>Manual guidance — never automatic (${manual.length})</h3></div>${manual.length ? manual.map(repairActionCardHtml).join('') : '<p class="muted small">No manual guidance was returned.</p>'}</section>`;
+}
+function repairEligibleActions(plan) {
+  if (!plan || plan.status !== 'preview' || !Array.isArray(plan.actions)) return [];
+  return plan.actions.filter((a) => a && a.mutation === true && a.state === 'needs-confirmation');
+}
+function repairReviewHtml(preview, plan, eligible) {
+  const fp = preview && preview.fingerprint;
+  const busy = repairUi.busy === 'apply';
+  const items = eligible.map((a) => `<li><strong>${esc(typeof a.title === 'string' ? a.title : String(a.kind ?? ''))}</strong> — ${repairTargetHtml(a.target)} <code>${esc(String(a.kind ?? ''))}</code>${a.requires && a.requires.backup === true ? ' · verified backup required' : ''}</li>`).join('');
+  return `<section class="repair-section repair-review" data-repair-review="1">
+    <div class="repair-row"><span class="badge orange">Explicit confirmation required</span><strong>Review: ${eligible.length} action(s) will change this profile</strong></div>
+    <p class="muted small">The preview changed nothing. These actions run only after the checkbox below and the Apply button. The runtime re-observes the profile at apply time: if anything changed since this preview it refuses the whole apply with a conflict and changes nothing (a reported partial outcome is shown honestly). Destructive actions get a verified backup first.</p>
+    <ul class="repair-list repair-review-list">${items}</ul>
+    <div class="repair-fingerprint"><span class="muted small">Plan fingerprint</span> <code>${esc(fp)}</code></div>
+    <label class="repair-check"><input type="checkbox" id="v3-repair-ack" ${repairUi.reviewAcknowledged ? 'checked ' : ''}${busy ? 'disabled ' : ''}/> I reviewed these exact actions and this plan fingerprint. I confirm that I want to apply them now.</label>
+    <div class="row"><button type="button" class="btn danger" id="v3-repair-apply" ${repairUi.reviewAcknowledged && !busy ? '' : 'disabled'}>${busy ? 'Applying — waiting for the runtime…' : `Apply ${eligible.length} action(s) — confirm:true`}</button><button type="button" class="btn ghost" id="v3-repair-cancel-review" ${busy ? 'disabled' : ''}>Back to preview</button></div>
+    ${busy ? '<div class="muted small" role="status">Applying — the runtime is re-observing, backing up and verifying. Do not close this panel.</div>' : ''}
+    <p class="muted small">Only <code>{ planFingerprint, confirm: true, confirmedBy: 'owner' }</code> is sent. Paths and action kinds are never client-supplied.</p>
+  </section>`;
+}
+function repairApplyBoxHtml(preview, plan, fpOk, eligible) {
+  const status = typeof plan.status === 'string' ? plan.status : 'unknown';
+  const busy = Boolean(repairUi.busy);
+  let note = '';
+  let button = '';
+  if (status === 'preview') {
+    if (!eligible.length) note = 'This preview proposes no action that needs confirmation.';
+    else if (!fpOk) note = 'Apply is unavailable: the preview did not return a valid 64-hex plan fingerprint matching the plan. Run preview again.';
+    else {
+      note = `${eligible.length} action(s) are proposed. They stay untouched until you open the review, tick the confirmation box and click Apply.`;
+      button = `<button type="button" class="btn primary" id="v3-repair-review" ${busy ? 'disabled' : ''}>Review &amp; confirm apply…</button>`;
+    }
+  } else if (status === 'no-op') note = 'Nothing to apply — the observed state needs no allowed repair.';
+  else if (status === 'manual') note = 'Manual guidance only — no automatic action is available or will run.';
+  else if (status === 'blocked') note = 'Blocked — resolve the reasons above, then preview again. No action may be applied.';
+  else if (status === 'refused') note = 'Refused — the planner fails closed. Nothing may be applied. Re-preview after resolving the cause.';
+  else if (status === 'ready') note = 'This plan is already ready; re-run preview to obtain a fresh confirmation-bound preview.';
+  else note = 'This plan cannot be applied.';
+  return `<section class="repair-section repair-apply" data-repair-apply-box="1"><div class="repair-row"><strong>Apply</strong><span class="muted small">Never automatic</span></div><p class="muted small">${esc(note)}</p>${button}</section>`;
+}
+function repairVerificationChecksHtml(checks) {
+  const list = Array.isArray(checks) ? checks : [];
+  if (!list.length) return '<div class="muted small">No verification check was recorded for this action.</div>';
+  return `<ul class="repair-list repair-checks">${list.map((c) => {
+    const passed = Boolean(c && c.passed === true);
+    const id = c && typeof c.id === 'string' ? c.id : 'unknown';
+    const expect = c && typeof c.expect === 'string' ? c.expect : '';
+    return `<li><span class="badge ${passed ? 'green' : 'red'}">${passed ? 'Pass' : 'Fail'}</span> <code>${esc(id)}</code>${expect ? ` <span class="muted small">expect <code>${esc(expect)}</code></span>` : ''}</li>`;
+  }).join('')}</ul>`;
+}
+function repairApplyReportHtml(report) {
+  if (!report || typeof report !== 'object') return '';
+  const outcome = typeof report.outcome === 'string' ? report.outcome : (report.ok === true ? 'applied' : 'not-applied');
+  const verified = report.verified === true;
+  const ok = report.ok === true && outcome === 'applied' && verified;
+  let badge = 'red';
+  let title = 'Not applied';
+  if (ok) { badge = 'green'; title = 'Applied and verified'; }
+  else if (outcome === 'partial') { badge = 'orange'; title = 'Partially applied — review each action and verification below'; }
+  else if (outcome === 'failed') { badge = 'red'; title = 'Apply failed — review each action and verification below'; }
+  else if (outcome === 'applied' && !verified) { badge = 'orange'; title = 'Applied — verification was not confirmed'; }
+  const actions = Array.isArray(report.actions) ? report.actions : [];
+  const actionHtml = actions.map((a) => {
+    const st = a && typeof a.state === 'string' ? a.state : 'unknown';
+    const stBadge = REPAIR_RESULT_BADGES[st] || 'neutral';
+    let backupLine = '';
+    if (a && a.backup && typeof a.backup === 'object') {
+      const safe = a.backup.root === 'backupDir' && repairSafeRelative(a.backup.relativePath);
+      const bytes = Number.isFinite(Number(a.backup.bytes)) ? Number(a.backup.bytes) : 0;
+      backupLine = `<div class="muted small">Backup copy: ${safe ? `<code>${esc(a.backup.root)}</code> / <code>${esc(a.backup.relativePath)}</code>` : '<span class="badge red">Backup path withheld</span>'} · ${esc(String(bytes))} bytes · hash ${repairFingerprintValid(a.backup.sha256) ? `<code>${esc(a.backup.sha256)}</code>` : 'unavailable'} · ${a.backup.verified === true ? 'verified' : 'not verified'}</div>`;
+    }
+    return `<article class="repair-result" data-repair-result-action="${esc(String(a && a.actionId != null ? a.actionId : ''))}" data-repair-result-state="${esc(st)}">
+      <div class="repair-row"><span class="badge ${stBadge}">${esc(st)}</span> <strong>${esc(String(a && a.kind != null ? a.kind : ''))}</strong> · ${repairTargetHtml(a && a.target)}</div>
+      ${a && typeof a.errorCode === 'string' ? `<div class="muted small">Error code: <code>${esc(a.errorCode)}</code></div>` : ''}
+      ${backupLine}
+      ${repairVerificationChecksHtml(a && a.verification)}
+    </article>`;
+  }).join('');
+  const att = report.backupAttestation;
+  let attestHtml = '';
+  if (att && typeof att === 'object') {
+    const copies = Array.isArray(att.copies) ? att.copies : [];
+    const copyHtml = copies.map((c) => {
+      const backup = c && c.backup && typeof c.backup === 'object' ? c.backup : {};
+      const safe = backup.root === 'backupDir' && repairSafeRelative(backup.relativePath);
+      return `<li data-repair-backup-copy="${esc(String(c && c.kind != null ? c.kind : ''))}"><code>${esc(String(c && c.kind != null ? c.kind : 'unknown'))}</code> → ${safe ? `<code>${esc(backup.root)}</code> / <code>${esc(backup.relativePath)}</code>` : '<span class="badge red">Backup path withheld</span>'} · ${esc(String(Number.isFinite(Number(c && c.bytes)) ? Number(c.bytes) : 0))} bytes · sha256 ${repairFingerprintValid(c && c.sha256) ? `<code>${esc(c.sha256)}</code>` : 'unavailable'} · ${c && c.verified === true ? 'verified' : 'not verified'}</li>`;
+    }).join('');
+    attestHtml = `<div class="repair-subsection" data-repair-backup-attestation="1"><h4>Backup attestation ${att.verified === true ? '<span class="badge green">verified</span>' : '<span class="badge red">not verified</span>'}</h4>
+      <div class="muted small">${repairFingerprintValid(att.planFingerprint) ? `Fingerprint <code>${esc(att.planFingerprint)}</code> · ` : ''}verified ${esc(fmtTime(att.verifiedAt))}</div>
+      <ul class="repair-list">${copyHtml}</ul></div>`;
+  } else if (outcome === 'applied') {
+    attestHtml = '<div class="muted small">No backup was needed: this apply contained no destructive action (rotation keeps the archive; directory creation is additive).</div>';
+  }
+  const audit = report.audit && typeof report.audit === 'object' ? report.audit : null;
+  const auditHtml = audit ? `<div class="muted small" data-repair-apply-audit="1">Audit record ${audit.id != null ? `#${esc(String(audit.id))}` : '(pending)'} · status <code>${esc(String(audit.status ?? 'unknown'))}</code>${audit.code ? ` · code <code>${esc(String(audit.code))}</code>` : ''} · ${esc(fmtTime(audit.at))}</div>` : '';
+  return `<section class="repair-section repair-result-section" data-repair-apply-report="1" data-repair-apply-outcome="${esc(outcome)}">
+    <div class="repair-row"><span class="badge ${badge}">${esc(title)}</span>${report.confirmedBy ? `<span class="muted small">confirmed by ${esc(String(report.confirmedBy))}</span>` : ''}${report.verifiedAt ? `<span class="muted small">${esc(fmtTime(report.verifiedAt))}</span>` : ''}</div>
+    <p class="muted small">${ok ? 'Every executed action passed its recorded verification checks.' : 'The runtime did not report a fully verified apply. Read each action state and verification check before retrying.'}</p>
+    ${repairFingerprintValid(report.planFingerprint) ? `<div class="repair-fingerprint"><span class="muted small">Plan fingerprint</span> <code>${esc(report.planFingerprint)}</code></div>` : ''}
+    <h4>Actions and verification (${actions.length})</h4>
+    ${actionHtml || '<div class="muted small">No action results were returned.</div>'}
+    ${attestHtml}
+    ${auditHtml}
+  </section>`;
+}
+function repairAuditHtml() {
+  if (repairUi.auditError) return repairErrorHtml(repairUi.auditError);
+  if (repairUi.auditLoading && !repairUi.audit) return '<div class="muted small">Loading audit trail…</div>';
+  const audit = repairUi.audit;
+  if (!audit) return '<div class="muted small">The audit trail has not been loaded.</div>';
+  const records = Array.isArray(audit.records) ? audit.records : [];
+  if (!records.length) return '<p class="muted small">No repair audit records yet — nothing has been applied from this panel.</p>';
+  const rows = records.map((r) => {
+    if (!r || typeof r !== 'object') return '';
+    const id = r.id != null ? String(r.id) : '?';
+    const status = typeof r.status === 'string' ? r.status : 'unknown';
+    const cls = status === 'applied' ? 'green' : status === 'partial' ? 'orange' : 'red';
+    const fp = repairFingerprintValid(r.planFingerprint) ? r.planFingerprint : '';
+    const counts = r.counts && typeof r.counts === 'object' ? r.counts : {};
+    const reasons = Array.isArray(r.reasons) ? r.reasons : [];
+    const actions = Array.isArray(r.actions) ? r.actions : [];
+    const count = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+    return `<details class="repair-audit-record" data-repair-audit-status="${esc(status)}" data-repair-audit-id="${esc(id)}">
+      <summary><span class="badge ${cls}">${esc(status)}</span> <strong>#${esc(id)}</strong> <span class="muted small">${esc(fmtTime(r.at))}${r.code ? ` · ${esc(String(r.code))}` : ''}</span></summary>
+      <div class="muted small">fingerprint ${fp ? `<code title="${esc(fp)}">${esc(fp.slice(0, 16))}…</code>` : 'not recorded'} · verified ${r.verified === true ? 'true' : 'false'} · counts applied ${esc(String(count(counts.applied)))} · failed ${esc(String(count(counts.failed)))} · skipped ${esc(String(count(counts.skipped)))}${r.confirmedBy ? ` · confirmed by ${esc(String(r.confirmedBy))}` : ''}</div>
+      ${reasons.length ? `<div class="muted small">Reasons: ${reasons.map((x) => repairReasonHtml(typeof x === 'string' ? x : '')).join(', ')}</div>` : ''}
+      ${actions.length ? `<ul class="repair-list">${actions.map((a) => `<li><code>${esc(String(a && a.kind != null ? a.kind : ''))}</code> ${repairTargetHtml(a && a.target)} <span class="muted small">${esc(String(a && a.state != null ? a.state : ''))}${a && a.errorCode ? ` · ${esc(String(a.errorCode))}` : ''}</span></li>`).join('')}</ul>` : ''}
+    </details>`;
+  }).join('');
+  const total = Number.isFinite(Number(audit.total)) ? Number(audit.total) : records.length;
+  return `<div class="muted small">Showing ${records.length} latest of ${esc(String(total))} audit record(s).</div>${rows}`;
+}
+function repairPreviewBodyHtml() {
+  if (repairUi.previewError) return repairErrorHtml(repairUi.previewError);
+  const preview = repairUi.preview;
+  if (!preview || typeof preview !== 'object' || !preview.plan || typeof preview.plan !== 'object') {
+    if (repairUi.busy === 'preview') return '<div class="muted small">Collecting a read-only repair preview…</div>';
+    return '<div class="repair-empty muted small">No preview yet. <strong>Preview safe repairs</strong> reads current observations and proposes bounded, allow-listed actions. It changes nothing.</div>';
+  }
+  const plan = preview.plan;
+  const status = typeof plan.status === 'string' ? plan.status : 'unknown';
+  const fp = preview.fingerprint;
+  const planFp = plan.fingerprint;
+  const fpOk = repairFingerprintValid(fp) && fp === planFp;
+  const eligible = repairEligibleActions(plan);
+  const summary = `<section class="repair-section" data-repair-summary="1">
+    <div class="repair-row">${repairStatusBadgeHtml(status)}<strong class="repair-summary-text">${esc(String(plan.summary || ''))}</strong></div>
+    <div class="repair-chips">${repairCountsHtml(plan)}</div>
+    <div class="repair-fingerprint"><span class="muted small">Plan fingerprint</span> ${fpOk ? `<code data-repair-fingerprint="1">${esc(fp)}</code>` : '<span class="badge red">unavailable — not a valid 64-hex fingerprint</span>'}</div>
+    <div class="muted small">Generated ${esc(fmtTime(plan.generatedAt))} · Preview is read-only: <strong>nothing has been applied</strong>. Only an explicit review/confirmation can request apply.</div>
+    ${repairBoundedHtml(plan)}${repairDiagnosticsHtml(preview)}${repairProfileHtml(preview)}
+  </section>`;
+  const report = repairUi.applyError ? repairErrorHtml(repairUi.applyError) : '';
+  const applied = repairApplyReportHtml(repairUi.applyReport);
+  const applyBox = repairUi.reviewOpen && eligible.length && fpOk ? repairReviewHtml(preview, plan, eligible) : repairApplyBoxHtml(preview, plan, fpOk, eligible);
+  return `${summary}${repairReasonsHtml(plan)}${repairIssuesHtml(plan)}${repairActionsHtml(plan)}${applyBox}${report}${applied}`;
+}
+function repairPanelHtml() {
+  const busy = repairUi.busy;
+  const hasPreview = Boolean(repairUi.preview);
+  return `<div id="v3-repair-surface" class="repair-panel" data-repair-surface="1">
+    <p class="muted small">Review a bounded preview of <strong>allow-listed</strong> repairs for this runtime profile before anything changes. Preview is read-only. Apply requires the exact plan fingerprint and an explicit confirmation; the runtime re-observes first and refuses a changed plan. There is no scheduler and nothing runs automatically.</p>
+    <div class="repair-toolbar">
+      <button type="button" class="btn primary" id="v3-repair-preview" ${busy ? 'disabled' : ''}>${busy === 'preview' ? 'Collecting preview…' : (hasPreview ? 'Refresh preview' : 'Preview safe repairs')}</button>
+      <button type="button" class="btn" id="v3-repair-audit-refresh" ${busy === 'preview' || busy === 'apply' ? 'disabled' : ''}>${repairUi.auditLoading ? 'Refreshing audit…' : 'Refresh audit'}</button>
+      <button type="button" class="btn ghost" id="v3-repair-close">Close</button>
+    </div>
+    <div id="v3-repair-body" role="region" aria-live="polite">${repairPreviewBodyHtml()}</div>
+    <section class="repair-section" data-repair-audit="1">
+      <div class="repair-section-head"><h3>Audit trail</h3><span class="muted small">Newest first · read-only GET /api/v1/repairs/audit</span></div>
+      ${repairAuditHtml()}
+    </section>
+    <p class="muted small repair-note">Targets are shown only as an allow-listed root plus a redacted relative path. Absolute filesystem paths, raw log text and secrets are never returned by the repair API and are not displayed here.</p>
+  </div>`;
+}
+function repairModalHtml() {
+  return `<h2 id="v3-modal-title">Diagnostics &amp; safe repairs</h2>${repairPanelHtml()}`;
+}
+function bindRepairPanel() {
+  const previewBtn = $('#v3-repair-preview');
+  if (previewBtn) previewBtn.onclick = () => { previewRepairs(); };
+  const auditBtn = $('#v3-repair-audit-refresh');
+  if (auditBtn) auditBtn.onclick = () => { loadRepairAudit(); };
+  const closeBtn = $('#v3-repair-close');
+  if (closeBtn) closeBtn.onclick = () => closeRepairPanel();
+  const reviewBtn = $('#v3-repair-review');
+  if (reviewBtn) reviewBtn.onclick = () => beginRepairReview();
+  const cancelBtn = $('#v3-repair-cancel-review');
+  if (cancelBtn) cancelBtn.onclick = () => cancelRepairReview();
+  const applyBtn = $('#v3-repair-apply');
+  if (applyBtn) applyBtn.onclick = () => applyRepairs();
+  const ack = $('#v3-repair-ack');
+  if (ack) ack.onchange = () => {
+    repairUi.reviewAcknowledged = Boolean(ack.checked);
+    const btn = $('#v3-repair-apply');
+    if (btn) btn.disabled = !repairUi.reviewAcknowledged || Boolean(repairUi.busy);
+  };
+}
+function renderRepairPanel() {
+  if (!repairUi.open) return;
+  const overlay = $('#v3-modal');
+  const box = $('#v3-modal-box');
+  if (!box) return;
+  // A repair read can finish after the shared modal was closed via its
+  // overlay or replaced by another surface: never paint into that modal.
+  if ((overlay && overlay.hidden === true) || typeof box.innerHTML !== 'string' || !box.innerHTML.includes('id="v3-repair-surface"')) return;
+  box.innerHTML = repairModalHtml();
+  bindRepairPanel();
+}
+function closeRepairPanel() {
+  repairUi.open = false; repairUi.busy = '';
+  repairUi.previewSeq += 1; repairUi.auditSeq += 1;
+  repairUi.reviewOpen = false; repairUi.reviewAcknowledged = false;
+  closeModal();
+}
+function openRepairPanel() {
+  repairUi.previewSeq += 1; repairUi.auditSeq += 1;
+  repairUi.open = true; repairUi.busy = '';
+  repairUi.preview = null; repairUi.previewError = null;
+  repairUi.reviewOpen = false; repairUi.reviewAcknowledged = false;
+  repairUi.applyReport = null; repairUi.applyError = null;
+  repairUi.audit = null; repairUi.auditError = null; repairUi.auditLoading = false;
+  openWideModal(repairModalHtml());
+  bindRepairPanel();
+  loadRepairAudit();
+}
+async function previewRepairs({ preserveOutcome = false } = {}) {
+  if (!repairUi.open) return;
+  if (repairUi.busy === 'preview' || repairUi.busy === 'apply') return;
+  const seq = ++repairUi.previewSeq;
+  if (!preserveOutcome) { repairUi.applyReport = null; repairUi.applyError = null; }
+  repairUi.previewError = null;
+  repairUi.reviewOpen = false; repairUi.reviewAcknowledged = false;
+  repairUi.busy = 'preview';
+  renderRepairPanel();
+  try {
+    const data = await post('/api/v1/repairs/preview', {});
+    if (!repairUi.open || seq !== repairUi.previewSeq) return;
+    repairUi.preview = data && typeof data === 'object' ? data : null;
+    repairUi.previewError = null;
+  } catch (error) {
+    if (!repairUi.open || seq !== repairUi.previewSeq) return;
+    repairUi.preview = null;
+    repairUi.previewError = repairErrorInfo(error, 'The repair preview is unavailable.');
+  } finally {
+    if (repairUi.open && seq === repairUi.previewSeq) { repairUi.busy = ''; renderRepairPanel(); }
+  }
+}
+async function loadRepairAudit() {
+  if (!repairUi.open) return;
+  const seq = ++repairUi.auditSeq;
+  repairUi.auditLoading = true; repairUi.auditError = null;
+  renderRepairPanel();
+  try {
+    const data = await api('/api/v1/repairs/audit?limit=10');
+    if (!repairUi.open || seq !== repairUi.auditSeq) return;
+    repairUi.audit = data && typeof data === 'object' ? data : null;
+    repairUi.auditError = null;
+  } catch (error) {
+    if (!repairUi.open || seq !== repairUi.auditSeq) return;
+    repairUi.audit = null;
+    repairUi.auditError = repairErrorInfo(error, 'The repair audit trail is unavailable.');
+  } finally {
+    if (repairUi.open && seq === repairUi.auditSeq) { repairUi.auditLoading = false; renderRepairPanel(); }
+  }
+}
+function beginRepairReview() {
+  const preview = repairUi.preview;
+  const plan = preview && preview.plan;
+  const eligible = repairEligibleActions(plan);
+  if (!plan || plan.status !== 'preview' || !eligible.length || !repairFingerprintValid(preview.fingerprint) || preview.fingerprint !== plan.fingerprint) { toast('Preview again before reviewing an apply.'); return; }
+  if (repairUi.busy) return;
+  repairUi.reviewOpen = true; repairUi.reviewAcknowledged = false; repairUi.applyError = null;
+  renderRepairPanel();
+}
+function cancelRepairReview() {
+  if (repairUi.busy === 'apply') return;
+  repairUi.reviewOpen = false; repairUi.reviewAcknowledged = false;
+  renderRepairPanel();
+}
+async function applyRepairs() {
+  if (!repairUi.open || repairUi.busy) return;
+  const preview = repairUi.preview;
+  const plan = preview && preview.plan;
+  const fp = preview && preview.fingerprint;
+  const eligible = repairEligibleActions(plan);
+  if (!repairUi.reviewOpen) { toast('Review the proposed actions before applying.'); return; }
+  if (!repairUi.reviewAcknowledged) { toast('Tick the confirmation box after reviewing the actions and fingerprint.'); return; }
+  if (!plan || plan.status !== 'preview' || !eligible.length) { toast('Only a preview plan with proposed actions can be applied.'); return; }
+  if (!repairFingerprintValid(fp) || fp !== plan.fingerprint) { toast('The plan fingerprint is missing or not a 64-hex value. Preview again.'); return; }
+  const seq = repairUi.previewSeq;
+  repairUi.busy = 'apply'; repairUi.applyError = null; repairUi.applyReport = null;
+  renderRepairPanel();
+  try {
+    const result = await post('/api/v1/repairs/apply', { planFingerprint: fp, confirm: true, confirmedBy: 'owner' });
+    if (!repairUi.open || seq !== repairUi.previewSeq) return;
+    repairUi.applyReport = result && typeof result === 'object' ? result : null;
+    repairUi.applyError = null;
+  } catch (error) {
+    if (!repairUi.open || seq !== repairUi.previewSeq) return;
+    repairUi.applyError = repairErrorInfo(error, 'Repair apply was not completed.');
+    const data = error && error.data && typeof error.data === 'object' ? error.data : null;
+    repairUi.applyReport = data && (typeof data.outcome === 'string' || Array.isArray(data.actions)) ? data : null;
+    if (data && data.plan && typeof data.plan === 'object' && typeof data.plan.fingerprint === 'string') {
+      repairUi.preview = { ...(repairUi.preview || {}), plan: data.plan, fingerprint: data.plan.fingerprint, status: data.plan.status };
+    }
+  } finally {
+    if (repairUi.open && seq === repairUi.previewSeq) {
+      repairUi.busy = ''; repairUi.reviewOpen = false; repairUi.reviewAcknowledged = false;
+      renderRepairPanel();
+    }
+  }
+  if (!repairUi.open || seq !== repairUi.previewSeq) return;
+  await previewRepairs({ preserveOutcome: true });
+  if (repairUi.open) await loadRepairAudit();
+}
 async function loadVariants() {
   const data = await api('/api/v1/variants/groups' + projectQuery());
   const groups = data.groups || []; state.variantGroups = groups;
@@ -7676,8 +8220,8 @@ const SETTINGS_SEARCH_SECTIONS = Object.freeze([
   },
   {
     id: 'diagnostics', titleEn: 'Runtime diagnostics', titleAr: 'تشخيصات التشغيل',
-    keywordsEn: 'runtime diagnostics port ownership endpoint identity database readiness startup login crash recovery bundle untested',
-    keywordsAr: 'تشخيصات التشغيل منفذ المنفذ نقطة النهاية هوية قاعدة البيانات الجاهزية بدء التشغيل سجل الأعطال',
+    keywordsEn: 'runtime diagnostics port ownership endpoint identity database readiness startup login crash recovery bundle untested repair repairs safe preview apply backup verification audit rotate log prune cache temp stale pid lock fingerprint confirmation allow-listed',
+    keywordsAr: 'تشخيصات التشغيل منفذ المنفذ نقطة النهاية هوية قاعدة البيانات الجاهزية بدء التشغيل سجل الأعطال إصلاح إصلاحات آمن معاينة تطبيق نسخة احتياطية تحقق تدقيق تدوير سجل تنظيف ذاكرة مؤقتة قديم قفل بصمة تأكيد',
   },
   {
     id: 'experience-mode', titleEn: 'Experience mode', titleAr: 'وضع التجربة',
@@ -7814,7 +8358,7 @@ function renderSettings() {
       <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}</div>
       <div class="card setting-card" data-settings-section="language"${settingsSearchHiddenAttr('language', settingsFilter)}><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card" data-settings-section="trust"${settingsSearchHiddenAttr('trust', settingsFilter)}><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
-      <div class="card setting-card" data-settings-section="diagnostics"${settingsSearchHiddenAttr('diagnostics', settingsFilter)}><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button></div>
+      <div class="card setting-card" data-settings-section="diagnostics"${settingsSearchHiddenAttr('diagnostics', settingsFilter)}><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><div class="row"><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button><button class="btn primary" id="v3-runtime-repairs">Review safe repairs…</button></div><div class="muted small" style="margin-top:6px;"><strong>Safe repairs</strong> are a separate bounded flow: preview a plan of allow-listed actions (stale PID/lock metadata, oversized log rotation, expired cache/temp pruning, missing root directory), then explicitly confirm the exact plan fingerprint. Backups, verification and an audit trail are recorded; nothing runs automatically.</div></div>
       <div class="card setting-card" data-settings-section="experience-mode"${settingsSearchHiddenAttr('experience-mode', settingsFilter)}><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
       <div class="card setting-card" data-settings-section="workspace"${settingsSearchHiddenAttr('workspace', settingsFilter)}><h3>Workspace</h3><p>${state.projects.length} project${state.projects.length === 1 ? '' : 's'} available. Active project: <strong>${esc(state.projects.find((p) => p.id === state.projectId)?.name || 'All projects')}</strong>.</p><div class="row"><a class="btn" href="/classic">Classic dashboard</a><a class="btn" href="/classic#settings">Providers &amp; devices</a></div></div>
       <div class="card setting-card" data-settings-section="privacy"${settingsSearchHiddenAttr('privacy', settingsFilter)}><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
@@ -9793,6 +10337,7 @@ function buildPaletteItems() {
   items.push({ label: 'New backlog', kind: 'action', run: () => openNewBacklogModal() });
   items.push({ label: 'Diagnose Shall', kind: 'action', run: () => diagnoseShall() });
   items.push({ label: 'Runtime diagnostics', kind: 'action', run: () => openRuntimeDiagnostics() });
+  items.push({ label: 'Diagnostics & safe repairs — bounded preview', kind: 'action', run: () => openRepairPanel() });
   items.push({ label: 'Emergency controls — stop, pause or revoke', kind: 'action', run: () => openEmergencyPanel() });
   for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
   items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
@@ -10241,6 +10786,7 @@ function handleViewClick(e) {
     if (t.dataset.modeSet) { changeMode(t.dataset.modeSet); return; }
     if (t.id === 'v3-diagnose') { diagnoseShall(); return; }
     if (t.id === 'v3-runtime-diagnostics') { openRuntimeDiagnostics(); return; }
+    if (t.id === 'v3-runtime-repairs') { openRepairPanel(); return; }
     if (t.id === 'v3-reload') { location.reload(); return; }
   }
 }
