@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-137 — Real Ollama AUTO fallback after HTTP 404 and real explicit failure with no substitution
+
+**Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**
+
+- Started Ollama 0.40.25 locally again for QA (stopped after). Isolated temp server with two active local model rows ordered by identifier: `000-missing:1b` (not installed) then real `qwen2.5:0.5b`. No stub `codingModelCall`.
+- Real AUTO prompt "Reply with exactly the token REAL_FALLBACK_OK..." (`pr_2e84bd78`): Dispatch `000-missing:1b` → real Ollama HTTP 404 → step **Model attempt failed** `000-missing:1b: local chat HTTP 404` → **Automatic routing fallback** attempting `qwen2.5:0.5b` after `000-missing:1b` failed; still local-only/no paid fallback → Dispatch qwen2.5:0.5b → **completed `REAL_FALLBACK_OK`**, Answered 0.614s.
+- Real explicit prompt with `modelId:'m_missing'` (`pr_402f7d31`): failed with `Selected model "000-missing:1b" failed: local chat HTTP 404. Automatic fallback is disabled for explicit model selection.`; only one Dispatch, no second model. Evidence `reports/evidence/v6-real-ollama-fallback-qa-2026-12-21.json`.
+- Acceptance rows 11/12 strengthened, V6-05/roadmap/owner report updated. Tests remain 611 (no product code change); Ollama server stopped.
+- Limits: isolated two-model temp case; real all-models-fail waiting and real paid/provider/device paths not exercised; explicit success/Full Admin edit earlier CP-124/125. No model quality evaluation.
+
 ## CP-2026-12-21-136 — Durable checkpointed Godot web export build target (`godot_web`) + migration 0061 + browser QA
 
 **Status: private development branch; 611 tests (610 pass, 1 skipped); goal active.**

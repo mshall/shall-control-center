@@ -1,0 +1,92 @@
+{
+  "models": [
+    {
+      "id": "m_missing",
+      "identifier": "000-missing:1b",
+      "lifecycle": "active"
+    },
+    {
+      "id": "m_real_small",
+      "identifier": "qwen2.5:0.5b",
+      "lifecycle": "active"
+    }
+  ],
+  "auto": {
+    "id": "pr_2e84bd78",
+    "requestedModelId": null,
+    "status": "completed",
+    "outputText": "REAL_FALLBACK_OK",
+    "error": null,
+    "steps": [
+      {
+        "label": "Queued",
+        "detail": "explicit project p_faf31fa8 · mode ask · permission auto · model AUTO · priority medium"
+      },
+      {
+        "label": "Prompt received",
+        "detail": "63 chars · priority medium · mode ask · permission auto"
+      },
+      {
+        "label": "Context",
+        "detail": "project p_faf31fa8 · repository none · execution ex_b047a151-0a03-46d7-854c-01e29ea230ab"
+      },
+      {
+        "label": "Classification",
+        "detail": "INTERNAL · allowed"
+      },
+      {
+        "label": "Dispatch",
+        "detail": "local conversational model \"000-missing:1b\" via Ollama chat (read-only)"
+      },
+      {
+        "label": "Model attempt failed",
+        "detail": "000-missing:1b: local chat HTTP 404"
+      },
+      {
+        "label": "Automatic routing fallback",
+        "detail": "attempting \"qwen2.5:0.5b\" after \"000-missing:1b\" failed; still local-only, no paid fallback"
+      },
+      {
+        "label": "Dispatch",
+        "detail": "local conversational model \"qwen2.5:0.5b\" via Ollama chat (read-only)"
+      },
+      {
+        "label": "Answered",
+        "detail": "0.614s · 16 chars · no work item created"
+      }
+    ]
+  },
+  "explicit": {
+    "id": "pr_402f7d31",
+    "requestedModelId": "m_missing",
+    "status": "failed",
+    "outputText": null,
+    "error": "Selected model \"000-missing:1b\" failed: local chat HTTP 404. Automatic fallback is disabled for explicit model selection.",
+    "steps": [
+      {
+        "label": "Queued",
+        "detail": "explicit project p_faf31fa8 · mode ask · permission auto · model explicit · priority medium"
+      },
+      {
+        "label": "Prompt received",
+        "detail": "59 chars · priority medium · mode ask · permission auto"
+      },
+      {
+        "label": "Context",
+        "detail": "project p_faf31fa8 · repository none · execution ex_559cf1ab-9cb2-4b41-851f-11de63fbaaca"
+      },
+      {
+        "label": "Classification",
+        "detail": "INTERNAL · allowed"
+      },
+      {
+        "label": "Dispatch",
+        "detail": "local conversational model \"000-missing:1b\" via Ollama chat (read-only)"
+      },
+      {
+        "label": "Model attempt failed",
+        "detail": "000-missing:1b: local chat HTTP 404"
+      }
+    ]
+  }
+}
