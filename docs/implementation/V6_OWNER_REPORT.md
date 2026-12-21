@@ -1,7 +1,7 @@
 # Shall Control Center — V6 owner report (living status)
 
 **Date:** 2026-12-21 · **Branch:** `maturation/safety-foundation-2026-12-21`
-**Overall status:** **Goal scope delivered; owner-dependent gaps documented** — the requested V5 execution, V6.0 addendum, V6.1 branding addendum and feasible reference workflow are implemented, tested and pushed. Two acceptance rows remain Partial by design (#35 full engine parity and BR-09 native-install/screen-reader), and release, paid capacity, engine scope, automation scope and monetization remain owner decisions. This is not a claim that every adjacent production concern is solved.
+**Overall status:** **Goal scope delivered; owner-dependent gaps documented** — the requested V5 execution, V6.0 addendum, V6.1 branding addendum and feasible reference workflow are implemented, tested and pushed. Two acceptance rows remain Partial by design (#35 full engine parity and BR-09 real screen-reader/visual verification), and release, paid capacity, engine scope, automation scope and monetization remain owner decisions. This is not a claim that every adjacent production concern is solved.
 
 ## Snapshot
 
@@ -46,7 +46,7 @@
 | Workforce | Roles/assignments/AgentOrg links are planning metadata only — no work-item dispatch, scheduling, execution, hiring/payment, workload/capacity accounting. |
 | Creative/audio/cinematic | Procedural original specs/previews only; no production-quality AI/3D/audio/cinematic rendering, sample library, engine export or full cinematic sequence. |
 | Monetization/store | Virtual-sparks sandbox only; no real payments, ads, store listing, purchase verification, licensing/subscription/tax. |
-| Branding | BR-09 packaged macOS app system icon verified via NSWorkspace (CP-130), branded owner report/PDF export verified (CP-131), GitHub API rendered README verified on pushed branch with matching remote masters (CP-132); actual browser-tab home-screen install UI click and real screen-reader still unverified; BR-10 other-OS native icons N/A here. Windows/Linux packaging not built. |
+| Branding | BR-09 packaged macOS app system icon verified via NSWorkspace (CP-130), branded owner report/PDF export verified (CP-131), GitHub API rendered README verified on pushed branch with matching remote masters (CP-132); CP-158 native Chrome install prompt, successful install and standalone app-mode launch verified via CUA accessibility tree + bundle/process inspection; real screen-reader and direct standalone-window visual inspection still unverified (screenRecording=false); BR-10 other-OS native icons N/A here. Windows/Linux packaging not built. |
 | V5 modules | V5 roadmap still lists partial modules (proactive automation, missions execution, reality collection, autopilot execution, semantics/embeddings, commerce endpoints, preview streams/loop automation, compute worker install/enrollment, etc.); CP-141 added Smart Spec Builder Markdown export (PDF/AI drafting/collaboration still pending); CP-147 added Design Studio token-driven light/dark preview (safe color validation; no streaming/screenshots/diff).  |
 
 ## Owner decisions needed before claiming final delivery

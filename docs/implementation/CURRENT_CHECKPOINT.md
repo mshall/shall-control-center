@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-158 — BR-09 native install prompt + standalone app launch verified; 743 tests
+
+**Status: goal active round 6; BR-09 still Partial (real screen-reader remains).**
+
+- macOS Accessibility permission became true (systemInput true; screenRecording still false). Approved Chrome CUA reached the live app in a new tab and invoked Chrome toolbar **Install Shall Control Center**.
+- Native **Install app** dialog observed with "Access this site in a dedicated window on your computer", site Shall Control Center, origin 127.0.0.1:3995; took **Next → Install**, observed **Successfully installed** (Show in Finder / Open tab in app) and clicked **Open tab in app**.
+- Verified installed bundle `/Users/shall/Applications/Chrome Apps.localized/Shall Control Center.app` with bundle id `com.google.Chrome.app.bpmfckkdbffblamdhgppcgdmhngbicea`; running `app_mode_loader` pid 7819 launched by Chrome pid 693. Evidence `reports/evidence/v6-br09-native-install-2026-12-21.json`.
+- Limits: standalone app window not directly inspected (CUA access approval for the new app timed out); no new screenshot (screenRecording=false); real screen-reader/VoiceOver unverified and BR-09 remains Partial. Native Chrome prompt/install/standalone launch path now verified. Tests unchanged 743 (742 pass, 1 skip).
+
 ## CP-2026-12-21-157 — Android WebView wrapper release-signed with owner-approved external keystore; 743 tests
 
 **Status: new goal active; 743 tests (742 pass, 1 skipped); #35/BR-09 still Partial.**

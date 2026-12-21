@@ -1,0 +1,44 @@
+{
+  "name": "BR-09 native PWA install prompt, install choice and standalone app launch",
+  "date": "2026-12-21",
+  "timeZone": "Asia/Dubai",
+  "evidenceKind": "CUA Chrome accessibility tree + process/plist verification",
+  "appUrl": "http://127.0.0.1:3995/#chat",
+  "chrome": {
+    "app": "Google Chrome",
+    "toolbarInstallButton": "Install Shall Control Center",
+    "nativePromptTitle": "Install app",
+    "nativePromptBody": "Access this site in a dedicated window on your computer",
+    "nativePromptSite": "Shall Control Center",
+    "nativePromptOrigin": "127.0.0.1:3995",
+    "promptChoicesObserved": ["Learn More", "Cancel", "Next", "Install"],
+    "choiceTaken": "Install",
+    "secondStepObserved": ["127.0.0.1:3995", "Chrome Apps", "Cancel", "Install"],
+    "resultDialog": "Successfully installed",
+    "resultActions": ["Show in Finder", "Open tab in app"],
+    "actionTaken": "Open tab in app"
+  },
+  "installedApp": {
+    "displayName": "Shall Control Center",
+    "bundlePath": "/Users/shall/Applications/Chrome Apps.localized/Shall Control Center.app",
+    "bundleIdentifier": "com.google.Chrome.app.bpmfckkdbffblamdhgppcgdmhngbicea",
+    "cuaAppId": "com.google.Chrome.app.bpmfckkdbffblamdhgppcgdmhngbicea",
+    "processPid": 7819,
+    "processRunning": true,
+    "processExecutable": "/Users/shall/Applications/Chrome Apps.localized/Shall Control Center.app/Contents/MacOS/app_mode_loader",
+    "standaloneAppModeLoaderLaunchedByChromePid": 693,
+    "standaloneLaunchRequested": true,
+    "standaloneWindowDirectlyInspected": false,
+    "standaloneWindowInspectionLimit": "CUA access approval for the standalone app timed out; window not read by CUA. Process and app-mode loader arguments verified with ps/plist."
+  },
+  "screenReader": {
+    "verified": false,
+    "reason": "No real screen-reader session was run; capture/screen-recording permission is still false."
+  },
+  "screenshot": null,
+  "limits": [
+    "Chrome native install prompt choice and installation were exercised and observed via CUA accessibility tree.",
+    "Standalone app bundle and app_mode_loader process are present and running; its window contents were not visually inspected.",
+    "No real screen-reader run; no new screenshot (screenRecording false); no claim about VoiceOver/Narrator output."
+  ]
+}
