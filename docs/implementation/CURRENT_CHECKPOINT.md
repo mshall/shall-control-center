@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-229 — Native notification host wiring merged from w79; 1428 tests
+
+**Status: goal round 39; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w79 (`c6b226a`): opt-in only native notifications in Swift host, explicit menu permission request (never at launch), generic title-only payload, polls existing in-app notifications through existing single timer/authenticated WebKit loopback, click opens /v3 same WKWebView, disable withdraws; 7 tests + compile with UserNotifications; no live macOS prompt/banner/click/lock-screen verified; policy module not wired.
+- Full suite **1428 tests, 1423 pass, 0 fail, 5 skipped**. Active w78 provider persistence, w80 RTL/Settings search, w81 queue browser E2E.
+
 ## CP-2026-12-22-228 — Reconciled live sidebar/UI Chromium E2E passed in main from w77
 
 **Status: goal round 38; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
