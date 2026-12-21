@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "before": {
+    "text": "Skip to content\n⇤\nSign in\nNot signed in\n⌃\n⚙\n◐\nWelcome\nSign in to open your private workspace\nPRIVATE WORKSPACE\nSign in to open your workspace\n\nShall keeps each person's work separate. Sign in with your verified Google account to open only your own projects, conversations and results.\n\nSign in with Google\nAccount & Login settings\nHelp & connection diagnostics\nYou continue on Google's sign-in page; Shall never requests your Google password.\nThis runtime verifies your identity with /api/v1/auth/me before anything is shown.\nNo projects, conversations, drafts or queue counts are loaded until then.",
+    "signInButtons": 1
+  },
+  "me": {
+    "status": 200,
+    "body": {
+      "signedIn": true,
+      "principal": {
+        "accountId": "acc_u_563f84ef5fff90af",
+        "userId": "u_563f84ef5fff90af",
+        "tenantId": "t_1a63b46ad75f3905",
+        "displayName": "Shall",
+        "email": "owner@shall.local",
+        "platformRole": "org_owner",
+        "status": "active",
+        "memberships": [
+          {
+            "id": "accmem_o_ad1c7d88f5515747_u_563f84ef5fff90af",
+            "organizationId": "o_ad1c7d88f5515747",
+            "status": "active",
+            "roles": [
+              "org_owner"
+            ]
+          }
+        ],
+        "roles": [
+          "org_owner"
+        ],
+        "isOwner": true
+      },
+      "session": {
+        "id": "sess_ec313f27005f76fc",
+        "createdAt": "2026-12-21T19:17:28.358Z",
+        "lastSeenAt": "2026-12-21T19:17:30.880Z",
+        "idleExpiresAt": "2026-12-21T19:47:30.880Z",
+        "absoluteExpiresAt": "2026-12-22T07:17:28.358Z"
+      },
+      "identity": {
+        "provider": "google",
+        "issuer": "https://accounts.google.com",
+        "subject": "google-sub-ui-owner",
+        "verifiedAt": "2026-12-21T19:17:25.317Z"
+      }
+    }
+  },
+  "url": "http://127.0.0.1:3994/v3?workspaceId=w_1ca863a9cac2eb3f&experience=chat&view=chat",
+  "consoleErrors": [],
+  "limits": [
+    "Loopback test identity provider only; not live Google. Test-only verifier injected into owner-proof link in temp memory runtime; no owner data touched."
+  ]
+}
