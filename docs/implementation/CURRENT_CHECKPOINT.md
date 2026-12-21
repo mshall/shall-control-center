@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-159 — Godot scaffold Web export excludes verify_world.gd; 743 tests
+
+**Status: goal active round 7; #35/BR-09 still Partial.**
+
+- Fixed `gameStudio.js` export preset to exclude `verify.gd,verify_external.gd,verify_world.gd` (previously omitted the world-verify script). Extended `gameStudio.test.js` assertion.
+- `gameStudio.test.js` + `godotReference.test.js`: 13/13 pass incl. real Godot 4.8 headless selftests; full suite **743 tests, 742 pass, 0 fail, 1 skipped**.
+- Limits: local source project still includes verify scripts for selftesting; only Web export excludes them. Engine mobile/desktop exports, store/device and real screen-reader remain open.
+
 ## CP-2026-12-21-158 — BR-09 native install prompt + standalone app launch verified; 743 tests
 
 **Status: goal active round 6; BR-09 still Partial (real screen-reader remains).**
