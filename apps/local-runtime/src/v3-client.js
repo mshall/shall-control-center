@@ -184,6 +184,10 @@ const state = {
   actions: [], actionCounts: 0,
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
+  projectRuns: [], queueItems: [], queueCounts: { running: 0, queued: 0, waiting: 0 }, queueOpen: true,
+  queueExpanded: new Set(), queueEdit: null, queueUndo: null, queueNotice: null, queueError: null,
+  queueLoaded: false, queueTimer: null, queueUiBound: false,
+  goals: [], goalsLoaded: false, goalSelectionId: null, goalPickerContext: null, goalCreateContext: null,
   permissionMode: 'auto', permissionGrant: null,
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
   auth: defaultAuthState(),
@@ -566,7 +570,15 @@ function updateRouteStatus() {
 // Apply an accepted route to the rendered shell and load its view.
 async function applyRouteChange(previous, next) {
   state.auth.settingsOpen = false;
+  // A Goal chosen for one prompt is never carried across a route/context change.
+  state.goalSelectionId = null;
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer);
+  if (!previous || previous.projectId !== next.projectId) {
+    clearTimeout(state.queueTimer); state.queueTimer = null;
+    state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
+    state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null;
+    state.goals = []; state.goalsLoaded = false;
+  }
   const view = next.view;
   const composer = $('#v3-composer-wrap'); if (composer) composer.hidden = !EXPERIENCE_IDS.includes(view);
   const viewEl = $('#v3-view');
@@ -577,6 +589,8 @@ async function applyRouteChange(previous, next) {
   if (previous && previous.projectId !== next.projectId) await refreshPermissionState();
   await loadCurrentView();
   if (EXPERIENCE_IDS.includes(view)) restoreDraft(next.experience);
+  if (EXPERIENCE_IDS.includes(view)) await refreshQueueContext();
+  else { clearTimeout(state.queueTimer); state.queueTimer = null; renderQueueUi(); }
   renderConversationList();
 }
 
@@ -1056,6 +1070,7 @@ function renderMessage(m) {
   const time = fmtTime(m.created_at);
   const title = m.title ? `<span class="muted">${esc(m.title)}</span>` : '';
   const atts = (m.attachments || []).map((a) => `<span class="badge neutral">${esc(a.filename)}</span>`).join('');
+  const goalChips = messageGoalChipsHtml(m);
   let output = '';
   if (m.output_text) {
     output = `<div dir="auto" class="rich-response">${m.output_html || esc(m.output_text)}</div>`;
@@ -1077,7 +1092,7 @@ function renderMessage(m) {
   return `<div class="message user" data-message-id="${esc(m.id)}">
     <div class="bubble-user" dir="auto">${esc(m.prompt_text)}</div></div>
     <div class="message assistant"><div class="message-avatar" aria-hidden="true">◌</div><div class="assistant-body">
-      <div class="message-meta">${badge}<span>${esc(time)}</span>${m.mode ? `<span class="muted">${esc(m.mode)}</span>` : ''}${m.model ? `<span class="muted">${esc(m.model)}</span>` : ''}${title}${atts}</div>
+      <div class="message-meta">${badge}<span>${esc(time)}</span>${m.mode ? `<span class="muted">${esc(m.mode)}</span>` : ''}${m.model ? `<span class="muted">${esc(m.model)}</span>` : ''}${title}${atts}${goalChips}</div>
       ${output}${controls}</div></div>`;
 }
 function renderChat({ forceBottom = false } = {}) {
@@ -1092,7 +1107,7 @@ function renderChat({ forceBottom = false } = {}) {
   } else {
     body = state.messages.map(renderMessage).join('');
   }
-  el.innerHTML = `<div class="chat-shell">${body}</div>`;
+  el.innerHTML = `<div class="chat-shell">${conversationGoalHeaderHtml()}${body}</div>`;
   if (forceBottom || nearBottom) el.scrollTop = el.scrollHeight;
 }
 async function loadChat({ silent = false } = {}) {
@@ -1173,10 +1188,14 @@ async function sendPrompt() {
       permissionMode: state.permissionMode || 'auto', permissionGrantId: state.permissionGrant?.id || null,
       modelId: $('#v3-model')?.value || null,
       queueOnly: queueMode === 'backlog', requestedRole: $('#v3-agent-select')?.value || null,
+      goalId: selectedGoal()?.id || null,
       commandId,
     };
     const created = await post('/api/v1/prompts', payload);
     state.pendingCommand = null;
+    // Goal choice is explicit for this prompt only — clear it once the prompt exists.
+    state.goalSelectionId = null;
+    renderGoalButton();
     const createdConversationId = created.conversationId || state.conversationId || null;
     clearTimeout(state.draftTimer);
     ta.value = ''; autosize();
@@ -1189,6 +1208,7 @@ async function sendPrompt() {
     } else if (state.view !== 'chat') {
       await navigateAction({ type: 'navigate', experience: 'chat', view: 'chat', source: 'composer' });
     } else await loadChat({ forceBottom: true });
+    await loadQueueTray({ silent: true }).catch(() => {});
     toast(created.approvalRequired ? 'Manual proposal submitted — review it in Action Required. Nothing has executed yet.' : queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; }
@@ -1216,6 +1236,1045 @@ function renderAttachChips() {
 async function cancelPrompt(id) {
   try { await post(`/api/v1/prompts/${encodeURIComponent(id)}/cancel`, { projectId: state.projectId }); toast('Cancellation requested.'); await loadChat(); }
   catch (error) { toast(error.message); }
+}
+
+// ---------------------------------------------------------------------------
+// V6.5 §3/§4 — live inline prompt queue tray + first-class Goal affordances.
+// The tray sits immediately above the composer (injected into the existing
+// #v3-composer-wrap so the static shell stays untouched) and is shared by the
+// Chat / Code / Game Studio experiences. Every mutation calls an existing
+// runtime route with the explicit projectId; a Goal selection for the next
+// prompt is explicit, never persisted and never carried to a later prompt.
+// ---------------------------------------------------------------------------
+let queueCommandSeq = 0;
+function queueCommandId() {
+  try { if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID(); } catch { /* fall through */ }
+  queueCommandSeq += 1;
+  return `qcmd_${Date.now()}_${queueCommandSeq}`;
+}
+function queueActive(row) { return Boolean(row) && ['running', 'queued', 'waiting'].includes(row.status) && !row.tombstoned; }
+function queueRowById(id) { return (state.queueItems || []).find((row) => row.id === id) || null; }
+function queueOrderedItems() {
+  const rank = { running: 0, queued: 1, waiting: 1 };
+  return [...(state.queueItems || [])].sort((a, b) => {
+    const ra = rank[a.status] ?? 2, rb = rank[b.status] ?? 2;
+    if (ra !== rb) return ra - rb;
+    if (a.status === 'running' || b.status === 'running') {
+      if (a.status === 'running' && b.status === 'running') return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+      return a.status === 'running' ? -1 : 1;
+    }
+    const pa = Number.isFinite(Number(a.queuePosition)) ? Number(a.queuePosition) : 1e9;
+    const pb = Number.isFinite(Number(b.queuePosition)) ? Number(b.queuePosition) : 1e9;
+    if (pa !== pb) return pa - pb;
+    return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+  });
+}
+const QUEUE_STATUS_CATEGORY = { running: 'in_progress', queued: 'pending', waiting: 'pending' };
+function queueStatusBadge(status) {
+  const cat = QUEUE_STATUS_CATEGORY[status] || 'pending';
+  return `<span class="status st-${cat}" data-queue-status="${esc(status)}">${esc(RAW_STATUS[status] || status)}</span>`;
+}
+function queueCountsText(counts) {
+  const running = Math.max(0, Number(counts?.running) || 0);
+  const queued = Math.max(0, Number(counts?.queued) || 0);
+  const waiting = Math.max(0, Number(counts?.waiting) || 0);
+  const parts = [`${running} running`, `${queued + waiting} queued`];
+  if (waiting > 0) parts.push(`${waiting} waiting`);
+  return parts.join(' · ');
+}
+function queueTitle(row) {
+  const t = row?.title || String(row?.prompt_text || '').trim().split('\n')[0] || row?.id || 'Prompt';
+  return String(t).slice(0, 140);
+}
+function queuePreview(row) {
+  const text = String(row?.prompt_text || '').replace(/\r\n/g, '\n');
+  return text.length > 240 ? `${text.slice(0, 240)}…` : text;
+}
+function queueModelLabel(row) {
+  if (!row) return '';
+  let capacity = null;
+  try { capacity = row.capacity_json ? JSON.parse(row.capacity_json) : null; } catch { capacity = null; }
+  const name = row.requested_model_id || capacity?.modelIdentifier || capacity?.identifier || capacity?.modelId || null;
+  return name ? String(name) : 'AUTO';
+}
+function queueAttachmentsHtml(row) {
+  const atts = Array.isArray(row?.attachments) ? row.attachments : [];
+  if (!atts.length) return '<span class="muted small">None</span>';
+  return atts.map((a) => `<span class="badge neutral">${esc(a.filename || a.name || 'attachment')}</span>`).join(' ');
+}
+function queueReasonsHtml(reasons, { empty = '' } = {}) {
+  const list = Array.isArray(reasons) ? reasons : [];
+  if (!list.length) return empty ? `<div class="muted small">${esc(empty)}</div>` : '';
+  return `<ul class="queue-reasons" aria-label="Blocking reasons">${list.map((r) => `<li><code>${esc(r.code || 'blocked')}</code> <span>${esc(r.message || 'blocked')}</span>${r.goalTitle ? ` <span class="muted">· Goal: ${esc(r.goalTitle)}</span>` : ''}</li>`).join('')}</ul>`;
+}
+function apiErrorReasonsText(data) {
+  const reasons = [...(Array.isArray(data?.reasons) ? data.reasons : []), ...(Array.isArray(data?.details?.blockers) ? data.details.blockers : [])];
+  return reasons.map((r) => `${r.code || 'blocked'}${r.message ? ' — ' + r.message : ''}`).join('; ');
+}
+function apiErrorText(error) {
+  const base = (error && (error.message || error.code)) || 'Request failed';
+  const extra = apiErrorReasonsText(error?.data);
+  return extra ? `${base}: ${extra}` : base;
+}
+
+// --- Goal state / badges (text + shape, never colour alone) -----------------
+const GOAL_STATE_LABELS = { draft: 'Draft', active: 'Active', pausing: 'Pausing', paused: 'Paused', waiting: 'Waiting', blocked: 'Blocked', needs_action: 'Needs action', verifying: 'Verifying', completed: 'Completed', cancelled: 'Cancelled', archived: 'Archived', deleted: 'Deleted' };
+const GOAL_STATE_CATEGORY = { draft: 'pending', active: 'in_progress', pausing: 'in_progress', paused: 'pending', waiting: 'pending', blocked: 'blocked', needs_action: 'action_required', verifying: 'in_progress', completed: 'done', cancelled: 'cancelled', archived: 'pending', deleted: 'pending' };
+function goalStateText(goalOrState) {
+  const s = typeof goalOrState === 'string' ? goalOrState : goalOrState?.state;
+  return (typeof goalOrState === 'object' && goalOrState?.stateLabel) || GOAL_STATE_LABELS[s] || s || 'Goal';
+}
+function goalStateCategory(goalOrState) {
+  const s = typeof goalOrState === 'string' ? goalOrState : goalOrState?.state;
+  return GOAL_STATE_CATEGORY[s] || 'pending';
+}
+function goalBadgeHtml(goalOrState) {
+  const state = typeof goalOrState === 'string' ? goalOrState : goalOrState?.state;
+  return `<span class="status st-${goalStateCategory(goalOrState)}" data-goal-state="${esc(state || 'unknown')}" title="Goal status">${esc(goalStateText(goalOrState))}</span>`;
+}
+function goalPercentText(progress) {
+  if (!progress) return 'Progress not loaded';
+  if (progress.assessing || progress.percent === null || progress.percent === undefined) return 'Assessing scope';
+  return `${Number(progress.percent)}% verified`;
+}
+function goalProgressHtml(progress, { label = 'Goal verified progress', compact = false } = {}) {
+  const pct = Number(progress?.percent);
+  const value = Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+  return `<div class="goal-progress${compact ? ' compact' : ''}"><div class="progress-bar" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Number.isFinite(pct) ? value : 0}"${progress?.assessing ? ' aria-valuetext="Assessing scope"' : ''}><i style="width:${value}%"></i></div><span class="muted small">${esc(goalPercentText(progress))}</span></div>`;
+}
+function selectedGoal() { return (state.goals || []).find((g) => g.id === state.goalSelectionId) || null; }
+function conversationGoals() {
+  if (!state.conversationId) return [];
+  return (state.goals || []).filter((g) => (Array.isArray(g.attachments) ? g.attachments : []).some((a) => a && a.conversationId === state.conversationId && !a.detachedAt));
+}
+function projectRunFor(id) { return (state.projectRuns || []).find((r) => r.id === id) || null; }
+function goalsForMessage(m) {
+  const run = projectRunFor(m?.id);
+  if (run && Array.isArray(run.goals)) return run.goals;
+  if (m && Array.isArray(m.goals)) return m.goals;
+  return [];
+}
+function goalQuickStateButtonHtml(goal) {
+  if (goal.state === 'draft') return `<button type="button" class="btn small" data-goal-activate="${esc(goal.id)}">Activate</button>`;
+  if (goal.state === 'paused') return `<button type="button" class="btn small" data-goal-resume="${esc(goal.id)}">Resume</button>`;
+  if (['active', 'waiting', 'blocked', 'needs_action', 'verifying', 'pausing'].includes(goal.state)) return `<button type="button" class="btn small" data-goal-pause="${esc(goal.id)}">Pause</button>`;
+  return '';
+}
+function goalConversationStripHtml(goal) {
+  return `<div class="goal-strip goal-strip-conversation" role="group" aria-label="Conversation goal">
+    <span class="goal-strip-kicker">Conversation goal</span>
+    ${goalBadgeHtml(goal)}
+    <button type="button" class="goal-strip-title" data-goal-open="${esc(goal.id)}" title="Open goal details">${esc(goal.title)}</button>
+    <span class="muted small goal-strip-progress">${esc(goalPercentText(goal.progress))}</span>
+    ${goalQuickStateButtonHtml(goal)}
+    <button type="button" class="btn small ghost" data-goal-progress="${esc(goal.id)}">Progress &amp; proof</button>
+    <button type="button" class="btn small ghost" data-goal-edit="${esc(goal.id)}">Edit</button>
+    <button type="button" class="btn small ghost" data-goal-detach-conversation="${esc(goal.id)}">Detach</button>
+    <button type="button" class="btn small danger" data-goal-delete="${esc(goal.id)}">Delete</button>
+  </div>`;
+}
+function composerGoalStripHtml() {
+  const parts = [];
+  const sel = selectedGoal();
+  if (sel) parts.push(`<div class="goal-strip goal-strip-selection" role="group" aria-label="Goal for the next prompt">
+    <span class="goal-strip-kicker">Next prompt goal</span>
+    ${goalBadgeHtml(sel)}
+    <button type="button" class="goal-strip-title" data-goal-open="${esc(sel.id)}" title="Open goal details">${esc(sel.title)}</button>
+    <span class="muted small goal-strip-progress">${esc(goalPercentText(sel.progress))}</span>
+    ${goalQuickStateButtonHtml(sel)}
+    <button type="button" class="btn small ghost" data-goal-pick="next">Change</button>
+    <button type="button" class="btn small ghost" data-goal-clear>Clear</button>
+    <span class="muted small goal-strip-hint">This prompt only — not carried over.</span>
+  </div>`);
+  for (const goal of conversationGoals()) parts.push(goalConversationStripHtml(goal));
+  return parts.join('');
+}
+function conversationGoalHeaderHtml() {
+  if (!state.conversationId) return '';
+  const conv = conversationGoals();
+  return `<div class="conversation-goal-header" role="group" aria-label="Conversation goal">
+    ${conv.map(goalConversationStripHtml).join('')}
+    <button type="button" class="btn small ghost goal-header-set" data-goal-pick="conversation">${conv.length ? 'Add another goal…' : '◎ Set a goal for this conversation…'}</button>
+  </div>`;
+}
+function messageGoalChipsHtml(m) {
+  const goals = goalsForMessage(m);
+  if (!goals.length) return '';
+  return goals.map((g) => `<span class="prompt-goal-chip">${goalBadgeHtml(g)}<button type="button" class="goal-chip-title" data-goal-open="${esc(g.id)}" title="Open goal details">◎ ${esc(g.title)}</button><span class="muted small">${esc(goalPercentText(g.progress))}</span></span>`).join('');
+}
+
+// --- Composer-adjacent UI: injection + delegated events ---------------------
+function ensureQueueUi() {
+  let box = $('#v3-queue-ui');
+  if (!box) {
+    const wrap = $('#v3-composer-wrap');
+    if (!wrap) return null;
+    box = document.createElement('div');
+    box.id = 'v3-queue-ui'; box.className = 'queue-ui';
+    const composer = wrap.querySelector ? wrap.querySelector('.composer') : null;
+    try {
+      if (composer && composer.parentNode === wrap) wrap.insertBefore(box, composer);
+      else if (wrap.firstChild) wrap.insertBefore(box, wrap.firstChild);
+      else wrap.appendChild(box);
+    } catch { /* DOM shims have no layout */ }
+  }
+  bindQueueUi();
+  ensureComposerGoalButton();
+  return box;
+}
+function ensureComposerGoalButton() {
+  if ($('#v3-goal-button')) return;
+  const bar = document.querySelector('#v3-composer .composer-left') || document.querySelector('.composer-left');
+  if (!bar) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'v3-goal-button'; btn.className = 'btn small ghost goal-button';
+  btn.setAttribute('aria-haspopup', 'dialog');
+  btn.textContent = '◎ Goal';
+  btn.addEventListener('click', () => { openGoalPickerModal({ mode: 'next' }).catch(() => {}); });
+  bar.appendChild(btn);
+  renderGoalButton();
+}
+function renderGoalButton() {
+  const btn = $('#v3-goal-button'); if (!btn) return;
+  const sel = selectedGoal();
+  btn.textContent = sel ? `◎ Goal · ${String(sel.title || 'Goal').slice(0, 32)}` : '◎ Goal';
+  btn.setAttribute('aria-label', sel ? `Goal for the next prompt: ${sel.title}. Choose or change goal` : 'Set a goal for the next prompt');
+  btn.setAttribute('title', 'Set or choose a Goal for the next prompt');
+}
+function bindQueueUi() {
+  if (state.queueUiBound) return;
+  const box = $('#v3-queue-ui'); if (!box) return;
+  state.queueUiBound = true;
+  box.addEventListener('click', handleQueueUiClick);
+  box.addEventListener('input', handleQueueUiInput);
+  box.addEventListener('keydown', handleQueueUiKeydown);
+}
+function handleQueueUiClick(e) {
+  const target = e.target;
+  const t = target && target.closest ? target.closest('button, [data-queue-expand]') : null;
+  if (!t) return;
+  const d = t.dataset || {};
+  if (d.queueToggle !== undefined) { state.queueOpen = !state.queueOpen; renderQueueUi(); return; }
+  if (d.queueExpand) { const id = d.queueExpand; if (state.queueExpanded.has(id)) state.queueExpanded.delete(id); else state.queueExpanded.add(id); renderQueueUi(); return; }
+  if (d.queueEdit) { beginQueueEdit(d.queueEdit); return; }
+  if (d.queueEditCancel !== undefined) { state.queueEdit = null; renderQueueUi(); return; }
+  if (d.queueEditSave !== undefined) { saveQueueEdit().catch(() => {}); return; }
+  if (d.queueMd) { applyQueueMarkdown(d.queueMd); return; }
+  if (d.queueDelete) { openQueueDeleteModal(d.queueDelete); return; }
+  if (d.queueUndo !== undefined) { undoQueueDelete().catch(() => {}); return; }
+  if (d.queueSendNow) { queueSendNow(d.queueSendNow, 'block').catch(() => {}); return; }
+  if (d.queueNoticeDismiss !== undefined) { state.queueNotice = null; renderQueueUi(); return; }
+  if (d.queueFollowup !== undefined) { submitQueueFallback('followup').catch(() => {}); return; }
+  if (d.queueDuplicate !== undefined) { submitQueueFallback('duplicate').catch(() => {}); return; }
+  handleGoalActionClick(t);
+}
+function handleQueueUiInput(e) {
+  const edit = state.queueEdit; if (!edit) return;
+  const id = e.target?.id;
+  if (id === 'queue-edit-text') edit.text = e.target.value;
+  else if (id === 'queue-edit-title') edit.title = e.target.value;
+}
+function handleQueueUiKeydown(e) {
+  const id = e.target?.id;
+  if (e.key === 'Escape' && state.queueEdit) { e.preventDefault(); state.queueEdit = null; renderQueueUi(); return; }
+  if (e.key === 'Enter' && id === 'queue-edit-title') { e.preventDefault(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && state.queueEdit && ['queue-edit-text', 'queue-edit-title'].includes(id)) { e.preventDefault(); saveQueueEdit().catch(() => {}); }
+}
+function handleGoalActionClick(t) {
+  const d = t?.dataset || {};
+  if (d.goalOpen) { openGoalDetailModal(d.goalOpen).catch(() => {}); return true; }
+  if (d.goalPick !== undefined) {
+    const mode = d.goalPick === 'conversation' ? 'conversation' : d.goalPick === 'prompt' ? 'prompt' : 'next';
+    openGoalPickerModal({ mode, promptRunId: d.promptId || null, conversationId: state.conversationId || null }).catch(() => {});
+    return true;
+  }
+  if (d.goalClear !== undefined) { chooseGoalForNextPrompt(null); return true; }
+  if (d.goalPause) { goalAction(d.goalPause, 'pause').catch(() => {}); return true; }
+  if (d.goalResume) { goalAction(d.goalResume, 'resume').catch(() => {}); return true; }
+  if (d.goalActivate) { goalAction(d.goalActivate, 'activate').catch(() => {}); return true; }
+  if (d.goalEdit) { openGoalEditModal(d.goalEdit).catch(() => {}); return true; }
+  if (d.goalProgress) { openGoalProgressModal(d.goalProgress).catch(() => {}); return true; }
+  if (d.goalDelete) { openGoalDeleteModal(d.goalDelete); return true; }
+  if (d.goalDetachConversation) { detachGoal(d.goalDetachConversation, { conversationId: state.conversationId }).catch(() => {}); return true; }
+  if (d.goalDetachPrompt) { detachGoal(d.goalDetachPrompt, { promptRunId: d.promptId }).catch(() => {}); return true; }
+  return false;
+}
+function handleModalGoalClick(e) {
+  const target = e.target;
+  const t = target && target.closest ? target.closest('button') : null; if (!t) return;
+  const d = t.dataset || {};
+  if (d.goalUse !== undefined) { chooseGoalForNextPrompt(d.goalUse || null); return; }
+  if (d.goalAttachConversation) { attachGoalToConversation(d.goalAttachConversation).catch(() => {}); return; }
+  if (d.goalAttachPrompt) { attachGoalToPrompt(d.goalAttachPrompt, d.promptId).catch(() => {}); return; }
+  if (d.goalNew !== undefined) { state.goalCreateContext = state.goalPickerContext || { mode: 'next' }; openGoalCreateModal(); return; }
+  if (d.goalPickerClose !== undefined) { closeModal(); return; }
+  handleGoalActionClick(t);
+}
+
+// --- Rendering: queue tray ---------------------------------------------------
+function queueRowDetailHtml(row) {
+  const goals = Array.isArray(row.goals) ? row.goals : [];
+  const goalHtml = goals.length
+    ? goals.map((g) => `<div class="queue-goal-row">${goalBadgeHtml(g)} <button type="button" class="goal-strip-title" data-goal-open="${esc(g.id)}">${esc(g.title)}</button> <span class="muted small">${esc(goalPercentText(g.progress))}</span> ${goalQuickStateButtonHtml(g)} <button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(row.id)}">Detach</button></div>`).join('')
+    : '<span class="muted small">No Goal attached.</span>';
+  const blockers = ['queued', 'waiting'].includes(row.status) ? (row.blockedReasons || []) : [];
+  return `<div class="queue-row-detail" id="queue-detail-${esc(row.id)}"${state.queueExpanded.has(row.id) ? '' : ' hidden'}>
+    <div class="queue-detail-label">Prompt</div>
+    <div class="queue-detail-prompt" dir="auto">${esc(row.prompt_text || '')}</div>
+    <dl class="queue-facts">
+      <div><dt>Attachments</dt><dd>${queueAttachmentsHtml(row)}</dd></div>
+      <div><dt>Goal</dt><dd>${goalHtml}</dd></div>
+      <div><dt>Model</dt><dd>${esc(queueModelLabel(row))}</dd></div>
+      <div><dt>Mode</dt><dd>${esc(row.mode || '—')}${row.permission_mode ? ` · ${esc(row.permission_mode)}` : ''}</dd></div>
+      <div><dt>Revision</dt><dd>${esc(row.version ?? 1)}</dd></div>
+    </dl>
+    <div class="queue-detail-label">Blocking reasons</div>
+    ${queueReasonsHtml(blockers, { empty: ['queued', 'waiting'].includes(row.status) ? 'No blocking reasons reported by the runtime.' : 'Not applicable — the prompt is already running.' })}
+  </div>`;
+}
+function queueRowHtml(row, index) {
+  if (state.queueEdit && state.queueEdit.id === row.id) return `<li class="queue-row queue-row-editing" data-queue-row="${esc(row.id)}">${queueEditHtml()}</li>`;
+  const expanded = state.queueExpanded.has(row.id);
+  const canMutate = row.status !== 'running';
+  return `<li class="queue-row" data-queue-row="${esc(row.id)}" data-queue-status="${esc(row.status)}">
+    <div class="queue-row-head">
+      <span class="queue-order" aria-label="Queue position ${index + 1}">#${index + 1}</span>
+      ${queueStatusBadge(row.status)}
+      <button type="button" class="queue-row-toggle" data-queue-expand="${esc(row.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="queue-detail-${esc(row.id)}" title="Show prompt details"><span class="queue-row-title">${esc(queueTitle(row))}</span></button>
+      <span class="queue-row-model muted small">${esc(queueModelLabel(row))}</span>
+    </div>
+    <div class="queue-row-preview" dir="auto">${esc(queuePreview(row))}</div>
+    <div class="queue-row-actions">
+      <button type="button" class="btn small" data-queue-edit="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Edit</button>
+      <button type="button" class="btn small" data-queue-send-now="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Send now</button>
+      <button type="button" class="btn small danger" data-queue-delete="${esc(row.id)}"${canMutate ? '' : ' disabled'}>Delete</button>
+      ${row.status === 'running' ? '<span class="muted small">Running — never edited in place.</span>' : ''}
+    </div>
+    ${queueRowDetailHtml(row)}
+  </li>`;
+}
+function queueUndoHtml() {
+  const u = state.queueUndo; if (!u) return '';
+  return `<div class="queue-undo" role="status" aria-live="polite"><span>Removed “${esc(u.title || u.id)}” from the queue.</span><button type="button" class="btn small primary" data-queue-undo>Undo</button></div>`;
+}
+function queueNoticeHtml() {
+  const n = state.queueNotice; if (!n) return '';
+  return `<div class="queue-notice ${esc(n.tone || 'info')}" role="status" aria-live="polite"><span>${esc(n.text)}</span><button type="button" class="btn small ghost" data-queue-notice-dismiss aria-label="Dismiss queue notice">✕</button></div>`;
+}
+function queueTrayHtml() {
+  const items = queueOrderedItems();
+  const rows = items.map((row, i) => queueRowHtml(row, i)).join('');
+  const standaloneEdit = state.queueEdit && !items.some((r) => r.id === state.queueEdit.id);
+  const hasContent = items.length > 0 || Boolean(state.queueEdit) || Boolean(state.queueUndo) || Boolean(state.queueNotice) || Boolean(state.queueError);
+  if (!hasContent) return '';
+  const open = state.queueOpen;
+  return `<section class="queue-tray" aria-label="Live prompt queue">
+    <button type="button" class="queue-tray-toggle" data-queue-toggle aria-expanded="${open ? 'true' : 'false'}" aria-controls="v3-queue-rows">
+      <span class="queue-tray-kicker">Queue</span>
+      <span class="queue-tray-counts" role="status" aria-live="polite">${esc(queueCountsText(state.queueCounts))}</span>
+      <span class="queue-tray-chevron" aria-hidden="true">${open ? '▾' : '▸'}</span>
+    </button>
+    ${queueUndoHtml()}${queueNoticeHtml()}
+    ${state.queueError ? `<div class="queue-notice error" role="status">${esc(state.queueError)}</div>` : ''}
+    <div id="v3-queue-rows" class="queue-rows"${open ? '' : ' hidden'}>
+      ${standaloneEdit ? `<div class="queue-row queue-row-editing">${queueEditHtml()}</div>` : ''}
+      ${rows ? `<ol class="queue-list">${rows}</ol>` : (state.queueEdit ? '' : '<div class="muted small queue-empty">No queued or running prompts in this project.</div>')}
+    </div>
+  </section>`;
+}
+function renderQueueUi() {
+  renderGoalButton();
+  const box = $('#v3-queue-ui'); if (!box) return;
+  if (!authContentAllowed()) { box.innerHTML = ''; box.hidden = true; return; }
+  const html = composerGoalStripHtml() + queueTrayHtml();
+  box.innerHTML = html;
+  box.hidden = html.length === 0;
+}
+
+// --- Data loading: queue + goals ---------------------------------------------
+function queueCountsFromData(data, items) {
+  const fallback = { running: 0, queued: 0, waiting: 0 };
+  for (const row of items) if (fallback[row.status] !== undefined) fallback[row.status] += 1;
+  const pick = (value, fb) => (value === undefined || value === null || Number.isNaN(Number(value))) ? fb : Math.max(0, Number(value));
+  return { running: pick(data?.running, fallback.running), queued: pick(data?.queued, fallback.queued), waiting: pick(data?.waiting, fallback.waiting) };
+}
+async function loadQueueTray({ silent = false } = {}) {
+  if (!authContentAllowed()) return;
+  clearTimeout(state.queueTimer); state.queueTimer = null;
+  const projectId = state.projectId;
+  if (!projectId) {
+    state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 }; state.queueLoaded = true;
+    if (!state.queueEdit) renderQueueUi(); else renderGoalButton();
+    return;
+  }
+  try {
+    const data = await api('/api/v1/prompts' + projectQuery({ limit: '200' }));
+    if (!authContentAllowed() || state.projectId !== projectId) return;
+    const runs = Array.isArray(data?.runs) ? data.runs : [];
+    state.projectRuns = runs;
+    state.queueItems = runs.filter(queueActive);
+    state.queueCounts = queueCountsFromData(data, state.queueItems);
+    state.queueLoaded = true; state.queueError = null;
+    if (state.queueUndo?.expiresAt && Date.now() > Date.parse(state.queueUndo.expiresAt)) {
+      state.queueUndo = null;
+      state.queueNotice = { tone: 'info', text: 'The Undo window expired — the deleted prompt stays deleted.' };
+    }
+    if (!state.queueEdit) renderQueueUi(); else renderGoalButton();
+    if (state.view === 'chat') renderChat();
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    state.queueError = error.message || 'Could not load the queue.';
+    if (!silent) toast(state.queueError);
+    if (!state.queueEdit) renderQueueUi();
+  }
+  scheduleQueuePoll();
+}
+function scheduleQueuePoll() {
+  clearTimeout(state.queueTimer); state.queueTimer = null;
+  if (!authContentAllowed()) return;
+  if (!nav || !EXPERIENCE_IDS.includes(state.view)) return;
+  const active = (state.queueItems || []).some((row) => ['running', 'queued', 'waiting'].includes(row.status));
+  state.queueTimer = setTimeout(() => {
+    state.queueTimer = null;
+    if (!authContentAllowed()) return;
+    if (!nav || !EXPERIENCE_IDS.includes(state.view)) return;
+    loadQueueTray({ silent: true }).catch(() => {});
+  }, active ? 1800 : 7000);
+}
+async function loadGoals({ silent = true } = {}) {
+  if (!authContentAllowed()) return;
+  const projectId = state.projectId;
+  if (!projectId) { state.goals = []; if (!state.queueEdit) renderQueueUi(); else renderGoalButton(); if (state.view === 'chat') renderChat(); return; }
+  try {
+    const data = await api('/api/v1/goals' + projectQuery({ includeArchived: '1' }));
+    if (!authContentAllowed() || state.projectId !== projectId) return;
+    state.goals = Array.isArray(data?.items) ? data.items : [];
+    state.goalsLoaded = true;
+    if (state.goalSelectionId && !state.goals.some((g) => g.id === state.goalSelectionId)) state.goalSelectionId = null;
+    if (!state.queueEdit) renderQueueUi(); else renderGoalButton();
+    if (state.view === 'chat') renderChat();
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (!silent) toast(error.message);
+  }
+}
+async function refreshQueueContext() {
+  if (!authContentAllowed()) return;
+  if (!EXPERIENCE_IDS.includes(state.view) || !state.projectId) { renderQueueUi(); return; }
+  await Promise.all([loadGoals({ silent: true }), loadQueueTray({ silent: true })]);
+}
+async function reloadQueueAfterAction({ chat = true } = {}) {
+  await loadQueueTray({ silent: true }).catch(() => {});
+  if (chat && state.view === 'chat') await loadChat({ silent: true }).catch(() => {});
+}
+
+// --- Queue inline edit --------------------------------------------------------
+function beginQueueEdit(id) {
+  const row = queueRowById(id); if (!row) { toast('This prompt is no longer in the active queue.'); return; }
+  if (row.status === 'running') { toast('Running prompts cannot be edited in place.'); return; }
+  state.queueEdit = {
+    id, title: row.title || '', text: row.prompt_text || '', revision: Number(row.version ?? 1),
+    mode: row.mode || 'ask', priority: row.priority || 'medium', permissionMode: row.permission_mode || 'auto',
+    modelId: row.requested_model_id || null, conversationId: row.conversation_id || null,
+    busy: false, notice: null, fallback: null,
+  };
+  state.queueNotice = null;
+  state.queueExpanded.add(id);
+  renderQueueUi();
+}
+function queueEditHtml() {
+  const edit = state.queueEdit;
+  const notice = edit.notice ? `<div class="queue-edit-notice ${esc(edit.notice.tone || 'info')}" role="status" aria-live="polite">${esc(edit.notice.text)}</div>` : '';
+  const toolbar = [['bold', 'B', 'Bold'], ['italic', 'I', 'Italic'], ['heading', 'H', 'Heading'], ['bullet', '• List', 'Bulleted list'], ['number', '1. List', 'Numbered list'], ['code', '`code`', 'Inline code'], ['codeblock', '```', 'Code block'], ['quote', '❝', 'Blockquote']]
+    .map(([cmd, label, title]) => `<button type="button" class="queue-md-btn" data-queue-md="${cmd}" title="${title}" aria-label="${title}">${label}</button>`).join('');
+  const fallback = edit.fallback ? `<div class="queue-edit-fallback" role="group" aria-label="Claimed prompt fallback">
+      <div class="muted small">This prompt can no longer be edited in place (${esc(edit.fallback.code || 'queue/claimed')}). Your edited text is preserved — no changes were written to the running prompt.</div>
+      <div class="row">
+        <button type="button" class="btn small primary" data-queue-followup>Send edited text as follow-up</button>
+        <button type="button" class="btn small" data-queue-duplicate>Create queued duplicate</button>
+      </div>
+    </div>` : '';
+  return `<div class="queue-edit" role="group" aria-label="Edit queued prompt" data-queue-edit-form="${esc(edit.id)}">
+    <div class="queue-edit-head"><strong>Edit queued prompt</strong><span class="muted small">revision ${esc(edit.revision)} · in-place, history kept</span></div>
+    <label class="sr-only" for="queue-edit-title">Prompt title</label>
+    <input id="queue-edit-title" class="input queue-edit-title" type="text" maxlength="240" value="${esc(edit.title || '')}" placeholder="Title" autocomplete="off" />
+    <div class="queue-edit-toolbar" role="toolbar" aria-label="Markdown formatting">${toolbar}</div>
+    <label class="sr-only" for="queue-edit-text">Prompt text (Markdown)</label>
+    <textarea id="queue-edit-text" class="queue-edit-text" rows="8" spellcheck="true" aria-label="Prompt text in Markdown">${esc(edit.text || '')}</textarea>
+    ${notice}${fallback}
+    <div class="queue-edit-actions">
+      <button type="button" class="btn small primary" data-queue-edit-save="${esc(edit.id)}"${edit.busy ? ' disabled' : ''}>${edit.busy ? 'Saving…' : 'Save'}</button>
+      <button type="button" class="btn small" data-queue-edit-cancel>Cancel</button>
+      <span class="muted small">Structural Markdown is kept. ⌘/Ctrl+Enter saves; Esc cancels.</span>
+    </div>
+  </div>`;
+}
+function applyQueueMarkdown(cmd) {
+  const edit = state.queueEdit; if (!edit) return;
+  const ta = $('#queue-edit-text');
+  const current = ta && typeof ta.value === 'string' ? ta.value : (edit.text || '');
+  let start = Number(ta?.selectionStart) || 0; let end = Number(ta?.selectionEnd) || 0;
+  if (start > end) { const tmp = start; start = end; end = tmp; }
+  start = Math.max(0, Math.min(current.length, start)); end = Math.max(start, Math.min(current.length, end));
+  const sel = current.slice(start, end);
+  let next = current;
+  if (['bold', 'italic', 'code', 'codeblock'].includes(cmd)) {
+    const marks = cmd === 'bold' ? ['**', '**'] : cmd === 'italic' ? ['_', '_'] : cmd === 'code' ? ['`', '`'] : ['```\n', '\n```'];
+    const placeholder = cmd === 'bold' ? 'bold text' : cmd === 'italic' ? 'italic text' : 'code';
+    const inner = sel || placeholder;
+    next = current.slice(0, start) + marks[0] + inner + marks[1] + current.slice(end);
+    if (ta && ta.setSelectionRange) ta.setSelectionRange(start + marks[0].length, start + marks[0].length + inner.length);
+  } else {
+    const blockStart = current.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const nl = current.indexOf('\n', end);
+    const blockEnd = nl === -1 ? current.length : nl;
+    const lines = current.slice(blockStart, blockEnd).split('\n');
+    let changed;
+    if (cmd === 'heading') changed = lines.map((l) => (l.startsWith('## ') ? l : `## ${l}`));
+    else if (cmd === 'bullet') changed = lines.map((l) => (l.startsWith('- ') ? l : `- ${l}`));
+    else if (cmd === 'number') changed = lines.map((l, i) => `${i + 1}. ${l.replace(/^\d+\.\s+/, '')}`);
+    else if (cmd === 'quote') changed = lines.map((l) => (l.startsWith('> ') ? l : `> ${l}`));
+    else return;
+    next = current.slice(0, blockStart) + changed.join('\n') + current.slice(blockEnd);
+  }
+  edit.text = next;
+  if (ta) { ta.value = next; if (ta.focus) ta.focus(); }
+}
+async function saveQueueEdit() {
+  const edit = state.queueEdit; if (!edit || edit.busy) return;
+  if (!String(edit.text || '').trim()) { edit.notice = { tone: 'error', text: 'Prompt text cannot be empty.' }; renderQueueUi(); return; }
+  edit.busy = true; edit.notice = null; edit.fallback = null;
+  renderQueueUi();
+  try {
+    const res = await patch(`/api/v1/prompts/${encodeURIComponent(edit.id)}/queue`, {
+      projectId: state.projectId, expectedRevision: edit.revision, promptText: edit.text,
+      title: String(edit.title || '').trim() || null, commandId: queueCommandId(),
+    });
+    if (state.queueEdit && state.queueEdit.id === edit.id) state.queueEdit = null;
+    state.queueNotice = { tone: 'ok', text: `Saved in place${res?.version != null ? ` at revision ${res.version}` : ''}. Earlier text is kept in revision history.` };
+    await reloadQueueAfterAction();
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    if (state.queueEdit && state.queueEdit.id === edit.id) {
+      edit.busy = false;
+      const data = error?.data || {};
+      if (error?.status === 409 && data.code === 'queue/revision-conflict') {
+        const current = Number(data.currentRevision ?? data.details?.currentRevision);
+        if (Number.isFinite(current) && current >= 1) edit.revision = current;
+        edit.notice = { tone: 'warning', text: `This prompt changed since you opened it — it is now revision ${Number.isFinite(current) ? current : 'new'}. Your text is kept; review it, then Save again to update the latest revision. Nothing was overwritten.` };
+      } else if (error?.status === 409 && ['queue/claimed', 'queue/invalid-state', 'queue/cancelled', 'queue/deleted'].includes(data.code)) {
+        edit.fallback = { code: data.code, message: error.message };
+        edit.notice = { tone: 'warning', text: 'This prompt can no longer be edited in place. Your edited text is preserved — no changes were written to the running prompt. Send it as a follow-up or create a queued duplicate.' };
+      } else {
+        edit.notice = { tone: 'error', text: apiErrorText(error) };
+      }
+      renderQueueUi();
+      if (['queue/claimed', 'queue/deleted', 'queue/revision-conflict'].includes(data.code)) loadQueueTray({ silent: true }).catch(() => {});
+      return;
+    }
+    toast(apiErrorText(error));
+  }
+}
+async function submitQueueFallback(kind) {
+  const edit = state.queueEdit; if (!edit) return;
+  const text = String(edit.text || '').trim(); if (!text) { edit.notice = { tone: 'error', text: 'Prompt text cannot be empty.' }; renderQueueUi(); return; }
+  if (edit.busy) return;
+  edit.busy = true; renderQueueUi();
+  try {
+    const title = String(edit.title || '').trim() || text.split('\n')[0].slice(0, 120);
+    const payload = {
+      projectId: state.projectId, conversationId: edit.conversationId || state.conversationId || null,
+      promptText: text, title, mode: edit.mode || 'ask', priority: edit.priority || 'medium',
+      permissionMode: edit.permissionMode || 'auto', modelId: edit.modelId || null,
+      queueOnly: kind === 'duplicate', commandId: queueCommandId(),
+    };
+    // No goalId here on purpose: a Goal is never carried over silently.
+    const created = await post('/api/v1/prompts', payload);
+    state.queueEdit = null;
+    state.queueNotice = { tone: 'ok', text: kind === 'duplicate' ? 'Created a new queued duplicate of the edited text in this project.' : 'Sent the edited text as a new follow-up prompt — no running prompt was modified.' };
+    if (created?.conversationId && !state.conversationId) rememberConversation(created.conversationId);
+    await reloadQueueAfterAction();
+    toast(kind === 'duplicate' ? 'Queued duplicate created.' : 'Follow-up sent with the edited text.');
+  } catch (error) {
+    if (state.queueEdit && state.queueEdit.id === edit.id) { edit.busy = false; edit.notice = { tone: 'error', text: apiErrorText(error) }; renderQueueUi(); }
+    else toast(apiErrorText(error));
+  }
+}
+
+// --- Queue delete + Undo ------------------------------------------------------
+function openQueueDeleteModal(id) {
+  const row = queueRowById(id); if (!row) { toast('This prompt is no longer in the active queue.'); return; }
+  openModal(`<h2 id="v3-modal-title">Delete this queued prompt?</h2>
+    <p><strong>${esc(queueTitle(row))}</strong> is removed from the queue. Its conversation, attachments, revision history and any Goal attachment are preserved.</p>
+    <p class="muted small">Undo stays available for a short window after deleting (reported by the runtime). After that the queue entry stays deleted.</p>
+    <div class="form-actions"><button class="btn" id="queue-delete-cancel">Cancel</button><button class="btn danger" id="queue-delete-confirm">Delete from queue</button></div>`);
+  const cancel = $('#queue-delete-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirmBtn = $('#queue-delete-confirm'); if (confirmBtn) confirmBtn.onclick = () => { deleteQueuePrompt(id).catch((e) => toast(e.message)); };
+}
+async function deleteQueuePrompt(id) {
+  const row = queueRowById(id); if (!row) { closeModal(); return; }
+  try {
+    const res = await api(`/api/v1/prompts/${encodeURIComponent(id)}/queue`, {
+      method: 'DELETE', body: JSON.stringify({ projectId: state.projectId, expectedRevision: Number(row.version ?? 1), commandId: queueCommandId() }),
+    });
+    closeModal();
+    if (state.queueEdit && state.queueEdit.id === id) state.queueEdit = null;
+    state.queueUndo = {
+      id, undoToken: res?.undoToken ?? res?.tombstone?.id ?? null,
+      expiresAt: res?.tombstone?.expiresAt ?? (res?.undoWindowMs ? new Date(Date.now() + Number(res.undoWindowMs)).toISOString() : null),
+      title: queueTitle(row),
+    };
+    state.queueNotice = { tone: 'ok', text: 'Removed from the queue. Undo is available below.' };
+    await reloadQueueAfterAction();
+  } catch (error) {
+    closeModal();
+    if (error?.status === 409 || error?.status === 410) {
+      state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+      await reloadQueueAfterAction();
+    } else toast(apiErrorText(error));
+  }
+}
+async function undoQueueDelete() {
+  const undo = state.queueUndo; if (!undo) return;
+  try {
+    const res = await post(`/api/v1/prompts/${encodeURIComponent(undo.id)}/queue/restore`, { projectId: state.projectId, undoToken: undo.undoToken, commandId: queueCommandId() });
+    state.queueUndo = null;
+    state.queueNotice = { tone: 'ok', text: res?.held ? 'Restored to waiting — the runtime reports a Goal or policy blocker.' : `Restored to ${res?.status || 'queued'}${res?.queuePosition != null ? ` at position ${res.queuePosition}` : ''}.` };
+    await reloadQueueAfterAction();
+  } catch (error) {
+    const code = error?.data?.code;
+    if (error?.status === 410 || code === 'queue/undo-expired') {
+      state.queueUndo = null;
+      state.queueNotice = { tone: 'error', text: 'The Undo window has expired — the prompt stays deleted.' };
+      renderQueueUi();
+      return;
+    }
+    state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+    renderQueueUi();
+  }
+}
+
+// --- Send now: precise reasons + busy-lane options ---------------------------
+function openQueueReasonsModal(title, message, reasons, { footer = '' } = {}) {
+  openModal(`<h2 id="v3-modal-title">${esc(title)}</h2>${message ? `<p>${esc(message)}</p>` : ''}${queueReasonsHtml(reasons)}${footer}
+    <div class="form-actions"><button class="btn" id="queue-reasons-close">Close</button></div>`);
+  const close = $('#queue-reasons-close'); if (close) close.onclick = closeModal;
+}
+function openQueueSendNowBusyModal(id, data, lastMode = 'block') {
+  const row = queueRowById(id); const title = row ? queueTitle(row) : id;
+  const reasons = data?.reasons || [];
+  const lane = data?.lane || {};
+  const offered = Array.isArray(data?.options) ? data.options : ['next', 'parallel', 'replace'];
+  const options = [];
+  if (offered.includes('next')) options.push(`<button type="button" class="btn queue-send-option" data-queue-send-strategy="next"><strong>Run next</strong><span>When the lane frees, claim this prompt before other queued work.</span></button>`);
+  if (offered.includes('parallel')) options.push(`<button type="button" class="btn queue-send-option" data-queue-send-strategy="parallel"><strong>Parallel fork</strong><span>Start an independent copy in a new context now, leaving the current run alone. Requires a free global slot.</span></button>`);
+  if (offered.includes('replace')) options.push(`<button type="button" class="btn queue-send-option danger" data-queue-send-strategy="replace"><strong>Stop current &amp; send now</strong><span>Cancel the oldest running prompt in this project, then claim this prompt. Confirmation required.</span></button>`);
+  openModal(`<h2 id="v3-modal-title">The lane is busy</h2>
+    <p>Send <strong>${esc(title)}</strong> now — choose how to handle the running work${lastMode !== 'block' ? ` (the “${esc(lastMode)}” option was refused)` : ''}.</p>
+    ${queueReasonsHtml(reasons)}
+    ${lane.projectRunningIds?.length ? `<p class="muted small">Running in this project: ${esc(lane.projectRunningIds.join(', '))} · global active ${esc(lane.globalActive ?? '—')} · project concurrency ${esc(lane.perProjectConcurrency ?? '—')} · global concurrency ${esc(lane.effectiveConcurrency ?? '—')}</p>` : ''}
+    <div class="queue-send-options" role="group" aria-label="Busy lane options">${options.join('')}</div>
+    <div class="form-actions"><button class="btn" id="queue-send-busy-cancel">Cancel</button></div>`);
+  const cancel = $('#queue-send-busy-cancel'); if (cancel) cancel.onclick = closeModal;
+  const box = $('#v3-modal-box');
+  const buttons = box && box.querySelectorAll ? [...box.querySelectorAll('[data-queue-send-strategy]')] : [];
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      const strategy = btn.dataset.queueSendStrategy;
+      closeModal();
+      if (strategy === 'replace') openQueueReplaceConfirmModal(id);
+      else queueSendNow(id, strategy).catch(() => {});
+    });
+  }
+  state.queueBusyModal = { id, data };
+}
+function openQueueReplaceConfirmModal(id) {
+  const row = queueRowById(id); const title = row ? queueTitle(row) : id;
+  const running = (state.queueItems || []).filter((r) => r.status === 'running').map((r) => queueTitle(r));
+  openModal(`<h2 id="v3-modal-title">Stop the running prompt and send this one?</h2>
+    <p><strong>${esc(running[0] || 'The oldest running prompt in this project')}</strong> will be cancelled first. Its conversation history and output are kept.</p>
+    <p class="muted small">The selected prompt <strong>${esc(title)}</strong> is sent only after the cancellation is acknowledged. If the lane does not free in time, nothing is sent.</p>
+    <div class="form-actions"><button class="btn" id="queue-replace-cancel">Cancel</button><button class="btn danger" id="queue-replace-confirm">Stop current &amp; send now</button></div>`);
+  const cancel = $('#queue-replace-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirmBtn = $('#queue-replace-confirm'); if (confirmBtn) confirmBtn.onclick = () => { closeModal(); queueSendNow(id, 'replace').catch(() => {}); };
+}
+function sendNowSuccessText(res) {
+  if (res?.action === 'parallel_fork') return `Started an independent parallel fork${res.fork?.id ? ` (${res.fork.id})` : ''}; the original prompt stays queued.`;
+  if (res?.action === 'run_next_pending') return 'Accepted — this prompt runs next when the lane frees.';
+  if (res?.action === 'replaced_and_claimed') return `Stopped the running prompt${res.replacedPromptId ? ` (${res.replacedPromptId})` : ''} and sent this prompt now.`;
+  return 'Sent now — the authoritative scheduler claimed this prompt.';
+}
+async function queueSendNow(id, onBusy = 'block') {
+  const row = queueRowById(id); if (!row) { toast('This prompt is no longer in the active queue.'); return; }
+  if (row.status === 'running') { toast('This prompt is already running.'); return; }
+  try {
+    const res = await post(`/api/v1/prompts/${encodeURIComponent(id)}/send-now`, {
+      projectId: state.projectId, onBusy, expectedRevision: Number(row.version ?? 1), commandId: queueCommandId(),
+    });
+    closeModal();
+    state.queueEdit = null;
+    state.queueNotice = { tone: 'ok', text: sendNowSuccessText(res) };
+    toast(sendNowSuccessText(res));
+    await reloadQueueAfterAction();
+  } catch (error) {
+    if (error?.code === 'auth/epoch-changed') return;
+    const data = error?.data || {}; const code = data.code;
+    if (code === 'queue/lane-busy') { openQueueSendNowBusyModal(id, data, onBusy); return; }
+    if (code === 'queue/blocked') {
+      openQueueReasonsModal('This prompt is blocked from dispatch', 'The runtime refused to claim it. No running prompt was changed.', data.reasons || []);
+      await reloadQueueAfterAction();
+      return;
+    }
+    if (code === 'queue/claimed' || code === 'queue/deleted' || code === 'queue/invalid-state' || code === 'queue/revision-conflict') {
+      state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+      await reloadQueueAfterAction();
+      return;
+    }
+    state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+    if (code === 'queue/scheduler-not-running' || code === 'queue/cancel-not-acknowledged' || code === 'queue/manual-approval-single-use' || code === 'queue/claim-not-acquired') {
+      openQueueReasonsModal('Send now was refused', error.message || 'The runtime did not send this prompt.', data.reasons || []);
+    }
+    renderQueueUi();
+  }
+}
+
+// --- Goal pickers, detail, progress/proof, edit, create, lifecycle ----------
+async function openGoalPickerModal(context = { mode: 'next' }) {
+  await loadGoals({ silent: true });
+  const mode = context.mode || 'next';
+  const ctx = { mode, promptRunId: context.promptRunId || null, conversationId: context.conversationId || state.conversationId || null };
+  state.goalPickerContext = ctx;
+  const heading = mode === 'conversation' ? 'Goal for this conversation' : mode === 'prompt' ? 'Goal for this prompt' : 'Goal for the next prompt';
+  const explain = mode === 'conversation'
+    ? 'Attaching a Goal to this conversation governs its prompts. Pausing the Goal freezes new dispatch.'
+    : mode === 'prompt' ? 'This Goal is attached to this prompt only.'
+      : 'The choice applies to this next prompt only and is never carried over automatically.';
+  const actionLabel = mode === 'conversation' ? 'Attach to this conversation' : mode === 'prompt' ? 'Attach to this prompt' : 'Use for next prompt';
+  const isChosen = (g) => (mode === 'next' && state.goalSelectionId === g.id)
+    || (mode === 'conversation' && ctx.conversationId && (g.attachments || []).some((a) => a && a.conversationId === ctx.conversationId && !a.detachedAt))
+    || (mode === 'prompt' && ctx.promptRunId && (g.attachments || []).some((a) => a && a.promptRunId === ctx.promptRunId && !a.detachedAt));
+  const rows = (state.goals || []).length ? state.goals.map((g) => {
+    const chosen = isChosen(g);
+    const attr = mode === 'conversation' ? `data-goal-attach-conversation="${esc(g.id)}"` : mode === 'prompt' ? `data-goal-attach-prompt="${esc(g.id)}" data-prompt-id="${esc(ctx.promptRunId || '')}"` : `data-goal-use="${esc(g.id)}"`;
+    return `<div class="goal-pick-row">
+      <div class="goal-pick-head">${goalBadgeHtml(g)}<strong class="goal-pick-title">${esc(g.title)}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span></div>
+      <div class="muted small goal-pick-objective">${esc(String(g.objective || '').slice(0, 200))}</div>
+      <div class="row goal-pick-actions">
+        <button type="button" class="btn small ${chosen ? 'primary' : ''}" ${attr}>${chosen ? 'Selected — ' : ''}${actionLabel}</button>
+        <button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Details</button>
+      </div>
+    </div>`;
+  }).join('') : '<p class="muted">No goals in this project yet. Create one to give work explicit, verified acceptance criteria.</p>';
+  openModal(`<h2 id="v3-modal-title">${esc(heading)}</h2>
+    <p>${esc(explain)}</p>
+    <div class="goal-picker">${rows}</div>
+    <div class="form-actions" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <button type="button" class="btn" data-goal-new>＋ New goal</button>
+      <span class="row">
+        ${mode === 'next' ? '<button type="button" class="btn" data-goal-use="">No goal</button>' : ''}
+        <button type="button" class="btn ghost" data-goal-picker-close>Close</button>
+      </span>
+    </div>`);
+}
+function chooseGoalForNextPrompt(id) {
+  const goal = id ? (state.goals || []).find((g) => g.id === id) : null;
+  state.goalSelectionId = goal ? goal.id : null;
+  closeModal();
+  renderQueueUi();
+  toast(goal ? `Goal selected for the next prompt only: ${goal.title}` : 'The next prompt will not be attached to a Goal.');
+}
+async function attachGoalToConversation(goalId, { silent = false, keepModal = false } = {}) {
+  if (!state.conversationId) { if (!silent) toast('Open a conversation before attaching a conversation Goal.'); return false; }
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(goalId)}/attach`, { conversationId: state.conversationId });
+    if (!keepModal) closeModal();
+    await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
+    if (state.view === 'chat') await loadChat({ silent: true });
+    renderQueueUi();
+    if (!silent) toast(res?.duplicate ? 'Goal was already attached to this conversation.' : 'Goal attached to this conversation.');
+    return true;
+  } catch (error) {
+    state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+    if (!silent) toast(apiErrorText(error)); else renderQueueUi();
+    return false;
+  }
+}
+async function attachGoalToPrompt(goalId, promptRunId, { silent = false, keepModal = false } = {}) {
+  if (!promptRunId) { if (!silent) toast('No prompt selected.'); return false; }
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(goalId)}/attach`, { promptRunId });
+    if (!keepModal) closeModal();
+    await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
+    if (state.view === 'chat') await loadChat({ silent: true });
+    renderQueueUi();
+    if (!silent) toast(res?.duplicate ? 'Goal was already attached to this prompt.' : 'Goal attached to this prompt.');
+    return true;
+  } catch (error) {
+    state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+    if (!silent) toast(apiErrorText(error)); else renderQueueUi();
+    return false;
+  }
+}
+async function detachGoal(goalId, { promptRunId = null, conversationId = null } = {}) {
+  const body = { reason: 'detached by owner from the composer or prompt' };
+  if (promptRunId) body.promptRunId = promptRunId; else if (conversationId) body.conversationId = conversationId;
+  else { toast('No attachment target to detach.'); return; }
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(goalId)}/detach`, body);
+    closeModal();
+    state.queueNotice = { tone: 'ok', text: `Goal detached${res?.releasedPromptCount ? ` — ${res.releasedPromptCount} held prompt(s) revalidated` : ''}.` };
+    await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
+    if (state.view === 'chat') await loadChat({ silent: true });
+    renderQueueUi();
+  } catch (error) {
+    closeModal();
+    state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+    renderQueueUi();
+  }
+}
+async function goalAction(id, action) {
+  try {
+    let res = null;
+    if (action === 'pause') res = await post(`/api/v1/goals/${encodeURIComponent(id)}/pause`, { reason: 'owner paused from the goal affordance' });
+    else if (action === 'resume') res = await post(`/api/v1/goals/${encodeURIComponent(id)}/resume`, {});
+    else if (action === 'activate') res = await post(`/api/v1/goals/${encodeURIComponent(id)}/activate`, {});
+    else return false;
+    closeModal();
+    const held = Number(res?.heldPromptCount) || 0; const released = Number(res?.releasedPromptCount) || 0;
+    state.queueNotice = {
+      tone: 'ok',
+      text: action === 'pause' ? `Goal paused — new dispatch frozen${held ? `; ${held} queued prompt(s) moved to waiting` : ''}.`
+        : action === 'resume' ? `Goal resumed${released ? ` — ${released} held prompt(s) released` : ''}.`
+          : `Goal activated${released ? ` — ${released} prompt(s) released` : ''}.`,
+    };
+    await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
+    if (state.view === 'chat') await loadChat({ silent: true });
+    renderQueueUi();
+    return true;
+  } catch (error) {
+    state.queueNotice = { tone: 'error', text: `Goal ${action} refused: ${apiErrorText(error)}` };
+    renderQueueUi();
+    if (Array.isArray(error?.data?.details?.blockers) && error.data.details.blockers.length) {
+      openModal(`<h2 id="v3-modal-title">Goal ${esc(action)} blocked</h2><p>${esc(error.message || 'The runtime refused this transition.')}</p>${queueReasonsHtml(error.data.details.blockers)}<div class="form-actions"><button class="btn" id="goal-blocked-close">Close</button></div>`);
+      const close = $('#goal-blocked-close'); if (close) close.onclick = closeModal;
+    }
+    return false;
+  }
+}
+function goalCriterionListHtml(criteria) {
+  const list = Array.isArray(criteria) ? criteria : [];
+  if (!list.length) return '<div class="muted small">No acceptance criteria yet — progress is “Assessing scope” (no fake %).</div>';
+  return `<ul class="goal-criteria">${list.map((c) => {
+    const status = c.status || 'unverified';
+    const cls = status === 'verified' ? 'done' : status === 'rejected' ? 'blocked' : 'pending';
+    const label = status === 'verified' ? 'Verified' : status === 'rejected' ? 'Rejected' : 'Unverified';
+    return `<li class="goal-criterion"><span class="status st-${cls}">${label}</span><span class="goal-criterion-text">${esc(c.text || '')}</span><span class="muted small">weight ${esc(c.weight ?? 1)}</span>${c.note ? `<span class="muted small">${esc(c.note)}</span>` : ''}</li>`;
+  }).join('')}</ul>`;
+}
+function goalProofSectionHtml(proof) {
+  if (!proof) return '<div class="muted small">Proof trail is not available from this runtime.</div>';
+  const evidence = proof.evidence || []; const verifications = proof.verifications || [];
+  return `<div class="goal-proof">
+    <div class="muted small">Evidence ${evidence.length} · Verifications ${verifications.length} · Checkpoint events ${(proof.checkpointEvents || []).length} · Approvals ${(proof.approvals || []).length} · Accepted results ${(proof.acceptedResults || []).length}</div>
+    ${evidence.length ? `<h4>Evidence</h4><ul class="goal-proof-list">${evidence.map((e) => `<li><strong>${esc(e.title || 'Evidence')}</strong> <span class="badge neutral">${esc(e.kind || 'evidence')}</span>${e.criterionId ? ` <code>${esc(e.criterionId)}</code>` : ''}${e.summary ? ` — ${esc(e.summary)}` : ''}</li>`).join('')}</ul>` : '<div class="muted small">No evidence recorded yet.</div>'}
+    ${verifications.length ? `<h4>Verifications</h4><ul class="goal-proof-list">${verifications.map((v) => `<li><span class="badge ${v.verdict === 'verified' ? 'green' : 'red'}">${esc(v.verdict || 'verdict')}</span> <code>${esc(v.criterionId || '')}</code>${v.note ? ` — ${esc(v.note)}` : ''}</li>`).join('')}</ul>` : ''}
+  </div>`;
+}
+function renderGoalDetailModal(g, p) {
+  const progress = p?.progress || g.progress || {};
+  const criteria = p?.acceptanceCriteria || g.acceptanceCriteria || [];
+  const checkpoints = p?.checkpoints || g.checkpoints || [];
+  const reasons = g.dispatch?.reasons || [];
+  const attachments = g.attachments || [];
+  const attSummary = attachments.map((a) => a.promptRunId ? `prompt ${a.promptRunId}` : a.conversationId ? `conversation ${a.conversationId}` : a.id).join(', ') || 'None';
+  const attachedConv = Boolean(state.conversationId) && attachments.some((a) => a.conversationId === state.conversationId && !a.detachedAt);
+  const actions = [];
+  if (g.state === 'draft') actions.push(`<button type="button" class="btn primary" data-goal-activate="${esc(g.id)}">Activate goal</button>`);
+  if (['active', 'waiting', 'blocked', 'needs_action', 'verifying', 'pausing'].includes(g.state)) actions.push(`<button type="button" class="btn" data-goal-pause="${esc(g.id)}">Pause goal</button>`);
+  if (g.state === 'paused') actions.push(`<button type="button" class="btn primary" data-goal-resume="${esc(g.id)}">Resume goal</button>`);
+  actions.push(`<button type="button" class="btn" data-goal-edit="${esc(g.id)}">Edit goal</button>`);
+  actions.push(`<button type="button" class="btn" data-goal-progress="${esc(g.id)}">View progress &amp; proof</button>`);
+  if (state.conversationId && !attachedConv) actions.push(`<button type="button" class="btn ghost" data-goal-attach-conversation="${esc(g.id)}">Attach to this conversation</button>`);
+  if (attachedConv) actions.push(`<button type="button" class="btn ghost" data-goal-detach-conversation="${esc(g.id)}">Detach from this conversation</button>`);
+  actions.push(`<button type="button" class="btn ghost" data-goal-use="${esc(g.id)}">Use for next prompt</button>`);
+  actions.push(`<button type="button" class="btn danger" data-goal-delete="${esc(g.id)}">Delete goal</button>`);
+  openModal(`<h2 id="v3-modal-title">${esc(g.title)}</h2>
+    <div class="row goal-detail-row">${goalBadgeHtml(g)}<span class="muted small">revision ${esc(g.revision?.number ?? '—')} · priority ${esc(g.priority || 'normal')}</span>${g.deadlineAt ? `<span class="muted small">due ${esc(fmtTime(g.deadlineAt))}</span>` : ''}</div>
+    ${goalProgressHtml(progress)}
+    <div class="goal-detail-section"><h3>Objective</h3><p dir="auto">${esc(g.objective || '')}</p></div>
+    <div class="goal-detail-section"><h3>Acceptance criteria</h3>${goalCriterionListHtml(criteria)}</div>
+    ${checkpoints.length ? `<div class="goal-detail-section"><h3>Checkpoints</h3><ul class="goal-criteria">${checkpoints.map((c) => `<li class="goal-criterion"><span class="status st-${c.met ? 'done' : 'pending'}">${c.met ? 'Met' : 'Not met'}</span><span>${esc(c.title || '')}</span>${c.required ? '<span class="muted small">required</span>' : ''}</li>`).join('')}</ul></div>` : ''}
+    <div class="goal-detail-section"><h3>Dispatch</h3>${queueReasonsHtml(reasons, { empty: g.dispatch?.allowed === false ? '' : 'Dispatch allowed.' })}<div class="muted small">Rounds ${esc(g.roundGuard?.roundsUsed ?? 0)} / ${esc(g.roundGuard?.maxRounds ?? '—')}${g.roundGuard?.exhausted ? ' · round limit reached' : ''}</div></div>
+    <div class="muted small">Attachments: ${esc(attSummary)}</div>
+    <div class="row goal-detail-actions">${actions.join('')}</div>
+    <div class="form-actions"><button type="button" class="btn ghost" id="goal-detail-close">Close</button></div>`);
+  const close = $('#goal-detail-close'); if (close) close.onclick = closeModal;
+}
+async function openGoalDetailModal(id) {
+  try {
+    const [goalRes, progressRes] = await Promise.all([
+      api(`/api/v1/goals/${encodeURIComponent(id)}`),
+      api(`/api/v1/goals/${encodeURIComponent(id)}/progress`).catch(() => null),
+    ]);
+    const g = goalRes?.goal || goalRes;
+    if (!g || !g.id) { toast('Goal not found.'); return; }
+    renderGoalDetailModal(g, progressRes);
+  } catch (error) { toast(apiErrorText(error)); }
+}
+async function openGoalProgressModal(id) {
+  try {
+    const g = (state.goals || []).find((x) => x.id === id) || { id, title: 'Goal' };
+    const p = await api(`/api/v1/goals/${encodeURIComponent(id)}/progress`);
+    const proof = p?.proof || null;
+    const backups = proof?.checkpoints || p?.checkpoints || [];
+    openModal(`<h2 id="v3-modal-title">Progress &amp; proof — ${esc(g.title)}</h2>
+      <div class="row goal-detail-row">${goalBadgeHtml(p?.state || g.state || 'unknown')}<span class="muted small">revision ${esc(p?.revision?.number ?? '—')}</span></div>
+      ${goalProgressHtml(p?.progress || g.progress, { label: 'Goal verified progress (proof view)' })}
+      <div class="goal-detail-section"><h3>Acceptance criteria</h3>${goalCriterionListHtml(p?.acceptanceCriteria || g.acceptanceCriteria || [])}</div>
+      <div class="goal-detail-section"><h3>Checkpoints</h3>${backups.length ? `<ul class="goal-criteria">${backups.map((c) => `<li class="goal-criterion"><span class="status st-${c.met ? 'done' : 'pending'}">${c.met ? 'Met' : 'Not met'}</span><span>${esc(c.title || '')}</span></li>`).join('')}</ul>` : '<div class="muted small">No checkpoints defined.</div>'}</div>
+      <div class="goal-detail-section"><h3>Dispatch &amp; rounds</h3>${queueReasonsHtml((p?.dispatch || g.dispatch)?.reasons || [], { empty: (p?.dispatch || g.dispatch)?.allowed === false ? '' : 'Dispatch allowed.' })}<div class="muted small">Rounds ${esc(p?.roundGuard?.roundsUsed ?? g.roundGuard?.roundsUsed ?? 0)} / ${esc(p?.roundGuard?.maxRounds ?? g.roundGuard?.maxRounds ?? '—')} · state ${esc(p?.state || g.state || 'unknown')}${p?.isDone ? ' · Done' : ' · Not done'}</div></div>
+      <div class="goal-detail-section"><h3>Proof trail</h3>${goalProofSectionHtml(proof)}</div>
+      <div class="form-actions"><button type="button" class="btn ghost" id="goal-progress-close">Close</button></div>`, { wide: true });
+    const close = $('#goal-progress-close'); if (close) close.onclick = closeModal;
+  } catch (error) { toast(apiErrorText(error)); }
+}
+async function openGoalEditModal(id) {
+  let g = (state.goals || []).find((x) => x.id === id);
+  try { if (!g) g = (await api(`/api/v1/goals/${encodeURIComponent(id)}`)).goal; } catch (error) { toast(apiErrorText(error)); return; }
+  if (!g) return;
+  const criteriaLines = (g.acceptanceCriteria || []).map((c) => c.text || '').join('\n');
+  let deadlineValue = '';
+  if (g.deadlineAt) {
+    const d = new Date(g.deadlineAt);
+    if (!Number.isNaN(d.getTime())) {
+      const pad = (n) => String(n).padStart(2, '0');
+      deadlineValue = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+  }
+  openModal(`<h2 id="v3-modal-title">Edit goal</h2>
+    <p>Editing creates a new immutable revision (currently ${esc(g.revision?.number ?? 1)}). Changing a criterion invalidates its earlier verification, and revisions reset approvals.</p>
+    <div class="form-row"><label for="goal-edit-title">Title</label><input id="goal-edit-title" class="input" maxlength="200" value="${esc(g.title || '')}" /></div>
+    <div class="form-row"><label for="goal-edit-objective">Objective</label><textarea id="goal-edit-objective" class="input" rows="4">${esc(g.objective || '')}</textarea></div>
+    <div class="form-row"><label for="goal-edit-criteria">Acceptance criteria (one per line)</label><textarea id="goal-edit-criteria" class="input" rows="5">${esc(criteriaLines)}</textarea></div>
+    <div class="row">
+      <div class="form-row" style="flex:1;"><label for="goal-edit-priority">Priority</label><select id="goal-edit-priority" class="select">${['low', 'normal', 'high', 'critical'].map((p) => `<option value="${p}"${g.priority === p ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+      <div class="form-row" style="flex:1;"><label for="goal-edit-rounds">Max rounds</label><input id="goal-edit-rounds" class="input" type="number" min="1" max="500" value="${esc(g.roundGuard?.maxRounds ?? 25)}" /></div>
+    </div>
+    <div class="form-row"><label for="goal-edit-deadline">Deadline (optional)</label><input id="goal-edit-deadline" class="input" type="datetime-local" value="${esc(deadlineValue)}" /></div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-edit-cancel">Cancel</button><button type="button" class="btn primary" id="goal-edit-save">Save new revision</button></div>`);
+  const cancel = $('#goal-edit-cancel'); if (cancel) cancel.onclick = closeModal;
+  const save = $('#goal-edit-save'); if (save) save.onclick = () => { saveGoalEdit(g).catch((e) => toast(e.message)); };
+}
+async function saveGoalEdit(g) {
+  const val = (sel) => $(sel)?.value ?? '';
+  const title = String(val('#goal-edit-title')).trim(); const objective = String(val('#goal-edit-objective')).trim();
+  if (!title || !objective) { toast('Goal title and objective are required.'); return; }
+  const criteriaText = String(val('#goal-edit-criteria')).split('\n').map((s) => s.trim()).filter(Boolean);
+  const existing = g.acceptanceCriteria || [];
+  const acceptanceCriteria = criteriaText.map((text, i) => {
+    const prev = existing[i];
+    const criterion = { text, weight: prev && typeof prev.weight === 'number' ? prev.weight : 1 };
+    if (prev?.id) criterion.id = prev.id;
+    if (prev?.verification) criterion.verification = prev.verification;
+    return criterion;
+  });
+  const changes = {};
+  if (title !== g.title) changes.title = title;
+  if (objective !== g.objective) changes.objective = objective;
+  if (JSON.stringify(criteriaText) !== JSON.stringify(existing.map((c) => c.text || ''))) changes.acceptanceCriteria = acceptanceCriteria;
+  const priority = String(val('#goal-edit-priority'));
+  if (priority && priority !== g.priority) changes.priority = priority;
+  const rounds = Number(val('#goal-edit-rounds'));
+  if (Number.isFinite(rounds) && rounds >= 1 && rounds !== g.roundGuard?.maxRounds) changes.maxRounds = Math.min(500, Math.round(rounds));
+  const deadlineRaw = String(val('#goal-edit-deadline'));
+  if (deadlineRaw) {
+    const d = new Date(deadlineRaw); if (Number.isNaN(d.getTime())) { toast('Invalid deadline.'); return; }
+    const iso = d.toISOString(); if (iso !== g.deadlineAt) changes.deadlineAt = iso;
+  } else if (g.deadlineAt) changes.deadlineAt = null;
+  if (!Object.keys(changes).length) { closeModal(); toast('No goal changes to save.'); return; }
+  const btn = $('#goal-edit-save'); if (btn) btn.disabled = true;
+  try {
+    const res = await post(`/api/v1/goals/${encodeURIComponent(g.id)}/revise`, { expectedRevision: Number(g.revision?.number ?? 1), changes, summary: 'Edited from the composer goal affordance' });
+    closeModal();
+    state.queueNotice = { tone: 'ok', text: `Goal revised to revision ${res?.goal?.revision?.number ?? 'next'}.` };
+    await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
+    renderQueueUi();
+    toast(`Goal revised to revision ${res?.goal?.revision?.number ?? 'next'}.`);
+    if (res?.goal?.id) await openGoalDetailModal(res.goal.id);
+  } catch (error) {
+    if (btn) btn.disabled = false;
+    if (error?.data?.code === 'goals/conflict') toast('Goal changed since you opened it. Reopen the editor to see the latest revision before saving.');
+    else toast(apiErrorText(error));
+  }
+}
+function openGoalCreateModal() {
+  if (!state.projectId) { toast('Choose an explicit project before creating a Goal.'); return; }
+  openModal(`<h2 id="v3-modal-title">New goal</h2>
+    <p>A Goal is created in Draft. Prompts attached to a draft or paused Goal wait (held) until you activate or resume it.</p>
+    <div class="form-row"><label for="goal-new-title">Title</label><input id="goal-new-title" class="input" maxlength="200" placeholder="Ship the verified outcome" autocomplete="off" /></div>
+    <div class="form-row"><label for="goal-new-objective">Objective</label><textarea id="goal-new-objective" class="input" rows="4" placeholder="What outcome should this Goal achieve?"></textarea></div>
+    <div class="form-row"><label for="goal-new-criteria">Acceptance criteria (one per line — verified progress)</label><textarea id="goal-new-criteria" class="input" rows="4" placeholder="One measurable criterion per line"></textarea></div>
+    <div class="row">
+      <div class="form-row" style="flex:1;"><label for="goal-new-priority">Priority</label><select id="goal-new-priority" class="select"><option value="normal">normal</option><option value="high">high</option><option value="low">low</option><option value="critical">critical</option></select></div>
+      <div class="form-row" style="flex:1;"><label for="goal-new-rounds">Max rounds</label><input id="goal-new-rounds" class="input" type="number" min="1" max="500" value="25" /></div>
+    </div>
+    <div class="form-row"><label for="goal-new-deadline">Deadline (optional)</label><input id="goal-new-deadline" class="input" type="datetime-local" /></div>
+    <div class="form-actions"><button type="button" class="btn" id="goal-new-cancel">Cancel</button><button type="button" class="btn primary" id="goal-new-create">Create draft goal</button></div>`);
+  const cancel = $('#goal-new-cancel'); if (cancel) cancel.onclick = closeModal;
+  const save = $('#goal-new-create'); if (save) save.onclick = () => { createGoalFromModal().catch((e) => toast(e.message)); };
+}
+async function createGoalFromModal() {
+  const val = (sel) => $(sel)?.value ?? '';
+  const title = String(val('#goal-new-title')).trim(); const objective = String(val('#goal-new-objective')).trim();
+  if (!title || !objective) { toast('Goal title and objective are required.'); return; }
+  const lines = String(val('#goal-new-criteria')).split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 100);
+  const bodyPayload = { projectId: state.projectId, title, objective, acceptanceCriteria: lines.map((text) => ({ text })), priority: String(val('#goal-new-priority')) || 'normal' };
+  const rounds = Number(val('#goal-new-rounds'));
+  if (Number.isFinite(rounds) && rounds >= 1) bodyPayload.maxRounds = Math.min(500, Math.max(1, Math.round(rounds)));
+  const deadlineRaw = String(val('#goal-new-deadline'));
+  if (deadlineRaw) { const d = new Date(deadlineRaw); if (!Number.isNaN(d.getTime())) bodyPayload.deadlineAt = d.toISOString(); }
+  const btn = $('#goal-new-create'); if (btn) btn.disabled = true;
+  try {
+    const res = await post('/api/v1/goals', bodyPayload);
+    const goal = res?.goal || res; const id = goal?.id;
+    closeModal();
+    await loadGoals({ silent: true });
+    const context = state.goalCreateContext || { mode: 'next' };
+    state.goalCreateContext = null;
+    if (id) {
+      if (context.mode === 'conversation') await attachGoalToConversation(id, { silent: true, keepModal: true });
+      else if (context.mode === 'prompt' && context.promptRunId) await attachGoalToPrompt(id, context.promptRunId, { silent: true, keepModal: true });
+      else state.goalSelectionId = id;
+    }
+    renderQueueUi();
+    toast('Goal draft created. Activate it before its attached prompts can dispatch.');
+    if (id) await openGoalDetailModal(id);
+  } catch (error) { if (btn) btn.disabled = false; toast(apiErrorText(error)); }
+}
+function openGoalDeleteModal(id) {
+  const g = (state.goals || []).find((x) => x.id === id); if (!g) return;
+  openModal(`<h2 id="v3-modal-title">Delete this Goal?</h2>
+    <p><strong>${esc(g.title)}</strong> will be soft-deleted. Its revisions, evidence, verifications and proof are preserved; active prompt/conversation attachments are closed. Attached queued prompts are not auto-restarted.</p>
+    <div class="form-actions"><button type="button" class="btn" id="goal-delete-cancel">Cancel</button><button type="button" class="btn danger" id="goal-delete-confirm">Delete goal</button></div>`);
+  const cancel = $('#goal-delete-cancel'); if (cancel) cancel.onclick = closeModal;
+  const confirmBtn = $('#goal-delete-confirm'); if (confirmBtn) confirmBtn.onclick = () => { deleteGoal(id).catch((e) => toast(e.message)); };
+}
+async function deleteGoal(id) {
+  try {
+    await api(`/api/v1/goals/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify({ reason: 'deleted by owner from the goal affordance' }) });
+    closeModal();
+    if (state.goalSelectionId === id) state.goalSelectionId = null;
+    state.queueNotice = { tone: 'ok', text: 'Goal deleted — history, revisions and evidence are preserved.' };
+    await loadGoals({ silent: true }); await loadQueueTray({ silent: true });
+    if (state.view === 'chat') await loadChat({ silent: true });
+    renderQueueUi();
+    toast('Goal deleted (history preserved).');
+  } catch (error) {
+    closeModal();
+    state.queueNotice = { tone: 'error', text: apiErrorText(error) };
+    renderQueueUi();
+    toast(apiErrorText(error));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -4495,8 +5554,11 @@ function applyAccountScope(user) {
 }
 function resetWorkspaceMemory() {
   state.auth.epoch += 1;
-  clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer);
-  state.chatTimer = null; state.progressTimer = null; state.draftTimer = null;
+  clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer); clearTimeout(state.queueTimer);
+  state.chatTimer = null; state.progressTimer = null; state.draftTimer = null; state.queueTimer = null;
+  state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
+  state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null; state.queueLoaded = false;
+  state.goals = []; state.goalsLoaded = false; state.goalSelectionId = null; state.goalPickerContext = null; state.goalCreateContext = null;
   state.workspaces = []; state.workspacesError = null; state.projects = []; state.projectsWorkspaceId = null; state.projectsError = null;
   state.conversations = []; state.messages = []; state.actions = []; state.actionCounts = 0; state.roles = []; state.devices = []; state.remotePair = null;
   state.backlogs = []; state.backlogItems = []; state.backlogSelected = new Set(); state.progress = []; state.progressDetails = {}; state.progressExpanded = new Set(); state.pendingFiles = [];
@@ -4510,6 +5572,7 @@ function resetWorkspaceMemory() {
   const input = $('#v3-input'); if (input) input.value = '';
   const dot = $('#v3-bottom-action-dot'); if (dot) dot.hidden = true;
   const panel = $('#v3-panel'); if (panel) panel.hidden = true;
+  const queueBox = $('#v3-queue-ui'); if (queueBox) { queueBox.innerHTML = ''; queueBox.hidden = true; }
 }
 
 // --- account state resolution (status first, /me only after a signed-in status)
@@ -5419,6 +6482,7 @@ function handleViewClick(e) {
   const t = e.target.closest('button, [data-suggestion]'); if (!t) return;
   if (t.dataset.authAction) { dispatchAuthAction(t.dataset.authAction); return; }
   if (state.auth.blocked) return;
+  if (handleGoalActionClick(t)) return;
   if (t.dataset.view) { e.preventDefault(); setView(t.dataset.view); return; }
   if (t.dataset.suggestion) { const ta = $('#v3-input'); ta.value = t.dataset.suggestion; autosize(); saveDraft(); ta.focus(); return; }
   if (t.dataset.openConversation !== undefined) { if (t.dataset.openConversation) openConversation(t.dataset.openConversation); return; }
@@ -5942,6 +7006,7 @@ async function openArtifactModal(id) {
 // Static event binding
 // ---------------------------------------------------------------------------
 function bindStatic() {
+  bindQueueUi();
   $('#v3-new-chat').addEventListener('click', newChat);
   $('#v3-search-open').addEventListener('click', openPalette);
   $('#v3-palette-open').addEventListener('click', openPalette);
@@ -5968,6 +7033,8 @@ function bindStatic() {
   if (workspaceSelect) workspaceSelect.addEventListener('change', (e) => chooseWorkspaceExplicitly(e.target.value));
   window.addEventListener('popstate', () => { handlePopState().catch((error) => showNavigationError(error)); });
   $('#v3-nav').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+  const modalBox = $('#v3-modal-box');
+  if (modalBox) modalBox.addEventListener('click', handleModalGoalClick);
   $('#v3-bottom').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
   $('#v3-projects').addEventListener('click', (e) => { const b = e.target.closest('[data-project-id]'); if (b) selectProject(b.dataset.projectId); });
   $('#v3-conversations').addEventListener('click', (e) => {
@@ -6056,7 +7123,13 @@ function renderContextPanel() {
 }
 function openConversationMenuForPrompt(id) {
   const m = state.messages.find((x) => x.id === id); if (!m) return;
-  openModal(`<h2 id="v3-modal-title">${esc(m.title || m.prompt_text.slice(0, 90))}</h2><p>${esc(fmtTime(m.created_at))} · ${esc(m.status)}</p><div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap;"><button class="btn" id="msg-progress">Progress &amp; evidence</button><button class="btn" id="msg-copy">Copy prompt</button><button class="btn ghost" id="msg-close">Close</button></div>`);
+  const goals = goalsForMessage(m);
+  const goalRows = goals.map((g) => `<div class="row prompt-detail-goal-row">${goalBadgeHtml(g)}<strong>${esc(g.title)}</strong><span class="muted small">${esc(goalPercentText(g.progress))}</span><button type="button" class="btn small ghost" data-goal-open="${esc(g.id)}">Open goal</button><button type="button" class="btn small ghost" data-goal-detach-prompt="${esc(g.id)}" data-prompt-id="${esc(id)}">Detach</button></div>`).join('') || '<div class="muted small">No Goal is attached to this prompt.</div>';
+  openModal(`<h2 id="v3-modal-title">${esc(m.title || m.prompt_text.slice(0, 90))}</h2><p>${esc(fmtTime(m.created_at))} · ${esc(m.status)}</p>
+    <div class="prompt-detail-goals" role="group" aria-label="Prompt goal"><strong>Goal</strong>${goalRows}
+      <div class="row" style="margin-top:7px;"><button type="button" class="btn small" data-goal-pick="prompt" data-prompt-id="${esc(id)}">${goals.length ? 'Set another Goal…' : 'Set a Goal for this prompt…'}</button></div>
+    </div>
+    <div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap;"><button class="btn" id="msg-progress">Progress &amp; evidence</button><button class="btn" id="msg-copy">Copy prompt</button><button class="btn ghost" id="msg-close">Close</button></div>`);
   $('#msg-close').onclick = closeModal;
   $('#msg-progress').onclick = () => { closeModal(); state.progressExpanded.add(id); saveExpanded(); setView('progress').then(() => loadProgressDetail(id, { silent: true })); };
   $('#msg-copy').onclick = () => { navigator.clipboard?.writeText(m.prompt_text).then(() => toast('Prompt copied.')).catch(() => toast('Clipboard unavailable.')); closeModal(); };
@@ -6167,6 +7240,8 @@ async function init() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   ensureShellNavigation();
   ensureAccountUi();
+  ensureQueueUi();
+  ensureComposerGoalButton();
   initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
   await resolveAccount();
   if (state.auth.locked) { renderLockScreen(); return; }
