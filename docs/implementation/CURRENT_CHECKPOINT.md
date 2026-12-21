@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-228 — Reconciled live sidebar/UI Chromium E2E passed in main from w77
+
+**Status: goal round 38; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w77 (`32f9e5c`): live E2E updated to unified sidebarModel selectors/assertions; real headless Chromium in main (`SHALL_V65_LIVE_UI_E2E=1`) 1/1 pass 13.1s with default playwright-core: sidebar group order/exact modes/Work/Tools/mode views, one aria-current, Goals view seeded card, mobile drawer 390 no overflow, Discover 40 cards (5 ready/34 config-required/1 missing), queue 2 queued, git tools 2, updates preview consent token absent, theme/en-ar/reduced motion; 10 refreshed screenshots/evidence. No product code edits in w77.
+- Full suite last green **1421 tests, 1416 pass, 5 skip**; live E2E additionally passes opt-in. No active workers after this merge.
+
 ## CP-2026-12-22-227 — Unified sidebar UI and provider callback binding fix merged; 1421 tests
 
 **Status: goal round 38; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
