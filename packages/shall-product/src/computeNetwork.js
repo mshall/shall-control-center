@@ -5,6 +5,10 @@ import { randomUUID, randomBytes, createHash, timingSafeEqual } from 'node:crypt
 const now = () => new Date().toISOString();
 export const COMPUTE_HEALTH = ['online','degraded','offline','unknown'];
 export const COMPUTE_STATUSES = ['enrolled','paused','revoked'];
+export const LEASE_RECEIPT_OUTCOMES = ['succeeded','failed','cancelled'];
+const LEASE_CLAIM_ACTION = 'compute.lease_claim';
+const LEASE_RECEIPT_ACTION = 'compute.lease_receipt';
+const RECEIPT_LIMITS = Object.freeze({ summaryMaxChars: 4000, evidenceMaxItems: 50, evidenceMaxChars: 1000, artifactRefsMaxItems: 100, artifactRefMaxChars: 1000 });
 const HEARTBEAT_STALE_MS = 5 * 60 * 1000;
 const issueToken = () => `wt_${randomBytes(24).toString('hex')}`;
 const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
@@ -20,6 +24,34 @@ const list = (value, name, max = 200) => {
 };
 const nonNeg = (v, name) => { if (v == null) return null; const n = Number(v); if (!Number.isFinite(n) || n < 0) throw new Error(`${name} must be a non-negative number`); return n; };
 const posInt = (v, name, def, max = 128) => { if (v == null) return def; const n = Number(v); if (!Number.isInteger(n) || n <= 0 || n > max) throw new Error(`${name} must be an integer between 1 and ${max}`); return n; };
+const receiptList = (value, name, maxItems, maxChars = 1000) => {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > maxItems) throw new Error(`${name} must be an array of at most ${maxItems} non-empty strings`);
+  const out = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || !item.trim() || item.length > maxChars) throw new Error(`${name} must be an array of non-empty strings of at most ${maxChars} characters`);
+    out.push(item.trim());
+  }
+  return [...new Set(out)];
+};
+const optionalTimestamp = (value, name) => {
+  if (value == null) return null;
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`${name} must be an ISO-8601 timestamp`);
+  const ms = Date.parse(value);
+  if (!Number.isFinite(ms)) throw new Error(`${name} must be an ISO-8601 timestamp`);
+  return new Date(ms).toISOString();
+};
+const canonicalJson = (value) => {
+  if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v)).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(',')}}`;
+  return JSON.stringify(value);
+};
+const inTransaction = (db, fn) => {
+  if (typeof db.isTransaction === 'boolean' && db.isTransaction) return fn();
+  db.exec('BEGIN IMMEDIATE');
+  try { const out = fn(); db.exec('COMMIT'); return out; }
+  catch (error) { db.exec('ROLLBACK'); throw error; }
+};
 
 export class ComputeNetworkService {
   constructor(db) { this.db = db; }
@@ -119,6 +151,112 @@ export class ComputeNetworkService {
     this.db.prepare('UPDATE compute_leases SET status=?, updated_at=? WHERE id=?').run(status, now(), leaseId);
     return this.#leaseView(this.#leaseRow(leaseId));
   }
+  // Lease claim + worker-reported execution receipt contract. The coordinator
+  // never sends or runs commands: a claim records that the bound worker started
+  // work, and a receipt records that the worker reports it finished. Both are
+  // immutable, idempotent rows in the existing audit_events table (no migration).
+  #claimId(leaseId) { return `cnclaim_${leaseId}`; }
+  #receiptId(leaseId) { return `cnreceipt_${leaseId}`; }
+  #auditRow(id) { return this.db.prepare('SELECT * FROM audit_events WHERE id = ?').get(id) ?? null; }
+  #claimViewFromRow(row) { return row && row.action === LEASE_CLAIM_ACTION ? JSON.parse(row.payload_json) : null; }
+  #receiptViewFromRow(row) { return row && row.action === LEASE_RECEIPT_ACTION ? JSON.parse(row.payload_json) : null; }
+  #requireNewWorkerAuth(node, workerToken) {
+    // New claim/receipt operations never fall back to the legacy "no hash means
+    // open" rule: a node without a configured worker token hash must rotate one.
+    if (!node.worker_token_hash) throw new Error('compute worker token auth is required for lease claims and receipts');
+    if (!this.verifyNodeToken(node.id, workerToken)) throw new Error('compute worker token is missing or invalid');
+  }
+  #normalizeReceipt({ outcome, summary, evidence, artifactRefs, startedAt, finishedAt } = {}) {
+    if (!LEASE_RECEIPT_OUTCOMES.includes(outcome)) throw new Error(`outcome must be one of ${LEASE_RECEIPT_OUTCOMES.join(', ')}`);
+    const normalizedSummary = text(summary, 'summary', RECEIPT_LIMITS.summaryMaxChars, true);
+    const normalizedEvidence = receiptList(evidence, 'evidence', RECEIPT_LIMITS.evidenceMaxItems, RECEIPT_LIMITS.evidenceMaxChars);
+    const normalizedArtifacts = receiptList(artifactRefs, 'artifactRefs', RECEIPT_LIMITS.artifactRefsMaxItems, RECEIPT_LIMITS.artifactRefMaxChars);
+    const started = optionalTimestamp(startedAt, 'startedAt'); const finished = optionalTimestamp(finishedAt, 'finishedAt');
+    if (started && finished && Date.parse(finished) < Date.parse(started)) throw new Error('finishedAt must not be before startedAt');
+    const normalized = { outcome, summary: normalizedSummary, evidence: normalizedEvidence, artifactRefs: normalizedArtifacts, startedAt: started, finishedAt: finished };
+    const fingerprint = createHash('sha256').update(canonicalJson(normalized)).digest('hex');
+    return { ...normalized, fingerprint };
+  }
+  claimLease(leaseId, { workerId, workerToken } = {}) {
+    const row = this.#leaseRow(leaseId); if (!row) throw new Error('compute lease not found');
+    const node = this.#nodeRow(row.node_id); if (!node) throw new Error('compute node not found');
+    this.#requireNewWorkerAuth(node, workerToken);
+    const worker = text(workerId, 'workerId', 160, true);
+    if (row.worker_id !== worker) throw new Error('worker does not hold this lease');
+    const claimId = this.#claimId(leaseId); const existing = this.#auditRow(claimId);
+    if (existing) return this.#claimViewFromRow(existing);
+    if (row.status !== 'active') throw new Error(`lease is ${row.status}; only active leases can be claimed`);
+    if (Date.parse(row.lease_expires_at) <= Date.now()) { this.#expireLeases(); throw new Error('lease expired; acquire new work instead of claiming'); }
+    if (node.status !== 'enrolled') throw new Error(`compute node is ${node.status}; it cannot claim work`);
+    if (Date.now() - Date.parse(node.last_heartbeat_at) > HEARTBEAT_STALE_MS) throw new Error('compute node heartbeat is stale; send heartbeat before claiming work');
+    const at = now();
+    const payload = { id: claimId, leaseId: row.id, nodeId: row.node_id, projectId: row.project_id, workerId: row.worker_id, taskRef: row.task_ref, classification: row.classification, leaseExpiresAt: row.lease_expires_at, claimedAt: at,
+      execution: { mode: 'worker_reported_only', coordinatorExecutes: false, workerExecutesLocally: true, outcomes: [...LEASE_RECEIPT_OUTCOMES], limits: RECEIPT_LIMITS } };
+    return inTransaction(this.db, () => {
+      const raced = this.#auditRow(claimId); if (raced) return this.#claimViewFromRow(raced);
+      this.db.prepare('INSERT INTO audit_events (id,ts,user_id,project_id,action,payload_json) VALUES (?,?,?,?,?,?)').run(claimId, at, node.owner_user_id ?? null, row.project_id, LEASE_CLAIM_ACTION, JSON.stringify(payload));
+      return this.#claimViewFromRow(this.#auditRow(claimId));
+    });
+  }
+  getLeaseClaim(leaseId) { return this.#claimViewFromRow(this.#auditRow(this.#claimId(leaseId))); }
+  getLeaseReceipt(leaseId) { return this.#receiptViewFromRow(this.#auditRow(this.#receiptId(leaseId))); }
+  submitLeaseReceipt(leaseId, { workerId, workerToken, outcome, summary, evidence, artifactRefs, startedAt, finishedAt } = {}) {
+    const row = this.#leaseRow(leaseId); if (!row) throw new Error('compute lease not found');
+    const node = this.#nodeRow(row.node_id); if (!node) throw new Error('compute node not found');
+    this.#requireNewWorkerAuth(node, workerToken);
+    const worker = text(workerId, 'workerId', 160, true);
+    if (row.worker_id !== worker) throw new Error('worker does not hold this lease');
+    const normalized = this.#normalizeReceipt({ outcome, summary, evidence, artifactRefs, startedAt, finishedAt });
+    const receiptId = this.#receiptId(leaseId); const existing = this.#auditRow(receiptId);
+    if (existing) {
+      const view = this.#receiptViewFromRow(existing);
+      if (view.fingerprint !== normalized.fingerprint) throw new Error('a different execution receipt is already recorded for this lease');
+      return view;
+    }
+    const claimId = this.#claimId(leaseId);
+    if (!this.#auditRow(claimId)) throw new Error('lease must be claimed before a receipt can be submitted');
+    if (row.status !== 'active') throw new Error(`lease is ${row.status}; only active claimed leases can accept a receipt`);
+    if (Date.parse(row.lease_expires_at) <= Date.now()) { this.#expireLeases(); throw new Error('lease expired; receipt not accepted'); }
+    if (node.status !== 'enrolled') throw new Error(`compute node is ${node.status}; it cannot submit receipts`);
+    const at = now(); const nextStatus = normalized.outcome === 'succeeded' ? 'completed' : 'released';
+    const payload = { id: receiptId, leaseId: row.id, nodeId: row.node_id, projectId: row.project_id, workerId: row.worker_id, taskRef: row.task_ref, classification: row.classification, claimId,
+      ...normalized, recordedAt: at, leaseStatusAfter: nextStatus };
+    const written = inTransaction(this.db, () => {
+      const raced = this.#auditRow(receiptId);
+      if (raced) {
+        const view = this.#receiptViewFromRow(raced);
+        if (view.fingerprint !== normalized.fingerprint) throw new Error('a different execution receipt is already recorded for this lease');
+        return view;
+      }
+      const current = this.#leaseRow(leaseId);
+      if (!current || current.status !== 'active') throw new Error(`lease is ${current?.status ?? 'missing'}; only active claimed leases can accept a receipt`);
+      if (Date.parse(current.lease_expires_at) <= Date.now()) {
+        this.db.prepare("UPDATE compute_leases SET status='expired', updated_at=? WHERE id=? AND status='active'").run(at, leaseId);
+        return null;
+      }
+      this.db.prepare('INSERT INTO audit_events (id,ts,user_id,project_id,action,payload_json) VALUES (?,?,?,?,?,?)').run(receiptId, at, node.owner_user_id ?? null, row.project_id, LEASE_RECEIPT_ACTION, JSON.stringify(payload));
+      this.db.prepare("UPDATE compute_leases SET status=?, updated_at=? WHERE id=? AND status='active'").run(nextStatus, at, leaseId);
+      return this.#receiptViewFromRow(this.#auditRow(receiptId));
+    });
+    if (!written) throw new Error('lease expired; receipt not accepted');
+    return written;
+  }
+  listLeaseReceipts({ projectId = null, nodeId = null, outcome = null, limit = 100 } = {}) {
+    if (outcome != null && !LEASE_RECEIPT_OUTCOMES.includes(outcome)) throw new Error(`outcome must be one of ${LEASE_RECEIPT_OUTCOMES.join(', ')}`);
+    const cap = posInt(limit, 'limit', 100, 500);
+    let sql = 'SELECT * FROM audit_events WHERE action = ?'; const args = [LEASE_RECEIPT_ACTION];
+    if (projectId) { sql += ' AND project_id = ?'; args.push(projectId); }
+    sql += ' ORDER BY ts DESC, rowid DESC';
+    const out = [];
+    for (const row of this.db.prepare(sql).all(...args)) {
+      const view = this.#receiptViewFromRow(row);
+      if (nodeId && view.nodeId !== nodeId) continue;
+      if (outcome && view.outcome !== outcome) continue;
+      out.push(view);
+      if (out.length >= cap) break;
+    }
+    return out;
+  }
   recoverExpiredLeases() { const count = this.#expireLeases(); return { recovered: count, active: this.db.prepare("SELECT COUNT(*) c FROM compute_leases WHERE status='active'").get().c }; }
   listLeases({ projectId = null, nodeId = null, status = null } = {}) {
     this.#expireLeases();
@@ -133,6 +271,8 @@ export class ComputeNetworkService {
     this.#expireLeases(); const nodes = this.listNodes({ ownerUserId }); const leases = this.listLeases();
     const byNodeStatus = {}; for (const n of nodes) { byNodeStatus[n.status] = (byNodeStatus[n.status] ?? 0) + 1; }
     const byLeaseStatus = {}; for (const l of leases) { byLeaseStatus[l.status] = (byLeaseStatus[l.status] ?? 0) + 1; }
-    return { nodes: nodes.length, byNodeStatus, leases: leases.length, byLeaseStatus, activeLeases: leases.filter((l) => l.status === 'active').length, note: 'Compute workers are separate from remote-control devices. One authoritative host coordinator; no task execution is started by a lease record.' };
+    const receiptRows = this.db.prepare('SELECT payload_json FROM audit_events WHERE action = ?').all(LEASE_RECEIPT_ACTION);
+    const byReceiptOutcome = {}; for (const r of receiptRows) { const outcome = JSON.parse(r.payload_json).outcome; byReceiptOutcome[outcome] = (byReceiptOutcome[outcome] ?? 0) + 1; }
+    return { nodes: nodes.length, byNodeStatus, leases: leases.length, byLeaseStatus, activeLeases: leases.filter((l) => l.status === 'active').length, receipts: receiptRows.length, byReceiptOutcome, note: 'Compute workers are separate from remote-control devices. One authoritative host coordinator; no task execution is started by a lease record.' };
   }
 }
