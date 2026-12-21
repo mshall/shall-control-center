@@ -20,6 +20,7 @@ import {
 } from './context.js';
 
 export * from './context.js';
+export * from './worktrees.js';
 export { DurablePromptScheduler } from './scheduler.js';
 export {
   LocalCodingAgent, CodingAgentError, ollamaCodingModel, defaultVerificationCommand,
