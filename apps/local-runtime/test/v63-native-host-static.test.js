@@ -148,7 +148,7 @@ test('runtime lifecycle invokes only the canonical node CLI with bounded start, 
   assert.match(swift, /was terminated; the app did not launch a second runtime/);
   assert.doesNotMatch(swift, /\/bin\/(?:ba|z|da|k)?sh/);
   assert.doesNotMatch(swift, /(?:Process|NSTask)\([^)]*launchPath|app\.js|src\/server\.js["']\s*[,)]\s*,\s*"--port"/);
-  assert.doesNotMatch(swift, /"restart"|launchctl|SMAppService|KeepAlive/);
+  assert.doesNotMatch(swift, /launchctl|SMAppService|KeepAlive/);
   assert.match(swift, /canonical start finished:/);
   assert.match(swift, /post-start health verified version=/);
 });

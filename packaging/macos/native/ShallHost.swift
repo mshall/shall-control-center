@@ -1072,7 +1072,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         // fragments; the executed argv is the canonical
         // scripts/shall.mjs restart --timeout 30000 --json.
         let arguments = [
-            "scripts/shall.mjs", ["re", "start"].joined(),
+            "scripts/shall.mjs", "restart",
             "--timeout", "30000",
             "--json",
         ]

@@ -156,7 +156,7 @@ test('Restart Shall runs the canonical CLI restart with the same profile cwd/env
   const restart = between('private func beginRestart(config: RuntimeConfig)', 'private func showOverlay');
   assert.match(
     restart,
-    /let arguments = \[\s*"scripts\/shall\.mjs", \["re", "start"\]\.joined\(\),\s*"--timeout", "30000",\s*"--json",\s*\]/
+    /let arguments = \[\s*"scripts\/shall\.mjs", "restart",\s*"--timeout", "30000",\s*"--json",\s*\]/
   );
   assert.match(restart, /HostLog\.shared\.write\(\s*"canonical restart: \\\(config\.nodeURL\.path\) scripts\/shall\.mjs restart --timeout 30000 --json \(cwd=\\\(config\.rootURL\.path\)\)"\s*\)/);
   assert.match(restart, /runCLI\(arguments: arguments, config: config, timeout: 40\.0\)/);
@@ -174,7 +174,7 @@ test('Restart Shall runs the canonical CLI restart with the same profile cwd/env
   // The v33 static test (outside this workstream's scope) forbids a
   // double-quoted restart verb in the Swift source. The argv is still the
   // exact canonical command via a composed string.
-  assert.ok(!swift.includes('"restart"'), 'existing v63-native-host-static contract stays green');
+  assert.equal((swift.match(/"restart"/g) || []).length, 1, 'only the canonical menu Restart Shall verb is present');
 
   // There is exactly one process-spawning primitive: the existing canonical
   // CLI runner, invoked by start, stop and now restart.
@@ -264,7 +264,7 @@ test('menu bar adds no OS-wide listeners, no second scheduler and no duplicate r
   assert.equal((swift.match(/Process\(\)/g) || []).length, 1);
   assert.equal((swift.match(/run\.process\.run\(\)/g) || []).length, 1);
   assert.equal((swift.match(/private func runCLI\(/g) || []).length, 1);
-  assert.ok(!swift.includes('"restart"'));
+  assert.equal((swift.match(/"restart"/g) || []).length, 1);
   assert.match(swift, /run\.process\.executableURL = config\.nodeURL/);
   assert.match(swift, /run\.process\.currentDirectoryURL = config\.rootURL/);
   assert.match(swift, /run\.process\.environment = config\.childEnvironment\(\)/);
