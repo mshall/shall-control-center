@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "kind": "shall-control-center/v64-stable-package-cold-qa",
+  "generatedAt": "2026-12-21T19:24:55.239Z",
+  "verdict": "pass",
+  "label": "VERIFIED_TEST — real ad-hoc Stable staging app + DMG, cold-launched via LaunchServices on an isolated port and temp HOME",
+  "environment": {
+    "platform": "darwin",
+    "osType": "Darwin",
+    "osRelease": "27.0.0",
+    "arch": "arm64",
+    "macProductVersion": "27.0.1",
+    "macBuildVersion": "26A434",
+    "node": "v24.15.0",
+    "chrome": "Google Chrome 159.0.8154.113",
+    "headless": true
+  },
+  "source": {
+    "branch": "swarm/v64-stable-package-qa",
+    "codeCommit": "6e38a1dfa20cc77144bd95d2a7f76406bcd0ee81",
+    "baseCommit": "6041055e16e089883079b5171f706dbb4c20f386",
+    "trackedDirty": false,
+    "buildSource": "temporary git clone of HEAD; deleted before the cold launch",
+    "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/source",
+    "existedBeforeDelete": true,
+    "existsAfterDelete": false,
+    "launchHappenedAfterDeletion": true,
+    "gitStatusAtBuildDriverStart": "(clean)"
+  },
+  "artifact": {
+    "outputDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/out",
+    "appPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/out/Shall Control Center.app",
+    "appFileName": "Shall Control Center.app",
+    "dmgPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/out/Shall-Control-Center-3.1.0.dmg",
+    "dmgSizeBytes": 98491470,
+    "dmgSha256": "a281d38b2cdbc8062205d6de92d871fd249617c62c68dd230558aef16862b460",
+    "appFileCount": 1252,
+    "appSymlinkCount": 29,
+    "appTotalBytes": 252481404,
+    "manifestPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/out/package-manifest.json",
+    "manifestSha256": "6be48b571ed108a016889d2ce108afba9489b6dcd07407c5cefddc3f89468f56",
+    "manifest": {
+      "channel": "stable",
+      "appName": "Shall Control Center",
+      "bundleId": "com.shall.controlcenter.personal",
+      "version": "3.1.0",
+      "build": "301",
+      "port": 58869,
+      "profileName": "shall-control-center",
+      "source": {
+        "commit": "6e38a1dfa20cc77144bd95d2a7f76406bcd0ee81",
+        "branch": "swarm/v64-stable-package-qa",
+        "trackedDirty": false
+      },
+      "signing": {
+        "mode": "ad-hoc",
+        "developerId": false,
+        "notarized": false
+      },
+      "verification": {
+        "plistLint": true,
+        "codesignVerified": true,
+        "bundleId": "com.shall.controlcenter.personal",
+        "noPersonalData": true,
+        "structureMissing": [],
+        "dmgHdiutilVerify": true,
+        "dmgAttachCheck": true
+      },
+      "node": {
+        "version": "v24.15.0",
+        "platform": "darwin arm64",
+        "sha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+        "relativePath": "Contents/Helpers/node"
+      },
+      "dmg": {
+        "file": "Shall-Control-Center-3.1.0.dmg",
+        "size": 98491470,
+        "sha256": "a281d38b2cdbc8062205d6de92d871fd249617c62c68dd230558aef16862b460"
+      },
+      "app": {
+        "directory": "Shall Control Center.app",
+        "fileCount": 1252,
+        "symlinkCount": 29,
+        "totalBytes": 252481404
+      },
+      "inputs": {
+        "hostSourceSha256": "43839432b874f909859e088d6b8727b805a1b8a52c3d372af0ca412a8618e848",
+        "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+        "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+        "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+        "packageLockSha256": "20c06e699f26e030e66984c2d06d565cd78f67f190d1eb517b546d1495c3163f",
+        "packageInfoSha256": "66d483ba6e7425d49d80f6685fe0acffd907f12f13bd5762b5cebbc25a3d5377"
+      }
+    },
+    "packageInfo": {
+      "schema": 1,
+      "product": "Shall Control Center",
+      "channel": "stable",
+      "appName": "Shall Control Center",
+      "bundleId": "com.shall.controlcenter.personal",
+      "version": "3.1.0",
+      "build": "301",
+      "profileName": "shall-control-center",
+      "port": 58869,
+      "sourceCommit": "6e38a1dfa20cc77144bd95d2a7f76406bcd0ee81",
+      "sourceBranch": "swarm/v64-stable-package-qa",
+      "sourceTrackedDirty": false,
+      "bundledNodeVersion": "v24.15.0",
+      "bundledNodePlatform": "darwin arm64",
+      "staging": true,
+      "signing": "ad-hoc",
+      "notarized": false,
+      "developerId": false
+    },
+    "buildMs": 47044,
+    "verifyAfterSourceDeleted": {
+      "exitStatus": 0,
+      "ok": true
+    },
+    "coldAppPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/Applications/Shall Control Center.app",
+    "coldHostSha256": "c33c08dac1234e104d7d24e62859e3b613bd9ea09f6c31a61c16ef446969b4d2"
+  },
+  "coldLaunch": {
+    "mechanism": "LaunchServices open -n -F --env ... <cold app from DMG>",
+    "port": 58869,
+    "path": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "noSystemNode": {
+      "resolved": false,
+      "exitStatus": 127,
+      "stderr": "env: node: No such file or directory"
+    },
+    "ambientDecoyEnv": {
+      "PORT": "3995",
+      "SHALL_PORT": "3995",
+      "SHALL_ROOT": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-56-stable-package-qa",
+      "SHALL_STATE_DIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/decoy-state",
+      "SHALL_HOST_CONFIG": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/decoy-config"
+    },
+    "home": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home",
+    "tempDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/tmp",
+    "launchMsToHealth": 3049,
+    "health": {
+      "status": "ok",
+      "app": "Shall Control Center",
+      "version": "0.1.0",
+      "dataProfile": {
+        "id": "data",
+        "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home/Library/Application Support/shall-control-center/data"
+      },
+      "time": "2026-12-21T19:24:50.719Z"
+    },
+    "dataProfileIsTempHome": true,
+    "host": {
+      "pid": 35676,
+      "argv": "35676 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/Applications/Shall Control Center.app/Contents/MacOS/ShallHost --config /var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home/Library/Application Support/shall-control-center/runtime-config"
+    },
+    "runtime": {
+      "pid": 36525,
+      "argv": "36525 /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/Applications/Shall Control Center.app/Contents/Helpers/node /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/Applications/Shall Control Center.app/Contents/Resources/runtime/apps/local-runtime/src/server.js --port 58869"
+    },
+    "singleHostProcess": true,
+    "singleRuntimeProcess": true,
+    "singleListenerOnPort": true,
+    "argvReferencesSourceCheckout": false,
+    "argvBundledPathsOnly": true,
+    "launchEnvironmentSpecified": {
+      "HOME": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home",
+      "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+      "TMPDIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/tmp",
+      "LANG": "en_US.UTF-8"
+    },
+    "psEnvironmentProbe": "unavailable on this macOS 27 host (ps eww and ps -E both showed only the command)",
+    "tempHomeConfig": {
+      "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home/Library/Application Support/shall-control-center/runtime-config",
+      "sha256": "9978edd3af35a51a570218cdaa78a3e261e8138da854e26bab42cd695b05f136",
+      "mode": "600",
+      "contents": "# runtime profile for Shall Control Center (stable) - generated by the app launcher\nSHALL_ROOT='/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/Applications/Shall Control Center.app/Contents/Resources/runtime'\nSHALL_NODE_BIN='/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/Applications/Shall Control Center.app/Contents/Helpers/node'\nSHALL_PORT='58869'\nSHALL_STATE_DIR='/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home/Library/Application Support/shall-control-center'\n"
+    },
+    "tempHomeHostLog": {
+      "path": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home/Library/Logs/Shall Control Center/native-host.log",
+      "sha256": "bf07bcc865c1835afb20315b9e66e58c50389b622275e4884f720cdfc410c69d",
+      "bytes": 1727,
+      "configurationLoadedPort": 58869,
+      "workspaceLoaded": true,
+      "failureMarkers": false
+    },
+    "ownerIsolation": {
+      "ownerListener3995PidsBefore": [
+        "33383"
+      ],
+      "ownerListener3995PidsAfter": [
+        "33383"
+      ],
+      "ownerListenerPidsUnchanged": true,
+      "ownerHostLogStatBefore": {
+        "size": 15567,
+        "mtimeMs": 1797881027568.4026,
+        "mtime": "2026-12-21T19:23:47.568Z",
+        "ino": 371260780
+      },
+      "ownerHostLogStatAfter": {
+        "size": 15567,
+        "mtimeMs": 1797881027568.4026,
+        "mtime": "2026-12-21T19:23:47.568Z",
+        "ino": 371260780
+      },
+      "ownerHostLogStatUnchanged": true,
+      "ownerHostLogMentionsTempHome": false
+    },
+    "http": {
+      "v3": {
+        "status": 200,
+        "bytes": 35307,
+        "sha256": "119ff8b1a5343d9349e8af2b859e633505c7bd9986ac51217b60a9a808b7aa50",
+        "contentType": "text/html; charset=UTF-8"
+      },
+      "clientJs": {
+        "status": 200,
+        "bytes": 709029,
+        "sha256": "f53cd52137cd220a97f49327e36d460463f0361aeb79a4a407405d6375c309cd",
+        "matchesBundledSource": true
+      },
+      "styleCss": {
+        "status": 200,
+        "bytes": 49987,
+        "sha256": "32f90d93ece1e15b69ded51dac683f7f8bd0a8538b98585d7d02c136fdcdd192"
+      },
+      "iconPng": {
+        "status": 200,
+        "bytes": 4063,
+        "sha256": "0015e8697420b80482648e3b37d36a0e84e3e12684f07c6d2a0aa0348b6e6b0f"
+      },
+      "logoLightSvg": {
+        "status": 200,
+        "bytes": 8954,
+        "sha256": "eacf3dca91573805872c40f8c672afcc03fe82f52ee430a917cb133223e00c9b"
+      },
+      "webmanifest": {
+        "status": 200,
+        "bytes": 847,
+        "sha256": "adabb0baeb38e07bfb59082f576bc338e1001c851df65a1e30dc9bd9657447d4"
+      }
+    },
+    "accountUi": {
+      "servedClientMarkers": {
+        "v3-account-button": 9,
+        "v3-account-menu": 8,
+        "v3-account-settings": 7,
+        "Account &amp; Login": 7,
+        "Account & Login": 10,
+        "Not signed in": 13,
+        "Account status unavailable": 3,
+        "Local workspace": 4
+      },
+      "styleHasAccountClasses": true,
+      "chromeHeadless": {
+        "available": true,
+        "binary": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "version": "Google Chrome 159.0.8154.113",
+        "dom": {
+          "status": 0,
+          "signal": null,
+          "error": null,
+          "bytes": 47329,
+          "markers": {
+            "v3-account-button": 2,
+            "v3-account-menu": 2,
+            "v3-account-settings": 0,
+            "Account &amp; Login": 2,
+            "Local workspace": 1,
+            "Not signed in": 1,
+            "Checking account": 1
+          }
+        },
+        "screenshot": {
+          "sourceFile": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/stable-v3.png",
+          "sha256": "79f52f27c32ac1d049bcb99a210f38180c3a693102143b7a8c293076f3064652",
+          "bytes": 85029,
+          "width": 1440,
+          "height": 1000,
+          "status": 0
+        }
+      }
+    }
+  },
+  "quit": {
+    "mechanism": "PID-targeted NSRunningApplication.terminate() (AppKit) from /usr/bin/swift, delivered as quit Apple event to the staged host PID only",
+    "helperOutput": "targeted NSRunningApplication.terminate() pid=35676 bundle=com.shall.controlcenter.personal",
+    "hostPid": 35676,
+    "runtimePid": 36525,
+    "bundleId": "com.shall.controlcenter.personal",
+    "hostExited": true,
+    "hostExitMs": 302,
+    "portClosedMs": 399,
+    "healthAfterQuit": {
+      "reachable": false
+    },
+    "runtimePidGone": true,
+    "portListenerClosed": true,
+    "pidMetadataRemoved": true,
+    "remainingColdProcesses": 0,
+    "canonicalStop": {
+      "ok": true,
+      "command": "stop",
+      "code": 0,
+      "state": "stopped",
+      "stopped": true,
+      "pid": 36525,
+      "port": 58869,
+      "host": "127.0.0.1",
+      "url": "http://127.0.0.1:58869/",
+      "pidFile": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-stable-final-WVTi28/cold/home/Library/Application Support/shall-control-center/run/local-runtime.json",
+      "removedPidFile": true,
+      "forced": false,
+      "healthVerified": true,
+      "hardKilled": false,
+      "profile": null
+    },
+    "hostLogFinalMarkers": {
+      "terminationRequested": true,
+      "canonicalStopFinished": true,
+      "stopConfirmedHealthDown": true
+    },
+    "hostLogFinalSha256": "14d574189f8c5fc988e353b10aae01d9ab2a2076d2f3f05f9ff4eaf8adade7b5"
+  },
+  "tests": {
+    "coldGuiTest": {
+      "command": "SHALL_V64_COLD_GUI=1 node --test apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "result": "2 pass / 0 fail (29,354 ms)",
+      "log": "/tmp/shall-v64-cold-test-run2.log"
+    },
+    "coldGuiTestDefault": {
+      "command": "node --test apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "result": "1 pass / 1 skipped (GUI test opt-in)"
+    },
+    "existingPackageSuite": {
+      "command": "node --test apps/local-runtime/test/v64-package.test.js",
+      "result": "6 pass / 0 fail (39,855 ms)",
+      "log": "/tmp/shall-v64-package-suite.log"
+    }
+  },
+  "fix": {
+    "defect": "Swift FileManager.homeDirectoryForCurrentUser ignores HOME (uses passwd home) unless CFFIXED_USER_HOME is set, so a temp-HOME launch would write the native host log into the real ~/Library/Logs/Shall Control Center.",
+    "change": "The generated launcher now exports CFFIXED_USER_HOME=\"$HOME\" before execing ShallHost (scripts/v64-package-helpers.mjs).",
+    "proof": "Host log was written under temp HOME and the owner host-log stat/content was unchanged (ownerHostLogMentionsTempHome=false)."
+  },
+  "limits": [
+    "Ad-hoc signed only: no Developer ID signature, no notarization, no Gatekeeper distribution claim. spctl not claimed.",
+    "Native WKWebView window was launched by the real host and the host logged workspace loaded path=/v3; DOM/screenshot evidence comes from a separate headless Chrome render of the same served page, not a capture of the WKWebView window (screen-capture permission unavailable in this session).",
+    "Staging artifact only: nothing installed into /Applications; build/launch used temp dirs; port 3995 owner listener untouched.",
+    "vendor/cezar is not bundled; source-worktree features and SDK-dependent jobs were not exercised.",
+    "Reproducibility caveat: DMG bytes are not promised to be bit-identical across builds (volume UUID/timestamps); manifest hashes pin this build.",
+    "Test machine: macOS 27.0.1, arm64; bundled Node v24.15.0 arm64 slice executed only."
+  ]
+}
