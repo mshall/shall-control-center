@@ -2,6 +2,7 @@
 
 **Status:** BUILT · LIVE_BROWSER_VERIFIED with headless Chromium 161.0.8219.4 (Playwright 1.66.1) · **not merged, not pushed**
 **Worker:** `w85-updates-apply-e2e` · **Branch:** `swarm/v64-updates-apply-e2e` · **Base:** `722a7dd`
+**Code commit:** `7234eec070289bafe80d5ce293264251019312d4` (E2E + `updateCenter.js` fixes + 2 regressions + evidence + 9 screenshots; this docs-only update adds the SHA)
 **Worktree:** `.worktrees/worker-85-updates-apply-e2e`
 **Timeline:** tree `tree-4f4d64d567ae884a` · task `v64-updates-apply-e2e`
 **As of:** 2026-12-22 01:08 (Asia/Dubai)
