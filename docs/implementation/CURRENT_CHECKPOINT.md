@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-216/217 — Wave-4 parallel merges complete; full suite 1231 green
+
+**Status: goal round 34; V6.5/V6.4 active; real Google login unverified; live verified vendors 4/40; plugin/update/auth UI wiring pending.**
+
+- Merged w54 auth lock/reauth/all-session revoke/session routes (5 tests); w55 plugin connection lifecycle backend (18); w56 real packaged Stable DMG cold launch with bundled Node/source-free/temp HOME/port/clean quit (2 tests; CFFIXED_USER_HOME log fix); w52 /v3 inline queue tray + Goals UI (15); w57 native Dock menu + opt-in Quick Chat hotkey/panel (9, compiled/static, no live hotkey); w58 principal authorization core (15 tests; not wired); w59 update center UI module (22; not wired). Fixed auth test clock flake via clock offset and short pairing-token flake (8-char always 6-8 alphanumeric).
+- Full suite **1231 tests, 1228 pass, 0 fail, 3 skipped**. Remaining major integration: serve/wire pluginDiscover/catalog/tools picker + real icons; wire updateCenter/update routes; wire principal authz into routes for A05/A06/A07/A09; complete schedule/quick controls/sidebar IA; rebuild/reinstall native app with Dock/Quick Chat; real Google/vendor credentials/Dock re-pin manual.
+
 ## CP-2026-12-21-215 — V6.5 plugin Discover/Tools picker UI module merged from w53; 1145 tests
 
 **Status: goal round 34; V6.5/V6.4 active; live verified plugins 4/40; real Google login unverified.**
