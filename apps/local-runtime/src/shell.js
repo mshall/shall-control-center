@@ -411,6 +411,15 @@ export function renderShell({ brand }) {
 // ---------- tabs ----------
 const tabs = document.querySelectorAll('nav#tabs button');
 const loaded = {};
+// Project-scoped APIs take the explicit active sidebar project as projectId.
+// The browser never relies on the server's active_project setting.
+function activeProjectId() {
+  return document.querySelector('.proj.active')?.dataset.pid ?? null;
+}
+function scopedUrl(path, pid) {
+  const id = pid ?? activeProjectId();
+  return id ? path + (path.includes('?') ? '&' : '?') + 'projectId=' + encodeURIComponent(id) : null;
+}
 function showTab(name) {
   tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
@@ -480,7 +489,10 @@ async function loadProjects() {
   }));
   el.querySelectorAll('.proj').forEach((d) => d.addEventListener('click', async () => {
     await fetch('/api/v1/projects/' + d.dataset.pid + '/activate', { method: 'POST' });
-    Object.keys(loaded).forEach((k) => delete loaded[k]); // force tab reloads under the new project
+    // Drop every cached scoped view so the newly active project is re-fetched.
+    Object.keys(loaded).forEach((k) => delete loaded[k]);
+    document.getElementById('detail-body').innerHTML = '';
+    closeModal();
     await loadProjects();
     loadInitiatives();
     showTab(document.querySelector('nav#tabs button.active')?.dataset.tab ?? 'overview');
@@ -539,6 +551,7 @@ function newProjectModal() {
     Object.keys(loaded).forEach((k) => delete loaded[k]);
     await loadProjects();
     loadInitiatives();
+    showTab(document.querySelector('nav#tabs button.active')?.dataset.tab ?? 'overview');
   });
 }
 document.getElementById('new-project-btn').addEventListener('click', newProjectModal);
@@ -647,7 +660,10 @@ const DETAILS = {
   workItems: {
     title: 'Work Items', sub: 'Everything on the guarded workflow board, grouped by stage.',
     load: async () => {
-      const { stages } = await fetch('/api/v1/flow/board-full').then(r => r.json());
+      const url = scopedUrl('/api/v1/flow/board-full');
+      if (!url) return emptyCard('Select or create a project to see its work items.');
+      const { stages } = await fetch(url).then(r => r.json());
+      if (!stages) return emptyCard('Select or create a project to see its work items.');
       const names = Object.keys(stages).filter((k) => stages[k].length);
       if (!names.length) return emptyCard('No work items yet — draft one in the Command Center.');
       return names.map((stage) =>
@@ -700,7 +716,7 @@ async function openDetail(kind) {
 
 async function openProject(id) {
   await openCustom('Project workspace', 'Context, structure, and domain knowledge for this project.', async () => {
-    const d = await fetch('/api/v1/projects/' + id + '/context').then(r => r.json());
+    const d = await fetch('/api/v1/projects/' + id + '/context?projectId=' + encodeURIComponent(id)).then(r => r.json());
     const gh = await fetch('/api/v1/projects/' + id + '/github').then(r => r.json()).catch(() => null);
     if (!d.project) return emptyCard('Project not found.');
     const p = d.project;
@@ -767,8 +783,10 @@ function routingCard(r, workItemId) {
 
 async function openWorkItem(id) {
   await openCustom('Work item ' + id, 'Full record, transition history, and assigned team.', async () => {
-    const d = await fetch('/api/v1/flow/' + id).then(r => r.json());
-    if (!d.item) return emptyCard('Work item not found.');
+    const pid = activeProjectId();
+    if (!pid) return emptyCard('Select or create a project first.');
+    const d = await fetch('/api/v1/flow/' + encodeURIComponent(id) + '?projectId=' + encodeURIComponent(pid)).then(r => r.json());
+    if (!d.item) return emptyCard('Work item not found in the active project.');
     const w = d.item;
     const ev = (h) => { try { return JSON.parse(h.evidence_json).evidence ?? ''; } catch { return ''; } };
     const hist = (d.history ?? []).map((h) =>
@@ -847,7 +865,7 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
   if (action === 'decompose-wi') {
     btn.disabled = true;
     btn.textContent = 'Decomposing…';
-    const res = await fetch('/api/v1/flow/' + id + '/decompose', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.json()).catch(() => null);
+    const res = await fetch('/api/v1/flow/' + id + '/decompose', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: activeProjectId() }) }).then(r => r.json()).catch(() => null);
     if (res && res.children) {
       showInfoModal('Backlog generated', res.children.length
         ? 'Created ' + res.children.length + ' child items in the backlog (' + (res.mode === 'rules+llm' ? 'rule templates + local model assist' : 'rule templates') + '):<ul style="margin:10px 0 0 18px;">' + res.children.map((ch) => '<li>' + esc(ch.title) + ' <span class="badge info">' + esc(ch.kind) + '</span></li>').join('') + '</ul>'
@@ -862,7 +880,7 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
   if (action === 'route-wi') {
     btn.disabled = true;
     btn.textContent = 'Routing…';
-    const res = await fetch('/api/v1/flow/' + id + '/route', { method: 'POST' }).then(r => r.json()).catch(() => null);
+    const res = await fetch('/api/v1/flow/' + id + '/route', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: activeProjectId() }) }).then(r => r.json()).catch(() => null);
     if (res && res.decision) {
       openWorkItem(id);
     } else {
@@ -872,7 +890,7 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
     }
   }
   if (action === 'restore-wi') {
-    await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST' }).catch(() => {});
+    await fetch('/api/v1/flow/' + id + '/restore', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: activeProjectId() }) }).catch(() => {});
     showTab('kanban');
   }
   if (action === 'import-repo') {
@@ -896,7 +914,7 @@ document.getElementById('detail-body').addEventListener('click', async (e) => {
     }
   }
   if (action === 'export-context') {
-    const pkg = await fetch('/api/v1/projects/' + id + '/context/export').then(r => r.json()).catch(() => null);
+    const pkg = await fetch('/api/v1/projects/' + id + '/context/export?projectId=' + encodeURIComponent(id)).then(r => r.json()).catch(() => null);
     if (pkg) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' }));
@@ -940,7 +958,16 @@ document.getElementById('cockpit-stop').addEventListener('click', async () => {
 // ---------- kanban ----------
 const STAGE_LABELS = ['backlog','to_do','in_progress','code_review','testing','done','blocked','waiting_for_authorized_execution_capacity'];
 async function loadKanban() {
-  const { stages, deleted } = await fetch('/api/v1/flow/board-full').then(r => r.json()).catch(() => ({ stages: {}, deleted: [] }));
+  const url = scopedUrl('/api/v1/flow/board-full');
+  if (!url) {
+    document.getElementById('kanban-board').innerHTML = '<div class="card"><div class="l">Select or create a project to open its Kanban board.</div></div>';
+    return;
+  }
+  const { stages, deleted } = await fetch(url).then(r => r.json()).catch(() => ({ stages: {}, deleted: [] }));
+  if (!stages) {
+    document.getElementById('kanban-board').innerHTML = '<div class="card"><div class="l">Could not load the Kanban board for the active project.</div></div>';
+    return;
+  }
   const cols = STAGE_LABELS.filter((s) => (stages[s] ?? []).length || ['backlog','to_do','in_progress','code_review','testing','done'].includes(s));
   let html = cols.map((stage) =>
     '<div class="col" data-stage="' + esc(stage) + '"><h4><span>' + esc(stage.replaceAll('_', ' ')) + '</span><span class="count">' + (stages[stage] ?? []).length + '</span></h4>' +
@@ -969,7 +996,7 @@ document.getElementById('kanban-board').addEventListener('click', async (e) => {
   }
   const restoreBtn = e.target.closest('[data-restore]');
   if (restoreBtn) {
-    await fetch('/api/v1/flow/' + restoreBtn.dataset.restore + '/restore', { method: 'POST' }).catch(() => {});
+    await fetch('/api/v1/flow/' + restoreBtn.dataset.restore + '/restore', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: activeProjectId() }) }).catch(() => {});
     loadKanban();
     return;
   }
@@ -983,7 +1010,7 @@ async function moveWorkItem(id, to) {
     evidence = prompt('Evidence is required to enter ' + to + ' (spec §163):');
     if (!evidence) { loadKanban(); return; }
   }
-  const res = await fetch('/api/v1/flow/' + id + '/transition', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to, evidence }) });
+  const res = await fetch('/api/v1/flow/' + id + '/transition', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to, evidence, projectId: activeProjectId() }) });
   if (!res.ok) { const b = await res.json().catch(() => ({})); alert('Transition refused: ' + (b.error ?? res.status)); }
   loadKanban();
 }
@@ -1115,7 +1142,7 @@ function confirmDeleteWi(id, title, onDone) {
   input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') document.getElementById('modal-confirm-delete').click(); });
   document.getElementById('modal-confirm-delete').onclick = async (ev) => {
     ev.target.disabled = true; ev.target.textContent = 'Deleting…';
-    await fetch('/api/v1/flow/' + id + '/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: input.value.trim() || null }) }).catch(() => {});
+    await fetch('/api/v1/flow/' + id + '/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reason: input.value.trim() || null, projectId: activeProjectId() }) }).catch(() => {});
     closeModal();
     onDone?.();
   };
@@ -1133,8 +1160,15 @@ function showInfoModal(title, html) {
 
 // ---------- outcomes ----------
 async function loadOutcomes() {
-  const d = await fetch('/api/v1/outcomes').then(r => r.json()).catch(() => null);
-  if (!d) { document.getElementById('dora-cards').innerHTML = emptyCard('Outcomes unavailable.'); return; }
+  const pid = activeProjectId();
+  if (!pid) {
+    document.getElementById('dora-cards').innerHTML = emptyCard('Select or create a project to see its outcomes.');
+    document.getElementById('outcomes-report').innerHTML = '';
+    loadNotifications();
+    return;
+  }
+  const d = await fetch('/api/v1/outcomes?projectId=' + encodeURIComponent(pid)).then(r => r.json()).catch(() => null);
+  if (!d || !d.dora) { document.getElementById('dora-cards').innerHTML = emptyCard('Outcomes unavailable.'); return; }
   const m = d.dora;
   const fmt = (v, unit) => v == null ? '<span class="badge warn">insufficient history</span>' : '<strong style="font-size:22px;">' + esc(v) + '</strong> <span class="l">' + unit + '</span>';
   const card = (title, value, note) => '<div class="card"><div class="n" style="font-size:13.5px;">' + title + '</div><div style="margin-top:8px;">' + value + '</div><div class="l" style="margin-top:6px;font-size:12px;">' + note + '</div></div>';
@@ -1151,7 +1185,10 @@ async function loadOutcomes() {
   loadNotifications();
 }
 async function loadNotifications() {
-  const d = await fetch('/api/v1/notifications').then(r => r.json()).catch(() => ({ notifications: [], unread: 0 }));
+  const pid = activeProjectId();
+  const d = pid
+    ? await fetch('/api/v1/notifications?projectId=' + encodeURIComponent(pid)).then(r => r.json()).catch(() => ({ notifications: [], unread: 0 }))
+    : { notifications: [], unread: 0 };
   document.getElementById('notif-count').innerHTML = '<strong>' + d.unread + '</strong> unread · ' + d.notifications.length + ' total';
   document.getElementById('notif-list').innerHTML = d.notifications.length ? d.notifications.map((n) =>
     '<div class="card" style="padding:10px 14px;background:var(--bg);' + (n.read_at ? 'opacity:.65;' : '') + '">' +
@@ -1163,13 +1200,13 @@ async function loadNotifications() {
     : '<div class="l">No notifications yet — platform events (benchmarks, budgets, approvals) appear here in-app. Nothing is ever emailed or pushed without your consent.</div>';
 }
 document.getElementById('notif-read-all').addEventListener('click', async () => {
-  await fetch('/api/v1/notifications/read-all', { method: 'POST' });
+  await fetch('/api/v1/notifications/read-all', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: activeProjectId() }) });
   loadNotifications();
 });
 document.getElementById('tab-outcomes').addEventListener('click', async (e) => {
   const id = e.target.dataset?.notifRead;
   if (!id) return;
-  await fetch('/api/v1/notifications/' + id + '/read', { method: 'POST' });
+  await fetch('/api/v1/notifications/' + id + '/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: activeProjectId() }) });
   loadNotifications();
 });
 
@@ -1910,7 +1947,12 @@ async function wfDistribution() {
   };
 }
 async function wfCollab() {
-  const feed = await fetch('/api/v1/collab/feed').then((r) => r.json());
+  const pid = activeProjectId();
+  const feed = pid ? await fetch('/api/v1/collab/feed?projectId=' + encodeURIComponent(pid)).then((r) => r.json()).catch(() => null) : null;
+  if (!feed) {
+    document.getElementById('wf-collab').innerHTML = '<div class="card"><div class="l">Select or create a project to see its collaboration feed.</div></div>';
+    return;
+  }
   const icon = (t) => ({ AGENT_BLOCKED: '🚧', SECURITY_ISSUE_FOUND: '🛡️', REVIEW_REQUESTED: '🔍', REVIEW_APPROVED: '✅', REVIEW_FAILED: '❌', TEST_FAILED: '🧪', CONTRACT_PUBLISHED: '📜', HANDOVER_CREATED: '🤝' })[t] ?? '•';
   document.getElementById('wf-collab').innerHTML =
     '<div class="card"><div class="n">Blockers & escalations</div>' +

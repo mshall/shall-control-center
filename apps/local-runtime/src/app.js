@@ -92,6 +92,49 @@ export function createApp({
 
   const app = new Hono();
 
+  // --- Explicit project scope (P0-009) ---------------------------------------
+  // Every project-scoped API names its target project on the request. The
+  // active_project navigation setting is never an authorization input, and a
+  // missing explicit target is refused rather than inferred.
+  const explicitProject = (rawProjectId) => {
+    const projectId = typeof rawProjectId === 'string' ? rawProjectId.trim() : '';
+    if (!projectId) return { status: 400, error: 'projectId is required for this project-scoped operation' };
+    const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(projectId);
+    if (!project) return { status: 404, error: 'project not found' };
+    return { project, projectId: project.id };
+  };
+  // Mutations accept the target in the JSON body or the query string; when
+  // both are supplied they must agree (no ambiguous scope).
+  const scopedProject = (c, body) => {
+    const q = c.req.query('projectId');
+    const b = body && typeof body.projectId === 'string' ? body.projectId : undefined;
+    if (q != null && b != null && q !== b) return { status: 400, error: 'projectId in query and body must match' };
+    return explicitProject(b ?? q);
+  };
+  const workItemInProject = (id, projectId) =>
+    db.prepare('SELECT * FROM work_items WHERE id = ? AND project_id = ?').get(id, projectId) ?? null;
+  // Notifications carry no project column; ownership is derived only from a
+  // ref_id that resolves to a row owned by the explicit project (or to the
+  // project itself). Unattributed platform notifications are not returned by a
+  // project-scoped list — ref_ids cannot be used to read across projects.
+  const NOTIFICATION_SCOPE_SQL = `EXISTS (
+    SELECT 1 WHERE n.ref_id = ?
+    UNION ALL SELECT 1 FROM work_items w WHERE w.id = n.ref_id AND w.project_id = ?
+    UNION ALL SELECT 1 FROM prompt_runs pr WHERE pr.id = n.ref_id AND pr.project_id = ?
+    UNION ALL SELECT 1 FROM knowledge_records kr WHERE kr.id = n.ref_id AND kr.project_id = ?
+    UNION ALL SELECT 1 FROM agent_handoffs ah WHERE ah.id = n.ref_id AND ah.project_id = ?
+    UNION ALL SELECT 1 FROM repositories rp WHERE rp.id = n.ref_id AND rp.project_id = ?
+    UNION ALL SELECT 1 FROM agent_events ae WHERE ae.id = n.ref_id
+      AND (ae.project_id = ? OR EXISTS (SELECT 1 FROM work_items we WHERE we.id = ae.work_item_id AND we.project_id = ?))
+    UNION ALL SELECT 1 FROM approvals ap WHERE ap.id = n.ref_id
+      AND ((ap.scope = 'project' AND ap.scope_id = ?)
+        OR (ap.scope = 'work_item' AND EXISTS (SELECT 1 FROM work_items wa WHERE wa.id = ap.scope_id AND wa.project_id = ?)))
+  )`;
+  const notificationScopeArgs = (projectId) => [
+    projectId, projectId, projectId, projectId, projectId,
+    projectId, projectId, projectId, projectId, projectId,
+  ];
+
   // Local API trust fence. Loopback hostnames are the default; any other host
   // requires explicit configuration. Unsafe browser origins are refused, and
   // when SHALL_API_TOKEN is set every data API requires that bearer token.
@@ -181,8 +224,8 @@ export function createApp({
   });
 
   // --- Project creation + activation (project-centric workspace). ----------
-  // Commands/initiatives always land under the ACTIVE project — personalProject()
-  // resolves through the active_project setting first.
+  // active_project is navigation state only (sidebar highlight); it is never
+  // an authorization input. Project-scoped APIs require an explicit projectId.
   app.post('/api/v1/projects', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.name?.trim()) return c.json({ error: 'a project name is required' }, 400);
@@ -224,7 +267,10 @@ export function createApp({
 
   // --- Project workspace: context, structure, and domain knowledge (spec §86–§88). ---
   app.get('/api/v1/projects/:id/context', (c) => {
-    const p = db.prepare('SELECT * FROM projects WHERE id = ?').get(c.req.param('id'));
+    const id = c.req.param('id');
+    const asserted = c.req.query('projectId');
+    if (asserted != null && asserted !== id) return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    const p = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
     if (!p) return c.json({ error: 'not found' }, 404);
     const items = db.prepare(`SELECT id, title, kind, stage, priority, classification, created_at, deleted_at
       FROM work_items WHERE project_id = ? ORDER BY created_at DESC LIMIT 100`).all(p.id);
@@ -240,7 +286,10 @@ export function createApp({
   });
 
   app.get('/api/v1/projects/:id/context/export', (c) => {
-    const p = db.prepare('SELECT id FROM projects WHERE id = ?').get(c.req.param('id'));
+    const id = c.req.param('id');
+    const asserted = c.req.query('projectId');
+    if (asserted != null && asserted !== id) return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    const p = db.prepare('SELECT id FROM projects WHERE id = ?').get(id);
     if (!p) return c.json({ error: 'not found' }, 404);
     return c.json(knowledge.exportPackage(p.id));
   });
@@ -312,15 +361,40 @@ export function createApp({
   // report, all computed from real transition history. In-app notifications. ---
   const notifications = new NotificationCenter(db);
   app.get('/api/v1/outcomes', (c) => {
-    const pid = c.req.query('project') || null; // null → whole-platform view
-    return c.json({ scope: pid ?? 'all-projects', dora: doraMetrics(db, pid), report: outcomesReport(db, pid) });
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    return c.json({ scope: scope.projectId, projectId: scope.projectId, dora: doraMetrics(db, scope.projectId), report: outcomesReport(db, scope.projectId) });
   });
-  app.get('/api/v1/notifications', (c) => c.json({
-    notifications: notifications.list({ unreadOnly: c.req.query('unread') === '1' }),
-    unread: notifications.unreadCount(),
-  }));
-  app.post('/api/v1/notifications/:id/read', (c) => c.json(notifications.markRead(c.req.param('id'))));
-  app.post('/api/v1/notifications/read-all', (c) => c.json(notifications.markAllRead()));
+  app.get('/api/v1/notifications', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const args = notificationScopeArgs(scope.projectId);
+    const unreadOnly = c.req.query('unread') === '1';
+    const rows = db.prepare(`SELECT n.* FROM notifications n
+      WHERE ${NOTIFICATION_SCOPE_SQL} ${unreadOnly ? 'AND n.read_at IS NULL' : ''}
+      ORDER BY n.created_at DESC LIMIT 50`).all(...args);
+    const unread = db.prepare(`SELECT COUNT(*) c FROM notifications n
+      WHERE n.read_at IS NULL AND ${NOTIFICATION_SCOPE_SQL}`).get(...args).c;
+    return c.json({ projectId: scope.projectId, notifications: rows, unread });
+  });
+  app.post('/api/v1/notifications/:id/read', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const id = c.req.param('id');
+    const owned = db.prepare(`SELECT n.id FROM notifications n WHERE n.id = ? AND ${NOTIFICATION_SCOPE_SQL}`)
+      .get(id, ...notificationScopeArgs(scope.projectId));
+    if (!owned) return c.json({ error: 'notification not found in the explicit project' }, 404);
+    return c.json(notifications.markRead(id));
+  });
+  app.post('/api/v1/notifications/read-all', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const result = db.prepare(`UPDATE notifications AS n SET read_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      WHERE n.read_at IS NULL AND ${NOTIFICATION_SCOPE_SQL}`).run(...notificationScopeArgs(scope.projectId));
+    return c.json({ read: 'all', projectId: scope.projectId, marked: Number(result.changes ?? 0) });
+  });
 
   // --- Cost dashboard (§31, ADR-004): the $0 posture made visible. AWS Budgets
   // describe-budgets is free and read-only; Cost Explorer stays blocked
@@ -475,36 +549,16 @@ export function createApp({
 
   // --- Command Center initiatives (spec §100). Every submission passes the
   // classification guard BEFORE anything is stored (§135). ---
-  const personalProject = () => {
-    const activeId = workforce.getSetting('active_project')?.id;
-    if (activeId) {
-      const ap = db.prepare('SELECT * FROM projects WHERE id = ?').get(activeId);
-      if (ap) return ap;
-    }
-    const ws = bootstrap.workspaceId
-      ?? db.prepare('SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ? LIMIT 1').get(bootstrap.owner.id)?.id;
-    let p = db.prepare('SELECT * FROM projects WHERE workspace_id = ? LIMIT 1').get(ws);
-    if (!p) {
-      db.prepare("INSERT INTO projects (id, workspace_id, name, kind) VALUES (?,?,?,'greenfield')").run(`p_${randomUUID().slice(0, 8)}`, ws, 'Personal Engineering');
-      p = db.prepare('SELECT * FROM projects WHERE workspace_id = ? LIMIT 1').get(ws);
-    }
-    return p;
-  };
-
   app.post('/api/v1/initiatives', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
     const guard = guardAiRequest({ payload: body.promptText, channel: 'local_model', contentClassifier: classifyContent });
     if (guard.decision === 'deny') {
       return c.json({ error: `submission blocked: ${guard.reason}`, dataClass: guard.dataClass }, 422);
     }
-    let project;
-    if (body.projectId != null) {
-      project = db.prepare('SELECT * FROM projects WHERE id = ?').get(String(body.projectId));
-      if (!project) return c.json({ error: 'project not found' }, 404);
-    } else {
-      project = personalProject();
-    }
+    const project = scope.project;
     const id = `wi_${randomUUID().slice(0, 8)}`;
     db.prepare(`INSERT INTO work_items (id, project_id, kind, title, description, acceptance_json, priority, stage, classification)
                 VALUES (?,?,?,?,?,?,?,'backlog',?)`).run(
@@ -523,12 +577,12 @@ export function createApp({
   });
 
   app.get('/api/v1/initiatives', (c) => {
-    const projectId = c.req.query('projectId');
-    const rows = projectId
-      ? db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' AND project_id = ? ORDER BY created_at DESC LIMIT 50`).all(projectId)
-      : db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' ORDER BY created_at DESC LIMIT 50`).all();
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const projectId = scope.projectId;
+    const rows = db.prepare(`SELECT id, title, stage, priority, created_at FROM work_items WHERE kind = 'initiative' AND project_id = ? ORDER BY created_at DESC LIMIT 50`).all(projectId);
     const att = db.prepare('SELECT id, filename, mime, size_bytes FROM attachments WHERE initiative_id = ? ORDER BY created_at');
-    return c.json({ initiatives: rows.map((r) => ({ ...r, attachments: att.all(r.id) })) });
+    return c.json({ projectId, initiatives: rows.map((r) => ({ ...r, attachments: att.all(r.id) })) });
   });
 
   // --- Prompt attachments (spec §103): any file type. Bytes on disk under
@@ -1053,43 +1107,96 @@ export function createApp({
 
   app.get('/api/v1/workforce/templates', (c) => c.json({ templates: workforce.listTemplates() }));
   app.post('/api/v1/projects/:id/team', async (c) => {
+    const id = c.req.param('id');
+    const asserted = c.req.query('projectId');
+    if (asserted != null && asserted !== id) return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(id)) return c.json({ error: 'project not found' }, 404);
     const b = await c.req.json().catch(() => ({}));
-    try { return c.json(workforce.applyTemplate(c.req.param('id'), b.template ?? 'standard')); } catch (e) { return c.json({ error: e.message }, 400); }
+    try { return c.json(workforce.applyTemplate(id, b.template ?? 'standard')); } catch (e) { return c.json({ error: e.message }, 400); }
   });
-  app.get('/api/v1/projects/:id/team', (c) => c.json({ team: workforce.projectTeam(c.req.param('id')) }));
+  app.get('/api/v1/projects/:id/team', (c) => {
+    const id = c.req.param('id');
+    const asserted = c.req.query('projectId');
+    if (asserted != null && asserted !== id) return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(id)) return c.json({ error: 'project not found' }, 404);
+    return c.json({ projectId: id, team: workforce.projectTeam(id) });
+  });
 
   // Role-aware routing: pick capacity for a work item through a role lens.
   app.post('/api/v1/flow/:id/route-role', async (c) => {
     const b = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, b);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     if (!b.role) return c.json({ error: 'role is required' }, 400);
-    try { return c.json(routeForRole(db, c.req.param('id'), b.role, { mode: b.mode })); }
+    try { return c.json(routeForRole(db, item.id, b.role, { mode: b.mode })); }
     catch (e) { return c.json({ error: e.message }, 400); }
   });
 
-  // Collaboration: publish events, item timeline, org-wide feed.
+  // Collaboration: publish events, item timeline, project feed. Every event is
+  // bound to the explicit project; cross-project work items, causation links or
+  // dedup keys are refused instead of leaking another project's event back.
   app.post('/api/v1/collab/events', async (c) => {
     const b = await c.req.json().catch(() => ({}));
-    try { return c.json(collab.publish(b), 201); } catch (e) { return c.json({ error: e.message, reason: e.reason }, 400); }
+    const scope = scopedProject(c, b);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    if (b.workItemId != null && !workItemInProject(String(b.workItemId), scope.projectId)) {
+      return c.json({ error: 'work item not found in the explicit project' }, 404);
+    }
+    if (b.causationId != null) {
+      const cause = db.prepare('SELECT id, project_id FROM agent_events WHERE id = ?').get(String(b.causationId));
+      if (!cause) return c.json({ error: 'causation_not_found' }, 400);
+      if (cause.project_id && cause.project_id !== scope.projectId) {
+        return c.json({ error: 'causation event belongs to another project' }, 400);
+      }
+    }
+    if (b.dedupKey != null) {
+      const dup = db.prepare('SELECT id, project_id FROM agent_events WHERE dedup_key = ?').get(String(b.dedupKey));
+      if (dup && dup.project_id !== scope.projectId) {
+        return c.json({ error: 'dedupKey is already used by another project' }, 409);
+      }
+    }
+    try { return c.json(collab.publish({ ...b, projectId: scope.projectId }), 201); }
+    catch (e) { return c.json({ error: e.message, reason: e.reason }, 400); }
   });
-  app.get('/api/v1/collab/feed', (c) => c.json(collab.feed({ projectId: c.req.query('project') })));
-  app.get('/api/v1/flow/:id/timeline', (c) => c.json({ timeline: collab.timeline(c.req.param('id')) }));
+  app.get('/api/v1/collab/feed', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    return c.json({ projectId: scope.projectId, ...collab.feed({ projectId: scope.projectId }) });
+  });
+  app.get('/api/v1/flow/:id/timeline', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
+    return c.json({ timeline: collab.timeline(item.id) });
+  });
 
   // --- Engineering knowledge (spec §86–§88): provider-independent, versioned,
   // portable project context. Applies to Shall Control Center itself. ---
   app.get('/api/v1/knowledge/categories', (c) => c.json({ categories: CONTEXT_CATEGORIES }));
 
-  app.get('/api/v1/knowledge/coverage', (c) => c.json({ coverage: knowledge.coverage(personalProject().id) }));
+  app.get('/api/v1/knowledge/coverage', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    return c.json({ projectId: scope.projectId, coverage: knowledge.coverage(scope.projectId) });
+  });
 
   app.get('/api/v1/knowledge', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
     const category = c.req.query('category') ?? null;
-    return c.json({ records: knowledge.list({ projectId: personalProject().id, category }) });
+    return c.json({ projectId: scope.projectId, records: knowledge.list({ projectId: scope.projectId, category }) });
   });
 
   app.post('/api/v1/knowledge', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
     try {
       return c.json(knowledge.upsert({
-        projectId: personalProject().id, category: body.category, content: body.content,
+        projectId: scope.projectId, category: body.category, content: body.content,
         sourceUri: body.sourceUri ?? null, classification: body.classification ?? 'internal',
       }), 201);
     } catch (err) {
@@ -1099,41 +1206,67 @@ export function createApp({
 
   app.post('/api/v1/knowledge/:id/verify', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const record = db.prepare('SELECT id FROM knowledge_records WHERE id = ? AND project_id = ?')
+      .get(c.req.param('id'), scope.projectId);
+    if (!record) return c.json({ error: 'knowledge record not found in the explicit project' }, 404);
     try {
-      return c.json(knowledge.verify(c.req.param('id'), { evidence: body.evidence }));
+      return c.json(knowledge.verify(record.id, { evidence: body.evidence }));
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
   });
 
-  app.get('/api/v1/knowledge/export', (c) => c.json(knowledge.exportPackage(personalProject().id)));
+  app.get('/api/v1/knowledge/export', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    return c.json(knowledge.exportPackage(scope.projectId));
+  });
 
   app.post('/api/v1/knowledge/import', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    // A package is bound to the project named in it; refuse to write A's
+    // export into B under the guise of an explicit target.
+    if (body.projectId !== scope.projectId) return c.json({ error: 'package projectId must match the explicit projectId' }, 400);
     try {
-      return c.json(knowledge.importPackage(personalProject().id, body));
+      return c.json({ projectId: scope.projectId, ...knowledge.importPackage(scope.projectId, body) });
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
   });
 
   // --- Engineering workflow (spec §76–§79): guarded Kanban transitions. ---
-  app.get('/api/v1/flow/board', (c) => c.json({ board: workflow.board(personalProject().id) }));
+  app.get('/api/v1/flow/board', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    return c.json({ projectId: scope.projectId, board: workflow.board(scope.projectId) });
+  });
 
-  app.get('/api/v1/flow/waiting', (c) => c.json({ waiting: workflow.waiting(personalProject().id) }));
+  app.get('/api/v1/flow/waiting', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    return c.json({ projectId: scope.projectId, waiting: workflow.waiting(scope.projectId) });
+  });
 
   app.get('/api/v1/flow/:id/history', (c) => {
-    try {
-      return c.json({ history: workflow.history(c.req.param('id')) });
-    } catch (err) {
-      return c.json({ error: err.message }, 404);
-    }
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
+    return c.json({ history: workflow.history(item.id) });
   });
 
   app.post('/api/v1/flow/:id/transition', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     try {
-      return c.json(workflow.transition(c.req.param('id'), {
+      return c.json(workflow.transition(item.id, {
         to: body.to, evidence: body.evidence ?? null, actor: bootstrap.owner.email,
         dodOverride: body.dodOverride?.by ? body.dodOverride : (body.dodOverride === true ? { by: 'owner', reason: body.dodOverrideReason ?? null } : null),
       }));
@@ -1145,10 +1278,11 @@ export function createApp({
   // --- Execution dispatch (spec §40–§47): all three gates enforced in code. ---
   app.post('/api/v1/execute/:workItemId', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('workItemId'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     try {
-      const item = db.prepare('SELECT id, project_id FROM work_items WHERE id = ?').get(c.req.param('workItemId'));
-      if (!item) return c.json({ error: 'work item not found' }, 404);
-      if (body.projectId && body.projectId !== item.project_id) return c.json({ error: 'work item does not belong to the explicit project' }, 404);
       const ctx = createExecutionContext(db, {
         projectId: item.project_id, repositoryId: body.repositoryId, worktreeId: body.worktreeId,
         agentId: body.agentId, mode: 'execute', permissionProfile: body.permissionProfile,
@@ -1183,18 +1317,30 @@ export function createApp({
   });
 
   // --- Virtual engineering org (spec §94–§97, PART XV) ---
-  const orgId = () => db.prepare('SELECT org_id FROM workspaces w JOIN projects p ON p.workspace_id = w.id WHERE p.id = ?').get(personalProject().id).org_id;
+  // Org-level endpoints resolve the owner's own organization — never the
+  // active_project navigation setting.
+  const orgId = () => db.prepare('SELECT org_id FROM org_members WHERE user_id = ? ORDER BY rowid LIMIT 1').get(bootstrap.owner.id)?.org_id;
 
   app.get('/api/v1/agents', (c) => c.json({ agents: agentOrg.list(orgId()) }));
 
   app.post('/api/v1/agents/bootstrap', (c) => c.json(agentOrg.bootstrapStandardOrg(orgId()), 201));
 
-  app.get('/api/v1/flow/:id/team', (c) => c.json({ team: agentOrg.team(c.req.param('id')) }));
+  app.get('/api/v1/flow/:id/team', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
+    return c.json({ team: agentOrg.team(item.id) });
+  });
 
   app.post('/api/v1/flow/:id/assign', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     try {
-      return c.json(agentOrg.assign({ agentId: body.agentId, taskRef: c.req.param('id') }), 201);
+      return c.json(agentOrg.assign({ agentId: body.agentId, taskRef: item.id }), 201);
     } catch (err) {
       return c.json({ error: err.message }, 400);
     }
@@ -1396,19 +1542,23 @@ export function createApp({
   // --- Kanban board data (spec §76–§79): full item lists per stage, plus the
   // soft-deleted column. Deleted rows keep their history for audit (§163). ---
   app.get('/api/v1/flow/board-full', (c) => {
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
     const rows = db.prepare(`SELECT id, title, kind, stage, priority, classification, created_at
-      FROM work_items WHERE project_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`).all(personalProject().id);
+      FROM work_items WHERE project_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`).all(scope.projectId);
     const stages = {};
     for (const r of rows) (stages[r.stage] ??= []).push(r);
     const deleted = db.prepare(`SELECT id, title, kind, stage, priority, deleted_at, deleted_reason
-      FROM work_items WHERE project_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 50`).all(personalProject().id);
-    return c.json({ stages, deleted, total: rows.length });
+      FROM work_items WHERE project_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 50`).all(scope.projectId);
+    return c.json({ projectId: scope.projectId, stages, deleted, total: rows.length });
   });
 
   // --- Work item detail: full record + transition history + assigned team. ---
   app.get('/api/v1/flow/:id', (c) => {
-    const item = db.prepare('SELECT * FROM work_items WHERE id = ?').get(c.req.param('id'));
-    if (!item) return c.json({ error: 'not found' }, 404);
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     const { acceptance_json, ...rest } = item;
     return c.json({
       item: { ...rest, acceptance: acceptance_json ? JSON.parse(acceptance_json) : null },
@@ -1420,21 +1570,34 @@ export function createApp({
   });
 
   app.get('/api/v1/flow/:id/dod', (c) => {
-    try { return c.json(definitionOfDone(db, c.req.param('id'))); }
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
+    try { return c.json(definitionOfDone(db, item.id)); }
     catch (err) { return c.json({ error: err.message }, 404); }
   });
 
   // --- Intelligent routing (REQ-012/017/020): compute and durably record a
   // provider/model/device decision from live eligibility. Never assumes. ---
-  app.post('/api/v1/flow/:id/route', (c) => {
+  app.post('/api/v1/flow/:id/route', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     try {
-      return c.json(route(db, c.req.param('id')), 201);
+      return c.json(route(db, item.id), 201);
     } catch (err) {
       return c.json({ error: err.message }, /not found/.test(err.message) ? 404 : 400);
     }
   });
   app.get('/api/v1/flow/:id/routing', (c) => {
-    const d = latestDecision(db, c.req.param('id'));
+    const scope = explicitProject(c.req.query('projectId'));
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
+    const d = latestDecision(db, item.id);
     if (!d) return c.json({ error: 'no routing decision recorded yet' }, 404);
     return c.json(d);
   });
@@ -1442,16 +1605,21 @@ export function createApp({
   // --- Soft delete / restore. Deletion is owner-managed and reversible. ---
   app.post('/api/v1/flow/:id/delete', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    const item = db.prepare('SELECT id, deleted_at FROM work_items WHERE id = ?').get(c.req.param('id'));
-    if (!item) return c.json({ error: 'not found' }, 404);
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     if (item.deleted_at) return c.json({ error: 'already deleted' }, 409);
     db.prepare("UPDATE work_items SET deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), deleted_reason = ? WHERE id = ?").run(body.reason ?? null, item.id);
     return c.json({ deleted: true, id: item.id });
   });
 
-  app.post('/api/v1/flow/:id/restore', (c) => {
-    const item = db.prepare('SELECT id, deleted_at FROM work_items WHERE id = ?').get(c.req.param('id'));
-    if (!item) return c.json({ error: 'not found' }, 404);
+  app.post('/api/v1/flow/:id/restore', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     if (!item.deleted_at) return c.json({ error: 'not deleted' }, 409);
     db.prepare('UPDATE work_items SET deleted_at = NULL, deleted_reason = NULL WHERE id = ?').run(item.id);
     return c.json({ restored: true, id: item.id });
@@ -1485,8 +1653,12 @@ export function createApp({
   };
   app.post('/api/v1/flow/:id/decompose', async (c) => {
     const body = await c.req.json().catch(() => ({}));
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const item = workItemInProject(c.req.param('id'), scope.projectId);
+    if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     try {
-      const result = await decompose(db, c.req.param('id'), {
+      const result = await decompose(db, item.id, {
         assist: body.assist === false ? undefined : localAssist,
         maxChildren: body.maxChildren,
       });
