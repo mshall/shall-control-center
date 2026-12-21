@@ -33,3 +33,9 @@ test('V5 proactive foreign webhook: owner allowlist, HMAC, dry-run, 2xx-only del
     assert.equal((await post({ url: origin + '/notify' })).status >= 400, true);
   } finally { runtime.db.close(); await new Promise((resolve) => server.close(resolve)); }
 });
+
+test('V5 proactive webhook UI: allowlisted destination modal, dry-run default and explicit confirmation', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ui = readFileSync(new URL('../src/v3-client.js', import.meta.url), 'utf8');
+  for (const needle of ['data-proactive-webhook="${esc(f.id)}"', 'if (t.dataset.proactiveWebhook) { openProactiveWebhookModal(t.dataset.proactiveWebhook); return; }', 'function openProactiveWebhookModal(findingId)', 'SHALL_PROACTIVE_WEBHOOK_ORIGINS', 'Dry-run preview sends nothing', 'id="pw-dry" checked', 'Send an external webhook notification for this proactive finding to the allowlisted destination?', '/api/v1/intelligence/findings/${encodeURIComponent(findingId)}/webhook', 'no remediation and no arbitrary URL fetch']) assert.ok(ui.includes(needle), needle);
+});

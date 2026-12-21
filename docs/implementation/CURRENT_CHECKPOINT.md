@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-21-166 — Proactive webhook delivery UI modal; 753 tests
+
+**Status: goal active round 14; #35/BR-09 still Partial.**
+
+- Added finding-card **Webhook…** button + modal: owner enters allowlisted destination URL, dry-run checked by default, explicit delivery confirm, result JSON preview; server allowlist/HMAC/timeout/idempotency still enforced. Explicit no-remediation/no-arbitrary-URL copy.
+- Extended webhook test with static UI assertions; tests 2/2 pass. Full suite **753 tests, 752 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-165 — Proactive finding external webhook delivery (allowlist/HMAC/audit); 752 tests
 
 **Status: goal active round 13; #35/BR-09 still Partial.**

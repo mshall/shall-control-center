@@ -567,3 +567,7 @@ Added Synthetic Journeys **Journey…** modal (`openSyntheticJourneyModal`) wiri
 ### CP-165 — Proactive finding external webhook delivery
 
 Added `ProactiveWebhookDeliverer` and `POST /api/v1/intelligence/findings/:id/webhook`. Explicit owner allowlist via `SHALL_PROACTIVE_WEBHOOK_ORIGINS` (empty = refuse), optional HMAC-SHA256 via `SHALL_PROACTIVE_WEBHOOK_SECRET`, dry-run preview (no network), redirect manual, 5s timeout, only 2xx success, idempotent success audit id `pweb_<hash>`, failure audit, active finding gate, no automatic remediation. New `apps/local-runtime/test/v5-proactive-webhook-api.test.js` passes with a real local HTTP receiver: HMAC header/body verified, unlisted origin/inactive finding rejected, replay skipped, 500 leaves no success audit. Full suite **752 tests · 751 pass · 0 fail · 1 skipped**. Limits: API only (no UI/destination-management screen); webhook is notification, not execution or remediation.
+
+### CP-166 — Proactive webhook UI modal
+
+Added **Webhook…** button on active Proactive finding cards and `openProactiveWebhookModal`: allowlisted destination URL input, dry-run preview checked by default, explicit confirm before real send, JSON result preview; states no remediation/no arbitrary URL fetch and references `SHALL_PROACTIVE_WEBHOOK_ORIGINS`. Static UI assertions added to `v5-proactive-webhook-api.test.js`; tests 2/2 pass. Full suite **753 tests · 752 pass · 0 fail · 1 skipped**. Limits: static UI test only (no live browser click/screenshot); server allowlist/HMAC remain required.

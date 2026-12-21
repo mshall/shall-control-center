@@ -1275,6 +1275,20 @@ async function runProactivePolicy(dryRun) {
     toast(error.message);
   }
 }
+function openProactiveWebhookModal(findingId) {
+  openModal(`<h2 id="v3-modal-title">Webhook notification</h2><p>Send this active finding only to an owner-allowlisted origin configured on the server (<code>SHALL_PROACTIVE_WEBHOOK_ORIGINS</code>). Dry-run preview sends nothing. This is notification only — no remediation and no arbitrary URL fetch.</p>
+    <div class="form-row"><label for="pw-url">Owner-allowlisted destination URL</label><input class="input" id="pw-url" placeholder="https://approved.example.invalid/hook" /></div>
+    <label class="small"><input type="checkbox" id="pw-dry" checked /> Dry-run preview (no network)</label>
+    <div id="pw-result" role="region" aria-live="polite" style="margin-top:8px;"></div>
+    <div class="form-actions"><button class="btn" id="pw-close">Close</button><button class="btn primary" id="pw-send">Send webhook…</button></div>`);
+  $('#pw-close').onclick = closeModal;
+  $('#pw-send').onclick = async () => {
+    const url = $('#pw-url')?.value.trim() || ''; const dryRun = $('#pw-dry')?.checked === true;
+    if (!url) { toast('Enter an allowlisted destination URL.'); return; }
+    if (!dryRun && !confirm('Send an external webhook notification for this proactive finding to the allowlisted destination?')) return;
+    try { const r = await post(`/api/v1/intelligence/findings/${encodeURIComponent(findingId)}/webhook`, { url, dryRun }); const box = $('#pw-result'); if (box) box.innerHTML = `<pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:26vh;overflow:auto;">${esc(JSON.stringify(r, null, 2))}</pre>`; if (r.delivered) toast('Webhook notification delivered.'); else if (r.dryRun) toast('Dry-run preview prepared — nothing sent.'); else if (r.skipped) toast('Already delivered — skipped.'); } catch (error) { toast(error.message); }
+  };
+}
 function openProactivePolicyModal() {
   if (!state.projectId) { toast('Select an explicit project first for policy delivery.'); return; }
   const project = state.projects.find((p) => p.id === state.projectId);
@@ -1324,6 +1338,7 @@ async function loadIntelligence() {
         <button class="btn small" data-proactive-action="acknowledge" data-proactive-id="${esc(f.id)}">${L('Acknowledge', 'إقرار')}</button>
         <button class="btn small ghost" data-proactive-action="snooze" data-proactive-id="${esc(f.id)}">${L('Snooze 24h', 'تأجيل 24 ساعة')}</button>
         <button class="btn small ghost" data-proactive-action="dismiss" data-proactive-id="${esc(f.id)}">${L('Dismiss', 'رفض')}</button>
+        <button class="btn small ghost" data-proactive-webhook="${esc(f.id)}">${L('Webhook…', 'ويب هوك…')}</button>
         <button class="btn small primary" data-proactive-action="resolve" data-proactive-id="${esc(f.id)}">${L('Resolve…', 'حل…')}</button>
         ${f.actionItemId ? `${f.actionItem ? `<span class="badge ${f.actionItem.status === 'open' ? 'orange' : 'neutral'}">${L('action', 'إجراء')} ${esc(actionStatusText(f.actionItem.status))}</span>` : `<span class="badge neutral">${L('action created', 'تم إنشاء إجراء')}</span>`}${f.actionItem ? (f.actionItem.status === 'open' ? `<button class="btn small ghost" data-proactive-resolve-action="${esc(f.actionItem.id)}">${L('Resolve action…', 'حل الإجراء…')}</button>` : `<button class="btn small ghost" data-proactive-reopen-action="${esc(f.actionItem.id)}">${L('Reopen action', 'إعادة فتح الإجراء')}</button>`) : ''}` : (f.projectId && ['open','acknowledged','snoozed'].includes(f.status) ? `<button class="btn small" data-proactive-create-action="${esc(f.id)}">${L('Create action…', 'إنشاء إجراء…')}</button>` : '')}
       </div>
@@ -3887,6 +3902,7 @@ function handleViewClick(e) {
     if (t.hasAttribute('data-proactive-policy-open')) { openProactivePolicyModal(); return; }
     if (t.hasAttribute('data-proactive-scan')) { post('/api/v1/intelligence/scan', state.projectId ? { projectId: state.projectId } : {}).then((r) => { toast(`Scan complete: ${r.created} new, ${r.updated} seen, ${r.resolved} resolved.`); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveCreateAction) { if (!confirm('Create an Action Required review item from this proactive finding? No code or backlog work is changed automatically.')) return; post(`/api/v1/intelligence/findings/${encodeURIComponent(t.dataset.proactiveCreateAction)}/action`, state.projectId ? { projectId: state.projectId } : {}).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.proactiveWebhook) { openProactiveWebhookModal(t.dataset.proactiveWebhook); return; }
     if (t.dataset.proactiveResolveAction) { openProactiveActionModal(t.dataset.proactiveResolveAction); return; }
     if (t.dataset.proactiveReopenAction) { post(`/api/v1/action-items/${encodeURIComponent(t.dataset.proactiveReopenAction)}/reopen`, {}).then(() => loadIntelligence()).catch((error) => toast(error.message)); return; }
     if (t.dataset.proactiveSchedule === 'toggle') { api('/api/v1/intelligence/scan/status').then((scan) => post('/api/v1/intelligence/scan/schedule', { enabled: !scan.enabled })).then((next) => { toast(next.enabled ? 'Background scans resumed.' : 'Background scans paused.'); return loadIntelligence(); }).catch((error) => toast(error.message)); return; }
