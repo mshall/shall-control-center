@@ -8,7 +8,7 @@ const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 const PROJECT = resolve(ROOT, 'game/reference/android/LanternMeadows');
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-test('Android WebView wrapper is prepared offline with bundled assets and honestly reports missing toolchain/APK', () => {
+test('Android WebView wrapper bundles validated assets and has a real verified debug APK with honest device/store limits', () => {
   const java = readFileSync(resolve(PROJECT, 'app/src/main/java/com/shall/controlcenter/lanternmeadows/MainActivity.java'), 'utf8');
   assert.match(java, /class MainActivity extends Activity/); assert.match(java, /setJavaScriptEnabled\(true\)/); assert.match(java, /setDomStorageEnabled\(true\)/); assert.match(java, /setAllowFileAccess\(false\)/); assert.match(java, /https:\/\/shallgame\.local\/game\//); assert.match(java, /shouldInterceptRequest/); assert.match(java, /relative\.contains\("\.\."\)/); assert.match(java, /getAssets\(\)\.open/); assert.match(java, /mimeType|mime\(/); assert.doesNotMatch(java, /addJavascriptInterface|loadUrl\([^)]*http:\/\//);
   const manifest = readFileSync(resolve(PROJECT, 'app/src/main/AndroidManifest.xml'), 'utf8'); assert.match(manifest, /\.MainActivity/); assert.match(manifest, /android:exported="true"/); assert.doesNotMatch(manifest, /android\.permission\.INTERNET/); assert.match(manifest, /@drawable\/ic_launcher/);
