@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-232 — Provider metadata persistence + callback session hardening merged from w78; 1443 tests
+
+**Status: goal round 39; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w78 (`d809ec8`): `connection-store.js` atomic 0600 safe metadata JSON (no tokens/verifiers) + lifecycle export/hydrate/reconcileWithVault; boot restore defaults/records/audit; missing vault credentials→Reconnect required; interrupted attempts tombstone 410; binding-cookie callback admission requires live originating session and matching active account; 9 tests; 47 related pass.
+- Full suite **1443 tests, 1437 pass, 0 fail, 6 skipped**. Limits: pending OAuth attempts do not resume after restart; metadata unencrypted public fields; corrupt file starts empty; vault orphans not enumerated; persistence on route writes.
+
 ## CP-2026-12-22-230/231 — Queue/Goals live browser E2E + Arabic RTL/settings search merged
 
 **Status: goal round 39; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
