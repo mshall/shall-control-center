@@ -1127,6 +1127,77 @@ export function createApp({
       return null;
     }
 
+    // ---- V6.4 A07 work-item execution --------------------------------------
+    // POST /api/v1/execute/:workItemId runs a provider for one canonical work
+    // item through ExecutionService (the direct dispatch path, not the prompt
+    // scheduler). It was previously on the instance-owner-only fallthrough. A
+    // shared account may dispatch a work item only when its verified session
+    // holds the explicit `execute` action on the item's own workspace AND
+    // project, and the item itself is in its execute set. The target hierarchy
+    // is derived ONLY from the work_items row named in the path (never from
+    // body.projectId, body.workspaceId or any actor/owner/role field);
+    // assertExecutionTarget then re-checks workspace/project access and that
+    // the project belongs to that workspace. The handler still requires an
+    // explicit body.projectId and re-reads the item through workItemInProject,
+    // so the body can confirm the target but cannot retarget another project.
+    // Read, write and share alone never imply execute. Revocation/expiry are
+    // observed on this very next request because w58 re-reads the share rows.
+    const executeMatch = /^\/api\/v1\/execute\/([^/]+)$/.exec(path);
+    if (method === 'POST' && executeMatch) {
+      const workItemId = decode(executeMatch[1]);
+      const workItem = db.prepare('SELECT id, project_id, deleted_at FROM work_items WHERE id = ?').get(workItemId);
+      if (!workItem || workItem.deleted_at) {
+        return authGateDeny(c, 404, 'authz/not-found', 'work item not found for this principal');
+      }
+      const itemProject = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(workItem.project_id);
+      if (!itemProject) return authGateDeny(c, 404, 'authz/not-found', 'work item not found for this principal');
+      try {
+        principalAuthz.assertExecutionTarget(ctx, {
+          workspaceId: itemProject.workspace_id, projectId: itemProject.id, action: 'execute',
+        });
+      } catch (error) {
+        // w58's anti-oracle rule answers 404 when the principal holds no
+        // grant/role for the action. If the principal can already READ this
+        // work item (a read or read+write share), an execute refusal is not an
+        // existence oracle: answer the clearer 403. Unshared and cross-tenant
+        // targets (not readable) keep the original 404.
+        if (error instanceof PrincipalAuthorizationError && error.code === 'authz/not-found'
+          && principalAuthz.check(ctx, { type: 'work_item', id: workItemId, action: 'read' }).allowed === true) {
+          return authGateDeny(c, 403, 'authz/forbidden',
+            'the shared execute action is required on the work item project and workspace',
+            { details: { type: 'work_item', id: workItemId, action: 'execute' } });
+        }
+        return authzErrorResponse(c, error);
+      }
+      // A workspace/project share covers descendants, but authorizing the
+      // concrete work item too keeps a future share-scope change fail-closed.
+      const workItemDenied = authzRequire(c, ctx, { type: 'work_item', id: workItemId, action: 'execute' });
+      if (workItemDenied) return workItemDenied;
+      // The declared projectId (body or query; body wins when both are
+      // present) may only repeat the item's real project. A missing projectId
+      // is left to the handler's existing 400; a different value is an
+      // explicit execution-target mismatch, not a retarget. workspaceId is
+      // never an execution input (the workspace comes from the project row),
+      // but a contradictory one is refused rather than silently ignored.
+      const body = await c.req.json().catch(() => null);
+      const bodyObject = body && typeof body === 'object' && !Array.isArray(body) ? body : null;
+      const bodyProject = bodyObject && typeof bodyObject.projectId === 'string' ? bodyObject.projectId.trim() : '';
+      const queryProject = typeof c.req.query('projectId') === 'string' ? c.req.query('projectId').trim() : '';
+      const declaredProject = bodyProject || queryProject;
+      if (declaredProject && declaredProject !== workItem.project_id) {
+        return authGateDeny(c, 409, 'authz/execution-target-mismatch',
+          'projectId does not match the work item project',
+          { details: { projectId: declaredProject, workItemId } });
+      }
+      const declaredWorkspace = bodyObject && typeof bodyObject.workspaceId === 'string' ? bodyObject.workspaceId.trim() : '';
+      if (declaredWorkspace && declaredWorkspace !== itemProject.workspace_id) {
+        return authGateDeny(c, 409, 'authz/project-workspace-mismatch',
+          'workspaceId does not match the work item project workspace',
+          { details: { workspaceId: declaredWorkspace, projectId: itemProject.id } });
+      }
+      return null;
+    }
+
     // ---- V6.4 §5 explicit resource shares ----------------------------------
     // Signed-out requests have already been rejected with 401 by the session
     // gate above. The handlers derive the actor only from this verified session
