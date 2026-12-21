@@ -203,9 +203,9 @@ test('cockpit status endpoint responds honestly when cockpit is down', async () 
 });
 
 test('kanban board-full returns stage-grouped work items for the explicit project', async () => {
-  const { app } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
+  const { app, bootstrap } = createApp({ dbPath: ':memory:', integrationsRunner: stubRunner({}) });
   const project = (await (await app.request('/api/v1/projects', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Kanban Project' }),
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: bootstrap.workspaceId, name: 'Kanban Project' }),
   })).json()).project;
   await app.request('/api/v1/initiatives', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Kanban test item', projectId: project.id }),

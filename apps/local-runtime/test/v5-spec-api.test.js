@@ -18,8 +18,8 @@ const classificationRequirements = [
 test('V5 Smart Spec HTTP: classification, workflow, versions, mission conversion and project isolation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Spec HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Spec HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const created = await req(app, '/api/v1/specs', { method: 'POST', body: { projectId: project.id, title: 'Provider subscriptions', idea: 'I want monthly and yearly subscriptions for healthcare providers.', sections: { objective: 'Subscription billing', businessJustification: 'Recurring revenue', functionalRequirements: 'Monthly/yearly billing', acceptanceCriteria: ['Subscriptions verified'] }, requirements: classificationRequirements } });
     assert.equal(created.status, 201, JSON.stringify(created.body)); const id = created.body.id;
     assert.equal(created.body.status, 'DRAFT'); assert.equal(created.body.classificationCounts.suggested_improvement, 1);

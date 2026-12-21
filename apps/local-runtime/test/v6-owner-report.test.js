@@ -18,7 +18,7 @@ test('branded owner report is a print-ready HTML snapshot using approved logo an
 test('Smart Spec print report is branded, escaped, print-ready HTML and refuses unsupported formats', async () => {
   const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false }); try {
     const call = async (path, method = 'GET', body) => runtime.app.request(path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
-    const project = (await (await call('/api/v1/projects', 'POST', { name: 'Spec Print Report QA', kind: 'greenfield' })).json()).project;
+    const project = (await (await call('/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'Spec Print Report QA', kind: 'greenfield' })).json()).project;
     const spec = await (await call('/api/v1/specs', 'POST', { projectId: project.id, title: 'Billing <script>alert(1)</script>', idea: 'Monthly plans & invoices <img src=x onerror=alert(2)>', sections: { objective: 'Recurring billing', acceptanceCriteria: ['Plans change without losing data', 'Invoices are immutable'] }, requirements: [{ key: 'R1', wording: 'Monthly and yearly subscriptions', classification: 'owner_requested' }, { key: 'R2', wording: 'Suggested annual discount <b>bold</b>', classification: 'suggested_improvement' }] })).json();
     const res = await call(`/api/v1/specs/${spec.id}/export?format=html`); const html = await res.text();
     assert.equal(res.status, 200); assert.match(res.headers.get('content-type'), /^text\/html/); assert.equal(res.headers.get('cache-control'), 'no-store'); assert.match(res.headers.get('content-disposition'), /^inline;/);

@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Context Graph HTTP: index, nodes/edges, manual link, impact, search and project isolation', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Graph HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Graph HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const prompt = await req(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, promptText: 'Build graph impact analysis', mode: 'plan', queueOnly: true } });
     db.prepare("INSERT INTO prompt_requirements (id,prompt_id,project_id,requirement_key,wording,status) VALUES ('rq1',?,?,'R1','Impact analysis must explain evidence','verified')").run(prompt.body.id, project.id);
     const indexed = await req(app, '/api/v1/context-graph/index', { method: 'POST', body: { projectId: project.id } });

@@ -31,7 +31,9 @@ async function createWorkspace(app, organizationId, name) {
 }
 
 async function createProject(app, workspaceId, name) {
-  const res = await req(app, '/api/v1/projects', { method: 'POST', body: { name, ...(workspaceId ? { workspaceId } : {}) } });
+  // V6.2: project creation always names its workspace explicitly.
+  assert.ok(workspaceId, 'createProject fixture requires an explicit workspaceId');
+  const res = await req(app, '/api/v1/projects', { method: 'POST', body: { name, workspaceId } });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body.project;
 }
@@ -439,7 +441,7 @@ test('V6.2 workspace API: service errors keep status/code/details; owner is boun
   } finally { db.close(); }
 });
 
-test('V6.2 project API: additive workspaceId view, authorized workspaceId filter, w24 fallback unchanged', async () => {
+test('V6.2 project API: additive workspaceId view, authorized filter, no implicit creation workspace', async () => {
   const rt = setup();
   const { app, db, bootstrap } = rt;
   try {
@@ -449,12 +451,10 @@ test('V6.2 project API: additive workspaceId view, authorized workspaceId filter
     const beta = await createWorkspace(app, bootstrap.orgId, 'Beta');
     const pa = await createProject(app, alpha.id, 'Alpha Project');
     const pb = await createProject(app, beta.id, 'Beta Project');
-    const pdefault = await createProject(app, null, 'Default Workspace Project');
-    assert.equal(pdefault.workspaceId, boot.id, 'omitted workspaceId keeps the deterministic w24 pick (the oldest workspace)');
 
     const all = await req(app, '/api/v1/projects');
     assert.equal(all.status, 200);
-    assert.equal(all.body.projects.length, 3);
+    assert.equal(all.body.projects.length, 2);
     for (const p of all.body.projects) {
       assert.equal(typeof p.workspaceId, 'string');
       for (const legacy of ['id', 'name', 'kind', 'description', 'created_at', 'work_items', 'open_items', 'active']) {
@@ -464,7 +464,6 @@ test('V6.2 project API: additive workspaceId view, authorized workspaceId filter
     const byId = Object.fromEntries(all.body.projects.map((p) => [p.id, p]));
     assert.equal(byId[pa.id].workspaceId, alpha.id);
     assert.equal(byId[pb.id].workspaceId, beta.id);
-    assert.equal(byId[pdefault.id].workspaceId, boot.id);
 
     const filteredAlpha = await req(app, `/api/v1/projects?workspaceId=${alpha.id}`);
     assert.equal(filteredAlpha.status, 200);
@@ -474,7 +473,7 @@ test('V6.2 project API: additive workspaceId view, authorized workspaceId filter
     // Empty workspaceId keeps the legacy unfiltered list.
     const unfiltered = await req(app, '/api/v1/projects?workspaceId=');
     assert.equal(unfiltered.status, 200);
-    assert.equal(unfiltered.body.projects.length, 3);
+    assert.equal(unfiltered.body.projects.length, 2);
 
     // Unknown or cross-tenant workspace ids are a plain 404 and never list projects.
     const unknownFilter = await req(app, '/api/v1/projects?workspaceId=w_v62_missing');
@@ -491,14 +490,28 @@ test('V6.2 project API: additive workspaceId view, authorized workspaceId filter
     assert.equal(context.status, 200);
     assert.equal(context.body.project.workspaceId, alpha.id);
 
-    // w24's deterministic oldest-workspace fallback is preserved even though
-    // the lifecycle default points at the bootstrap workspace.
+    // V6.2 removes the old oldest-workspace fallback: even when an older
+    // workspace exists, an omitted/empty workspaceId is refused and creates no
+    // project anywhere (never the oldest workspace, never the active one).
     db.prepare("INSERT INTO workspaces (id, org_id, name, created_at) VALUES ('w_v62_older', ?, 'Older', '2000-01-01T00:00:00.000Z')").run(bootstrap.orgId);
-    const oldDefault = await createProject(app, null, 'Older Workspace Project');
-    assert.equal(oldDefault.workspaceId, 'w_v62_older');
-    // ...and the explicit default is still the bootstrap workspace, unchanged.
+    for (const body of [
+      { name: 'Missing Workspace Project' },
+      { name: 'Empty Workspace Project', workspaceId: '' },
+      { name: 'Blank Workspace Project', workspaceId: '   ' },
+    ]) {
+      const refused = await req(app, '/api/v1/projects', { method: 'POST', body });
+      assert.equal(refused.status, 400, JSON.stringify(refused.body));
+      assert.equal(refused.body.code, 'workspace/required');
+    }
+    assert.equal(db.prepare("SELECT COUNT(*) c FROM projects WHERE name LIKE '%Workspace Project'").get().c, 0);
+    // ...and the explicit lifecycle default is still the bootstrap workspace.
     const bootAfter = await req(app, `/api/v1/workspaces/${boot.id}`);
     assert.equal(bootAfter.body.workspace.isDefault, true);
+
+    // A query-string workspaceId is also explicit and works for creation.
+    const viaQuery = await req(app, `/api/v1/projects?workspaceId=${alpha.id}`, { method: 'POST', body: { name: 'Query Workspace Project' } });
+    assert.equal(viaQuery.status, 201, JSON.stringify(viaQuery.body));
+    assert.equal(viaQuery.body.project.workspaceId, alpha.id);
 
     // Explicit creation in another tenant's workspace is still refused by the
     // existing guard (no silent fallback); additive view did not loosen it.

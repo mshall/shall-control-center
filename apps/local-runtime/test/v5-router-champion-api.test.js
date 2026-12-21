@@ -12,7 +12,7 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 router HTTP consumes promoted champion and accepts explicit taskCategory', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Router Champion API Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Router Champion API Project' } })).body.project;
     db.prepare("INSERT INTO work_items (id,project_id,kind,title) VALUES ('wi_champ_api',?, 'feature', 'Build champion-aware API')").run(project.id);
     db.prepare("INSERT INTO models (id,source,identifier,lifecycle) VALUES ('m_primary','ollama','qwen3-coder:30b','active')").run();
     db.prepare("INSERT INTO models (id,source,identifier,lifecycle) VALUES ('m_champ','ollama','qwen2.5-coder:7b','active')").run();

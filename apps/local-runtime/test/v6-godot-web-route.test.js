@@ -9,7 +9,7 @@ async function req(app, path, method = 'GET', body = undefined) { const r = awai
 
 test('Godot web export runtime route serves only exported files with correct MIME and rejects traversal/unknown games', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'shall-godot-route-')); const runtime = createApp({ dbPath: ':memory:', dataDir }); try {
-    const project = (await req(runtime.app, '/api/v1/projects', 'POST', { name: 'Godot Route Project', kind: 'greenfield' })).json.project; const game = runtime.gameStudio.createGame({ projectId: project.id, name: 'Route Game', concept: 'Route test for exported Godot web files.', platforms: ['web'], engine: 'godot' });
+    const project = (await req(runtime.app, '/api/v1/projects', 'POST', { workspaceId: runtime.bootstrap.workspaceId, name: 'Godot Route Project', kind: 'greenfield' })).json.project; const game = runtime.gameStudio.createGame({ projectId: project.id, name: 'Route Game', concept: 'Route test for exported Godot web files.', platforms: ['web'], engine: 'godot' });
     const ref = `game-projects/${game.id}/godot/build/web`; const web = join(dataDir, ref); mkdirSync(web, { recursive: true }); writeFileSync(join(web, 'index.html'), '<!doctype html><title>Route Godot</title>'); writeFileSync(join(web, 'index.wasm'), Buffer.from([0, 97, 115, 109])); writeFileSync(join(web, 'index.js'), '// loader');
     assert.equal((await req(runtime.app, `/godot-web/${game.id}/index.html`)).r.status, 404); // no persisted export ref yet
     runtime.db.prepare('UPDATE game_projects SET engine_export_ref=? WHERE id=?').run(ref, game.id);

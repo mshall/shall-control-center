@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Personal Memory HTTP: explicit/inferred rules, scoped resolve, versions and project isolation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Memory HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Memory HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const explicit = await req(app, '/api/v1/memory', { method: 'POST', body: { projectId: project.id, scope: 'project', title: 'Prefer accessibility', content: 'Always verify WCAG 2.2 AA contrast.', kind: 'explicit_owner_instruction' } });
     assert.equal(explicit.status, 201, JSON.stringify(explicit.body)); assert.equal(explicit.body.status, 'approved');
     const inferred = await req(app, '/api/v1/memory', { method: 'POST', body: { projectId: project.id, scope: 'project', title: 'Inferred density', content: 'Maybe compact density.', kind: 'inferred_preference', source: 'observation' } });

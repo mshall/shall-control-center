@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Outcome Economics HTTP: evidence-bearing outcomes, classed usage and cost basis', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Outcome HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Outcome HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const out = await req(app, '/api/v1/outcome-economics/outcomes', { method: 'POST', body: { projectId: project.id, outcomeType: 'verified_requirement', agent: 'agent-a', provider: 'local', model: 'qwen', role: 'engineer', taskType: 'implementation', evidence: 'Independent evidence', verifiedBy: 'reviewer' } });
     assert.equal(out.status, 201, JSON.stringify(out.body)); assert.equal(out.body.outcomeType, 'verified_requirement');
     assert.equal((await req(app, '/api/v1/outcome-economics/outcomes', { method: 'POST', body: { projectId: project.id, outcomeType: 'bad', evidence: 'x', verifiedBy: 'r' } })).status, 400);

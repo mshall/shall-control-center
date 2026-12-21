@@ -26,7 +26,7 @@ function tempGitRepo(label = 'repo') {
 }
 
 test('shell renders with brand identity and no fabricated metrics', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const res = await app.request('/classic');
   assert.equal(res.status, 200);
   const html = await res.text();
@@ -38,7 +38,7 @@ test('shell renders with brand identity and no fabricated metrics', async () => 
 });
 
 test('health and readiness endpoints', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const health = await (await app.request('/api/v1/health')).json();
   assert.equal(health.status, 'ok');
   assert.equal(health.app, 'Shall Control Center');
@@ -48,7 +48,7 @@ test('health and readiness endpoints', async () => {
 });
 
 test('state summary reflects real store counts and $0 policy', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const s = await (await app.request('/api/v1/state/summary')).json();
   assert.equal(s.projects, 0);
   assert.equal(s.devices, 0);
@@ -85,7 +85,7 @@ test('models API returns catalog entries with honest empty state', async () => {
 });
 
 test('classification flow enforcement (spec §135)', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const deny = await (await post('/api/v1/classification/check-flow', { dataClass: 'RESTRICTED', channel: 'subscription_provider' })).json();
   assert.equal(deny.decision, 'deny');
@@ -100,7 +100,7 @@ test('classification flow enforcement (spec §135)', async () => {
 });
 
 test('approval workflow over HTTP: request → approve → tamper protection', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const created = await (await post('/api/v1/approvals', { kind: 'export', scope: 'project', scopeId: 'p1', payload: { file: 'a.zip' } })).json();
   assert.ok(created.id.startsWith('ap_'));
@@ -115,9 +115,9 @@ test('approval workflow over HTTP: request → approve → tamper protection', a
 });
 
 test('initiatives: classification guard blocks RESTRICTED, stores drafts', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (body) => app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Initiatives Project' }) })).json()).project;
+  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: bootstrap.workspaceId, name: 'Initiatives Project' }) })).json()).project;
   const blocked = await post({ promptText: 'deploy with AKIA1234567890ABCDEF embedded', projectId: project.id });
   assert.equal(blocked.status, 422);
   assert.match((await blocked.json()).error, /blocked/);
@@ -136,8 +136,8 @@ test('initiatives: classification guard blocks RESTRICTED, stores drafts', async
 });
 
 test('attachments: upload any file, link to initiative, serve bytes back (§103)', async () => {
-  const { app } = setup();
-  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Attachment Project' }) })).json()).project;
+  const { app, bootstrap } = setup();
+  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: bootstrap.workspaceId, name: 'Attachment Project' }) })).json()).project;
   const fd = new FormData();
   fd.append('file', new Blob(['prompt: build the exporter\n'], { type: 'text/plain' }), 'brief.txt');
   fd.append('projectId', project.id);
@@ -163,7 +163,7 @@ test('attachments: upload any file, link to initiative, serve bytes back (§103)
 });
 
 test('PWA: manifest, icon and service worker served; API never cached', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const manifest = await (await app.request('/manifest.webmanifest')).json();
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.name, 'Shall Control Center');
@@ -186,9 +186,9 @@ test('PWA: manifest, icon and service worker served; API never cached', async ()
 });
 
 test('knowledge API: categories, upsert, verify, coverage, export/import', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const project = (await (await post('/api/v1/projects', { name: 'Knowledge Project' })).json()).project;
+  const project = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Knowledge Project' })).json()).project;
   const cats = await (await app.request('/api/v1/knowledge/categories')).json();
   assert.equal(cats.categories.length, 10);
   const bad = await post('/api/v1/knowledge', { projectId: project.id, category: 'vibes', content: 'x' });
@@ -210,9 +210,9 @@ test('knowledge API: categories, upsert, verify, coverage, export/import', async
 });
 
 test('work item soft delete: board excludes, deleted column lists, restore returns', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
-  const project = (await (await post('/api/v1/projects', { name: 'Soft Delete Project' })).json()).project;
+  const project = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Soft Delete Project' })).json()).project;
   const pid = project.id;
   const { id } = await (await post('/api/v1/initiatives', { promptText: 'Build the audit exporter', projectId: pid })).json();
 
@@ -241,9 +241,9 @@ test('work item soft delete: board excludes, deleted column lists, restore retur
 });
 
 test('workflow API: guarded transitions, board, history, waiting', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const project = (await (await post('/api/v1/projects', { name: 'Workflow Project' })).json()).project;
+  const project = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Workflow Project' })).json()).project;
   const pid = project.id;
   const created = await (await post('/api/v1/initiatives', { promptText: 'Add health dashboard', projectId: pid })).json();
   const id = created.id;
@@ -267,10 +267,10 @@ test('workflow API: guarded transitions, board, history, waiting', async () => {
 test('execute API: gates enforced, blocked providers never invoked', async () => {
   const repo = tempGitRepo('execute');
   let seenCwd = null;
-  const { app, db } = setup({
+  const { app, db, bootstrap } = setup({
     executionRunner: async ({ cwd }) => { seenCwd = cwd; return { output: 'changed files', exitCode: 0, durationMs: 5 }; },
   });
-  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Execute Project' }) })).json()).project;
+  const project = (await (await app.request('/api/v1/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: bootstrap.workspaceId, name: 'Execute Project' }) })).json()).project;
   const created = await (await app.request('/api/v1/initiatives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptText: 'Add metrics endpoint', projectId: project.id }) })).json();
   // providers exist as catalog rows but are not authenticated in this fresh db → blocked
   const blocked = await app.request(`/api/v1/execute/${created.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId: project.id }) });
@@ -306,7 +306,7 @@ test('onboarding status reflects real store state honestly', async () => {
 });
 
 test('agents API: bootstrap standard org, assign, team view, single-coordinator rule', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
   const boot = await (await post('/api/v1/agents/bootstrap')).json();
   assert.equal(boot.created, 6);
@@ -315,7 +315,7 @@ test('agents API: bootstrap standard org, assign, team view, single-coordinator 
   const agents = await (await app.request('/api/v1/agents')).json();
   const eng = agents.agents.find((a) => a.role === 'backend_engineer');
   const coord = agents.agents.find((a) => a.role === 'coordinator');
-  const project = (await (await post('/api/v1/projects', { name: 'Agents Project' })).json()).project;
+  const project = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Agents Project' })).json()).project;
   const init = await (await post('/api/v1/initiatives', { promptText: 'Build search', projectId: project.id })).json();
   assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: eng.id, projectId: project.id })).status, 201);
   assert.equal((await post(`/api/v1/flow/${init.id}/assign`, { agentId: coord.id, projectId: project.id })).status, 201);
@@ -324,7 +324,7 @@ test('agents API: bootstrap standard org, assign, team view, single-coordinator 
 });
 
 test('workforce API: seeded org, role CRUD, matrix, collab events, timeline', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
   const get = async (path) => (await app.request(path)).json();
 
@@ -351,7 +351,7 @@ test('workforce API: seeded org, role CRUD, matrix, collab events, timeline', as
   assert.ok(matrix.matrix.find((r) => r.role.slug === 'qa-tester-x'));
 
   // collab events with dedup + feed
-  const project = (await (await post('/api/v1/projects', { name: 'Workforce Project' })).json()).project;
+  const project = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Workforce Project' })).json()).project;
   const init = await (await post('/api/v1/initiatives', { promptText: 'Workforce smoke', projectId: project.id })).json();
   const ev = (await (await post('/api/v1/collab/events', {
     type: 'AGENT_BLOCKED', actorRoleId: created.id, actorKind: 'agent', workItemId: init.id, projectId: project.id,
@@ -375,11 +375,11 @@ test('workforce API: seeded org, role CRUD, matrix, collab events, timeline', as
 });
 
 test('projects: create, activate, and an explicit projectId wins over the active project', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
-  const alpha = (await (await post('/api/v1/projects', { name: 'Alpha App', kind: 'greenfield' })).json()).project;
+  const alpha = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Alpha App', kind: 'greenfield' })).json()).project;
   assert.equal(alpha.name, 'Alpha App');
-  const beta = (await (await post('/api/v1/projects', { name: 'Beta Tool', kind: 'existing' })).json()).project;
+  const beta = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Beta Tool', kind: 'existing' })).json()).project;
   // most recently created project is active (navigation state only)
   const i1 = await (await post('/api/v1/initiatives', { promptText: 'task for beta', projectId: beta.id })).json();
   assert.equal(i1.projectId, beta.id);
@@ -395,14 +395,14 @@ test('projects: create, activate, and an explicit projectId wins over the active
   // no explicit target → refused, never routed to the active project
   assert.equal((await post('/api/v1/initiatives', { promptText: 'no project' })).status, 400);
   // name required, kind validated
-  assert.equal((await post('/api/v1/projects', {})).status, 400);
-  assert.equal((await post('/api/v1/projects', { name: 'X', kind: 'bogus' })).status, 400);
+  assert.equal((await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId })).status, 400);
+  assert.equal((await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'X', kind: 'bogus' })).status, 400);
 });
 
 test('prompt center: queue, action stream, cancel, and project delete modes', async () => {
-  const { app } = setup();
+  const { app, bootstrap } = setup();
   const post = (path, body) => app.request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
-  const alpha = (await (await post('/api/v1/projects', { name: 'Alpha Prompts' })).json()).project;
+  const alpha = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Alpha Prompts' })).json()).project;
   // Two execution-mode prompts are durably queued and processed by the scheduler.
   const p1 = await (await post('/api/v1/prompts', { promptText: 'Write hello world in Python', projectId: alpha.id, mode: 'execute' })).json();
   const p2 = await (await post('/api/v1/prompts', { promptText: 'Explain a mutex', projectId: alpha.id, mode: 'execute' })).json();
@@ -441,7 +441,7 @@ test('prompt center: queue, action stream, cancel, and project delete modes', as
   const askRun = (await (await app.request(`/api/v1/prompts?projectId=${alpha.id}`)).json()).runs.find((x) => x.id === ask.id);
   assert.equal(askRun.work_item_id, null);
   // project delete: unlink removes records, reports honestly
-  const proj = (await (await post('/api/v1/projects', { name: 'Disposable' })).json()).project;
+  const proj = (await (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Disposable' })).json()).project;
   await post('/api/v1/prompts', { promptText: 'anything', projectId: proj.id, mode: 'execute' });
   for (let i = 0; i < 60; i++) {
     const cur = await (await app.request(`/api/v1/prompts?projectId=${proj.id}`)).json();

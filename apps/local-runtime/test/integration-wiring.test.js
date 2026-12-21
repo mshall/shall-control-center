@@ -23,9 +23,9 @@ async function call(app, path, { method = 'GET', body } = {}) {
 }
 
 test('knowledge governance HTTP: pin/search/version/delete/restore/retention with project isolation', async () => {
-  const { app } = boot();
-  const a = (await call(app, '/api/v1/projects', { method: 'POST', body: { name: 'Governance A' } })).body.project;
-  const b = (await call(app, '/api/v1/projects', { method: 'POST', body: { name: 'Governance B' } })).body.project;
+  const { app, bootstrap } = boot();
+  const a = (await call(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Governance A' } })).body.project;
+  const b = (await call(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Governance B' } })).body.project;
   const created = (await call(app, '/api/v1/knowledge', { method: 'POST', body: { projectId: a.id, category: 'architecture', content: 'Alpha project architecture original content' } })).body;
   const detail = await call(app, `/api/v1/knowledge/${created.id}?projectId=${a.id}`);
   assert.equal(detail.status, 200);
@@ -69,10 +69,10 @@ test('knowledge governance HTTP: pin/search/version/delete/restore/retention wit
 });
 
 test('handoff HTTP: summary, markdown export/download, idempotent import and explicit replace', async () => {
-  const { app, scheduler } = boot();
+  const { app, scheduler, bootstrap } = boot();
   try {
-    const a = (await call(app, '/api/v1/projects', { method: 'POST', body: { name: 'Handoff Export A' } })).body.project;
-    const b = (await call(app, '/api/v1/projects', { method: 'POST', body: { name: 'Handoff Export B' } })).body.project;
+    const a = (await call(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Handoff Export A' } })).body.project;
+    const b = (await call(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Handoff Export B' } })).body.project;
     // Ensure inventory has a discovered handoff-capable agent; DeepSeek is installed on this machine,
     // but use the real discovery route and only assert on our own handoff records.
     const created = (await call(app, '/api/v1/handoffs', { method: 'POST', body: { projectId: a.id, promptText: 'Assess the synthetic workspace and return risks.' } })).body;
@@ -193,8 +193,8 @@ test('owner-configured custom adapter file is discovered via API and invalid con
 });
 
 test('assistant responses are pre-rendered with the safe rich renderer (tables, escaped HTML)', async () => {
-  const { app, db } = boot();
-  const project = (await call(app, '/api/v1/projects', { method: 'POST', body: { name: 'Rich Render Project' } })).body.project;
+  const { app, db, bootstrap } = boot();
+  const project = (await call(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: bootstrap.workspaceId, name: 'Rich Render Project' } })).body.project;
   const markdown = [
     '## Comparison',
     '',

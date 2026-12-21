@@ -365,29 +365,80 @@ export function createApp({
   // --- Project creation + activation (project-centric workspace). ----------
   // active_project is navigation state only (sidebar highlight); it is never
   // an authorization input. Project-scoped APIs require an explicit projectId.
-  // Resolve a workspace in the owner's tenant. An explicit workspaceId is
-  // validated as before with no fallback; an omitted one picks the owner's
-  // oldest workspace deterministically (created_at, rowid) instead of relying
-  // on SQLite's unspecified LIMIT 1 row order.
+  //
+  // V6.2: resolve an EXPLICITLY named workspace in the owner's tenant. The old
+  // implicit pick (first/oldest workspace by created_at, rowid) is gone: an
+  // omitted/empty id resolves to null and callers must reject it. Unknown and
+  // cross-tenant ids also resolve to null (never to a fallback workspace).
   const resolveOwnerWorkspaceId = (requested) => {
-    if (requested !== undefined && requested !== null && requested !== '') {
-      if (typeof requested !== 'string') return null;
-      return db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id
-                    JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(requested, bootstrap.owner.id)?.id ?? null;
-    }
+    if (typeof requested !== 'string') return null;
+    const id = requested.trim();
+    if (!id) return null;
     return db.prepare(`SELECT w.id FROM workspaces w JOIN organizations o ON o.id = w.org_id
-                  JOIN users u ON u.tenant_id = o.tenant_id WHERE u.id = ?
-                  ORDER BY w.created_at ASC, w.rowid ASC LIMIT 1`).get(bootstrap.owner.id)?.id ?? null;
+                  JOIN users u ON u.tenant_id = o.tenant_id WHERE w.id = ? AND u.id = ?`).get(id, bootstrap.owner.id)?.id ?? null;
   };
   // Additive camelCase workspaceId on project API views (the raw workspace_id
   // column stays where it already was, e.g. on the POST /projects row).
   const projectView = (row) => ({ ...row, workspaceId: row.workspace_id ?? null });
+  // Read the explicit workspaceId asserted on a project create/move request.
+  // The JSON body and/or ?workspaceId= may carry it; when both are present they
+  // must agree. There is no implicit default and no fallback to the previously
+  // active project/workspace: missing/empty is a deterministic 400.
+  const explicitProjectWorkspaceInput = (c, body) => {
+    const queryId = c.req.query('workspaceId');
+    const hasBodyId = body !== null && typeof body === 'object' && Object.prototype.hasOwnProperty.call(body, 'workspaceId');
+    if (hasBodyId && queryId !== undefined && body.workspaceId !== queryId) {
+      return { error: new WorkspaceLifecycleError('workspace/id-mismatch', 'workspaceId in query and body must match', 400) };
+    }
+    const raw = hasBodyId ? body.workspaceId : queryId;
+    if (raw === undefined || raw === null) {
+      return { error: new WorkspaceLifecycleError('workspace/required', 'workspaceId is required; no workspace is selected automatically', 400) };
+    }
+    if (typeof raw !== 'string') {
+      return { error: new WorkspaceLifecycleError('workspace/invalid-input', 'workspaceId must be a non-empty string', 400, { field: 'workspaceId' }) };
+    }
+    const workspaceId = raw.trim();
+    if (!workspaceId) {
+      return { error: new WorkspaceLifecycleError('workspace/required', 'workspaceId is required; no workspace is selected automatically', 400) };
+    }
+    return { workspaceId };
+  };
+  // Validate the target of a project create/move: it must be an owner-tenant
+  // workspace that the lifecycle service reports as active. Archive markers
+  // live in workforce_settings, so the service (not a column) is the authority.
+  const writableOwnerWorkspace = (rawWorkspaceId) => {
+    const workspaceId = resolveOwnerWorkspaceId(rawWorkspaceId);
+    if (!workspaceId) {
+      return { error: new WorkspaceLifecycleError('workspace/not-found', 'workspace not found in the owner tenant', 404) };
+    }
+    try {
+      const workspace = workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId });
+      if (workspace.status === 'archived') {
+        return { error: new WorkspaceLifecycleError('workspace/archived', 'workspace is archived; restore it or choose an active workspace', 409, { workspaceId }) };
+      }
+      return { workspace };
+    } catch (error) {
+      if (error instanceof WorkspaceLifecycleError) return { error };
+      throw error;
+    }
+  };
   app.post('/api/v1/projects', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     if (!body.name?.trim()) return c.json({ error: 'a project name is required' }, 400);
     if (!['greenfield', 'existing'].includes(body.kind ?? 'greenfield')) return c.json({ error: 'kind must be greenfield or existing' }, 400);
-    const ws = resolveOwnerWorkspaceId(body.workspaceId);
-    if (!ws) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
+    const input = explicitProjectWorkspaceInput(c, body);
+    if (input.error) return workspaceError(c, input.error);
+    const target = writableOwnerWorkspace(input.workspaceId);
+    if (target.error) return workspaceError(c, target.error);
+    // When a caller also names an organization it must be the workspace's own
+    // organization (conflicting workspace/organization identifiers are refused).
+    if (body.organizationId !== undefined && body.organizationId !== null && body.organizationId !== ''
+      && body.organizationId !== target.workspace.organizationId) {
+      return workspaceError(c, new WorkspaceLifecycleError('workspace/organization-mismatch',
+        'organizationId does not match the selected workspace organization', 409,
+        { workspaceId: target.workspace.id }));
+    }
+    const ws = target.workspace.id;
     // Validate an explicitly supplied local repository before writing any rows.
     if (body.repoPath != null) {
       try { scanRepo(body.repoPath); } catch (error) { return c.json({ error: `repository rejected: ${error.message}` }, 400); }
@@ -409,6 +460,58 @@ export function createApp({
     }
     workforce.setSetting('active_project', { id }); // new projects become active immediately
     return c.json({ project: projectView(db.prepare('SELECT * FROM projects WHERE id = ?').get(id)), repository }, 201);
+  });
+
+  // --- V6.2 explicit project move --------------------------------------------
+  // PATCH /api/v1/projects/:id/workspace  { workspaceId, expectedWorkspaceId? }
+  // `workspaceId` (body or ?workspaceId=) names the target and is required. The
+  // target must be active and in the same organization as the project's current
+  // workspace. Optional `expectedWorkspaceId` is a stale-write precondition: a
+  // mismatch is 409 and changes nothing. Moving never deletes project data and
+  // never changes the navigation-only active_project setting.
+  app.patch('/api/v1/projects/:id/workspace', async (c) => {
+    const id = c.req.param('id');
+    const body = await c.req.json().catch(() => ({}));
+    const assertedProjectIds = [body?.projectId, c.req.query('projectId')]
+      .filter((value) => value !== undefined && value !== null && value !== '');
+    if (assertedProjectIds.some((value) => value !== id)) {
+      return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    }
+    const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
+    if (!project) return c.json({ error: 'project not found' }, 404);
+    const input = explicitProjectWorkspaceInput(c, body);
+    if (input.error) return workspaceError(c, input.error);
+    const target = writableOwnerWorkspace(input.workspaceId);
+    if (target.error) return workspaceError(c, target.error);
+    const current = db.prepare('SELECT id, org_id FROM workspaces WHERE id = ?').get(project.workspace_id);
+    if (current && target.workspace.organizationId !== current.org_id) {
+      return workspaceError(c, new WorkspaceLifecycleError('workspace/organization-mismatch',
+        'a project can only move to a workspace in the same organization', 409,
+        { projectId: id, workspaceId: target.workspace.id }));
+    }
+    const expected = body?.expectedWorkspaceId;
+    if (expected !== undefined && expected !== null && expected !== '') {
+      if (typeof expected !== 'string' || expected.trim() !== project.workspace_id) {
+        return workspaceError(c, new WorkspaceLifecycleError('project/workspace-conflict',
+          'project is not in the expected workspace', 409,
+          { projectId: id, expectedWorkspaceId: expected, currentWorkspaceId: project.workspace_id }));
+      }
+    }
+    const previousWorkspaceId = project.workspace_id;
+    if (previousWorkspaceId === target.workspace.id) {
+      return c.json({ project: projectView(project), moved: false, previousWorkspaceId });
+    }
+    const update = db.prepare('UPDATE projects SET workspace_id = ? WHERE id = ? AND workspace_id = ?')
+      .run(target.workspace.id, id, previousWorkspaceId);
+    if (update.changes !== 1) {
+      return workspaceError(c, new WorkspaceLifecycleError('project/workspace-conflict',
+        'project workspace changed before the move could be applied', 409, { projectId: id }));
+    }
+    return c.json({
+      project: projectView(db.prepare('SELECT * FROM projects WHERE id = ?').get(id)),
+      moved: true,
+      previousWorkspaceId,
+    });
   });
 
   // --- V6.2 owner-scoped workspace lifecycle API ----------------------------
@@ -3921,9 +4024,13 @@ export function createApp({
   app.post('/api/v1/templates/:id/instantiate', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
-      const ws = resolveOwnerWorkspaceId(body.workspaceId);
-      if (!ws) return c.json({ error: 'workspace not found in the owner tenant' }, 404);
-      const result = templates.instantiate(c.req.param('id'), { name: body.name, kind: body.kind ?? 'greenfield', actor: body.actor ?? 'owner', workspaceId: ws });
+      // V6.2: instantiating a template creates a project, so the target workspace
+      // must be named explicitly and be active — same rule as POST /projects.
+      const input = explicitProjectWorkspaceInput(c, body);
+      if (input.error) return workspaceError(c, input.error);
+      const target = writableOwnerWorkspace(input.workspaceId);
+      if (target.error) return workspaceError(c, target.error);
+      const result = templates.instantiate(c.req.param('id'), { name: body.name, kind: body.kind ?? 'greenfield', actor: body.actor ?? 'owner', workspaceId: target.workspace.id });
       workforce.setSetting('active_project', { id: result.project.id });
       return c.json(result, 201);
     } catch (error) { return productError(c, error); }

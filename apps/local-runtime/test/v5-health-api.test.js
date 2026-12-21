@@ -12,7 +12,7 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Diagnose Shall HTTP: live checks, repair suggestions and project scope validation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Diagnose Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Diagnose Project' } })).body.project;
     const result = await req(app, '/api/v1/health/diagnose');
     assert.equal(result.status, 200, JSON.stringify(result.body));
     assert.ok(['healthy','attention','critical'].includes(result.body.status));

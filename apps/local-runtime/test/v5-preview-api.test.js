@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Managed Preview HTTP: bounded session, takeover, instructions, handover, pause and end', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Preview HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Preview HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const created = await req(app, '/api/v1/previews', { method: 'POST', body: { projectId: project.id, title: 'Synthetic browser preview', previewKind: 'browser', environment: 'synthetic-test', authorizedDomains: ['synthetic.example.invalid'], allowedOperations: ['navigate','read'], dataClassification: 'project_confidential', agentName: 'agent-a' } });
     assert.equal(created.status, 201, JSON.stringify(created.body)); const sid = created.body.id;
     assert.equal(created.body.status, 'active'); assert.equal(created.body.controlOwner, 'agent'); assert.equal(created.body.labels.streamingImplemented, false);

@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Challenger HTTP: structured points, independent review, owner decision and project isolation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Challenger HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Challenger HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const created = await req(app, '/api/v1/challenger/reviews', { method: 'POST', body: { projectId: project.id, title: 'Challenge launch readiness', decision: 'Launch next month with current pricing', context: 'Synthetic business proposal' } });
     assert.equal(created.status, 201, JSON.stringify(created.body)); const id = created.body.id;
     assert.equal(created.body.status, 'draft');

@@ -15,7 +15,7 @@ test('V5 Operational Trust: owner-enabled refresh_backup uses real encrypted bac
   const runtime = createApp({ dataDir: dir, dbPath: join(dir, 'shall-control-center.db'), autoStartScheduler: false, allowHealthRepairs: true, backupPassphrase: 'synthetic-backup-passphrase' });
   try {
     const { app, db } = runtime;
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Backup repair project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Backup repair project' } })).body.project;
     const old = new Date(Date.now() - 9 * 86400000).toISOString();
     db.prepare("INSERT INTO backups (id,ts,destination,manifest_json,integrity_hash,status) VALUES ('bkp_old',?,'synthetic','{}','sha256','completed')").run(old);
     const caps = await req(app, '/api/v1/health/repairs/capabilities'); assert.equal(caps.status, 200); assert.equal(caps.body.ownerEnabled, true); assert.equal(caps.body.backupRunnerConfigured, true);

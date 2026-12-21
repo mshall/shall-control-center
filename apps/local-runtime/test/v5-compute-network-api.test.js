@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body, headers = {} } = {}) {
 test('V5 Compute Network HTTP: node registration, heartbeat, lease lifecycle, expiry recovery and status gates', async () => {
   const runtime = setup(); const { app, db } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Compute HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Compute HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const node = await req(app, '/api/v1/compute/nodes', { method: 'POST', body: { name: 'MacBook Compute Node', os: 'macOS', arch: 'arm64', cpuCores: 12, memoryGb: 32, gpu: 'Apple Silicon', localRuntimes: ['ollama'], installedModels: ['qwen3-coder:30b'], supportedTools: ['tests'], supportedClassifications: ['project_internal'], maxConcurrentLeases: 1 } });
     assert.equal(node.status, 201, JSON.stringify(node.body)); const nid = node.body.id; let token = node.body.workerToken; const wh = () => ({ 'x-compute-worker-token': token });
     assert.ok(token, 'registration returns the worker token once');

@@ -12,8 +12,8 @@ async function req(app, path, { method = 'GET', body } = {}) {
 test('V5 Variants HTTP: isolated candidates, measured comparison, selection, rejection and project isolation', async () => {
   const runtime = setup(); const { app } = runtime;
   try {
-    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Variants HTTP Project' } })).body.project;
-    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { name: 'Other Project' } })).body.project;
+    const project = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Variants HTTP Project' } })).body.project;
+    const other = (await req(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: runtime.bootstrap.workspaceId, name: 'Other Project' } })).body.project;
     const created = await req(app, '/api/v1/variants/groups', { method: 'POST', body: { projectId: project.id, title: 'Onboarding variants', objective: 'Compare three onboarding flows', variantType: 'ui_design' } });
     assert.equal(created.status, 201, JSON.stringify(created.body)); const gid = created.body.id;
     assert.equal((await req(app, `/api/v1/variants/groups?projectId=${other.id}`)).body.groups.length, 0);

@@ -81,8 +81,8 @@ test('P0-001/003/005: explicit project wins over active project, local agent cha
   const { app, db, scheduler } = ctx;
   t.after(() => scheduler.stop({ timeoutMs: 100 }));
   seedLocalModel(db);
-  const a = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { name: 'Project A', repoPath: repo } })).data;
-  const b = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { name: 'Project B' } })).data;
+  const a = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: ctx.bootstrap.workspaceId, name: 'Project A', repoPath: repo } })).data;
+  const b = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: ctx.bootstrap.workspaceId, name: 'Project B' } })).data;
   // B is explicitly active; A is the explicit execution target.
   await requestJson(app, `/api/v1/projects/${b.project.id}/activate`, { method: 'POST', body: {} });
   const created = await requestJson(app, '/api/v1/prompts', {
@@ -118,7 +118,7 @@ test('P0-005: a successful model answer without a code change cannot pass verifi
   const { app, db, scheduler } = ctx;
   t.after(() => scheduler.stop({ timeoutMs: 100 }));
   seedLocalModel(db);
-  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { name: 'False Completion', repoPath: repo } })).data.project;
+  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: ctx.bootstrap.workspaceId, name: 'False Completion', repoPath: repo } })).data.project;
   const created = await requestJson(app, '/api/v1/prompts', {
     method: 'POST', body: { projectId: project.id, mode: 'execute', promptText: 'Fix add()', executionPolicy: { maxIterations: 2 } },
   });
@@ -154,7 +154,7 @@ test('P0-007: cancelling a running task aborts the active worker and records can
   const { app, db, scheduler } = ctx;
   t.after(() => scheduler.stop({ timeoutMs: 100 }));
   seedLocalModel(db);
-  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { name: 'Cancel Project', repoPath: repo } })).data.project;
+  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: ctx.bootstrap.workspaceId, name: 'Cancel Project', repoPath: repo } })).data.project;
   const created = await requestJson(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, mode: 'execute', promptText: 'Long task' } });
   const running = await waitForRun(app, project.id, created.data.id, (r) => r.status === 'running', 3000);
   const cancel = await requestJson(app, `/api/v1/prompts/${running.id}/cancel`, { method: 'POST', body: { projectId: project.id } });
@@ -177,7 +177,7 @@ test('durable recovery: a queued retry with committed evidence resumes without d
   const { app, db, scheduler } = ctx;
   t.after(() => scheduler.stop({ timeoutMs: 100 }));
   seedLocalModel(db);
-  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { name: 'Recovery Project', repoPath: repo } })).data.project;
+  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: ctx.bootstrap.workspaceId, name: 'Recovery Project', repoPath: repo } })).data.project;
   const created = await requestJson(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, mode: 'execute', promptText: 'Fix add()' } });
   const first = await waitForRun(app, project.id, created.data.id);
   assert.equal(first.status, 'completed');
@@ -206,7 +206,7 @@ test('P0-002: a missing execution directory fails closed and no provider or agen
   const { app, db, scheduler } = ctx;
   t.after(() => scheduler.stop({ timeoutMs: 100 }));
   seedLocalModel(db);
-  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { name: 'Missing Dir', repoPath: repo } })).data.project;
+  const project = (await requestJson(app, '/api/v1/projects', { method: 'POST', body: { workspaceId: ctx.bootstrap.workspaceId, name: 'Missing Dir', repoPath: repo } })).data.project;
   rmSync(repo, { recursive: true, force: true });
   const created = await requestJson(app, '/api/v1/prompts', { method: 'POST', body: { projectId: project.id, mode: 'execute', promptText: 'Change code' } });
   const run = await waitForRun(app, project.id, created.data.id);
@@ -219,10 +219,10 @@ test('P0-002: a missing execution directory fails closed and no provider or agen
 });
 
 test('P0-009: attachment, prompt and work-item lookups cannot cross project boundaries', async () => {
-  const { app } = boot({ codingModelCall: async () => 'not used' });
+  const { app, bootstrap } = boot({ codingModelCall: async () => 'not used' });
   const post = (path, body) => requestJson(app, path, { method: 'POST', body });
-  const a = (await post('/api/v1/projects', { name: 'Isolation A' })).data.project;
-  const b = (await post('/api/v1/projects', { name: 'Isolation B' })).data.project;
+  const a = (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Isolation A' })).data.project;
+  const b = (await post('/api/v1/projects', { workspaceId: bootstrap.workspaceId, name: 'Isolation B' })).data.project;
   await post(`/api/v1/projects/${b.id}/activate`, {});
   const fd = new FormData();
   fd.append('projectId', a.id);
@@ -254,7 +254,7 @@ test('P0-009: attachment, prompt and work-item lookups cannot cross project boun
 });
 
 test('P0-008: untrusted hosts/origins are refused; optional bearer token protects data APIs', async () => {
-  const { app } = boot();
+  const { app, bootstrap } = boot();
   assert.equal((await app.request('/api/v1/state/summary', { headers: { host: 'evil.example' } })).status, 403);
   const evil = await app.request('/api/v1/projects', {
     method: 'POST', headers: { host: 'localhost:3985', origin: 'http://evil.example', 'content-type': 'application/json' }, body: '{}',
@@ -262,7 +262,7 @@ test('P0-008: untrusted hosts/origins are refused; optional bearer token protect
   assert.equal(evil.status, 403);
   assert.match(await evil.text(), /origin not allowed/);
   const same = await app.request('/api/v1/projects', {
-    method: 'POST', headers: { host: 'localhost:3985', origin: 'http://localhost:3985', 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Trusted' }),
+    method: 'POST', headers: { host: 'localhost:3985', origin: 'http://localhost:3985', 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId: bootstrap.workspaceId, name: 'Trusted' }),
   });
   assert.equal(same.status, 201);
   assert.equal(same.headers.get('x-content-type-options'), 'nosniff');
