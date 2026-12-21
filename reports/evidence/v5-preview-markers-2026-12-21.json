@@ -1,0 +1,63 @@
+{
+  "captureId": "pc_3a32c276-7d4",
+  "marker": {
+    "found": true,
+    "count": 1,
+    "left": "40%",
+    "top": "60%",
+    "relX": 40,
+    "relY": 60,
+    "ariaLabel": "Annotation 1 at 40%, 60%: Increase spacing above the primary action",
+    "title": "Increase spacing above the primary action",
+    "tabindex": "0",
+    "role": "note",
+    "text": "1"
+  },
+  "invalidCoordinateStatuses": {
+    "missingY": 400,
+    "outOfRange": 400
+  },
+  "created": {
+    "id": "pa_fc02fe1c-826",
+    "captureId": "pc_3a32c276-7d4",
+    "sessionId": "ps_98722334-2c7",
+    "projectId": "p_9a52fe89",
+    "xPercent": 40,
+    "yPercent": 60,
+    "comment": "Increase spacing above the primary action",
+    "severity": "high",
+    "status": "open",
+    "author": "owner",
+    "createdAt": "2026-12-21T09:52:32.414Z",
+    "updatedAt": "2026-12-21T09:52:32.414Z"
+  },
+  "uiAfterCreate": {
+    "hasComment": true,
+    "hasCoords": true,
+    "hasSeverity": true,
+    "hasOpen": true,
+    "overflow": 0
+  },
+  "afterResolve": {
+    "id": "pa_fc02fe1c-826",
+    "captureId": "pc_3a32c276-7d4",
+    "sessionId": "ps_98722334-2c7",
+    "projectId": "p_9a52fe89",
+    "xPercent": 40,
+    "yPercent": 60,
+    "comment": "Increase spacing above the primary action",
+    "severity": "high",
+    "status": "resolved",
+    "author": "owner",
+    "createdAt": "2026-12-21T09:52:32.414Z",
+    "updatedAt": "2026-12-21T09:52:32.797Z"
+  },
+  "uiAfterResolve": {
+    "hasResolved": true,
+    "hasResolveButton": false,
+    "markerResolved": true,
+    "markerCount": 1,
+    "overflow": 0
+  },
+  "consoleErrors": []
+}

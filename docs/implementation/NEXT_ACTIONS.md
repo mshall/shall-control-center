@@ -163,6 +163,10 @@ Implemented migration 0037 + owner-triggered Chrome headless screenshot capture 
 
 Implemented migration 0038 + capture annotations (comment, optional x/y percentages, severity, open/resolved), API and UI Annotate…/Resolve/list. Playwright verified create/display/resolve + invalid coordinates 400. Next: visual marker overlay/markup, edit/delete, conversion to findings/backlog with owner decision, screenshot interpretation/AI annotation, live streaming/automation and retention policy.
 
+### Preview marker overlay update (CP-076)
+
+Non-destructive numbered/focusable annotation markers on capture images at percentage coordinates; resolved styling; Playwright measured 40.0%/60.0% and verified labels/resolved state. Next: marker-to-list selection, visual regions/multi-point markup, edit/delete, conversion to findings/backlog, screenshot interpretation, live streaming/automation.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

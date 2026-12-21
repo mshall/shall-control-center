@@ -50,6 +50,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-arabic-2026-12-21.json`
 - `reports/evidence/v5-preview-capture-2026-12-21.json`
 - `reports/evidence/v5-preview-annotations-2026-12-21.json`
+- `reports/evidence/v5-preview-markers-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -209,6 +210,12 @@ Captured an authorized local preview screenshot, then used the new Previews **An
 **Checks:** missing Y coordinate → 400; X=140 out of range → 400; valid annotation stored open with x=40/y=60/severity=high/comment; UI displayed comment, coordinates, severity, open status; API and UI status resolved after click; zero console errors and zero overflow. Evidence: `reports/evidence/v5-preview-annotations-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-annotations-ui.png`.
 
 **Limits:** annotations are manual text + optional percentage coordinates; no visual marker overlay burned into the image, no editing/deleting, no automatic backlog/finding creation, no screenshot interpretation or AI-generated annotations.
+
+## Preview annotation marker overlay QA
+
+Rendered annotation markers as numbered, focusable overlay chips on the screenshot frame (non-destructive; image file untouched). Playwright with a real captured preview: marker `left:40%`, `top:60%`, measured center **40.0%, 60.0%** of image; marker text `1`, role `note`, tabindex 0, aria-label/title contained the comment; after Resolve the marker gained the resolved style; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-markers-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-markers-ui.png`.
+
+**Limits:** static overlay markers only; no wiring to list item selection, no image-burning, no edit/delete or conversion to findings/backlog, no AI interpretation.
 
 ## Remaining V5 gaps after this QA
 

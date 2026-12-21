@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-076 — Non-destructive annotation marker overlays on preview screenshots
+
+**Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (39/500).**
+
+- Previews capture frame now renders numbered, focusable annotation markers positioned by x/y percent with resolved style; title/aria-label carry the comment; CSS added for frame/markers.
+- Real browser QA: marker style left/top 40%/60%, measured center 40.0%/60.0% of image; text 1; role note/tabindex 0/aria-label+title contain comment; resolved class after Resolve; zero errors/overflow. Evidence `reports/evidence/v5-preview-markers-2026-12-21.json`; screenshot `v5-preview-markers-ui.png`.
+- Limits: static overlay only; no marker-to-list selection, image burning, edit/delete, finding/backlog conversion or AI interpretation.
+
 ## CP-2026-12-21-075 — Manual preview capture annotations (coordinates, severity, resolve)
 
 **Status: private development branch; 575 tests (574 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (38/500).**
