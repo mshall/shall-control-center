@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-21",
+  "emulator": "emulator-5554 API 35 arm64",
+  "apkSha256": "421217015d52171d7e0e83fcb1184f430677be2e7911cbb432765d6e836322b2",
+  "apkBytes": 54364,
+  "install": "final debug APK installed",
+  "launcher": "HOME key returns to com.google.android.apps.nexuslauncher/.NexusLauncherActivity",
+  "homeScreenIcon": "Home-screen dock shows Lantern Meadows app icon: rounded warm surface with approved orange 53B mascot (visible in screenshot)",
+  "screenshot": "reports/screenshots/v6-android-home-icon.png",
+  "limitations": "Android emulator only; not physical device; debug APK icon provided via approved brand icon-192 derivative resource."
+}

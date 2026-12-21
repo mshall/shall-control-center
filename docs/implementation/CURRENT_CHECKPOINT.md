@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-135 — Final Android debug APK home-screen dock icon shows approved 53B mascot on API35 emulator
+
+**Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**
+
+- On booted API 35 arm64 emulator installed final APK (54,364 B SHA `4212170…322b2`), launched once, pressed HOME → topResumedActivity `com.google.android.apps.nexuslauncher/.NexusLauncherActivity`; screenshot `reports/screenshots/v6-android-home-icon.png` shows the home-screen dock icon with the approved orange 53B mascot on a warm rounded surface. (Previous `v6-android-home-icon.png` without icon was replaced; earlier `v6-android-app-drawer-icon.png` removed.)
+- Evidence `reports/evidence/v6-android-home-icon-qa-2026-12-21.json`. Acceptance 28/BR-06 and owner report mobile/icon notes updated; emulator killed after QA. Tests unchanged 610.
+- Limits: Android emulator home-screen visual only — no physical device, real launcher variants/themes, release/Play store icon review; the icon is provided from the approved brand icon-192 derivative as a plain drawable (no adaptive-icon XML layers).
+
 ## CP-2026-12-21-134 — iOS wrapper gets actool-compiled approved 53B AppIcon; simulator home-screen icon and relaunch verified
 
 **Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**

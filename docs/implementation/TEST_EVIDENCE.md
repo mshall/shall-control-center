@@ -443,3 +443,7 @@ Persistent Chrome profile on isolated temp runtime: manifest errors [], Chrome `
 ### V6 iOS simulator AppIcon (CP-134)
 
 iOS build script now compiles `AppIcon.appiconset` from the approved 53B 1024 derivative with `xcrun actool` into `Assets.car` (50,552 B) + AppIcon PNGs and adds `CFBundleIconName`/`CFBundleIcons` keys. Installed on iPhone 18 Pro simulator; home-screen screenshot `v6-ios-home-icon.png` shows the approved orange mascot icon; relaunch pid 96365 renders First Light at 60 fps · 16.7 ms (`v6-ios-app-launched.png`). Evidence `reports/evidence/v6-ios-app-icon-qa-2026-12-21.json`; build evidence refreshed; iOS static test extended. Tests remain 610 (609 pass, 1 skip). Limits: simulator-only ad-hoc app; no physical device/Apple App Store submission/icon review.
+
+### V6 Android home-screen icon (CP-135)
+
+Final APK (54,364 B SHA 4212170…322b2) installed on API35 arm64 emulator, launched once then HOME → `com.google.android.apps.nexuslauncher/.NexusLauncherActivity`; screenshot `v6-android-home-icon.png` shows home-screen dock icon with approved orange 53B mascot on warm rounded surface. Evidence `reports/evidence/v6-android-home-icon-qa-2026-12-21.json`. Acceptance 28/BR-06 + owner report mobile/icon notes updated. Tests unchanged 610. Limits: emulator only; no physical device/launcher variant/store icon review; plain drawable icon (no adaptive-icon XML).
