@@ -1,5 +1,16 @@
 # Current Checkpoint
 
+## CP-2026-12-21-148 — V5 Smart Spec branded print-ready HTML + real Chromium PDF export (2 pages)
+
+**Status: private development branch; 613 tests (612 pass, 1 skipped); goal active.**
+
+- Added `apps/local-runtime/src/specReport.js` renderer: deterministic print-ready A4 HTML from stored spec, approved `/assets/brand/logo-light.svg`/`logo-dark.svg` + favicons, title/idea/status/version/approval/mission, classification stats, escaped classification requirements with key/section, 26 schema-order populated sections, verification evidence, **Print / save as PDF** button, explicit record-only boundary. All spec content escaped (`<script>`/`<img onerror>`/`<b>` test); no raw injection.
+- API `GET /api/v1/specs/:id/export?format=html` returns `text/html; charset=utf-8`, inline filename, no-store; missing spec 404; unsupported format 400 (message now supported md/html). Existing Markdown path retained. Spec card adds **Print / PDF** link (target blank).
+- Runtime test `v6-owner-report.test.js` +1 (`613` tests, `612` pass, 1 skip) asserts branding, print CSS, escaping, boundary, requirements/sections, 200 md, 400 pdf, 404 missing. README updated 613.
+- Browser + PDF QA `reports/evidence/v6-spec-print-report-qa-2026-12-21.json`, `reports/screenshots/v6-spec-print-report.png`, `reports/exports/v6-spec-print-report.pdf`: UI link present; HTML 200 inline; PDF 147,811 B; logoLoaded=true; title/boundary/classifications/sections true; zero console errors; Chromium PDF **2 pages, 1,110 text chars**, pypdf text checks for title/owner_requested/suggested_improvement/Acceptance Criteria/boundary all true.
+- V5 roadmap Smart Spec + owner report updated. Live restarted.
+- Limits: print HTML/Chromium PDF only (no server-side PDF library, signed PDF, docx/ZIP, AI drafting, collaborative editing or implementation proof); spec sections only when populated; PDF visual paging may split long specs; approved brand assets referenced from runtime origin, not embedded.
+
 ## CP-2026-12-21-147 — V5 Design Studio token-driven light/dark preview with safe CSS value validation
 
 **Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**

@@ -1,0 +1,26 @@
+{
+  "specId": "spec_6ef9ab15-4db",
+  "href": "/api/v1/specs/spec_6ef9ab15-4db/export?format=html",
+  "status": 200,
+  "contentType": "text/html; charset=utf-8",
+  "disposition": "inline; filename=\"spec-spec_6ef9ab15-4db.html\"",
+  "logoLoaded": true,
+  "hasTitle": true,
+  "hasBoundary": true,
+  "hasClassified": true,
+  "hasSections": true,
+  "pdfPath": "/tmp/shall-v3-visual/v6-spec-print-report.pdf",
+  "pdfBytes": 147811,
+  "consoleErrors": [],
+  "pdfPages": 2,
+  "pdfTextChars": 1110,
+  "pdfTextChecks": {
+    "title": true,
+    "owner_requested": true,
+    "suggested_improvement": true,
+    "acceptanceCriteria": true,
+    "boundary": true
+  },
+  "screenshot": "reports/screenshots/v6-spec-print-report.png",
+  "pdfEvidence": "reports/exports/v6-spec-print-report.pdf"
+}
