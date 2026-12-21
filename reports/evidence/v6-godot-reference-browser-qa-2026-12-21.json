@@ -1,6 +1,6 @@
 {
-  "gameId": "gp_bb313d2d-89a",
-  "url": "http://127.0.0.1:3993/godot-web/gp_bb313d2d-89a/index.html",
+  "gameId": "gp_3e62a8d9-7b5",
+  "url": "http://127.0.0.1:3993/godot-web/gp_3e62a8d9-7b5/index.html",
   "before": {
     "x": 76,
     "y": 190,
@@ -19,10 +19,12 @@
     "completed": 0,
     "variant": "classic",
     "language": "en",
-    "fps": 6
+    "fps": 12,
+    "soundEvents": 0,
+    "muted": false
   },
   "after": {
-    "x": 150.84,
+    "x": 153.5,
     "y": 190,
     "level": 0,
     "levelId": "meadow",
@@ -39,41 +41,91 @@
     "completed": 0,
     "variant": "classic",
     "language": "en",
-    "fps": 60
+    "fps": 59,
+    "soundEvents": 0,
+    "muted": false
   },
-  "movedRight": true,
-  "arabicTrace": {
-    "x": 150.84,
-    "y": 190,
+  "afterCollect": {
+    "x": 171,
+    "y": 110,
     "level": 0,
     "levelId": "meadow",
-    "collected": 0,
+    "collected": 1,
     "total": 3,
     "stumbles": 0,
     "status": "playing",
     "done": false,
     "remaining": [
-      0,
+      1,
+      2
+    ],
+    "completed": 0,
+    "variant": "classic",
+    "language": "en",
+    "fps": 60,
+    "soundEvents": 2,
+    "muted": false
+  },
+  "movedRight": true,
+  "collectedOne": true,
+  "soundEventAfterCollect": true,
+  "arabicTrace": {
+    "x": 171,
+    "y": 110,
+    "level": 0,
+    "levelId": "meadow",
+    "collected": 1,
+    "total": 3,
+    "stumbles": 0,
+    "status": "playing",
+    "done": false,
+    "remaining": [
       1,
       2
     ],
     "completed": 0,
     "variant": "classic",
     "language": "ar",
-    "fps": 59
+    "fps": 60,
+    "soundEvents": 2,
+    "muted": false
   },
   "arabicToggled": true,
+  "mutedTrace": {
+    "x": 171,
+    "y": 110,
+    "level": 0,
+    "levelId": "meadow",
+    "collected": 1,
+    "total": 3,
+    "stumbles": 0,
+    "status": "playing",
+    "done": false,
+    "remaining": [
+      1,
+      2
+    ],
+    "completed": 0,
+    "variant": "classic",
+    "language": "ar",
+    "fps": 59,
+    "soundEvents": 2,
+    "muted": true
+  },
+  "muteToggled": true,
+  "arabicMutePreserved": true,
   "fpsPresent": true,
   "consoleErrors": [],
   "logsTail": [
-    "warning: [.WebGL-0x13c00b97800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0x10c00b67800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
     "log: Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org",
     "log: OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
     "log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
     "log: SHALL_GODOT_REFERENCE_ARABIC_FONT_OK",
     "log: SHALL_GODOT_REFERENCE_OK: Lantern Meadows Godot Reference",
-    "warning: [.WebGL-0x13c00ba5c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "warning: [.WebGL-0x13c00ba6e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
-    "log: SHALL_GODOT_REFERENCE_LANGUAGE ar"
+    "warning: [.WebGL-0x10c00b75600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0x10c00b77400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "log: SHALL_GODOT_REFERENCE_LANGUAGE ar",
+    "log: SHALL_GODOT_REFERENCE_MUTE true"
   ]
 }

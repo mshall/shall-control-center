@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-153 — Godot reference synthesized audio cues + saved M mute; real Web collect/soundEvents/mute QA
+
+**Status: new goal active; 614 tests (613 pass, 1 skipped); #35 still Partial.**
+
+- Reference `main.gd` adds `muted`/`sound_events` saved in ConfigFile, dynamic AudioStreamWAV synthesis (`_tone` sine/triangle/sawtooth, 22,050 Hz 16-bit mono, decay envelope, clamp volume), `_cue_collect(index)` two tones per firefly, `_cue_complete(all_done)` progression chords, stumble sawtooth; M key toggles mute (save + signal + print); trace includes `soundEvents`, `muted`. In headless Dummy audio driver, tone synthesis still counts events but skips AudioStreamPlayer to avoid leak/warnings; Web creates real AudioStreamPlayers.
+- Real Godot 4.8 headless selftest exit **0**: `SELFTEST_DONE levels=3 completed=3 runComplete=true stumbles=0 soundEvents=32`; zero stderr after using Dummy guard (the earlier AudioStreamPlayer leak warning gone).
+- Real Web export/browser QA refreshed `reports/evidence/v6-godot-reference-browser-qa-2026-12-21.json` + `v6-godot-reference-arabic-muted.png`: real ArrowRight/Up moved player to (171,110), **collected=1/3**, **soundEvents=2**, remaining [1,2]; L toggle `language ar`; M toggle **muted true** while Arabic preserved; FPS ~59-60; zero console/page errors. `afterCollect` trace recorded; screenshot English/Arabic/muted.
+- Product test extended for `_tone`/AudioStreamWAV/KEY_M/sound_events/muted and removal of sound gap; suite 614 (613 pass, 1 skip). Owner report/master V6-09/acceptance #35 updated; evidence selftest refreshed.
+- Limits: **no audio recording/audible output verification** — QA checks real Web event generation/player creation, trace counts and mute state, not speaker playback or exact pitches; collect/complete/stumble cues approximated (no delayed second-tone scheduling), mute persistence across reload not specifically re-tested; external creative/cinematic query pipeline, touch d-pad and Arabic mixed-direction polish still missing; full real-keyboard 3-level/save/variant/shadow QA and engine mobile/desktop/store/release builds remain; BR-09 native/screen-reader blocked on locked desktop.
+
 ## CP-2026-12-21-152 — Godot reference Arabic UI (bundled OFL Noto Sans Arabic, L toggle) + FPS/ms HUD; real Web screenshot verification
 
 **Status: new goal active; 614 tests (613 pass, 1 skipped); #35 still Partial.**

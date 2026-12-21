@@ -27,14 +27,16 @@ const PALETTES = {
     "twilight": {"bg": "#101827", "ground": "#172237", "wall": "#28453f", "wall_top": "#386158", "ink": "#f1e7d8", "firefly": "#ffe39a", "player": "#f19253", "exit": "#6f6b52", "shadow": "#7460a0"},
 }
 const I18N = {
-    "en": {"lights": "Lights", "level": "Level", "time": "Time", "stumbles": "Stumbles", "controls": "Arrows/WASD move · R restart · N next · V variant · L language · Esc quit", "levelComplete": "Level complete — press N for the next meadow, R to restart.", "allComplete": "Reference slice complete — all three levels cleared. N replays; R resets.", "shadowHit": "A shadow brushed the lantern. Back to the path start.", "variantChanged": "Variant changed — a fresh run begins.", "fps": "fps"},
-    "ar": {"lights": "اليراعات", "level": "المستوى", "time": "الوقت", "stumbles": "التعثرات", "controls": "الأسهم/WASD للتحرك · R إعادة · N التالي · V النمط · L اللغة · Esc خروج", "levelComplete": "اكتمل المستوى — اضغط N للمرج التالي، وR لإعادة المستوى.", "allComplete": "اكتملت اللعبة المرجعية — أُنجزت المستويات الثلاثة. N يعيد اللعب وR يعيد التعيين.", "shadowHit": "لمس الظل الفانوس. العودة إلى بداية الطريق.", "variantChanged": "تغير النمط — تبدأ جولة جديدة.", "fps": "إطار/ث"},
+    "en": {"lights": "Lights", "level": "Level", "time": "Time", "stumbles": "Stumbles", "controls": "Arrows/WASD move · R restart · N next · V variant · L language · M mute · Esc quit", "levelComplete": "Level complete — press N for the next meadow, R to restart.", "allComplete": "Reference slice complete — all three levels cleared. N replays; R resets.", "shadowHit": "A shadow brushed the lantern. Back to the path start.", "variantChanged": "Variant changed — a fresh run begins.", "fps": "fps"},
+    "ar": {"lights": "اليراعات", "level": "المستوى", "time": "الوقت", "stumbles": "التعثرات", "controls": "الأسهم/WASD للتحرك · R إعادة · N التالي · V النمط · L اللغة · M كتم · Esc خروج", "levelComplete": "اكتمل المستوى — اضغط N للمرج التالي، وR لإعادة المستوى.", "allComplete": "اكتملت اللعبة المرجعية — أُنجزت المستويات الثلاثة. N يعيد اللعب وR يعيد التعيين.", "shadowHit": "لمس الظل الفانوس. العودة إلى بداية الطريق.", "variantChanged": "تغير النمط — تبدأ جولة جديدة.", "fps": "إطار/ث"},
 }
 var LEVELS = JSON.parse_string(LEVELS_JSON)
 var save_enabled := true
 var variant := "classic"
 var language := "en"
 var fps_value := 0.0
+var muted := false
+var sound_events := 0
 var ui_font: Font = ThemeDB.fallback_font
 var level_index := 0
 var player := Vector2(76, 190)
@@ -135,6 +137,7 @@ func _load_game() -> void:
     variant = saved_variant if PALETTES.has(saved_variant) else "classic"
     var saved_language = str(parsed.get("language", "en"))
     language = saved_language if I18N.has(saved_language) else "en"
+    muted = parsed.get("muted", false) == true
     var saved_level = int(parsed.get("levelIndex", 0))
     level_index = saved_level if saved_level >= 0 and saved_level < LEVELS.size() else 0
     player = _start_pos()
@@ -164,7 +167,7 @@ func _save_game() -> void:
         return
     var cfg = ConfigFile.new()
     cfg.set_value("save", "version", 1)
-    cfg.set_value("save", "json", JSON.stringify({"version": 1, "variant": variant, "language": language, "levelIndex": level_index, "player": {"x": player.x, "y": player.y}, "collected": collected, "completedLevels": completed, "stumbles": stumbles, "elapsedMs": elapsed * 1000.0, "runComplete": run_complete}))
+    cfg.set_value("save", "json", JSON.stringify({"version": 1, "variant": variant, "language": language, "muted": muted, "levelIndex": level_index, "player": {"x": player.x, "y": player.y}, "collected": collected, "completedLevels": completed, "stumbles": stumbles, "elapsedMs": elapsed * 1000.0, "runComplete": run_complete}))
     cfg.save(SAVE_PATH)
 
 func _fresh_run(save_after: bool = true) -> void:
@@ -234,12 +237,14 @@ func _complete_level() -> void:
     else:
         status = "complete"
         message = _t("levelComplete")
+    _cue_complete(run_complete)
     _save_game()
     print("SHALL_GODOT_REFERENCE_LEVEL_COMPLETE level=%s stumbles=%d" % [str(_level()["id"]), stumbles])
     _publish_trace()
 
 func _stumble() -> void:
     stumbles += 1
+    _tone(150.0, 0.22, "sawtooth", 0.045)
     player = _start_pos()
     _reset_shadow()
     message = _t("shadowHit")
@@ -254,7 +259,59 @@ func _publish_trace() -> void:
             if not collected.has(i):
                 rem += str(i) + ","
         var total = _fireflies().size()
-        js.eval("window.__shallGodotReferenceTrace = {x: %.3f, y: %.3f, level: %d, levelId: '%s', collected: %d, total: %d, stumbles: %d, status: '%s', done: %s, remaining: [%s], completed: %s, variant: '%s', language: '%s', fps: %.1f};" % [player.x, player.y, level_index, str(_level()["id"]), collected.size(), total, stumbles, status, str(run_complete).to_lower(), rem, str(completed.size()), variant, language, fps_value])
+        js.eval("window.__shallGodotReferenceTrace = {x: %.3f, y: %.3f, level: %d, levelId: '%s', collected: %d, total: %d, stumbles: %d, status: '%s', done: %s, remaining: [%s], completed: %s, variant: '%s', language: '%s', fps: %.1f, soundEvents: %d, muted: %s};" % [player.x, player.y, level_index, str(_level()["id"]), collected.size(), total, stumbles, status, str(run_complete).to_lower(), rem, str(completed.size()), variant, language, fps_value, sound_events, str(muted).to_lower()])
+
+func _tone(freq: float, duration: float, waveform: String, volume: float) -> void:
+    if muted:
+        return
+    var rate := 22050
+    var count := int(duration * rate)
+    if count <= 0:
+        return
+    var data := PackedByteArray()
+    data.resize(count * 2)
+    for i in range(count):
+        var t := float(i) / float(rate)
+        var phase := fmod(t * freq, 1.0)
+        var value := 0.0
+        if waveform == "triangle":
+            value = 1.0 - 4.0 * abs(phase - 0.5)
+        elif waveform == "sawtooth":
+            value = 2.0 * phase - 1.0
+        else:
+            value = sin(TAU * phase)
+        var env := 1.0 - float(i) / float(count)
+        data.encode_s16(i * 2, int(clamp(value * environment_volume(volume) * env, -1.0, 1.0) * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = rate
+    stream.stereo = false
+    stream.data = data
+    if AudioServer.get_driver_name() == "Dummy":
+        sound_events += 1
+        return
+    var player := AudioStreamPlayer.new()
+    add_child(player)
+    player.stream = stream
+    player.volume_db = -3.0
+    player.finished.connect(player.queue_free)
+    player.play()
+    sound_events += 1
+
+func environment_volume(volume: float) -> float:
+    return clamp(volume, 0.0, 0.5)
+
+func _cue_collect(index: int) -> void:
+    _tone(880.0 + index * 130.0, 0.13, "sine", 0.055)
+    _tone(1320.0 + index * 100.0, 0.10, "triangle", 0.035)
+
+func _cue_complete(all_done: bool) -> void:
+    if all_done:
+        for f in [523.0, 659.0, 784.0, 1047.0]:
+            _tone(f, 0.22, "triangle", 0.06)
+    else:
+        for f in [660.0, 880.0]:
+            _tone(f, 0.18, "triangle", 0.06)
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if event.pressed and not event.echo:
@@ -262,6 +319,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
             _restart_level()
         elif event.keycode == KEY_N:
             _next_level()
+        elif event.keycode == KEY_M:
+            muted = not muted
+            _save_game()
+            _signal("toggle_mute")
+            print("SHALL_GODOT_REFERENCE_MUTE " + str(muted))
         elif event.keycode == KEY_L:
             language = "ar" if language == "en" else "en"
             message = ""
@@ -290,6 +352,7 @@ func _process(delta: float) -> void:
         for i in range(fs.size()):
             if not collected.has(i) and player.distance_to(fs[i]) < 24.0:
                 collected.append(i)
+                _cue_collect(i)
                 _save_game()
         if has_shadow:
             var lv = _level()
@@ -369,9 +432,12 @@ func _run() -> void:
             return
         if li < scene.LEVELS.size() - 1:
             scene._next_level()
-    print("SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=%d completed=%d runComplete=%s stumbles=%d" % [scene.LEVELS.size(), scene.completed.size(), str(scene.run_complete), scene.stumbles])
-    quit(0 if scene.run_complete and scene.completed.size() == 3 else 1)
+    var passed = scene.run_complete and scene.completed.size() == 3 and scene.sound_events > 0
+    print("SHALL_GODOT_REFERENCE_SELFTEST_DONE levels=%d completed=%d runComplete=%s stumbles=%d soundEvents=%d" % [scene.LEVELS.size(), scene.completed.size(), str(scene.run_complete), scene.stumbles, scene.sound_events])
+    scene.queue_free()
+    await process_frame
+    quit(0 if passed else 1)
 `;
-  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network or external art is used.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, Esc quits.\n\nHeadless logic self-test: \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE.\n\nKnown parity gaps in this initial reference port: no sound synthesis, no external creative asset/cinematic query pipeline, no touch d-pad. Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout included. It is a real Godot reference game project, not a store/release build.\n`;
+  const readme = `# ${safeTitle} — Godot 4 full reference game\n\nGenerated by Shall Control Center as a separate Godot reference project. It ports the three Lantern Meadows reference levels (Meadow/Brook/Grove), per-level fireflies, walls, exit, wandering shadows, stumbles, timer, classic/twilight palettes and local ConfigFile save/resume to GDScript. No network or external art is used.\n\nRun: \`godot --path .\` · arrows/WASD move, R restarts the current level (or resets at all-complete), N advances after a completed level (or replays after all three), V toggles palette with a fresh run, L toggles English/Arabic UI, M toggles synthesized sound cues, Esc quits.\n\nHeadless logic self-test: \`godot --headless --path . --script res://verify.gd\` → SHALL_GODOT_REFERENCE_SELFTEST_DONE.\n\nKnown parity gaps in this reference port: no external creative asset/cinematic query pipeline, no touch d-pad. Arabic UI is bundled with the OFL Noto Sans Arabic font (fallback to Godot default for Latin); FPS readout and synthesized sine/triangle/sawtooth cues with M mute are included. It is a real Godot reference game project, not a store/release build.\n`;
   return { 'project.godot': projectGodot, 'main.tscn': mainScene, 'main.gd': mainGd, 'verify.gd': verifyGd, 'README.md': readme, 'levels.json': JSON.stringify({ source: 'three_level_reference_parity', levels: LEVELS }, null, 2) + '\n', 'NotoSansArabic-Regular.ttf': readFileSync(ARABIC_FONT), 'NotoSansArabic-OFL.txt': readFileSync(ARABIC_FONT_OFL) };
 }
