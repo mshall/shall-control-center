@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-146 — R-to-replay in generated Godot scaffold; real-keyboard double completion in one page; final-template 3-seed matrix
+
+**Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**
+
+- `main.gd` now snapshots `start_fireflies`, adds `_restart()` (player=start, fireflies restored, collected 0, done false, elapsed 0, moved_reported false, print `SHALL_GODOT_SCAFFOLD_REPLAY`, publish trace/redraw), checks `Input.is_key_pressed(KEY_R)` when done to call it. Completion panel hint now **Press R to replay · Esc to quit**; header Esc still quits. `gameStudio.test.js` extended for `_restart`/KEY_R/REPLAY/duplicate. 612 tests still pass.
+- During QA a duplicated `_draw` declaration caused a real Godot parse error; fixed in template and verified by Godot + test. Good caught by actual runtime QA.
+- Browser QA `reports/evidence/v6-godot-web-replay-qa-2026-12-21.json` + screenshots `v6-godot-web-replay-{first-complete,reset,second-complete}.png`: seed 11 fresh export; run1 complete (163 loops/189 holds/12.496s) → hold R 150ms → reset trace `{x:68,y:212,collected:0,done:false,remaining:[0,1,2,3]}`, REPLAY log → run2 complete (163 loops/189 holds/12.524s) → two COMPLETE logs, zero console errors. Screenshot shows hint panel.
+- Reran final-template seed matrix: seeds 11/23/47 all completed 4/4 done true, zero errors; 163/224/259 loops, **189/267/298 holds**, 12.655/17.694/19.886s; updated `reports/evidence/v6-godot-web-keyboard-seed-matrix-qa-2026-12-21.json` and seed screenshots. Acceptance 15/35/owner report/V6-09 updated.
+- Limits: R replay resets in memory only (no persistence/score/undo/audio/localization); keyboard focus required; one seed replay test + 3-seed matrix; automated real keyboard QA, not human/accessibility; minimal Godot generated-world scaffold, no full parity/engine mobile/desktop/store builds.
+
 ## CP-2026-12-21-145 — Godot real-keyboard completion seed matrix 11/23/47: 3/3 full completions
 
 **Status: private development branch; 612 tests (611 pass, 1 skipped); goal active.**

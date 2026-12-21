@@ -1,11 +1,12 @@
 {
   "date": "2026-12-21",
+  "template": "CP-146 replay-capable Godot scaffold",
   "controller": "trace-driven 8px valid-cell BFS; real Playwright Arrow key holds 18-70ms; replan each loop; direct Chromium export URL; no autoplay code",
   "seeds": [
     {
       "seed": 11,
-      "gameId": "gp_915db29e-5a4",
-      "engineExportRef": "game-projects/gp_915db29e-5a4/godot/build/web",
+      "gameId": "gp_e894cc94-966",
+      "engineExportRef": "game-projects/gp_e894cc94-966/godot/build/web",
       "world": {
         "fireflies": 4,
         "walls": 6,
@@ -29,29 +30,29 @@
         ]
       },
       "finalTrace": {
-        "x": 548.333,
+        "x": 548.304,
         "y": 153.333,
         "collected": 4,
         "done": true,
         "remaining": []
       },
       "loops": 163,
-      "actions": 191,
-      "elapsedMs": 12790,
+      "actions": 189,
+      "elapsedMs": 12655,
       "realKeyboardCompletion": true,
       "completedLog": true,
       "consoleErrors": [],
       "logsTail": [
-        "warning: [.WebGL-0x11400ba5c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+        "warning: [.WebGL-0x13400ba6200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
         "log: SHALL_GODOT_PLAYER_MOVED: (75.33333, 212.0)",
-        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 18.2s"
+        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 17.9s"
       ],
       "screenshot": "reports/screenshots/v6-godot-web-keyboard-seed-11.png"
     },
     {
       "seed": 23,
-      "gameId": "gp_48b9dd96-a01",
-      "engineExportRef": "game-projects/gp_48b9dd96-a01/godot/build/web",
+      "gameId": "gp_683e4dd8-e95",
+      "engineExportRef": "game-projects/gp_683e4dd8-e95/godot/build/web",
       "world": {
         "fireflies": 4,
         "walls": 6,
@@ -75,29 +76,29 @@
         ]
       },
       "finalTrace": {
-        "x": 547.255,
-        "y": 239.139,
+        "x": 548.304,
+        "y": 242.667,
         "collected": 4,
         "done": true,
         "remaining": []
       },
-      "loops": 225,
-      "actions": 265,
-      "elapsedMs": 17540,
+      "loops": 224,
+      "actions": 267,
+      "elapsedMs": 17694,
       "realKeyboardCompletion": true,
       "completedLog": true,
       "consoleErrors": [],
       "logsTail": [
-        "warning: [.WebGL-0x10c00ba5c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
-        "log: SHALL_GODOT_PLAYER_MOVED: (71.66666, 235.3333)",
-        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 22.9s"
+        "warning: [.WebGL-0x11400ba6200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+        "log: SHALL_GODOT_PLAYER_MOVED: (68.0, 231.6667)",
+        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 23.1s"
       ],
       "screenshot": "reports/screenshots/v6-godot-web-keyboard-seed-23.png"
     },
     {
       "seed": 47,
-      "gameId": "gp_9b910d43-e21",
-      "engineExportRef": "game-projects/gp_9b910d43-e21/godot/build/web",
+      "gameId": "gp_2dacc2b8-c98",
+      "engineExportRef": "game-projects/gp_2dacc2b8-c98/godot/build/web",
       "world": {
         "fireflies": 4,
         "walls": 6,
@@ -121,22 +122,22 @@
         ]
       },
       "finalTrace": {
-        "x": 548.326,
-        "y": 219.431,
+        "x": 548.497,
+        "y": 219.679,
         "collected": 4,
         "done": true,
         "remaining": []
       },
-      "loops": 258,
+      "loops": 259,
       "actions": 298,
-      "elapsedMs": 19888,
+      "elapsedMs": 19886,
       "realKeyboardCompletion": true,
       "completedLog": true,
       "consoleErrors": [],
       "logsTail": [
         "warning: [.WebGL-0x10c00ba5c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
-        "log: SHALL_GODOT_PLAYER_MOVED: (75.33333, 293.0)",
-        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 25.3s"
+        "log: SHALL_GODOT_PLAYER_MOVED: (75.37733, 293.0)",
+        "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 25.4s"
       ],
       "screenshot": "reports/screenshots/v6-godot-web-keyboard-seed-47.png"
     }

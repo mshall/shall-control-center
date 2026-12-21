@@ -1,0 +1,113 @@
+{
+  "gameId": "gp_781860fb-fa6",
+  "engineExportRef": "game-projects/gp_781860fb-fa6/godot/build/web",
+  "seed": 11,
+  "world": {
+    "fireflies": 4,
+    "walls": 6,
+    "exit": {
+      "x": 554,
+      "y": 86,
+      "w": 58,
+      "h": 58
+    }
+  },
+  "initialTrace": {
+    "x": 68,
+    "y": 212,
+    "collected": 0,
+    "done": false,
+    "remaining": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "run1": {
+    "runIndex": 1,
+    "traceStart": {
+      "x": 68,
+      "y": 212,
+      "collected": 0,
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "finalTrace": {
+      "x": 548.333,
+      "y": 153.341,
+      "collected": 4,
+      "done": true,
+      "remaining": []
+    },
+    "loops": 163,
+    "actions": 189,
+    "elapsedMs": 12496,
+    "completed": true,
+    "pathInfo": []
+  },
+  "resetTrace": {
+    "x": 68,
+    "y": 212,
+    "collected": 0,
+    "done": false,
+    "remaining": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "replayLogged": true,
+  "run2": {
+    "runIndex": 2,
+    "traceStart": {
+      "x": 68,
+      "y": 212,
+      "collected": 0,
+      "done": false,
+      "remaining": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "finalTrace": {
+      "x": 545.582,
+      "y": 153.333,
+      "collected": 4,
+      "done": true,
+      "remaining": []
+    },
+    "loops": 163,
+    "actions": 189,
+    "elapsedMs": 12524,
+    "completed": true,
+    "pathInfo": []
+  },
+  "completeLogCounts": {
+    "before": 0,
+    "afterReset": 1,
+    "afterSecond": 2
+  },
+  "realReplayCompletion": true,
+  "consoleErrors": [],
+  "logsTail": [
+    "log: OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+    "log: Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.",
+    "log: SHALL_GODOT_SCAFFOLD_OK: Godot Keyboard Complete",
+    "warning: [.WebGL-0x12400ba4400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "warning: [.WebGL-0x12400ba6200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "log: SHALL_GODOT_PLAYER_MOVED: (75.33333, 212.0)",
+    "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 13.3s",
+    "log: SHALL_GODOT_SCAFFOLD_REPLAY",
+    "log: SHALL_GODOT_PLAYER_MOVED: (75.94444, 212.0)",
+    "log: SHALL_GODOT_SCAFFOLD_COMPLETE after 13.0s"
+  ]
+}
