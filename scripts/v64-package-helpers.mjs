@@ -470,6 +470,12 @@ shell_quote() {
 [ -f "$RUNTIME_ROOT/scripts/shall.mjs" ] || die "bundled runtime is missing: $RUNTIME_ROOT"
 [ -n "\${HOME:-}" ] || die "HOME is not set; cannot locate the per-user runtime profile"
 
+# Foundation's homeDirectoryForCurrentUser ignores HOME and resolves the passwd
+# home unless CFFIXED_USER_HOME is set. Redirect it to HOME so the native host
+# log (and any other Foundation home lookup) stays inside this launch's HOME
+# instead of leaking into the owner's real ~/Library/Logs for isolated runs.
+export CFFIXED_USER_HOME="$HOME"
+
 STATE_DIR="$HOME/Library/Application Support/$PROFILE_NAME"
 CONFIG_PATH="$STATE_DIR/runtime-config"
 CLI_CONFIG_PATH="$STATE_DIR/cli-profile-config"
