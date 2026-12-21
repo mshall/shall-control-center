@@ -37,6 +37,9 @@ test('V3 remote relay proxies to the single authoritative runtime and shares ses
     const pairPage = await jsonRequest(relay, '/pair');
     assert.equal(pairPage.res.status, 200);
     assert.match(pairPage.text, /Pair this device/);
+    assert.match(pairPage.text, /\/assets\/brand\/mark\.svg/);
+    assert.doesNotMatch(pairPage.text, /class="mark" aria-hidden="true">S</);
+    const relayMark = await relay.request('http://localhost/assets/brand/mark.svg'); assert.equal(relayMark.status, 200); assert.match(relayMark.headers.get('content-type'), /^image\/svg\+xml/); assert.match(await relayMark.text(), /viewBox="-8 -6 88 76"/);
     assert.equal((await jsonRequest(relay, '/api/v1/progress')).res.status, 401);
 
     // Operator pairing via one-time code: browser gets only an HttpOnly cookie.

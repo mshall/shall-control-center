@@ -32,3 +32,11 @@ New `gameStudio.test.js` covers project creation, deterministic GDD versions/ass
 - Game Studio has project/GDD draft and adapter registry only. **No engine project creation, compile/build, character/world/animation/audio studio, level generation, automated playtest, performance measurement, Android/iOS build, store submission, monetization or remote Game Studio review exists yet.**
 - GDD is a deterministic scaffold, not AI-authored design; engine detection is filesystem/Info.plist inspection only, automation is explicitly `automationVerified: false`.
 - No playable game/reference build exists yet; V6 acceptance tests 03–12, 17–35 remain pending/partial in `V6_ACCEPTANCE_REGISTER.md`.
+
+## V6.1 branding slice (CP-094)
+
+Owner-approved 53B masters were copied byte-for-byte into `brand/shall-53B/`, parsed and hash-validated. The shared `ShallLogo` resolver/renderer is now used by both shells; theme-aware placement, collapsed/mobile mark, settings wordmark, welcome mark, RTL non-mirroring, PWA assets, service-worker cache migration, remote pairing mark and macOS ICNS packaging were implemented. Legacy `brand.json` placeholder overrides migrate with a recoverable `.bak`; other fields and intentional overrides are preserved.
+
+Real Playwright QA: 9-panel evidence set across light/dark/midnight/high-contrast/system, collapsed, mobile, landscape, 200% zoom, mixed-tone panel, Arabic RTL, welcome mark and service-worker cache migration; zero console errors/overflow. `node scripts/build-brand-assets.mjs --check` re-generated 20 derivatives. Full evidence: `docs/guides/BRANDING.md`, `reports/evidence/v61-branding-qa-2026-12-21.json`, `reports/screenshots/v61-branding-contact-sheet.png`.
+
+**Not verified / pending:** actual Dock/Finder rendering, browser tab strip/home-screen install/PWA relaunch, real remote device/screen-reader, GitHub README rendering, report/PDF branding. No Windows/Linux/iOS/Android packager target exists in this checkout (not applicable, not invented).

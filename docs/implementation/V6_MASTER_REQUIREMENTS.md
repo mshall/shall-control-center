@@ -28,6 +28,7 @@ listed as pending/partial and are not claimed complete.
 | V6-17 | V6 acceptance tests 01–35, visual quality acceptance and final evidence report | §50–§54 | Pending — register created; most tests not run because capability absent |
 | V6-18 | Required documentation set (33 docs) and final owner report | §53–§54 | In progress — core V6 register/roadmap/architecture docs created; module docs to be added as modules land |
 
+| V6.1-BR | Owner-approved 53B branding: three sentinel SVGs, shared ShallLogo, theme-aware placement, derivatives, PWA/service worker, migration of legacy placeholder override, QA | V6.1 branding addendum | Integrated for web shell, remote pairing, PWA/icon routes, classic shell and macOS wrapper icon resource; visual/playwright evidence captured. Pending/unverified: actual Dock/Finder, real device/browser-tab strip/PWA install, GitHub README rendering, report/PDF branding, any non-existent Windows/Linux/iOS/Android targets; native-speaker review not relevant to artwork. |
 ## Non-negotiable honesty rules
 
 - A detected engine is not a verified integration. A created project or GDD draft

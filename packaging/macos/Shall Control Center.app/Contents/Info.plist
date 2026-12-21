@@ -5,6 +5,7 @@
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleDisplayName</key><string>Shall Control Center</string>
   <key>CFBundleExecutable</key><string>Shall</string>
+  <key>CFBundleIconFile</key><string>Shall.icns</string>
   <key>CFBundleIdentifier</key><string>com.shall.controlcenter.personal</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Shall Control Center</string>

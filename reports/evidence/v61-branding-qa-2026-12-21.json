@@ -1,0 +1,1105 @@
+{
+  "initial": {
+    "theme": "light",
+    "pref": "light",
+    "lang": "en",
+    "dir": "ltr",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [
+      {
+        "src": "/assets/brand/mark.svg",
+        "tone": "any",
+        "naturalWidth": 352,
+        "naturalHeight": 304,
+        "height": 48,
+        "width": 55.6,
+        "transform": "none"
+      }
+    ],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "codeInfo": {
+    "theme": "light",
+    "pref": "light",
+    "lang": "en",
+    "dir": "ltr",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "gameInfo": {
+    "theme": "light",
+    "pref": "light",
+    "lang": "en",
+    "dir": "ltr",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "collapsed": {
+    "theme": "light",
+    "pref": "light",
+    "lang": "en",
+    "dir": "ltr",
+    "wordmark": [],
+    "compact": [
+      {
+        "src": "/assets/brand/mark.svg",
+        "tone": "any",
+        "naturalWidth": 352,
+        "naturalHeight": 304,
+        "height": 28,
+        "width": 3,
+        "transform": "none"
+      }
+    ],
+    "topbar": [],
+    "settings": [
+      {
+        "src": "/assets/brand/mark.svg",
+        "tone": "any",
+        "naturalWidth": 352,
+        "naturalHeight": 304,
+        "height": 48,
+        "width": 55.6,
+        "transform": "none"
+      }
+    ],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "themeStates": {
+    "dark": {
+      "theme": "dark",
+      "pref": "dark",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-dark.svg",
+          "tone": "dark",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [],
+      "settings": [
+        {
+          "src": "/assets/brand/logo-dark.svg",
+          "tone": "dark",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    },
+    "midnight": {
+      "theme": "midnight",
+      "pref": "midnight",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-dark.svg",
+          "tone": "dark",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [],
+      "settings": [
+        {
+          "src": "/assets/brand/logo-dark.svg",
+          "tone": "dark",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    },
+    "high-contrast": {
+      "theme": "high-contrast",
+      "pref": "high-contrast",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-dark.svg",
+          "tone": "dark",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [],
+      "settings": [
+        {
+          "src": "/assets/brand/logo-dark.svg",
+          "tone": "dark",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    }
+  },
+  "mixed": {
+    "visible": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952
+      }
+    ]
+  },
+  "systemDark": {
+    "theme": "dark",
+    "pref": "system",
+    "lang": "en",
+    "dir": "ltr",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-dark.svg",
+        "tone": "dark",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [
+      {
+        "src": "/assets/brand/logo-dark.svg",
+        "tone": "dark",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "systemLight": {
+    "theme": "light",
+    "pref": "system",
+    "lang": "en",
+    "dir": "ltr",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "rtl": {
+    "theme": "light",
+    "pref": "system",
+    "lang": "ar",
+    "dir": "rtl",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "arChat": {
+    "theme": "light",
+    "pref": "light",
+    "lang": "ar",
+    "dir": "rtl",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 30,
+        "width": 93.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [
+      {
+        "src": "/assets/brand/mark.svg",
+        "tone": "any",
+        "naturalWidth": 352,
+        "naturalHeight": 304,
+        "height": 48,
+        "width": 55.6,
+        "transform": "none"
+      }
+    ],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "responsive": {
+    "1440x900": {
+      "theme": "light",
+      "pref": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-light.svg",
+          "tone": "light",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [],
+      "settings": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 48,
+          "width": 55.6,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    },
+    "1728x1117": {
+      "theme": "light",
+      "pref": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-light.svg",
+          "tone": "light",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [],
+      "settings": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 48,
+          "width": 55.6,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    },
+    "768x1024": {
+      "theme": "light",
+      "pref": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-light.svg",
+          "tone": "light",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 24,
+          "width": 27.8,
+          "transform": "none"
+        }
+      ],
+      "settings": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 48,
+          "width": 55.6,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    },
+    "393x852": {
+      "theme": "light",
+      "pref": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-light.svg",
+          "tone": "light",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 24,
+          "width": 27.8,
+          "transform": "none"
+        }
+      ],
+      "settings": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 48,
+          "width": 55.6,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    },
+    "430x932": {
+      "theme": "light",
+      "pref": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-light.svg",
+          "tone": "light",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 24,
+          "width": 27.8,
+          "transform": "none"
+        }
+      ],
+      "settings": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 48,
+          "width": 55.6,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    },
+    "844x390": {
+      "theme": "light",
+      "pref": "light",
+      "lang": "en",
+      "dir": "ltr",
+      "wordmark": [
+        {
+          "src": "/assets/brand/logo-light.svg",
+          "tone": "light",
+          "naturalWidth": 952,
+          "naturalHeight": 304,
+          "height": 30,
+          "width": 93.9,
+          "transform": "none"
+        }
+      ],
+      "compact": [],
+      "topbar": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 24,
+          "width": 27.8,
+          "transform": "none"
+        }
+      ],
+      "settings": [
+        {
+          "src": "/assets/brand/mark.svg",
+          "tone": "any",
+          "naturalWidth": 352,
+          "naturalHeight": 304,
+          "height": 48,
+          "width": 55.6,
+          "transform": "none"
+        }
+      ],
+      "wrappers": [
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "full",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        },
+        {
+          "dir": "ltr",
+          "transform": "none",
+          "variant": "mark",
+          "surfaceTone": "auto"
+        }
+      ],
+      "overflow": 0
+    }
+  },
+  "zoom200": {
+    "theme": "light",
+    "pref": "light",
+    "lang": "en",
+    "dir": "ltr",
+    "wordmark": [
+      {
+        "src": "/assets/brand/logo-light.svg",
+        "tone": "light",
+        "naturalWidth": 952,
+        "naturalHeight": 304,
+        "height": 60,
+        "width": 187.9,
+        "transform": "none"
+      }
+    ],
+    "compact": [],
+    "topbar": [],
+    "settings": [
+      {
+        "src": "/assets/brand/mark.svg",
+        "tone": "any",
+        "naturalWidth": 352,
+        "naturalHeight": 304,
+        "height": 96,
+        "width": 111.2,
+        "transform": "none"
+      }
+    ],
+    "wrappers": [
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "full",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      },
+      {
+        "dir": "ltr",
+        "transform": "none",
+        "variant": "mark",
+        "surfaceTone": "auto"
+      }
+    ],
+    "overflow": 0
+  },
+  "welcome": {
+    "hasOfficialMark": true,
+    "hasOldMark": false
+  },
+  "cacheMigration": {
+    "keys": [
+      "shall-shell-v6-brand-53B",
+      "unrelated-keep"
+    ],
+    "oldRemoved": true,
+    "unrelatedKept": true,
+    "newPresent": true
+  },
+  "icon": {
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8",
+    "len": "8455"
+  },
+  "manifestIcons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand/favicon-32.png",
+      "sizes": "32x32",
+      "purpose": null
+    },
+    {
+      "src": "/assets/brand/apple-touch-icon-180.png",
+      "sizes": "180x180",
+      "purpose": null
+    },
+    {
+      "src": "/assets/brand/icon-192.png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand/icon-512.png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/brand/icon-maskable-192.png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/brand/icon-maskable-512.png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "consoleErrors": []
+}

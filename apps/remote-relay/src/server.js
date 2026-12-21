@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
 import { openStore } from '@shall/shall-store';
 import { DeviceService } from '@shall/shall-device';
 import {
@@ -42,11 +43,11 @@ const PAIR_PAGE = `<!doctype html>
 @media(prefers-color-scheme:dark){:root{--bg:#171512;--surface:#211e1a;--text:#f0e9de;--muted:#b4a697;--line:#39332b;--accent:#e08a61;--accent-ink:#1a120d;--ok:#9fe6b8;--err:#ffc4c4}}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
 main{width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:30px 26px;box-shadow:0 24px 70px rgba(50,30,10,.12)}
-.mark{width:42px;height:42px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:750;font-size:19px;margin-bottom:18px}
+.pair-brand{margin-bottom:18px;display:flex;align-items:center}
 h1{font-size:27px;line-height:1.15;letter-spacing:-.035em;margin:0 0 8px;font-family:Georgia,"Times New Roman",serif;font-weight:600}
 p{color:var(--muted);margin:0 0 22px}.row{display:grid;gap:7px;margin:14px 0}label{font-size:13px;font-weight:600}input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;color:var(--text);outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}button{width:100%;border:0;border-radius:12px;padding:14px 16px;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:progress}.note{font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:18px}.err{color:var(--err);font-size:14px;min-height:21px;margin-top:10px}.help{font-size:12.5px;color:var(--muted);margin-top:14px}.help summary{cursor:pointer}
-</style></head><body><main>
-<div class="mark" aria-hidden="true">S</div>
+</style><style>${shallLogoCss()}</style></head><body><main>
+<div class="pair-brand">${renderShallLogo({ variant: 'mark', size: 'lg', height: 48 })}</div>
 <h1>Pair this device with Shall</h1>
 <p>Pairing lets this browser control the Shall runtime on your Mac over your private network. Your Mac stays the execution host.</p>
 <form id="pair-form">
@@ -71,7 +72,7 @@ location.replace('/');}catch(error){err.textContent='Cannot reach your Mac right
 
 function isPublicAsset(path, method) {
   if (method !== 'GET' && method !== 'HEAD') return false;
-  return ['/manifest.webmanifest', '/sw.js', '/favicon.ico', '/icon.svg', '/icon-192.png', '/icon-512.png', '/brand.json'].includes(path);
+  return ['/manifest.webmanifest', '/sw.js', '/favicon.ico', '/icon.svg', '/favicon-16.png', '/favicon-32.png', '/favicon-48.png', '/apple-touch-icon.png', '/apple-touch-icon-180.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-192.png', '/icon-maskable-512.png', '/brand.json'].includes(path) || path.startsWith('/assets/brand/') || path === '/brand/shall-53B/shall-logo.js' || path === '/brand/shall-53B/manifest.json';
 }
 
 /**

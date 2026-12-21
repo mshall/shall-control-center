@@ -23,6 +23,7 @@ import {
 import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
+import { loadBranding } from './branding.js';
 import { renderShell } from './shell.js';
 import { renderV3Shell } from './v3-shell.js';
 import QRCode from 'qrcode';
@@ -141,6 +142,7 @@ export function createApp({
   })();
   const workforceSeed = workforce.seed(); // idempotent default org catalogue (§3)
   const brand = loadBrand(effectiveDataDir);
+  const branding = loadBranding();
 
   // First-run: bootstrap the owner from environment or leave for the setup UI.
   const ownerEmail = process.env.SHALL_OWNER_EMAIL || 'owner@shall.local';
@@ -3428,19 +3430,27 @@ export function createApp({
     theme_color: brand.colors.light.accent,
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/assets/brand/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { src: '/assets/brand/apple-touch-icon-180.png', sizes: '180x180', type: 'image/png' },
+      { src: '/assets/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/assets/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/assets/brand/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: '/assets/brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }));
 
-  app.get('/icon.svg', (c) => c.text(brand.logoSvg.replace(/^<svg/, `<svg xmlns="http://www.w3.org/2000/svg"`), 200, { 'content-type': 'image/svg+xml' }));
+  for (const [route, asset] of branding.assets) {
+    app.get(route, (c) => c.body(asset.bytes, 200, { 'content-type': asset.contentType, 'cache-control': 'no-cache' }));
+  }
 
   app.get('/sw.js', (c) => c.text(`// Shall Control Center service worker — offline fallback, NETWORK-FIRST.
 // The shell must never serve a stale UI: pages always try the network first and
 // fall back to cache only when offline. Bump CACHE on every shell change.
-const CACHE = 'shall-shell-v2';
-const ASSETS = ['/manifest.webmanifest', '/icon.svg'];
+const CACHE = 'shall-shell-v6-brand-53B';
+const ASSETS = ['/manifest.webmanifest', '/icon.svg', '/assets/brand/favicon-32.png', '/assets/brand/apple-touch-icon-180.png', '/assets/brand/icon-192.png', '/assets/brand/icon-512.png', '/assets/brand/icon-maskable-192.png', '/assets/brand/icon-maskable-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('shall-shell-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);

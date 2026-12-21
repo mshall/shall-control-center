@@ -1,5 +1,17 @@
 # Current Checkpoint
 
+## CP-2026-12-21-094 — V6.1 owner-approved 53B branding integration
+
+**Status: private development branch; 583 tests (582 pass, 1 skipped vendor submodule); V6.1 web/PWA/mac-resource branding integrated; goal active (V6 continuation).**
+
+- Canonical `brand/shall-53B/` now holds the three owned SVG masters byte-for-byte (hashes eacf…/e71a…/fc8d…), `manifest.json` (53B-1 dimensions/viewBox/aspect/colors/safety/C2PA metadata preserved/derivative provenance), shared `shall-logo.js` resolver+renderer and 20 deterministic derivatives built by `node scripts/build-brand-assets.mjs`.
+- Shells (V3 `/` and classic `/classic`) use shared `ShallLogo` local image URLs; expanded sidebar full theme wordmark, collapsed sidebar mark; compact/mobile mark; welcome mark (old S placeholder removed); settings/about-build wordmark; V3 theme modes System/Midnight/High-contrast added with pre-paint inline theme script and live system media switch; RTL wrapper LTR/no mirror.
+- PWA: `/icon.svg` serves exact mark bytes (correct MIME, single namespace), PNG favicon 16/32/48 + ICO, Apple 180, any 192/512, maskable 192/512; manifest icon list; service worker cache `shall-shell-v6-brand-53B` precaches brand assets and removes only old `shall-shell-*` caches; V3 registers `/sw.js`. Remote relay public allowlist and pairing page use approved mark.
+- Migration: `brand.js` built-in placeholder removed (legacy hash only); existing `brand.json` with old placeholder is backed up to `brand.json.pre-53B-<ts>.bak`, rewritten atomically without `logoSvg`; custom fields and non-legacy overrides preserved. No DB migration.
+- macOS wrapper: `Shall.icns` (iconset 16–1024) generated from mark, `CFBundleIconFile=Shall.icns`, Resources file copied into app template. No actual Dock/Finder presentation test yet.
+- Evidence: `reports/evidence/v61-branding-qa-2026-12-21.json`, `reports/screenshots/v61-branding-contact-sheet.png` + 8 selected `v61-*.png`; real Playwright light/dark/midnight/high-contrast/system/mixed-tone/collapsed/mobile/landscape/200%/Arabic RTL/welcome/SW cache checks, zero errors/overflow. Branding tests 4 + remote relay assertions; full suite 583 / 582 pass / 1 skip.
+- Limits: actual browser-tab strip/PWA install/home-screen/relay device/real-screen-reader/packaged Dock+Finder/GitHub README rendering/report-PDF branding unverified; Windows/Linux/iOS/Android targets absent (not applicable). GDD/game/creative studios remain partial/pending from CP-093.
+
 ## CP-2026-12-21-093 — V6.0 merged: three primary tabs + Game Studio project/GDD/engine foundation
 
 **Status: private development branch; 579 tests (578 pass, 1 skipped vendor submodule); V6.0 just started / partial; goal active (round 55 basis → V6 continuation).**

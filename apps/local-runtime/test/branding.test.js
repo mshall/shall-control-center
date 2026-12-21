@@ -1,0 +1,89 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, cpSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadBrand } from '../src/brand.js';
+import { loadBranding, APPROVED_BRAND_DIR } from '../src/branding.js';
+import { createApp } from '../src/app.js';
+import { resolveShallLogo, renderShallLogo, shallLogoCss, SHALL_LOGO_SIZES, SHALL_LOGO_VERSION } from '../../../brand/shall-53B/shall-logo.js';
+
+const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
+const BRAND = join(ROOT, 'brand', 'shall-53B');
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+const LEGACY_LOGO_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"40\" height=\"40\" aria-label=\"Shall Control Center logo\"><rect x=\"4\" y=\"4\" width=\"56\" height=\"56\" rx=\"14\" fill=\"#0f172a\"/><path d=\"M20 40 L32 18 L44 40\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"44\" r=\"4\" fill=\"#38bdf8\"/></svg>";
+const EXPECTED = {
+  'shall-53B-logo-light.svg': 'eacf3dca91573805872c40f8c672afcc03fe82f52ee430a917cb133223e00c9b',
+  'shall-53B-logo-dark.svg': 'e71aeb8973b675686ce971a21fa6787e58c31e86e37fb61ca3cd23502764db35',
+  'shall-53B-mark.svg': 'fc8dbc7c50646b50aa88040dae04c7ad33dbfc5e60d20f8c24afea13a5782351',
+};
+function pngSize(bytes) { assert.equal(bytes.subarray(0,8).toString('hex'), '89504e470d0a1a0a'); return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }; }
+
+test('approved 53B SVG originals are byte-intact, XML-safe and manifest-consistent', () => {
+  const manifest = JSON.parse(readFileSync(join(BRAND, 'manifest.json'), 'utf8')); assert.equal(manifest.assetVersion, '53B-1');
+  const files = { logoLight: manifest.originals.logoLight.fileName, logoDark: manifest.originals.logoDark.fileName, mark: manifest.originals.mark.fileName };
+  for (const [key, fileName] of Object.entries(files)) {
+    const bytes = readFileSync(join(BRAND, fileName)); assert.equal(sha(bytes), EXPECTED[fileName]); const asset = manifest.originals[key];
+    assert.equal(bytes.length, asset.bytes); assert.equal(asset.sha256, EXPECTED[fileName]);
+    const text = bytes.toString('utf8'); assert.match(text, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    assert.doesNotMatch(text, /<script\b/i); assert.doesNotMatch(text, /\son[a-z]+\s*=/i); assert.doesNotMatch(text, /<(image|foreignObject|animate|set|use|style|text)\b/i); assert.doesNotMatch(text, /(?:xlink:)?href\s*=/i);
+    assert.match(text, new RegExp('viewBox="' + asset.viewBox.replace(/ /g, ' ') + '"')); assert.match(text, new RegExp('width="' + (key === 'mark' ? 352 : 952) + '"')); assert.match(text, new RegExp('height="' + (key === 'mark' ? 304 : 304) + '"'));
+    assert.match(text, /<metadata><c2pa:manifest>/); assert.match(text, /role="img"/);
+  }
+  assert.ok(Math.abs(manifest.originals.logoLight.aspectRatio - 238 / 76) < 1e-12); assert.ok(Math.abs(manifest.originals.mark.aspectRatio - 88 / 76) < 1e-12);
+  assert.deepEqual(manifest.originals.mark.fonts, []); assert.deepEqual(manifest.originals.logoLight.externalDependencies, []);
+});
+
+test('brand.json legacy placeholder migrates with backup; intentional custom fields survive', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-brand-test-')); try {
+    const raw = { appName: 'Custom Workspace', organizationName: 'Owner Org', tagline: 'Keep me', logoSvg: LEGACY_LOGO_SVG, colors: { light: { accent: '#123456' } }, customFlag: true };
+    writeFileSync(join(dir, 'brand.json'), JSON.stringify(raw, null, 2));
+    const brand = loadBrand(dir); assert.equal(brand.appName, 'Custom Workspace'); assert.equal(brand.organizationName, 'Owner Org'); assert.equal(brand.tagline, 'Keep me'); assert.equal(brand.colors.light.accent, '#123456'); assert.equal(brand.customFlag, true);
+    assert.equal(brand.logoSvg, undefined); assert.equal(brand.logo.version, SHALL_LOGO_VERSION); assert.equal(brand.logo.assets.mark, '/assets/brand/mark.svg');
+    const after = JSON.parse(readFileSync(join(dir, 'brand.json'), 'utf8')); assert.equal(after.logoSvg, undefined); assert.equal(after.appName, 'Custom Workspace');
+    const backups = readdirSync(dir).filter((n) => /^brand\.json\.pre-53B-\d+\.bak$/.test(n)); assert.equal(backups.length, 1); assert.match(readFileSync(join(dir, backups[0]), 'utf8'), /Shall Control Center logo/);
+    const customDir = mkdtempSync(join(tmpdir(), 'shall-brand-custom-')); try { fsWriteCustom(customDir); const custom = loadBrand(customDir); assert.equal(custom.logoSvg, '<svg xmlns="http://www.w3.org/2000/svg"></svg>'); assert.equal(custom.logo.version, SHALL_LOGO_VERSION); } finally { rmSync(customDir, { recursive: true, force: true }); }
+    const defaults = loadBrand(mkdtempSync(join(tmpdir(), 'shall-brand-default-'))); assert.equal(defaults.logoSvg, undefined); assert.equal(defaults.logo.version, SHALL_LOGO_VERSION);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+function fsWriteCustom(dir) { writeFileSync(join(dir, 'brand.json'), JSON.stringify({ logoSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' })); }
+
+test('shared ShallLogo resolver switches by actual surface tone/mode without mirroring or altering artwork', () => {
+  const light = resolveShallLogo({ variant: 'full', theme: 'light' }); const dark = resolveShallLogo({ variant: 'full', theme: 'dark' });
+  assert.equal(light.src, '/assets/brand/logo-light.svg'); assert.equal(dark.src, '/assets/brand/logo-dark.svg');
+  for (const theme of ['dark','midnight','high-contrast','navy','forest']) assert.equal(resolveShallLogo({ variant: 'full', theme }).src, '/assets/brand/logo-dark.svg');
+  assert.equal(resolveShallLogo({ variant: 'full', theme: 'sand' }).src, '/assets/brand/logo-light.svg');
+  assert.equal(resolveShallLogo({ variant: 'full', theme: 'dark', surfaceTone: 'light' }).src, '/assets/brand/logo-light.svg');
+  assert.equal(resolveShallLogo({ variant: 'full', theme: 'light', surfaceTone: 'dark' }).src, '/assets/brand/logo-dark.svg');
+  for (const args of [{ theme: 'light' }, { theme: 'dark' }, { theme: 'midnight' }, { theme: 'high-contrast' }]) assert.equal(resolveShallLogo({ variant: 'mark', ...args }).src, '/assets/brand/mark.svg');
+  assert.equal(resolveShallLogo({ variant: 'auto', compact: true }).kind, 'mark'); assert.equal(resolveShallLogo({ variant: 'auto', compact: false }).kind, 'full');
+  assert.equal(SHALL_LOGO_SIZES.sm, 24); assert.equal(SHALL_LOGO_SIZES.md, 30); assert.equal(SHALL_LOGO_SIZES.lg, 48);
+  const autoHtml = renderShallLogo({ variant: 'full', theme: 'light', size: 'lg' }); assert.match(autoHtml, /role="img" aria-label="Shall"/); assert.match(autoHtml, /data-logo-tone="light"/); assert.match(autoHtml, /data-logo-tone="dark"/); assert.match(autoHtml, /--shall-logo-height:48px/); assert.doesNotMatch(autoHtml, /<svg/); assert.doesNotMatch(autoHtml, /scaleX\(-1\)|transform:/);
+  const compactHtml = renderShallLogo({ variant: 'auto', compact: true, decorative: true }); assert.match(compactHtml, /data-variant="mark"/); assert.match(compactHtml, /aria-hidden="true"/); assert.doesNotMatch(compactHtml, /role="img"/);
+  const explicit = renderShallLogo({ variant: 'full', surfaceTone: 'dark', theme: 'light' }); assert.match(explicit, /data-logo-tone="dark"/); assert.doesNotMatch(explicit, /data-logo-tone="light"/);
+  assert.match(shallLogoCss(), /data-surface-tone="dark"/); assert.match(shallLogoCss(), /data-theme="high-contrast"/);
+});
+
+test('branding routes, derivative dimensions, manifest, packaging and missing-source/mismatch errors are verifiable', async () => {
+  const manifest = JSON.parse(readFileSync(join(BRAND, 'manifest.json'), 'utf8')); const branding = loadBranding();
+  for (const [route, asset] of branding.assets) assert.ok(asset.bytes.length > 0, route);
+  assert.equal(sha(branding.assets.get('/assets/brand/logo-light.svg').bytes), EXPECTED['shall-53B-logo-light.svg']); assert.deepEqual(branding.assets.get('/icon.svg').bytes, readFileSync(join(BRAND, 'shall-53B-mark.svg')));
+  const sizes = { 'web/favicon-16.png': [16,16], 'web/favicon-32.png': [32,32], 'web/favicon-48.png': [48,48], 'web/apple-touch-icon-180.png': [180,180], 'web/icon-192.png': [192,192], 'web/icon-512.png': [512,512], 'web/icon-maskable-192.png': [192,192], 'web/icon-maskable-512.png': [512,512], 'macos/Shall.iconset/icon_512x512@2x.png': [1024,1024] };
+  for (const [rel, [w,h]] of Object.entries(sizes)) { const s = pngSize(readFileSync(join(BRAND, 'derivatives', rel))); assert.deepEqual(s, { width: w, height: h }, rel); assert.equal(manifest.derivatives.files[rel].sha256, sha(readFileSync(join(BRAND, 'derivatives', rel)))); }
+  const ico = readFileSync(join(BRAND, 'derivatives/web/favicon.ico')); assert.equal(ico.readUInt16LE(2), 1); assert.equal(ico.readUInt16LE(4), 3);
+  const icns = readFileSync(join(BRAND, 'derivatives/macos/Shall.icns')); assert.equal(icns.subarray(0,4).toString(), 'icns');
+  const plist = readFileSync(join(ROOT, 'packaging/macos/Shall Control Center.app/Contents/Info.plist'), 'utf8'); assert.match(plist, /<key>CFBundleIconFile<\/key><string>Shall\.icns<\/string>/); assert.deepEqual(readFileSync(join(ROOT, 'packaging/macos/Shall Control Center.app/Contents/Resources/Shall.icns')), icns);
+  const runtime = createApp({ dbPath: ':memory:', autoStartScheduler: false }); try {
+    const mark = await runtime.app.request('/icon.svg'); assert.match(mark.headers.get('content-type'), /^image\/svg\+xml/); assert.deepEqual(Buffer.from(await mark.arrayBuffer()), readFileSync(join(BRAND, 'shall-53B-mark.svg')));
+    const logo = await runtime.app.request('/assets/brand/logo-dark.svg'); assert.deepEqual(Buffer.from(await logo.arrayBuffer()), readFileSync(join(BRAND, 'shall-53B-logo-dark.svg')));
+    const png = await runtime.app.request('/assets/brand/icon-512.png'); assert.deepEqual(pngSize(Buffer.from(await png.arrayBuffer())), { width: 512, height: 512 });
+    for (const path of ['/', '/classic']) { const html = await (await runtime.app.request(path)).text(); assert.match(html, /\/assets\/brand\/logo-light\.svg/, path); assert.doesNotMatch(html, /M20 40 L32 18|brand\.logoSvg/, path); }
+    const brandRes = await (await runtime.app.request('/api/v1/brand')).json(); assert.equal(brandRes.logoSvg, undefined); assert.equal(brandRes.logo.version, SHALL_LOGO_VERSION);
+    const manifestRes = await (await runtime.app.request('/manifest.webmanifest')).json(); assert.equal(manifestRes.start_url, '/'); assert.ok(manifestRes.icons.some((i) => i.purpose === 'maskable' && i.sizes === '512x512'));
+    const sw = await (await runtime.app.request('/sw.js')).text(); assert.match(sw, /shall-shell-v6-brand-53B/); assert.match(sw, /k\.startsWith\('shall-shell-'\)/);
+  } finally { runtime.db.close(); }
+  const tmp = mkdtempSync(join(tmpdir(), 'shall-brand-missing-')); try { cpSync(BRAND, tmp, { recursive: true }); rmSync(join(tmp, 'shall-53B-mark.svg')); assert.throws(() => loadBranding(tmp), /shall-53B-mark\.svg/); } finally { rmSync(tmp, { recursive: true, force: true }); }
+  const tmp2 = mkdtempSync(join(tmpdir(), 'shall-brand-mismatch-')); try { cpSync(BRAND, tmp2, { recursive: true }); const f = join(tmp2, 'derivatives/web/icon-512.png'); writeFileSync(f, Buffer.concat([readFileSync(f), Buffer.from([0])])); assert.throws(() => loadBranding(tmp2), /icon-512\.png/); } finally { rmSync(tmp2, { recursive: true, force: true }); }
+});

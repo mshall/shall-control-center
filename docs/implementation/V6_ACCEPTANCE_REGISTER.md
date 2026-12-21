@@ -43,3 +43,19 @@ not started because the required capability does not exist yet.
 
 This register is a live document: only mark a test passed after running the actual
 scenario and recording evidence here and in `TEST_EVIDENCE.md`.
+
+
+## V6.1 owner-approved branding addendum checks
+
+| Check | Scenario | Status | Evidence |
+|---|---|---|---|
+| BR-01 | Three originals present, byte-intact, hashes match, XML-safe, viewBox/aspect/dimensions manifest-consistent | Pass | `branding.test.js`; manifest |
+| BR-02 | Shared resolver theme/surface tone/mixed-tones, sizes, accessible naming/decorative, no mirror | Pass | `branding.test.js`; browser QA mixed/rtl |
+| BR-03 | Shell uses official logo in light/dark/midnight/high-contrast/system live switch; collapsed mark; mobile mark; no old S welcome placeholder | Pass (browser emulation) | `v61-branding-qa.json`; screenshots |
+| BR-04 | Legacy brand.json placeholder migrated with backup; custom fields/override preserved | Pass | `branding.test.js` |
+| BR-05 | Branding routes serve exact MIME/bytes, manifest icon paths/sizes, PWA/SW cache migration | Pass | `branding.test.js`; `app.test.js`; browser QA cacheMigration |
+| BR-06 | Icon derivatives 16/32/48/ICO/180/192/512/maskable/iconset/ICNS generated from mark; packaging Info.plist resource | Pass (static/native metadata); actual Dock/Finder presentation unverified | `branding.test.js`; build command |
+| BR-07 | Pairing/remote relay serves approved mark and public assets | Pass | `v3-remote-relay.test.js` |
+| BR-08 | 1440/1728/768/393/430/landscape/200% zoom; English/Arabic RTL; zero overflow/errors | Pass (Playwright emulation) | `v61-branding-qa.json`; screenshots |
+| BR-09 | Actual browser-tab visual, home-screen install, PWA relaunch, real screen-reader, packaged-app Dock/Finder, GitHub README render, report/PDF branding | Pending/not verified | — |
+| BR-10 | Windows/Linux/iOS/Android native icons | Not applicable (no such targets in checkout) | Roadmap/architecture |

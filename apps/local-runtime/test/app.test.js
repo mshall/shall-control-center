@@ -167,11 +167,18 @@ test('PWA: manifest, icon and service worker served; API never cached', async ()
   const manifest = await (await app.request('/manifest.webmanifest')).json();
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.name, 'Shall Control Center');
+  assert.equal(manifest.start_url, '/');
+  assert.ok(manifest.icons.some((icon) => icon.src === '/icon.svg' && icon.sizes === 'any'));
+  assert.ok(manifest.icons.some((icon) => icon.src === '/assets/brand/icon-512.png' && icon.sizes === '512x512'));
+  assert.ok(manifest.icons.some((icon) => icon.src === '/assets/brand/icon-maskable-512.png' && icon.purpose === 'maskable'));
   const icon = await app.request('/icon.svg');
-  assert.equal(icon.headers.get('content-type'), 'image/svg+xml');
+  assert.equal(icon.headers.get('content-type'), 'image/svg+xml; charset=utf-8');
+  const iconText = await icon.text(); assert.match(iconText, /viewBox="-8 -6 88 76"/); assert.doesNotMatch(iconText, /<script|onload=|<image\b/);
   const sw = await (await app.request('/sw.js')).text();
   assert.match(sw, /service worker/);
   assert.match(sw, /startsWith\('\/api\/'\)/); // API calls bypass the cache
+  assert.match(sw, /shall-shell-v6-brand-53B/);
+  assert.match(sw, /k\.startsWith\('shall-shell-'\)/);
   const html = await (await app.request('/classic')).text();
   assert.match(html, /manifest\.webmanifest/);
   assert.match(html, /esm\.sh\/@tiptap/);

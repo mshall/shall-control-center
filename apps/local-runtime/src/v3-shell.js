@@ -1,3 +1,4 @@
+import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
 // Shall Control Center — V3.0 premium conversation workspace shell.
 // Static skeleton; the same authenticated runtime APIs power this shell and
 // the legacy dashboard at "/". Styles/client are served from separate files
@@ -13,7 +14,22 @@ export function renderV3Shell({ brand } = {}) {
 <title>${name} — Workspace</title>
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png" />
+<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon-180.png" />
 <link rel="stylesheet" href="/v3/style.css" />
+<style>${shallLogoCss()}</style>
+<script>
+(function () {
+  try {
+    const saved = localStorage.getItem('shall.v3.theme');
+    const allowed = ['light','dark','system','midnight','high-contrast'];
+    const pref = saved && allowed.includes(saved) ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.themePreference = pref;
+    document.documentElement.dataset.theme = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
+  } catch { document.documentElement.dataset.theme = 'light'; }
+})();
+</script>
 </head>
 <body>
 <a class="skip-link" href="#v3-view" data-i18n="skipToContent">Skip to content</a>
@@ -21,8 +37,8 @@ export function renderV3Shell({ brand } = {}) {
   <aside id="v3-sidebar" class="sidebar" aria-label="Workspace navigation">
     <div class="side-head">
       <a class="brand" href="/v3">
-        <span class="brand-mark" aria-hidden="true">S</span>
-        <span class="brand-name">Shall</span>
+        <span class="brand-wordmark">${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span>
+        <span class="brand-compact">${renderShallLogo({ variant: 'mark', size: 'md', height: 28, customAssets: brand?.logo?.assets })}</span>
       </a>
       <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar (⇤)">⇤</button>
     </div>
@@ -48,6 +64,7 @@ export function renderV3Shell({ brand } = {}) {
   <main id="v3-main" class="main">
     <header id="v3-header" class="topbar">
       <button class="icon-btn mobile-only" id="v3-menu" aria-label="Open navigation">☰</button>
+      <span class="topbar-mobile-logo">${renderShallLogo({ variant: 'mark', size: 'sm', height: 24, customAssets: brand?.logo?.assets })}</span>
       <div class="topbar-title">
         <h1 id="v3-view-title">Chat</h1>
         <div id="v3-view-subtitle" class="subtitle">Think, delegate and verify in one calm workspace</div>

@@ -1,3 +1,4 @@
+import { renderShallLogo } from '/brand/shall-53B/shall-logo.js';
 // Shall Control Center V3.0 browser shell.
 // No external dependencies or CDN imports. All data comes from the same
 // authenticated runtime APIs as the desktop and mobile remote clients.
@@ -247,15 +248,21 @@ function restoreDraft() {
 function autosize() {
   const ta = $('#v3-input'); if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(210, Math.max(27, ta.scrollHeight)) + 'px';
 }
-function applyTheme(theme) {
-  const value = theme === 'dark' ? 'dark' : 'light';
+const THEME_PREFERENCES = ['light', 'dark', 'system', 'midnight', 'high-contrast'];
+function resolvePreferredTheme(preference) {
+  if (preference === 'system') return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return THEME_PREFERENCES.includes(preference) && preference !== 'system' ? preference : 'light';
+}
+function applyTheme(theme, { persist = true } = {}) {
+  const preference = THEME_PREFERENCES.includes(theme) ? theme : 'light'; const value = resolvePreferredTheme(preference);
   document.documentElement.dataset.theme = value;
-  localStorage.setItem('shall.v3.theme', value);
-  const meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', value === 'dark' ? '#171512' : '#f6f2eb');
+  document.documentElement.dataset.themePreference = preference;
+  if (persist) localStorage.setItem('shall.v3.theme', preference);
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', value === 'midnight' ? '#0b1020' : value === 'high-contrast' ? '#000000' : value === 'dark' ? '#171512' : '#f6f2eb');
 }
 function initTheme() {
   const saved = localStorage.getItem('shall.v3.theme');
-  applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  applyTheme(saved && THEME_PREFERENCES.includes(saved) ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 }
 function currentLocale() { return document.documentElement.lang === 'ar' ? 'ar' : 'en'; }
 function uiText(key, fallback) { return currentLocale() === 'ar' ? (UI_TEXT_AR[key] ?? fallback) : fallback; }
@@ -514,7 +521,7 @@ async function loadHome() {
 // ---------------------------------------------------------------------------
 function welcomeHtml() {
   const suggestions = ['Plan the next valuable milestone', 'Summarize what changed today', 'Review a blocked task and propose next steps', 'Show me the evidence for recent completions'];
-  return `<div class="welcome"><div class="mark-lg" aria-hidden="true">S</div><h2>What should we work on?</h2>
+  return `<div class="welcome"><div class="welcome-mark">${renderShallLogo({ variant: 'mark', height: 48, decorative: true })}</div><h2>What should we work on?</h2>
     <p>Talk to your engineering workspace. Shall chooses the right agent and model, keeps the work durable, and shows evidence instead of unsupported progress claims.</p>
     <div class="suggestions">${suggestions.map((s) => `<button class="suggestion" data-suggestion="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
 }
@@ -543,7 +550,7 @@ function renderMessage(m) {
     <button class="btn small ghost" data-message-actions="${esc(m.id)}">More</button></div>`;
   return `<div class="message user" data-message-id="${esc(m.id)}">
     <div class="bubble-user" dir="auto">${esc(m.prompt_text)}</div></div>
-    <div class="message assistant"><div class="message-avatar" aria-hidden="true">S</div><div class="assistant-body">
+    <div class="message assistant"><div class="message-avatar" aria-hidden="true">◌</div><div class="assistant-body">
       <div class="message-meta">${badge}<span>${esc(time)}</span>${m.mode ? `<span class="muted">${esc(m.mode)}</span>` : ''}${m.model ? `<span class="muted">${esc(m.model)}</span>` : ''}${title}${atts}</div>
       ${output}${controls}</div></div>`;
 }
@@ -2053,10 +2060,10 @@ function openCommercialOverrideModal() {
 // Settings
 // ---------------------------------------------------------------------------
 function renderSettings() {
-  const theme = document.documentElement.dataset.theme;
-  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div><h2>Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
+  const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
+  $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     <div class="setting-grid">
-      <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button></div></div>
+      <div class="card setting-card"><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div></div>
       <div class="card setting-card"><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card"><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
       <div class="card setting-card"><h3>Experience mode</h3><p>${esc(modeMetaFor(state.mode).description)} Changing mode never changes tasks, access or conversation state.</p><div class="row">${Object.entries(MODE_META).map(([key]) => `<button class="btn ${state.mode === key ? 'primary' : ''}" data-mode-set="${key}">${esc(modeMetaFor(key).label)}</button>`).join('')}</div></div>
@@ -2605,6 +2612,7 @@ function bindStatic() {
   $('#v3-menu').addEventListener('click', openSidebar);
   $('#v3-scrim').addEventListener('click', closeSidebar);
   $('#v3-theme-toggle').addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); if (state.view === 'settings') renderSettings(); });
+  const systemThemeQuery = matchMedia('(prefers-color-scheme: dark)'); systemThemeQuery.addEventListener?.('change', () => { if (document.documentElement.dataset.themePreference === 'system') applyTheme('system', { persist: false }); });
   $('#v3-project-select').addEventListener('change', (e) => selectProject(e.target.value));
   $('#v3-mode-select').addEventListener('change', (e) => changeMode(e.target.value));
   $('#v3-agent-select').addEventListener('change', () => {});
@@ -2727,6 +2735,7 @@ async function initComposerSelectors() {
 }
 
 async function init() {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
   await initComposerSelectors();
   await loadProjects(); await loadRoles();

@@ -18,6 +18,7 @@ the rest of V6 remains planned and tracked honestly.
 | V6.9 | Mobile release: Android/iOS builds, device testing, store prep, localization, release verification | Pending |
 | V6.10 | Operations: remote Game Studio, Night Shift, analytics, licensing, additional providers, cost optimization | Pending |
 | V6.11 | Complete V6 acceptance/visual/regression verification, required docs and final owner report | Pending |
+| V6.1 BR | Owner-approved 53B branding across shell, PWA/mobile/remote, shared ShallLogo resolver, deterministic icon derivatives, migration and visual QA | Delivered for web/PWA/remote pairing/macOS icon resource (CP-094); real Dock/Finder, actual installed PWA/device and report-export surfaces pending/unverified |
 
 ## Near-term order
 

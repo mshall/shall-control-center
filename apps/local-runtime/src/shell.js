@@ -1,3 +1,4 @@
+import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
 // Branded shell renderer — tabbed single-page experience (spec §17, §79, §127).
 // Themes: light / dark / dark navy / sand / forest, persisted in localStorage;
 // default is dark. No fabricated metrics: every number
@@ -26,13 +27,13 @@ export function renderShell({ brand }) {
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <style>
   ${themeVars}
+  ${shallLogoCss()}
+  .side-brand .shall-logo { height: 28px; max-width: 190px; }
   * { box-sizing: border-box; margin: 0; }
   body { font-family: ${brand.typography.fontFamily}; background: var(--bg); color: var(--text); min-height: 100vh; transition: background .2s, color .2s; }
   #app { display: flex; min-height: 100vh; }
   aside#sidebar { width: 252px; flex: 0 0 252px; border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 16px 12px; gap: 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   .side-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 10px; border-bottom: 1px solid var(--border); }
-  .side-brand svg { width: 26px; height: 26px; }
-  .side-brand .nm { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   .side-brand .tg { color: var(--muted); font-size: 11px; }
   #new-project-btn { width: 100%; justify-content: center; font-weight: 650; }
   .side-label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px 0; }
@@ -189,8 +190,8 @@ export function renderShell({ brand }) {
 <div id="app">
 <aside id="sidebar">
   <div class="side-brand">
-    ${brand.logoSvg}
-    <div><div class="nm">${brand.appName}</div><div class="tg">${brand.tagline}</div></div>
+    ${renderShallLogo({ variant: 'full', size: 'md', height: 28, theme: 'light', decorative: false, customAssets: brand?.logo?.assets })}
+    <div><div class="tg">${brand.tagline}</div></div>
   </div>
   <button class="btn primary" id="new-project-btn">+ New project</button>
   <a href="/" class="btn" style="display:flex;justify-content:center;margin-top:6px;text-decoration:none;">Open conversation workspace →</a>

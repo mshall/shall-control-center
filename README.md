@@ -1,14 +1,19 @@
 # Shall Control Center
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/shall-53B/shall-53B-logo-dark.svg" />
+  <img src="brand/shall-53B/shall-53B-logo-light.svg" alt="Shall" width="238" height="76" />
+</picture>
+
 **Personal AI Engineering Operating System** — multi-provider AI engineering · hybrid local/cloud intelligence · virtual engineering organizations · secure remote device execution · multi-cloud management · persistent project intelligence · technology-aware benchmarking · disaster recovery · safe self-development.
 
 Local-first, provider-agnostic, model-agnostic, $0-additional-spending by default. Built on the MIT-licensed [Cezar](https://github.com/open-mercato/cezar) foundation (vendored, pinned — see `NOTICE`).
 
 ## Status
 
-**Private development build — V4.0 governance slice on the V3 product foundation, 2026-12-21.**
+**Private development build — V6.0 partial foundation + V6.1 owner-approved 53B branding, 2026-12-21.**
 
-- **579 tests: 578 pass, 0 fail, 1 skipped** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`; skipped test is the uninitialized vendor submodule in the local symlink setup).
+- **583 tests: 582 pass, 0 fail, 1 skipped** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`; skipped test is the uninitialized vendor submodule in the local symlink setup).
 - Explicit project isolation, fail-closed repository/worktree directories, controlled local coding-agent loop with real diff/test verification, durable leased prompt scheduling/cancellation/recovery, loopback security fence, machine-local runtime state.
 - Read-only installed-agent discovery with persisted checkbox onboarding; DeepSeek Harness is an **honest manual handoff**, not an unattended agent.
 - Project-scoped worktree lifecycle API/UI, safe loopback operations CLI (`make start|stop|status|doctor`), knowledge governance, custom adapter config loader, loopback-only Ollama runtime management client, encrypted attachment backup/restore evidence, safe rich-response renderer wired for assistant messages, failover policy/routing modules and resource telemetry/scheduler modules.
@@ -26,7 +31,8 @@ See:
 - `docs/implementation/V6_IMPLEMENTATION_ROADMAP.md` — V6 phases and current partial status
 - `docs/implementation/V6_ACCEPTANCE_REGISTER.md` — 35 mandatory V6 acceptance scenarios (mostly pending)
 - `docs/guides/PRIVATE_REMOTE_ACCESS.md` — phone/tablet access setup
-- `brand/shall-logo/` — animated Shall logo, base theme tokens, task-tree/time-report Timeline and demo
+- `brand/shall-53B/` — owner-approved 53B logo originals, versioned manifest, shared ShallLogo component and deterministic icon derivatives
+- `docs/guides/BRANDING.md` — sanitized branding guide, placement matrix, build command, evidence and rollback
 - `DELIVERY.md` — delivery record and known limitations
 
 ## Quick start
