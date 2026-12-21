@@ -95,6 +95,10 @@ Implemented migration 0035, owner-scoped worker nodes with capability metadata, 
 
 Implemented migration 0036, edition templates/tenant editions, plan assignment, feature overrides/expiry/clear, entitlement checks, append-only events, HTTP and Commercial Readiness UI (569 tests, 568 pass, 1 skip; browser audit and screenshot). Next: explicit gating where product policy requires it, seat/member enforcement, license activation, billing/invoicing integration and full V5 acceptance/visual QA.
 
+### Cross-view QA update (CP-059)
+
+Audited all 33 views in Command light/dark desktop and dark mobile 390×844, plus Simple/Professional visible nav modes; fixed 4px Plugins view overflow at 390px with overflow-wrap. 569 tests (568 pass, 1 skip), QA evidence and `V5_QA_REPORT.md` added. Next: populated-data end-to-end acceptance, Arabic/RTL localisation, accessibility/contrast/keyboard audit, touch/tablet/cross-browser QA and closing the real Computer Use/worker execution/payment gaps.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

@@ -1,0 +1,258 @@
+{
+  "simple": {
+    "ids": [
+      "home",
+      "chat",
+      "backlog",
+      "progress",
+      "actions",
+      "settings"
+    ],
+    "visible": [
+      "home",
+      "chat",
+      "backlog",
+      "progress",
+      "actions",
+      "settings"
+    ],
+    "views": {
+      "home": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Good morning |  | 0 completed, 0 in progress, 0 blocked, 0 ",
+        "consoleErrors": []
+      },
+      "chat": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "S | What should we work on? |  | Talk to your engineering wor",
+        "consoleErrors": []
+      },
+      "backlog": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Backlog |  | Prompts are managed here and executed by the s",
+        "consoleErrors": []
+      },
+      "progress": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Progress |  | Verified completion only: 100 × verified acce",
+        "consoleErrors": []
+      },
+      "actions": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Action Required |  | You are clear — no open owner decision",
+        "consoleErrors": []
+      },
+      "settings": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Settings |  | Your local workspace, appearance and data bou",
+        "consoleErrors": []
+      }
+    }
+  },
+  "professional": {
+    "ids": [
+      "home",
+      "chat",
+      "backlog",
+      "progress",
+      "actions",
+      "intelligence",
+      "memory",
+      "specs",
+      "templates",
+      "modelevolution",
+      "variants",
+      "synthetic",
+      "outcomes",
+      "market",
+      "design",
+      "previews",
+      "compute",
+      "commercial",
+      "agents",
+      "plugins",
+      "artifacts",
+      "automations",
+      "remote",
+      "settings"
+    ],
+    "visible": [
+      "home",
+      "chat",
+      "backlog",
+      "progress",
+      "actions",
+      "intelligence",
+      "memory",
+      "specs",
+      "templates",
+      "modelevolution",
+      "variants",
+      "synthetic",
+      "outcomes",
+      "market",
+      "design",
+      "previews",
+      "compute",
+      "commercial",
+      "agents",
+      "plugins",
+      "artifacts",
+      "automations",
+      "remote",
+      "settings"
+    ],
+    "views": {
+      "home": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Good morning |  | 0 completed, 0 in progress, 0 blocked, 0 ",
+        "consoleErrors": []
+      },
+      "chat": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "S | What should we work on? |  | Talk to your engineering wor",
+        "consoleErrors": []
+      },
+      "backlog": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Backlog |  | Prompts are managed here and executed by the s",
+        "consoleErrors": []
+      },
+      "progress": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Progress |  | Verified completion only: 100 × verified acce",
+        "consoleErrors": []
+      },
+      "actions": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Action Required |  | You are clear — no open owner decision",
+        "consoleErrors": []
+      },
+      "intelligence": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Proactive |  | Deduplicated findings from real records. Det",
+        "consoleErrors": []
+      },
+      "memory": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Memory |  | Owner-controlled preferences. Approve, reject, ",
+        "consoleErrors": []
+      },
+      "specs": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Smart Spec Builder |  | Structured product specifications. ",
+        "consoleErrors": []
+      },
+      "templates": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Startup Templates |  | Generic company/product foundations ",
+        "consoleErrors": []
+      },
+      "modelevolution": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Model Evolution |  | Champion vs Challenger. Recommendation",
+        "consoleErrors": []
+      },
+      "variants": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Variants |  | Parallel candidates with isolated worktrees/b",
+        "consoleErrors": []
+      },
+      "synthetic": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Synthetic Journeys |  | Configured personas and evidence-be",
+        "consoleErrors": []
+      },
+      "outcomes": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Outcome Economics |  | Only verified outcomes count. Actual",
+        "consoleErrors": []
+      },
+      "market": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Product Intelligence |  | Source-tracked market observation",
+        "consoleErrors": []
+      },
+      "design": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Shall Design Studio |  | Design systems, tokens, component ",
+        "consoleErrors": []
+      },
+      "previews": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Managed Previews |  | Explicit application/profile/domain s",
+        "consoleErrors": []
+      },
+      "compute": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Compute Network |  | Authorized engineering worker nodes wi",
+        "consoleErrors": []
+      },
+      "commercial": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Commercial Readiness |  | Edition templates, plan assignmen",
+        "consoleErrors": []
+      },
+      "agents": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Agents |  | Selected agents can receive work; automatic rou",
+        "consoleErrors": []
+      },
+      "plugins": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Plugins |  | Versioned manifests, explicit capabilities, pe",
+        "consoleErrors": []
+      },
+      "artifacts": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Artifacts |  | Versioned reports and outputs. History is ap",
+        "consoleErrors": []
+      },
+      "automations": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Automations |  | Scheduled prompts wait in the same durable",
+        "consoleErrors": []
+      },
+      "remote": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Remote Control |  | Your Mac remains the host. Pair a phone",
+        "consoleErrors": []
+      },
+      "settings": {
+        "overflow": 0,
+        "theme": "light",
+        "textStart": "Settings |  | Your local workspace, appearance and data bou",
+        "consoleErrors": []
+      }
+    }
+  }
+}

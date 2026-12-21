@@ -1,0 +1,271 @@
+{
+  "viewport": "1440x1000 light",
+  "ids": [
+    "home",
+    "chat",
+    "backlog",
+    "progress",
+    "actions",
+    "intelligence",
+    "missions",
+    "reality",
+    "autopilot",
+    "handoffs",
+    "memory",
+    "specs",
+    "graph",
+    "challenger",
+    "templates",
+    "modelevolution",
+    "variants",
+    "synthetic",
+    "outcomes",
+    "market",
+    "design",
+    "previews",
+    "compute",
+    "commercial",
+    "objectives",
+    "verify",
+    "traceability",
+    "agents",
+    "plugins",
+    "artifacts",
+    "automations",
+    "remote",
+    "settings"
+  ],
+  "views": {
+    "home": {
+      "textStart": "Good morning |  | 0 completed, 0 in progress, 0 blocked, 0 pending, 0 waiting for your decisio",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 2598,
+      "consoleErrors": []
+    },
+    "chat": {
+      "textStart": "S | What should we work on? |  | Talk to your engineering workspace. Shall chooses the right age",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 857,
+      "consoleErrors": []
+    },
+    "backlog": {
+      "textStart": "Backlog |  | Prompts are managed here and executed by the same durable scheduler — never a sec",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 2053,
+      "consoleErrors": []
+    },
+    "progress": {
+      "textStart": "Progress |  | Verified completion only: 100 × verified acceptance weight / approved current sc",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 2090,
+      "consoleErrors": []
+    },
+    "actions": {
+      "textStart": "Action Required |  | You are clear — no open owner decisions |  | Back to chat | Action Required Fro",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 641,
+      "consoleErrors": []
+    },
+    "intelligence": {
+      "textStart": "Proactive |  | Deduplicated findings from real records. Detection and response policy are expl",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 1071,
+      "consoleErrors": []
+    },
+    "missions": {
+      "textStart": "Missions |  | Strategic objectives with lifecycle, bounded autonomy metadata, evidence-gated v",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 573,
+      "consoleErrors": []
+    },
+    "reality": {
+      "textStart": "Engineering Reality |  | What is actually verified? State is computed from fresh evidence and ",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 946,
+      "consoleErrors": []
+    },
+    "autopilot": {
+      "textStart": "Prompt Autopilot |  | Evidence-based gap detection and bounded corrective planning. No additio",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 587,
+      "consoleErrors": []
+    },
+    "handoffs": {
+      "textStart": "Context Handoff |  | Portable, versioned context with explicit exclusions and hash verificatio",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 537,
+      "consoleErrors": []
+    },
+    "memory": {
+      "textStart": "Memory |  | Owner-controlled preferences. Approve, reject, pin, edit or delete; history is app",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 853,
+      "consoleErrors": []
+    },
+    "specs": {
+      "textStart": "Smart Spec Builder |  | Structured product specifications. Suggestions, assumptions, unresolve",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 604,
+      "consoleErrors": []
+    },
+    "graph": {
+      "textStart": "Context Graph |  | Project-scoped records and relationships. Observed links come from canonica",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 1523,
+      "consoleErrors": []
+    },
+    "challenger": {
+      "textStart": "Challenger |  | Independent critical review. Facts, estimates, opinions and unknowns are expli",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 642,
+      "consoleErrors": []
+    },
+    "templates": {
+      "textStart": "Startup Templates |  | Generic company/product foundations with preview, versions, export/impo",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 5255,
+      "consoleErrors": []
+    },
+    "modelevolution": {
+      "textStart": "Model Evolution |  | Champion vs Challenger. Recommendations require measured evidence and qua",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 988,
+      "consoleErrors": []
+    },
+    "variants": {
+      "textStart": "Variants |  | Parallel candidates with isolated worktrees/branches. Compare actual measured cr",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 541,
+      "consoleErrors": []
+    },
+    "synthetic": {
+      "textStart": "Synthetic Journeys |  | Configured personas and evidence-bearing synthetic journey results. Th",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 1194,
+      "consoleErrors": []
+    },
+    "outcomes": {
+      "textStart": "Outcome Economics |  | Only verified outcomes count. Actual billed and incremental spend are d",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 3016,
+      "consoleErrors": []
+    },
+    "market": {
+      "textStart": "Product Intelligence |  | Source-tracked market observations and a reviewable opportunity back",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 1471,
+      "consoleErrors": []
+    },
+    "design": {
+      "textStart": "Shall Design Studio |  | Design systems, tokens, component inventory and visual annotations. C",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 565,
+      "consoleErrors": []
+    },
+    "previews": {
+      "textStart": "Managed Previews |  | Explicit application/profile/domain scope, owner takeover, safe handover",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 632,
+      "consoleErrors": []
+    },
+    "compute": {
+      "textStart": "Compute Network |  | Authorized engineering worker nodes with capability metadata, heartbeats ",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 1398,
+      "consoleErrors": []
+    },
+    "commercial": {
+      "textStart": "Commercial Readiness |  | Edition templates, plan assignment and feature entitlement bookkeepi",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 6494,
+      "consoleErrors": []
+    },
+    "objectives": {
+      "textStart": "Objectives |  | Strategic objectives with explicit scope, exclusions, success criteria and evi",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 542,
+      "consoleErrors": []
+    },
+    "verify": {
+      "textStart": "Verify Everything |  | Boolean readiness from named evidence — no arbitrary percentage score. | ",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 1447,
+      "consoleErrors": []
+    },
+    "traceability": {
+      "textStart": "Traceability |  | Original prompt requirements linked to implementation tests, files and evide",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 909,
+      "consoleErrors": []
+    },
+    "agents": {
+      "textStart": "Agents |  | Selected agents can receive work; automatic routing picks the strongest eligible c",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 515,
+      "consoleErrors": []
+    },
+    "plugins": {
+      "textStart": "Plugins |  | Versioned manifests, explicit capabilities, permission review and audited lifecyc",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 983,
+      "consoleErrors": []
+    },
+    "artifacts": {
+      "textStart": "Artifacts |  | Versioned reports and outputs. History is append-only; restoring a version crea",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 535,
+      "consoleErrors": []
+    },
+    "automations": {
+      "textStart": "Automations |  | Scheduled prompts wait in the same durable queue and run when this Mac is ava",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 551,
+      "consoleErrors": []
+    },
+    "remote": {
+      "textStart": "Remote Control |  | Your Mac remains the host. Pair a phone over a private network; remote and",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 3215,
+      "consoleErrors": []
+    },
+    "settings": {
+      "textStart": "Settings |  | Your local workspace, appearance and data boundaries. |  | Appearance |  | Warm neutral ",
+      "overflow": 0,
+      "viewWidth": 0,
+      "htmlLength": 3305,
+      "consoleErrors": []
+    }
+  }
+}

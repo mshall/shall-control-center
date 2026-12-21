@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-059 — V5.0 cross-view QA (all views light/dark/mobile + modes)
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- Cross-view headless Chrome QA: 33 views in Command light/dark desktop and dark mobile; Simple (6 visible) and Professional (18 visible) mode checks. Zero console/page errors and zero horizontal overflow after one fix.
+- **Fix:** Plugins runtime-boundary text had 4px internal overflow at 390px dark due to a long unbreakable phrase; added `overflow-wrap:anywhere`. Re-audit clean.
+- Evidence: `reports/evidence/v5-qa-command-2026-12-21.json`, `v5-qa-responsive-2026-12-21.json`, `v5-qa-modes-2026-12-21.json`; screenshots `reports/screenshots/v5-qa-command.png`, `v5-qa-command-dark.png`, `v5-qa-mobile-dark.png`; details in `V5_QA_REPORT.md`.
+- QA is empty-project layout/navigation smoke coverage, not populated end-to-end acceptance, WCAG, Arabic/RTL, contrast, keyboard/screen-reader, touch or cross-browser QA. Live runtime restarted to serve fixed client at migration 36.
+
 ## CP-2026-12-21-058 — V5.0 Commercial Readiness / edition entitlement foundation
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered — `V5_ADDENDUM_TRACEABILITY.md`.**

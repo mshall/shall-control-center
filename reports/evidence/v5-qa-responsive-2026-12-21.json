@@ -1,0 +1,946 @@
+{
+  "command-dark": {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "ids": [
+      "home",
+      "chat",
+      "backlog",
+      "progress",
+      "actions",
+      "intelligence",
+      "missions",
+      "reality",
+      "autopilot",
+      "handoffs",
+      "memory",
+      "specs",
+      "graph",
+      "challenger",
+      "templates",
+      "modelevolution",
+      "variants",
+      "synthetic",
+      "outcomes",
+      "market",
+      "design",
+      "previews",
+      "compute",
+      "commercial",
+      "objectives",
+      "verify",
+      "traceability",
+      "agents",
+      "plugins",
+      "artifacts",
+      "automations",
+      "remote",
+      "settings"
+    ],
+    "views": {
+      "home": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Good morning |  | 0 completed, 0 in progress, 0 blocked, 0 ",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "chat": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "S | What should we work on? |  | Talk to your engineering wor",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 804
+        },
+        "consoleErrors": []
+      },
+      "backlog": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Backlog |  | Prompts are managed here and executed by the s",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "progress": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Progress |  | Verified completion only: 100 × verified acce",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "actions": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Action Required |  | You are clear — no open owner decision",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "intelligence": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Proactive |  | Deduplicated findings from real records. Det",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "missions": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Missions |  | Strategic objectives with lifecycle, bounded ",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "reality": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Engineering Reality |  | What is actually verified? State i",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "autopilot": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Prompt Autopilot |  | Evidence-based gap detection and boun",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "handoffs": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Context Handoff |  | Portable, versioned context with expli",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "memory": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Memory |  | Owner-controlled preferences. Approve, reject, ",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "specs": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Smart Spec Builder |  | Structured product specifications. ",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "graph": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Context Graph |  | Project-scoped records and relationships",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "challenger": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Challenger |  | Independent critical review. Facts, estimat",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "templates": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Startup Templates |  | Generic company/product foundations ",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "modelevolution": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Model Evolution |  | Champion vs Challenger. Recommendation",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "variants": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Variants |  | Parallel candidates with isolated worktrees/b",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "synthetic": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Synthetic Journeys |  | Configured personas and evidence-be",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "outcomes": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Outcome Economics |  | Only verified outcomes count. Actual",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "market": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Product Intelligence |  | Source-tracked market observation",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "design": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Shall Design Studio |  | Design systems, tokens, component ",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "previews": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Managed Previews |  | Explicit application/profile/domain s",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "compute": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Compute Network |  | Authorized engineering worker nodes wi",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "commercial": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Commercial Readiness |  | Edition templates, plan assignmen",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "objectives": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Objectives |  | Strategic objectives with explicit scope, e",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "verify": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Verify Everything |  | Boolean readiness from named evidenc",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "traceability": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Traceability |  | Original prompt requirements linked to im",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "agents": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Agents |  | Selected agents can receive work; automatic rou",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "plugins": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Plugins |  | Versioned manifests, explicit capabilities, pe",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "artifacts": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Artifacts |  | Versioned reports and outputs. History is ap",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "automations": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Automations |  | Scheduled prompts wait in the same durable",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "remote": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Remote Control |  | Your Mac remains the host. Pair a phone",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      },
+      "settings": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Settings |  | Your local workspace, appearance and data bou",
+        "rect": {
+          "x": 276,
+          "y": 61,
+          "w": 1164,
+          "h": 939
+        },
+        "consoleErrors": []
+      }
+    }
+  },
+  "mobile-dark": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "ids": [
+      "home",
+      "chat",
+      "backlog",
+      "progress",
+      "actions",
+      "intelligence",
+      "missions",
+      "reality",
+      "autopilot",
+      "handoffs",
+      "memory",
+      "specs",
+      "graph",
+      "challenger",
+      "templates",
+      "modelevolution",
+      "variants",
+      "synthetic",
+      "outcomes",
+      "market",
+      "design",
+      "previews",
+      "compute",
+      "commercial",
+      "objectives",
+      "verify",
+      "traceability",
+      "agents",
+      "plugins",
+      "artifacts",
+      "automations",
+      "remote",
+      "settings"
+    ],
+    "views": {
+      "home": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Good morning |  | 0 completed, 0 in progress, 0 blocked, 0 ",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "chat": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "S | What should we work on? |  | Talk to your engineering wor",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 596
+        },
+        "consoleErrors": []
+      },
+      "backlog": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Backlog |  | Prompts are managed here and executed by the s",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "progress": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Progress |  | Verified completion only: 100 × verified acce",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "actions": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Action Required |  | You are clear — no open owner decision",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "intelligence": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Proactive |  | Deduplicated findings from real records. Det",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "missions": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Missions |  | Strategic objectives with lifecycle, bounded ",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "reality": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Engineering Reality |  | What is actually verified? State i",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "autopilot": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Prompt Autopilot |  | Evidence-based gap detection and boun",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "handoffs": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Context Handoff |  | Portable, versioned context with expli",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "memory": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Memory |  | Owner-controlled preferences. Approve, reject, ",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "specs": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Smart Spec Builder |  | Structured product specifications. ",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "graph": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Context Graph |  | Project-scoped records and relationships",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "challenger": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Challenger |  | Independent critical review. Facts, estimat",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "templates": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Startup Templates |  | Generic company/product foundations ",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "modelevolution": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Model Evolution |  | Champion vs Challenger. Recommendation",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "variants": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Variants |  | Parallel candidates with isolated worktrees/b",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "synthetic": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Synthetic Journeys |  | Configured personas and evidence-be",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "outcomes": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Outcome Economics |  | Only verified outcomes count. Actual",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "market": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Product Intelligence |  | Source-tracked market observation",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "design": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Shall Design Studio |  | Design systems, tokens, component ",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "previews": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Managed Previews |  | Explicit application/profile/domain s",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "compute": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Compute Network |  | Authorized engineering worker nodes wi",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "commercial": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Commercial Readiness |  | Edition templates, plan assignmen",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "objectives": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Objectives |  | Strategic objectives with explicit scope, e",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "verify": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Verify Everything |  | Boolean readiness from named evidenc",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "traceability": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Traceability |  | Original prompt requirements linked to im",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "agents": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Agents |  | Selected agents can receive work; automatic rou",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "plugins": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Plugins |  | Versioned manifests, explicit capabilities, pe",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "artifacts": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Artifacts |  | Versioned reports and outputs. History is ap",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "automations": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Automations |  | Scheduled prompts wait in the same durable",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "remote": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Remote Control |  | Your Mac remains the host. Pair a phone",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      },
+      "settings": {
+        "overflow": 0,
+        "viewOverflow": 0,
+        "theme": "dark",
+        "textStart": "Settings |  | Your local workspace, appearance and data bou",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 390,
+          "h": 787
+        },
+        "consoleErrors": []
+      }
+    }
+  }
+}
