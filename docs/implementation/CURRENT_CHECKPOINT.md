@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-246 — Live my-shares, shared execute, final DMG and installed Stable+Dev channels; 1573 tests
+
+**Status: goal round 48; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w101: live Chromium two-account Shared with me tab; fixed no-workspace Settings tab click swallowed by state.view chat/return; verified empty→active row (resource/actions/expiry/state/grantor/share id, no revoke/audit controls/anchors), B owner API revoke 403, owner UI revoke→refresh revoked then access gone/reload no names; 6 screenshots; opt-in E2E 1/1 pass in main. 10 background 403 reads expected/no page errors.
+- Merged w103: /api/v1/execute/:workItemId shared execute authorization: parents from work item, execute workspace/project + work_item:execute; read/read+write/read+share deny 403/404; cross-tenant/unshared 404; body project/workspace mismatch 409; revoke/expiry deny; 3 tests; initiator persisted still owner, handler permissionProfile accepted unchanged, no per-share cost cap.
+- Merged w102 final DMG evidence at 0562148 (Stable DMG sha 1208eec6…; Dev sha d54f7ef8…; 64 migrations; ad-hoc). Installed current-main packaged Stable and Development apps both healthy simultaneously on 3995/3996 (separate profiles/processes; prior main 0562148). Full suite **1573 tests, 1561 pass, 0 fail, 12 skipped**.
+
 ## CP-2026-12-22-245 — Recipient my-shares API/UI merged from w100; 1569 tests
 
 **Status: goal round 47; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
