@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-233 — Latest-main packaged Stable rebuilt/reinstalled; quit and cold reopen verified
+
+**Status: goal round 40; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Rebuilt source-free packaged Stable from a8289cc (includes w79 Swift native notifications, w80 RTL/settings, w78 provider persistence, w81 queue E2E) → installed ~/Applications; cold start health ok one host 73251/runtime; quit host gone + runtime down; cold LaunchServices reopen health ok one host 73392 + one bundled runtime on 3995; native-host log workspace loaded /v3. Prior apps backed up. Actual Dock pin still old Chrome shortcut (manual re-pin).
+- Full suite last **1443 tests, 1437 pass, 6 skipped**. Active w82 connection accounts UI, w83 latest-main Stable+Dev DMG evidence.
+
 ## CP-2026-12-22-232 — Provider metadata persistence + callback session hardening merged from w78; 1443 tests
 
 **Status: goal round 39; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
