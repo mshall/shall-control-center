@@ -35,3 +35,4 @@ After a deliberate full Quit, one click on the correct pinned Dock icon must sta
 ## Definition of done
 
 Working installed application + source changes + tests + actual evidence + short owner guide/rollback. Report final answer to “After I fully quit Shall, can I reopen it with one click on the pinned Dock icon?” as Yes only after observing exact cold-start one-click path (or honest Blocked/manual step). Launch at Login needs real sign-in observation separately.
+| w37 | Diagnose Shall runtime evaluator | new `runtimeDiagnostics.js` + tests/handoff | merged `ccd9c49` as `6f130c2`; no collector/HTTP/UI wiring yet |

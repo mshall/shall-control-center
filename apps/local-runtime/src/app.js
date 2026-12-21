@@ -65,7 +65,7 @@ import { spawn } from 'node:child_process';
 import { totalmem, homedir, tmpdir } from 'node:os';
 import { statfsSync } from 'node:fs';
 import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
-import { join, resolve, dirname, sep } from 'node:path';
+import { join, resolve, dirname, sep , basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 
@@ -317,6 +317,8 @@ export function createApp({
     app: brand.appName,
     version: '0.1.0',
     time: new Date().toISOString(),
+    // Additive loopback profile identity for Diagnose Shall; contains no secrets or private content.
+    dataProfile: { id: basename(effectiveDataDir), dataDir: effectiveDataDir },
   }));
 
   app.get('/api/v1/readiness', (c) => {

@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-199 — V6.3 Diagnose Shall evaluator merged from w37 + health dataProfile; 958 tests
+
+**Status: goal active; V6.3/V6.2 active; #35/BR-09 Partial; exact pinned-Dock click not observed.**
+
+- Merged w37 (`ccd9c49`) as `6f130c2`: pure `packages/shall-product/src/runtimeDiagnostics.js` 10 checks (ownership/version/deps/port/bundle/endpoint identity/database/startup/crash/duplicate scheduler), ready/needs attention/untested, static remediation, strict snapshot/report validation, 33 tests pass. No collector/HTTP/UI wiring yet.
+- Added additive loopback `/api/v1/health.dataProfile {id: basename(effectiveDataDir), dataDir}` for endpoint identity diagnostics; existing app/status/version fields unchanged. Full suite **958 tests, 957 pass, 0 fail, 1 skipped**.
+- Active w40 native menu-bar worker still running; installed native app remains previous build until rebuild/reinstall. Dock target still old Chrome app.
+
 ## CP-2026-12-21-198 — Unified /v3 navigation UI merged from w35 + live smoke; 925 tests
 
 **Status: goal active; V6.2/V6.3 active; #35/BR-09 Partial; exact pinned-Dock click manual pending.**
