@@ -119,6 +119,15 @@ export function renderShell({ brand }) {
   .ev { border-left: 3px solid var(--border); padding: 6px 10px; margin-top: 6px; font-size: 13px; }
   .ev.blocker { border-left-color: #e5534b; }
   .ev.review { border-left-color: #d29922; }
+  /* Worktrees — project-scoped manager in the Structure tab */
+  .wt-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .wt-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); flex: 1 1 180px; min-width: 0; }
+  .wt-form select, .wt-form input { width: 100%; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .wt-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; min-width: 0; }
+  .wt-row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-width: 0; }
+  .wt-meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .wt-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; word-break: break-all; color: var(--text); }
+  .wt-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   @media (max-width: 860px) {
     #app { flex-direction: column; }
     aside#sidebar { width: 100%; flex: none; height: auto; max-height: none; position: static; padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border); display: block; overflow: visible; }
@@ -139,6 +148,7 @@ export function renderShell({ brand }) {
     #composer > div { flex-wrap: wrap; }
     #composer #editor { flex: 1 1 100% !important; order: -1; min-width: 0; min-height: 80px; }
     pre, code { max-width: 100%; }
+    .wt-form label { flex-basis: 100%; }
   }
 </style>
 <script>
@@ -223,6 +233,10 @@ export function renderShell({ brand }) {
       <div class="card"><div class="n" style="font-size:14px;">Capacity honesty</div><div class="l" style="margin-top:4px;">If no device, provider, or budget authorization can execute an item, it moves to <code>waiting_for_authorized_execution_capacity</code> instead of pretending to progress. Assignment never implies execution capacity — every run passes the execution gates first.</div></div>
       <div class="card"><div class="n" style="font-size:14px;">Review independence</div><div class="l" style="margin-top:4px;">The reviewer and security reviewer are never the author of the work (§42). Forward moves into code review, testing, and done require recorded evidence (§163) — enforced in code, not convention.</div></div>
     </div>
+
+    <h3>Isolated worktrees — active project</h3>
+    <p class="sub">Linked git worktrees let an agent work on a fresh branch outside the source checkout. Create, inspect and release them here for the project selected in the sidebar. Releases keep the worktree record as evidence; main and master are refused.</p>
+    <div id="worktrees-panel" style="margin-top:12px;display:grid;gap:12px;min-width:0;"><div class="card"><div class="l">Loading worktrees…</div></div></div>
   </section>
 
   <!-- COCKPIT -->
@@ -420,11 +434,33 @@ function scopedUrl(path, pid) {
   const id = pid ?? activeProjectId();
   return id ? path + (path.includes('?') ? '&' : '?') + 'projectId=' + encodeURIComponent(id) : null;
 }
+// Mobile sidebars become horizontal scrollers. Keep the active chip/tab in
+// view by adjusting only that scroller — never the page scroll position.
+function revealInScroller(scroller, target) {
+  if (!scroller || !target || scroller.scrollWidth <= scroller.clientWidth) return;
+  const sRect = scroller.getBoundingClientRect();
+  const tRect = target.getBoundingClientRect();
+  const pad = 8;
+  if (tRect.left < sRect.left + pad) scroller.scrollLeft -= (sRect.left + pad - tRect.left);
+  else if (tRect.right > sRect.right - pad) scroller.scrollLeft += (tRect.right - sRect.right + pad);
+}
+function revealActiveTab() {
+  const nav = document.getElementById('tabs');
+  revealInScroller(nav, nav?.querySelector('button.active'));
+}
+function revealActiveProject() {
+  const list = document.getElementById('project-list');
+  revealInScroller(list, list?.querySelector('.proj.active'));
+}
+window.revealActiveTab = revealActiveTab;
+window.revealActiveProject = revealActiveProject;
 function showTab(name) {
   tabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+  revealActiveTab();
+  requestAnimationFrame(revealActiveTab);
   if (!loaded[name]) {
-    const loaderName = ({ cockpit: 'loadCockpit', kanban: 'loadKanban', models: 'loadModels', fleet: 'loadFleet', integrations: 'loadIntegrations', outcomes: 'loadOutcomes', cost: 'loadCost', workforce: 'loadWorkforce' })[name];
+    const loaderName = ({ cockpit: 'loadCockpit', kanban: 'loadKanban', models: 'loadModels', fleet: 'loadFleet', integrations: 'loadIntegrations', outcomes: 'loadOutcomes', cost: 'loadCost', workforce: 'loadWorkforce', structure: 'loadWorktrees' })[name];
     const loader = loaderName && window[loaderName];
     if (typeof loader === 'function') { loaded[name] = true; loader(); }
   }
@@ -474,8 +510,19 @@ themeSel.addEventListener('change', () => {
 
 // ---------- projects sidebar ----------
 async function loadProjects() {
-  const { projects } = await fetch('/api/v1/projects').then((r) => r.json());
   const el = document.getElementById('project-list');
+  let projects;
+  try {
+    const res = await fetch('/api/v1/projects');
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? ('HTTP ' + res.status));
+    if (!Array.isArray(data.projects)) throw new Error('projects missing from response');
+    projects = data.projects;
+  } catch (error) {
+    el.innerHTML = '<div class="l" style="padding:4px 10px;color:#c2202f;">Projects could not be loaded: ' + esc(error.message) + ' <button class="btn" data-projects-retry style="padding:2px 8px;font-size:11.5px;">Retry</button></div>';
+    el.querySelector('[data-projects-retry]')?.addEventListener('click', () => loadProjects());
+    return;
+  }
   el.innerHTML = projects.length
     ? projects.map((p) =>
         '<div class="proj' + (p.active ? ' active' : '') + '" data-pid="' + esc(p.id) + '" title="' + esc(p.name) + '">' +
@@ -497,6 +544,10 @@ async function loadProjects() {
     loadInitiatives();
     showTab(document.querySelector('nav#tabs button.active')?.dataset.tab ?? 'overview');
   }));
+  // Mobile: the active project chip may be off-screen in the horizontal
+  // scroller after render — bring it into view without moving the page.
+  revealActiveProject();
+  requestAnimationFrame(revealActiveProject);
   if (typeof window.loadInitiatives === 'function') window.loadInitiatives();
 }
 
@@ -740,8 +791,9 @@ async function openProject(id) {
       '<div class="l" style="margin-top:4px;">id <code>' + esc(p.id) + '</code> · created ' + esc(String(p.created_at ?? '').slice(0, 10)) +
       ' · ' + active.length + ' active work items · ' + (d.workItems.length - active.length) + ' deleted</div>' +
       '<div class="l" style="margin-top:6px;">' + stageLine + '</div>' +
-      '<div style="margin-top:10px;display:flex;gap:8px;">' +
+      '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">' +
       '<button class="btn" data-goto="kanban">Open Kanban</button>' +
+      '<button class="btn" data-goto="structure">Manage worktrees</button>' +
       '<button class="btn" data-action="export-context" data-id="' + esc(p.id) + '">Export context package</button></div></div>' +
       '<div class="card"><div class="n" style="font-size:15px;">Import a repository</div>' +
       '<div class="l" style="margin-top:4px;">Type the absolute path of a local git repository. The scan is read-only (structure, languages, manifests, README excerpt, git identity), seeds the knowledge categories below, and your authorization is recorded in the audit trail. The Control Center never discovers or scans projects on its own.</div>' +
@@ -1605,13 +1657,26 @@ async function loadAgentDiscovery() {
     setAgentStatus('Read-only discovery complete · ' + installed + ' installed · ' + discoveredAgents.filter((a) => a.enabled).length + ' enabled. Tick agents, then Save selected agents.');
   } catch (error) { setAgentStatus('Discovery failed: ' + error.message); }
 }
+// Saving returns the catalogue in its own order; keep the cards in the order
+// the user just saw so the list does not jump around after Save.
+function mergeAgentOrder(next) {
+  const incoming = next ?? [];
+  const byKey = new Map(incoming.map((a) => [a.key, a]));
+  const ordered = [];
+  for (const prev of discoveredAgents) {
+    const updated = byKey.get(prev.key);
+    if (updated) { ordered.push({ ...prev, ...updated }); byKey.delete(prev.key); }
+  }
+  for (const a of incoming) if (byKey.has(a.key)) ordered.push(a);
+  return ordered;
+}
 async function saveSelectedAgents() {
   const selected = [...document.querySelectorAll('#agent-discovery-grid [data-agent-key]:checked')].map((el) => el.dataset.agentKey);
   setAgentStatus('Saving ' + selected.length + ' selected agent(s) and verifying connections…');
   const res = await fetch('/api/v1/agent-integrations/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ selected }) });
   const data = await res.json();
   if (!res.ok) { setAgentStatus('Save failed: ' + (data.error ?? res.status)); return; }
-  discoveredAgents = data.agents ?? [];
+  discoveredAgents = mergeAgentOrder(data.agents ?? []);
   renderAgentDiscovery();
   setAgentStatus('Saved and verified · ' + data.summary.selected + ' selected · ' + data.summary.enabled + ' enabled. Selections persist across restarts; registration and execution permission are separate.');
 }
@@ -2023,6 +2088,176 @@ document.getElementById('attach-chips').addEventListener('click', (e) => {
   if (i !== undefined) { pendingFiles.splice(Number(i), 1); renderChips(); }
 });
 
+// ---- Project worktrees (Structure tab) --------------------------------------
+let worktreeNotice = null;
+let worktreeSeq = 0;
+let worktreeProjectId = null;
+function worktreePanelError(message) {
+  return '<div class="card" role="alert"><div class="l" style="color:#c2202f;">' + esc(message) + '</div>' +
+    '<div style="margin-top:10px;"><button class="btn" data-wt-action="refresh">Retry</button></div></div>';
+}
+function worktreeNoticeHtml() {
+  if (!worktreeNotice) return '';
+  const err = worktreeNotice.kind === 'err';
+  return '<div class="card" role="' + (err ? 'alert' : 'status') + '" style="background:var(--bg);' + (err ? 'border-color:#c2202f;' : '') + '">' +
+    '<div class="l" style="color:' + (err ? '#c2202f' : 'var(--text)') + ';">' + esc(worktreeNotice.text) + '</div></div>';
+}
+function worktreeCard(w, repoById) {
+  const repo = repoById[w.repository_id];
+  const repoLabel = repo ? esc(repo.name) + ' <code>' + esc(repo.id) + '</code>' : '<code>' + esc(w.repository_id) + '</code>';
+  const created = esc(String(w.created_at ?? '').slice(0, 19).replace('T', ' '));
+  const released = w.released_at ? ' · released ' + esc(String(w.released_at).slice(0, 19).replace('T', ' ')) : '';
+  const agent = w.created_by_agent_id ? ' · agent ' + esc(w.created_by_agent_id) : '';
+  const badge = w.state === 'active' ? 'ok' : w.state === 'released' ? 'warn' : 'err';
+  return '<div class="wt-card" data-worktree-id="' + esc(w.id) + '">' +
+    '<div class="wt-row"><span class="badge ' + badge + '">' + esc(w.state) + '</span>' +
+    '<strong style="overflow-wrap:anywhere;">' + esc(w.branch ?? '—') + '</strong>' +
+    '<span class="wt-meta">repository ' + repoLabel + '</span></div>' +
+    '<div class="wt-meta">worktree <code>' + esc(w.id) + '</code> · created ' + created + released + agent + '</div>' +
+    '<div class="wt-path">' + esc(w.path) + '</div>' +
+    (w.state === 'active'
+      ? '<div class="wt-actions"><button class="btn" data-wt-action="release" data-wt-id="' + esc(w.id) + '" data-wt-branch="' + esc(w.branch ?? '') + '">Release worktree</button>' +
+        '<span class="wt-meta">Soft release removes the directory and keeps this record.</span></div>'
+      : '') +
+    '</div>';
+}
+function renderWorktrees(projectId, repositories, worktrees) {
+  const repoById = Object.fromEntries(repositories.map((r) => [r.id, r]));
+  const createCard = repositories.length
+    ? '<div class="card"><div class="n" style="font-size:15px;">Create an isolated worktree</div>' +
+      '<div class="l" style="margin-top:4px;">A fresh branch is checked out in a linked worktree outside the source checkout. main and master are refused, and an existing branch is never reused.</div>' +
+      '<div class="wt-form" style="margin-top:10px;">' +
+      '<label>Repository<select data-wt-field="repositoryId">' +
+      repositories.map((r) => '<option value="' + esc(r.id) + '">' + esc(r.name) + ' · ' + esc(r.id) + '</option>').join('') +
+      '</select></label>' +
+      '<label>New branch<input type="text" data-wt-field="branch" placeholder="feature/my-change" autocomplete="off" spellcheck="false" /></label>' +
+      '<label>Base ref (optional)<input type="text" data-wt-field="baseRef" placeholder="HEAD" autocomplete="off" spellcheck="false" /></label>' +
+      '</div>' +
+      '<div class="wt-actions" style="margin-top:10px;"><button class="btn primary" data-wt-action="create">Create worktree</button>' +
+      '<span class="wt-meta" data-wt-status role="status"></span></div></div>'
+    : '<div class="card"><div class="l">No repositories are linked to this project yet. Open the project workspace from Overview → Projects and import a repository first.</div></div>';
+  const list = worktrees.length
+    ? worktrees.map((w) => worktreeCard(w, repoById)).join('')
+    : '<div class="card"><div class="l">No worktrees recorded for this project yet.' + (repositories.length ? ' Create one above.' : '') + '</div></div>';
+  return createCard + '<div style="display:grid;gap:10px;min-width:0;">' + list + '</div>' +
+    '<div class="wt-meta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><button class="btn" data-wt-action="refresh" style="padding:5px 11px;font-size:12px;">Refresh</button> Showing worktrees for project <code>' + esc(projectId) + '</code>.</div>';
+}
+function worktreeJson(res) { return res.json().catch(() => null); }
+async function loadWorktrees() {
+  const panel = document.getElementById('worktrees-panel');
+  if (!panel) return;
+  const projectId = activeProjectId();
+  if (worktreeProjectId !== projectId) { worktreeProjectId = projectId; worktreeNotice = null; }
+  if (!projectId) { panel.innerHTML = '<div class="card"><div class="l">Select or create a project to manage its worktrees.</div></div>'; return; }
+  const seq = ++worktreeSeq;
+  panel.innerHTML = '<div class="card" role="status"><div class="l">Loading repositories and worktrees for this project…</div></div>';
+  let repoRes, wtRes, repoData, wtData;
+  try {
+    [repoRes, wtRes] = await Promise.all([
+      fetch('/api/v1/projects/' + encodeURIComponent(projectId) + '/repositories'),
+      fetch('/api/v1/projects/' + encodeURIComponent(projectId) + '/worktrees'),
+    ]);
+    repoData = await worktreeJson(repoRes);
+    wtData = await worktreeJson(wtRes);
+  } catch (error) {
+    if (seq !== worktreeSeq) return;
+    panel.innerHTML = worktreePanelError('Could not reach the local runtime to load worktrees: ' + (error?.message ?? 'network error'));
+    return;
+  }
+  if (seq !== worktreeSeq) return;
+  if (!repoRes.ok || !repoData || !wtRes.ok || !wtData) {
+    const message = !repoRes.ok ? ((repoData && repoData.error) || 'repositories HTTP ' + repoRes.status)
+      : !wtRes.ok ? ((wtData && wtData.error) || 'worktrees HTTP ' + wtRes.status) : 'worktrees response was not valid JSON';
+    panel.innerHTML = worktreePanelError('Worktrees could not be loaded: ' + message);
+    return;
+  }
+  panel.innerHTML = worktreeNoticeHtml() + renderWorktrees(projectId, repoData.repositories ?? [], wtData.worktrees ?? []);
+}
+const worktreesPanelEl = document.getElementById('worktrees-panel');
+worktreesPanelEl?.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-wt-action]');
+  if (!btn) return;
+  const action = btn.dataset.wtAction;
+  const projectId = activeProjectId();
+  if (!projectId) return;
+  if (action === 'refresh') { worktreeNotice = null; await loadWorktrees(); return; }
+  if (action === 'create') {
+    const root = document.getElementById('worktrees-panel');
+    const field = (name) => root.querySelector('[data-wt-field="' + name + '"]');
+    const repositoryId = field('repositoryId')?.value ?? '';
+    const branch = (field('branch')?.value ?? '').trim();
+    const baseRef = (field('baseRef')?.value ?? '').trim();
+    const statusEl = root.querySelector('[data-wt-status]');
+    const say = (msg) => { if (statusEl) statusEl.textContent = msg; };
+    if (!repositoryId) { say('Choose a repository first.'); return; }
+    if (!branch) { say('Enter a new branch name first.'); return; }
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = 'Creating…';
+    say('Creating worktree on branch ' + branch + '…');
+    try {
+      const res = await fetch('/api/v1/projects/' + encodeURIComponent(projectId) + '/worktrees', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ projectId, repositoryId, branch, ...(baseRef ? { baseRef } : {}) }),
+      });
+      const data = await worktreeJson(res);
+      if (!res.ok) {
+        say((data?.error ?? 'worktree creation failed') + (data?.code ? ' [' + data.code + ']' : ''));
+        btn.disabled = false; btn.textContent = label;
+        return;
+      }
+      worktreeNotice = { kind: 'ok', text: 'Created worktree ' + (data?.id ?? '') + ' on branch ' + (data?.branch ?? branch) + '.' };
+      await loadWorktrees();
+    } catch (error) {
+      say('Network error while creating worktree: ' + (error?.message ?? 'unknown'));
+      btn.disabled = false; btn.textContent = label;
+    }
+    return;
+  }
+  if (action === 'release') {
+    const id = btn.dataset.wtId;
+    const branch = btn.dataset.wtBranch ?? id;
+    if (!id) return;
+    if (!confirm('Release worktree ' + branch + '? Its directory will be removed and its record kept as released.')) return;
+    const send = (force) => fetch('/api/v1/worktrees/' + encodeURIComponent(id) + '/release', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projectId, force, deleteBranch: false }),
+    });
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = 'Releasing…';
+    try {
+      let res = await send(false);
+      let data = await worktreeJson(res);
+      if (res.status === 409 && data?.code === 'worktree/dirty') {
+        const count = data?.details?.count;
+        if (!confirm('This worktree has ' + (count ?? 'uncommitted') + ' uncommitted or untracked change(s). Force-release and permanently discard them?')) {
+          btn.disabled = false; btn.textContent = label;
+          return;
+        }
+        res = await send(true);
+        data = await worktreeJson(res);
+      }
+      if (!res.ok) {
+        worktreeNotice = { kind: 'err', text: 'Release failed: ' + (data?.error ?? ('HTTP ' + res.status)) + (data?.code ? ' [' + data.code + ']' : '') };
+        await loadWorktrees();
+        return;
+      }
+      worktreeNotice = { kind: 'ok', text: 'Released worktree ' + id + ' (' + (data?.branch ?? branch) + '). The record is kept with state ' + (data?.state ?? 'released') + '.' };
+      await loadWorktrees();
+    } catch (error) {
+      worktreeNotice = { kind: 'err', text: 'Network error while releasing worktree: ' + (error?.message ?? 'unknown') };
+      await loadWorktrees();
+    }
+    return;
+  }
+});
+worktreesPanelEl?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.matches?.('[data-wt-field]')) return;
+  e.preventDefault();
+  worktreesPanelEl.querySelector('[data-wt-action="create"]')?.click();
+});
+
 // ---- Run thread -------------------------------------------------------------
 const STATUS_STYLE = {
   queued: ['queued', 'info'], running: ['running…', 'info'], completed: ['completed', 'ok'],
@@ -2041,7 +2276,7 @@ function renderMarkdown(md) {
   const FENCE = String.fromCharCode(96, 96, 96); // triple backtick, literal-safe in this template
   for (const line of String(md).split('\\n')) {
     if (line.trimStart().startsWith(FENCE)) {
-      if (inCode) { blocks.push('<pre style="background:#0d1117;color:#e6edf3;padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.5;margin:10px 0;"><code>' + code.join('\\n') + '</code></pre>'); code = []; inCode = false; }
+      if (inCode) { blocks.push('<pre dir="ltr" style="background:#0d1117;color:#e6edf3;padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.5;margin:10px 0;"><code>' + code.join('\\n') + '</code></pre>'); code = []; inCode = false; }
       else inCode = true;
       continue;
     }
@@ -2054,7 +2289,7 @@ function renderMarkdown(md) {
     if (line.trim() === '') { blocks.push('<div style="height:8px;"></div>'); continue; }
     blocks.push('<div style="margin:2px 0;">' + inlineMd(h) + '</div>');
   }
-  if (inCode) blocks.push('<pre style="background:#0d1117;color:#e6edf3;padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.5;margin:10px 0;"><code>' + code.join('\\n') + '</code></pre>');
+  if (inCode) blocks.push('<pre dir="ltr" style="background:#0d1117;color:#e6edf3;padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:13px;line-height:1.5;margin:10px 0;"><code>' + code.join('\\n') + '</code></pre>');
   return blocks.join('');
   function inlineMd(h) {
     const BT = String.fromCharCode(96), STAR = String.fromCharCode(92) + String.fromCharCode(42);
@@ -2070,19 +2305,20 @@ function renderRun(r) {
     '<span><strong style="color:var(--text);font-weight:600;">' + esc(s.label) + '</strong>' +
     (s.detail ? ' — ' + esc(s.detail) : '') + '</span></div>').join('');
   const via = r.provider ? ' · via ' + esc(r.provider) : r.model ? ' · local ' + esc(r.model) : '';
-  // User bubble (right-aligned, like ChatGPT)
+  // User bubble (right-aligned, like ChatGPT). dir="auto" lets mixed
+  // Arabic/English prompts pick their paragraph direction per message.
   const userBubble =
     '<div style="display:flex;justify-content:flex-end;">' +
-    '<div style="max-width:78%;background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 4px 16px;padding:10px 15px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;">' +
+    '<div dir="auto" style="max-width:78%;background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 4px 16px;padding:10px 15px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;">' +
     esc(r.prompt_text) + '</div></div>';
   // Assistant reply (left, plain typography like ChatGPT output)
   let reply = '';
   if (r.output_text) {
-    reply = '<div style="font-size:14.5px;line-height:1.65;word-break:break-word;">' + renderMarkdown(r.output_text) + '</div>';
+    reply = '<div dir="auto" style="font-size:14.5px;line-height:1.65;word-break:break-word;overflow-wrap:anywhere;">' + renderMarkdown(r.output_text) + '</div>';
   } else if (r.error) {
-    reply = '<div style="font-size:13.5px;color:#c26a00;">' + esc(r.error) + '</div>';
+    reply = '<div dir="auto" style="font-size:13.5px;color:#c26a00;overflow-wrap:anywhere;">' + esc(r.error) + '</div>';
   } else if (r.status === 'running' || r.status === 'queued') {
-    reply = '<div style="font-size:13.5px;color:var(--muted);">Working…</div>';
+    reply = '<div dir="auto" style="font-size:13.5px;color:var(--muted);">Working…</div>';
   }
   return '<div style="display:flex;flex-direction:column;gap:8px;">' + userBubble +
     '<div style="max-width:92%;">' +
@@ -2094,27 +2330,63 @@ function renderRun(r) {
     (steps ? '<details style="margin-top:6px;"><summary style="font-size:12px;color:var(--muted);cursor:pointer;">Action log (' + r.steps.length + ' steps)</summary><div style="margin-top:6px;border-left:2px solid var(--border);padding-left:10px;">' + steps + '</div></details>' : '') +
     '</div></div>';
 }
+const threadState = { seq: 0, projectId: null, rendered: false };
+function threadErrorHtml(message) {
+  return '<div class="card" role="alert"><div class="l" style="color:#c2202f;">' + esc(message) + '</div>' +
+    '<div style="margin-top:10px;"><button class="btn" data-thread-retry>Retry</button></div></div>';
+}
+function bindThreadRetry(el) {
+  el.querySelector('[data-thread-retry]')?.addEventListener('click', () => loadThread());
+}
 async function loadThread() {
   clearTimeout(loadThread._t);
-  const projectId = document.querySelector('.proj.active')?.dataset.pid ?? null;
+  const projectId = activeProjectId();
   const el = document.getElementById('thread');
   if (!projectId) {
+    threadState.seq++;
+    threadState.projectId = null;
+    threadState.rendered = false;
     el.innerHTML = '<div class="card"><div class="l">Select or create a project to open its conversations. No prompt is sent until a project is explicitly chosen.</div></div>';
     status('Select a project first.');
     return;
   }
-  const response = await fetch('/api/v1/prompts?projectId=' + encodeURIComponent(projectId));
-  const data = await response.json();
-  if (!response.ok) {
-    el.innerHTML = '<div class="card"><div class="l">' + esc(data?.error ?? 'Could not load conversations for this project.') + '</div></div>';
+  const seq = ++threadState.seq;
+  // Show the loading placeholder immediately whenever the thread does not
+  // already show this project's conversations — never leave the old project's
+  // thread or the "Select or create a project" copy on screen while loading.
+  if (!threadState.rendered || threadState.projectId !== projectId) {
+    threadState.rendered = false;
+    threadState.projectId = projectId;
+    el.innerHTML = '<div class="card" role="status" data-thread-loading><div class="l">Loading conversations for this project…</div></div>';
+  }
+  let response;
+  let data = null;
+  try {
+    response = await fetch('/api/v1/prompts?projectId=' + encodeURIComponent(projectId));
+    data = await response.json().catch(() => null);
+  } catch (error) {
+    if (seq !== threadState.seq) return;
+    threadState.rendered = false;
+    el.innerHTML = threadErrorHtml('Could not reach the local runtime to load conversations for this project. Check that it is running, then retry.');
+    bindThreadRetry(el);
+    status('Could not load conversations — retry.');
     return;
   }
-  const wasBottom = Math.abs(el.scrollHeight - el.scrollTop - el.clientHeight) < 60;
+  if (seq !== threadState.seq) return;
+  if (!response.ok || !data || !Array.isArray(data.runs)) {
+    threadState.rendered = false;
+    el.innerHTML = threadErrorHtml((data && data.error) ? String(data.error) : 'Could not load conversations for this project (HTTP ' + response.status + ').');
+    bindThreadRetry(el);
+    status('Could not load conversations — retry.');
+    return;
+  }
+  threadState.rendered = true;
+  threadState.projectId = projectId;
   el.innerHTML = data.runs.length
     ? data.runs.slice().reverse().map(renderRun).join('')
     : '<div class="card"><div class="l">No prompts yet in this project. Write one below — runs queue and execute in order.</div></div>';
   el.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', async () => {
-    await fetch('/api/v1/prompts/' + b.dataset.cancel + '/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId }) });
+    await fetch('/api/v1/prompts/' + b.dataset.cancel + '/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectId }) }).catch(() => {});
     loadThread();
   }));
   const active = data.queued > 0 || data.runs.some((r) => r.status === 'running' || r.status === 'queued');
@@ -2159,8 +2431,11 @@ document.getElementById('submit-initiative').addEventListener('click', sendPromp
 
 // Module-scoped tab loaders must be reachable from the classic tab switcher.
 // Expose them explicitly and retry a deep-linked tab once the module is ready.
-Object.assign(window, { loadCockpit, loadKanban, loadModels, loadFleet, loadIntegrations, loadOutcomes, loadCost, loadWorkforce });
+Object.assign(window, { loadCockpit, loadKanban, loadModels, loadFleet, loadIntegrations, loadOutcomes, loadCost, loadWorkforce, loadWorktrees });
 if (location.hash) showTab(location.hash.slice(1));
+window.revealActiveTab?.();
+window.revealActiveProject?.();
+window.addEventListener('load', () => { window.revealActiveTab?.(); window.revealActiveProject?.(); });
 window.loadInitiatives = loadThread; // project sidebar (classic script) reloads on project switch
 loadThread();
 </script>

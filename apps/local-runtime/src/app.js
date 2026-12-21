@@ -12,6 +12,7 @@ import {
   ExecutionService, DurablePromptScheduler, LocalCodingAgent, ollamaCodingModel,
   createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
   collectGitEvidence, defaultVerificationCommand, ExecutionContextError,
+  listWorktrees, createIsolatedWorktree, releaseWorktree, WorktreeError,
 } from '@shall/shall-execute';
 import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
@@ -338,6 +339,171 @@ export function createApp({
     });
   });
 
+  // --- Isolated worktrees (project-scoped lifecycle over repositories/worktrees).
+  // Every route names its project explicitly; a repository or worktree from
+  // another project is indistinguishable from a missing one (404). The module
+  // owns git/path safety — these routes only map WorktreeError codes to HTTP.
+  const WORKTREE_ERROR_STATUS = {
+    'worktree/invalid-argument': 400,
+    'worktree/invalid-path': 400,
+    'worktree/path-invalid': 400,
+    'worktree/branch-invalid': 400,
+    'worktree/base-ref-invalid': 400,
+    'worktree/path-inside-source': 400,
+    'worktree/refuse-repository-root': 400,
+    'worktree/refuse-source-root': 400,
+    'worktree/repository-invalid': 400,
+    'worktree/repository-not-git': 400,
+    'worktree/repository-not-root': 400,
+    'worktree/branch-forbidden': 409,
+    'worktree/branch-exists': 409,
+    'worktree/branch-protected': 409,
+    'worktree/active-exists': 409,
+    'worktree/path-exists': 409,
+    'worktree/path-recorded': 409,
+    'worktree/path-conflict': 409,
+    'worktree/dirty': 409,
+    'worktree/not-registered': 409,
+    'worktree/branch-delete-failed': 409,
+    'worktree/repository-missing': 409,
+    'worktree/repository-not-found': 404,
+    'worktree/not-found': 404,
+    'worktree/git-unavailable': 503,
+    'worktree/git-timeout': 504,
+  };
+  const worktreeErrorResponse = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : '';
+    if (error instanceof WorktreeError || code.startsWith('worktree/')) {
+      return c.json({
+        error: error.message ?? code,
+        code,
+        ...(error.details !== undefined ? { details: error.details } : {}),
+      }, WORKTREE_ERROR_STATUS[code] ?? 500);
+    }
+    return c.json({ error: error?.message ? `worktree operation failed: ${error.message}` : 'worktree operation failed' }, 500);
+  };
+  const projectOrgId = (projectId) => db.prepare(`
+    SELECT w.org_id FROM projects p JOIN workspaces w ON w.id = p.workspace_id WHERE p.id = ?`).get(projectId)?.org_id ?? null;
+
+  // Repositories linked to the explicit project (id, name, default branch and
+  // local path) — the source list for the worktree create form.
+  app.get('/api/v1/projects/:projectId/repositories', (c) => {
+    const projectId = c.req.param('projectId');
+    const asserted = c.req.query('projectId');
+    if (asserted != null && asserted !== projectId) return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    const scope = explicitProject(projectId);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const repositories = db.prepare(`
+      SELECT id, project_id, provider, owner, name, url, default_branch, local_path, created_at
+      FROM repositories WHERE project_id = ? ORDER BY created_at ASC, id ASC`).all(scope.projectId);
+    return c.json({ projectId: scope.projectId, repositories });
+  });
+
+  // Worktrees owned by the explicit project through repositories.project_id.
+  // Optional ?repositoryId= narrows to one repository that must belong to it.
+  app.get('/api/v1/projects/:projectId/worktrees', (c) => {
+    const projectId = c.req.param('projectId');
+    const asserted = c.req.query('projectId');
+    if (asserted != null && asserted !== projectId) return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    const scope = explicitProject(projectId);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const repositoryId = c.req.query('repositoryId');
+    if (repositoryId != null) {
+      if (!repositoryId.trim()) return c.json({ error: 'repositoryId must be a non-empty string when given' }, 400);
+      const owned = db.prepare('SELECT id FROM repositories WHERE id = ? AND project_id = ?').get(repositoryId, scope.projectId);
+      if (!owned) return c.json({ error: 'repository not found in project' }, 404);
+    }
+    let rows;
+    try {
+      rows = listWorktrees(db, repositoryId ?? undefined);
+    } catch (error) {
+      return worktreeErrorResponse(c, error);
+    }
+    if (!repositoryId) {
+      const owned = new Set(db.prepare('SELECT id FROM repositories WHERE project_id = ?').all(scope.projectId).map((r) => r.id));
+      rows = rows.filter((row) => owned.has(row.repository_id));
+    }
+    return c.json({ projectId: scope.projectId, worktrees: rows });
+  });
+
+  // Create an isolated linked worktree on a fresh branch. Body:
+  // { repositoryId, branch, baseRef?, path?, agentId? }. The repository must
+  // belong to the path project; a supplied agent must belong to its org.
+  app.post('/api/v1/projects/:projectId/worktrees', async (c) => {
+    const projectId = c.req.param('projectId');
+    const body = await c.req.json().catch(() => ({}));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'a JSON object body is required' }, 400);
+    if (c.req.query('projectId') != null && c.req.query('projectId') !== projectId) {
+      return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    }
+    if (body.projectId != null && body.projectId !== projectId) {
+      return c.json({ error: 'projectId does not match the project in the path' }, 400);
+    }
+    const scope = explicitProject(projectId);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+
+    const { repositoryId, branch } = body;
+    if (typeof repositoryId !== 'string' || !repositoryId.trim()) return c.json({ error: 'repositoryId is required' }, 400);
+    const repository = db.prepare('SELECT id, project_id FROM repositories WHERE id = ?').get(repositoryId);
+    if (!repository || repository.project_id !== scope.projectId) return c.json({ error: 'repository not found in project' }, 404);
+    if (typeof branch !== 'string' || !branch.trim()) return c.json({ error: 'branch is required' }, 400);
+
+    const baseRef = body.baseRef == null || body.baseRef === '' ? undefined : body.baseRef;
+    if (baseRef !== undefined && (typeof baseRef !== 'string' || !baseRef.trim())) {
+      return c.json({ error: 'baseRef must be a non-empty string when given' }, 400);
+    }
+    const explicitPath = body.path == null || body.path === '' ? null : body.path;
+    if (explicitPath !== null && (typeof explicitPath !== 'string' || !explicitPath.trim())) {
+      return c.json({ error: 'path must be a non-empty string when given' }, 400);
+    }
+    const agentId = body.agentId == null || body.agentId === '' ? null : body.agentId;
+    if (agentId !== null) {
+      if (typeof agentId !== 'string' || !agentId.trim()) return c.json({ error: 'agentId must be a non-empty string when given' }, 400);
+      const agent = db.prepare('SELECT id, org_id FROM agent_definitions WHERE id = ?').get(agentId);
+      if (!agent || !projectOrgId(scope.projectId) || agent.org_id !== projectOrgId(scope.projectId)) {
+        return c.json({ error: 'agent does not belong to the project organization', code: 'worktree/agent-outside-organization' }, 400);
+      }
+    }
+
+    try {
+      const row = await createIsolatedWorktree(db, {
+        repositoryId, branch,
+        baseRef,
+        path: explicitPath,
+        agentId,
+      });
+      return c.json(row, 201);
+    } catch (error) {
+      return worktreeErrorResponse(c, error);
+    }
+  });
+
+  // Release a worktree (soft state change — the row is preserved). The body
+  // must name { projectId }; force/deleteBranch are explicit booleans. Dirty
+  // worktrees are refused with 409 worktree/dirty unless force is true.
+  app.post('/api/v1/worktrees/:worktreeId/release', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return c.json({ error: 'a JSON object body is required' }, 400);
+    const scope = scopedProject(c, body);
+    if (scope.error) return c.json({ error: scope.error }, scope.status);
+    const worktreeId = c.req.param('worktreeId');
+    const row = db.prepare(`
+      SELECT w.id, r.project_id AS repository_project_id
+      FROM worktrees w JOIN repositories r ON r.id = w.repository_id WHERE w.id = ?`).get(worktreeId);
+    if (!row || row.repository_project_id !== scope.projectId) return c.json({ error: 'worktree not found in project' }, 404);
+    if (body.force != null && typeof body.force !== 'boolean') return c.json({ error: 'force must be a boolean' }, 400);
+    if (body.deleteBranch != null && typeof body.deleteBranch !== 'boolean') return c.json({ error: 'deleteBranch must be a boolean' }, 400);
+    try {
+      const updated = await releaseWorktree(db, worktreeId, {
+        force: body.force === true,
+        deleteBranch: body.deleteBranch === true,
+      });
+      return c.json(updated);
+    } catch (error) {
+      return worktreeErrorResponse(c, error);
+    }
+  });
+
   // --- Multi-cloud operations (Phase 18, §119/§158): live read-only AWS
   // inventory through the allowlisted adapter. Read-only is a hard gate —
   // provisioning/paid operations are rejected in the adapter itself. ---
@@ -417,7 +583,14 @@ export function createApp({
       }
     } catch (err) { budgetError = err.message; }
     const providerRows = db.prepare('SELECT kind, auth_status FROM providers').all();
-    const connections = db.prepare('SELECT provider, account_id, created_at FROM cloud_connections ORDER BY created_at DESC LIMIT 5').all();
+    // cloud_connections is created lazily by @shall/shall-cloud when the first
+    // connection is recorded. A fresh data directory has no such table yet —
+    // report an honest empty list instead of failing the whole cost dashboard.
+    let connections = [];
+    let connectionsUnavailable = false;
+    try {
+      connections = db.prepare('SELECT provider, account_id, created_at FROM cloud_connections ORDER BY created_at DESC LIMIT 5').all();
+    } catch { connectionsUnavailable = true; }
     return c.json({
       policy: {
         rule: '$0 additional spending (ADR-004)',
@@ -429,7 +602,7 @@ export function createApp({
       aws: {
         accountId: '990597228737', sharedAccount: 'kiorly-clinics (read-only, do-not-deploy verdict in §31 assessment)',
         budgets, budgetError,
-        connections,
+        connections, connectionsUnavailable,
       },
       providers: providerRows,
       generatedAt: new Date().toISOString(),
