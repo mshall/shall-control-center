@@ -878,7 +878,20 @@ export function createApp({
     // share cannot manage shares unless the grant explicitly lists `share`.
     const authorizeShare = (request) => {
       const type = request.resourceType === 'queue' ? 'prompt' : request.resourceType;
-      return principalAuthz.check(context, { type, id: request.resourceId, action: 'share' }).allowed === true;
+      if (principalAuthz.check(context, { type, id: request.resourceId, action: 'share' }).allowed !== true) return false;
+      // V6.4 A06: `share` is management authority, not permission to mint an
+      // action the delegate does not itself hold on that exact resource. A
+      // create must list only actions the session principal can already
+      // perform there (org_owner already holds every action). Revoke/list
+      // only need the `share` action above.
+      if (request.operation === 'create') {
+        const actions = Array.isArray(request.actions) ? request.actions : [];
+        if (actions.length === 0) return false;
+        for (const action of actions) {
+          if (principalAuthz.check(context, { type, id: request.resourceId, action }).allowed !== true) return false;
+        }
+      }
+      return true;
     };
     return {
       service: new ResourceShareService(db, { now: () => new Date(authNowMs()), authorizeShare }),
@@ -1005,6 +1018,42 @@ export function createApp({
           }
         }
       }
+      return null;
+    }
+
+    // ---- conversations ------------------------------------------------------
+    // V6.4 A06: conversations are a project child in the w58 parent chain. They
+    // were previously left on the owner-only fallthrough, so a shared project
+    // with write/execute could never create or edit its chats. List/create use
+    // the explicit projectId (read/write on the parent project); by-id actions
+    // use the conversation's own parent chain (delete only for the delete
+    // action; every other mutation is a write). The handlers still enforce
+    // that the conversation belongs to the explicit projectId they receive.
+    if (path === '/api/v1/conversations') {
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      if (body && typeof body === 'object' && !Array.isArray(body)) {
+        if (typeof body.projectId === 'string' && body.projectId.trim()) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: body.projectId.trim(), action: 'write' });
+          if (denied) return denied;
+        }
+      }
+      return null;
+    }
+    const conversationMatch = /^\/api\/v1\/conversations\/([^/]+)(?:\/([^/]+))?$/.exec(path);
+    if (conversationMatch) {
+      const conversationId = decode(conversationMatch[1]);
+      const sub = conversationMatch[2] ?? '';
+      const action = read ? 'read' : (sub === 'delete' ? 'delete' : 'write');
+      const denied = authzRequire(c, ctx, { type: 'conversation', id: conversationId, action });
+      if (denied) return denied;
       return null;
     }
 
