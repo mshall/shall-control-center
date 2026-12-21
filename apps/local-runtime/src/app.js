@@ -73,6 +73,11 @@ import {
 import {
   PrincipalAuthorizationService, PrincipalAuthorizationError,
 } from '../../../packages/shall-product/src/principalAuthorization.js';
+// V6.4 §5 explicit per-resource shares (migration 0064). Direct source import;
+// the shared package index stays untouched so this stays additive.
+import {
+  ResourceShareService, ResourceShareError,
+} from '../../../packages/shall-product/src/resourceShares.js';
 // V6.4 §11 / O04 scoped emergency controls: direct source import of the merged
 // pure/DB service (packages/shall-product/src/index.js stays untouched).
 import {
@@ -639,10 +644,21 @@ export function createApp({
     : { authorizationEndpoint: GOOGLE_OIDC.authorizationEndpoint, tokenEndpoint: GOOGLE_OIDC.tokenEndpoint, jwksUri: GOOGLE_OIDC.jwksUri };
   const authAttempts = createAuthAttemptStore({ now: authNowMs, allowedReturnTargets: AUTH_RETURN_TARGETS });
   const accountMigration = new AccountMigrationService(db, { now: () => new Date(authNowMs()) });
-  // V6.4 §5: shared authorization core bound to the same DB/clock/account service.
-  // Used only to authorize request-scoped session contexts (never for legacy
-  // bootstrap contexts); legacy runs without configured auth keep their routes.
-  const principalAuthz = new PrincipalAuthorizationService(db, { accountMigration, now: () => new Date(authNowMs()) });
+  // V6.4 §5: DB-backed explicit per-resource shares (migration 0064). The bound
+  // shareProvider is passed to the authorization core below so a shared account
+  // receives only the listed actions on the named resource (and, per w58, its
+  // authorized descendants). Grants are re-read on every authorization call:
+  // revoking or expiring a share takes effect on the very next request.
+  const resourceShareService = new ResourceShareService(db, { now: () => new Date(authNowMs()) });
+  // V6.4 §5: shared authorization core bound to the same DB/clock/account service
+  // and the DB-backed share provider. Used only to authorize request-scoped
+  // session contexts (never for legacy bootstrap contexts); legacy runs without
+  // configured auth keep their routes.
+  const principalAuthz = new PrincipalAuthorizationService(db, {
+    accountMigration,
+    now: () => new Date(authNowMs()),
+    shareProvider: resourceShareService.shareProvider,
+  });
   // V6.4 §11 / O04 scoped emergency controls (w63 service, additive wiring).
   // Constructing the service runs ensureEmergencySchema(db) once at boot: the
   // additive emergency_* tables plus the DB dispatch-gate triggers exist before
@@ -778,6 +794,20 @@ export function createApp({
       // fall back to the bootstrap owner's rows and let w58 decide visibility.
       rows = workspaceLifecycle.list({ ...options, ownerId: bootstrap.owner.id });
     }
+    // V6.4 §5: an explicit workspace share can grant w58 access to a workspace
+    // outside the caller's legacy organizations. The owner-scoped lifecycle list
+    // cannot see that row, so union the instance owner's rows before the w58
+    // filter below (which remains the authority for what is returned).
+    if (ctx.principal.userId !== bootstrap.owner.id) {
+      try {
+        const known = new Set(rows.map((workspace) => workspace.id));
+        for (const workspace of workspaceLifecycle.list({ ...options, ownerId: bootstrap.owner.id })) {
+          if (!known.has(workspace.id)) rows.push(workspace);
+        }
+      } catch (error) {
+        if (!(error instanceof WorkspaceLifecycleError)) throw error;
+      }
+    }
     const allowedWorkspaces = new Set(authzAccessibleIds(ctx, 'workspace', 'read'));
     const allowedProjects = authzAccessibleIds(ctx, 'project', 'read');
     const counts = new Map();
@@ -799,8 +829,69 @@ export function createApp({
       if (error instanceof WorkspaceLifecycleError && error.code === 'workspace/owner-required') {
         return workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId });
       }
-      throw error;
+      if (!(error instanceof WorkspaceLifecycleError)) throw error;
+      // Explicit share grant outside the caller's legacy organizations: the w58
+      // gate has already authorized workspace `read`, so do not turn the
+      // legacy owner-scoped 404 into a denial of the shared row.
+      try { return workspaceLifecycle.get({ ownerId: bootstrap.owner.id, workspaceId }); }
+      catch (fallbackError) {
+        if (fallbackError instanceof WorkspaceLifecycleError) throw error;
+        throw fallbackError;
+      }
     }
+  };
+
+  // --- V6.4 §5 explicit resource shares (HTTP handlers) -----------------------
+  // The actor account is derived only from the verified session principal
+  // (`authContext`) or, in legacy unconfigured mode, from the bootstrap owner
+  // account. Request body/query fields never select an actor.
+  const shareHttpError = (c, status, code, message, details) => {
+    c.header('cache-control', 'no-store');
+    return c.json({ error: message, code, ...(details ? { details } : {}) }, status);
+  };
+  const shareRouteError = (c, error) => {
+    if (error instanceof ResourceShareError) {
+      c.header('cache-control', 'no-store');
+      return c.json({
+        error: error.message,
+        code: error.code,
+        ...(error.details && Object.keys(error.details).length ? { details: error.details } : {}),
+      }, Number.isInteger(error.status) ? error.status : 400);
+    }
+    return shareHttpError(c, 500, 'shares/internal-error', 'share request failed');
+  };
+  // Legacy runtime (no auth configured): the bootstrap owner has no session. Its
+  // normalized account/memberships are ensured lazily by the same idempotent
+  // mapping used for accounts created after migration 0062 (never a new user or
+  // first-user-admin path). Built-in ResourceShareService owner checks apply.
+  const legacyShareActorAccountId = () => {
+    const existing = db.prepare('SELECT id FROM shall_accounts WHERE user_id = ?').get(bootstrap.owner.id);
+    if (existing) return existing.id;
+    return accountMigration.ensureAccountForUser(bootstrap.owner.id).id;
+  };
+  const shareServiceForRequest = (c) => {
+    const context = c.get('authContext') ?? null;
+    if (!context) return { service: resourceShareService, actorAccountId: legacyShareActorAccountId() };
+    // Request-scoped hook closed over this request's DB-derived context: no
+    // context is stored in module/instance state. w58 re-reads the session,
+    // roles and (through shareProvider) the grants on every call, so a read-only
+    // share cannot manage shares unless the grant explicitly lists `share`.
+    const authorizeShare = (request) => {
+      const type = request.resourceType === 'queue' ? 'prompt' : request.resourceType;
+      return principalAuthz.check(context, { type, id: request.resourceId, action: 'share' }).allowed === true;
+    };
+    return {
+      service: new ResourceShareService(db, { now: () => new Date(authNowMs()), authorizeShare }),
+      actorAccountId: context.principal.accountId,
+    };
+  };
+  const readShareBody = async (c) => {
+    const text = await c.req.text();
+    if (!text.trim()) return {};
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { return null; }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed;
   };
 
   // Per-request authorization after the session has been resolved. Unknown /
@@ -986,6 +1077,16 @@ export function createApp({
       if (denied) return denied;
       return null;
     }
+
+    // ---- V6.4 §5 explicit resource shares ----------------------------------
+    // Signed-out requests have already been rejected with 401 by the session
+    // gate above. The handlers derive the actor only from this verified session
+    // context and authorize each share operation against the named resource
+    // with w58's `share` action (via ResourceShareService's authorizeShare
+    // hook). Returning null here keeps these routes reachable for any signed-in
+    // principal so that check — not the instance-owner-only fallthrough — runs.
+    if (read && (path === '/api/v1/shares' || path === '/api/v1/shares/audit')) return null;
+    if (method === 'POST' && (path === '/api/v1/shares' || /^\/api\/v1\/shares\/[^/]+\/revoke$/.test(path))) return null;
 
     // Everything not explicitly wired above keeps legacy behaviour ONLY for the
     // DB instance owner account. Other signed-in accounts fail closed instead
@@ -2096,6 +2197,87 @@ export function createApp({
         moveProjectsTo: body?.moveProjectsTo,
       }));
     } catch (error) { return workspaceError(c, error); }
+  });
+
+  // --- V6.4 §5 explicit resource shares (owner/manager API) -------------------
+  // Stable UI paths:
+  //   GET  /api/v1/shares?resourceType=&resourceId=&includeInactive=
+  //   POST /api/v1/shares { accountId, resourceType, resourceId, actions, expiresAt? }
+  //   POST /api/v1/shares/:id/revoke { reason? }
+  //   GET  /api/v1/shares/audit?shareId=&limit=
+  // Every response is no-store. Errors use {error, code} (plus safe details).
+  // The actor account is never read from the body/query.
+  app.get('/api/v1/shares', (c) => {
+    c.header('cache-control', 'no-store');
+    try {
+      const rawInactive = c.req.query('includeInactive');
+      let includeInactive;
+      if (rawInactive === undefined) includeInactive = undefined;
+      else if (rawInactive === 'true' || rawInactive === '1') includeInactive = true;
+      else if (rawInactive === 'false' || rawInactive === '0' || rawInactive === '') includeInactive = false;
+      else return shareHttpError(c, 400, 'shares/invalid-input', 'includeInactive must be a boolean', { field: 'includeInactive' });
+      const { service, actorAccountId } = shareServiceForRequest(c);
+      const shares = service.listShares({
+        actorAccountId,
+        resourceType: c.req.query('resourceType'),
+        resourceId: c.req.query('resourceId'),
+        ...(includeInactive !== undefined ? { includeInactive } : {}),
+      });
+      return c.json({ shares });
+    } catch (error) { return shareRouteError(c, error); }
+  });
+
+  app.post('/api/v1/shares', async (c) => {
+    c.header('cache-control', 'no-store');
+    try {
+      const body = await readShareBody(c);
+      if (body === null) return shareHttpError(c, 400, 'shares/invalid-input', 'request body must be a JSON object');
+      const { service, actorAccountId } = shareServiceForRequest(c);
+      const share = service.createShare({
+        actorAccountId,
+        accountId: body.accountId,
+        resourceType: body.resourceType,
+        resourceId: body.resourceId,
+        actions: body.actions,
+        ...(body.expiresAt !== undefined ? { expiresAt: body.expiresAt } : {}),
+      });
+      return c.json({ share }, 201);
+    } catch (error) { return shareRouteError(c, error); }
+  });
+
+  app.post('/api/v1/shares/:id/revoke', async (c) => {
+    c.header('cache-control', 'no-store');
+    try {
+      const body = await readShareBody(c);
+      if (body === null) return shareHttpError(c, 400, 'shares/invalid-input', 'request body must be a JSON object');
+      const { service, actorAccountId } = shareServiceForRequest(c);
+      const share = service.revokeShare({
+        actorAccountId,
+        shareId: c.req.param('id'),
+        ...(body.reason !== undefined ? { reason: body.reason } : {}),
+      });
+      return c.json({ share });
+    } catch (error) { return shareRouteError(c, error); }
+  });
+
+  app.get('/api/v1/shares/audit', (c) => {
+    c.header('cache-control', 'no-store');
+    try {
+      const rawLimit = c.req.query('limit');
+      let limit;
+      if (rawLimit !== undefined) {
+        if (!/^\d+$/.test(rawLimit)) return shareHttpError(c, 400, 'shares/invalid-input', 'limit must be an integer between 1 and 500', { field: 'limit' });
+        limit = Number(rawLimit);
+      }
+      const { service, actorAccountId } = shareServiceForRequest(c);
+      const shareId = c.req.query('shareId');
+      const events = service.listAudit({
+        actorAccountId,
+        shareId,
+        ...(limit !== undefined ? { limit } : {}),
+      });
+      return c.json({ shareId, events });
+    } catch (error) { return shareRouteError(c, error); }
   });
 
   app.post('/api/v1/projects/:id/activate', (c) => {
@@ -8793,6 +8975,7 @@ self.addEventListener('fetch', (e) => {
     repairService,
     accountMigration,
     principalAuthz,
+    resourceShareService,
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
     proactive, proactiveScheduler, proactivePolicyRunner,
