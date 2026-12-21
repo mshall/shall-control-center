@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-220 — Wave-5 merged; packaged Stable app installed and cold-start/quit verified; 1345 tests
+
+**Status: goal round 36; V6.5/V6.4 active; real Google login unverified; live verified plugins 4/40; actual Dock pin still manual.**
+
+- Merged w60 plugin catalog/tools + updates APIs/static modules (8 tests), w61 UI integration Discover/Tools/Updates/Logo motion/quick controls (9), w62 shell quick language/theme buttons (6), w63 scoped emergency control core (17), w66 capture policy (22). Full suite **1345 tests, 1342 pass, 0 fail, 3 skipped**.
+- Diagnosed installed development-checkout host cold-start timeout: host-launched CLI hung in getcwd/TCC context on Documents checkout; manual minimal-env CLI worked. Switched installed `~/Applications/Shall Control Center.app` to source-free packaged Stable app (bundled Node/runtime/deps, current main) from w44/w56 packaging: cold start healthy one host 6547 + bundled runtime 6604 on 3995; quit stopped both; cold LaunchServices reopen healthy one host 6703 + bundled runtime 6730, one server. Old app backed up under ~/Applications. Actual pinned Dock target remains old Chrome shortcut → manual re-pin still required before Yes.
+- Remaining: wire principal authz into all routes (A05/A06/A07/A09), real Google config/login, plugin real vendor connections/OAuth/Keychain, icon artwork, emergency control HTTP/UI, notification/resource/capture host wiring, full native GUI interaction/manual Dock + login tests.
+
 ## CP-2026-12-21-219 — Resource profiles merged; full suite 1283 green (transient CLI flake rerun)
 
 **Status: goal round 35; V6.5/V6.4 active; live verified plugins 4/40; real Google unverified.**
