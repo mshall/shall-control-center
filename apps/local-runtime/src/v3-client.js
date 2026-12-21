@@ -8372,7 +8372,7 @@ function handleSettingsSearchKeydown(e) {
 //   GET  /api/v1/shares?resourceType&resourceId&includeInactive=true -> {shares}
 //   POST /api/v1/shares { accountId, resourceType, resourceId, actions, expiresAt? } -> 201 {share}
 //   POST /api/v1/shares/:id/revoke { reason } -> {share}
-//   GET  /api/v1/shares/audit?shareId&limit=50 -> {entries}
+//   GET  /api/v1/shares/audit?shareId&limit=50 -> {shareId, events}
 // Exact accounts only — no public link, invite or wildcard target is offered.
 // Every change is a request to the authoritative runtime; the UI never invents
 // a successful share or a local permission decision. 401/403/404/409/5xx and
@@ -8638,12 +8638,16 @@ async function loadShareAudit(shareId = shareUi.selectedShareId, options = {}) {
     const query = new URLSearchParams({ shareId: String(shareId), limit: String(SHARE_UI_AUDIT_LIMIT) });
     const result = await api(`/api/v1/shares/audit?${query.toString()}`);
     if (seq !== shareUi.auditSeq) return false;
-    if (!result || !Array.isArray(result.entries)) {
+    // The w95 route returns {shareId, events}. Keep accepting the legacy
+    // {entries} shape used by the earlier VM mocks so both stay renderable.
+    const entries = result && Array.isArray(result.events) ? result.events
+      : (result && Array.isArray(result.entries) ? result.entries : null);
+    if (!entries) {
       shareUi.auditError = { status: 0, code: null, message: 'The runtime returned an unexpected audit response. No entries are shown.', detail: '' };
       shareUi.audit = null;
       return false;
     }
-    shareUi.audit = result.entries;
+    shareUi.audit = entries;
     return true;
   } catch (error) {
     if (seq !== shareUi.auditSeq) return false;
