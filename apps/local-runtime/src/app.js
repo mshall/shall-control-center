@@ -66,7 +66,7 @@ import {
   createAuthAttemptStore, verifyGoogleIdToken,
 } from '../../../packages/shall-product/src/authIdentity.js';
 import {
-  AccountMigrationService, AccountMigrationError, assertNoSelfAssertedIdentityHeaders,
+  AccountMigrationService, AccountMigrationError, assertNoSelfAssertedIdentityHeaders, hashAccountToken,
 } from '../../../packages/shall-product/src/accountMigration.js';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -262,6 +262,17 @@ const AUTH_BINDING_COOKIE = 'shall_auth_binding';
 const AUTH_SESSION_COOKIE = 'shall_web_session';
 const AUTH_RETURN_TARGETS = Object.freeze(['/v3']);
 const AUTH_GOOGLE_ISSUERS = Object.freeze(['accounts.google.com', 'https://accounts.google.com']);
+// V6.4 session lifecycle (lock / re-auth / session list):
+// The account schema has no dedicated lock column and this slice may not add a
+// migration, so a server-side lock is recorded durably on the existing session
+// row as `revoked_at = now` + `revoked_reason = 'locked'`. A locked token can
+// therefore never resolve as signed in; re-auth must pass a fresh Google
+// verification before a NEW session is issued. Session ids are random
+// `sess_<hex>` values; list endpoints expose only their last 8 characters and
+// revoke accepts the full id or that tail, always scoped to the caller's account.
+const AUTH_LOCKED_REASON = 'locked';
+const AUTH_SESSION_TAIL_LENGTH = 8;
+const AUTH_REAUTH_TOKEN_MAX_AGE_MS = 5 * 60 * 1000;
 const AUTH_TEST_IDP_ENV = 'SHALL_AUTH_TEST_IDP';
 const AUTH_TEST_DATA_ENV = 'SHALL_AUTH_TEST_DATA';
 const AUTH_CALLBACK_ERROR_STATUS = Object.freeze({
@@ -544,6 +555,63 @@ export function createApp({
   const clearAuthCookie = (c, name, path, sameSite) => setCookie(c, name, '', {
     path, httpOnly: true, sameSite, secure: authCookieSecure, maxAge: 0,
   });
+  // --- V6.4 session lifecycle helpers ---------------------------------------
+  const authSessionTail = (id) => (typeof id === 'string' && id.length > AUTH_SESSION_TAIL_LENGTH ? id.slice(-AUTH_SESSION_TAIL_LENGTH) : id);
+  // Look up a session row by opaque cookie token (hash only). Never exposes the
+  // token or its hash; used to recognise a server-side lock marker.
+  const authSessionRowByToken = (token) => {
+    if (typeof token !== 'string' || token.length === 0) return null;
+    try { return db.prepare('SELECT * FROM shall_account_sessions WHERE token_hash = ?').get(hashAccountToken(token)) ?? null; }
+    catch { return null; }
+  };
+  const authIsLockedSessionRow = (row) => Boolean(
+    row && row.revoked_at && typeof row.revoked_reason === 'string'
+    && (row.revoked_reason === AUTH_LOCKED_REASON || row.revoked_reason.startsWith(`${AUTH_LOCKED_REASON}:`)),
+  );
+  // Single shape for "this session is locked; re-authenticate with Google".
+  // HTTP 401 (not 423) because the w47 account UI treats 401/403 as
+  // unauthenticated; the explicit `locked` / `reauthRequired` flags and the
+  // stable `session/locked` code distinguish it from an ordinary sign-out.
+  const authLockedSessionBody = (row) => ({
+    error: 'session is locked; re-authenticate with Google',
+    code: 'session/locked',
+    locked: true,
+    reauthRequired: true,
+    session: { idTail: authSessionTail(row.id) },
+    reauth: { start: '/api/v1/auth/google/start', intent: 'reauth' },
+  });
+  // Redacted session view: id tail + times + current only. Never the full id,
+  // the account id, the token hash or any token.
+  const authSessionView = (row, currentId) => ({
+    id: authSessionTail(row.id),
+    idTail: authSessionTail(row.id),
+    current: row.id === currentId,
+    createdAt: row.created_at,
+    lastSeenAt: row.last_seen_at,
+    idleExpiresAt: row.idle_expires_at,
+    absoluteExpiresAt: row.absolute_expires_at,
+    expiresAt: row.absolute_expires_at,
+  });
+  // Server-side re-auth context for an OAuth attempt, keyed by its state. The
+  // attempt store itself is unmodified; this sibling map remembers that the
+  // attempt was started with intent:'reauth' and which account/session it must
+  // bind to. Entries live only for the attempt TTL (10 min) and are deleted as
+  // soon as the callback consumes the attempt.
+  const authReauthContexts = new Map();
+  const pruneAuthReauthContexts = (nowMs) => {
+    for (const [state, context] of authReauthContexts) {
+      if (!context || context.expiresAt <= nowMs) authReauthContexts.delete(state);
+    }
+  };
+  // Parse an optional JSON object body for auth lifecycle routes.
+  const readAuthJsonObject = async (c) => {
+    const raw = await c.req.text();
+    if (!raw.trim()) return { ok: true, body: {} };
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { return { ok: false }; }
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false };
+    return { ok: true, body: parsed };
+  };
 
   // --- Explicit project scope (P0-009) ---------------------------------------
   // Every project-scoped API names its target project on the request. The
@@ -675,11 +743,20 @@ export function createApp({
   app.get('/api/v1/auth/status', (c) => {
     authNoStore(c);
     let signedIn = false;
+    let locked = false;
     const token = getCookie(c, AUTH_SESSION_COOKIE);
     if (token) {
-      try { accountMigration.resolveSession(token); signedIn = true; } catch { signedIn = false; }
+      try { accountMigration.resolveSession(token); signedIn = true; }
+      catch {
+        signedIn = false;
+        // A server-confirmed lock (revocation reason 'locked') is reported so a
+        // client can tell "locked, re-auth required" from an ordinary sign-out.
+        locked = authIsLockedSessionRow(authSessionRowByToken(token));
+      }
     }
-    return c.json({ configured: authConfigured, testMode: authTestMode, signedIn });
+    return locked
+      ? c.json({ configured: authConfigured, testMode: authTestMode, signedIn, locked: true, reauthRequired: true })
+      : c.json({ configured: authConfigured, testMode: authTestMode, signedIn });
   });
 
   app.post('/api/v1/auth/google/start', async (c) => {
@@ -694,21 +771,64 @@ export function createApp({
       return c.json({ error: 'request body must be a JSON object', code: 'auth/invalid-request' }, 400);
     }
     const returnTo = typeof body.returnTo === 'string' ? body.returnTo : undefined;
+    // V6.4 lock/re-auth: `intent:'reauth'` (or the forward-compatible reauth:true
+    // hint sent by the w47 account UI) starts a bounded, server-recorded
+    // re-authentication attempt. Any other intent value keeps the ordinary
+    // sign-in behavior (the field is ignored, as before).
+    const intent = typeof body.intent === 'string' ? body.intent.trim().toLowerCase() : '';
+    const wantsReauth = intent === 'reauth' || body.reauth === true;
     const binding = randomBytes(32).toString('base64url');
     try {
       const nowMs = authNowMs();
+      let reauthAccountId = null;
+      let reauthLockedSessionId = null;
+      let reauthReplaceSessionId = null;
+      if (wantsReauth) {
+        // Bind a re-auth attempt to the account this browser is proving: the
+        // locked session the lock endpoint revoked, or a currently valid
+        // session that will be replaced after a fresh Google verification.
+        const sessionRow = authSessionRowByToken(getCookie(c, AUTH_SESSION_COOKIE));
+        if (authIsLockedSessionRow(sessionRow)) {
+          reauthAccountId = sessionRow.account_id;
+          reauthLockedSessionId = sessionRow.id;
+        } else if (sessionRow && !sessionRow.revoked_at
+          && nowMs < Date.parse(sessionRow.absolute_expires_at) && nowMs < Date.parse(sessionRow.idle_expires_at)) {
+          reauthAccountId = sessionRow.account_id;
+          reauthReplaceSessionId = sessionRow.id;
+        }
+      }
       authAttempts.expireDue(nowMs);
       authAttempts.prune({ now: nowMs });
+      pruneAuthReauthContexts(nowMs);
       const started = authAttempts.beginGoogleAuthorization({
         clientId: authClientId, redirectUri: authRedirectUri, returnTo,
         channel: AUTH_CHANNELS.WEB, binding, now: nowMs,
         authorizationEndpoint: authEndpoints.authorizationEndpoint,
+        // Re-auth asks Google for an explicit account choice. The identity
+        // core's prompt allowlist is consent/select_account/none (no 'login'),
+        // so freshness is enforced on the callback by a max ID-token age.
+        ...(wantsReauth ? { prompt: 'select_account' } : {}),
       });
+      if (wantsReauth) {
+        let state = null;
+        try { state = new URL(started.url).searchParams.get('state'); } catch { state = null; }
+        if (state) {
+          authReauthContexts.set(state, {
+            accountId: reauthAccountId,
+            lockedSessionId: reauthLockedSessionId,
+            replaceSessionId: reauthReplaceSessionId,
+            expiresAt: started.expiresAt,
+          });
+        }
+      }
       setCookie(c, AUTH_BINDING_COOKIE, binding, {
         path: '/api/v1/auth', httpOnly: true, sameSite: 'Lax', secure: authCookieSecure,
         maxAge: Math.max(1, Math.floor((started.expiresAt - nowMs) / 1000)),
       });
-      return c.json({ authorizationUrl: started.url, expiresAt: new Date(started.expiresAt).toISOString() });
+      return c.json({
+        authorizationUrl: started.url, expiresAt: new Date(started.expiresAt).toISOString(),
+        ...(wantsReauth ? { intent: 'reauth' } : {}),
+      });
     } catch (error) {
       if (!(error instanceof AuthIdentityError)) throw error;
       return c.json({ error: error.message, code: error.code }, error.code === 'too_many_pending_attempts' ? 429 : 400);
@@ -719,6 +839,9 @@ export function createApp({
     authNoStore(c);
     if (!authConfigured) return c.json({ error: 'Google sign-in is not configured', code: 'auth/not-configured' }, 503);
     const binding = getCookie(c, AUTH_BINDING_COOKIE);
+    let callbackState = null;
+    try { callbackState = new URL(c.req.url).searchParams.get('state'); } catch { callbackState = null; }
+    const reauthContext = callbackState ? (authReauthContexts.get(callbackState) ?? null) : null;
     let grant;
     try {
       grant = authAttempts.handleCallback({ callbackUrl: c.req.url, binding, channel: AUTH_CHANNELS.WEB, now: authNowMs() });
@@ -726,12 +849,14 @@ export function createApp({
       if (!(error instanceof AuthIdentityError)) throw error;
       if (['authorization_denied', 'attempt_expired', 'attempt_cancelled', 'attempt_replayed'].includes(error.code)) {
         clearAuthCookie(c, AUTH_BINDING_COOKIE, '/api/v1/auth', 'Lax');
+        if (callbackState) authReauthContexts.delete(callbackState);
       }
       return c.json({ error: 'Google sign-in could not be completed', code: error.code }, AUTH_CALLBACK_ERROR_STATUS[error.code] ?? 400);
     }
     // The one-time attempt is consumed from this point on; the browser-binding
     // cookie has served its purpose and is cleared for every downstream outcome.
     clearAuthCookie(c, AUTH_BINDING_COOKIE, '/api/v1/auth', 'Lax');
+    if (callbackState) authReauthContexts.delete(callbackState);
     let exchangeResult = null;
     try {
       exchangeResult = await authExchangeResolved({
@@ -748,6 +873,9 @@ export function createApp({
       verified = await verifyGoogleIdToken({
         idToken, clientId: authClientId, nonce: grant.nonce,
         verifySignature: authVerifyResolved, now: authNowMs(),
+        // A re-auth attempt demands a freshly minted Google ID token (iat no
+        // older than 5 minutes) in addition to the normal full claim checks.
+        ...(reauthContext ? { maxTokenAgeMs: AUTH_REAUTH_TOKEN_MAX_AGE_MS } : {}),
       });
     } catch (error) {
       if (!(error instanceof AuthIdentityError)) throw error;
@@ -762,9 +890,23 @@ export function createApp({
     if (!linkedIdentity) {
       return c.json({ error: 'This Google identity is not linked to an account. Link it through the explicit owner migration or invite flow first.', code: 'auth/identity-not-linked' }, 403);
     }
+    // A re-auth started from a locked / signed-in session must complete with
+    // that same account; switching accounts requires a fresh sign-in without
+    // a reauth intent (or an explicit sign-out first).
+    if (reauthContext && reauthContext.accountId && reauthContext.accountId !== linkedIdentity.account_id) {
+      return c.json({ error: 'Re-authentication must be completed with the same Google account', code: 'auth/reauth-account-mismatch' }, 403);
+    }
     let created;
     try {
       created = accountMigration.createSession({ accountId: linkedIdentity.account_id });
+      // Step-up re-auth (a valid session was already present) rotates the
+      // session: the fresh row is issued and the old row is revoked. Lock
+      // re-auth (the old row is already revoked with reason 'locked') only
+      // mints the new session; the locked row stays revoked forever.
+      if (reauthContext && reauthContext.replaceSessionId && reauthContext.replaceSessionId !== created.sessionId) {
+        try { accountMigration.revokeSession({ sessionId: reauthContext.replaceSessionId, reason: 'reauth-replaced' }); }
+        catch (error) { if (!(error instanceof AccountMigrationError)) throw error; }
+      }
     } catch (error) {
       if (!(error instanceof AccountMigrationError)) throw error;
       return c.json({ error: 'Google sign-in could not be completed', code: error.code }, error.status ?? 403);
@@ -776,15 +918,145 @@ export function createApp({
     return c.redirect(grant.returnTo, 302);
   });
 
-  app.post('/api/v1/auth/logout', (c) => {
+  app.post('/api/v1/auth/logout', async (c) => {
     authNoStore(c);
+    const parsedBody = await readAuthJsonObject(c);
+    if (!parsedBody.ok) return c.json({ error: 'request body must be a JSON object', code: 'auth/invalid-request' }, 400);
+    // V6.4 lifecycle: `scope:'all'` (or `everywhere:true`) signs out every
+    // active session of this account through AccountMigrationService; the
+    // default stays "this session only".
+    const everywhere = parsedBody.body.scope === 'all' || parsedBody.body.everywhere === true;
     const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (everywhere) {
+      let accountId = null;
+      if (token) {
+        try { accountId = accountMigration.resolveSession(token).principal.accountId; }
+        catch (error) {
+          if (!(error instanceof AccountMigrationError)) throw error;
+          // A locked session can still ask to end every other session of its
+          // account; its durable lock marker names the account.
+          const row = authSessionRowByToken(token);
+          if (authIsLockedSessionRow(row)) accountId = row.account_id;
+        }
+      }
+      if (accountId) {
+        const revoked = accountMigration.revokeAllSessions({ accountId, reason: 'logout-all' });
+        clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+        return c.json({
+          ok: true, signedIn: false, scope: 'all', everywhere: true, revokedAll: true,
+          revokedCount: Number(revoked.revoked) || 0,
+        });
+      }
+      // Without an identifiable account we must not claim "everywhere".
+      clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+      return c.json({ ok: true, signedIn: false });
+    }
     if (token) {
       try { accountMigration.revokeSessionByToken({ token, reason: 'logout' }); }
       catch (error) { if (!(error instanceof AccountMigrationError)) throw error; }
     }
     clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
     return c.json({ ok: true, signedIn: false });
+  });
+
+  app.post('/api/v1/auth/lock', async (c) => {
+    authNoStore(c);
+    const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (!token) return c.json({ error: 'not signed in', code: 'auth/not-signed-in' }, 401);
+    const parsedBody = await readAuthJsonObject(c);
+    if (!parsedBody.ok) return c.json({ error: 'request body must be a JSON object', code: 'auth/invalid-request' }, 400);
+    let resolved;
+    try { resolved = accountMigration.resolveSession(token); }
+    catch (error) {
+      if (!(error instanceof AccountMigrationError)) throw error;
+      const row = authSessionRowByToken(token);
+      if (authIsLockedSessionRow(row)) return c.json(authLockedSessionBody(row), 401);
+      clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+      return c.json({ error: 'not signed in', code: error.code }, 401);
+    }
+    let lockedSession;
+    try { lockedSession = accountMigration.revokeSession({ sessionId: resolved.session.id, reason: AUTH_LOCKED_REASON }); }
+    catch (error) {
+      if (!(error instanceof AccountMigrationError)) throw error;
+      return c.json({ error: 'session could not be locked', code: error.code }, error.status ?? 500);
+    }
+    // The cookie is deliberately NOT cleared: the session row carries the
+    // durable server-side lock marker (revoked_at + revoked_reason 'locked'),
+    // so /me, /status and the session routes refuse it until a fresh Google
+    // re-auth issues a NEW session. Reloading cannot restore the old session.
+    return c.json({
+      ok: true, locked: true, reauthRequired: true, signedIn: false, scope: 'session',
+      reason: parsedBody.body.reason === 'inactivity' ? 'inactivity' : 'manual',
+      lockedAt: lockedSession.revokedAt,
+      reauth: { start: '/api/v1/auth/google/start', intent: 'reauth' },
+      session: { idTail: authSessionTail(lockedSession.id) },
+    });
+  });
+
+  app.get('/api/v1/auth/sessions', (c) => {
+    authNoStore(c);
+    const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (!token) return c.json({ error: 'not signed in', code: 'auth/not-signed-in' }, 401);
+    let resolved;
+    try { resolved = accountMigration.resolveSession(token); }
+    catch (error) {
+      if (!(error instanceof AccountMigrationError)) throw error;
+      const row = authSessionRowByToken(token);
+      if (authIsLockedSessionRow(row)) return c.json(authLockedSessionBody(row), 401);
+      clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+      return c.json({ error: 'not signed in', code: error.code }, 401);
+    }
+    const nowIso = new Date(authNowMs()).toISOString();
+    const rows = db.prepare(`SELECT id, created_at, last_seen_at, idle_expires_at, absolute_expires_at
+      FROM shall_account_sessions
+      WHERE account_id = ? AND revoked_at IS NULL AND absolute_expires_at > ? AND idle_expires_at > ?
+      ORDER BY created_at DESC, id DESC`).all(resolved.principal.accountId, nowIso, nowIso);
+    // Redacted: id tail + times + current flag only. No full id, account id,
+    // token, token hash or revocation detail is ever returned here.
+    return c.json({ sessions: rows.map((row) => authSessionView(row, resolved.session.id)) });
+  });
+
+  app.post('/api/v1/auth/sessions/:id/revoke', (c) => {
+    authNoStore(c);
+    const token = getCookie(c, AUTH_SESSION_COOKIE);
+    if (!token) return c.json({ error: 'not signed in', code: 'auth/not-signed-in' }, 401);
+    let resolved;
+    try { resolved = accountMigration.resolveSession(token); }
+    catch (error) {
+      if (!(error instanceof AccountMigrationError)) throw error;
+      const row = authSessionRowByToken(token);
+      if (authIsLockedSessionRow(row)) return c.json(authLockedSessionBody(row), 401);
+      clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+      return c.json({ error: 'not signed in', code: error.code }, 401);
+    }
+    const target = String(c.req.param('id') ?? '').trim();
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(target)) {
+      return c.json({ error: 'session id is malformed', code: 'session/invalid-id' }, 400);
+    }
+    // Own-account scope only. The list exposes only the last 8 characters of
+    // the id, so revoke accepts that tail or the full id. A foreign account's
+    // id is never looked up and is indistinguishable from an unknown id (404).
+    const ownRows = db.prepare('SELECT id, revoked_at FROM shall_account_sessions WHERE account_id = ?').all(resolved.principal.accountId);
+    const matches = ownRows.filter((row) => row.id === target
+      || (target.length >= AUTH_SESSION_TAIL_LENGTH && row.id.endsWith(target)));
+    if (matches.length === 0) return c.json({ error: 'session not found', code: 'session/not-found' }, 404);
+    if (matches.length > 1) return c.json({ error: 'session id is ambiguous; use more characters', code: 'session/ambiguous-id' }, 409);
+    const row = matches[0];
+    const isCurrent = row.id === resolved.session.id;
+    const alreadyRevoked = Boolean(row.revoked_at);
+    if (!alreadyRevoked) {
+      try { accountMigration.revokeSession({ sessionId: row.id, reason: isCurrent ? 'logout-session' : 'revoked-by-user' }); }
+      catch (error) {
+        if (!(error instanceof AccountMigrationError)) throw error;
+        return c.json({ error: 'session could not be revoked', code: error.code }, error.status ?? 500);
+      }
+    }
+    if (isCurrent) clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
+    return c.json({
+      ok: true, revoked: true, alreadyRevoked, current: isCurrent, cleared: isCurrent,
+      signedIn: !isCurrent, scope: 'session',
+      session: { id: authSessionTail(row.id), idTail: authSessionTail(row.id), current: isCurrent },
+    });
   });
 
   app.get('/api/v1/auth/me', (c) => {
@@ -805,6 +1077,12 @@ export function createApp({
       });
     } catch (error) {
       if (!(error instanceof AccountMigrationError)) throw error;
+      // A server-side lock is reported explicitly (401 + session/locked with
+      // locked/reauthRequired flags). The cookie is kept for this state so
+      // /status can still report locked:true; it is a dead, revoked token and
+      // cannot resolve. Ordinary invalid/expired sessions clear it as before.
+      const row = authSessionRowByToken(token);
+      if (authIsLockedSessionRow(row)) return c.json(authLockedSessionBody(row), 401);
       clearAuthCookie(c, AUTH_SESSION_COOKIE, '/', 'Strict');
       return c.json({ error: 'not signed in', code: error.code }, 401);
     }
