@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-21T15:52:31.010Z",
+  "ranAt": "2026-12-21T16:08:57.542Z",
   "browser": "Chrome headless via Playwright-core (no repo dependency)",
   "viewport": "1280x900 plus 390x844 responsive check",
   "data": "synthetic fixtures only; in-memory runtime for static assets",

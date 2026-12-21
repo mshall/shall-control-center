@@ -5,8 +5,8 @@
 
 ## Snapshot
 
-- **Tests:** **614 total, 613 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
-- **Migrations:** 61 applied on live runtime (`0001`–`0061`); readiness shows 61.
+- **Tests:** **742 total, 741 pass, 0 fail, 1 skipped**. Command: `node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`.
+- **Migrations:** 61 applied on live runtime (`0001`–`0061`); readiness shows 61. (Wave-2/3 features store additive state in existing tables/audit/evidence envelopes; one lazy receipt table is created by reality service, not a migration.)
 - **V6 acceptance register:** 45 rows — **42 Pass, 2 Partial (#35, BR-09), 0 Pending, 1 N/A (BR-10)**. "Pass" often means the scoped capability is verified with explicit limits recorded in the register; it is not a claim that every adjacent production concern is solved.
 - **Live runtime:** `http://127.0.0.1:3995/` (restart: `node scripts/shall.mjs restart --port 3995 --timeout 30000 --json`).
 - **Latest verification commit:** see git log HEAD.
@@ -18,6 +18,7 @@
 - Shared composer with model selector and Auto / Manual / Full Admin permission selector; server-enforced grants, scope/expiry/revocation/audit, in-flight abort.
 - Real local **Ollama 0.40.25** QA: explicit `qwen2.5-coder:7b` returned `REAL_LOCAL_MODEL_OK` on a copied live DB; AUTO `qwen2.5:0.5b` answered 2+2=4; no stub runtime.
 - **Settings → Sync installed local models** (`POST /api/v1/models/sync-local`) imports installed Ollama models into the selectable catalog with lifecycle active (real QA synced 4 installed models incl. qwen2.5:0.5b; zero console errors). Real **local fallback**: AUTO first tried a missing active model (Ollama HTTP 404) then automatically fell back to real qwen2.5:0.5b and returned `REAL_FALLBACK_OK`; explicit selection of the missing model failed with fallback disabled and no substitution. Real **Full Admin execute run**: qwen2.5-coder:7b edited an isolated git fixture `calc.js` (`a-b` → `a+b`) through read/replace/write/run_command, ran `npm test` exit 0, produced a verified checkpoint and left the work item in `testing`.
+- **Swarm wave (CP-156):** 22 workers in exclusive worktrees delivered + integrated: Godot reference creative query pipeline + real-keyboard 3-level QA + Arabic RTL/world override/trace polish; V5 Proactive policy runner, Startup Template scaffold maps, Variants preview/diff/adoption/worktree plans, Outcome usage capture/joins, Context incremental indexing, Design Studio CSS/diff/contrast, Autopilot $0 queueing, bounded Missions execution ledger, Engineering Reality receipts, Memory bundles/lexical retrieval, Product Intelligence snapshots/price history, Compute lease receipt contract, Synthetic local journey runner, Operational Trust repair plans; API + UI wiring for all with 742 tests and browser fixture/dialog-free smoke. Remaining gaps are tracked in workstream handoffs and roadmap (external notifications, actual agent/tool/browser execution, paid/device/store/signing, real screen-reader/native install prompt approval).
 
 ### Game Studio and reference game
 - Game projects, deterministic 35-section GDD drafts/owner approval/traceability, isolated design workspace, $0 budgets/cost checks.
@@ -36,7 +37,7 @@
 
 | Area | What is still missing / unverified |
 |---|---|
-| Reference game #35 | Full feature-parity **Godot** version of Lantern Meadows is not built; the Godot scaffold is a minimal generated-world demo, not the complete web slice. No Unity/Unreal projects or automation. Minimal Godot scaffold now completed with real keyboard closed-loop input (CP-143/145/146: seeds 11/23/47 3/3, 4 collected, done=true, zero errors; in-place R replay verified twice in one page); scripted selftest also passes. Still no full reference game parity, >3-seed/long-run matrix, human/accessibility test, Unity/Unreal or engine store/device builds. |
+| Reference game #35 | Full feature-parity **Godot** version of Lantern Meadows is not built; the Godot scaffold is a minimal generated-world demo, not the complete web slice. No Unity/Unreal projects or automation. **Full three-level Godot reference project** now has real-keyboard 3-level completion (CP-156; meadow/brook/grove, 0 stumbles, 144 key events, WASD+arrows, reload/N/R/V/L/M checks), creative query pipeline, Arabic RTL, world override, touch/mouse d-pad, audio/mute, FPS and scripted shadow-hit selftest. Still Partial for engine Android/iOS/desktop exports, release signing, physical-device/store verification, real monetization and human/accessibility testing; Unity/Unreal not built. |
 | Mobile | Android is debug-signed/emulator-verified with a verified home-screen dock AppIcon, but no physical devices, multiple API levels, release bundle, signing/store submission, battery/thermal/performance matrix. iOS is simulator-only ad-hoc with a verified home-screen AppIcon, but no device provisioning, App Store submission or physical-device testing. |
 | Remote review | Relay auth is verified in-process; no physical phone rerun, NAT/TLS/mobile network conditions. |
 | Engine production | No export presets/builds for Android/iOS/desktop from Godot; no automated human-like playthrough; real engine C#/GDScript production pipeline or Unity/Unreal integration absent. |

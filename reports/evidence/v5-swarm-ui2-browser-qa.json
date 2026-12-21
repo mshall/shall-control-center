@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-21T16:11:23.236Z",
+  "ranAt": "2026-12-21T16:12:03.082Z",
   "evidenceKind": "browser client-fixture smoke (synthetic API fixtures; Wave-2 routes were not wired in app.js on this branch)",
   "browser": "Chrome headless via Playwright-core (no repo dependency)",
   "viewport": "1280x900",
