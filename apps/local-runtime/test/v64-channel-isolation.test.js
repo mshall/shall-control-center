@@ -206,12 +206,35 @@ function globToken(token) {
 function readOwnerLogText(file) {
   try {
     if (!existsSync(file)) return '';
-    const size = statSync(file).size;
-    const text = readFileSync(file, 'utf8');
-    return text.slice(-Math.max(0, Math.min(text.length, size)));
+    return readFileSync(file, 'utf8');
   } catch {
     return '';
   }
+}
+
+/**
+ * Owner host-log leak check.
+ *
+ * The owner's own host legitimately appends its health-check heartbeat lines
+ * while this test runs, so a byte-identical owner-log stat is NOT an isolation
+ * invariant and must not be asserted. What is required is that the full owner
+ * log (after) and the bytes appended during this run (delta) contain no
+ * temp-envelope or other-channel leak marker. Delta-only markers (e.g. a port
+ * number that a historical owner log line may already have mentioned) are
+ * checked against appended bytes only.
+ */
+function findOwnerLogLeaks(before, after, { fullMarkers = [], deltaMarkers = [] } = {}) {
+  const appendOnly = after.startsWith(before);
+  const delta = appendOnly ? after.slice(before.length) : after;
+  const collect = (text, markers) => markers
+    .filter(([, marker]) => typeof marker === 'string' && marker.length > 0 && text.includes(marker))
+    .map(([name]) => name);
+  return {
+    appendOnly,
+    delta,
+    fullHits: collect(after, fullMarkers),
+    deltaHits: collect(delta, deltaMarkers),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -278,6 +301,56 @@ test('V6.4 channel isolation contract: launcher derives per-channel profile path
       }
     }
   }
+});
+
+test('V6.4 owner-log leak check allows owner self-log growth but rejects temp-envelope/channel markers', () => {
+  const before = [
+    '2026-12-21T20:00:00.000Z health check start port=3995',
+    '2026-12-21T20:00:00.001Z health verified version=0.1.0; loopbackOrigin=http://127.0.0.1:3995',
+    '',
+  ].join('\n');
+  const grown = [
+    before,
+    '2026-12-21T20:00:02.000Z health check start port=3995',
+    '2026-12-21T20:00:02.001Z health verified version=0.1.0; loopbackOrigin=http://127.0.0.1:3995',
+    '',
+  ].join('\n');
+  const fullMarkers = [
+    ['tempEnvelopeBase', '/tmp/shall-v64-channel-isolation-test-envelope'],
+    ['devAppName', 'Shall Control Center Dev'],
+  ];
+  const deltaMarkers = [
+    ...fullMarkers,
+    ['devPort', 'port=3996'],
+    ['devBundleId', 'com.shall.controlcenter.dev'],
+  ];
+
+  // Owner host heartbeat growth alone must pass: no leak marker, no byte-stat equality.
+  const grownCheck = findOwnerLogLeaks(before, grown, { fullMarkers, deltaMarkers });
+  assert.equal(grownCheck.appendOnly, true);
+  assert.ok(grown.length > before.length, 'fixture must model owner-log growth');
+  assert.deepEqual(grownCheck.fullHits, []);
+  assert.deepEqual(grownCheck.deltaHits, []);
+
+  // A temp path/envelope appended by a leak must fail both full and delta checks.
+  const envelopeLeak = findOwnerLogLeaks(before, `${grown}2026-12-21T20:00:03.000Z loaded config /tmp/shall-v64-channel-isolation-test-envelope/runtime-config\n`, { fullMarkers, deltaMarkers });
+  assert.deepEqual(envelopeLeak.fullHits, ['tempEnvelopeBase']);
+  assert.deepEqual(envelopeLeak.deltaHits, ['tempEnvelopeBase']);
+
+  // A channel marker appended by a leak must fail the delta check.
+  const channelLeak = findOwnerLogLeaks(before, `${grown}2026-12-21T20:00:04.000Z health check start port=3996\n`, { fullMarkers, deltaMarkers });
+  assert.deepEqual(channelLeak.fullHits, []);
+  assert.deepEqual(channelLeak.deltaHits, ['devPort']);
+
+  // A historical line that already mentioned another port must not fail a
+  // later run's delta-only port check.
+  const historical = '2026-12-21T19:00:00.000Z health check start port=3996\n';
+  const historyCheck = findOwnerLogLeaks(historical, `${historical}2026-12-21T20:00:00.000Z health check start port=3995\n`, {
+    fullMarkers: [fullMarkers[0]],
+    deltaMarkers,
+  });
+  assert.deepEqual(historyCheck.fullHits, []);
+  assert.deepEqual(historyCheck.deltaHits, []);
 });
 
 // ---------------------------------------------------------------------------
@@ -1239,9 +1312,61 @@ test('V6.4 Stable + Development staged apps run side by side in one temp HOME wi
   assert.deepEqual(ownerAfter.listenerPids, ownerBefore.listenerPids, 'owner listener on 3995 must be untouched');
   assert.deepEqual(ownerAfter.listenerLines, ownerBefore.listenerLines, 'owner runtime process must be untouched');
   assert.deepEqual(ownerAfter.hostLines, ownerBefore.hostLines, 'owner host process must be untouched');
-  assert.deepEqual(ownerAfter.hostLogStat, ownerBefore.hostLogStat, 'owner host log stat must be untouched');
-  assert.equal(ownerLogAfter.includes(base), false, 'owner host log must not mention the temp envelope');
+
+  // The owner host legitimately appends its own health-check heartbeat lines
+  // while this test runs (e.g. "health check start port=3995"). A byte-identical
+  // owner-log stat is therefore NOT an isolation invariant. Require instead:
+  //  - the owner host/listener identities are unchanged (asserted above), and
+  //  - neither the full owner log nor the bytes appended during this run carry
+  //    a temp-envelope/path or other-channel leak marker.
+  const ownerFullLogMarkers = [
+    ['tempEnvelopeBase', base],
+    ['stableAppPath', stableCh.realApp],
+    ['devAppPath', devCh.realApp],
+    ['stableStateDir', stableCh.stateDir],
+    ['devStateDir', devCh.stateDir],
+    ['stableConfigPath', stableCh.configPath],
+    ['devConfigPath', devCh.configPath],
+    ['stableHostLog', stableCh.hostLog],
+    ['devHostLog', devCh.hostLog],
+    ['stableToken', stableToken],
+    ['devToken', devToken],
+  ];
+  const ownerDeltaLogMarkers = [
+    ...ownerFullLogMarkers,
+    ['devAppName', devCh.plan.appName],
+    ['devBundleId', devCh.plan.bundleId],
+    ['stablePort', `port=${stablePort}`],
+    ['stablePortUrl', `:${stablePort}/`],
+    ['devPort', `port=${devPort}`],
+    ['devPortUrl', `:${devPort}/`],
+  ];
+  const ownerLogLeakCheck = findOwnerLogLeaks(ownerLogBefore, ownerLogAfter, {
+    fullMarkers: ownerFullLogMarkers,
+    deltaMarkers: ownerDeltaLogMarkers,
+  });
+  assert.deepEqual(
+    ownerLogLeakCheck.fullHits,
+    [],
+    `owner host log must not contain a temp/envelope/channel leak marker: ${ownerLogLeakCheck.fullHits.join(', ')}`,
+  );
+  assert.deepEqual(
+    ownerLogLeakCheck.deltaHits,
+    [],
+    `owner host log bytes appended during this run must not contain a temp/envelope/channel leak marker: ${ownerLogLeakCheck.deltaHits.join(', ')}`,
+  );
   assert.equal(ownerLogBefore.includes(base), false);
+  assert.equal(ownerLogAfter.includes(base), false, 'owner host log must not mention the temp envelope');
+  assert.equal(ownerLogAfter.includes(stableToken), false, 'owner host log must not contain the stable synthetic marker');
+  assert.equal(ownerLogAfter.includes(devToken), false, 'owner host log must not contain the development synthetic marker');
+  const ownerLogSizeBefore = ownerBefore.hostLogStat?.size ?? null;
+  const ownerLogSizeAfter = ownerAfter.hostLogStat?.size ?? null;
+  const ownerLogGrew = Number.isInteger(ownerLogSizeBefore) && Number.isInteger(ownerLogSizeAfter) && ownerLogSizeAfter > ownerLogSizeBefore;
+  const ownerLogDeltaBytes = (ownerLogSizeBefore !== null && ownerLogSizeAfter !== null) ? ownerLogSizeAfter - ownerLogSizeBefore : null;
+  const ownerLogDeltaLines = ownerLogLeakCheck.delta.split('\n').map((line) => line.trim()).filter(Boolean);
+  const ownerLogDeltaHealthCheckOnly = ownerLogDeltaLines.length > 0
+    && ownerLogDeltaLines.every((line) => /health (?:check start|verified|reverified)/.test(line));
+  const ownerLogStatByteIdentical = JSON.stringify(ownerAfter.hostLogStat) === JSON.stringify(ownerBefore.hostLogStat);
   assert.equal((await fetch(`http://127.0.0.1:${stablePort}/api/v1/health`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false)), false);
   assert.equal((await fetch(`http://127.0.0.1:${devPort}/api/v1/health`, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false)), false);
 
@@ -1259,8 +1384,18 @@ test('V6.4 Stable + Development staged apps run side by side in one temp HOME wi
     ownerHostProcessUnchanged: true,
     ownerHostLogStatBefore: ownerBefore.hostLogStat,
     ownerHostLogStatAfter: ownerAfter.hostLogStat,
-    ownerHostLogStatUnchanged: true,
+    ownerHostLogStatByteIdentical: ownerLogStatByteIdentical,
+    ownerHostLogGrowthAllowed: true,
+    ownerHostLogGrew: ownerLogGrew,
+    ownerHostLogDeltaBytes: ownerLogDeltaBytes,
+    ownerHostLogAppendOnly: ownerLogLeakCheck.appendOnly,
+    ownerHostLogDeltaLineCount: ownerLogDeltaLines.length,
+    ownerHostLogDeltaHealthCheckOnly: ownerLogDeltaHealthCheckOnly,
+    ownerHostLogDeltaSampleTail: ownerLogDeltaLines.slice(-6),
+    ownerHostLogFullLeakMarkers: ownerLogLeakCheck.fullHits,
+    ownerHostLogDeltaLeakMarkers: ownerLogLeakCheck.deltaHits,
     ownerHostLogMentionsTempEnvelope: false,
+    ownerHostLogAssertionPolicy: 'owner host log growth (its own health-check lines) is allowed; fail only on temp-envelope/channel-leak markers in the full owner log or in the bytes appended during this run, or on owner process/listener identity changes',
     testConnectedToOwnerPort3995: false,
     testBoundOrSignaledOwnerPid: false,
   };
@@ -1272,12 +1407,15 @@ test('V6.4 Stable + Development staged apps run side by side in one temp HOME wi
 
   evidence.tests = {
     command: 'SHALL_V64_CHANNEL_ISOLATION=1 node --test apps/local-runtime/test/v64-channel-isolation.test.js',
-    alwaysRunContractTests: 1,
+    alwaysRunContractTests: 2,
     optedInE2eTests: 1,
     durationMs: Date.now() - testStartedAt,
-    note: 'This file is opt-in because it launches two real GUI apps through LaunchServices; the default run executes only the contract test.',
+    note: 'This file is opt-in because it launches two real GUI apps through LaunchServices; the default run executes only the two contract tests.',
   };
   evidence.defectsFixed = [];
+  evidence.testFixes = [
+    'V6.4 channel isolation follow-up: removed the over-strict owner host-log stat equality assertion that failed when the owner host appended its own health-check lines during the test. Replaced it with a leak-marker check over the full owner log and the appended delta (temp envelope/path, channel app/state/config/host-log paths, synthetic tokens, dev app name/bundle id, this run channel ports). Owner process/listener identity equality remains asserted.',
+  ];
   evidence.limits = [
     'Ad-hoc signed staging apps only (no Developer ID, no notarization, no Gatekeeper/spctl claim); staging output only, nothing installed into /Applications.',
     'Verified here: channel profiles/runtime-config/cli-profile-config, dataDir, SQLite DB rows/files, ports, PID metadata, host/runtime logs, per-channel host+runtime processes, HTTP visibility and restart persistence.',
