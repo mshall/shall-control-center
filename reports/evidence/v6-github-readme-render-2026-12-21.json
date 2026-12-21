@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-21",
+  "method": "GitHub API readme with Accept application/vnd.github.html+json for pushed branch (actual GitHub Markdown renderer)",
+  "branch": "maturation/safety-foundation-2026-12-21",
+  "localHead": "63cb99febde548b652d61ce2f12bf47806cca143",
+  "remoteHead": "63cb99febde548b652d61ce2f12bf47806cca143",
+  "headMatchesRemote": true,
+  "renderedTitleHasShall": true,
+  "renderedHasPicture": true,
+  "renderedHasDarkSource": true,
+  "renderedHasLightSource": true,
+  "renderedHasCurrentTests": true,
+  "renderedHasOwnerReportLink": true,
+  "renderedHasAcceptanceRegister": true,
+  "renderedBytes": 12382,
+  "remoteAssetHashes": {
+    "brand/shall-53B/shall-53B-logo-light.svg": {
+      "localGitSha": "e85b7a9c485ffee5ab4c1f17f33f37431350004d",
+      "remoteGitSha": "e85b7a9c485ffee5ab4c1f17f33f37431350004d",
+      "match": true
+    },
+    "brand/shall-53B/shall-53B-logo-dark.svg": {
+      "localGitSha": "4019f81d4c480182285d4261189ddfd4466b380b",
+      "remoteGitSha": "4019f81d4c480182285d4261189ddfd4466b380b",
+      "match": true
+    },
+    "brand/shall-53B/shall-53B-mark.svg": {
+      "localGitSha": "b1ac3ed8f426a0d22f3dcf8ec3cdd82223669d7b",
+      "remoteGitSha": "b1ac3ed8f426a0d22f3dcf8ec3cdd82223669d7b",
+      "match": true
+    },
+    "brand/shall-53B/derivatives/web/icon-192.png": {
+      "localGitSha": "e415e2fa093eb2c288a59e97f00a2528e84fb0dc",
+      "remoteGitSha": "e415e2fa093eb2c288a59e97f00a2528e84fb0dc",
+      "match": true
+    }
+  },
+  "allRemoteAssetsMatch": true,
+  "limits": "This verifies GitHub API rendered HTML for the pushed branch and remote bytes; actual logged-in GitHub web page image loading and dark-mode tab visual were not captured in a browser screenshot."
+}

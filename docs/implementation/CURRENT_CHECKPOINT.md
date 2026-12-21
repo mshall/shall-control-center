@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-132 — GitHub README render verified through GitHub API on pushed branch; approved logo markup and remote masters match
+
+**Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**
+
+- Corrected stale README acceptance-register line to 45 rows with scoped caveats (commit 63cb99f pushed; before this evidence commit local/remote head matched). Fetched GitHub's README HTML for the actual pushed branch via `gh api -H 'Accept: application/vnd.github.html+json' 'repos/mshall/shall-control-center/readme?ref=maturation%2Fsafety-foundation-2026-12-21'` (not raw markdown): rendered HTML 12,382 bytes includes `<picture>`, dark `brand/shall-53B/shall-53B-logo-dark.svg`, light `brand/shall-53B/shall-53B-logo-light.svg`, current `610 tests`/`609 pass`, V6_OWNER_REPORT link and acceptance register link.
+- Remote GitHub content blob hashes for the three 53B masters + icon-192 match local `git hash-object`; branch head matched remote at verification. Evidence `reports/evidence/v6-github-readme-render-2026-12-21.json`.
+- Docs: acceptance BR-09 remains **Partial** but GitHub README render verified; remaining actual browser-tab install/PWA relaunch/screen-reader; owner report updated. Tests remain 610 (no product code change).
+- Limits: GitHub API rendered HTML + remote bytes verified, not a logged-in GitHub web-page screenshot; actual browser image loading/dark-mode tab visual not captured; PWA/screen-reader still unverified.
+
 ## CP-2026-12-21-131 — Branded print-ready owner report at `/reports/owner` + Settings link + Chromium PDF export
 
 **Status: private development branch; 610 tests (609 pass, 1 skipped); goal active.**
