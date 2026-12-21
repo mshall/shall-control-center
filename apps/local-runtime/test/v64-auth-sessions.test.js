@@ -555,7 +555,7 @@ test('V6.4 auth lifecycle: lock is a durable server-side state; reload stays loc
 test('V6.4 auth lifecycle: re-auth from a valid session rotates it; stale ID tokens are rejected', async () => {
   const provider = await startIdp({ codeTtlMs: 20 * 60 * 1000 });
   try {
-    let fakeNow = Date.now();
+    let clockOffset = 0;
     await withRuntime(provider, async (runtime) => {
       await linkIdentity(runtime, { subject: OWNER_USER.sub });
 
@@ -577,7 +577,7 @@ test('V6.4 auth lifecycle: re-auth from a valid session rotates it; stale ID tok
       const fresh = await signIn(runtime.app);
       const reauthAttempt = await beginAttempt(runtime.app, { body: { intent: 'reauth' }, cookie: fresh.cookie });
       const callbackUrl = await authorizeAtProvider(reauthAttempt.started);
-      fakeNow += 5 * 60 * 1000 + 5_000;
+      clockOffset += 5 * 60 * 1000 + 5_000;
       const stale = await callbackRequest(runtime.app, callbackUrl, reauthAttempt.binding.value);
       assert.equal(stale.status, 401);
       assert.equal((await stale.json()).code, 'id_token_too_old');
@@ -587,10 +587,10 @@ test('V6.4 auth lifecycle: re-auth from a valid session rotates it; stale ID tok
       assert.equal(runtime.db.prepare("SELECT COUNT(*) AS n FROM shall_account_sessions WHERE revoked_reason = 'reauth-replaced'").get().n, 1);
 
       // Normal sign-in is unaffected by advancing the clock after the window.
-      fakeNow = Date.now();
+      clockOffset = 0;
       const afterStale = await signIn(runtime.app);
       assert.equal((await getWithCookie(runtime.app, '/api/v1/auth/me', afterStale.cookie)).status, 200);
-    }, { authNow: () => fakeNow });
+    }, { authNow: () => Date.now() + clockOffset });
   } finally { await provider.close(); }
 });
 
