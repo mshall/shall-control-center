@@ -18,12 +18,12 @@ listed as pending/partial and are not claimed complete.
 | V6-07 | Code engineering environment: repo/worktree, panels, terminals, tests, previews, PR/deploy, V2–V5 tools | §11 | Partial — Code landing view links existing Backlog/Progress/Missions/Reality/Autopilot/Previews/Traceability/Actions; full IDE-style layout/panels pending |
 | V6-08 | Game Studio first-class module with project, GDD, engine adapters, creative tools, workforce, budgets | §12–§48 | Partial foundation — project records, deterministic draft GDD versions, engine registry/discovery and UI added (CP-093); production/creative execution pending |
 | V6-09 | Engine adapters (Unreal, Unity, Godot) with real discovery, registration, verification and automation | §15–§18 | Partial — filesystem discovery and registry for Unreal/Unity/Godot; configure toggle; no engine project/build/automation verified |
-| V6-10 | Creative provider marketplace (3D, character, animation, audio, visuals, assets, licenses) | §19 | Pending |
+| V6-10 | Creative provider marketplace (3D, character, animation, audio, visuals, assets, licenses) | §19 | Partial — local procedural canvas/WebAudio + catalogued unconnected providers; no external marketplace/import/generation (CP-096) |
 | V6-11 | Game production workforce roles, Character/World/Asset/Animation/Cinematic/Audio studios | §20–§28 | Pending |
 | V6-12 | Gameplay, levels, AI/NPC, UI/UX, multiplayer/backend, economy, monetization | §29–§35 | Pending |
 | V6-13 | Automated playtesting, live playable preview, mobile performance, builds and store publishing | §36–§41 | Pending |
 | V6-14 | One-prompt-to-playable-game vertical slice with checkpoints and owner approvals | §42–§44 | Pending — only concept→project/deterministic GDD scaffold exists; no playable build claimed |
-| V6-15 | Resource-aware production, remote Game Studio, Night Shift and cost/subscription governance | §44–§47 | Pending |
+| V6-15 | Resource-aware production, remote Game Studio, Night Shift and cost/subscription governance | §44–§47 | Partial — $0-default game budgets, non-charging cost-check enforcement and events; remote Game Studio/Night Shift/subscription governance pending (CP-096) |
 | V6-16 | Source control/asset recovery, binary strategy and explicit storage/cost implications | §49 | Pending |
 | V6-17 | V6 acceptance tests 01–35, visual quality acceptance and final evidence report | §50–§54 | Pending — register created; most tests not run because capability absent |
 | V6-18 | Required documentation set (33 docs) and final owner report | §53–§54 | In progress — core V6 register/roadmap/architecture docs created; module docs to be added as modules land |

@@ -1,0 +1,27 @@
+{
+  "providersShown": true,
+  "gameId": "gp_9f83d740-127",
+  "draftTextIncludesStatus": true,
+  "approved": true,
+  "events": [
+    {
+      "kind": "estimate",
+      "amountCents": 500,
+      "category": "3d_assets"
+    },
+    {
+      "kind": "denied",
+      "amountCents": 500,
+      "category": "3d_assets"
+    }
+  ],
+  "budget": 1000,
+  "spent": 0,
+  "workspaceRef": "game-projects/gp_9f83d740-127",
+  "workspaceFiles": [
+    "game-project.json",
+    "README.md",
+    "latest-gdd.json"
+  ],
+  "consoleErrors": []
+}

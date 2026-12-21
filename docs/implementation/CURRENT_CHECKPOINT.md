@@ -1,5 +1,15 @@
 # Current Checkpoint
 
+## CP-2026-12-21-096 — V6 Game Studio production foundation: GDD approval, workspace scaffold, creative catalogue, budgets
+
+**Status: private development branch; 590 tests (589 pass, 1 skipped); goal active.**
+
+- Migration `0049_v6_game_production`: GDD approval/traceability columns, game workspace ref, `game_budgets` ($0 default, monthly cap, spent/remaining), `game_cost_events`, `game_creative_providers` catalogue.
+- `GameStudioService`: GDD `traceability` from owner concept, latest-version-only owner approval with approver/note/status; safe isolated workspace under runtime data dir (`game-projects/<id>/game-project.json`, README, GDD Markdown/latest JSON; no engine project claimed); budget set/read and non-charging cost checks that deny above remaining cap without calling any provider; provider catalogue with local procedural canvas/WebAudio marked available, owner/external providers catalogue-only or disabled, owner registration catalog_only. API routes added for scaffold, GDD approve, budget/cost-events/cost-checks and creative-providers.
+- Game Studio UI: game cards show GDD status, budget/spent/remaining and workspace ref; GDD modal shows traceability and Approve draft; Budget & cost modal allows cap setting and non-charging estimate/denial checks with recent events; creative provider catalogue section displays connected vs not connected boundary.
+- Evidence: `reports/evidence/v6-game-studio-production-qa-2026-12-21.json`, `v6-game-production-page.png`, `v6-game-budget-denied.png`, `v6-game-budget-allowed.png`. Browser QA created game via UI, approved GDD v1, verified default $0 denies $5, raised cap to $10 then $5 fits (non-charging, spent remains 0), workspace files written, providers visible, zero console errors. Product tests added GDD approval/workspace/budget/cost denial + provider catalogue (2 tests).
+- Limits: no real creative asset generation/import, no engine project/build, no actual paid call (budget checks are estimates/denials only), no editable GDD section UI or digital signature, workspace is design JSON/Markdown not engine files.
+
 ## CP-2026-12-21-095 — V6 composer authority: Auto/Manual/Full Admin grants + explicit model selection
 
 **Status: private development branch; 588 tests (587 pass, 1 skipped); CP-094 preserved; goal active.**

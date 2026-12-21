@@ -48,7 +48,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, ProactiveScanScheduler, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -122,7 +122,7 @@ export function createApp({
   const memory = new MemoryService(db);
   const specs = new SpecService(db);
   const contextGraph = new ContextGraphService(db);
-  const gameStudio = new GameStudioService(db);
+  const gameStudio = new GameStudioService(db, { dataDir: effectiveDataDir });
   const permissions = new PermissionService(db);
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
@@ -2794,6 +2794,14 @@ export function createApp({
   app.get('/api/v1/game-studio/engines', (c) => c.json({ engines: gameStudio.listEngines(), adapters: ['unreal','unity','godot'] }));
   app.post('/api/v1/game-studio/engines/discover', (c) => { try { return c.json({ engines: gameStudio.discoverEngines() }); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/engines/:id/configure', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setEngineConfigured(c.req.param('id'), body.configured !== false)); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/scaffold', (c) => { try { const result = gameStudio.scaffoldGame(c.req.param('id')); return c.json({ ...result, game: gameStudio.getGame(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/gdd/:gddId/approve', async (c) => { const body = await c.req.json().catch(() => ({})); try { const gdd = gameStudio.getGdd(c.req.param('gddId')); if (!gdd || gdd.gameId !== c.req.param('id')) return c.json({ error: 'GDD not found for this game' }, 404); return c.json(gameStudio.approveGdd(c.req.param('gddId'), { userId: bootstrap.owner.id, note: body.note ?? null })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/games/:id/budget', (c) => { try { return c.json(gameStudio.getBudget(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/budget', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setBudget(c.req.param('id'), { monthlyLimitCents: body.monthlyLimitCents })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/games/:id/cost-checks', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.checkCostIntent(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/games/:id/cost-events', (c) => { try { return c.json({ events: gameStudio.listCostEvents(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/creative-providers', (c) => c.json({ providers: gameStudio.listCreativeProviders(), categories: GAME_CREATIVE_CATEGORIES, costClasses: GAME_COST_CLASSES, note: 'Catalogue only. connected=true means a local procedural integration exists; no external provider is connected.' }));
+  app.post('/api/v1/game-studio/creative-providers', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.registerCreativeProvider({ name: body.name, categories: body.categories, license: body.license ?? null, costClass: body.costClass ?? 'free', notes: body.notes ?? null }), 201); } catch (error) { return productError(c, error); } });
 
   // --- V5.0 Proactive Intelligence -------------------------------------------
   app.get('/api/v1/intelligence/scan/status', (c) => c.json(proactiveScheduler ? proactiveScheduler.status() : { enabled: false, running: false, intervalMs: 0, last: null, recent: [] }));

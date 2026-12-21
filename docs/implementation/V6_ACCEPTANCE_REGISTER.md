@@ -19,8 +19,8 @@ not started because the required capability does not exist yet.
 | 12 | Strict model selection no fallback | Partial (conversational) | Explicit local model binds capacity_json; unsupported/unavailable choices 400 with explanation; no substitution; execution-mode override wired pending actual local-model run. |
 | 13 | Engine discovery/registration capabilities | Partial | Filesystem discovery + registry + configure toggle; no real engine integration verified |
 | 14 | Missing engine onboarding | Partial | CP-093 real Mac discovery: Godot/Unity/Unreal not_detected; useful callout and concept/GDD workflow works without engine |
-| 15 | Isolated game project creation | Partial | CP-093 created game project record via composer under explicit project + deterministic GDD draft; no engine/repo scaffold |
-| 16 | GDD generation/traceability | Partial | CP-093 draft GDD v1 with 35 sections/assumptions + New GDD draft versioning; no editable traceability/approval workflow |
+| 15 | Isolated game project creation | Pass (design scaffold) | CP-096 creates isolated data-dir game design workspace with manifest/README/GDD under explicit project; no engine project scaffold yet |
+| 16 | GDD generation/traceability | Pass (draft/approval) | CP-096 deterministic 35-section GDD, traceability source/input/engine/platforms, latest-version owner approval + approver/note; no section editor/signature |
 | 17 | Character creation/import | Pending | Character Studio not implemented |
 | 18 | Animation apply/check | Pending | Animation Studio not implemented |
 | 19 | World/environment build | Pending | World Studio not implemented |
@@ -37,7 +37,7 @@ not started because the required capability does not exist yet.
 | 30 | Monetization sandbox | Pending | Not implemented |
 | 31 | Game variants | Pending | Not implemented |
 | 32 | Remote Control game review | Pending | V5 remote control exists; Game Studio review not implemented |
-| 33 | Cost limit enforcement | Pending | No Game Studio cost governance |
+| 33 | Cost limit enforcement | Pass (non-charging) | CP-096 game budget $0 default, set cap, cost-checks deny above remaining without provider call, events/audit, UI modal; actual paid calls not implemented/enabled |
 | 34 | Build interruption recovery | Pending | No build pipeline |
 | 35 | Complete playable reference game | Pending | No playable game/build claimed |
 
