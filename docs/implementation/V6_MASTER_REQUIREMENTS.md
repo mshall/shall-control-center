@@ -1,0 +1,38 @@
+# Shall Control Center V6.0 — master requirements register (merged)
+
+**Status:** V6 addendum received and merged into the authoritative register as the
+next execution phase over V5. This file is the V6 entry point; existing V2–V5
+requirements remain in `UNIFIED_REQUIREMENTS_TRACEABILITY.md`,
+`V5_ADDENDUM_TRACEABILITY.md` and the V5 roadmap. Not yet implemented items are
+listed as pending/partial and are not claimed complete.
+
+| ID | Requirement group | Source | Status |
+|---|---|---|---|
+| V6-00 | Preserve repo, history, runtime data, existing work; merge V6 into register/roadmap/backlog | §00–§01, §48 | Done for merge — V6 register/roadmap/acceptance docs created; existing V5 work preserved (CP-093) |
+| V6-01 | Three peer primary tabs: Chat, Code, Game Studio; contextual shared nav; persistent tab preference; shared shell | §02–§04 | Partial — primary tab shell and Code/Game Studio landing views implemented; full contextual nav/state persistence pending |
+| V6-02 | Premium Claude-inspired light/dark visual system, responsive breakpoints, themes, RTL, accessibility | §03–§05 | Partial — existing warm Shall system preserved; primary tab styling added; full themes/system/visual audit pending |
+| V6-03 | Universal composer: attachments, prompt, model, permissions, microphone, send; context controls; drafts/local recovery | §06 | Partial — base composer shared by Chat/Code/Game Studio; permission/model selects visible; microphone/drag-drop/context controls and full persistence pending |
+| V6-04 | Permissions dropdown exactly Auto / Manual / Full Admin Access with backend/tool/project/time/revocation enforcement | §07 | Pending backend enforcement — visible select and browser preference persisted; no V6 permission engine yet |
+| V6-05 | Model dropdown AUTO + available subscription/local/custom models, capability/availability details, manual strict selection, fallback | §08–§09 | Partial UI — catalog options populated from `/api/v1/models`, AUTO first; invocation/fallback/routing policy is still the existing V5 router |
+| V6-06 | Chat premium assistant; personal conversations outside projects; rich rendering; Chat↔Code/Game continuity | §10 | Partial — existing V3 Chat preserved; tab shell present; personal-without-project and rich-response refinements pending |
+| V6-07 | Code engineering environment: repo/worktree, panels, terminals, tests, previews, PR/deploy, V2–V5 tools | §11 | Partial — Code landing view links existing Backlog/Progress/Missions/Reality/Autopilot/Previews/Traceability/Actions; full IDE-style layout/panels pending |
+| V6-08 | Game Studio first-class module with project, GDD, engine adapters, creative tools, workforce, budgets | §12–§48 | Partial foundation — project records, deterministic draft GDD versions, engine registry/discovery and UI added (CP-093); production/creative execution pending |
+| V6-09 | Engine adapters (Unreal, Unity, Godot) with real discovery, registration, verification and automation | §15–§18 | Partial — filesystem discovery and registry for Unreal/Unity/Godot; configure toggle; no engine project/build/automation verified |
+| V6-10 | Creative provider marketplace (3D, character, animation, audio, visuals, assets, licenses) | §19 | Pending |
+| V6-11 | Game production workforce roles, Character/World/Asset/Animation/Cinematic/Audio studios | §20–§28 | Pending |
+| V6-12 | Gameplay, levels, AI/NPC, UI/UX, multiplayer/backend, economy, monetization | §29–§35 | Pending |
+| V6-13 | Automated playtesting, live playable preview, mobile performance, builds and store publishing | §36–§41 | Pending |
+| V6-14 | One-prompt-to-playable-game vertical slice with checkpoints and owner approvals | §42–§44 | Pending — only concept→project/deterministic GDD scaffold exists; no playable build claimed |
+| V6-15 | Resource-aware production, remote Game Studio, Night Shift and cost/subscription governance | §44–§47 | Pending |
+| V6-16 | Source control/asset recovery, binary strategy and explicit storage/cost implications | §49 | Pending |
+| V6-17 | V6 acceptance tests 01–35, visual quality acceptance and final evidence report | §50–§54 | Pending — register created; most tests not run because capability absent |
+| V6-18 | Required documentation set (33 docs) and final owner report | §53–§54 | In progress — core V6 register/roadmap/architecture docs created; module docs to be added as modules land |
+
+## Non-negotiable honesty rules
+
+- A detected engine is not a verified integration. A created project or GDD draft
+  is not a playable build. A concept image is not a character pipeline.
+- No real payments, live ads, public submissions, paid API calls, or production
+  deployment are enabled.
+- A tab/control that is visibly present but not enforced is marked partial/pending
+  here and must not be promoted as complete.

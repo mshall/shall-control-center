@@ -26,6 +26,7 @@ export function renderV3Shell({ brand } = {}) {
       </a>
       <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar (⇤)">⇤</button>
     </div>
+    <nav id="v3-primary-tabs" class="primary-tabs" aria-label="Primary experience"></nav>
     <button class="new-chat" id="v3-new-chat"><span aria-hidden="true">＋</span> <span data-i18n="newChat">New chat</span> <kbd>⌘N</kbd></button>
     <button class="side-search" id="v3-search-open"><span aria-hidden="true">⌕</span> <span data-i18n="search">Search</span> <kbd>⌘K</kbd></button>
     <nav id="v3-nav" class="side-nav" aria-label="Primary"></nav>
@@ -83,7 +84,12 @@ export function renderV3Shell({ brand } = {}) {
               <option value="discuss">Discuss</option><option value="autonomous">Autonomous</option>
             </select>
             <select id="v3-model" class="plain-select" title="Model" aria-label="Model">
-              <option value="">Automatic routing</option>
+              <option value="">AUTO — Recommended automatic routing</option>
+            </select>
+            <select id="v3-permission" class="plain-select permission-select" title="Permissions" aria-label="Permissions">
+              <option value="auto">Auto</option>
+              <option value="manual">Manual</option>
+              <option value="full_admin">Full Admin Access</option>
             </select>
           </div>
           <div class="composer-right">

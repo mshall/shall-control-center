@@ -47,7 +47,7 @@ import {
   BriefingService, InboxService, TraceabilityService, ObjectiveService, VerificationService,
   ProactiveService, ProactiveScanScheduler, MissionService, STATUS_CATEGORIES, ownerCategoryFor,
   RealityService,
-  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService,
+  AutopilotService, SessionHandoffService, MemoryService, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService,
 } from '@shall/shall-product';
 import { PluginService } from '@shall/shall-plugins';
 import { ArtifactService } from '@shall/shall-artifacts';
@@ -121,6 +121,7 @@ export function createApp({
   const memory = new MemoryService(db);
   const specs = new SpecService(db);
   const contextGraph = new ContextGraphService(db);
+  const gameStudio = new GameStudioService(db);
   const challenger = new ChallengerService(db);
   const templates = new TemplateService(db);
   const modelEvolution = new ModelEvolutionService(db);
@@ -2747,6 +2748,15 @@ export function createApp({
     try { return c.json(verification.readiness({ projectId })); } catch (error) { return productError(c, error); }
   });
 
+  // --- V6.0 Game Studio foundation -------------------------------------------
+  app.get('/api/v1/game-studio/games', (c) => { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ games: gameStudio.listGames({ projectId }) }); });
+  app.post('/api/v1/game-studio/games', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.createGame(body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/games/:id', (c) => { const g = gameStudio.getGame(c.req.param('id')); return g ? c.json(g) : c.json({ error: 'game project not found' }, 404); });
+  app.post('/api/v1/game-studio/games/:id/gdd', (c) => { try { return c.json(gameStudio.generateGdd(c.req.param('id')), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/game-studio/engines', (c) => c.json({ engines: gameStudio.listEngines(), adapters: ['unreal','unity','godot'] }));
+  app.post('/api/v1/game-studio/engines/discover', (c) => { try { return c.json({ engines: gameStudio.discoverEngines() }); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/game-studio/engines/:id/configure', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setEngineConfigured(c.req.param('id'), body.configured !== false)); } catch (error) { return productError(c, error); } });
+
   // --- V5.0 Proactive Intelligence -------------------------------------------
   app.get('/api/v1/intelligence/scan/status', (c) => c.json(proactiveScheduler ? proactiveScheduler.status() : { enabled: false, running: false, intervalMs: 0, last: null, recent: [] }));
   app.post('/api/v1/intelligence/scan/schedule', async (c) => {
@@ -3447,6 +3457,7 @@ self.addEventListener('fetch', (e) => {
     conversations, backlogs, progress, actionCenter, promptRevisions, plugins, artifacts, briefings, inbox,
     traceability, objectives, verification,
     proactive, proactiveScheduler,
+    gameStudio,
     missions,
     reality,
     autopilot, sessionHandoffs, memory, specs, contextGraph, challenger, templates, modelEvolution, health, variants, syntheticUsers, outcomeEconomics, productIntelligence, designStudio, previews, computeNetwork, commercial,

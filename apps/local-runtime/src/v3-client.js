@@ -13,6 +13,8 @@ const RAW_STATUS = { queued: 'Queued', waiting: 'Waiting', running: 'Running', c
 const VIEW_META = {
   home: ['Home', 'What changed, what is running and what needs you'],
   chat: ['Chat', 'Think, delegate and verify in one calm workspace'],
+  code: ['Code', 'Engineering workspace with projects, execution and evidence'],
+  game: ['Game Studio', 'Original games from concept to playable builds'],
   backlog: ['Backlog', 'Every prompt has a home, an owner and a next state'],
   progress: ['Progress', 'Evidence-based completion across every execution prompt'],
   actions: ['Action Required', 'Decisions only you can make — grouped and actionable'],
@@ -48,6 +50,8 @@ const VIEW_META = {
 const VIEW_META_AR = {
   home: ['الرئيسية', 'ما الذي تغيّر، وما الذي يعمل الآن، وما يحتاج إليك'],
   chat: ['المحادثة', 'فكّر ووكّل وتحقق في مساحة عمل واحدة هادئة'],
+  code: ['الكود', 'مساحة هندسية فيها المشاريع والتنفيذ والأدلة'],
+  game: ['استوديو الألعاب', 'ألعاب أصلية من الفكرة إلى نسخ قابلة للعب'],
   backlog: ['قائمة العمل', 'لكل طلب مكان ومالك وحالة تالية'],
   progress: ['التقدّم', 'إكمال قائم على الأدلة لكل طلب تنفيذ'],
   actions: ['يتطلب إجراءً', 'قرارات لا يستطيع اتخاذها غيرك — مجمّعة وقابلة للتنفيذ'],
@@ -137,15 +141,21 @@ const NAV = [
   { id: 'remote', label: 'Remote Control', icon: '⌁' },
   { id: 'settings', label: 'Settings', icon: '⚙' },
 ];
+const PRIMARY_TABS = [
+  { id: 'chat', label: 'Chat', icon: '◌' },
+  { id: 'code', label: 'Code', icon: '⌘' },
+  { id: 'game', label: 'Game Studio', icon: '✦' },
+];
+const PRIMARY_LABELS_AR = { chat: 'الدردشة', code: 'الكود', game: 'استوديو الألعاب' };
 const MODE_META = {
   simple: { label: 'Simple', description: 'Calm conversational workspace. Advanced tools stay out of the way.' },
   professional: { label: 'Professional', description: 'Engineering panels and agent tools alongside the same conversation.' },
   command: { label: 'Command Center', description: 'Executive view with objectives, verification and traceability.' },
 };
 const MODE_VISIBLE = {
-  simple: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'settings']),
-  professional: new Set(['home', 'chat', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'commercial', 'remote', 'settings']),
-  command: new Set(NAV.map((item) => item.id)),
+  simple: new Set(['home', 'chat', 'code', 'game', 'backlog', 'progress', 'actions', 'settings']),
+  professional: new Set(['home', 'chat', 'code', 'game', 'backlog', 'progress', 'actions', 'intelligence', 'agents', 'plugins', 'artifacts', 'automations', 'memory', 'specs', 'templates', 'modelevolution', 'variants', 'synthetic', 'outcomes', 'market', 'design', 'previews', 'compute', 'commercial', 'remote', 'settings']),
+  command: new Set([...NAV.map((item) => item.id), 'code', 'game']),
 };
 const MODE_HELP = {
   ask: 'Answers only. Does not change files or run tools.',
@@ -171,6 +181,7 @@ const state = {
   agents: [], plugins: [], artifacts: [], devices: [], remotePair: null,
   pendingFiles: [], draftTimer: null, progressDetailLoading: new Set(),
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
+  primaryTab: ['chat','code','game'].includes(localStorage.getItem('shall.v3.primaryTab')) ? localStorage.getItem('shall.v3.primaryTab') : (['code','game'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'chat'),
 };
 if (!VIEW_META[state.view]) state.view = 'chat';
 if (!MODE_VISIBLE[state.mode]) state.mode = 'simple';
@@ -304,7 +315,13 @@ function renderHeader() {
   $('#v3-project-select').value = state.projectId || '';
   const modeSelect = $('#v3-mode-select'); if (modeSelect) modeSelect.value = state.mode;
 }
+function renderPrimaryTabs() {
+  const el = $('#v3-primary-tabs'); if (!el) return;
+  el.innerHTML = PRIMARY_TABS.map((tab) => { const label = currentLocale() === 'ar' ? (PRIMARY_LABELS_AR[tab.id] ?? tab.label) : tab.label; const active = state.primaryTab === tab.id; return `<button class="primary-tab ${active ? 'active' : ''}" data-primary-tab="${tab.id}" aria-current="${active ? 'page' : 'false'}"><span aria-hidden="true">${tab.icon}</span><span>${esc(label)}</span></button>`; }).join('');
+}
+async function switchPrimaryTab(id) { if (!PRIMARY_TABS.some((t) => t.id === id)) return; state.primaryTab = id; localStorage.setItem('shall.v3.primaryTab', id); await setView(id); }
 function renderNav() {
+  renderPrimaryTabs();
   const visible = MODE_VISIBLE[state.mode] ?? MODE_VISIBLE.simple;
   $('#v3-nav').innerHTML = NAV.filter((item) => visible.has(item.id)).map((item) => {
     const badge = item.badge === 'actions' && state.actionCounts > 0 ? `<span class="badge orange">${state.actionCounts}</span>` : '';
@@ -356,21 +373,73 @@ async function selectProject(id) {
 async function setView(view, { keepSidebar = false } = {}) {
   if (view === 'more') { openSidebar(); return; }
   if (!VIEW_META[view]) view = 'chat';
+  if (['chat','code','game'].includes(view)) { state.primaryTab = view; localStorage.setItem('shall.v3.primaryTab', view); }
   if (state.view !== view) lastViewForBack = state.view;
   state.view = view;
   history.replaceState(null, '', '#' + view);
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer);
-  $('#v3-composer-wrap').hidden = view !== 'chat';
-  $('#v3-view').className = 'view' + (view === 'chat' ? ' chat-view' : '');
+  $('#v3-composer-wrap').hidden = !['chat','code','game'].includes(view);
+  $('#v3-view').className = 'view' + (view === 'chat' ? ' chat-view' : (['code','game'].includes(view) ? ' experience-view' : ''));
   renderHeader(); renderNav(); closeSidebar();
   await loadCurrentView();
 }
+async function loadCodeWorkspace() {
+  const project = (state.projects || []).find((p) => p.id === state.projectId);
+  let runs = []; if (state.projectId) { try { runs = (await api('/api/v1/prompts' + projectQuery())).runs || []; } catch { /* optional */ } }
+  const activeRuns = runs.filter((r) => ['queued','waiting','running','scheduled'].includes(r.status)).slice(0, 6);
+  const links = [['Backlog','backlog'],['Progress','progress'],['Missions','missions'],['Reality','reality'],['Autopilot','autopilot'],['Previews','previews'],['Traceability','traceability'],['Action Required','actions']];
+  $('#v3-view').innerHTML = `<div class="view-inner wide v6-landing"><div class="v6-kicker">CODE WORKSPACE</div><div class="v6-hero-row"><div><h2>Engineering with evidence, not ceremony.</h2><p class="muted">${project ? `Project: ${esc(project.name)} · ` : ''}The same authoritative scheduler and evidence trail continue when you switch tabs.</p></div><button class="btn primary" data-view="chat">Open conversation</button></div>
+    <div class="v6-tool-grid">${links.map(([label, view]) => `<button class="v6-tool" data-view="${view}"><strong>${esc(label)}</strong><span>Open workspace</span></button>`).join('')}</div>
+    <div class="section-heading muted small" style="margin-top:18px;">Active work</div>
+    ${activeRuns.length ? activeRuns.map((r) => `<div class="card" style="margin-bottom:7px;padding:12px;"><div class="row"><span class="badge neutral">${esc(r.status)}</span><strong style="flex:1;">${esc(r.title || r.prompt_text?.slice(0, 90) || r.id)}</strong><button class="btn small ghost" data-open-progress="${esc(r.id)}">Progress</button></div></div>`).join('') : '<div class="muted small">No queued, waiting or running prompts for this project.</div>'}
+    <div class="muted small" style="margin-top:14px;">Repository, worktree, tests, browser preview and deployment views remain available from the shared navigation. Game Studio is a separate primary tab, not a replacement for engineering work.</div></div>`;
+}
+async function loadGameStudio() {
+  const [gData, eData] = await Promise.all([api('/api/v1/game-studio/games' + projectQuery()), api('/api/v1/game-studio/engines').catch(() => ({ engines: [] }))]);
+  const games = gData.games || []; const engines = eData.engines || [];
+  const gameCards = games.length ? games.map((g) => `<div class="card v6-game-card"><div class="row"><span class="badge neutral">${esc(g.status)}</span><strong style="flex:1;">${esc(g.name)}</strong><span class="muted small">GDD v${esc(g.latestGdd?.version ?? '—')} · ${esc(g.gddVersionCount ?? 0)} version(s)</span></div><p class="muted small" style="margin:7px 0 5px;">${esc(g.concept)}</p><div class="muted small">${esc((g.platforms || []).join(', ') || 'no platforms')} · engine ${esc(g.engine)} · genre ${esc(g.genre || 'unspecified')}</div><div class="row" style="margin-top:8px;"><button class="btn small" data-game-open="${esc(g.id)}">Open GDD</button><button class="btn small ghost" data-game-gdd="${esc(g.id)}">New GDD draft</button></div></div>`).join('') : '<div class="empty"><h3>No game projects yet</h3><p>Describe an original game in the shared composer below, or create a project with the guided form. The result is a project record and deterministic GDD draft — not a playable build.</p></div>';
+  const engineCards = engines.length ? engines.map((e) => `<div class="card" style="padding:11px;margin-bottom:7px;"><div class="row"><span class="status st-${e.status === 'configured' ? 'done' : e.status === 'detected' ? 'in_progress' : 'pending'}">${esc(e.status)}</span><strong style="flex:1;">${esc(e.name)}</strong><span class="muted small">${e.version ? 'v' + esc(e.version) : 'version unknown'}</span></div><div class="muted small" style="margin-top:4px;">${esc(e.installPath || 'No installation detected on this Mac')}${e.capabilities?.automationVerified === false ? ' · automation not verified' : ''}</div>${e.status !== 'not_detected' ? `<div class="row" style="margin-top:5px;"><button class="btn small ghost" data-game-engine-configure="${esc(e.id)}" data-game-config-value="${e.status === 'configured' ? 'false' : 'true'}">${e.status === 'configured' ? 'Unconfigure' : 'Configure'}</button></div>` : ''}</div>`).join('') : '<div class="muted small">No engine discovery has run yet. Click Discover engines; Shall will only report what is actually installed.</div>';
+  const engineNote = engines.length && engines.every((e) => e.status === 'not_detected') ? '<div class="v6-callout">No supported engine installation was detected. You can still create a game concept and GDD draft; real engine integration requires a local installation and verification.</div>' : '';
+  $('#v3-view').innerHTML = `<div class="view-inner wide v6-landing"><div class="v6-kicker">GAME STUDIO</div><div class="v6-hero-row"><div><h2>Create an original game, with honest checkpoints.</h2><p class="muted">Start with a prompt: Shall records a game project and a deterministic GDD draft. No playable build, asset generation or engine edit is claimed until it actually runs.</p></div><div class="row"><button class="btn" data-game-new>＋ New game project</button><button class="btn primary" data-game-engines-discover>Discover engines</button></div></div>
+    <div class="section-heading muted small">Game projects</div>${gameCards}${engineNote}
+    <div class="section-heading muted small" style="margin-top:16px;">Engines on this Mac</div><div class="v6-two-col"><div>${engineCards}</div><div class="v6-callout"><strong>Current boundary</strong><p>This V6 foundation records projects, draft GDD versions and engine adapter registration. It does not yet create engine projects, compile, generate characters, produce levels or run automated playtests. Installed engine detection is verified by filesystem inspection only; integration automation is not verified.</p></div></div></div>`;
+}
+async function openGameGddModal(gameId) {
+  try {
+    const g = await api('/api/v1/game-studio/games/' + encodeURIComponent(gameId)); const gdd = g.latestGdd;
+    if (!gdd) { toast('This game has no GDD draft yet.'); return; }
+    const rows = Object.entries(gdd.sections || {}).map(([key, value]) => `<tr><th style="text-align:left;vertical-align:top;padding:5px 8px;border-top:1px solid var(--line);">${esc(key)}</th><td style="padding:5px 8px;border-top:1px solid var(--line);">${esc(value)}</td></tr>`).join('');
+    openModal(`<h2 id="v3-modal-title">${esc(g.name)} — GDD v${esc(gdd.version)} (draft)</h2><p>Deterministic scaffold from the owner concept. It is not AI-authored detailed design and not a production approval.</p><div class="muted small">${esc((gdd.assumptions || []).join(' '))}</div><div style="max-height:420px;overflow:auto;margin-top:9px;"><table style="width:100%;border-collapse:collapse;font-size:12px;">${rows}</table></div><div class="form-actions"><button class="btn" id="game-gdd-close">Close</button></div>`);
+    $('#game-gdd-close').onclick = closeModal;
+  } catch (error) { toast(error.message); }
+}
+function openGameNewModal() {
+  if (!state.projectId) { toast('Choose an explicit project first.'); return; }
+  openModal(`<h2 id="v3-modal-title">New game project</h2><p>Create an isolated game project record under the selected project. A deterministic draft GDD is generated; no engine project or playable build is created.</p>
+    <div class="form-row"><label for="game-name">Game name</label><input class="input" id="game-name" /></div>
+    <div class="form-row"><label for="game-concept">Original concept</label><textarea class="input" id="game-concept" rows="4"></textarea></div>
+    <div class="row"><div class="form-row" style="flex:1;"><label for="game-genre">Genre</label><input class="input" id="game-genre" /></div><div class="form-row" style="flex:1;"><label for="game-engine">Engine</label><select class="select" id="game-engine"><option value="auto">Auto</option><option value="unreal">Unreal Engine</option><option value="unity">Unity</option><option value="godot">Godot</option></select></div></div>
+    <div class="row"><label class="small muted"><input type="checkbox" id="game-android" checked /> Android</label><label class="small muted"><input type="checkbox" id="game-ios" checked /> iOS</label></div>
+    <div class="form-actions"><button class="btn" id="game-cancel">Cancel</button><button class="btn primary" id="game-save">Create game project</button></div>`);
+  $('#game-cancel').onclick = closeModal;
+  $('#game-save').onclick = async () => { const platforms = []; if ($('#game-android').checked) platforms.push('android'); if ($('#game-ios').checked) platforms.push('ios'); try { await post('/api/v1/game-studio/games', { projectId: state.projectId, name: $('#game-name').value.trim(), concept: $('#game-concept').value.trim(), genre: $('#game-genre').value.trim() || null, platforms: platforms.length ? platforms : ['android','ios'], engine: $('#game-engine').value }); closeModal(); await loadGameStudio(); toast('Game project + GDD draft created. No playable build yet.'); } catch (error) { toast(error.message); } };
+  $('#game-name').focus();
+}
+async function createGameFromPrompt(text) {
+  if (!state.projectId) { toast('Choose an explicit project first.'); return false; }
+  const name = text.split('\n')[0].trim().slice(0, 80) || 'Untitled game';
+  try { await post('/api/v1/game-studio/games', { projectId: state.projectId, name, concept: text, platforms: ['android','ios'], engine: 'auto' }); const ta = $('#v3-input'); ta.value = ''; autosize(); saveDraft(); await loadGameStudio(); toast('Game project + deterministic GDD draft created. This is not a playable build yet.'); return true; }
+  catch (error) { toast(error.message); return false; }
+}
+
 async function loadCurrentView() {
   const el = $('#v3-view'); if (!el) return;
   el.innerHTML = '<div class="view-inner"><div class="empty"><h3>Loading…</h3><p>Reading the authoritative runtime state.</p></div></div>';
   try {
     if (state.view === 'home') await loadHome();
     else if (state.view === 'chat') await loadChat();
+    else if (state.view === 'code') await loadCodeWorkspace();
+    else if (state.view === 'game') await loadGameStudio();
     else if (state.view === 'backlog') await loadBacklog();
     else if (state.view === 'progress') await loadProgress();
     else if (state.view === 'actions') await loadActions();
@@ -528,6 +597,7 @@ async function openConversation(id) {
 async function sendPrompt() {
   const ta = $('#v3-input'); const text = ta.value.trim(); if (!text) return;
   if (text.startsWith('/')) { if (await handleSlash(text)) return; }
+  if (state.view === 'game') { await createGameFromPrompt(text); return; }
   if (!state.projectId) { toast('Choose an explicit project first.'); return; }
   const button = $('#v3-send'); button.disabled = true;
   try {
@@ -562,7 +632,7 @@ async function sendPrompt() {
     state.pendingFiles = []; renderAttachChips();
     const key = `shall.v3.draft.${state.projectId}.${state.conversationId || 'new'}`; localStorage.removeItem(key);
     await loadConversations();
-    await loadChat({ forceBottom: true });
+    if (state.view !== 'chat') { state.primaryTab = 'chat'; await setView('chat'); } else await loadChat({ forceBottom: true });
     toast(queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; }
@@ -2080,6 +2150,14 @@ function handleViewClick(e) {
   if (t.dataset.openProgress) { state.progressExpanded.add(t.dataset.openProgress); saveExpanded(); setView('progress').then(() => loadProgressDetail(t.dataset.openProgress, { silent: true })); return; }
   if (t.dataset.cancelPrompt) { cancelPrompt(t.dataset.cancelPrompt); return; }
   if (t.dataset.messageActions) { openConversationMenuForPrompt(t.dataset.messageActions); return; }
+  if (state.view === 'game') {
+    if (t.hasAttribute('data-game-new')) { openGameNewModal(); return; }
+    if (t.hasAttribute('data-game-engines-discover')) { post('/api/v1/game-studio/engines/discover', {}).then((r) => { const detected = (r.engines || []).filter((e) => e.status !== 'not_detected').length; toast(`Engine discovery complete: ${detected} detected.`); return loadGameStudio(); }).catch((error) => toast(error.message)); return; }
+    if (t.dataset.gameOpen) { openGameGddModal(t.dataset.gameOpen); return; }
+    if (t.dataset.gameGdd) { post(`/api/v1/game-studio/games/${encodeURIComponent(t.dataset.gameGdd)}/gdd`, {}).then(() => loadGameStudio()).catch((error) => toast(error.message)); return; }
+    if (t.dataset.gameEngineConfigure) { post(`/api/v1/game-studio/engines/${encodeURIComponent(t.dataset.gameEngineConfigure)}/configure`, { configured: t.dataset.gameConfigValue === 'true' }).then(() => loadGameStudio()).catch((error) => toast(error.message)); return; }
+    return;
+  }
   if (state.view === 'home') {
     if (t.dataset.briefingPeriod) { state.homePeriod = t.dataset.briefingPeriod; loadHome().catch((error) => toast(error.message)); return; }
     return;
@@ -2538,6 +2616,7 @@ function bindStatic() {
   $('#v3-files').addEventListener('change', (e) => { state.pendingFiles.push(...e.target.files); e.target.value = ''; renderAttachChips(); });
   $('#v3-mode').addEventListener('change', (e) => toast(MODE_HELP[e.target.value] || ''));
   $('#v3-queue-mode').addEventListener('change', (e) => { $('#v3-schedule-row').hidden = false; $('#v3-schedule-at').style.display = e.target.value === 'schedule' ? '' : 'none'; });
+  $('#v3-primary-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-primary-tab]'); if (b) switchPrimaryTab(b.dataset.primaryTab); });
   $('#v3-nav').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
   $('#v3-bottom').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
   $('#v3-projects').addEventListener('click', (e) => { const b = e.target.closest('[data-project-id]'); if (b) selectProject(b.dataset.projectId); });
@@ -2625,12 +2704,35 @@ function openConversationMenuForPrompt(id) {
   $('#msg-copy').onclick = () => { navigator.clipboard?.writeText(m.prompt_text).then(() => toast('Prompt copied.')).catch(() => toast('Clipboard unavailable.')); closeModal(); };
 }
 
+async function initComposerSelectors() {
+  const permission = $('#v3-permission');
+  if (permission) {
+    const saved = localStorage.getItem('shall.v3.permission') || 'auto';
+    if (['auto','manual','full_admin'].includes(saved)) permission.value = saved;
+    permission.addEventListener('change', () => { localStorage.setItem('shall.v3.permission', permission.value); toast('Permission preference saved for this browser.'); });
+  }
+  const model = $('#v3-model');
+  if (model) {
+    try {
+      const data = await api('/api/v1/models'); const models = data.models || [];
+      const local = models.filter((m) => m.source === 'ollama'); const other = models.filter((m) => m.source !== 'ollama');
+      model.innerHTML = '<option value="">AUTO — Recommended automatic routing</option>' +
+        (local.length ? `<optgroup label="Local models">${local.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · local</option>`).join('')}</optgroup>` : '') +
+        (other.length ? `<optgroup label="Other configured models">${other.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · ${esc(m.source)}</option>`).join('')}</optgroup>` : '');
+      const saved = localStorage.getItem('shall.v3.modelId') || '';
+      if ([...model.options].some((o) => o.value === saved)) model.value = saved;
+      model.addEventListener('change', () => { if (model.value) localStorage.setItem('shall.v3.modelId', model.value); else localStorage.removeItem('shall.v3.modelId'); toast('Model preference saved for this browser.'); });
+    } catch { /* catalog optional */ }
+  }
+}
+
 async function init() {
   initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); bindStatic();
+  await initComposerSelectors();
   await loadProjects(); await loadRoles();
   renderHeader(); renderNav(); renderConversationList();
   await loadConversations();
-  $('#v3-composer-wrap').hidden = state.view !== 'chat';
+  $('#v3-composer-wrap').hidden = !['chat','code','game'].includes(state.view);
   await setView(state.view);
   await refreshBadges();
   renderAttachChips(); restoreDraft();

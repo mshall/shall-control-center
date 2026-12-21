@@ -307,3 +307,8 @@ All 25 phases + the Workforce extension are delivered (scoreboard: ✅ 26 · �
 8. **UX polish / advanced Command Center features:** attachments, prompt preview, worktree isolation, scheduled model discovery — optional backlog.
 
 Rules for any resuming agent: evidence before ✅, $0 spend, no external project access, stop dev servers before ending a session, update CURRENT_CHECKPOINT.md after each milestone.
+
+
+### V6.0 addendum merge and first slice (CP-093)
+
+Merged V6 registers; added Chat/Code/Game Studio primary tabs, Code landing, shared composer permission/model selects (preferences only), Game Studio project/deterministic GDD/engine discovery foundation. Next V6 priorities: real permission engine (Auto/Manual/Full Admin access enforcement), model invocation/fallback wiring, richer premium shell/state persistence, engine adapter verification and feasible playable reference game; see `V6_ACCEPTANCE_REGISTER.md`.

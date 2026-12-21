@@ -951,6 +951,10 @@ export function seedFullApplicationState(db, { dataDir }) {
     execution_permissions_json: '{"git":"read"}', max_concurrent_leases: 1, status: 'enrolled',
     last_heartbeat_at: T0, created_at: T0, updated_at: T0,
   });
+
+  insert('game_projects', { id: 'gp_syn_1', project_id: 'p_alpha', name: 'Synthetic Game', concept: 'Original synthetic test concept', genre: 'adventure', platforms_json: '["android","ios"]', engine: 'auto', status: 'concept', created_at: T0, updated_at: T0 });
+  insert('game_design_docs', { id: 'gdd_syn_1', game_id: 'gp_syn_1', version: 1, sections_json: '{"sections":{"gameTitle":"Synthetic Game"},"assumptions":[]}', status: 'draft', created_at: T0, updated_at: T0 });
+  insert('game_engine_registry', { id: 'eng_syn_unity', adapter_key: 'unity', name: 'Unity', version: '6000.0.0f1', install_path: '/Synthetic/Unity.app', status: 'detected', capabilities_json: '{}', detected_at: T0, updated_at: T0 });
   insert('compute_leases', {
     id: 'cl_syn_1', node_id: 'cn_syn_1', project_id: 'p_alpha', worker_id: 'synthetic-worker',
     task_ref: 'synthetic-task', classification: 'project_internal', status: 'active',

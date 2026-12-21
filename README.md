@@ -8,7 +8,7 @@ Local-first, provider-agnostic, model-agnostic, $0-additional-spending by defaul
 
 **Private development build — V4.0 governance slice on the V3 product foundation, 2026-12-21.**
 
-- **578 tests: 577 pass, 0 fail, 1 skipped** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`; skipped test is the uninitialized vendor submodule in the local symlink setup).
+- **579 tests: 578 pass, 0 fail, 1 skipped** (`node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js`; skipped test is the uninitialized vendor submodule in the local symlink setup).
 - Explicit project isolation, fail-closed repository/worktree directories, controlled local coding-agent loop with real diff/test verification, durable leased prompt scheduling/cancellation/recovery, loopback security fence, machine-local runtime state.
 - Read-only installed-agent discovery with persisted checkbox onboarding; DeepSeek Harness is an **honest manual handoff**, not an unattended agent.
 - Project-scoped worktree lifecycle API/UI, safe loopback operations CLI (`make start|stop|status|doctor`), knowledge governance, custom adapter config loader, loopback-only Ollama runtime management client, encrypted attachment backup/restore evidence, safe rich-response renderer wired for assistant messages, failover policy/routing modules and resource telemetry/scheduler modules.
@@ -22,6 +22,9 @@ See:
 - `docs/implementation/CURRENT_CHECKPOINT.md` — where work stands and how to resume
 - `docs/implementation/REQUIREMENTS_TRACEABILITY.md` — reconciled evidence/status for this mission
 - `docs/implementation/TEST_EVIDENCE.md` — automated/live/simulated evidence
+- `docs/implementation/V6_MASTER_REQUIREMENTS.md` — V6.0 unified workspace + Game Studio requirements (merged after V5)
+- `docs/implementation/V6_IMPLEMENTATION_ROADMAP.md` — V6 phases and current partial status
+- `docs/implementation/V6_ACCEPTANCE_REGISTER.md` — 35 mandatory V6 acceptance scenarios (mostly pending)
 - `docs/guides/PRIVATE_REMOTE_ACCESS.md` — phone/tablet access setup
 - `brand/shall-logo/` — animated Shall logo, base theme tokens, task-tree/time-report Timeline and demo
 - `DELIVERY.md` — delivery record and known limitations

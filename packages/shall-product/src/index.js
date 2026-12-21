@@ -695,3 +695,5 @@ export class InboxService {
     return { projectId, status, items, counts: { open: items.length, actions: bySource.action_item ?? 0, approvals: bySource.approval ?? 0, bySource, byProject } };
   }
 }
+
+export * from './gameStudio.js';

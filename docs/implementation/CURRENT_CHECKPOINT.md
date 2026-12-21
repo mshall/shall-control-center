@@ -1,5 +1,16 @@
 # Current Checkpoint
 
+## CP-2026-12-21-093 — V6.0 merged: three primary tabs + Game Studio project/GDD/engine foundation
+
+**Status: private development branch; 579 tests (578 pass, 1 skipped vendor submodule); V6.0 just started / partial; goal active (round 55 basis → V6 continuation).**
+
+- Added V6 registers (`V6_MASTER_REQUIREMENTS.md`, `V6_IMPLEMENTATION_ROADMAP.md`, `V6_ACCEPTANCE_REGISTER.md`, `UNIFIED_PRODUCT_ARCHITECTURE.md`, `V6_QA_REPORT.md`).
+- Existing V3 shell now has persistent primary tabs Chat / Code / Game Studio (`v3-primary-tabs`), stored active tab, Code landing links to existing engineering views, Game Studio landing + shared composer visible.
+- Composer has permission select exact labels Auto / Manual / Full Admin Access and model select AUTO first populated from `/api/v1/models`; preference persistence only (enforcement/invocation pending V6 phases).
+- Migration `0047_v6_game_studio`: `game_projects`, `game_design_docs`, `game_engine_registry`; `GameStudioService` and `/api/v1/game-studio` routes for games, deterministic draft GDD versions, engine list/discover/configure. Real browser QA: created game from composer, GDD modal, engine discover all not_detected on this Mac (honest onboarding), tabs and composer states, zero console errors/overflow.
+- Evidence `reports/evidence/v6-shell-game-studio-2026-12-21.json`, `reports/screenshots/v6-shell-game-studio.png`; `gameStudio.test.js`; full suite 579 / 578 pass / 1 skip.
+- Limits: permissions/model enforcement not wired; no engine projects/builds, creative studios, playable game, mobile builds, store or cost governance yet.
+
 ## CP-2026-12-21-092 — Per-node compute worker bearer token auth + rotation
 
 **Status: private development branch; 578 tests (577 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (55/500).**

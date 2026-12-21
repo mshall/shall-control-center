@@ -281,3 +281,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-057 — Compute worker actions authenticate with per-node hashed bearer tokens
 
 **Status:** Accepted · **Decision.** Migration `0046_compute_worker_tokens` adds worker_token_hash/issued_at to compute_nodes. Registration issues a one-time wt_ token, stores only its SHA-256 hash, returns token once (UI modal with copy). Heartbeat, lease acquire/renew/release require x-compute-worker-token matching the hash; legacy nodes without hashes remain allowed. Owner-only rotation endpoint replaces hash and invalidates the previous token; UI persists per-node tokens in localStorage for its own actions. No cryptographic signing, enrollment approval/expiry, OS keychain, worker install/LAN discovery/repo transfer/task execution/scheduling.
+
+
+## ADR-058 — V6 is an experience layer plus a first-class Game Studio module over the same runtime
+
+**Status:** Accepted · **Context:** V6 addendum requires three primary tabs (Chat/Code/Game Studio) without a second app, database, scheduler or model registry. **Decision:** Keep one runtime/store/scheduler/router; add primary tab shell/views and a GameStudioService module with migration 0047 (game_projects, versioned deterministic game_design_docs, game_engine_registry). Chat/Code reuse existing V2–V5 views; Game Studio starts with project + draft GDD + filesystem engine discovery/configure only. UI visible permission/model selects are preferences pending enforcement/invocation phases. No engine build, creative studio, playable game or store flow is claimed yet.

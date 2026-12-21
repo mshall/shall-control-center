@@ -1,0 +1,173 @@
+{
+  "tabs": [
+    {
+      "text": "◌ Chat",
+      "active": true,
+      "tab": "chat"
+    },
+    {
+      "text": "⌘ Code",
+      "active": false,
+      "tab": "code"
+    },
+    {
+      "text": "✦ Game Studio",
+      "active": false,
+      "tab": "game"
+    }
+  ],
+  "chatComposer": {
+    "hidden": false,
+    "permissionOptions": [
+      "Auto",
+      "Manual",
+      "Full Admin Access"
+    ],
+    "modelFirst": "AUTO — Recommended automatic routing",
+    "modelCount": 1,
+    "overflow": 0
+  },
+  "codeView": {
+    "title": "Code",
+    "hasBacklog": true,
+    "composerHidden": false,
+    "tabActive": true,
+    "stored": "code",
+    "overflow": 0
+  },
+  "gameHome": {
+    "title": "Game Studio",
+    "hasNoGames": true,
+    "composerHidden": false,
+    "tabActive": true,
+    "stored": "game",
+    "overflow": 0
+  },
+  "game": {
+    "id": "gp_8c1503ae-d21",
+    "projectId": "p_e4fdefe9",
+    "name": "Create an original lantern-and-forest mini adventure for Android and iOS",
+    "concept": "Create an original lantern-and-forest mini adventure for Android and iOS",
+    "genre": null,
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "engine": "auto",
+    "status": "concept",
+    "createdAt": "2026-12-21T10:28:51.779Z",
+    "updatedAt": "2026-12-21T10:28:51.779Z",
+    "gddVersionCount": 1,
+    "latestGdd": {
+      "id": "gdd_a0afa2b9-017",
+      "gameId": "gp_8c1503ae-d21",
+      "version": 1,
+      "status": "draft",
+      "sections": {
+        "gameTitle": "Create an original lantern-and-forest mini adventure for Android and iOS",
+        "concept": "Create an original lantern-and-forest mini adventure for Android and iOS",
+        "genre": "To be chosen",
+        "targetAudience": "Draft — to be defined with the owner and qualified game agents.",
+        "uniqueSellingProposition": "Draft — to be defined with the owner and qualified game agents.",
+        "coreGameplayLoop": "Draft — to be defined with the owner and qualified game agents.",
+        "secondaryGameplayLoops": "Draft — to be defined with the owner and qualified game agents.",
+        "playerObjectives": "Draft — to be defined with the owner and qualified game agents.",
+        "controls": "To be specified for touch and supported desktop input; validate playable controls before content scale-up.",
+        "camera": "To be specified with gameplay requirements; validate readability and performance.",
+        "mechanics": "Draft — to be defined with the owner and qualified game agents.",
+        "physics": "Draft — to be defined with the owner and qualified game agents.",
+        "playerProgression": "Draft — to be defined with the owner and qualified game agents.",
+        "characterDefinitions": "Draft — to be defined with the owner and qualified game agents.",
+        "worldStructure": "Draft — to be defined with the owner and qualified game agents.",
+        "story": "Draft — to be defined with the owner and qualified game agents.",
+        "levels": "No levels exist yet. Plan three original validation levels for the first playable milestone.",
+        "rewards": "Draft — to be defined with the owner and qualified game agents.",
+        "difficultyCurve": "Draft — to be defined with the owner and qualified game agents.",
+        "economy": "Draft — to be defined with the owner and qualified game agents.",
+        "audioDirection": "Draft — to be defined with the owner and qualified game agents.",
+        "visualDirection": "Draft — to be defined with the owner and qualified game agents.",
+        "accessibility": "Draft — to be defined with the owner and qualified game agents.",
+        "localization": "English and Arabic baseline requested unless the owner changes scope.",
+        "multiplayer": "Draft — to be defined with the owner and qualified game agents.",
+        "offlineBehavior": "Offline-first is the default assumption; confirm before adding online dependencies.",
+        "saveSystem": "Draft — to be defined with the owner and qualified game agents.",
+        "monetization": "Default: no paid spending, no live ads or real purchases in automated environments.",
+        "analytics": "Draft — to be defined with the owner and qualified game agents.",
+        "technicalArchitecture": "Target platforms: android, ios. Engine selection: to be recommended after real engine discovery.",
+        "deviceRequirements": "Draft — to be defined with the owner and qualified game agents.",
+        "performanceBudgets": "No measured performance yet; define device tiers and budgets before claiming mobile quality.",
+        "testing": "Validation requires automated tests and human playtesting; a concept or document is not a playable build.",
+        "releasePlan": "Release preparation only; no public submission or publishing without explicit owner authorization.",
+        "postLaunchOperations": "Draft — to be defined with the owner and qualified game agents."
+      },
+      "assumptions": [
+        "This GDD draft is generated deterministically from the owner prompt; it is not AI-authored detailed design and does not claim a playable build.",
+        "Scope baseline: platforms android, ios, engine auto.",
+        "Creative choices, asset licenses, budgets and engine capabilities still need confirmation before production."
+      ],
+      "createdAt": "2026-12-21T10:28:51.779Z",
+      "updatedAt": "2026-12-21T10:28:51.779Z"
+    }
+  },
+  "engines": [
+    {
+      "id": "eng_godot_9851839",
+      "adapterKey": "godot",
+      "name": "Godot",
+      "version": null,
+      "installPath": null,
+      "status": "not_detected",
+      "capabilities": {
+        "adapter": "godot",
+        "automationVerified": false
+      },
+      "detectedAt": "2026-12-21T10:28:51.927Z",
+      "updatedAt": "2026-12-21T10:28:51.927Z"
+    },
+    {
+      "id": "eng_unity_9851839",
+      "adapterKey": "unity",
+      "name": "Unity",
+      "version": null,
+      "installPath": null,
+      "status": "not_detected",
+      "capabilities": {
+        "adapter": "unity",
+        "automationVerified": false
+      },
+      "detectedAt": "2026-12-21T10:28:51.927Z",
+      "updatedAt": "2026-12-21T10:28:51.927Z"
+    },
+    {
+      "id": "eng_unreal_9851839",
+      "adapterKey": "unreal",
+      "name": "Unreal Engine",
+      "version": null,
+      "installPath": null,
+      "status": "not_detected",
+      "capabilities": {
+        "adapter": "unreal",
+        "automationVerified": false
+      },
+      "detectedAt": "2026-12-21T10:28:51.927Z",
+      "updatedAt": "2026-12-21T10:28:51.927Z"
+    }
+  ],
+  "uiAfterDiscover": "GAME STUDIO\nCreate an original game, with honest checkpoints.\n\nStart with a prompt: Shall records a game project and a deterministic GDD draft. No playable build, asset generation or engine edit is claimed until it actually runs.\n\n＋ New game project\nDiscover engines\nGame projects\nconcept\nCreate an original lantern-and-forest mini adventure for Android and iOS\nGDD v1 · 1 version(s)\n\nCreate an original lantern-and-forest mini adventure for Android and iOS\n\nandroid, ios · engine auto · genre unspecified\nOpen GDD\nNew GDD draft\nNo supported engine installation was detected. You can still create a game concept and GDD draft; real engine integration requires a local installation and verification.\nEngines on this Mac\nnot_detected\nGodot\nversion unknown\nNo installation detected on this Mac · automation not verified\nnot_detected\nUnity\nversion unknown\nNo installation detected on this Mac · automation not verified\nnot_detected\nUnreal Engine\nversion unknown\nNo installation detected on this Mac · automation not verified\nCurrent boundary\n\nThis V6 foundation records projects, draft GDD versions and engine adapter registration. It does not yet create engine projects, compile, generate characters, pr",
+  "gddModal": {
+    "title": "Create an original lantern-and-forest mini adventure for Android and iOS — GDD v1 (draft)",
+    "hasSections": true,
+    "hasDraft": true,
+    "overflow": 0
+  },
+  "chatReturn": {
+    "stored": "chat",
+    "composerHidden": false
+  },
+  "afterReload": {
+    "tabActive": "chat",
+    "viewClass": "view chat-view",
+    "hash": "#chat"
+  },
+  "consoleErrors": []
+}
