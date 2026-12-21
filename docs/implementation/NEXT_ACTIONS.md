@@ -103,6 +103,10 @@ Audited all 33 views in Command light/dark desktop and dark mobile 390×844, plu
 
 Updated the unified traceability index and legacy register headers to current V5 partial-foundations status; added `V5_ROADMAP.md` with capability map, evidence links, remaining gaps and phases V5.1–V5.3. Next: populate representative data for all-module acceptance, accessibility/RTL work and separate security/feasibility gates for real computer use, worker execution and payments.
 
+### Accessibility QA update (CP-061)
+
+axe-core audit across all 33 views in light desktop, dark desktop and dark mobile 390×844 (99 view-states). Fixed 87 serious nodes (brand/palette accessible-name mismatch, conversation list focusability) in `v3-shell.js`; re-audit zero violations. Evidence + `V5_QA_REPORT.md` updated. Next: populated-data axe audit including open modals/palettes, manual keyboard/screen-reader checks and Arabic/RTL localization.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)

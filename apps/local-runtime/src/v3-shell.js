@@ -20,11 +20,11 @@ export function renderV3Shell({ brand } = {}) {
 <div id="v3-app" class="v3-app">
   <aside id="v3-sidebar" class="sidebar" aria-label="Workspace navigation">
     <div class="side-head">
-      <a class="brand" href="/v3" aria-label="${name} workspace">
+      <a class="brand" href="/v3">
         <span class="brand-mark" aria-hidden="true">S</span>
         <span class="brand-name">Shall</span>
       </a>
-      <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar">⇤</button>
+      <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar (⇤)">⇤</button>
     </div>
     <button class="new-chat" id="v3-new-chat"><span aria-hidden="true">＋</span> New chat <kbd>⌘N</kbd></button>
     <button class="side-search" id="v3-search-open"><span aria-hidden="true">⌕</span> Search <kbd>⌘K</kbd></button>
@@ -35,12 +35,12 @@ export function renderV3Shell({ brand } = {}) {
     </div>
     <div class="side-section grow">
       <div class="side-label">Recents</div>
-      <div id="v3-conversations" class="conversation-list"></div>
+      <div id="v3-conversations" class="conversation-list" role="navigation" aria-label="Recent conversations" tabindex="0"></div>
     </div>
     <div class="side-foot">
       <div class="avatar" aria-hidden="true">O</div>
       <div class="side-user"><strong>Owner</strong><span id="v3-host-state">Local workspace</span></div>
-      <button class="icon-btn" id="v3-theme-toggle" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      <button class="icon-btn" id="v3-theme-toggle" title="Toggle theme" aria-label="Toggle theme (◐)">◐</button>
     </div>
   </aside>
   <div id="v3-scrim" class="scrim" hidden></div>
@@ -62,8 +62,8 @@ export function renderV3Shell({ brand } = {}) {
         <select id="v3-project-select" class="soft-select" title="Project"></select>
         <label class="sr-only" for="v3-agent-select">Agent</label>
         <select id="v3-agent-select" class="soft-select" title="Agent"><option value="">Automatic agent</option></select>
-        <button class="icon-btn" id="v3-panel-toggle" title="Toggle context panel" aria-label="Toggle context panel">◧</button>
-        <button class="icon-btn" id="v3-palette-open" title="Command palette (⌘K)" aria-label="Command palette">⌘K</button>
+        <button class="icon-btn" id="v3-panel-toggle" title="Toggle context panel" aria-label="Toggle context panel (◧)">◧</button>
+        <button class="icon-btn" id="v3-palette-open" title="Command palette (⌘K)">⌘K</button>
       </div>
     </header>
     <section id="v3-view" class="view" aria-live="polite"></section>

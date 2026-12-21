@@ -37,6 +37,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-qa-command-2026-12-21.json`
 - `reports/evidence/v5-qa-responsive-2026-12-21.json`
 - `reports/evidence/v5-qa-modes-2026-12-21.json`
+- `reports/evidence/v5-qa-axe-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -46,9 +47,26 @@ For every view the audit recorded document horizontal overflow, view internal ov
 ## Honest limits of this QA
 
 - This is a **layout/navigation smoke audit with an empty project**, not populated-data end-to-end coverage for all 33 views. Prior slice-specific browser audits cover populated flows for the newer V5 modules; older V4/V3 flows have unit/integration coverage and prior screenshots.
-- It does **not** validate WCAG conformance, full keyboard/screen-reader flows, Arabic localisation or RTL direction, colour contrast measurements, mobile touch interactions, performance budgets or Safari/Firefox.
+- It does **not** validate full WCAG conformance, full keyboard/screen-reader flows, Arabic localisation or RTL direction, manual colour contrast review, mobile touch interactions, performance budgets or Safari/Firefox.
 - **No Arabic/RTL localisation** has been implemented/audited; the UI shell and V5 module labels are English-only.
 - Audit viewports: 1440×1000 and 390×844 only (no tablet/4K).
+
+## Automated WCAG/accessibility audit (axe-core)
+
+Added an axe-core audit of every registered view in **three states**: Command mode warm light 1440×1000, Command mode refined dark 1440×1000 and Command mode refined dark 390×844 (33 views × 3 = 99 view-states). Tags scanned: `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`.
+
+**Initial run:** 87 affected nodes from two serious rule types — `label-content-name-mismatch` (brand link, command-palette button) and `scrollable-region-focusable` (`#v3-conversations` scrollable Recent list without keyboard focus).
+
+**Fixes in `v3-shell.js`:**
+
+- derived the brand link's accessible name from its content (removed conflicting `aria-label`);
+- command-palette button now uses its title as accessible name (matching visible ⌘K) instead of a shorter label;
+- sidebar collapse/theme/panel buttons now include their visible glyph in the accessible name;
+- Recent conversations list is keyboard focusable (`tabindex="0"`) and labelled `role="navigation"` / `aria-label="Recent conversations"`.
+
+**Re-audit:** **0 violation nodes / 0 violation types in all 99 view-states**. Evidence: `reports/evidence/v5-qa-axe-2026-12-21.json`.
+
+**Limits of axe audit:** automated checks only, with an empty project and without open modals/palettes/forms; they do not prove WCAG conformance, screen-reader usability, full keyboard interaction paths, meaningful focus order, or dynamic-state accessibility. Contrast was checked by axe on visible empty states only.
 
 ## Remaining V5 gaps after this QA
 

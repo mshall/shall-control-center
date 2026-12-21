@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-21-061 — V5 automated WCAG/accessibility audit and shell fixes
+
+**Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
+
+- axe-core audit (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) of 33 views in 3 states: Command warm light desktop, refined dark desktop, refined dark mobile 390×844 (99 view-states).
+- Initial: 87 affected nodes, serious `label-content-name-mismatch` (brand link, palette button) and `scrollable-region-focusable` (#v3-conversations).
+- Fixed in `v3-shell.js`: brand name derived from content (removed conflicting aria-label), palette uses title as accessible name, sidebar icon buttons include visible glyph, conversation list focusable + nav label.
+- Re-audit: 0 violation nodes/types across all 99 view-states. Evidence `reports/evidence/v5-qa-axe-2026-12-21.json`, details in `V5_QA_REPORT.md`. Limits: automated, empty-project, closed-modal; not full WCAG/manual screen-reader/keyboard or Arabic/RTL.
+
 ## CP-2026-12-21-060 — V5 registers/roadmap reconciliation (docs-only)
 
 **Status: private development branch; 569 tests (568 pass, 1 skipped vendor submodule); V5.0 partially delivered.**
