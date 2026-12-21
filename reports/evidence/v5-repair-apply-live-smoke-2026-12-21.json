@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "projectId": "p_0dc1ca42",
+  "appliedStatus": "queued",
+  "rolledStatus": "running",
+  "applyResultShown": true,
+  "rollbackResultShown": true,
+  "consoleErrors": [],
+  "limits": [
+    "Live Chromium smoke against a temporary runtime data dir with a synthetic stale prompt_run fixture.",
+    "Apply and rollback executed via owner-confirmed Diagnose modal; rollback only restores untouched requeued rows."
+  ]
+}

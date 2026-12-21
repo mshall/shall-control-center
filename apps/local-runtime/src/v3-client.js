@@ -2514,8 +2514,27 @@ async function diagnoseShall() {
           const box = $('#hrp-result'); if (!box) return;
           box.innerHTML = `<div class="section-heading muted small" style="margin-top:8px;">${dryRun ? 'Preview' : 'Plan'} · ${esc(plan.status)}${plan.planId ? ' · ' + esc(plan.planId) : ''}</div><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:26vh;overflow:auto;">${esc(JSON.stringify(plan, null, 2))}</pre>${plan.persisted ? `<div class="row" style="margin-top:6px;"><button class="btn small primary" id="hrp-apply">Apply plan now…</button><button class="btn small ghost" id="hrp-rollback">Rollback…</button></div>` : ''}`;
           if (plan.persisted) {
-            $('#hrp-apply').onclick = async () => { if (!confirm('Apply this repair plan now? It will requeue stale leases using compare-and-swap and write an audit record.')) return; try { await post(`/api/v1/health/repairs/${encodeURIComponent(plan.planId)}/apply`, { confirm: true, reason: $('#hrp-reason')?.value.trim() || '' }); toast('Repair plan apply recorded.'); await diagnoseShall(); } catch (error) { toast(error.message); } };
-            $('#hrp-rollback').onclick = async () => { if (!confirm('Roll back this repair plan? Only untouched requeued rows are restored; backups are append-only.')) return; try { await post(`/api/v1/health/repairs/${encodeURIComponent(plan.planId)}/rollback`, { confirm: true, reason: $('#hrp-reason')?.value.trim() || '' }); toast('Repair rollback recorded.'); await diagnoseShall(); } catch (error) { toast(error.message); } };
+            const bindRollback = () => {
+              const btn = $('#hrp-rollback'); if (!btn) return;
+              btn.onclick = async () => {
+                if (!confirm('Roll back this repair plan? Only untouched requeued rows are restored; backups are append-only.')) return;
+                try {
+                  const rolled = await post(`/api/v1/health/repairs/${encodeURIComponent(plan.planId)}/rollback`, { confirm: true, reason: $('#hrp-reason')?.value.trim() || '' });
+                  toast('Repair rollback recorded.');
+                  const b = $('#hrp-result'); if (b) b.innerHTML = `<div class="section-heading muted small" style="margin-top:8px;">Rollback result · ${esc(rolled.status || 'recorded')}</div><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:26vh;overflow:auto;">${esc(JSON.stringify(rolled, null, 2))}</pre>`;
+                } catch (error) { toast(error.message); }
+              };
+            };
+            bindRollback();
+            $('#hrp-apply').onclick = async () => {
+              if (!confirm('Apply this repair plan now? It will requeue stale leases using compare-and-swap and write an audit record.')) return;
+              try {
+                const applied = await post(`/api/v1/health/repairs/${encodeURIComponent(plan.planId)}/apply`, { confirm: true, reason: $('#hrp-reason')?.value.trim() || '' });
+                toast('Repair plan apply recorded.');
+                const b = $('#hrp-result'); if (b) b.innerHTML = `<div class="section-heading muted small" style="margin-top:8px;">Apply result · ${esc(applied.status || 'recorded')}</div><pre style="white-space:pre-wrap;font-size:11px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px;max-height:26vh;overflow:auto;">${esc(JSON.stringify(applied, null, 2))}</pre><div class="row" style="margin-top:6px;"><button class="btn small ghost" id="hrp-rollback">Rollback…</button></div>`;
+                bindRollback();
+              } catch (error) { toast(error.message); }
+            };
           }
         } catch (error) { toast(error.message); }
       };

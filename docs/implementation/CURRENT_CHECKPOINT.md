@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-170 — Repair apply/rollback UI refinement + live end-to-end smoke; 753 tests
+
+**Status: goal active round 18; #35/BR-09 still Partial.**
+
+- Refined Diagnose Shall repair UI: apply no longer replaces the result/modal via re-diagnose; it shows **Apply result** JSON and keeps a reachable **Rollback…** button; rollback shows **Rollback result** JSON. No automatic repair behavior added.
+- Live Chromium smoke on a **scheduler-disabled** temp runtime (`createApp({ autoStartScheduler:false })`) with a synthetic stale prompt_run: create plan → apply → DB row `queued` → rollback → DB row `running`; `consoleErrors=[]`. Earlier failed smoke was due the temp server's prompt scheduler claiming the requeued run, not a repair failure; fixed harness disables scheduler.
+- Evidence `reports/evidence/v5-repair-apply-live-smoke-2026-12-21.json` (`ok=true`, `appliedStatus=queued`, `rolledStatus=running`); screenshots `reports/screenshots/v5-health-repair-applied.png`, `reports/screenshots/v5-health-repair-rolledback.png`. Target + full suite green: **753 tests, 752 pass, 0 fail, 1 skipped**.
+
 ## CP-2026-12-21-169 — Live browser smoke: Compute Claim & receipt modal; 753 tests
 
 **Status: goal active round 17; #35/BR-09 still Partial.**
