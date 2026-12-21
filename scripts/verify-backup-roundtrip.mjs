@@ -929,6 +929,13 @@ export function seedFullApplicationState(db, { dataDir }) {
     title: 'Synthetic preview page', text_snippet: 'Synthetic page text', actor: 'u_owner', created_at: T0,
   });
 
+  insert('preview_script_runs', {
+    id: 'pscript_syn_1', session_id: 'ps_syn_1', project_id: 'p_alpha',
+    steps_json: '[{\"type\":\"navigate\",\"url\":\"http://127.0.0.1/synthetic\"}]', status: 'completed',
+    final_url: 'http://127.0.0.1/synthetic/#home', title: 'Synthetic preview page', text_snippet: 'Synthetic page text',
+    actor: 'u_owner', created_at: T0,
+  });
+
   insert('compute_nodes', {
     id: 'cn_syn_1', owner_user_id: 'u_owner', name: 'Synthetic compute node', os: 'macOS', arch: 'arm64',
     cpu_cores: 8, memory_gb: 16, gpu: 'Apple Silicon synthetic', local_runtimes_json: '["ollama"]',

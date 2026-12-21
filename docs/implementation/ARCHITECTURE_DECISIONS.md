@@ -226,3 +226,8 @@ Agent discovery is read-only over documented command/config locations and the pl
 ## ADR-046 — Preview navigate and single CSS click run in isolated headless Chrome under explicit owner action
 
 **Status:** Accepted · **Decision.** Migration `0040_preview_browser_actions` adds `preview_sessions.current_url` and `preview_actions`. Owner-triggered navigate/click require an active/owner_control browser session, absolute http(s) URL on an authorized host, validated selector and Chrome. Each action launches an isolated temporary Chrome profile via CDP, validates final URL host, records action metadata/text snippet, and updates current_url. This is not a persistent stream, multi-step automation, form typing, network-level host interception or agent-initiated computer use.
+
+
+## ADR-047 — Preview scripts are bounded owner-triggered batches in one isolated Chrome profile, not autonomous agents
+
+**Status:** Accepted · **Decision.** Migration `0041_preview_script_runs` stores 1–12 step JSON runs (navigate authorized URL, click/fill selector, wait 0–3000ms) with completed/failed status, final URL/title/text snippet/error. Validation happens before launch; runner uses an ephemeral Chrome profile via CDP; final URL host is rechecked; no channels/loops/conditions, network-level host interception, upload/hover/drag/shortcuts or agent/schedule initiation exist. Both completed and runner-failed runs are retained; pre-launch rejected requests create no run row.

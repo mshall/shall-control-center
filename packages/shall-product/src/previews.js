@@ -53,7 +53,7 @@ async function runBrowserAction({ chromePath, url, selector = null, timeoutMs = 
     for (let i = 0; i < 80; i += 1) { const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') break; await sleep(100); }
     await sleep(300);
     if (selector) {
-      const expression = `(()=>{try{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return {ok:false,error:'selector not found'};el.click();return {ok:true};}catch(e){return {ok:false,error:'invalid selector: '+e.message};}})()`;
+      const expression = `(()=>{try{const el=document.querySelector(${JSON.stringify(selector)});if(!el)return {ok:false,error:'selector did not match any element'};el.click();return {ok:true};}catch(e){return {ok:false,error:'invalid selector: '+e.message};}})()`;
       const clicked = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
       if (!clicked.result?.value?.ok) throw new Error(clicked.result?.value?.error || 'preview click failed');
       await sleep(600);
@@ -75,10 +75,58 @@ async function runBrowserAction({ chromePath, url, selector = null, timeoutMs = 
     try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort cleanup */ }
   }
 }
+async function runBrowserSteps({ chromePath, startUrl, steps, timeoutMs = 30000 }) {
+  const profile = mkdtempSync(join(tmpdir(), 'shall-preview-script-')); let child = null; let ws = null; let stderr = ''; let timer = null;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const work = (async () => {
+    child = spawn(chromePath, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-2000); });
+    for (let i = 0; i < 120 && !existsSync(join(profile, 'DevToolsActivePort')); i += 1) { if (child.exitCode != null) break; await sleep(50); }
+    const lines = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').trim().split('\n');
+    ws = new WebSocket(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
+    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('preview browser connection failed')); });
+    let seq = 0; const pending = new Map();
+    ws.onmessage = (event) => { const message = JSON.parse(event.data); if (message.id && pending.has(message.id)) { const { resolve, reject } = pending.get(message.id); pending.delete(message.id); message.error ? reject(new Error(message.error.message)) : resolve(message.result); } };
+    const send = (method, params = {}, sessionId = null) => new Promise((resolve, reject) => { const id = ++seq; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
+    const { targetId } = await send('Target.createTarget', { url: startUrl });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    await send('Page.enable', {}, sessionId); await send('Runtime.enable', {}, sessionId);
+    const waitReady = async () => { for (let i = 0; i < 80; i += 1) { const r = await send('Runtime.evaluate', { expression: 'document.readyState', returnByValue: true }, sessionId); if (r.result?.value === 'complete') return; await sleep(100); } };
+    await waitReady(); await sleep(250);
+    for (const step of steps) {
+      if (step.type === 'navigate') { await send('Page.navigate', { url: step.url }, sessionId); await sleep(150); await waitReady(); await sleep(300); }
+      else if (step.type === 'click') {
+        const expression = `(()=>{try{const el=document.querySelector(${JSON.stringify(step.selector)});if(!el)return {ok:false,error:'selector did not match any element'};el.click();return {ok:true};}catch(e){return {ok:false,error:'invalid selector: '+e.message};}})()`;
+        const clicked = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
+        if (!clicked.result?.value?.ok) throw new Error(clicked.result?.value?.error || 'preview click failed');
+        await sleep(500); await waitReady();
+      } else if (step.type === 'fill') {
+        const expression = `(()=>{try{const el=document.querySelector(${JSON.stringify(step.selector)});if(!el)return {ok:false,error:'selector did not match any element'};const proto=el instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:el instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;if(setter)setter.call(el,${JSON.stringify(step.value)});else el.value=${JSON.stringify(step.value)};el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return {ok:true};}catch(e){return {ok:false,error:e.message};}})()`;
+        const filled = await send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
+        if (!filled.result?.value?.ok) throw new Error(filled.result?.value?.error || 'preview fill failed');
+        await sleep(180);
+      } else if (step.type === 'wait') { await sleep(step.ms); }
+    }
+    const info = await send('Runtime.evaluate', { expression: 'JSON.stringify({url:location.href,title:document.title,text:(document.body?.innerText||"").slice(0,240)})', returnByValue: true }, sessionId);
+    const parsed = JSON.parse(info.result?.value || '{}');
+    return { url: parsed.url, title: parsed.title, textSnippet: parsed.text ?? null };
+  })();
+  try {
+    return await Promise.race([work, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`preview script timed out after ${timeoutMs}ms`)), timeoutMs); })]);
+  } catch (error) {
+    throw new Error(`${error.message}${stderr ? ` :: ${stderr.slice(-300)}` : ''}`);
+  } finally {
+    if (timer) clearTimeout(timer); work.catch(() => {});
+    try { ws?.close(); } catch { /* already closed */ }
+    try { child?.kill('SIGKILL'); } catch { /* already gone */ }
+    await sleep(120);
+    try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort cleanup */ }
+  }
+}
 
 export class PreviewService {
-  constructor(db, { dataDir = null, chromePath = process.env.SHALL_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', captureRunner = null, actionRunner = null } = {}) {
-    this.db = db; this.dataDir = dataDir; this.chromePath = chromePath; this.captureRunner = captureRunner; this.actionRunner = actionRunner;
+  constructor(db, { dataDir = null, chromePath = process.env.SHALL_CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', captureRunner = null, actionRunner = null, scriptRunner = null } = {}) {
+    this.db = db; this.dataDir = dataDir; this.chromePath = chromePath; this.captureRunner = captureRunner; this.actionRunner = actionRunner; this.scriptRunner = scriptRunner;
   }
   #row(id) { return this.db.prepare('SELECT * FROM preview_sessions WHERE id = ?').get(id) ?? null; }
   #events(id) {
@@ -91,6 +139,12 @@ export class PreviewService {
   }
   #actions(id) {
     return this.db.prepare('SELECT * FROM preview_actions WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 100').all(id).map((r) => this.#actionView(r));
+  }
+  #scriptRuns(id) {
+    return this.db.prepare('SELECT * FROM preview_script_runs WHERE session_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 50').all(id).map((r) => this.#scriptView(r));
+  }
+  #scriptView(r) {
+    return { id: r.id, sessionId: r.session_id, projectId: r.project_id, steps: JSON.parse(r.steps_json || '[]'), status: r.status, finalUrl: r.final_url ?? null, title: r.title ?? null, textSnippet: r.text_snippet ?? null, error: r.error ?? null, actor: r.actor, createdAt: r.created_at };
   }
   #actionView(r) {
     return { id: r.id, sessionId: r.session_id, projectId: r.project_id, actionType: r.action_type, target: r.target, status: r.status, finalUrl: r.final_url ?? null, title: r.title ?? null, textSnippet: r.text_snippet ?? null, error: r.error ?? null, actor: r.actor, createdAt: r.created_at };
@@ -116,6 +170,7 @@ export class PreviewService {
       labels: { recordType: 'preview_control_state', streamingImplemented: false },
       captures: this.#captures(row.id),
       actions: this.#actions(row.id),
+      scriptRuns: this.#scriptRuns(row.id),
     };
     if (includeEvents) out.events = this.#events(row.id);
     return out;
@@ -248,6 +303,46 @@ export class PreviewService {
     if (!result?.url) throw new Error('preview click returned no URL');
     const finalUrl = new URL(result.url); this.#browserTarget(row, finalUrl.href);
     return this.#recordAction(row, 'click', sel, actor, { ...result, url: finalUrl.href });
+  }
+  async runSteps(id, { steps, actor = 'owner', timeoutMs = 30000 } = {}) {
+    const row = this.#browserSession(id);
+    if (!Array.isArray(steps) || steps.length === 0 || steps.length > 12) throw new Error('steps must be an array of 1–12 actions');
+    const normalized = []; let hasUrl = Boolean(row.current_url);
+    for (let i = 0; i < steps.length; i += 1) {
+      const st = steps[i];
+      if (!st || typeof st !== 'object' || Array.isArray(st)) throw new Error(`step ${i + 1} must be an object`);
+      if (st.type === 'navigate') { const target = this.#browserTarget(row, st.url); normalized.push({ type: 'navigate', url: target.href }); hasUrl = true; }
+      else if (st.type === 'click') {
+        if (!hasUrl) throw new Error(`step ${i + 1} requires a current URL; include a navigate step first`);
+        const sel = text(st.selector, `steps[${i}].selector`, 300, true);
+        if (/[\u0000-\u001f\u007f]/.test(sel)) throw new Error(`step ${i + 1} selector must not contain control characters`);
+        normalized.push({ type: 'click', selector: sel });
+      } else if (st.type === 'fill') {
+        if (!hasUrl) throw new Error(`step ${i + 1} requires a current URL; include a navigate step first`);
+        const sel = text(st.selector, `steps[${i}].selector`, 300, true);
+        if (/[\u0000-\u001f\u007f]/.test(sel)) throw new Error(`step ${i + 1} selector must not contain control characters`);
+        if (typeof st.value !== 'string' || st.value.length > 4000) throw new Error(`step ${i + 1} value must be text of at most 4000 characters`);
+        normalized.push({ type: 'fill', selector: sel, value: st.value });
+      } else if (st.type === 'wait') {
+        const ms = Number(st.ms); if (!Number.isInteger(ms) || ms < 0 || ms > 3000) throw new Error(`step ${i + 1} ms must be an integer between 0 and 3000`);
+        normalized.push({ type: 'wait', ms });
+      } else throw new Error(`step ${i + 1} has an unsupported type`);
+    }
+    const startUrl = row.current_url || (normalized[0].type === 'navigate' ? normalized[0].url : null);
+    if (!startUrl) throw new Error('preview has no current URL; include a navigate step first');
+    let result;
+    try {
+      result = await (this.scriptRunner ?? runBrowserSteps)({ chromePath: this.chromePath, startUrl, steps: normalized, timeoutMs });
+      if (!result?.url) throw new Error('preview script returned no URL');
+      this.#browserTarget(row, result.url);
+    } catch (error) {
+      this.db.prepare('INSERT INTO preview_script_runs (id,session_id,project_id,steps_json,status,error,actor,created_at) VALUES (?,?,?,?,?,?,?,?)').run(`pscript_${randomUUID().slice(0, 12)}`, row.id, row.project_id, JSON.stringify(normalized), 'failed', String(error.message).slice(0, 4000), actor || 'owner', now());
+      throw error;
+    }
+    const at = now(); const runId = `pscript_${randomUUID().slice(0, 12)}`;
+    this.db.prepare('INSERT INTO preview_script_runs (id,session_id,project_id,steps_json,status,final_url,title,text_snippet,actor,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(runId, row.id, row.project_id, JSON.stringify(normalized), 'completed', result.url, result.title ?? null, result.textSnippet ?? null, actor || 'owner', at);
+    this.db.prepare('UPDATE preview_sessions SET current_url=?, last_activity_at=?, updated_at=? WHERE id=?').run(result.url, at, at, row.id);
+    return this.#scriptView(this.db.prepare('SELECT * FROM preview_script_runs WHERE id = ?').get(runId));
   }
   listCaptures(id) {
     if (!this.#row(id)) throw new Error('preview session not found');

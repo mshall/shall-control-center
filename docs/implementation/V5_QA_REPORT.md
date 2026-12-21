@@ -55,6 +55,7 @@ For every view the audit recorded document horizontal overflow, view internal ov
 - `reports/evidence/v5-preview-multiviewport-2026-12-21.json`
 - `reports/evidence/v5-preview-annotation-edit-2026-12-21.json`
 - `reports/evidence/v5-preview-actions-2026-12-21.json`
+- `reports/evidence/v5-preview-scripts-2026-12-21.json`
 - `reports/screenshots/v5-qa-command.png`
 - `reports/screenshots/v5-qa-command-dark.png`
 - `reports/screenshots/v5-qa-mobile-dark.png`
@@ -248,6 +249,14 @@ Added owner-triggered **Navigate…** and **Click element…** actions driving i
 **Playwright real run:** navigate default local URL → final `http://127.0.0.1:3949/#chat`, title `Shall Control Center — Workspace`, text snippet captured; Click element with `[data-view="settings"]` → final `…/#settings`, UI Current page updated and Page actions (2) shown. Unauthorized `https://evil.invalid/` navigate → HTTP 400, action count stayed 2; zero console errors/overflow. Evidence: `reports/evidence/v5-preview-actions-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-actions-ui.png`.
 
 **Limits:** one owner-triggered navigate or single CSS click per isolated browser run; no multi-step autonomous loop, typing/form fill, hover/drag, screenshot interpretation, streaming or agent-initiated computer use. No network-level host blocking beyond URL validation (a clicked page could theoretically navigate externally inside the ephemeral profile before recheck); no touch/DPR emulation or desktop/emulator actions. Chrome required.
+
+## Bounded multi-step preview script run QA (navigate / fill / click / wait)
+
+Added **Run steps…** modal and `POST /api/v1/previews/:id/run`: owner-triggered 1–12 JSON steps (`navigate`, `click`, `fill`, `wait` ≤3000ms) executed sequentially in one isolated headless Chrome profile; validated URLs/selectors/values; stores completed/failed script runs and updates current URL. No autonomous scheduling/agent trigger.
+
+**Playwright with a local form page:** Run steps modal executed navigate → fill `#name` with `Shall` → click `#go` → wait 100ms; recorded run completed, title `Preview Form QA`, text snippet `Form preview / Submit / Hello Shall`, UI Script runs (1) completed, current URL form page, zero console errors/overflow. Unauthorized navigate step → 400 and run count stayed 1; missing selector click → 400 and a failed script run was recorded with the selector error. Evidence: `reports/evidence/v5-preview-scripts-2026-12-21.json`; screenshot `reports/screenshots/v5-preview-scripts-ui.png`.
+
+**Limits:** one bounded owner-triggered batch, no loops/conditionals/scripting language/agent initiation, no network-level host interception, no file upload/hover/drag/keyboard shortcuts, no scheduled/repeated runs; Chrome required and stderr can appear in failure detail.
 
 ## Remaining V5 gaps after this QA
 

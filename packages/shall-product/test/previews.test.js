@@ -135,3 +135,26 @@ test('preview browser navigate/click uses injected runner only within authorized
     await assert.rejects(() => svc.navigate(s.id, { url: 'https://synthetic.example.invalid/' }), /requires an active session/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('preview script runs validate bounded steps and record completed/failed script evidence', async () => {
+  const db = setup(); const calls = [];
+  const svc = new PreviewService(db, { scriptRunner: async (args) => { calls.push(args); return { url: 'https://synthetic.example.invalid/#done', title: 'Done', textSnippet: 'Hello Shall' }; } });
+  const s = svc.createSession(browserSession());
+  await assert.rejects(() => svc.runSteps(s.id, { steps: [] }), /1–12 actions/);
+  await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'click', selector: 'body' }] }), /requires a current URL/);
+  await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'navigate', url: 'https://evil.invalid/' }] }), /authorized domains/);
+  const run = await svc.runSteps(s.id, { steps: [{ type: 'navigate', url: 'https://synthetic.example.invalid/form' }, { type: 'fill', selector: '#name', value: 'Shall' }, { type: 'click', selector: '#go' }, { type: 'wait', ms: 100 }] });
+  assert.equal(run.status, 'completed'); assert.equal(run.finalUrl, 'https://synthetic.example.invalid/#done'); assert.equal(run.textSnippet, 'Hello Shall'); assert.equal(run.steps.length, 4); assert.equal(run.steps[1].value, 'Shall');
+  assert.equal(calls[0].startUrl, 'https://synthetic.example.invalid/form'); assert.equal(calls[0].steps[2].type, 'click');
+  const session = svc.getSession(s.id); assert.equal(session.currentUrl, 'https://synthetic.example.invalid/#done'); assert.equal(session.scriptRuns.length, 1);
+  const waitRun = await svc.runSteps(s.id, { steps: [{ type: 'wait', ms: 20 }] }); assert.equal(waitRun.status, 'completed'); assert.equal(calls[1].startUrl, 'https://synthetic.example.invalid/#done');
+  await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'fill', selector: '#name', value: 42 }] }), /value must be text/);
+  await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'wait', ms: 3001 }] }), /between 0 and 3000/);
+  await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'click', selector: 'a\nb' }] }), /control characters/);
+  await assert.rejects(() => svc.runSteps(s.id, { steps: [{ type: 'made_up' }] }), /unsupported type/);
+  await assert.rejects(() => svc.runSteps(s.id, { steps: Array.from({ length: 13 }, () => ({ type: 'wait', ms: 1 })) }), /1–12 actions/);
+  const failing = new PreviewService(db, { scriptRunner: async () => { throw new Error('synthetic runner failure'); } });
+  const s2 = failing.createSession(browserSession({ title: 'Failing script session' }));
+  await assert.rejects(() => failing.runSteps(s2.id, { steps: [{ type: 'navigate', url: 'https://synthetic.example.invalid/' }] }), /synthetic runner failure/);
+  assert.equal(failing.getSession(s2.id).scriptRuns.length, 1); assert.equal(failing.getSession(s2.id).scriptRuns[0].status, 'failed'); assert.match(failing.getSession(s2.id).scriptRuns[0].error, /synthetic runner failure/);
+});

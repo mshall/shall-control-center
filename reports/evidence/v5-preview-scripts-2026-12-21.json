@@ -1,0 +1,62 @@
+{
+  "run": {
+    "id": "pscript_a91e333c-17c",
+    "sessionId": "ps_04637764-5e7",
+    "projectId": "p_b7028e4e",
+    "steps": [
+      {
+        "type": "navigate",
+        "url": "http://127.0.0.1:3946/"
+      },
+      {
+        "type": "fill",
+        "selector": "#name",
+        "value": "Shall"
+      },
+      {
+        "type": "click",
+        "selector": "#go"
+      },
+      {
+        "type": "wait",
+        "ms": 100
+      }
+    ],
+    "status": "completed",
+    "finalUrl": "http://127.0.0.1:3946/",
+    "title": "Preview Form QA",
+    "textSnippet": "Form preview\nSubmit\nHello Shall",
+    "error": null,
+    "actor": "owner",
+    "createdAt": "2026-12-21T10:04:30.964Z"
+  },
+  "uiAfterRun": {
+    "hasScriptRuns": true,
+    "hasCompleted": true,
+    "hasFormUrl": true,
+    "overflow": 0
+  },
+  "badNavStatus": 400,
+  "runsAfterBad": 1,
+  "badClickStatus": 400,
+  "failedRun": {
+    "id": "pscript_fdc928e0-842",
+    "sessionId": "ps_04637764-5e7",
+    "projectId": "p_b7028e4e",
+    "steps": [
+      {
+        "type": "click",
+        "selector": "#missing"
+      }
+    ],
+    "status": "failed",
+    "finalUrl": null,
+    "title": null,
+    "textSnippet": null,
+    "error": "selector did not match any element :: CVReturn: -6670\n[12496:106300932:1221/140431.899715:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\n[12496:106300932:1221/140431.899786:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670\n",
+    "actor": "owner",
+    "createdAt": "2026-12-21T10:04:32.270Z"
+  },
+  "sessionCurrentUrl": "http://127.0.0.1:3946/",
+  "consoleErrors": []
+}

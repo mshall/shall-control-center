@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-21-081 — Bounded multi-step preview script runs (navigate/fill/click/wait)
+
+**Status: private development branch; 577 tests (576 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (44/500).**
+
+- Migration `0041_preview_script_runs`; `PreviewService.runSteps` validates 1–12 JSON steps (`navigate` authorized URL, `click` selector, `fill` selector+text≤4000, `wait` 0–3000ms), requires current URL before input, runs sequentially in one isolated headless Chrome profile, rechecks final URL host, records completed or failed runs and updates currentUrl.
+- API `POST /api/v1/previews/:id/run`, `GET …/script-runs`; UI **Run steps…** JSON modal, Script runs history. Real Chrome QA on local form: navigate→fill `Shall`→click→wait → completed, title `Preview Form QA`, snippet `Form preview / Submit / Hello Shall`, UI Script runs (1); unauthorized navigate 400/no new run; missing selector 400/failed run recorded; zero errors/overflow. Evidence `reports/evidence/v5-preview-scripts-2026-12-21.json` + screenshot `v5-preview-scripts-ui.png`.
+- Limits: one bounded owner-triggered batch; no loops/conditionals/scripting language/agent initiation, no network-level host interception, upload/hover/drag/shortcuts; Chrome required.
+
 ## CP-2026-12-21-080 — Controlled preview browser actions: navigate + single CSS click via CDP
 
 **Status: private development branch; 576 tests (575 pass, 1 skipped vendor submodule); V5.0 partially delivered; goal active (43/500).**

@@ -183,6 +183,10 @@ Unlinked annotations now Edit… (prefilled modal) and Delete… with confirmati
 
 Added controlled CDP navigate and single CSS-selector click for isolated Chrome headless preview profiles with authorized-domain checks, final-URL recheck, actions audit, currentUrl and UI controls. Real browser QA passed navigate → click → settings. Next: multi-step scripted actions, typing/form fill, network-level domain interception, element highlight/visual feedback, live stream/agent-initiated computer use, desktop/emulator actions.
 
+### Preview script runs update (CP-081)
+
+Added bounded 1–12 step JSON preview scripts (navigate/click/fill/wait) in one isolated Chrome profile, API/UI Run steps modal, completed/failed run audit + currentUrl. Real QA filled a local form and clicked Submit → Hello Shall; invalid host/no-element errors handled 400 and failed run recorded. Next: loops/conditions, network-level interception, uploads/hover/drag/shortcuts, scheduled/agent-initiated runs and live streaming.
+
 ---
 
 ## 2026-12-21 — V4.0 addendum (in progress)
