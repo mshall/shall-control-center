@@ -1,17 +1,74 @@
 import { readFileSync } from 'node:fs';
 import { renderShallLogo, shallLogoCss } from '../../../brand/shall-53B/shall-logo.js';
-import { renderLogoMotionSvg, logoMotionCss, logoMotionVariantCss, logoMotionHeadScript, logoMotionClientScript } from './logoMotion.js';
+import {
+  renderLogoMotionSvg, logoMotionCss, logoMotionVariantCss, logoMotionHeadScript, logoMotionClientScript,
+  themeQuickControlState, languageQuickControlState,
+} from './logoMotion.js';
 const SHALL_LOGO_LIGHT_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-logo-light.svg', import.meta.url), 'utf8');
 const SHALL_LOGO_DARK_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-logo-dark.svg', import.meta.url), 'utf8');
 const SHALL_LOGO_MARK_SVG = readFileSync(new URL('../../../brand/shall-53B/shall-53B-mark.svg', import.meta.url), 'utf8');
+
+function escapeAttribute(value) {
+  return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+// V6.5 quick controls live in the sidebar brand row (never in the topbar or the
+// native titlebar strip). The rules ship with the shell so the shared v3 style
+// sheet stays untouched; the collapsed desktop rail becomes a 2x2 grid (72px
+// wide) that holds the mark, collapse button, theme button and language button
+// without horizontal spill. Mobile drawers always use the wide brand-row layout.
+const QUICK_CONTROL_CSS = `
+/* V6.5 brand-row quick controls (theme / language). */
+.side-head { flex-wrap: wrap; row-gap: 6px; padding-top: 2px; padding-top: max(2px, env(safe-area-inset-top, 0px)); }
+.brand-cluster { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; row-gap: 6px; }
+.brand-quick-controls { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; max-width: 100%; }
+.icon-btn.brand-quick { display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); line-height: 1; }
+.icon-btn.brand-quick:hover { background: var(--surface-2); border-color: var(--line-strong); color: var(--text); }
+.icon-btn.brand-quick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.brand-quick-glyph { display: block; font-size: 16px; line-height: 1; }
+@media (min-width: 981px) {
+  .v3-app.collapsed .sidebar { width: 72px; flex-basis: 72px; padding-inline: 2px; }
+  .v3-app.collapsed .side-head { position: relative; display: block; padding: 2px 0 6px; }
+  .v3-app.collapsed .brand-cluster { display: grid; grid-template-columns: 32px 32px; grid-template-rows: 32px 32px; gap: 4px 3px; justify-content: center; align-items: center; }
+  .v3-app.collapsed .brand { grid-column: 1; grid-row: 1; justify-self: center; }
+  .v3-app.collapsed .brand-compact .shall-logo-motion { --shall-logo-height: 28px; }
+  .v3-app.collapsed .brand-quick-controls { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: row; justify-content: center; gap: 3px; }
+  .v3-app.collapsed .icon-btn.brand-quick { flex: 0 0 32px; width: 32px; min-width: 32px; height: 32px; min-height: 32px; border-radius: 9px; }
+  .v3-app.collapsed #v3-collapse { position: absolute; top: 2px; right: 0; }
+}
+`;
+
+// The logo-motion helper cycles System -> Light -> Dark. The shell quick
+// control is the requested immediate light/dark toggle, so its dark label
+// names Light as the next state while keeping the helper's localized labels.
+function themeQuickState(theme, locale) {
+  const state = themeQuickControlState({ preference: theme, locale });
+  if (theme !== 'dark') return state;
+  const group = locale === 'ar' ? 'المظهر' : 'Theme';
+  const label = state.options.find((option) => option.value === 'dark')?.label ?? state.label;
+  const nextLabel = state.options.find((option) => option.value === 'light')?.label ?? state.nextLabel;
+  return {
+    ...state,
+    next: 'light',
+    nextLabel,
+    ariaLabel: locale === 'ar' ? `${group}: ${label}. التبديل إلى ${nextLabel}.` : `${group}: ${label}. Activate to switch to ${nextLabel}.`,
+    title: `${group}: ${label}`,
+  };
+}
+
 // Shall Control Center — V3.0 premium conversation workspace shell.
 // Static skeleton; the same authenticated runtime APIs power this shell and
 // the legacy dashboard at "/". Styles/client are served from separate files
 // so the browser script can be checked independently with node --check.
-export function renderV3Shell({ brand } = {}) {
+export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
   const name = brand?.appName ?? 'Shall Control Center';
+  const lang = locale === 'ar' ? 'ar' : 'en';
+  const initialTheme = theme === 'dark' ? 'dark' : 'light';
+  const quickTheme = themeQuickState(initialTheme, lang);
+  const quickLocale = languageQuickControlState({ preference: lang, locale: lang });
+  const quickGroupLabel = lang === 'ar' ? 'المظهر واللغة' : 'Appearance and language';
   return `<!doctype html>
-<html lang="en" data-theme="light">
+<html lang="${lang}" data-theme="${initialTheme}"${lang === 'ar' ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -24,6 +81,7 @@ export function renderV3Shell({ brand } = {}) {
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon-180.png" />
 <link rel="stylesheet" href="/v3/style.css" />
 <style>${shallLogoCss()}${logoMotionCss()}${logoMotionVariantCss()}</style>
+<style>${QUICK_CONTROL_CSS}</style>
 <script>${logoMotionHeadScript()}</script>
 <script>
 (function () {
@@ -42,10 +100,16 @@ export function renderV3Shell({ brand } = {}) {
 <div id="v3-app" class="v3-app">
   <aside id="v3-sidebar" class="sidebar" aria-label="Workspace navigation">
     <div class="side-head">
-      <a class="brand" href="/v3">
-        <span class="brand-wordmark">${renderLogoMotionSvg(SHALL_LOGO_LIGHT_SVG, { idPrefix: 'shall-lm-brand-light', variant: 'light', label: 'Shall' })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}<span hidden aria-hidden="true" data-shall-logo-static-fallback>${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span></span>
-        <span class="brand-compact">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-brand-mark', variant: 'mark', decorative: true })}</span>
-      </a>
+      <div class="brand-cluster">
+        <a class="brand" href="/v3">
+          <span class="brand-wordmark">${renderLogoMotionSvg(SHALL_LOGO_LIGHT_SVG, { idPrefix: 'shall-lm-brand-light', variant: 'light', label: 'Shall' })}${renderLogoMotionSvg(SHALL_LOGO_DARK_SVG, { idPrefix: 'shall-lm-brand-dark', variant: 'dark', decorative: true })}<span hidden aria-hidden="true" data-shall-logo-static-fallback>${renderShallLogo({ variant: 'full', size: 'md', height: 30, theme: 'light', customAssets: brand?.logo?.assets })}</span></span>
+          <span class="brand-compact">${renderLogoMotionSvg(SHALL_LOGO_MARK_SVG, { idPrefix: 'shall-lm-brand-mark', variant: 'mark', decorative: true })}</span>
+        </a>
+        <div id="v3-quick-controls" class="brand-quick-controls" role="group" aria-label="${escapeAttribute(quickGroupLabel)}">
+          <button type="button" class="icon-btn brand-quick" id="v3-quick-theme" data-quick-theme aria-label="${escapeAttribute(quickTheme.ariaLabel)}" title="${escapeAttribute(quickTheme.title)}"><span class="brand-quick-glyph" aria-hidden="true">◐</span></button>
+          <button type="button" class="icon-btn brand-quick" id="v3-quick-locale" data-quick-locale aria-label="${escapeAttribute(quickLocale.ariaLabel)}" title="${escapeAttribute(quickLocale.title)}"><span class="brand-quick-glyph" aria-hidden="true">ع</span></button>
+        </div>
+      </div>
       <button class="icon-btn" id="v3-collapse" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar (⇤)">⇤</button>
     </div>
     <nav id="v3-primary-tabs" class="primary-tabs" aria-label="Primary experience"></nav>
@@ -63,7 +127,7 @@ export function renderV3Shell({ brand } = {}) {
     <div class="side-foot">
       <div class="avatar" aria-hidden="true">O</div>
       <div class="side-user"><strong>Owner</strong><span id="v3-host-state" data-i18n="localWorkspace">Local workspace</span></div>
-      <button class="icon-btn" id="v3-theme-toggle" title="Toggle theme" aria-label="Toggle theme (◐)">◐</button>
+      <span id="v3-theme-toggle" hidden aria-hidden="true"></span>
     </div>
   </aside>
   <div id="v3-scrim" class="scrim" hidden></div>
