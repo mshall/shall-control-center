@@ -166,6 +166,105 @@ const OLLAMA_ENV = {
   OLLAMA_HOST: process.env.OLLAMA_HOST ?? '127.0.0.1:11434',
 };
 const SOURCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+// V6.4 D06 / V6.5 §6.4 — macOS Keychain items are addressed by (service,
+// account). The vault already namespaces the service by user + provider; the
+// channel/profile component below is what keeps the Stable and Development app
+// bundles (same macOS user, same login keychain search list) from addressing
+// each other's credentials.
+//
+// Resolution precedence:
+//   1. createApp({ keychainChannel }) — explicit programmatic override.
+//   2. the packaged app's Contents/Info.plist ShallProfileName / ShallChannel —
+//      this is the bundle the running JS actually lives in. It deliberately
+//      beats ambient env because the native host forwards the launch
+//      environment and SHALL_CHANNEL is also an unrelated production signal.
+//   3. SHALL_KEYCHAIN_CHANNEL / SHALL_PROFILE_NAME / SHALL_CHANNEL — explicit
+//      selection for a source checkout/dev run without a packaged Info.plist.
+//   4. a known runtime-profile directory name in SHALL_STATE_DIR /
+//      SHALL_DATA_DIR / the app dataDir / default DATA_DIR
+//      (`shall-control-center` or `shall-control-center-dev`).
+//   5. `shall-control-center` (Stable) for a bare source/test run.
+// Values may be a profile id or the existing channel name
+// (`stable`/`development`). Dots are escaped later by the vault so a channel
+// can never blur into another component of the item service.
+export const KEYCHAIN_CHANNEL_PROFILES = Object.freeze({
+  stable: 'shall-control-center',
+  release: 'shall-control-center',
+  development: 'shall-control-center-dev',
+  dev: 'shall-control-center-dev',
+});
+const KEYCHAIN_CHANNEL_PROFILE_IDS = new Set(['shall-control-center', 'shall-control-center-dev']);
+const KEYCHAIN_CHANNEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+function normaliseKeychainChannel(value) {
+  if (typeof value !== 'string') return null;
+  const raw = value.trim();
+  if (raw.length === 0) return null;
+  const key = raw.toLowerCase();
+  const candidate = Object.prototype.hasOwnProperty.call(KEYCHAIN_CHANNEL_PROFILES, key)
+    ? KEYCHAIN_CHANNEL_PROFILES[key]
+    : raw;
+  return KEYCHAIN_CHANNEL_PATTERN.test(candidate) ? candidate : null;
+}
+
+function readPackagedKeychainChannel(sourceRoot) {
+  try {
+    // The packaged runtime is Contents/Resources/runtime; only accept the
+    // plist at the matching Contents/Info.plist of that bundle. A source
+    // checkout (or any unrelated ancestor Info.plist) cannot select a channel.
+    if (basename(sourceRoot) !== 'runtime') return null;
+    const resourcesDir = dirname(sourceRoot);
+    const contentsDir = dirname(resourcesDir);
+    if (basename(resourcesDir) !== 'Resources' || basename(contentsDir) !== 'Contents') return null;
+    const plistPath = join(contentsDir, 'Info.plist');
+    if (!statSync(plistPath).isFile()) return null;
+    const text = readFileSync(plistPath, 'utf8');
+    const readString = (name) => {
+      const match = text.match(new RegExp(`<key>\\s*${name}\\s*</key>\\s*<string>([^<]*)</string>`));
+      return match ? match[1].trim() : null;
+    };
+    return normaliseKeychainChannel(readString('ShallProfileName'))
+      ?? normaliseKeychainChannel(readString('ShallChannel'));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve the profile id appended to the macOS Keychain item service. Exported
+ * for unit tests and operational diagnostics; createApp uses it directly.
+ * Passing `option` validates strictly (a bad explicit option throws); bad
+ * ambient env values are ignored rather than breaking startup.
+ */
+export function resolveKeychainChannel({
+  option = null,
+  env = process.env,
+  dataDir = null,
+  sourceRoot = SOURCE_ROOT,
+} = {}) {
+  if (option !== undefined && option !== null) {
+    const explicit = normaliseKeychainChannel(option);
+    if (!explicit) {
+      throw new TypeError('keychainChannel must be a valid profile id or channel name (1-64 letters, digits, . _ -).');
+    }
+    return explicit;
+  }
+  const packaged = readPackagedKeychainChannel(sourceRoot);
+  if (packaged) return packaged;
+  for (const key of ['SHALL_KEYCHAIN_CHANNEL', 'SHALL_PROFILE_NAME', 'SHALL_CHANNEL']) {
+    const value = normaliseKeychainChannel(env?.[key]);
+    if (value) return value;
+  }
+  for (const candidate of [env?.SHALL_STATE_DIR, env?.SHALL_DATA_DIR, dataDir, DATA_DIR]) {
+    if (typeof candidate !== 'string' || candidate.length === 0) continue;
+    let segments;
+    try { segments = resolve(candidate).split(sep); } catch { continue; }
+    for (let index = segments.length - 1; index >= 0; index--) {
+      if (KEYCHAIN_CHANNEL_PROFILE_IDS.has(segments[index])) return segments[index];
+    }
+  }
+  return KEYCHAIN_CHANNEL_PROFILES.stable;
+}
 const V3_STYLE = readFileSync(new URL('./v3-style.css', import.meta.url), 'utf8');
 const V3_CLIENT = readFileSync(new URL('./v3-client.js', import.meta.url), 'utf8');
 const V3_EXPERIENCE_ROUTE = readFileSync(new URL('./experienceRoute.js', import.meta.url), 'utf8');
@@ -504,6 +603,10 @@ export function createApp({
   pluginConnectionVerify = null,
   pluginConnectionRefresh = null,
   pluginConnectionVaultFactory = null,
+  // V6.4 D06: explicit channel/profile id for the macOS Keychain item service
+  // (default: resolve from the packaged Info.plist, env, or profile dataDir).
+  // Does not select or filter connections; it only namespaces their vault.
+  keychainChannel = null,
   pluginConnectionNow = null,
   pluginConnectionAttemptTtlMs = null,
   pluginConnectionRefreshSkewMs = null,
@@ -8371,11 +8474,16 @@ export function createApp({
     error: { code, message, remedy: null, retryable: false, details: null },
     ...extra,
   });
+  const pluginConnectionKeychainChannel = resolveKeychainChannel({
+    option: keychainChannel,
+    env: process.env,
+    dataDir: runtimeDataDir,
+  });
   const pluginConnectionVaultFactoryResolved = typeof pluginConnectionVaultFactory === 'function'
     ? pluginConnectionVaultFactory
     : ({ userKey, providerId }) => (
       process.platform === 'darwin'
-        ? createMacosKeychainVault({ userKey, providerId })
+        ? createMacosKeychainVault({ userKey, providerId, channel: pluginConnectionKeychainChannel })
         : createCredentialVault({ store: createMemoryCredentialStore() })
     );
   const pluginConnectionVaultSummary = () => (typeof pluginConnectionVaultFactory === 'function'
@@ -8577,7 +8685,12 @@ export function createApp({
     const key = pluginConnectionKey(userKey, workspaceId, providerId);
     let entry = pluginConnectionRegistry.get(key);
     if (entry) return entry;
-    const vault = pluginConnectionVaultFactoryResolved({ userKey, workspaceId, providerId });
+    const vault = pluginConnectionVaultFactoryResolved({
+      userKey,
+      workspaceId,
+      providerId,
+      channel: pluginConnectionKeychainChannel,
+    });
     const options = {
       flows: [flow],
       vault,
