@@ -27,6 +27,7 @@ import { DeviceService } from '@shall/shall-device';
 import { loadBrand, DATA_DIR } from './brand.js';
 import { loadBranding } from './branding.js';
 import { loadGameReference } from './gameReference.js';
+import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
 import { renderSpecReportHtml } from './specReport.js';
 import { renderShell } from './shell.js';
@@ -4335,6 +4336,34 @@ export function createApp({
     }),
   } : undefined;
 
+  // V6.5 §O02 resource-profile wiring. Default OFF: only an explicit
+  // SHALL_RESOURCE_PROFILE_AWARE=1 installs the pure resourceProfiles evaluator
+  // as an additional concurrency ceiling on top of the policy above.
+  //
+  // Host facts come only from fields already present on the existing resource
+  // sample; this adds no OS probe. sampleResources() provides cpu/memory/swap/
+  // disk (merged by the adapter through its flat aliases) but not power,
+  // battery or thermal (its thermal is null). Those stay missing, so the pure
+  // evaluator fails safe — one slot and indexing postponed — until a real host
+  // probe supplies them.
+  const hostResourceFacts = ({ sample } = {}) => {
+    const facts = {};
+    if (!sample || typeof sample !== 'object') return facts;
+    if (sample.power && typeof sample.power === 'object' && !Array.isArray(sample.power)) facts.power = sample.power;
+    if (sample.battery && typeof sample.battery === 'object' && !Array.isArray(sample.battery)) facts.battery = sample.battery;
+    if (typeof sample.thermal === 'string' || (sample.thermal && typeof sample.thermal === 'object' && !Array.isArray(sample.thermal))) facts.thermal = sample.thermal;
+    if (sample.compilation && typeof sample.compilation === 'object' && !Array.isArray(sample.compilation)) facts.compilation = sample.compilation;
+    if (Array.isArray(sample.loadedModels)) facts.loadedModels = sample.loadedModels;
+    return facts;
+  };
+  const resourceProfileAware = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1'
+    ? createResourceSchedulerProfile({
+      dataDir: effectiveDataDir,
+      profile: process.env.SHALL_RESOURCE_PROFILE ?? 'balanced',
+      facts: hostResourceFacts,
+    })
+    : undefined;
+
   // -------------------------------------------------------------------------
   // V6.5 §3/§4 — inline queue + Goal dispatch guard helpers.
   // V6.4 A09: the actor is the verified session principal when auth is
@@ -4774,6 +4803,7 @@ export function createApp({
     perProjectConcurrency: Number(process.env.SHALL_PROJECT_CONCURRENCY ?? 1),
     pollMs: Number(process.env.SHALL_PROMPT_POLL_MS ?? 500),
     ...(resourceAwareEnvPolicy ? { resourcePolicy: resourceAwareEnvPolicy } : {}),
+    ...(resourceProfileAware ? { resourceProfile: resourceProfileAware } : {}),
     ...schedulerRestOptions,
   });
 

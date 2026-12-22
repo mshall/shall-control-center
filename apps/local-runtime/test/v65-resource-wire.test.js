@@ -1,9 +1,10 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore, migrate } from '@shall/shall-store';
+import { createApp } from '../src/app.js';
 // Relative import so this worktree's scheduler (not the shared node_modules
 // workspace symlink target) is the one under test.
 import { DurablePromptScheduler } from '../../../packages/shall-execute/src/index.js';
@@ -323,4 +324,176 @@ test('adapter sample and host-facts collection are cached by cadence and by the 
   option.snapshot({ now: 7_200, sample: shared });
   assert.equal(collectCalls, 2, 'scheduler-provided sample is reused, not re-collected');
   assert.equal(factsCalls, 2, 'host facts reused for the identical scheduler sample object');
+});
+
+// ---------------------------------------------------------------------------
+// App-level wiring: createApp installs the adapter only with an explicit env
+// flag. The synthetic sample is injected through the existing schedulerOptions
+// `resourcePolicy.sampler` seam (schedulerRestOptions are spread last), so no
+// OS probe runs and no new test-only hook is needed in app.js.
+// ---------------------------------------------------------------------------
+
+async function appJson(app, path, { method = 'GET', body } = {}) {
+  const res = await app.request(path, {
+    method,
+    headers: body !== undefined ? { 'content-type': 'application/json' } : {},
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { data = text; }
+  return { status: res.status, body: data };
+}
+
+async function createProject(app, name) {
+  const listed = await appJson(app, '/api/v1/workspaces');
+  const workspaceId = listed.body.workspaces[0].id;
+  const res = await appJson(app, '/api/v1/projects', { method: 'POST', body: { name, workspaceId } });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  return res.body.project;
+}
+
+function seedQueuedRun(db, { id, projectId, position, createdAt }) {
+  const at = createdAt ?? new Date(Date.UTC(2026, 0, 1) + position * 1000).toISOString();
+  db.prepare(`INSERT INTO prompt_runs
+      (id, project_id, prompt_text, title, status, priority, position, created_at, updated_at, mode)
+      VALUES (?,?,?,?,?,?,?,?,?,?)`)
+    .run(id, projectId, id, id, 'queued', 'medium', position, at, at, 'ask');
+}
+
+async function withEnv(overrides, fn) {
+  const saved = {};
+  for (const key of Object.keys(overrides)) {
+    saved[key] = Object.prototype.hasOwnProperty.call(process.env, key) ? process.env[key] : undefined;
+    if (overrides[key] === undefined) delete process.env[key];
+    else process.env[key] = overrides[key];
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const key of Object.keys(overrides)) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
+}
+
+test('createApp default (flag off) installs no resourceProfile: endpoint unchanged and no state file written', async () => {
+  await withEnv({ SHALL_RESOURCE_PROFILE_AWARE: undefined, SHALL_RESOURCE_AWARE: undefined }, async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'shall-v65-app-off-'));
+    tempDirs.push(dataDir);
+    const runtime = createApp({ dbPath: ':memory:', dataDir, autoStartScheduler: false });
+    try {
+      const res = await appJson(runtime.app, '/api/v1/execution/resources');
+      assert.equal(res.status, 200);
+      assert.equal(res.body.resourceProfile.enabled, false);
+      assert.equal(res.body.resourceProfile.report, null);
+      assert.equal(res.body.enabled, false);
+      assert.equal(res.body.effectiveConcurrency, runtime.scheduler.concurrency);
+      assert.equal(runtime.scheduler.resourceProfile.config, null);
+      assert.equal(existsSync(resourceProfileStatePath(dataDir)), false, 'no profile state file when the flag is off');
+    } finally {
+      await runtime.scheduler.stop({ timeoutMs: 1000 });
+      runtime.db.close();
+    }
+  });
+});
+
+test('createApp flag on wires the adapter: synthetic snapshot caps claims, then missing thermal fails safe to one slot', async () => {
+  await withEnv({
+    SHALL_RESOURCE_PROFILE_AWARE: '1',
+    SHALL_RESOURCE_PROFILE: 'balanced',
+    SHALL_RESOURCE_AWARE: undefined,
+  }, async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'shall-v65-app-on-'));
+    tempDirs.push(dataDir);
+    const clock = { ms: 1_700_000_000_000 };
+    const facts = { thermal: 'nominal' };
+    const syntheticSample = () => flatSample({
+      power: { onAc: true, lowPowerMode: false },
+      battery: { present: true, percent: 80, charging: true },
+      thermal: facts.thermal,
+    });
+    const worker = controlledWorker();
+    const runtime = createApp({
+      dbPath: ':memory:',
+      dataDir,
+      autoStartScheduler: false,
+      scheduler: {
+        worker: worker.worker,
+        concurrency: 4,
+        perProjectConcurrency: 2,
+        pollMs: 5,
+        leaseMs: 3_600_000,
+        heartbeatMs: 500,
+        monitorMs: 25,
+        now: () => clock.ms,
+        // Existing schedulerOptions seam: this supplies the synthetic host
+        // sample the adapter reuses (no OS probe). Profile performance = 4
+        // recommendation; the app-installed balanced profile caps it at 2.
+        resourcePolicy: {
+          enabled: true,
+          profile: 'performance',
+          clock: () => clock.ms,
+          sampler: () => syntheticSample(),
+          sampleIntervalMs: 1000,
+        },
+      },
+    });
+    try {
+      const before = await appJson(runtime.app, '/api/v1/execution/resources');
+      assert.equal(before.body.resourceProfile.enabled, true, 'app.js installed the resourceProfile option');
+
+      const first = await createProject(runtime.app, 'Resource A');
+      const second = await createProject(runtime.app, 'Resource B');
+      seedQueuedRun(runtime.db, { id: 'app_r1', projectId: first.id, position: 1 });
+      seedQueuedRun(runtime.db, { id: 'app_r2', projectId: first.id, position: 2 });
+      seedQueuedRun(runtime.db, { id: 'app_r3', projectId: second.id, position: 3 });
+      seedQueuedRun(runtime.db, { id: 'app_r4', projectId: second.id, position: 4 });
+
+      runtime.scheduler.start();
+      await until(() => worker.started.length === 2, 4000, 'app-installed balanced profile caps four configured claims to two');
+      await tick(60);
+      assert.equal(worker.started.length, 2);
+      assert.equal(worker.aborted.length, 0);
+
+      let res = await appJson(runtime.app, '/api/v1/execution/resources');
+      assert.equal(res.status, 200);
+      assert.equal(res.body.recommendedConcurrency, 4, 'existing resourcePolicy recommendation still reported');
+      assert.equal(res.body.profile, 'performance', 'existing policy profile field unchanged');
+      assert.equal(res.body.effectiveConcurrency, 2);
+      assert.equal(res.body.resourceProfile.enabled, true);
+      assert.equal(res.body.resourceProfile.effectiveProfile, 'balanced');
+      assert.equal(res.body.resourceProfile.limits.maxConcurrency, 2);
+      assert.equal(res.body.resourceProfile.profileCap, 2);
+      assert.deepEqual(res.body.resourceProfile.missingFacts, []);
+
+      // The adapter persisted the evaluator state beside the runtime data.
+      const saved = parseResourceProfileState(readFileSync(resourceProfileStatePath(dataDir), 'utf8'));
+      assert.equal(saved.requestedProfile, 'balanced');
+      assert.equal(saved.limits.maxConcurrency, 2);
+
+      // Thermal disappears from the host sample: missing facts must tighten to
+      // one slot and postpone indexing, without aborting the two active claims.
+      facts.thermal = undefined;
+      clock.ms += 6_000; // past sampleIntervalMs and the 5s host-facts reuse window
+      await until(() => runtime.scheduler.resourceStatus().effectiveConcurrency === 1, 4000, 'missing thermal tightens to one');
+      res = await appJson(runtime.app, '/api/v1/execution/resources');
+      assert.equal(res.body.effectiveConcurrency, 1);
+      assert.ok(res.body.resourceProfile.missingFacts.includes('thermal'));
+      assert.equal(res.body.resourceProfile.indexingPostpone, true);
+      assert.equal(res.body.resourceProfile.limits.maxConcurrency, 1);
+      assert.equal(worker.aborted.length, 0, 'tightening never aborts running claims');
+      assert.equal(runtime.scheduler.active.size, 2);
+
+      worker.resolveAll();
+      await until(() => worker.started.length === 3, 4000, 'only one new claim under the fail-safe cap');
+      await tick(60);
+      assert.equal(worker.started.length, 3, 'no more than one concurrent claim after missing thermal');
+      assert.equal(runtime.scheduler.active.size, 1);
+    } finally {
+      await runtime.scheduler.stop({ timeoutMs: 4000 });
+      runtime.db.close();
+    }
+  });
 });
