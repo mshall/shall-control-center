@@ -278,7 +278,18 @@ async function api(path, opts = {}) {
   // A sign-out / lock clears the workspace while requests may still be in
   // flight. Never apply a response from before that boundary to the new state.
   if (state.auth.epoch !== epoch) { const error = new Error('Session changed — this response was ignored.'); error.code = 'auth/epoch-changed'; error.status = 401; throw error; }
-  if (!res.ok) { const error = new Error((data && data.error) || `HTTP ${res.status}`); error.status = res.status; error.data = data; throw error; }
+  if (!res.ok) {
+    // V6.4 A08: the server is authoritative about a session that changed while
+    // this tab kept its old verified view. Data routes answer 423
+    // session/locked for a locked cookie and 401 session/* for a revoked or
+    // expired one. Go through the same lock/sign-out transition the UI uses
+    // (epoch bump + DOM/state clear) instead of only painting an error.
+    if (!String(path).startsWith('/api/v1/auth/')) {
+      if (res.status === 423 && authPayloadLocked(data)) { settleServerLocked(data, { source: 'api' }); }
+      else if (res.status === 401 && authPayloadSessionEnded(data) && authIsSignedIn()) { settleSessionEnded(data.code); }
+    }
+    const error = new Error((data && data.error) || `HTTP ${res.status}`); error.status = res.status; error.data = data; throw error;
+  }
   return data;
 }
 const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body ?? {}) });
@@ -893,6 +904,10 @@ function handleSidebarClick(e) {
   const toggle = target.closest('[data-sidebar-toggle]');
   if (toggle) { toggleSidebarSection(toggle.dataset.sidebarToggle); return; }
   const control = target.closest('[data-sidebar-id]');
+  // #v3-account-button owns its click (bindAccountUi). The account entry only
+  // has data-sidebar-id for the sidebar model/a11y; do not toggle it a second
+  // time through this delegated handler.
+  if (control && control.dataset && control.dataset.sidebarId === 'account') return;
   if (control && String(control.tagName || '').toUpperCase() !== 'SELECT') activateSidebarEntry(control.dataset.sidebarId);
 }
 
@@ -1505,6 +1520,7 @@ async function bootNavigation() {
 async function loadCodeWorkspace() {
   const project = (state.projects || []).find((p) => p.id === state.projectId);
   let runs = []; if (state.projectId) { try { runs = (await api('/api/v1/prompts' + projectQuery())).runs || []; } catch { /* optional */ } }
+  if (!authContentAllowed()) return;
   const activeRuns = runs.filter((r) => ['queued','waiting','running','scheduled'].includes(r.status)).slice(0, 6);
   const links = [['Backlog','backlog'],['Progress','progress'],['Missions','missions'],['Reality','reality'],['Autopilot','autopilot'],['Previews','previews'],['Traceability','traceability'],['Action Required','actions']];
   $('#v3-view').innerHTML = `<div class="view-inner wide v6-landing"><div class="v6-kicker">CODE WORKSPACE</div><div class="v6-hero-row"><div><h2>Engineering with evidence, not ceremony.</h2><p class="muted">${project ? `Project: ${esc(project.name)} · ` : ''}The same authoritative scheduler and evidence trail continue when you switch tabs.</p></div><button class="btn primary" data-view="chat">Open conversation</button></div>
@@ -1517,6 +1533,7 @@ async function loadGameStudio() {
   // Any post-action reload from a Game Studio tab stays on that tab.
   if (typeof state.view === 'string' && state.view.startsWith('game-')) return loadGameSubView(state.view);
   const [gData, eData, pData] = await Promise.all([api('/api/v1/game-studio/games' + projectQuery()), api('/api/v1/game-studio/engines').catch(() => ({ engines: [] })), api('/api/v1/game-studio/creative-providers').catch(() => ({ providers: [] }))]);
+  if (!authContentAllowed()) return;
   const games = gData.games || []; const engines = eData.engines || []; const providers = pData.providers || [];
   const gameCards = games.length ? games.map((g) => { const gddStatus = g.latestGdd?.status === 'approved' ? 'approved' : 'draft'; const b = g.budget || { monthlyLimitCents: 0, spentCents: 0, remainingCents: 0 }; return `<div class="card v6-game-card"><div class="row"><span class="badge neutral">${esc(g.status)}</span><strong style="flex:1;">${esc(g.name)}</strong><span class="muted small">GDD v${esc(g.latestGdd?.version ?? '—')} · ${esc(g.gddVersionCount ?? 0)} version(s)</span></div><p class="muted small" style="margin:7px 0 5px;">${esc(g.concept)}</p><div class="muted small">${esc((g.platforms || []).join(', ') || 'no platforms')} · engine ${esc(g.engine)} · genre ${esc(g.genre || 'unspecified')}${g.engineProjectRef ? ` · Godot project ${esc(g.engineProjectRef)}` : ''}${g.engineExportRef ? ` · Godot web export ${esc(g.engineExportRef)}` : ''}</div><div class="muted small" style="margin-top:4px;">GDD ${esc(gddStatus)} · budget $${(b.monthlyLimitCents / 100).toFixed(2)} / spent $${(b.spentCents / 100).toFixed(2)} · remaining $${(b.remainingCents / 100).toFixed(2)}${g.workspaceRef ? ` · workspace ${esc(g.workspaceRef)}` : ''}</div><div class="row" style="margin-top:8px;"><button class="btn small" data-game-open="${esc(g.id)}">Open GDD</button><button class="btn small ghost" data-game-gdd="${esc(g.id)}">New GDD draft</button><button class="btn small ghost" data-game-budget="${esc(g.id)}">Budget &amp; cost</button><button class="btn small ghost" data-game-studios="${esc(g.id)}">Creative studios</button><button class="btn small ghost" data-game-monetization="${esc(g.id)}">Monetization sandbox</button><button class="btn small ghost" data-game-builds="${esc(g.id)}">Builds</button><button class="btn small primary" data-game-play="${esc(g.id)}">Play this game</button><button class="btn small ghost" data-game-workforce="${esc(g.id)}">Workforce</button>${g.engine === 'godot' ? `<button class="btn small ghost" data-game-godot="${esc(g.id)}">Create/refresh Godot scaffold</button><button class="btn small ghost" data-game-godot-reference="${esc(g.id)}">Create full Godot reference</button><button class="btn small ghost" data-game-godot-export="${esc(g.id)}">Export Godot web</button><button class="btn small ghost" data-game-godot-macos="${esc(g.id)}">Export Godot macOS</button>${g.engineExportRef ? `<a class="btn small" href="/godot-web/${esc(g.id)}/index.html" target="_blank" rel="noopener">Play Godot web export</a>` : ''}` : ''}</div></div>`; }).join('') : '<div class="empty"><h3>No game projects yet</h3><p>Describe an original game in the shared composer below, or create a project with the guided form. The result is a project record and deterministic GDD draft — not a playable build.</p></div>';
   const providerCards = providers.map((p) => `<div class="card" style="padding:11px;margin-bottom:7px;"><div class="row"><span class="status st-${p.connected ? 'done' : 'pending'}">${p.connected ? 'available locally' : 'not connected'}</span><strong style="flex:1;">${esc(p.name)}</strong><span class="muted small">${esc(p.costClass)}</span></div><div class="muted small" style="margin-top:4px;">${esc((p.categories || []).join(', '))} · ${esc(p.license || 'license not recorded')}</div>${p.notes ? `<div class="muted small">${esc(p.notes)}</div>` : ''}</div>`).join('') || '<div class="muted small">No creative providers catalogued yet.</div>';
@@ -1669,6 +1686,7 @@ function sidebarProjectRequiredHtml(title, body) {
 async function loadGoalsView() {
   if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see Goals', 'Goals are project-scoped outcomes. Pick an explicit project to see its goals.'); return; }
   await loadGoals({ silent: true });
+  if (!authContentAllowed()) return;
   renderGoalsView();
 }
 function renderGoalsView() {
@@ -1686,6 +1704,7 @@ function renderGoalsView() {
 async function loadQueueView() {
   if (!state.projectId) { $('#v3-view').innerHTML = sidebarProjectRequiredHtml('Choose a project to see the Queue', 'The queue is scoped to the explicit project. Pick one to see running, queued and waiting prompts.'); return; }
   await loadQueueTray({ silent: true });
+  if (!authContentAllowed()) return;
   renderQueueView();
 }
 function renderQueueView() {
@@ -1836,10 +1855,14 @@ async function loadCurrentView() {
     else if (state.view === 'previews') await loadPreviews();
     else if (state.view === 'compute') await loadCompute();
     else if (state.view === 'commercial') await loadCommercial();
+    // A loader may swallow its own API error (optional reads, empty states) or
+    // await a fetch that turned the verified view into a locked/signed-out one.
+    // Never let its late paint survive that auth boundary.
+    if (!authContentAllowed()) { el.innerHTML = ''; return; }
     localizeRenderedView();
     if (sidebarModelAvailable()) renderSidebarModel();
   } catch (error) {
-    if (!authContentAllowed()) return;
+    if (!authContentAllowed()) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="view-inner"><div class="empty"><h3>Could not load this view</h3><p>${esc(error.message)}</p><button class="btn" data-view="${esc(state.view)}">Retry</button></div></div>`;
   }
 }
@@ -3264,6 +3287,7 @@ async function loadProgress({ silent = false } = {}) {
   const scrollBefore = el.scrollTop;
   const params = { q: state.progressQuery, category: [...state.progressFilters].join(',') };
   const data = await api('/api/v1/progress' + projectQuery(params));
+  if (!authContentAllowed()) return;
   state.progress = data.prompts || []; state.progressCounts = data.counts || state.progressCounts;
   renderProgress();
   if (sidebarModelAvailable()) renderSidebarModel();
@@ -9104,6 +9128,11 @@ const AUTH_MIGRATION_LINK_PATH = '/api/v1/auth/migration/link';
 const AUTH_MIGRATION_ROLLBACK_PATH = '/api/v1/auth/migration/rollback';
 const AUTH_ACCOUNT_SCOPE_KEY = 'shall.v3.accountScope';
 const AUTH_AUTO_LOCK_KEY = 'shall.v3.autoLockMinutes';
+// Per-tab display hint for a lock screen that survived a reload. It is NEVER
+// authorization: /status and /me stay authoritative and the server binds a
+// re-auth attempt to the account behind the locked cookie. sessionStorage keeps
+// one tab's hint out of another tab that may have signed in as someone else.
+const AUTH_ACCOUNT_HINT_KEY = 'shall.v3.accountHint';
 const AUTH_USER_ICON = '<svg class="account-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.6-3.6 3.5-5.8 7.5-5.8s6.9 2.2 7.5 5.8"/></svg>';
 const AUTH_GOOGLE_G = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/></svg>';
 const AUTH_AUTO_LOCK_OPTIONS = [['0', 'Off'], ['5', 'After 5 minutes'], ['15', 'After 15 minutes'], ['30', 'After 30 minutes'], ['60', 'After 60 minutes']];
@@ -9114,6 +9143,7 @@ function defaultAuthState() {
     user: null, session: null, policy: null, error: null, notice: null, busy: null,
     menuOpen: false, screen: 'welcome', settingsOpen: false,
     locked: false, lockedAt: null, lockMode: null, lockFailure: null,
+    lockHint: null, lockSession: null, reauth: null,
     sessions: null, sessionsError: null, sessionsLoading: false,
     probe: null, lastCheckedAt: null, epoch: 0,
     migration: defaultAuthMigrationState(),
@@ -9169,6 +9199,61 @@ function authPick(data, keys) {
   }
   return null;
 }
+// --- reload-safe lock metadata -------------------------------------------------
+// The server's locked /status has no identity (a revoked cookie is not trusted
+// to name its account); the last verified identity in THIS tab is only ever a
+// display hint. It is never used to authorize or to claim the session is valid.
+function authHintStorage() {
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage && typeof sessionStorage.getItem === 'function') return sessionStorage;
+  } catch { /* storage may be blocked by the browser */ }
+  return null;
+}
+function accountHintFromUser(user) {
+  if (!user || typeof user !== 'object' || Array.isArray(user)) return null;
+  const identityKey = typeof user.identityKey === 'string' && user.identityKey.trim() ? user.identityKey.trim() : null;
+  const email = typeof user.email === 'string' && user.email.trim() ? user.email.trim() : null;
+  const name = typeof user.name === 'string' && user.name.trim() ? user.name.trim() : null;
+  if (!identityKey && !email && !name) return null;
+  return { identityKey, accountId: user.accountId || null, userId: user.userId || null, name, email, method: user.method || null };
+}
+function rememberAccountHint(user) {
+  const hint = accountHintFromUser(user); if (!hint) return;
+  try { const store = authHintStorage(); if (store) store.setItem(AUTH_ACCOUNT_HINT_KEY, JSON.stringify(hint)); } catch { /* display hint only */ }
+}
+function readAccountHint() {
+  try {
+    const store = authHintStorage(); if (!store) return null;
+    const raw = store.getItem(AUTH_ACCOUNT_HINT_KEY); if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const hint = accountHintFromUser(data); return hint;
+  } catch { return null; }
+}
+function clearAccountHint() {
+  try { const store = authHintStorage(); if (store) store.removeItem(AUTH_ACCOUNT_HINT_KEY); } catch { /* ignore */ }
+}
+function authPayloadLocked(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  if (data.code === 'session/locked') return true;
+  const locked = authFirstBool(authPick(data, ['locked', 'isLocked'])) === true;
+  const reauthRequired = authFirstBool(authPick(data, ['reauthRequired', 'reauth_required', 'requiresReauth', 'requires_reauth'])) === true;
+  return locked && reauthRequired;
+}
+function authPayloadSessionEnded(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  return ['session/revoked', 'session/invalid', 'session/expired-idle', 'session/expired-absolute', 'auth/not-signed-in'].includes(data.code);
+}
+function authReauthInfo(data) {
+  const reauth = data && typeof data === 'object' && data.reauth && typeof data.reauth === 'object' ? data.reauth : null;
+  const start = reauth && typeof reauth.start === 'string' && reauth.start.startsWith('/') && !reauth.start.startsWith('//') && !reauth.start.includes('\\')
+    ? reauth.start : AUTH_START_PATH;
+  return { start, intent: 'reauth' };
+}
+function authLockSessionInfo(data) {
+  const tail = data && data.session && (data.session.idTail || data.session.id);
+  return tail ? { idTail: String(tail).slice(-8) } : null;
+}
 const AUTH_STATUS_TOKENS = ['signed_in', 'signed-in', 'signedin', 'authenticated', 'active', 'valid', 'signed_out', 'signed-out', 'signedout', 'unauthenticated', 'anonymous', 'locked', 'legacy', 'local', 'local_only', 'local-only', 'unconfigured', 'not_configured', 'not-configured', 'disabled', 'off', 'none'];
 function authStatusText(data) {
   for (const source of authObjects(data)) {
@@ -9188,9 +9273,16 @@ function normalizeAuthStatus(data) {
   const enabled = authFirstBool(authPick(data, ['enabled', 'authEnabled', 'googleEnabled', 'loginEnabled']));
   const signedIn = authFirstBool(authPick(data, ['signedIn', 'signed_in', 'authenticated', 'isAuthenticated', 'hasSession']));
   const locked = authFirstBool(authPick(data, ['locked', 'isLocked'])) === true || text === 'locked';
+  const reauthRequired = authFirstBool(authPick(data, ['reauthRequired', 'reauth_required', 'requiresReauth', 'requires_reauth'])) === true;
   const legacy = authFirstBool(authPick(data, ['legacy', 'legacyLocal', 'legacyMode'])) === true || ['legacy', 'local', 'local_only', 'local-only'].includes(text);
   if (legacy) return { kind: 'local', reason: 'legacy', configured: false };
   if (['unconfigured', 'not_configured', 'not-configured', 'disabled', 'off'].includes(text)) return { kind: 'local', reason: 'unconfigured', configured: false };
+  // V6.4 A08: w54's server lock reports signedIn:false + locked:true +
+  // reauthRequired:true on reload. That is a lock, NOT a signed-out landing.
+  // (`{status:'locked'}` keeps its historical signed-in shape.)
+  if (reauthRequired || (locked && signedIn !== true && text !== 'locked')) {
+    return { kind: 'locked', locked: true, reauthRequired: true, configured: configured ?? true };
+  }
   if (text === 'locked') return { kind: 'signed_in', locked: true, configured: true };
   if (['signed_in', 'signed-in', 'signedin', 'authenticated', 'active', 'valid'].includes(text) || signedIn === true) return { kind: 'signed_in', locked, configured: true };
   if (['signed_out', 'signed-out', 'signedout', 'unauthenticated', 'anonymous', 'none'].includes(text) || signedIn === false) {
@@ -9386,16 +9478,23 @@ function resetWorkspaceMemory() {
 // --- account state resolution (status first, /me only after a signed-in status)
 function setAccountError(message) {
   const a = state.auth;
+  clearIdleLock();
+  resetWorkspaceMemory();
   a.phase = 'error'; a.blocked = true; a.locked = false; a.lockMode = null; a.lockedAt = null; a.user = null; a.session = null; a.policy = null; a.error = message; a.busy = null;
+  a.lockHint = null; a.lockSession = null; a.reauth = null;
   closeAccountMenu({ restoreFocus: false });
   renderAccountFooter();
   return a;
 }
 function settleSignedOutAccount(reason, message) {
   const a = state.auth;
+  clearIdleLock();
+  resetWorkspaceMemory();
   a.phase = 'signed_out'; a.blocked = true; a.locked = false; a.lockMode = null; a.lockedAt = null; a.user = null; a.session = null; a.policy = null; a.configured = true;
+  a.lockHint = null; a.lockSession = null; a.reauth = null;
   a.reason = reason || 'signed-out'; a.error = message || null; a.screen = 'welcome'; a.settingsOpen = false; a.busy = null;
   clearAccountMirrors();
+  clearAccountHint();
   closeAccountMenu({ restoreFocus: false });
   renderAccountFooter();
   return a;
@@ -9404,10 +9503,52 @@ function settleLocalAccount(reason) {
   const a = state.auth;
   let hadScope = null; try { hadScope = localStorage.getItem(AUTH_ACCOUNT_SCOPE_KEY); } catch { hadScope = null; }
   if (hadScope) clearAccountMirrors();
+  clearIdleLock();
+  resetWorkspaceMemory();
   a.phase = 'local'; a.blocked = false; a.locked = false; a.lockMode = null; a.lockedAt = null; a.user = null; a.session = null; a.policy = null;
+  a.lockHint = null; a.lockSession = null; a.reauth = null;
   a.configured = false; a.reason = reason || 'unconfigured'; a.error = null; a.screen = 'welcome'; a.settingsOpen = false; a.busy = null;
   renderAccountFooter();
   return a;
+}
+// V6.4 A08: a server-confirmed lock seen while loading, retrying, or answering
+// a protected request with 423 must produce the SAME overlay as the in-page
+// Lock Shall action. Clear everything the previous verified view could paint,
+// bump the auth epoch (resetWorkspaceMemory) so in-flight answers are ignored,
+// and never boot any workspace loader from here.
+function settleServerLocked(data, { source = 'status' } = {}) {
+  const a = state.auth;
+  const hint = accountHintFromUser(a.user) || a.lockHint || readAccountHint();
+  if (!a.locked) {
+    closeAccountMenu({ restoreFocus: false });
+    try { if ($('#v3-modal') && !$('#v3-modal').hidden) closeModal(); } catch { /* stale modal already gone */ }
+  }
+  clearIdleLock();
+  resetWorkspaceMemory();
+  clearAccountMirrors();
+  a.phase = 'locked'; a.configured = true; a.blocked = true; a.locked = true; a.lockMode = 'server';
+  a.lockedAt = data && typeof data.lockedAt === 'string' ? data.lockedAt : null;
+  a.lockHint = hint || null;
+  a.lockFailure = null; a.reason = 'server-locked';
+  a.user = null; a.session = null; a.policy = null; a.error = null; a.notice = null; a.busy = null;
+  a.screen = 'welcome'; a.settingsOpen = false;
+  a.lockSession = authLockSessionInfo(data) || a.lockSession || null;
+  a.reauth = authReauthInfo(data);
+  renderAccountFooter();
+  renderLockScreen();
+  return a;
+}
+function authSessionEndNotice(code) {
+  if (code === 'session/revoked') return 'This session was revoked. Sign in again.';
+  if (code === 'session/expired-idle' || code === 'session/expired-absolute') return 'Your session expired. Sign in again.';
+  if (code === 'session/locked') return 'This session is locked. Unlock it with Google to continue.';
+  return 'Your session is no longer valid. Sign in again.';
+}
+function settleSessionEnded(code) {
+  const a = state.auth;
+  if (!authIsSignedIn() && a.phase === 'signed_out') return a;
+  finishSignedOut({ reason: 'session-ended', notice: { kind: 'error', text: authSessionEndNotice(code || 'session/invalid') } });
+  return state.auth;
 }
 async function resolveAccount() {
   const a = state.auth;
@@ -9420,16 +9561,19 @@ async function resolveAccount() {
   a.probe = { path: AUTH_STATUS_PATH, http: res.status || 0, at: a.lastCheckedAt };
   try {
     if (res.networkError || !res.status) return setAccountError('The account service could not be reached. Workspace data was not loaded.');
+    if (authPayloadLocked(res.data)) return settleServerLocked(res.data, { source: 'status' });
     if (res.status === 401 || res.status === 403) return settleSignedOutAccount('unauthenticated');
     if (res.status === 404 || res.status === 405 || res.status === 501) return settleLocalAccount(res.status === 404 ? 'unconfigured' : 'unavailable');
     if (!res.ok) return setAccountError(`The account service answered HTTP ${res.status}. Workspace data was not loaded.`);
     const norm = normalizeAuthStatus(res.data);
     if (norm.kind === 'local') return settleLocalAccount(norm.reason || 'unconfigured');
+    if (norm.kind === 'locked') return settleServerLocked(res.data, { source: 'status' });
     if (norm.kind === 'signed_out') return settleSignedOutAccount('signed-out');
     if (norm.kind === 'signed_in') {
       const me = await authJsonRequest(AUTH_ME_PATH);
       a.probe.me = { path: AUTH_ME_PATH, http: me.status || 0, at: new Date().toISOString() };
       if (me.networkError) return setAccountError('Signed in, but your identity could not be verified because the account service could not be reached. Workspace data was not loaded.');
+      if (authPayloadLocked(me.data)) return settleServerLocked(me.data, { source: 'me' });
       if (me.status === 401 || me.status === 403) return settleSignedOutAccount('session-expired', 'Your session could not be verified. Sign in again.');
       if (!me.ok) return setAccountError(`Signed in, but your identity could not be verified (HTTP ${me.status || 0}). Workspace data was not loaded.`);
       const user = extractAuthUser(me.data);
@@ -9437,8 +9581,12 @@ async function resolveAccount() {
       a.user = user; a.session = extractAuthSession(me.data, res.data); a.policy = extractAuthPolicy(res.data, me.data);
       a.phase = 'signed_in'; a.configured = true; a.error = null; a.reason = null; a.blocked = false; a.notice = null; a.screen = 'welcome';
       applyAccountScope(user);
-      if (norm.locked || a.session.locked) { a.locked = true; a.lockMode = 'server'; a.lockedAt = new Date().toISOString(); }
-      else { a.locked = false; a.lockMode = null; a.lockedAt = null; }
+      rememberAccountHint(user);
+      // A locked flag on an otherwise successful /me still means locked: use
+      // the same fail-closed overlay as a reload-hydrated lock.
+      if (norm.locked || a.session.locked) return settleServerLocked(me.data, { source: 'me' });
+      a.locked = false; a.lockMode = null; a.lockedAt = null;
+      a.lockHint = null; a.lockSession = null; a.reauth = null;
       renderAccountFooter();
       return a;
     }
@@ -9634,7 +9782,13 @@ function bindAccountUi() {
   const btn = $('#v3-account-button'); const gear = $('#v3-account-gear');
   if (btn && !btn.__shallAccountBound) {
     btn.__shallAccountBound = true;
-    btn.addEventListener('click', () => toggleAccountMenu());
+    // The unified sidebar also delegates [data-sidebar-id] clicks. Without
+    // stopping this event here the account entry toggles twice (open → close)
+    // and the Sessions / Sign out menu could never be reached by a real click.
+    btn.addEventListener('click', (event) => {
+      if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+      toggleAccountMenu();
+    });
     btn.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowDown' && !state.auth.menuOpen) { event.preventDefault(); openAccountMenu(); }
     });
@@ -10842,7 +10996,13 @@ async function startGoogleSignIn({ intent = 'signin', prompt = null } = {}) {
   if (intent === 'add_account') body.addAccount = true;
   if (prompt) body.prompt = prompt;
   try {
-    const data = await post(AUTH_START_PATH, body);
+    // w54's locked body may name the exact re-auth start route. Only a
+    // same-origin absolute path is accepted; anything else keeps the contract
+    // default. The server still binds the attempt to the locked account.
+    const startPath = intent === 'reauth' && typeof a.reauth?.start === 'string'
+      && a.reauth.start.startsWith('/') && !a.reauth.start.startsWith('//') && !a.reauth.start.includes('\\')
+      ? a.reauth.start : AUTH_START_PATH;
+    const data = await post(startPath, body);
     const url = authStartUrl(data);
     if (!url) throw Object.assign(new Error('The runtime did not return a Google sign-in URL.'), { status: 502 });
     if (!isSafeAuthRedirect(url)) throw Object.assign(new Error('The runtime returned an unexpected sign-in redirect.'), { status: 502 });
@@ -10901,15 +11061,28 @@ function renderLockScreen() {
     el.addEventListener('keydown', lockScreenTabTrap);
     document.body.appendChild(el);
   }
-  const name = a.user?.name || a.user?.email || '';
+  // A reload-hydrated server lock has no verified identity (the cookie is a
+  // revoked token). Show the last verified account only as a clearly-labelled
+  // per-tab display hint; /me is not called and nothing here authorizes access.
+  const hint = a.lockHint || accountHintFromUser(a.user) || null;
+  const name = hint?.name || hint?.email || '';
+  const email = hint?.email || '';
   const serverConfirmed = a.lockMode === 'server';
   const notice = a.notice ? accountNoticeHtml() : (a.lockFailure ? `<div class="account-notice error" role="status">Server lock could not be confirmed (${esc(a.lockFailure)}). A local screen lock is applied on this browser.</div>` : '');
+  const hintLine = hint
+    ? `<p class="lock-account-name" dir="auto">${esc(name || 'Google account')}</p>
+    ${email && email !== name ? `<p class="lock-account-email muted small" dir="auto">${esc(email)}</p>` : ''}
+    <p class="muted small lock-account-hint" data-lock-account-hint="1">Last verified account in this browser tab — a display hint only. Google re-authentication decides access.</p>`
+    : '';
+  const sessionLine = a.lockSession?.idTail ? `<p class="muted small lock-session-line" data-lock-session="${esc(a.lockSession.idTail)}">Locked session …${esc(a.lockSession.idTail)}</p>` : '';
   el.innerHTML = `<div class="lock-card">
     <div class="auth-user-badge" aria-hidden="true">${AUTH_USER_ICON}</div>
     <div class="v6-kicker">LOCKED</div>
     <h2 id="v3-lock-title">Shall is locked</h2>
-    <p>${name ? `${esc(name)}, your ` : 'Your '}workspace is hidden.</p>
+    ${hintLine}
+    <p>Your workspace is hidden.</p>
     <p class="muted small">${serverConfirmed ? 'The runtime confirmed this session is locked. Re-authenticate with Google to continue.' : 'Local screen lock only — this runtime has not confirmed a server-side session lock. Re-authenticate with Google to continue on this browser.'}</p>
+    ${sessionLine}
     <div id="v3-lock-notice" role="status" aria-live="polite">${notice}</div>
     <button type="button" class="google-signin-button" data-auth-action="unlock"${a.busy === 'signin' ? ' disabled' : ''}>${AUTH_GOOGLE_G}<span>Unlock with Google</span></button>
     <button type="button" class="btn ghost" data-auth-action="sign-out-locked">Sign out of this browser</button>
@@ -10920,28 +11093,41 @@ function renderLockScreen() {
 async function lockShall(reason = 'manual') {
   const a = state.auth;
   if (a.locked || !authIsSignedIn()) return;
+  const verifiedHint = accountHintFromUser(a.user) || readAccountHint();
   clearIdleLock();
   if ($('#v3-modal') && !$('#v3-modal').hidden) closeModal();
   closeAccountMenu({ restoreFocus: false });
   a.busy = 'lock'; a.notice = null; a.lockFailure = null;
   let serverLocked = false;
-  try { await post(AUTH_LOCK_PATH, reason === 'inactivity' ? { reason: 'inactivity' } : {}); serverLocked = true; }
+  let lockData = null;
+  try { lockData = await post(AUTH_LOCK_PATH, reason === 'inactivity' ? { reason: 'inactivity' } : {}); serverLocked = true; }
   catch (error) { if (![404, 405, 501].includes(Number(error?.status || 0))) a.lockFailure = error?.message || 'lock request failed'; }
   a.busy = null;
-  a.locked = true; a.lockedAt = new Date().toISOString(); a.lockMode = serverLocked ? 'server' : 'local';
+  a.locked = true; a.lockedAt = (lockData && typeof lockData.lockedAt === 'string' ? lockData.lockedAt : new Date().toISOString()); a.lockMode = serverLocked ? 'server' : 'local';
+  a.phase = 'locked'; a.blocked = true;
+  a.lockHint = verifiedHint || null;
+  a.lockSession = authLockSessionInfo(lockData);
+  a.reauth = authReauthInfo(lockData);
+  a.user = null; a.session = null; a.policy = null; a.error = null; a.settingsOpen = false;
   resetWorkspaceMemory();
+  // Local reload mirrors (drafts/project/expanded/permission) are workspace
+  // content. Clear them at the lock boundary; user settings (theme, locale,
+  // auto-lock, sidebar preferences, plugin discovery) are not touched here.
+  clearAccountMirrors();
   renderAccountFooter();
   renderLockScreen();
 }
-function finishSignedOut() {
+function finishSignedOut({ reason = 'signed-out', notice = null } = {}) {
   const a = state.auth;
   closeAccountMenu({ restoreFocus: false });
   removeLockScreen();
   resetWorkspaceMemory();
   clearAccountMirrors();
+  clearAccountHint();
   clearIdleLock();
   a.phase = 'signed_out'; a.blocked = true; a.locked = false; a.lockMode = null; a.lockedAt = null; a.lockFailure = null;
-  a.user = null; a.session = null; a.policy = null; a.error = null; a.screen = 'welcome'; a.settingsOpen = false; a.configured = true; a.reason = 'signed-out'; a.notice = null; a.busy = null;
+  a.lockHint = null; a.lockSession = null; a.reauth = null;
+  a.user = null; a.session = null; a.policy = null; a.error = null; a.screen = 'welcome'; a.settingsOpen = false; a.configured = true; a.reason = reason; a.notice = notice; a.busy = null;
   a.migration = defaultAuthMigrationState();
   try { history.replaceState(null, '', '/v3'); } catch { /* URL mirror only */ }
   renderAccountFooter();
@@ -11007,7 +11193,85 @@ function openSwitchAccountModal() {
 function authSessionRowHtml(session, currentId) {
   const id = session?.id ?? session?.sessionId ?? session?.session_id ?? null;
   const current = session?.current === true || session?.isCurrent === true || (id && currentId && String(id) === String(currentId));
-  return `<div class="device-row"><div style="flex:1;min-width:0;"><strong>${esc(session?.label || session?.name || session?.channel || session?.device || 'Session')}</strong>${current ? ' <span class="badge green">This browser</span>' : ''}<div class="muted small">${session?.channel ? esc(session.channel) + ' · ' : ''}${session?.createdAt ? 'started ' + esc(fmtTime(session.createdAt)) : 'start time not reported'}${session?.lastSeenAt ? ' · last seen ' + esc(fmtTime(session.lastSeenAt)) : ''}${session?.expiresAt ? ' · expires ' + esc(fmtTime(session.expiresAt)) : ''}</div></div>${id && !current ? `<button type="button" class="btn small" data-session-revoke="${esc(String(id))}">Revoke</button>` : ''}</div>`;
+  return `<div class="device-row"><div style="flex:1;min-width:0;"><strong>${esc(session?.label || session?.name || session?.channel || session?.device || 'Session')}</strong>${current ? ' <span class="badge green">This browser</span>' : ''}<div class="muted small">${session?.channel ? esc(session.channel) + ' · ' : ''}${session?.createdAt ? 'started ' + esc(fmtTime(session.createdAt)) : 'start time not reported'}${session?.lastSeenAt ? ' · last seen ' + esc(fmtTime(session.lastSeenAt)) : ''}${session?.expiresAt ? ' · expires ' + esc(fmtTime(session.expiresAt)) : ''}${id ? ' · session …' + esc(String(id).slice(-8)) : ''}</div></div>${id && !current ? `<button type="button" class="btn small" data-session-revoke="${esc(String(id))}">Revoke</button>` : ''}</div>`;
+}
+function authCurrentSessionRowHtml(a) {
+  const session = a.session && typeof a.session === 'object' && (a.session.id || a.session.createdAt)
+    ? { ...a.session, current: true, label: 'This browser' }
+    : { current: true, label: 'This browser', channel: a.session?.channel || null, createdAt: a.session?.createdAt, expiresAt: a.session?.expiresAt };
+  return authSessionRowHtml(session, a.session?.id);
+}
+function bindAccountSessionRevokeButtons(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  for (const button of [...root.querySelectorAll('[data-session-revoke]')]) {
+    button.onclick = () => { void revokeAccountSession(button.dataset.sessionRevoke, button); };
+  }
+}
+async function revokeAccountSession(sessionId, button = null) {
+  const a = state.auth;
+  if (!sessionId || a.busy === 'session-revoke') return false;
+  a.busy = 'session-revoke';
+  if (button) button.disabled = true;
+  try {
+    const data = await post(`${AUTH_SESSIONS_PATH}/${encodeURIComponent(sessionId)}/revoke`, {});
+    a.busy = null;
+    // The w54 contract says revoking the calling session clears the cookie and
+    // returns current:true + signedIn:false. End this tab's view immediately.
+    if (data && (data.current === true || data.signedIn === false)) {
+      finishSignedOut({ reason: 'session-revoked', notice: { kind: 'ok', text: 'This session was revoked. Sign in again.' } });
+      toast('Session revoked. Sign in again.');
+      return true;
+    }
+    toast('Session revoked.');
+    await loadAccountSessionsIntoModal();
+    return true;
+  } catch (error) {
+    a.busy = null;
+    const status = Number(error?.status || 0);
+    if (authPayloadLocked(error.data)) { settleServerLocked(error.data, { source: 'session-revoke' }); return false; }
+    if (status === 401 && authPayloadSessionEnded(error.data)) { settleSessionEnded(error.data.code); return false; }
+    if (button) button.disabled = false;
+    toast([404, 405, 501].includes(status) ? 'Revoking individual sessions is not supported by this runtime yet.' : error.message || 'The session could not be revoked.');
+    return false;
+  }
+}
+async function loadAccountSessionsIntoModal() {
+  const a = state.auth;
+  const body = $('#v3-sessions-body'); if (!body) return;
+  const current = authCurrentSessionRowHtml(a);
+  const res = await authJsonRequest(AUTH_SESSIONS_PATH);
+  if (!body || state.auth !== a) return;
+  if (res.networkError) {
+    body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="account-notice error" role="status">Sessions could not be reached. Nothing is invented.</div>`;
+    return;
+  }
+  // The session route is 401 session/locked for a locked cookie and
+  // 401 session/revoked|invalid|expired when this tab's session has ended.
+  if (authPayloadLocked(res.data)) { settleServerLocked(res.data, { source: 'sessions' }); return; }
+  if (res.status === 401 && authPayloadSessionEnded(res.data)) { settleSessionEnded(res.data.code); return; }
+  if (res.status === 404 || res.status === 405 || res.status === 501) {
+    body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="account-notice" role="status">This runtime does not expose a session list yet. <strong>Sign out here</strong> ends this browser's session; <strong>Sign out everywhere</strong> ends all sessions only when the runtime supports it. You can also manage paired remote devices in Remote Control.</div>`;
+    return;
+  }
+  if (!res.ok) {
+    body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="account-notice error" role="status">Sessions could not be listed (HTTP ${esc(res.status || 0)}).</div>`;
+    return;
+  }
+  const list = Array.isArray(res.data?.sessions) ? res.data.sessions : (Array.isArray(res.data?.devices) ? res.data.devices : (Array.isArray(res.data) ? res.data : []));
+  // w54 returns the calling session in the same list as the others. Use its
+  // (redacted tail) row once above, not a second time in "Account sessions".
+  const currentId = a.session?.id ? String(a.session.id) : '';
+  const rowId = (session) => String(session?.id ?? session?.sessionId ?? session?.session_id ?? '');
+  const isCurrentRow = (session) => session?.current === true || session?.isCurrent === true
+    || (currentId && rowId(session) && (rowId(session) === currentId || currentId.endsWith(rowId(session))));
+  const currentFromList = list.find(isCurrentRow);
+  const currentHtml = currentFromList ? authSessionRowHtml({ ...currentFromList, current: true }, a.session?.id) : current;
+  const otherRows = list.filter((session) => !isCurrentRow(session));
+  const rows = otherRows.length
+    ? otherRows.map((session) => authSessionRowHtml(session, a.session?.id)).join('')
+    : '<div class="muted small">No other active sessions for this account.</div>';
+  body.innerHTML = `<div class="section-heading muted small">Current session</div>${currentHtml}<div class="section-heading muted small" style="margin-top:8px;">Account sessions</div>${rows}`;
+  bindAccountSessionRevokeButtons(body);
 }
 async function openAccountSessionsModal() {
   const a = state.auth;
@@ -11023,34 +11287,7 @@ async function openAccountSessionsModal() {
   $('#v3-sessions-close').onclick = closeModal;
   $('#v3-sessions-signout').onclick = () => { closeModal(); openSignOutModal(); };
   $('#v3-sessions-remote').onclick = () => { closeModal(); if (state.auth.blocked || !nav) { toast('Sign in to manage paired remote devices.'); return; } setView('remote'); };
-  const body = $('#v3-sessions-body');
-  const current = authSessionRowHtml(a.session && typeof a.session === 'object' && (a.session.id || a.session.createdAt) ? { ...a.session, current: true, label: 'This browser' } : { current: true, label: 'This browser', channel: a.session?.channel || null, createdAt: a.session?.createdAt, expiresAt: a.session?.expiresAt }, a.session?.id);
-  const res = await authJsonRequest(AUTH_SESSIONS_PATH);
-  if (!body) return;
-  if (res.networkError || res.status === 404 || res.status === 405 || res.status === 501) {
-    body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="account-notice" role="status">This runtime does not expose a session list yet. <strong>Sign out here</strong> ends this browser's session; <strong>Sign out everywhere</strong> ends all sessions only when the runtime supports it. You can also manage paired remote devices in Remote Control.</div>`;
-    return;
-  }
-  if (!res.ok) {
-    body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="account-notice error" role="status">Sessions could not be listed (HTTP ${esc(res.status || 0)}).</div>`;
-    return;
-  }
-  const list = Array.isArray(res.data?.sessions) ? res.data.sessions : (Array.isArray(res.data?.devices) ? res.data.devices : (Array.isArray(res.data) ? res.data : []));
-  body.innerHTML = `<div class="section-heading muted small">Current session</div>${current}<div class="section-heading muted small" style="margin-top:8px;">Account sessions</div>${list.length ? list.map((session) => authSessionRowHtml(session, a.session?.id)).join('') : '<div class="muted small">The runtime returned no active sessions list.</div>'}`;
-  for (const button of [...body.querySelectorAll('[data-session-revoke]')]) {
-    button.onclick = async () => {
-      const id = button.dataset.sessionRevoke;
-      button.disabled = true;
-      try {
-        await post(`${AUTH_SESSIONS_PATH}/${encodeURIComponent(id)}/revoke`, {});
-        toast('Session revoked.');
-        await openAccountSessionsModal();
-      } catch (error) {
-        button.disabled = false;
-        toast([404, 405, 501].includes(Number(error?.status || 0)) ? 'Revoking individual sessions is not supported by this runtime yet.' : error.message || 'The session could not be revoked.');
-      }
-    };
-  }
+  await loadAccountSessionsIntoModal();
 }
 function openHelpDiagnostics() {
   const a = state.auth;
@@ -11096,6 +11333,11 @@ async function retryAccountResolution() {
   await resolveAccount();
   a.busy = null;
   if (a.locked) { renderLockScreen(); return; }
+  // The lock may have been cleared in another tab (fresh cookie) or expired
+  // into an ordinary sign-out. Drop the overlay before painting the state the
+  // fresh status actually describes. A successful retry from locked then boots
+  // the authorized workspace below, exactly like init().
+  removeLockScreen();
   if (a.blocked) { renderAuthScreen(); return; }
   if (!nav) {
     try {

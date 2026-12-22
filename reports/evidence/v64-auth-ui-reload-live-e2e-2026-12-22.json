@@ -1,0 +1,246 @@
+{
+  "kind": "v64-auth-ui-reload-live-e2e",
+  "startedAt": "2026-12-22T02:30:47.440Z",
+  "finishedAt": "2026-12-22T02:30:50.596Z",
+  "ok": true,
+  "branch": "swarm/v64-auth-ui-reload",
+  "base": "ff349f2",
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 49990,
+    "db": "temp SQLite file (real migrations)",
+    "dataDirIsTemp": true,
+    "authConfigured": true
+  },
+  "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1) — real Google never contacted",
+  "accounts": {
+    "ownerA": {
+      "name": "Amira Reload Owner",
+      "email": "w115-reload-a@example.invalid",
+      "subject": "google-sub-w115-reload-a"
+    },
+    "otherB": {
+      "name": "Bilal Reload Other",
+      "email": "w115-reload-b@example.invalid",
+      "subject": "google-sub-w115-reload-b"
+    }
+  },
+  "checks": {
+    "signInOwnerUI": {
+      "via": "landing Sign in with Google → POST start → loopback IdP → callback → /v3; /me verified owner email",
+      "accountButton": "Amira Reload Owner Google · signed in ⌃",
+      "sessionCookieHttpOnly": true,
+      "sessionHintPresent": true,
+      "sessionIdTail": "7abd8eea",
+      "protectedProjectSeeded": "A Reload Only Project"
+    },
+    "twoAccounts": {
+      "otherBEmail": "w115-reload-b@example.invalid",
+      "distinctAccountIds": true,
+      "otherBSessionIdTail": "6647ea89"
+    },
+    "sessionsRevoke": {
+      "listed": 2,
+      "currentIdTail": "7abd8eea",
+      "revokedIdTail": "ac333365",
+      "revokeStatus": 200,
+      "revokeBodyKeys": [
+        "ok",
+        "revoked",
+        "alreadyRevoked",
+        "current",
+        "cleared",
+        "signedIn",
+        "scope",
+        "session"
+      ],
+      "otherSessionAfterRevoke": 401,
+      "otherSessionCode": "session/revoked",
+      "currentSessionStillWorks": true,
+      "uiSignedInAfterRevoke": true
+    },
+    "lock423InPage": {
+      "lockRouteStatus": 200,
+      "lockRouteLocked": true,
+      "queueNavProjectSelected": "prj_w115_reload_owner_a",
+      "queueNavTriggered423": true,
+      "overlayShownWithoutReload": true,
+      "oldWorkspaceDomCleared": true,
+      "appInert": true,
+      "expectedHttpErrors": [
+        "423 GET /api/v1/prompts"
+      ]
+    },
+    "signOutFromLock": {
+      "landingShown": true,
+      "hintCleared": true
+    },
+    "signOutEverywhere": {
+      "logoutStatus": 200,
+      "scope": "all",
+      "everywhere": true,
+      "revokedAll": true,
+      "revokedCount": 2,
+      "activeOwnerSessionsAfter": 0,
+      "extraOwnerSessionAfter": 401,
+      "otherAccountBStillSignedIn": true,
+      "toast": "Signed out everywhere.",
+      "hintCleared": true
+    },
+    "lockedReload": {
+      "statusAfterReload": {
+        "configured": true,
+        "testMode": true,
+        "signedIn": false,
+        "locked": true,
+        "reauthRequired": true
+      },
+      "overlay": "LOCKED Shall is locked Amira Reload Owner w115-reload-a@example.invalid Last verified account in this browser tab — a display hint only. Google re-authentication decides access. Your workspace is hidden. The runtime confirmed this session is locked. Re-authenticate with Google to continue. Unlock with Google Sign out of this browser",
+      "protectedApiRequestsAfterReload": [],
+      "authStatusRequestsOnly": [
+        "GET /api/v1/auth/status"
+      ],
+      "oldDocumentRequestsAcrossNavigation": [],
+      "appInert": true,
+      "workspaceDomCleared": true,
+      "accountHintVisible": true,
+      "projectNameVisible": false,
+      "hintFromSessionStorage": true
+    },
+    "wrongAccountReauth": {
+      "startIntent": "reauth",
+      "prompt": "select_account",
+      "callbackStatus": 403,
+      "callbackCode": "auth/reauth-account-mismatch",
+      "lockedAfterwards": true
+    },
+    "unlockReauth": {
+      "startRequest": {
+        "returnTo": "/v3",
+        "channel": "web",
+        "intent": "reauth",
+        "reauth": true,
+        "prompt": "select_account"
+      },
+      "idpPrompt": "select_account",
+      "oldSessionIdTail": "601f3b27",
+      "newSessionIdTail": "10fd2a74",
+      "sessionRotated": true,
+      "cookieRotated": true,
+      "overlayGone": true,
+      "appNotInert": true,
+      "workspaceBooted": true,
+      "accountButton": "Amira Reload Owner Google · signed in ⌃",
+      "preservedSidebar": {
+        "goals": 1,
+        "queue": 1,
+        "plugins": 1,
+        "settings": 1
+      }
+    },
+    "otherAccountUnaffected": {
+      "status": 200,
+      "email": "w115-reload-b@example.invalid"
+    }
+  },
+  "wire": {
+    "startRequests": [
+      {
+        "returnTo": "/v3",
+        "channel": "web"
+      },
+      {
+        "returnTo": "/v3",
+        "channel": "web"
+      },
+      {
+        "returnTo": "/v3",
+        "channel": "web"
+      },
+      {
+        "returnTo": "/v3",
+        "channel": "web",
+        "intent": "reauth",
+        "reauth": true,
+        "prompt": "select_account"
+      }
+    ],
+    "revokeResponses": [
+      {
+        "status": 200,
+        "revoked": true,
+        "current": false,
+        "signedIn": true
+      }
+    ],
+    "logoutResponses": [
+      {
+        "status": 200,
+        "scope": "all",
+        "everywhere": true,
+        "revokedAll": true,
+        "revokedCount": 2
+      }
+    ]
+  },
+  "screenshots": [
+    "v64-auth-ui-reload-live-e2e-01-sessions-list.png",
+    "v64-auth-ui-reload-live-e2e-02-lock-after-423.png",
+    "v64-auth-ui-reload-live-e2e-03-locked-after-reload.png",
+    "v64-auth-ui-reload-live-e2e-04-reauth-unlocked.png"
+  ],
+  "defectsFound": [
+    {
+      "id": "A08-UI-1",
+      "status": "fixed in this branch",
+      "summary": "The w47 account button click was delegated again by the unified sidebar, toggling the menu open→closed so Sessions/Sign out were unreachable by real click. bindAccountUi now stops propagation and the sidebar handler ignores the account entry; the live Chromium E2E opens Sessions and Sign out through the real menu."
+    },
+    {
+      "id": "A08-UI-2",
+      "status": "fixed in this branch",
+      "summary": "After a 423 on a Queue/Progress read, loadQueueView/loadQueueView-adjacent loader swallowed the error and painted old queue content over the cleared view. loadCurrentView now re-checks authContentAllowed after every awaited loader and clears the view; Goals/Queue/Code/Game/Progress check too. VM + live Chromium cover it."
+    }
+  ],
+  "observations": [
+    "w54 locked /status exposes no account identity (the cookie is revoked). The reloaded lock overlay labels the last verified account only from a per-tab sessionStorage hint and says so; a new tab shows generic lock copy. Reauth remains server-bound to the locked account (wrong account → 403 auth/reauth-account-mismatch, verified live).",
+    "A signed-in page keeps optional background reads (e.g. emergency polling) in flight; one may race the reload or return 423 just before the overlay. The new document was separately observed to make only GET /api/v1/auth/status before the lock overlay; no protected boot request.",
+    "Account B is a non-owner account; pre-existing optional background reads (models / workforce roles) return 403 in its page. They are not auth-session failures."
+  ],
+  "optInEnv": "SHALL_V64_AUTH_UI_E2E=1",
+  "command": "SHALL_V64_AUTH_UI_E2E=1 SHALL_V64_AUTH_UI_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_AUTH_UI_E2E_EVIDENCE=reports/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-auth-ui-reload.test.js",
+  "limits": [
+    "Headless Chromium only (1440×900, light theme): no physical display, screen reader, native WKWebView or mobile pass.",
+    "The loopback test IdP only stands in for Google. No real Google account, client credential or endpoint was contacted; A02 remains Blocked.",
+    "All data is a fresh temp SQLite file + temp data dir; no owner runtime or owner data was used.",
+    "The account name on a reload-hydrated lock is a per-tab sessionStorage display hint from the last verified /me. /status and /me expose no account identity for a revoked (locked) cookie; a new tab shows generic lock copy. The server still binds reauth to the locked account.",
+    "In-page 423 handling is exercised by locking the cookie out-of-band then clicking the real Queue nav entry; one expected 423 resource error is recorded."
+  ],
+  "diagnostics": {
+    "ownerA": {
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 423 (Locked)"
+      ],
+      "pageErrors": [],
+      "httpErrors": [
+        "423 GET /api/v1/prompts"
+      ],
+      "requestFailures": [],
+      "expected423": [
+        "423 GET /api/v1/prompts"
+      ],
+      "expectedReloadAborts": []
+    },
+    "otherB": {
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "pageErrors": [],
+      "httpErrors": [
+        "403 GET /api/v1/models",
+        "403 GET /api/v1/workforce/roles"
+      ],
+      "requestFailures": []
+    }
+  }
+}
