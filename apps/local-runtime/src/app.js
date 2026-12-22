@@ -706,6 +706,14 @@ export function createApp({
   v7HardwareEnforcement = process.env.SHALL_V7_HARDWARE_ENFORCEMENT === '1',
   v7BudgetEnforcement = process.env.SHALL_V7_BUDGET_ENFORCEMENT === '1',
   v7WatchdogAdmissionBlock = process.env.SHALL_V7_WATCHDOG_ADMISSION_BLOCK === '1',
+  // V7 C2 hardware idle-model release executor. EXPLICIT opt-in, DEFAULT OFF:
+  // only the pure evaluator's releaseIdleModelIds for proven-idle, Shall-owned
+  // (allow-list) models are passed to the existing Ollama runtime client's
+  // unloadModel(name) (warm eviction only) with a bounded timeout. See
+  // docs/implementation/workstreams/v7-hardware-unload.md.
+  v7HardwareUnload = process.env.SHALL_V7_HARDWARE_UNLOAD === '1',
+  v7HardwareUnloadTimeoutMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_TIMEOUT_MS ?? 5000),
+  v7HardwareUnloadCooldownMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_COOLDOWN_MS ?? 30000),
   v7PromptCostEstimator = null,
   v7PromptCostActual = null,
   // V7 C3/C4 seams: server-side passphrase (env fallback), authoritative
@@ -6295,7 +6303,13 @@ export function createApp({
   // explicitly loaded/used through Shall's own Ollama paths. Running models not
   // in the allow-list stay owner:'unknown' and are never unloaded.
   const modelReleaseFlag = resourceProfileFlag && process.env.SHALL_MODEL_RELEASE_ENABLED === '1';
-  const modelRelease = modelReleaseFlag && ollamaRuntime
+  // V7 C2 hardware idle-model release (default OFF) also needs the same
+  // ownership facts ("owner: shall" allow-list markers). When it is the only
+  // opt-in enabled, the adapter is created for its facts/clock only — the
+  // resource-profile release callback below stays gated on modelReleaseFlag.
+  const v7HardwareUnloadFlag = v7HardwareUnload === true;
+  const modelReleaseWanted = modelReleaseFlag || v7HardwareUnloadFlag;
+  const modelRelease = modelReleaseWanted && ollamaRuntime
     ? createModelReleaseAdapter({
       enabled: true,
       runtime: ollamaRuntime,
@@ -6309,7 +6323,7 @@ export function createApp({
   const hostResourceFacts = baseHostResourceFacts
     ? (ctx = {}) => {
       const facts = baseHostResourceFacts(ctx);
-      if (modelRelease) {
+      if (modelRelease && modelReleaseFlag) {
         const liveModels = modelRelease.loadedModelsFacts();
         if (liveModels.length > 0) {
           const merged = new Map();
@@ -6330,9 +6344,9 @@ export function createApp({
       facts: hostResourceFacts,
     })
     : undefined;
-  if (resourceProfileAware && modelRelease) {
+  if (resourceProfileAware && modelRelease && modelReleaseFlag) {
     resourceProfileAware.releaseIdleModels = (ids, report, ctx) => modelRelease.release(ids, report, ctx);
-  } else if (resourceProfileAware && modelReleaseFlag) {
+  } else if (resourceProfileAware && modelReleaseFlag && !modelRelease) {
     resourceProfileAware.risks.push('SHALL_MODEL_RELEASE_ENABLED=1 but the Ollama runtime client is unavailable; idle-model release is disabled.');
   }
 
@@ -6960,7 +6974,8 @@ export function createApp({
         };
       } catch { return {}; }
     })();
-  const v7LoadedModelsSeam = (typeof v7HardwareLoadedModels === 'function' || Array.isArray(v7HardwareLoadedModels))
+  const v7HardwareLoadedModelsInjected = typeof v7HardwareLoadedModels === 'function' || Array.isArray(v7HardwareLoadedModels);
+  const v7LoadedModelsSeam = v7HardwareLoadedModelsInjected
     ? v7HardwareLoadedModels
     : (modelRelease && typeof modelRelease.loadedModelsFacts === 'function'
       ? () => modelRelease.loadedModelsFacts()
@@ -6981,6 +6996,17 @@ export function createApp({
     hardwareEnforcement: v7HardwareEnforcement === true,
     budgetEnforcement: v7BudgetEnforcement === true,
     watchdogAdmissionBlock: v7WatchdogAdmissionBlock === true,
+    hardwareUnload: v7HardwareUnloadFlag,
+    unloadModel: v7HardwareUnloadFlag && ollamaRuntime && typeof ollamaRuntime.unloadModel === 'function'
+      ? (name) => ollamaRuntime.unloadModel(name) : null,
+    refreshLoadedModels: v7HardwareUnloadFlag && !v7HardwareLoadedModelsInjected && modelRelease
+      && typeof modelRelease.refresh === 'function'
+      ? () => modelRelease.refresh() : null,
+    noteModelUnloaded: v7HardwareUnloadFlag && !v7HardwareLoadedModelsInjected && modelRelease
+      && typeof modelRelease.markUnloaded === 'function'
+      ? (name) => modelRelease.markUnloaded(name) : null,
+    hardwareUnloadTimeoutMs: v7HardwareUnloadTimeoutMs,
+    hardwareUnloadCooldownMs: v7HardwareUnloadCooldownMs,
     promptCostEstimator: typeof v7PromptCostEstimator === 'function' ? v7PromptCostEstimator : null,
     promptCostActual: typeof v7PromptCostActual === 'function' ? v7PromptCostActual : null,
   });
@@ -7444,12 +7470,16 @@ export function createApp({
     try { return c.json({ acknowledgement: v7Runtime.acknowledgeWatchdogEscalation(c.req.param('id')) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
 
-  // ---- C2 hardware intelligence routes (advisory only) ---------------------
+  // ---- C2 hardware intelligence routes -------------------------------------
+  // GET evaluation is read-only. POST /evaluate (and the explicit profile
+  // change) additionally run the opt-in, default-OFF hardware idle-model
+  // release executor when SHALL_V7_HARDWARE_UNLOAD=1: the response returns
+  // immediately, the unload itself is bounded and its result/audit is stored.
   app.get('/api/v1/v7/hardware', (c) => {
     try { return c.json({ hardware: v7Runtime.evaluateHardware() }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/hardware/evaluate', (c) => {
-    try { return c.json({ hardware: v7Runtime.evaluateHardware() }); } catch (error) { return v7ErrorResponse(c, error); }
+    try { return c.json({ hardware: v7Runtime.evaluateHardware(undefined, { releaseIdle: true }) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   // ---- C3 Context Manager + C4 encrypted backup routes ---------------------
   // Owner-only through the existing central auth gate: signed-out -> 401
@@ -16116,6 +16146,12 @@ self.addEventListener('fetch', (e) => {
     if (Number.isFinite(v7WatchdogTickMs) && v7WatchdogTickMs > 0) {
       const runV7WatchdogTick = () => {
         try { v7Runtime?.observeActivePromptRuns?.(); } catch { /* never crash a watchdog tick */ }
+        // V7 C2 opt-in idle-model release rides the existing runtime tick. It
+        // is a no-op unless SHALL_V7_HARDWARE_UNLOAD=1 (default OFF), and the
+        // unload call is async/bounded inside v7Runtime (this tick never waits).
+        if (v7HardwareUnloadFlag) {
+          try { v7Runtime?.evaluateHardware?.(undefined, { releaseIdle: true }); } catch { /* result state is durable */ }
+        }
       };
       v7WatchdogTimer = setInterval(runV7WatchdogTick, Math.max(1000, Math.floor(v7WatchdogTickMs)));
       v7WatchdogTimer.unref?.();
