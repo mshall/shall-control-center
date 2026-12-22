@@ -1,0 +1,1002 @@
+{
+  "schema": "shall.v7E3.perfTargets.v1",
+  "kind": "v7-perf-targets-live",
+  "title": "V7.0 E3 latency targets — real headless Chromium against a temp signed-in runtime (synthetic fixture)",
+  "startedAt": "2026-12-22T16:17:08.709Z",
+  "finishedAt": "2026-12-22T16:17:15.963Z",
+  "ok": true,
+  "failure": null,
+  "optInEnv": "SHALL_V7_PERF_TARGETS_E2=1",
+  "defaultSkipped": true,
+  "testFile": "apps/local-runtime/test/v7-perf-targets.test.js",
+  "evidencePath": "reports/evidence/v7-perf-targets-2026-12-22.json",
+  "environment": {
+    "os": "Darwin 27.0.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpuModel": "Apple M5 Pro",
+    "logicalCpuCount": 18,
+    "totalMemoryBytes": 68719476736,
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "chromium": "161.0.8219.4",
+    "playwrightCore": "1.66.1",
+    "browserLaunch": {
+      "headless": true,
+      "chromiumChannel": "bundled"
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "conditions": "Loopback HTTP 127.0.0.1 (no TLS, no external network), one temp runtime process, real headless Chromium, signed in via the gated loopback IdP, temp SQLite file DB + temp dataDir; no owner data, no provider/model call, no scheduler start.",
+    "runtime": "temp runtime via createApp({ dbPath: <temp sqlite>, dataDir: <temp>, autoStartScheduler:false, authTestIdp: <loopback idp> }); @hono/node-server on 127.0.0.1:64560"
+  },
+  "git": {
+    "branch": "swarm/v7-perf-targets",
+    "head": "4ed7b055ccd9f36152901810ff8ebf324365548f",
+    "dirty": 2,
+    "note": "Read from the worktree at run start; new workstream files may be uncommitted during the evidence run."
+  },
+  "fixture": {
+    "db": {
+      "kind": "temp SQLite file (all migrations via createApp)",
+      "pathInsideTempBase": "shall-v7-perf.sqlite"
+    },
+    "dataDir": "fresh temp dataDir",
+    "port": 64560,
+    "workspaceId": "w_8c6830fdc9578b7d",
+    "projectId": "p_0bebfb2d",
+    "workspaceCount": 1,
+    "projectCount": 1,
+    "auth": {
+      "configured": true,
+      "signedIn": true,
+      "gatedLoopbackIdp": true,
+      "ownerIsSynthetic": true
+    },
+    "schedulerStarted": false,
+    "promptRunsAtBoot": 0,
+    "initialReadyState": {
+      "composerVisible": true,
+      "selectedProjectMatches": true,
+      "chatViewRendered": true,
+      "documentReadyState": "complete"
+    },
+    "coldContext": {
+      "freshBrowserContextPerIteration": true,
+      "copiedState": "cookies only (signed-in session), origins/localStorage NOT copied",
+      "cache": "fresh context ⇒ empty HTTP cache; service worker registration starts fresh per context",
+      "navigation": "page.goto(signed-in /v3?workspaceId=…&experience=chat&view=chat&projectId=…) initiated from the Node test clock until the composer-ready predicate passes",
+      "start": "immediately before page.goto(); waitUntil:\"commit\"",
+      "end": "composerReady predicate: #v3-input visible+enabled, #v3-send visible+enabled, #v3-project-select value === projectId, signed-in owner name rendered, #v3-view .chat-shell present",
+      "doesNotWaitFor": "document load event, images, fonts, networkidle (target is usable composer, not idle page)"
+    }
+  },
+  "metrics": {
+    "warmInteractionFeedback": {
+      "n": 20,
+      "minMs": 32,
+      "p50Ms": 33.3,
+      "p95Ms": 35,
+      "maxMs": 36,
+      "meanMs": 33.51,
+      "percentileMethod": "nearest-rank: sorted[ceil(p/100 * n) - 1]",
+      "samplesMs": [
+        32,
+        33.5,
+        32.7,
+        33,
+        32.6,
+        32.1,
+        34.3,
+        32,
+        33.3,
+        33.7,
+        34.8,
+        32.1,
+        34.8,
+        34.1,
+        35,
+        33.9,
+        36,
+        32.9,
+        33,
+        34.4
+      ],
+      "sampleCount": 20,
+      "discardedWarmups": 3,
+      "definition": "In-browser click capture timestamp on #v3-send → the just-sent prompt text is present (and laid out) in a rendered user bubble in #v3-view .message.user .bubble-user, observed on requestAnimationFrame.",
+      "startsAt": "capture-phase document click listener installed immediately before the real Playwright click",
+      "endsAt": "first requestAnimationFrame poll in which the exact bubble text is present in the chat DOM",
+      "includes": "sendPrompt(): POST /api/v1/prompts, conversation navigation, loadChat() fetch and renderChat() innerHTML update",
+      "excludes": "compositor/presentation latency after that frame; GPU and physical display",
+      "sameConversationAcrossSamples": true,
+      "promptsCreatedThroughComposer": 23
+    },
+    "coldComposer": {
+      "n": 12,
+      "minMs": 98.978,
+      "p50Ms": 110.35,
+      "p95Ms": 125.865,
+      "maxMs": 125.865,
+      "meanMs": 110.564,
+      "percentileMethod": "nearest-rank: sorted[ceil(p/100 * n) - 1]",
+      "samplesMs": [
+        98.978,
+        110.35,
+        120.716,
+        125.865,
+        104.712,
+        113.639,
+        118.714,
+        111.559,
+        111.815,
+        109.492,
+        100.646,
+        100.277
+      ],
+      "sampleCount": 12,
+      "discardedWarmups": 1,
+      "definition": {
+        "freshBrowserContextPerIteration": true,
+        "copiedState": "cookies only (signed-in session), origins/localStorage NOT copied",
+        "cache": "fresh context ⇒ empty HTTP cache; service worker registration starts fresh per context",
+        "navigation": "page.goto(signed-in /v3?workspaceId=…&experience=chat&view=chat&projectId=…) initiated from the Node test clock until the composer-ready predicate passes",
+        "start": "immediately before page.goto(); waitUntil:\"commit\"",
+        "end": "composerReady predicate: #v3-input visible+enabled, #v3-send visible+enabled, #v3-project-select value === projectId, signed-in owner name rendered, #v3-view .chat-shell present",
+        "doesNotWaitFor": "document load event, images, fonts, networkidle (target is usable composer, not idle page)"
+      },
+      "perSample": [
+        {
+          "index": 0,
+          "elapsedMs": 98.978,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 58.4,
+          "responseEndMs": 1.3,
+          "domContentLoadedEventEndMs": 56.8,
+          "loadEventEndMs": 58.4,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/sidebarModel.js",
+            "/v3/pluginDiscover.js",
+            "/v3/updateCenter.js",
+            "/v3/logoMotion.js",
+            "/v3/settingsRegistry.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 1,
+          "elapsedMs": 110.35,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 60.9,
+          "responseEndMs": 1.3,
+          "domContentLoadedEventEndMs": 55.6,
+          "loadEventEndMs": 60.9,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/sidebarModel.js",
+            "/v3/logoMotion.js",
+            "/v3/updateCenter.js",
+            "/v3/pluginDiscover.js",
+            "/v3/settingsRegistry.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 2,
+          "elapsedMs": 120.716,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 54.7,
+          "responseEndMs": 1.4,
+          "domContentLoadedEventEndMs": 53.3,
+          "loadEventEndMs": 54.7,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/logoMotion.js",
+            "/v3/updateCenter.js",
+            "/v3/pluginDiscover.js",
+            "/v3/settingsRegistry.js",
+            "/v3/sidebarModel.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 3,
+          "elapsedMs": 125.865,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 72.2,
+          "responseEndMs": 1.6,
+          "domContentLoadedEventEndMs": 69.7,
+          "loadEventEndMs": 72.2,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/updateCenter.js",
+            "/v3/sidebarModel.js",
+            "/v3/pluginDiscover.js",
+            "/v3/logoMotion.js",
+            "/v3/settingsRegistry.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 4,
+          "elapsedMs": 104.712,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 54,
+          "responseEndMs": 1.4,
+          "domContentLoadedEventEndMs": 51.7,
+          "loadEventEndMs": 54,
+          "documentTransferBytes": 38198,
+          "resourceCount": 23,
+          "resourceTransferBytes": 2560909,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/sidebarModel.js",
+            "/v3/pluginDiscover.js",
+            "/v3/updateCenter.js",
+            "/v3/settingsRegistry.js",
+            "/v3/logoMotion.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 5,
+          "elapsedMs": 113.639,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 67.1,
+          "responseEndMs": 1.6,
+          "domContentLoadedEventEndMs": 65,
+          "loadEventEndMs": 67.1,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/pluginDiscover.js",
+            "/v3/updateCenter.js",
+            "/v3/sidebarModel.js",
+            "/v3/logoMotion.js",
+            "/v3/settingsRegistry.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 6,
+          "elapsedMs": 118.714,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 65.4,
+          "responseEndMs": 1.3,
+          "domContentLoadedEventEndMs": 63.9,
+          "loadEventEndMs": 65.4,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/logoMotion.js",
+            "/v3/pluginDiscover.js",
+            "/v3/updateCenter.js",
+            "/v3/settingsRegistry.js",
+            "/v3/sidebarModel.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 7,
+          "elapsedMs": 111.559,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 67.9,
+          "responseEndMs": 1.4,
+          "domContentLoadedEventEndMs": 66.3,
+          "loadEventEndMs": 67.9,
+          "documentTransferBytes": 38198,
+          "resourceCount": 23,
+          "resourceTransferBytes": 2560909,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/logoMotion.js",
+            "/v3/pluginDiscover.js",
+            "/v3/updateCenter.js",
+            "/v3/settingsRegistry.js",
+            "/v3/sidebarModel.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 8,
+          "elapsedMs": 111.815,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 60.3,
+          "responseEndMs": 1.3,
+          "domContentLoadedEventEndMs": 58.1,
+          "loadEventEndMs": 60.3,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/pluginDiscover.js",
+            "/v3/updateCenter.js",
+            "/v3/logoMotion.js",
+            "/v3/settingsRegistry.js",
+            "/v3/sidebarModel.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 9,
+          "elapsedMs": 109.492,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 56.9,
+          "responseEndMs": 1.4,
+          "domContentLoadedEventEndMs": 54.8,
+          "loadEventEndMs": 56.9,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/logoMotion.js",
+            "/v3/pluginDiscover.js",
+            "/v3/sidebarModel.js",
+            "/v3/updateCenter.js",
+            "/v3/settingsRegistry.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 10,
+          "elapsedMs": 100.646,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 57.1,
+          "responseEndMs": 1.4,
+          "domContentLoadedEventEndMs": 54.9,
+          "loadEventEndMs": 57.1,
+          "documentTransferBytes": 38198,
+          "resourceCount": 23,
+          "resourceTransferBytes": 2560909,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/pluginDiscover.js",
+            "/v3/updateCenter.js",
+            "/v3/logoMotion.js",
+            "/v3/settingsRegistry.js",
+            "/v3/sidebarModel.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        },
+        {
+          "index": 11,
+          "elapsedMs": 100.277,
+          "readyState": "complete",
+          "navigationType": "navigate",
+          "navigationDurationMs": 49.3,
+          "responseEndMs": 1.3,
+          "domContentLoadedEventEndMs": 47.8,
+          "loadEventEndMs": 49.3,
+          "documentTransferBytes": 38198,
+          "resourceCount": 22,
+          "resourceTransferBytes": 2559973,
+          "scriptCount": 8,
+          "scriptTransferBytes": 2292142,
+          "v3ClientTransferBytes": 1792300,
+          "scriptPaths": [
+            "/v3/client.js",
+            "/brand/shall-53B/shall-logo.js",
+            "/v3/experienceRoute.js",
+            "/v3/pluginDiscover.js",
+            "/v3/settingsRegistry.js",
+            "/v3/updateCenter.js",
+            "/v3/logoMotion.js",
+            "/v3/sidebarModel.js"
+          ],
+          "localStorageEntryCountAtReady": 5,
+          "serviceWorkerControlled": true
+        }
+      ],
+      "coldUsabilityProbe": {
+        "typed": true,
+        "clicked": true,
+        "bubbleVisible": true
+      }
+    },
+    "persistedStopBarrier": {
+      "n": 12,
+      "minMs": 1.002,
+      "p50Ms": 1.115,
+      "p95Ms": 2.374,
+      "maxMs": 2.374,
+      "meanMs": 1.213,
+      "percentileMethod": "nearest-rank: sorted[ceil(p/100 * n) - 1]",
+      "samplesMs": [
+        2.374,
+        1.162,
+        1.208,
+        1.081,
+        1.002,
+        1.137,
+        1.033,
+        1.145,
+        1.091,
+        1.126,
+        1.084,
+        1.115
+      ],
+      "sampleCount": 12,
+      "definition": "Node host clock: Hono app.fetch entry on the signed-in POST /api/v1/emergency/stops (pause_workspace) → EmergencyControlService.requestStop() returned after its SQLite transaction COMMIT.",
+      "hostReceiptBoundary": "Hono app.fetch entry for the stop POST carrying header x-v7-perf-sample (after Node HTTP parse). Browser send time is NOT used for this metric.",
+      "barrierBoundary": "EmergencyControlService.requestStop() return, after #transaction() executed COMMIT (stop row, freeze-first scope row, events and effects are in that one transaction).",
+      "verificationAfterResponse": "A second DatabaseSync connection reads the emergency_stops + emergency_freeze_scopes rows and successfully triggers the \"emergency dispatch frozen\" abort on a queued→running UPDATE.",
+      "separateUpperBounds": {
+        "hostReceiptToResponseProducedMs": {
+          "n": 12,
+          "minMs": 1.052,
+          "p50Ms": 1.155,
+          "p95Ms": 2.462,
+          "maxMs": 2.462,
+          "meanMs": 1.268,
+          "percentileMethod": "nearest-rank: sorted[ceil(p/100 * n) - 1]",
+          "samplesMs": [
+            2.462,
+            1.227,
+            1.277,
+            1.131,
+            1.052,
+            1.189,
+            1.083,
+            1.196,
+            1.136,
+            1.179,
+            1.133,
+            1.155
+          ]
+        },
+        "hostReceiptToDbVisibleMs": {
+          "n": 12,
+          "minMs": 1.838,
+          "p50Ms": 1.944,
+          "p95Ms": 3.886,
+          "maxMs": 3.886,
+          "meanMs": 2.129,
+          "percentileMethod": "nearest-rank: sorted[ceil(p/100 * n) - 1]",
+          "samplesMs": [
+            3.886,
+            2.211,
+            2.129,
+            1.914,
+            1.838,
+            1.944,
+            1.865,
+            1.981,
+            1.963,
+            2.012,
+            1.925,
+            1.876
+          ]
+        }
+      },
+      "separateClientObservation": {
+        "description": "Browser-observed loopback fetch(POST stop) before request → after response.json(): includes loopback HTTP, server work and JSON parse. NOT remote-network or remote-cancellation latency.",
+        "n": 12,
+        "minMs": 1.7,
+        "p50Ms": 1.7,
+        "p95Ms": 3.6,
+        "maxMs": 3.6,
+        "meanMs": 1.925,
+        "percentileMethod": "nearest-rank: sorted[ceil(p/100 * n) - 1]",
+        "samplesMs": [
+          3.6,
+          2,
+          2,
+          1.7,
+          1.7,
+          1.8,
+          1.7,
+          1.8,
+          1.7,
+          1.7,
+          1.7,
+          1.7
+        ]
+      },
+      "allBarrierBlockedDispatch": true,
+      "perSample": [
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-01",
+          "stopId": "emg_24b1b0640c73d19ad9",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.845Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.845Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 2.374,
+          "hostReceiptToResponseProducedMs": 2.462,
+          "hostReceiptToDbVisibleMs": 3.886,
+          "browserLoopbackRoundTripMs": 3.6,
+          "browserResponseHeadersMs": 3.4
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-02",
+          "stopId": "emg_79105b0ff29380c33c",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.858Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.858Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.162,
+          "hostReceiptToResponseProducedMs": 1.227,
+          "hostReceiptToDbVisibleMs": 2.211,
+          "browserLoopbackRoundTripMs": 2,
+          "browserResponseHeadersMs": 2
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-03",
+          "stopId": "emg_219516f2ac2ea146db",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.863Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.863Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.208,
+          "hostReceiptToResponseProducedMs": 1.277,
+          "hostReceiptToDbVisibleMs": 2.129,
+          "browserLoopbackRoundTripMs": 2,
+          "browserResponseHeadersMs": 1.8
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-04",
+          "stopId": "emg_3af153da51b20ebeeb",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.868Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.868Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.081,
+          "hostReceiptToResponseProducedMs": 1.131,
+          "hostReceiptToDbVisibleMs": 1.914,
+          "browserLoopbackRoundTripMs": 1.7,
+          "browserResponseHeadersMs": 1.6
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-05",
+          "stopId": "emg_0472b6754f3b736dfe",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.872Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.872Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.002,
+          "hostReceiptToResponseProducedMs": 1.052,
+          "hostReceiptToDbVisibleMs": 1.838,
+          "browserLoopbackRoundTripMs": 1.7,
+          "browserResponseHeadersMs": 1.6
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-06",
+          "stopId": "emg_5782a1b8d43d0e81fd",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.877Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.877Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.137,
+          "hostReceiptToResponseProducedMs": 1.189,
+          "hostReceiptToDbVisibleMs": 1.944,
+          "browserLoopbackRoundTripMs": 1.8,
+          "browserResponseHeadersMs": 1.7
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-07",
+          "stopId": "emg_b9c10c83d762eb0682",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.881Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.881Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.033,
+          "hostReceiptToResponseProducedMs": 1.083,
+          "hostReceiptToDbVisibleMs": 1.865,
+          "browserLoopbackRoundTripMs": 1.7,
+          "browserResponseHeadersMs": 1.7
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-08",
+          "stopId": "emg_9f48d94d54c4ba5c72",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.887Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.887Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.145,
+          "hostReceiptToResponseProducedMs": 1.196,
+          "hostReceiptToDbVisibleMs": 1.981,
+          "browserLoopbackRoundTripMs": 1.8,
+          "browserResponseHeadersMs": 1.8
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-09",
+          "stopId": "emg_4b1380a52a045bfb04",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.892Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.892Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.091,
+          "hostReceiptToResponseProducedMs": 1.136,
+          "hostReceiptToDbVisibleMs": 1.963,
+          "browserLoopbackRoundTripMs": 1.7,
+          "browserResponseHeadersMs": 1.7
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-10",
+          "stopId": "emg_f0f8d4f380ad962e88",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.896Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.896Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.126,
+          "hostReceiptToResponseProducedMs": 1.179,
+          "hostReceiptToDbVisibleMs": 2.012,
+          "browserLoopbackRoundTripMs": 1.7,
+          "browserResponseHeadersMs": 1.6
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-11",
+          "stopId": "emg_da564d7bf9bfa8631f",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.901Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.901Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.084,
+          "hostReceiptToResponseProducedMs": 1.133,
+          "hostReceiptToDbVisibleMs": 1.925,
+          "browserLoopbackRoundTripMs": 1.7,
+          "browserResponseHeadersMs": 1.6
+        },
+        {
+          "sampleId": "v7perf-mxywpsri-y2fkke-stop-12",
+          "stopId": "emg_0df1a9587e29312754",
+          "httpStatus": 201,
+          "responseStopStatus": "confirmed",
+          "dbRowStatus": "confirmed",
+          "dbRequestedAt": "2026-12-22T16:17:15.906Z",
+          "dbConfirmedAt": "2026-12-22T16:17:15.906Z",
+          "freezeScopes": [
+            "workspace:w_8c6830fdc9578b7d"
+          ],
+          "barrierBlockedDispatch": true,
+          "blockedMessage": "emergency dispatch frozen",
+          "hostReceiptToBarrierReturnMs": 1.115,
+          "hostReceiptToResponseProducedMs": 1.155,
+          "hostReceiptToDbVisibleMs": 1.876,
+          "browserLoopbackRoundTripMs": 1.7,
+          "browserResponseHeadersMs": 1.6
+        }
+      ]
+    }
+  },
+  "subObservations": {
+    "nodeMemory": [
+      {
+        "label": "after_createApp_before_browser",
+        "at": "2026-12-22T16:17:09.215Z",
+        "rssBytes": 176521216,
+        "heapUsedBytes": 66639496,
+        "heapTotalBytes": 95010816,
+        "externalBytes": 6020636
+      },
+      {
+        "label": "after_signin_and_initial_chat_boot",
+        "at": "2026-12-22T16:17:11.904Z",
+        "rssBytes": 236666880,
+        "heapUsedBytes": 99646256,
+        "heapTotalBytes": 148979712,
+        "externalBytes": 11458873
+      },
+      {
+        "label": "after_warm_sends",
+        "at": "2026-12-22T16:17:13.553Z",
+        "rssBytes": 251674624,
+        "heapUsedBytes": 93965608,
+        "heapTotalBytes": 154632192,
+        "externalBytes": 5318729
+      },
+      {
+        "label": "after_cold_loads",
+        "at": "2026-12-22T16:17:15.842Z",
+        "rssBytes": 270630912,
+        "heapUsedBytes": 127817080,
+        "heapTotalBytes": 172343296,
+        "externalBytes": 11351272
+      },
+      {
+        "label": "after_stop_samples",
+        "at": "2026-12-22T16:17:15.909Z",
+        "rssBytes": 273973248,
+        "heapUsedBytes": 124411744,
+        "heapTotalBytes": 173867008,
+        "externalBytes": 5261623
+      }
+    ],
+    "pagePerformance": {
+      "after_initial_chat_boot": {
+        "Documents": 26,
+        "Nodes": 8039,
+        "LayoutDuration": 0.000145,
+        "ScriptDuration": 0,
+        "TaskDuration": 0.000532,
+        "JSHeapUsedSize": 13748984,
+        "JSHeapTotalSize": 20250624
+      },
+      "after_warm_sends": {
+        "Documents": 26,
+        "Nodes": 64703,
+        "LayoutDuration": 0.131876,
+        "ScriptDuration": 0.014864,
+        "TaskDuration": 0.462334,
+        "JSHeapUsedSize": 16533840,
+        "JSHeapTotalSize": 28983296
+      },
+      "after_cold_loads": {
+        "Documents": 10,
+        "Nodes": 8698,
+        "LayoutDuration": 0.136517,
+        "ScriptDuration": 0.015302,
+        "TaskDuration": 0.506367,
+        "JSHeapUsedSize": 7674152,
+        "JSHeapTotalSize": 27672576
+      },
+      "after_stop_samples": {
+        "Documents": 10,
+        "Nodes": 8698,
+        "LayoutDuration": 0.136517,
+        "ScriptDuration": 0.015302,
+        "TaskDuration": 0.516648,
+        "JSHeapUsedSize": 11767444,
+        "JSHeapTotalSize": 27672576
+      }
+    },
+    "composerPromptRows": {
+      "total": 23,
+      "statusCounts": [
+        {
+          "status": "queued",
+          "c": 23
+        }
+      ]
+    },
+    "coldReady": {
+      "composerVisible": true,
+      "composerEnabled": true,
+      "sendEnabled": true,
+      "selectedProjectMatches": true,
+      "chatViewRendered": true,
+      "signedInOwnerRendered": true
+    },
+    "stopResumeLifecycle": {
+      "dispatchBlockedWhileFrozen": true,
+      "dispatchAllowedAfterResumeRolledBack": true,
+      "activeStopsAfterLoop": 0
+    },
+    "notMeasured": [
+      "remote/network cancellation latency (not conflated with the persisted barrier or with the browser loopback round-trip)",
+      "mobile reconnect, paired-device takeover, stale approval, exhausted budget flows",
+      "baseline build on the same hardware/fixture (no candidate-vs-baseline comparison was run)",
+      "CPU, battery impact, GPU, streaming responsiveness, large-queue/long-history browser rendering, provider-outage behavior",
+      "14-day real-use qualification log"
+    ],
+    "errorCounts": {
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "serverErrors": 0,
+      "requestFailures": 0
+    }
+  },
+  "verdicts": {
+    "warmInteractionFeedback": {
+      "target": "p95 <= 200 ms",
+      "n": 20,
+      "observedP50Ms": 33.3,
+      "observedP95Ms": 35,
+      "observedMaxMs": 36,
+      "met": true
+    },
+    "coldComposer": {
+      "target": "p95 <= 5000 ms",
+      "n": 12,
+      "observedP50Ms": 110.35,
+      "observedP95Ms": 125.865,
+      "observedMaxMs": 125.865,
+      "met": true
+    },
+    "persistedStopBarrier": {
+      "target": "p95 <= 1000 ms",
+      "n": 12,
+      "observedP50Ms": 1.115,
+      "observedP95Ms": 2.374,
+      "observedMaxMs": 2.374,
+      "met": true
+    },
+    "allTargetsMet": true,
+    "scopeNote": "Only the three measured latency targets are judged. Remote/network cancellation latency, UI click-to-server stop latency, 14-day qualification and the rest of E3 remain unmeasured / Pending."
+  },
+  "targets": {
+    "source": "V7.0 master prompt §E3 release gates — initial targets on the owner's machine",
+    "warmInteractionFeedbackP95Ms": 200,
+    "coldComposerP95Ms": 5000,
+    "persistedStopBarrierP95Ms": 1000
+  },
+  "errors": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "serverErrors": [],
+    "requestFailures": []
+  },
+  "limits": [
+    "Single machine / single run; p50/p95 use nearest-rank over the recorded samples. No baseline-vs-candidate comparison, no confidence intervals, no controlled A/B.",
+    "Synthetic temp fixture only: one workspace, one project created through the real signed-in API, prompts created through the composer; the runtime scheduler is NOT started (autoStartScheduler:false), so no provider/model call happens and queued prompts are the only in-flight work.",
+    "Warm interaction feedback is the in-browser click (capture listener) → sent user bubble in the visible chat DOM observed on requestAnimationFrame. It is not an input-to-photon/presentation measurement and does not include compositor/GPU/physical-display latency.",
+    "Cold composer is a fresh browser context with only the signed-in session cookie (empty cache/localStorage, new JS realm) loading the signed-in /v3 chat URL via page.goto() to the composer-ready predicate. The Chromium process and the local runtime are already warm; this is not OS cold start, not first-ever app launch, and not a low-end device.",
+    "Cold loads use one empty-conversation project with a small message history, not 10,000 messages; the warm loop grows one conversation to ~23 prompts. Large-queue / long-history browser rendering is not claimed here.",
+    "Persisted stop barrier is measured server-side on the host clock: app.fetch receipt on POST /api/v1/emergency/stops → EmergencyControlService.requestStop() returned after its COMMIT (the same transaction writes the emergency_stops row, emergency_freeze_scopes and the freeze-first dispatch gate). A separate SQLite connection confirms the rows and that a claim-like UPDATE is blocked by the trigger. It is NOT the UI click latency and NOT network/remote cancellation latency.",
+    "Network cancellation latency, remote-device cancellation latency, mobile reconnect and pairing are NOT measured. The recorded browser-observed loopback round-trip is a separate observation and must not be read as remote latency.",
+    "CPU, battery impact, streaming responsiveness, GPU, disk pressure, failure rate under load and peak Chromium memory are not measured. Only Node process memory checkpoints and a page JS-heap snapshot (CDP) are recorded as optional context.",
+    "Headless Chromium desktop viewport only (1440×900); no mobile viewport, physical phone, screen reader, real OS keyboard/pointer or native WKWebView pass.",
+    "A 14-day real-use qualification log and full E3 release sign-off remain out of scope / Pending; this file contributes three measured latency observations only."
+  ],
+  "cleanup": {
+    "browserClosed": true,
+    "serverClosed": true,
+    "runtimeDbClosed": true,
+    "tempRootRemoved": true,
+    "tempRootKind": "mkdtemp under os.tmpdir()"
+  }
+}
