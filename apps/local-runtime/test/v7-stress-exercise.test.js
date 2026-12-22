@@ -1,4 +1,5 @@
-// V7 E3 — synthetic scale, scheduler, and pressure exercise (w225).
+// V7 E3 — synthetic scale, scheduler, and pressure exercise (w225), rerun
+// after the w226 E3 fixes (w235).
 //
 // Opt-in only: SHALL_V7_STRESS_E2=1. With the flag absent the whole test is
 // skipped and writes nothing. With the flag set it builds a temporary SQLite
@@ -16,25 +17,41 @@
 //     temp-DB disk-pressure probe using SQLite max_page_count;
 //   - before/after memory, timer and active-resource snapshots.
 //
+// The rerun additionally EXERCISES the previously-broken findings end to end:
+//   - the full conversation message history (>500 rows) is walked via offset
+//     AND via the opaque cursor keyset and compared row-for-row with SQLite;
+//   - SQLITE_FULL on POST /api/v1/prompts returns the safe 507 storage/full
+//     JSON, with zero orphan prompt/conversation rows, then recovers;
+//   - 320 synthetic terminal watchdog observations push watchdog.runs past its
+//     cap and prove the persisted state plateaus while active (queued/running)
+//     runs are retained;
+//   - scheduler.stop() leaves no residual Timeout above the boot baseline.
+// The pre-fix snapshot reports/evidence/v7-stress-exercise-2026-12-22.json is
+// kept unchanged; this rerun writes reports/evidence/v7-stress-rerun-2026-12-22.json
+// and records an explicit before/after comparison next to the observations.
+//
 // It is NOT a UI performance test, a 14-day qualification, a provider-outage
 // or an interrupted-upgrade test. V7 initial targets are recorded as targets
 // only; this harness does not claim any target is met unless measured.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { cpus as osCpus, totalmem as osTotalMem } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { createApp } from '../src/app.js';
+import { V7_MAX_WATCHDOG_RUNS, V7_RUNTIME_STATE_KEY } from '../src/v7Runtime.js';
 
 const RUN = process.env.SHALL_V7_STRESS_E2 === '1';
 const SKIP = RUN ? false : 'opt-in V7 E3 synthetic stress exercise: set SHALL_V7_STRESS_E2=1';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../..');
 const EVIDENCE_PATH = process.env.SHALL_V7_STRESS_E2_EVIDENCE
-  || join(REPO_ROOT, 'reports/evidence/v7-stress-exercise-2026-12-22.json');
+  || join(REPO_ROOT, 'reports/evidence/v7-stress-rerun-2026-12-22.json');
+const PRE_FIX_EVIDENCE_PATH = join(REPO_ROOT, 'reports/evidence/v7-stress-exercise-2026-12-22.json');
+const PRE_FIX_EVIDENCE_LABEL = 'reports/evidence/v7-stress-exercise-2026-12-22.json';
 
 // Fixture shape — the constants add up exactly (asserted below).
 const WORKSPACES = 4;
@@ -62,6 +79,11 @@ const CLAIM_TARGET = 120;
 // sequential in-process app.request calls including full body read + JSON.parse.
 const BENCH_WARMUP = 3;
 const BENCH_SAMPLES = 20;
+
+// w226 E3 fix exercise: terminal watchdog observations after the scheduler
+// claims. The cap is 200 inactive runs; 320 synthetics force pruning well
+// past it so the persisted state must plateau and never drop active runs.
+const WATCHDOG_TERMINAL_OBSERVATIONS = 320;
 
 // Ambient env values that would change auth, scheduler concurrency or V7 gates.
 // They are saved, removed for the duration of this opt-in run and restored in
@@ -148,14 +170,20 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
   const startedAtWall = Date.now();
   const evidence = {
     schema: 'shall.v7E3.stress.v1',
-    kind: 'v7-stress-exercise',
-    title: 'V7.0 E3 synthetic scale / scheduler / pressure exercise — honest synthetic observations',
+    kind: 'v7-stress-exercise-rerun',
+    title: 'V7.0 E3 synthetic scale / scheduler / pressure exercise — post-w226-fix rerun (honest synthetic observations)',
     startedAt: new Date(startedAtWall).toISOString(),
     ok: false,
     optInEnv: 'SHALL_V7_STRESS_E2=1',
     defaultSkipped: true,
     testFile: 'apps/local-runtime/test/v7-stress-exercise.test.js',
-    evidencePath: 'reports/evidence/v7-stress-exercise-2026-12-22.json',
+    evidencePath: 'reports/evidence/v7-stress-rerun-2026-12-22.json',
+    rerunOf: {
+      evidence: PRE_FIX_EVIDENCE_LABEL,
+      note: 'The pre-fix w225 snapshot is kept unchanged. This run re-exercises the same fixture after the w226 E3 fixes (a30a4f8) and records before/after values in preFixComparison.',
+      fixesWorkstream: 'docs/implementation/workstreams/v7-e3-fixes.md',
+      fixesCommit: 'a30a4f8',
+    },
     node: process.version,
     platform: process.platform,
     arch: process.arch,
@@ -632,24 +660,88 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       assert.equal(conversation.messageCount, countRow('SELECT COUNT(*) c FROM prompt_runs WHERE conversation_id = ?', conversation.id));
     }
     const hotConversation = conversationIds[0][0];
+    const hotConversationDbCount = countRow('SELECT COUNT(*) c FROM prompt_runs WHERE conversation_id = ?', hotConversation);
+    assert.ok(hotConversationDbCount > 500, `the hot conversation must exceed the legacy 500-row cap (got ${hotConversationDbCount})`);
+    const expectedHotMessageIds = db.prepare('SELECT id FROM prompt_runs WHERE conversation_id = ? ORDER BY created_at ASC, rowid ASC')
+      .all(hotConversation).map((row) => row.id);
+    assert.equal(expectedHotMessageIds.length, hotConversationDbCount);
     const hotMessages = await api('GET', `/api/v1/conversations/${hotConversation}/messages?projectId=${p0}&limit=500`);
     assert.equal(hotMessages.status, 200, hotMessages.text);
     assert.equal(hotMessages.body.messages.length, 500);
     assert.equal(hotMessages.body.conversation.id, hotConversation);
-    assert.equal(new Set(hotMessages.body.messages.map((m) => m.id)).size, 500);
-    // w226 E3 fix: history is now walkable beyond 500 with offset or cursor.
-    const hotMessagesSecond = await api('GET', `/api/v1/conversations/${hotConversation}/messages?projectId=${p0}&limit=500&offset=500`);
-    assert.equal(hotMessagesSecond.status, 200, hotMessagesSecond.text);
-    assert.equal(hotMessagesSecond.body.messages.length, Math.min(500, hotMessages.body.total - 500));
-    assert.equal(hotMessagesSecond.body.offset, 500);
-    const firstPageIds = new Set(hotMessages.body.messages.map((m) => m.id));
-    assert.equal(hotMessagesSecond.body.messages.filter((m) => firstPageIds.has(m.id)).length, 0,
-      'the second message page must not duplicate a first-page message');
+    assert.equal(hotMessages.body.total, hotConversationDbCount);
+    assert.equal(hotMessages.body.limit, 500);
+    assert.equal(hotMessages.body.offset, 0);
+    assert.equal(hotMessages.body.hasMore, true);
+    assert.equal(hotMessages.body.nextOffset, 500);
     assert.equal(typeof hotMessages.body.nextCursor, 'string');
-    const hotMessagesCursor = await api('GET', `/api/v1/conversations/${hotConversation}/messages?projectId=${p0}&limit=500&cursor=${encodeURIComponent(hotMessages.body.nextCursor)}`);
-    assert.equal(hotMessagesCursor.status, 200, hotMessagesCursor.text);
-    assert.deepEqual(hotMessagesCursor.body.messages.map((m) => m.id), hotMessagesSecond.body.messages.map((m) => m.id),
-      'cursor and offset pages must agree for the same page boundary');
+    assert.equal(new Set(hotMessages.body.messages.map((m) => m.id)).size, 500);
+    // w226 E3 fix, exercised end to end: walk the WHOLE conversation (841
+    // rows) via offset pages AND via the opaque keyset cursor, beyond the
+    // legacy 500-row cap, and compare every page row-for-row with SQLite.
+    const offsetWalkIds = [];
+    const offsetPageSizes = [];
+    let offsetWalkPages = 0;
+    let nextOffset = 0;
+    while (true) {
+      const page = await api('GET', `/api/v1/conversations/${hotConversation}/messages?projectId=${p0}&limit=500&offset=${nextOffset}`);
+      assert.equal(page.status, 200, page.text);
+      assert.equal(page.body.total, hotConversationDbCount);
+      assert.equal(page.body.limit, 500);
+      assert.equal(page.body.offset, nextOffset);
+      assert.ok(page.body.messages.length >= 1 && page.body.messages.length <= 500);
+      offsetPageSizes.push(page.body.messages.length);
+      for (const message of page.body.messages) offsetWalkIds.push(message.id);
+      offsetWalkPages += 1;
+      assert.equal(page.body.hasMore, page.body.nextOffset !== null);
+      if (!page.body.hasMore) {
+        assert.equal(page.body.nextOffset, null);
+        assert.ok(page.body.nextCursor === null || page.body.nextCursor === undefined,
+          'the last page must not advertise a next cursor');
+        break;
+      }
+      assert.equal(page.body.nextOffset, nextOffset + page.body.messages.length);
+      assert.equal(typeof page.body.nextCursor, 'string');
+      nextOffset = page.body.nextOffset;
+      assert.ok(offsetWalkPages < 20, 'offset walk must terminate');
+    }
+    assert.equal(offsetWalkPages, Math.ceil(hotConversationDbCount / 500));
+    assert.equal(offsetWalkIds.length, hotConversationDbCount);
+    assert.equal(new Set(offsetWalkIds).size, hotConversationDbCount, 'offset walk must not duplicate a message');
+    assert.deepEqual(offsetWalkIds, expectedHotMessageIds, 'offset walk must return every message once, in DB order');
+    const cursorWalkIds = [];
+    let cursorNext = null;
+    let cursorWalkPages = 0;
+    let expectedCursorOffset = 0;
+    while (true) {
+      const query = cursorNext ? `&limit=500&cursor=${encodeURIComponent(cursorNext)}` : '&limit=500';
+      const page = await api('GET', `/api/v1/conversations/${hotConversation}/messages?projectId=${p0}${query}`);
+      assert.equal(page.status, 200, page.text);
+      assert.equal(page.body.total, hotConversationDbCount);
+      assert.equal(page.body.offset, expectedCursorOffset);
+      assert.ok(page.body.messages.length >= 1 && page.body.messages.length <= 500);
+      for (const message of page.body.messages) cursorWalkIds.push(message.id);
+      cursorWalkPages += 1;
+      if (!page.body.hasMore) {
+        assert.equal(page.body.nextCursor ?? null, null);
+        break;
+      }
+      assert.equal(typeof page.body.nextCursor, 'string');
+      cursorNext = page.body.nextCursor;
+      expectedCursorOffset += page.body.messages.length;
+      assert.ok(cursorWalkPages < 20, 'cursor walk must terminate');
+    }
+    assert.equal(cursorWalkPages, offsetWalkPages);
+    assert.equal(cursorWalkIds.length, hotConversationDbCount);
+    assert.equal(new Set(cursorWalkIds).size, hotConversationDbCount, 'cursor walk must not duplicate a message');
+    assert.deepEqual(cursorWalkIds, expectedHotMessageIds, 'cursor walk must return every message once, in DB order');
+    assert.deepEqual(cursorWalkIds, offsetWalkIds, 'cursor pages must agree with offset pages for every page boundary');
+    const firstPageIds = new Set(offsetWalkIds.slice(0, 500));
+    const secondPageIds = offsetWalkIds.slice(500, 1000);
+    assert.equal(secondPageIds.filter((id) => firstPageIds.has(id)).length, 0,
+      'the second message page must not duplicate a first-page message');
+    assert.equal(secondPageIds.length, Math.min(500, hotConversationDbCount - 500));
+    assert.deepEqual(secondPageIds, expectedHotMessageIds.slice(500, 1000), 'the page after 500 must contain the correct rows');
     const hotEventPrompt = 'pr_w225_h_0';
     const hotEvents = await api('GET', `/api/v1/prompts/${hotEventPrompt}/events?projectId=${p0}`);
     assert.equal(hotEvents.status, 200, hotEvents.text);
@@ -666,16 +758,26 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       newestWindowQueuedRows: queuedWindow.body.runs.length,
       conversationCount: convList.body.conversations.length,
       hotConversationId: hotConversation,
-      hotConversationMessageCount: countRow('SELECT COUNT(*) c FROM prompt_runs WHERE conversation_id = ?', hotConversation),
+      hotConversationMessageCount: hotConversationDbCount,
       messagesLimit500Returned: hotMessages.body.messages.length,
       hotEventPrompt,
       eventsReturned: hotEvents.body.events.length,
       newestQueuedPromptId: newestQueued,
       queuePositionSample: promptDetail.body.queuePosition,
-      messagesSecondPageReturned: hotMessagesSecond.body.messages.length,
-      messagesSecondPageOverlapWithFirst: 0,
-      messagesCursorMatchesOffset: true,
-      note: 'w226 E3 fix: conversations/:id/messages now accepts offset and an opaque keyset cursor beyond 500, preserving the legacy oldest-first ordering, message shape and limit<=500 cap.',
+      messagesOffsetWalkPages: offsetWalkPages,
+      messagesOffsetWalkPageSizes: offsetPageSizes,
+      messagesOffsetWalkRows: offsetWalkIds.length,
+      messagesOffsetWalkUniqueRows: new Set(offsetWalkIds).size,
+      messagesCursorWalkPages: cursorWalkPages,
+      messagesCursorWalkRows: cursorWalkIds.length,
+      messagesCursorWalkUniqueRows: new Set(cursorWalkIds).size,
+      messagesSecondPageReturned: secondPageIds.length,
+      messagesSecondPageOverlapWithFirst: secondPageIds.filter((id) => firstPageIds.has(id)).length,
+      messagesBeyondFirst500RowsRead: offsetWalkIds.length - 500,
+      messagesCursorMatchesOffset: JSON.stringify(cursorWalkIds) === JSON.stringify(offsetWalkIds),
+      messagesOffsetWalkMatchesDbOrder: JSON.stringify(offsetWalkIds) === JSON.stringify(expectedHotMessageIds),
+      messagesCursorWalkMatchesDbOrder: JSON.stringify(cursorWalkIds) === JSON.stringify(expectedHotMessageIds),
+      note: 'w226 E3 fix exercised in full: conversations/:id/messages accepts offset and an opaque keyset cursor beyond 500. Both walks cover all rows exactly once in the same oldest-first (created_at, rowid) order as a direct SQLite query; no duplicate or missing id.',
     };
 
     // Goal created before the benchmarks so its history read is included.
@@ -987,6 +1089,11 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
     v7StateCheckpoints.after_scheduler_stop = v7StateSummary();
     const bootTimeoutCount = evidence.memory.checkpoints.find((snap) => snap.label === 'after_createApp_boot').activeResourceCounts.Timeout ?? 0;
     const timeoutsRightAfterStop = process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length;
+    // w226 E3 fix: stop() clears its settle-vs-timeout timer in a finally
+    // before returning, so the active-resource Timeout count must already be
+    // back at the boot baseline at this point (no waitFor grace).
+    assert.equal(timeoutsRightAfterStop, bootTimeoutCount,
+      `scheduler.stop() must leave no residual Timeout above the boot baseline immediately after it returns (boot=${bootTimeoutCount}, after=${timeoutsRightAfterStop})`);
     const stopTimeoutClearT0 = Date.now();
     await waitFor(
       () => process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length <= bootTimeoutCount,
@@ -1003,6 +1110,90 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
     };
     evidence.memory.checkpoints.push(memorySnapshot('after_stop_race_timeout_cleared', scheduler));
     v7StateCheckpoints.after_stop_race_timeout_cleared = v7StateSummary();
+
+    // ------------------------------------------------------------------
+    // 5b. w226 E3 fix: watchdog.runs is bounded after 320+ terminal
+    // observations, and ACTIVE (queued/waiting/running) run records are
+    // retained even when older than every retained terminal record.
+    // ------------------------------------------------------------------
+    const watchdogActiveIds = [...heldIds, 'pr_w225_live_lease'];
+    for (const id of heldIds) {
+      assert.equal(db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(id)?.status, 'queued',
+        `shutdown-requeued run ${id} must be active (queued) before the retention exercise`);
+    }
+    assert.equal(db.prepare("SELECT status FROM prompt_runs WHERE id = 'pr_w225_live_lease'").get().status, 'running',
+      'the live lease row must still be active (running) before the retention exercise');
+    const liveLeaseObserved = runtime.v7Runtime.observePromptRun('pr_w225_live_lease');
+    assert.ok(liveLeaseObserved?.decision, 'the still-running live lease row must produce a watchdog observation');
+    const watchdogBefore = v7StateSummary();
+    assert.equal(watchdogBefore.watchdogRunCount, claimLog.length + 1,
+      'all 122 claimed runs plus the observed live lease must be in watchdog.runs before the 320 observations');
+    v7StateCheckpoints.before_watchdog_plateau = watchdogBefore;
+    const watchdogObservedAtBase = Date.now() + 1000;
+    let watchdogAtCapCheckpoint = null;
+    for (let i = 0; i < WATCHDOG_TERMINAL_OBSERVATIONS; i += 1) {
+      const observed = runtime.v7Runtime.observeWatchdog({
+        seq: 1,
+        at: watchdogObservedAtBase + i,
+        runId: `run_w235_terminal_${String(i).padStart(3, '0')}`,
+        provider: 'w235-e3-rerun-fixture',
+        progressTokens: 0,
+        sideEffectState: 'none',
+      });
+      assert.ok(observed?.decision, `terminal watchdog observation ${i} must return a decision`);
+      if (i === 199) {
+        // 200 synthetic terminal records exist: the 200-inactive cap is in
+        // force (together with the 119 older terminal claim records). This is
+        // the first plateau checkpoint; the loop continues for 120 more
+        // observations and must not keep growing by ~2.6 KB each.
+        watchdogAtCapCheckpoint = v7StateSummary();
+        v7StateCheckpoints.at_watchdog_plateau_200_observations = watchdogAtCapCheckpoint;
+      }
+    }
+    const watchdogAfter = v7StateSummary();
+    v7StateCheckpoints.after_watchdog_320_observations = watchdogAfter;
+    const persistedWatchdogRow = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(V7_RUNTIME_STATE_KEY);
+    const persistedWatchdogDoc = JSON.parse(persistedWatchdogRow.value_json);
+    const persistedWatchdogRunIds = Object.keys(persistedWatchdogDoc.watchdog.runs);
+    assert.equal(persistedWatchdogRunIds.length, V7_MAX_WATCHDOG_RUNS + watchdogActiveIds.length,
+      `watchdog.runs must be capped at ${V7_MAX_WATCHDOG_RUNS} inactive + ${watchdogActiveIds.length} active records, got ${persistedWatchdogRunIds.length}`);
+    for (const id of watchdogActiveIds) {
+      assert.ok(persistedWatchdogRunIds.includes(id), `active run ${id} must be retained regardless of the inactive-run cap`);
+    }
+    assert.ok(persistedWatchdogRunIds.includes('run_w235_terminal_319'), 'the newest terminal observation must be retained');
+    assert.ok(!persistedWatchdogRunIds.includes('run_w235_terminal_000'), 'the oldest synthetic terminal observation must be evicted');
+    assert.ok(!persistedWatchdogRunIds.includes(claimLog[0].id), 'the oldest terminal claim record must be evicted past the cap');
+    assert.equal(persistedWatchdogRunIds.filter((id) => id.startsWith('run_w235_terminal_')).length, V7_MAX_WATCHDOG_RUNS,
+      'exactly the capped number of inactive synthetic terminal records is retained');
+    assert.ok(watchdogAtCapCheckpoint && watchdogAtCapCheckpoint.stateJsonBytes > 0);
+    assert.ok(watchdogAfter.stateJsonBytes < 2_000_000, `watchdog state must not grow unbounded (${watchdogAfter.stateJsonBytes} bytes)`);
+    assert.ok(watchdogAfter.stateJsonBytes <= watchdogAtCapCheckpoint.stateJsonBytes + 40_000,
+      `watchdog state must plateau after the cap (${watchdogAtCapCheckpoint.stateJsonBytes} -> ${watchdogAfter.stateJsonBytes} bytes across 120 more observations)`);
+    assert.ok(watchdogAfter.watchdogEventCount <= 500, 'watchdogEvents keeps its existing 500 cap');
+    evidence.variants.watchdogRetention = {
+      scope: 'Real v7.runtime.state.v1 on the stress temp DB: after 122 real scheduler claims (119 completed, 3 requeued active), one observePromptRun of the still-running live lease row, then 320 synthetic terminal observeWatchdog calls (~2.6 KB lastDecision records before the cap).',
+      retentionCapInactiveRuns: V7_MAX_WATCHDOG_RUNS,
+      terminalObservationsAdded: WATCHDOG_TERMINAL_OBSERVATIONS,
+      runsBefore: watchdogBefore.watchdogRunCount,
+      stateBytesBefore: watchdogBefore.stateJsonBytes,
+      runsAtCapCheckpoint: watchdogAtCapCheckpoint.watchdogRunCount,
+      stateBytesAtCapCheckpoint: watchdogAtCapCheckpoint.stateJsonBytes,
+      observationsBeyondCapCheckpoint: WATCHDOG_TERMINAL_OBSERVATIONS - 200,
+      runsAfter: watchdogAfter.watchdogRunCount,
+      stateBytesAfter: watchdogAfter.stateJsonBytes,
+      stateBytesDeltaAfterCapCheckpoint: watchdogAfter.stateJsonBytes - watchdogAtCapCheckpoint.stateJsonBytes,
+      activeRunIds: watchdogActiveIds,
+      activeRunIdsRetained: watchdogActiveIds.every((id) => persistedWatchdogRunIds.includes(id)),
+      retainedInactiveSyntheticRuns: persistedWatchdogRunIds.filter((id) => id.startsWith('run_w235_terminal_')).length,
+      newestTerminalRetained: persistedWatchdogRunIds.includes('run_w235_terminal_319'),
+      oldestTerminalEvicted: !persistedWatchdogRunIds.includes('run_w235_terminal_000'),
+      oldestClaimRecordEvicted: !persistedWatchdogRunIds.includes(claimLog[0].id),
+      watchdogEventCount: watchdogAfter.watchdogEventCount,
+      enforcementEscalationKeys: watchdogAfter.enforcementEscalationKeys,
+      note: 'w226 E3 fix exercised beyond its cap: inactive runs are capped at 200, active runs (durable status queued/waiting/running or still in scheduler.active) are never pruned, and the persisted JSON stays ~flat across 120 observations after the cap checkpoint instead of growing ~2.6 KB per record.',
+    };
+    evidence.memory.checkpoints.push(memorySnapshot('after_watchdog_retention_observations', scheduler));
+
     // ------------------------------------------------------------------
     // 6. Live-lease variant: forced expiry, recoverExpired requeues it.
     // ------------------------------------------------------------------
@@ -1174,10 +1365,11 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
     assert.equal(pressurePromptAfter, pressurePromptBefore, 'the failed write must not persist a prompt row');
     // w226 E3 fix: SQLITE_FULL is a safe JSON storage error and the
     // conversation row created by the same request is rolled back too.
-    assert.ok([503, 507].includes(createUnderPressure.status),
-      `SQLITE_FULL must not surface as an unhandled 500 (got ${createUnderPressure.status}): ${createUnderPressure.text.slice(0, 200)}`);
+    assert.equal(createUnderPressure.status, 507,
+      `SQLITE_FULL must return 507 (got ${createUnderPressure.status}): ${createUnderPressure.text.slice(0, 200)}`);
     assert.equal(createUnderPressure.body?.code, 'storage/full');
     assert.equal(typeof createUnderPressure.body?.error, 'string');
+    assert.match(createUnderPressure.body.error, /full/i);
     assert.equal(pressureConversationsAfter, pressureConversationsBefore,
       'the failed SQLITE_FULL prompt must roll back its conversation row (no orphan conversation)');
     pDb.exec('PRAGMA max_page_count = 1073741823');
@@ -1195,14 +1387,17 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       directInsert: directWrite,
       apiReadUnderPressureStatus: readUnderPressure.status,
       apiCreateUnderPressureStatus: createUnderPressure.status,
+      apiCreateUnderPressureErrorCode: createUnderPressure.body?.code ?? null,
+      apiCreateUnderPressureError: createUnderPressure.body?.error ?? null,
+      apiCreateUnderPressureResponseWasJson: createUnderPressure.body !== null,
       apiCreateUnderPressureBodySnippet: createUnderPressure.text.slice(0, 120),
       promptRowsBefore: pressurePromptBefore,
       promptRowsAfterFailedCreate: pressurePromptAfter,
+      orphanPromptRowsAfterFailedCreate: pressurePromptAfter - pressurePromptBefore,
       conversationsBefore: pressureConversationsBefore,
       conversationsAfterFailedCreate: pressureConversationsAfter,
-      observation: createUnderPressure.status === 500
-        ? 'POST /api/v1/prompts surfaces an unhandled 500 Internal Server Error under SQLITE_FULL (no friendly disk-full error); no prompt row persisted. A conversation row created by the same request before the failed prompt insert may remain (see conversationBefore/After).'
-        : 'w226 E3 fix: POST /api/v1/prompts returned a safe JSON storage/full error under SQLITE_FULL; the prompt+conversation transaction rolled back so no prompt or conversation row persisted. The restored-capacity retry succeeded.',
+      orphanConversationRowsAfterFailedCreate: pressureConversationsAfter - pressureConversationsBefore,
+      observation: 'w226 E3 fix: POST /api/v1/prompts returned 507 with JSON code storage/full under SQLITE_FULL; the single prompt+conversation transaction rolled back, so zero orphan prompt or conversation rows persisted. The restored-capacity retry returned 201.',
       apiCreateAfterRestoreStatus: createAfterRestore.status,
       createAfterRestoreId: createAfterRestore.body?.id ?? null,
       quickCheckAfterRestore: pressureQuickCheck,
@@ -1233,6 +1428,8 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
     assert.equal(finalIdle.scheduler.timer, false);
     assert.ok(v7StateCheckpoints.after_scheduler_stop.watchdogRunCount >= claimLog.length - heldIds.length,
       'the V7 runtime watchdog state records every observed prompt run (growth observation)');
+    assert.ok(v7StateCheckpoints.after_goal_and_duplicate_variants.watchdogRunCount <= V7_MAX_WATCHDOG_RUNS + watchdogActiveIds.length,
+      'the bounded watchdog state must stay bounded through the remaining variants');
     const resourceNames = new Set([
       ...Object.keys(boot.activeResourceCounts),
       ...Object.keys(finalIdle.activeResourceCounts),
@@ -1263,12 +1460,12 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       schedulerTimerAfterStop: false,
       stopRaceTimeoutCleared: evidence.scheduler.stopRaceTimeout,
       v7WatchdogState: v7StateCheckpoints,
-      v7WatchdogStateObservation: `v7.runtime.state.v1 watchdog.runs grew from ${v7StateCheckpoints.after_createApp_boot.watchdogRunCount} at boot to ${v7StateCheckpoints.after_scheduler_stop.watchdogRunCount} after ${claimLog.length} claims; state JSON ${v7StateCheckpoints.after_createApp_boot.stateJsonBytes} -> ${v7StateCheckpoints.after_scheduler_stop.stateJsonBytes} bytes. w226 E3 fix: retained non-active watchdog runs are capped at V7_MAX_WATCHDOG_RUNS=200 (active queued/waiting/running runs are never pruned; watchdogEvents stays capped at 500), so this ${claimLog.length}-claim window stays below the cap. Bounded growth after many observations is covered by apps/local-runtime/test/v7-e3-fixes.test.js.`,
+      v7WatchdogStateObservation: `v7.runtime.state.v1 watchdog.runs was ${v7StateCheckpoints.after_createApp_boot.watchdogRunCount} at boot and ${v7StateCheckpoints.after_scheduler_stop.watchdogRunCount} after ${claimLog.length} claims (state JSON ${v7StateCheckpoints.after_createApp_boot.stateJsonBytes} -> ${v7StateCheckpoints.after_scheduler_stop.stateJsonBytes} bytes; below the 200 inactive cap, so no pruning yet). After observing the still-running live lease row and adding ${WATCHDOG_TERMINAL_OBSERVATIONS} synthetic terminal observations, the cap is exercised: ${v7StateCheckpoints.after_watchdog_320_observations.watchdogRunCount} runs = ${V7_MAX_WATCHDOG_RUNS} inactive + ${watchdogActiveIds.length} active, and the persisted JSON went ${watchdogAtCapCheckpoint.stateJsonBytes} -> ${watchdogAfter.stateJsonBytes} bytes across the last ${WATCHDOG_TERMINAL_OBSERVATIONS - 200} observations (plateau, not ~2.6 KB per record). Active queued/running records (held/requeued claims + live lease) were retained; watchdogEvents stays capped at 500.`,
       peakObservedMemory: peakMemory,
       dbSizeAfterSeed: evidence.seed.dbSizeBytes,
       dbSizeAfterSchedulerStop: fileSizes(dbPath),
-      observation: 'Single-run bounded observation: scheduler.active=0 and scheduler.timer=null immediately after stop; the stop() race timeout clears after timeoutMs; final active resources returned to boot levels. V7 watchdog.runs retention and RSS/heap growth are recorded as observations. Memory snapshots are not forced-GC or allocator-level leak proofs.',
-      limitations: 'No forced GC; process RSS/heap includes Node test runner and module state; single fixture, ~120 claims. Not proof of absence of long-run leaks; no 14-day soak.',
+      observation: 'Single-run bounded observation: scheduler.active=0 and scheduler.timer=null immediately after stop; no residual stop() Timeout above the boot baseline immediately after stop() returned (w226 fix); final active resources returned to boot levels. V7 watchdog.runs is capped at 200 inactive records + active runs after 320+ terminal observations. Memory snapshots are not allocator-level leak proofs; a forced-GC checkpoint exists only when the runner was started with --expose-gc.',
+      limitations: 'Process RSS/heap includes Node test runner and module state; single fixture, ~120 claims plus 320 synthetic terminal watchdog observations. Forced GC exists only when --expose-gc was passed (recorded as forcedGcAvailable). Not proof of absence of long-run leaks; no 14-day soak.',
     };
 
     evidence.observationsVsTargets = [
@@ -1308,6 +1505,178 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
         reason: 'No baseline build was run and no CPU/battery/streaming/failure-rate measurements were taken.',
       },
     ];
+
+    // ------------------------------------------------------------------
+    // 11. Before/after comparison against the kept pre-fix w225 evidence.
+    // The pre-fix file is read only; it is never overwritten by this rerun.
+    // ------------------------------------------------------------------
+    let preFix = null;
+    try { preFix = JSON.parse(readFileSync(PRE_FIX_EVIDENCE_PATH, 'utf8')); } catch { preFix = null; }
+    if (preFix) {
+      const preMsgs = preFix.apiContract ?? {};
+      const preDisk = preFix.variants?.diskPressure ?? {};
+      const preStop = preFix.scheduler?.stopRaceTimeout ?? {};
+      const preWatchdog = preFix.growth?.v7WatchdogState?.after_scheduler_stop ?? {};
+      const preSched = preFix.scheduler ?? {};
+      const preGrowth = preFix.growth ?? {};
+      const preBench = preFix.benchmarks ?? {};
+      const preFinalIdle = (preFix.memory?.checkpoints ?? []).find((snap) => snap.label === 'idle_settling_20ms_after_variants') ?? null;
+      const latencyKeys = [...new Set([...Object.keys(preBench), ...Object.keys(evidence.benchmarks)])];
+      const latency = {};
+      for (const key of latencyKeys) {
+        const before = preBench[key] ?? {};
+        const after = evidence.benchmarks[key] ?? {};
+        latency[key] = {
+          p50MsBefore: before.p50Ms ?? null,
+          p50MsAfter: after.p50Ms ?? null,
+          p95MsBefore: before.p95Ms ?? null,
+          p95MsAfter: after.p95Ms ?? null,
+          maxMsBefore: before.maxMs ?? null,
+          maxMsAfter: after.maxMs ?? null,
+          meanResponseBytesBefore: before.meanResponseBytes ?? null,
+          meanResponseBytesAfter: after.meanResponseBytes ?? null,
+        };
+      }
+      const beforeFairness = preSched.fairness ?? {};
+      const afterFairness = evidence.scheduler.fairness;
+      evidence.preFixComparison = {
+        available: true,
+        preFixEvidence: PRE_FIX_EVIDENCE_LABEL,
+        preFixFinishedAt: preFix.finishedAt ?? null,
+        rerunFinishedAt: new Date().toISOString(),
+        preFixHost: preFix.host ?? null,
+        rerunHost: evidence.host,
+        caveat: 'Before/after are single-run observations on the same host model/Node. Timings and memory vary run to run; this is not a controlled A/B benchmark and establishes no V7 latency target or 14-day qualification.',
+        fixedFindings: {
+          conversationDeepPagination: {
+            before: {
+              reachableMessagesBeyond500: 0,
+              hotConversationMessageCount: preMsgs.hotConversationMessageCount ?? null,
+              messagesLimit500Returned: preMsgs.messagesLimit500Returned ?? null,
+              note: preMsgs.note ?? null,
+            },
+            after: {
+              hotConversationMessageCount: hotConversationDbCount,
+              offsetWalkRows: offsetWalkIds.length,
+              offsetWalkUniqueRows: new Set(offsetWalkIds).size,
+              cursorWalkRows: cursorWalkIds.length,
+              cursorWalkUniqueRows: new Set(cursorWalkIds).size,
+              pagesPerWalk: offsetWalkPages,
+              beyondFirst500RowsRead: offsetWalkIds.length - 500,
+              secondPageRows: secondPageIds.length,
+              matchesDbOrder: JSON.stringify(offsetWalkIds) === JSON.stringify(expectedHotMessageIds),
+              cursorMatchesOffset: JSON.stringify(cursorWalkIds) === JSON.stringify(offsetWalkIds),
+            },
+            changed: true,
+          },
+          sqliteFullPromptPost: {
+            before: {
+              status: preDisk.apiCreateUnderPressureStatus ?? null,
+              errorCode: null,
+              conversationsBefore: preDisk.conversationsBefore ?? null,
+              conversationsAfterFailedCreate: preDisk.conversationsAfterFailedCreate ?? null,
+              promptRowsBefore: preDisk.promptRowsBefore ?? null,
+              promptRowsAfterFailedCreate: preDisk.promptRowsAfterFailedCreate ?? null,
+              bodySnippet: preDisk.apiCreateUnderPressureBodySnippet ?? null,
+            },
+            after: {
+              status: createUnderPressure.status,
+              errorCode: createUnderPressure.body?.code ?? null,
+              conversationsBefore: pressureConversationsBefore,
+              conversationsAfterFailedCreate: pressureConversationsAfter,
+              promptRowsBefore: pressurePromptBefore,
+              promptRowsAfterFailedCreate: pressurePromptAfter,
+              orphanConversations: pressureConversationsAfter - pressureConversationsBefore,
+              orphanPrompts: pressurePromptAfter - pressurePromptBefore,
+            },
+            changed: true,
+          },
+          watchdogRunsRetention: {
+            before: {
+              retentionCapInactiveRuns: null,
+              runsAfterSchedulerStop: preWatchdog.watchdogRunCount ?? null,
+              stateJsonBytesAfterSchedulerStop: preWatchdog.stateJsonBytes ?? null,
+              note: 'No pruning/retention cap for watchdog.runs was found in the w225 slice; 122 claimed runs retained ~318.6 KB.',
+            },
+            after: {
+              retentionCapInactiveRuns: V7_MAX_WATCHDOG_RUNS,
+              runsAfterSchedulerStop: v7StateCheckpoints.after_scheduler_stop.watchdogRunCount,
+              stateJsonBytesAfterSchedulerStop: v7StateCheckpoints.after_scheduler_stop.stateJsonBytes,
+              runsBeforePlateau: watchdogBefore.watchdogRunCount,
+              runsAtCapCheckpoint: watchdogAtCapCheckpoint.watchdogRunCount,
+              stateJsonBytesAtCapCheckpoint: watchdogAtCapCheckpoint.stateJsonBytes,
+              runsAfter320TerminalObservations: watchdogAfter.watchdogRunCount,
+              stateJsonBytesAfter320TerminalObservations: watchdogAfter.stateJsonBytes,
+              activeRunsRetained: watchdogActiveIds.every((id) => persistedWatchdogRunIds.includes(id)),
+              activeRunCount: watchdogActiveIds.length,
+              inactiveSyntheticRunsRetained: persistedWatchdogRunIds.filter((id) => id.startsWith('run_w235_terminal_')).length,
+              oldestTerminalEvicted: !persistedWatchdogRunIds.includes('run_w235_terminal_000'),
+            },
+            changed: true,
+          },
+          schedulerStopTimer: {
+            before: {
+              residualTimeoutCountRightAfterStop: preStop.residualTimeoutCountRightAfterStop ?? null,
+              bootTimeoutCount: preStop.bootTimeoutCount ?? null,
+              clearedAfterMs: preStop.clearedAfterMs ?? null,
+            },
+            after: {
+              residualTimeoutCountRightAfterStop: timeoutsRightAfterStop,
+              bootTimeoutCount,
+              clearedAfterMs: stopTimeoutClearWaitMs,
+            },
+            changed: true,
+          },
+        },
+        reobservedUnchanged: {
+          scheduler: {
+            claimedBefore: preSched.claimed ?? null,
+            claimedAfter: evidence.scheduler.claimed,
+            completedByWorkerBefore: preSched.completedByWorker ?? null,
+            completedByWorkerAfter: evidence.scheduler.completedByWorker,
+            requeuedByShutdownBefore: preSched.requeuedByShutdown ?? null,
+            requeuedByShutdownAfter: evidence.scheduler.requeuedByShutdown,
+            observedMaxInFlightBefore: preSched.observedMaxInFlight ?? null,
+            observedMaxInFlightAfter: evidence.scheduler.observedMaxInFlight,
+            observedMaxPerProjectInFlightBefore: preSched.observedMaxPerProjectInFlight ?? null,
+            observedMaxPerProjectInFlightAfter: evidence.scheduler.observedMaxPerProjectInFlight,
+            minRegularClaimsPerProjectBefore: beforeFairness.minRegularClaimsPerProject ?? null,
+            minRegularClaimsPerProjectAfter: afterFairness.minRegularClaimsPerProject,
+            maxRegularClaimsPerProjectBefore: beforeFairness.maxRegularClaimsPerProject ?? null,
+            maxRegularClaimsPerProjectAfter: afterFairness.maxRegularClaimsPerProject,
+            projectsClaimedBefore: beforeFairness.projectsClaimed ?? null,
+            projectsClaimedAfter: afterFairness.projectsClaimed,
+            schedulerStopMsBefore: preSched.schedulerStopMs ?? null,
+            schedulerStopMsAfter: evidence.scheduler.schedulerStopMs,
+            schedulerStartToHoldEngagedMsBefore: preSched.schedulerStartToHoldEngagedMs ?? null,
+            schedulerStartToHoldEngagedMsAfter: evidence.scheduler.schedulerStartToHoldEngagedMs,
+          },
+          memory: {
+            forcedGcAvailableBefore: preGrowth.forcedGcAvailable ?? null,
+            forcedGcAvailableAfter: evidence.growth.forcedGcAvailable,
+            forcedGcHeapUsedBytesBefore: preGrowth.forcedGcCheckpoint?.heapUsedBytes ?? null,
+            forcedGcHeapUsedBytesAfter: forcedGcSnapshot?.heapUsedBytes ?? null,
+            forcedGcRssBytesBefore: preGrowth.forcedGcCheckpoint?.rssBytes ?? null,
+            forcedGcRssBytesAfter: forcedGcSnapshot?.rssBytes ?? null,
+            finalIdleRssBytesBefore: preFinalIdle?.rssBytes ?? null,
+            finalIdleRssBytesAfter: finalIdle.rssBytes,
+            finalIdleHeapUsedBytesBefore: preFinalIdle?.heapUsedBytes ?? null,
+            finalIdleHeapUsedBytesAfter: finalIdle.heapUsedBytes,
+            finalIdleActiveResourceTotalBefore: preFinalIdle?.activeResourceTotal ?? null,
+            finalIdleActiveResourceTotalAfter: finalIdle.activeResourceTotal,
+          },
+          durationMsBefore: preFix.durationMs ?? null,
+          durationMsAfter: Date.now() - startedAtWall,
+        },
+        latencySamplesMs: latency,
+      };
+    } else {
+      evidence.preFixComparison = {
+        available: false,
+        preFixEvidence: PRE_FIX_EVIDENCE_LABEL,
+        note: 'The pre-fix evidence file could not be read; before values are unavailable in this run.',
+      };
+    }
     evidence.finishedAt = new Date().toISOString();
     evidence.durationMs = Date.now() - startedAtWall;
     evidence.ok = true;
