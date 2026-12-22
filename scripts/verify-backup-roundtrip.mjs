@@ -34,6 +34,75 @@ export const EVIDENCE_SCHEMA = 'shall.backup-restore-evidence.v1';
 export const DEFAULT_OUT = 'reports/evidence/backup-restore-full-state.json';
 const BASE_COMMIT = 'f01ae33';
 const ARCHIVE_MAGIC = 'SHALLBACKUP1';
+const AUXILIARY_FIXTURE_T0 = '2026-12-20T10:00:00.000Z';
+const AUX_REPAIR_MARKER = 'synthetic repair audit record marker';
+const AUX_CONNECTION_MARKER = 'synthetic connection metadata marker';
+
+/**
+ * Synthetic allow-listed profile stores for the full-state drill:
+ *   <dataDir>/repair-audit.sqlite    — repair_audit (2 rows) + repair_ledger (2 rows)
+ *   <dataDir>/plugin-connections.json — safe connection metadata (1 scope / 1 connection)
+ * Both are inside the profile data dir, never the live owner profile.
+ */
+function writeSyntheticAuxiliaryStores(dataDir) {
+  const repairAuditPath = join(dataDir, 'repair-audit.sqlite');
+  const repairDb = new DatabaseSync(repairAuditPath);
+  try {
+    repairDb.exec(`
+      PRAGMA busy_timeout = 1000;
+      CREATE TABLE IF NOT EXISTS repair_audit (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        at TEXT NOT NULL,
+        plan_fingerprint TEXT,
+        status TEXT NOT NULL,
+        code TEXT,
+        record_json TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS repair_ledger (
+        idempotency_key TEXT PRIMARY KEY,
+        plan_fingerprint TEXT NOT NULL,
+        action_kind TEXT NOT NULL,
+        target_root TEXT NOT NULL,
+        relative_path TEXT NOT NULL,
+        backup_relative_path TEXT,
+        applied_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS repair_audit_fingerprint ON repair_audit(plan_fingerprint);
+    `);
+    const fingerprint = sha256Text('synthetic-repair-plan-v64-backup');
+    for (let i = 1; i <= 2; i++) {
+      repairDb.prepare('INSERT INTO repair_audit (at, plan_fingerprint, status, code, record_json) VALUES (?,?,?,?,?)')
+        .run(AUXILIARY_FIXTURE_T0, fingerprint, 'applied', null,
+          JSON.stringify({ i, marker: AUX_REPAIR_MARKER }));
+      repairDb.prepare(
+        'INSERT INTO repair_ledger (idempotency_key, plan_fingerprint, action_kind, target_root, relative_path, backup_relative_path, applied_at) VALUES (?,?,?,?,?,?,?)',
+      ).run(`synthetic-repair-key-${i}`, fingerprint, 'remove-stale-lock', 'runDir', `runtime-${i}.lock`, null, AUXILIARY_FIXTURE_T0);
+    }
+  } finally { repairDb.close(); }
+  const connectionPath = join(dataDir, 'plugin-connections.json');
+  writeFileSync(connectionPath, `${JSON.stringify({
+    format: 'shall.plugin-connections.metadata',
+    version: 1,
+    updatedAt: AUXILIARY_FIXTURE_T0,
+    scopes: [{
+      userKey: 'u_owner', workspaceId: 'w_syn', providerId: 'synthetic-provider',
+      state: {
+        version: 1,
+        connections: [{
+          id: 'conn_syn_1', providerId: 'synthetic-provider', providerName: 'Synthetic Provider',
+          status: 'Connected', marker: AUX_CONNECTION_MARKER,
+        }],
+        defaults: [{
+          userKey: 'u_owner', workspaceId: 'w_syn', providerId: 'synthetic-provider', connectionId: 'conn_syn_1',
+        }],
+        audit: [{ seq: 1, at: AUXILIARY_FIXTURE_T0, type: 'connection_connected' }],
+        attempts: [],
+      },
+    }],
+    attempts: [],
+  }, null, 2)}\n`, { mode: 0o600 });
+  return { repairAuditRows: 2, repairLedgerRows: 2, connectionScopes: 1, connectionConnections: 1 };
+}
 
 const hrtimeMs = () => Number(process.hrtime.bigint() / 1000n) / 1000;
 const roundMs = (n) => Math.round(n * 1000) / 1000;
@@ -1421,6 +1490,25 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       seedMs,
     };
 
+    // ---- synthetic auxiliary profile stores (V6.4 follow-up) -------------------
+    const auxiliaryFixture = writeSyntheticAuxiliaryStores(sourceDataDir);
+    const auxiliarySource = {
+      'repair-audit.sqlite': {
+        bytes: statSync(join(sourceDataDir, 'repair-audit.sqlite')).size,
+        sha256: sha256File(join(sourceDataDir, 'repair-audit.sqlite')),
+      },
+      'plugin-connections.json': {
+        bytes: statSync(join(sourceDataDir, 'plugin-connections.json')).size,
+        sha256: sha256File(join(sourceDataDir, 'plugin-connections.json')),
+      },
+    };
+    const auxiliarySourceExpected = {
+      repairAuditRows: auxiliaryFixture.repairAuditRows,
+      repairLedgerRows: auxiliaryFixture.repairLedgerRows,
+      connectionScopes: auxiliaryFixture.connectionScopes,
+      connectionConnections: auxiliaryFixture.connectionConnections,
+    };
+
     // ---- create backup ---------------------------------------------------------
     const backupStart = hrtimeMs();
     const backup = createBackup({ dbPath, outDir, passphrase });
@@ -1432,6 +1520,7 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
     const plaintextMarkers = [
       'SQLite format 3', 'Synthetic Alpha Project', 'Synthetic attachment bytes for backup evidence',
       'Synthetic Alpha response: 3 checks passed', 'synthetic_backup_marker',
+      AUX_REPAIR_MARKER, AUX_CONNECTION_MARKER,
     ];
     const presentMarkers = plaintextMarkers.filter((m) => archiveBytes.includes(Buffer.from(m, 'utf8')));
     evidence.backup = {
@@ -1474,6 +1563,35 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       manifestCountMismatches,
       manifestMigrationsMatchSource: JSON.stringify(manifestMigrations) === JSON.stringify(migrationVersions),
       manifest: verified.manifest,
+    };
+
+    const auxManifest = Array.isArray(verified.manifest.auxiliaryStores) ? verified.manifest.auxiliaryStores : [];
+    const auxManifestRepair = auxManifest.find((entry) => entry.name === 'repair-audit.sqlite') ?? null;
+    const auxManifestConnections = auxManifest.find((entry) => entry.name === 'plugin-connections.json') ?? null;
+    const auxRepairRows = Object.fromEntries(
+      (auxManifestRepair?.validation?.tables ?? []).map((table) => [table.name, table.rows]),
+    );
+    const auxManifestMatchesSource = auxManifest.length === 2
+      && auxManifestRepair?.present === true && auxManifestConnections?.present === true
+      && auxManifestRepair.bytes === auxiliarySource['repair-audit.sqlite'].bytes
+      && auxManifestRepair.sha256 === auxiliarySource['repair-audit.sqlite'].sha256
+      && auxManifestConnections.bytes === auxiliarySource['plugin-connections.json'].bytes
+      && auxManifestConnections.sha256 === auxiliarySource['plugin-connections.json'].sha256
+      && auxManifestRepair.validation?.integrity === 'ok'
+      && auxRepairRows.repair_audit === auxiliarySourceExpected.repairAuditRows
+      && auxRepairRows.repair_ledger === auxiliarySourceExpected.repairLedgerRows
+      && auxManifestConnections.validation?.format === 'shall.plugin-connections.metadata'
+      && auxManifestConnections.validation?.version === 1
+      && auxManifestConnections.validation?.scopes === auxiliarySourceExpected.connectionScopes
+      && auxManifestConnections.validation?.connections === auxiliarySourceExpected.connectionConnections;
+    const auxManifestHasNoFileBytes = !JSON.stringify(auxManifest).includes('base64');
+    evidence.auxiliaryStores = {
+      source: auxiliarySource,
+      sourceExpected: auxiliarySourceExpected,
+      manifest: auxManifest,
+      manifestMatchesSource: auxManifestMatchesSource,
+      manifestHasNoFileBytes: auxManifestHasNoFileBytes,
+      verifyBackupSummary: verified.auxiliaryStores ?? [],
     };
 
     // ---- negative probes: wrong passphrase / tampering -------------------------
@@ -1643,6 +1761,7 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       integrityCheck: integrityRows.length === 1 && integrityRows[0] === 'ok' ? 'ok' : integrityRows.join('; '),
       foreignKeyViolations: foreignKeyViolations.length,
       restoredStateDigest: stateDigest(restoredDigest),
+      auxiliaryStoresRestored: restored.auxiliaryStoresRestored,
     };
     evidence.tableComparison = tableComparison;
     evidence.critical = {
@@ -1659,6 +1778,49 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       bytesIncludedInBackup: existsSync(join(restoredDataDir, restoredCritical.attachments[0]?.path ?? '')),
       bytesStillAtOriginalSourcePath: existsSync(join(sourceDataDir, 'attachments', 'at_syn_1_synthetic-note.txt')),
       interpretation: 'The encrypted archive carries the SQLite database plus regular files under <dataDir>/attachments; restore writes them byte-identically under the isolated target data directory.',
+    };
+
+    const restoredRepairAuditPath = join(restoredDataDir, 'repair-audit.sqlite');
+    const restoredConnectionsPath = join(restoredDataDir, 'plugin-connections.json');
+    const restoredRepairAuditExists = existsSync(restoredRepairAuditPath);
+    const restoredConnectionsExists = existsSync(restoredConnectionsPath);
+    const restoredAux = {
+      'repair-audit.sqlite': {
+        exists: restoredRepairAuditExists,
+        bytes: restoredRepairAuditExists ? statSync(restoredRepairAuditPath).size : 0,
+        sha256: restoredRepairAuditExists ? sha256File(restoredRepairAuditPath) : null,
+        byteIdenticalWithSource: restoredRepairAuditExists
+          && sha256File(restoredRepairAuditPath) === auxiliarySource['repair-audit.sqlite'].sha256,
+      },
+      'plugin-connections.json': {
+        exists: restoredConnectionsExists,
+        bytes: restoredConnectionsExists ? statSync(restoredConnectionsPath).size : 0,
+        sha256: restoredConnectionsExists ? sha256File(restoredConnectionsPath) : null,
+        byteIdenticalWithSource: restoredConnectionsExists
+          && sha256File(restoredConnectionsPath) === auxiliarySource['plugin-connections.json'].sha256,
+      },
+    };
+    let restoredRepairAuditIntegrity = null;
+    let restoredRepairAuditCounts = null;
+    if (restoredRepairAuditExists) {
+      const restoredAuditDb = new DatabaseSync(restoredRepairAuditPath, { readOnly: true });
+      try {
+        const integrity = restoredAuditDb.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
+        restoredRepairAuditIntegrity = integrity.length === 1 && integrity[0] === 'ok' ? 'ok' : integrity.join('; ');
+        restoredRepairAuditCounts = {
+          repair_audit: restoredAuditDb.prepare('SELECT COUNT(*) AS c FROM repair_audit').get().c,
+          repair_ledger: restoredAuditDb.prepare('SELECT COUNT(*) AS c FROM repair_ledger').get().c,
+        };
+      } finally { restoredAuditDb.close(); }
+    }
+    const auxRestoredAllByteIdentical = Object.values(restoredAux)
+      .every((entry) => entry.exists === true && entry.byteIdenticalWithSource === true);
+    evidence.auxiliaryStores.restored = {
+      ...restoredAux,
+      repairAuditIntegrity: restoredRepairAuditIntegrity,
+      repairAuditRowCounts: restoredRepairAuditCounts,
+      allByteIdenticalWithSource: auxRestoredAllByteIdentical,
+      auxiliaryStoresRestoredCount: restored.auxiliaryStoresRestored,
     };
 
     // ---- instantiate the restored app against the restored DB ------------------
@@ -1861,27 +2023,28 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       restoreValidation: 'restoreBackup now runs PRAGMA integrity_check, foreign_key_check and manifest migration-count comparison before publishing the DB',
       createBackupSnapshotCleanup: 'snapshot removed in finally; source snapshot connection closed',
       attachmentsIncludedInArchive: evidence.attachments.metadataRestored === true,
+      auxiliaryStoresIncludedInArchive: evidence.auxiliaryStores.manifestMatchesSource === true,
     };
     evidence.defects = [
       {
         id: 'BACKUP-DEF-04',
         severity: 'low',
-        title: `Recovery manifest counts cover only ${manifestCountsKeys.length} of the ${manifestTables.length} backed-up tables and no attachment/file manifest`,
+        title: `Recovery manifest counts cover only ${manifestCountsKeys.length} of the ${manifestTables.length} backed-up tables; attachment file hashes remain only inside the encrypted payload`,
         observed: {
           manifestCountsKeys,
           manifestCountsKeyCount: manifestCountsKeys.length,
           tablesInManifest: manifestTables.length,
           tablesSeeded: sourceTablesList.length,
         },
-        source: 'packages/shall-backup/src/index.js:54-55 — hard-coded nine-table count list.',
-        suggestedFix: 'Compute counts for every table in manifest.schema.tables and add a files[] section once files are covered.',
+        source: 'packages/shall-backup/src/index.js — hard-coded nine-table count list.',
+        suggestedFix: 'Compute counts for every table in manifest.schema.tables; add attachment file metadata to the manifest if a plaintext inventory is required.',
       },
     ];
     evidence.limitations = [
       'Synthetic fixture only: no real user data, no live production database, no restore-in-place or rollback was exercised.',
       'No off-device backup/destination, retention on remote storage, or disaster-recovery drill was tested; the archive stayed in the same temp filesystem.',
       'Passphrase generation/storage/key recovery is out of scope; the drill generated a random in-memory passphrase and never wrote it anywhere.',
-      'Only SQLite plus regular files under <dataDir>/attachments are backed up; other data-directory files and the legacy data directory are not.',
+      'Backed up: the main SQLite DB, regular files under <dataDir>/attachments, and the two allow-listed profile stores (repair-audit.sqlite, plugin-connections.json). Other data-directory files (logs, caches, legacy data dir) are not backed up; OS keychain/vault credentials are never included.',
       'The restored app was exercised through in-process Hono app.request() calls only (health, readiness, projects, prompts, workforce, agent integrations, handoffs, attachment fetch); no browser/UI or background scheduler was started.',
       'Timings are single-run observations on this machine and are not performance guarantees.',
       'Application boot after restore adds idempotent seed rows (listed in bootAddedRowCounts); the raw restored DB was verified byte-for-byte against the backup before boot.',
@@ -1889,7 +2052,7 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
     evidence.notClaimed = [
       'off-device / disaster-recovery readiness',
       'live production restore or rollback',
-      'restoring attachment bytes or other non-DB files',
+      'restoring non-allow-listed profile files, OS keychain/vault credentials, or a live in-place rollback',
       'passphrase/key recovery',
       'UI end-to-end or background scheduler behavior after restore',
       'crash-consistency during a concurrent write (backup was taken with the source closed)',
@@ -1906,6 +2069,8 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       manifestMigrationsMatchSource: evidence.verify.manifestMigrationsMatchSource === true,
       manifestTablesMatchSource: evidence.verify.manifestTablesMatchSource === true,
       manifestCountsMatchSource: evidence.verify.manifestCountsMatchSource === true,
+      auxiliaryStoresManifestMatchesSource: evidence.auxiliaryStores.manifestMatchesSource === true
+        && evidence.auxiliaryStores.manifestHasNoFileBytes === true,
       wrongPassphraseRejected: wrongVerify.rejected && wrongVerify.matchedExpectedError,
       ciphertextTamperRejected: ciphertextTamper.rejected && ciphertextTamper.matchedExpectedError,
       headerTamperRejected: headerTamper.rejected && headerTamper.matchedExpectedError,
@@ -1924,6 +2089,11 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
         && evidence.restore.migrations === migrationVersions.length,
       restoreIntegrityOk: evidence.restore.integrityCheck === 'ok',
       restoreForeignKeysClean: evidence.restore.foreignKeyViolations === 0,
+      auxiliaryStoresRestoredByteIdentical: evidence.auxiliaryStores.restored.allByteIdenticalWithSource === true
+        && evidence.auxiliaryStores.restored.auxiliaryStoresRestoredCount === 2
+        && evidence.auxiliaryStores.restored.repairAuditIntegrity === 'ok'
+        && evidence.auxiliaryStores.restored.repairAuditRowCounts?.repair_audit === auxiliarySourceExpected.repairAuditRows
+        && evidence.auxiliaryStores.restored.repairAuditRowCounts?.repair_ledger === auxiliarySourceExpected.repairLedgerRows,
       allTablesCompared: tableComparison.comparedTables === sourceTablesList.length
         && tableComparison.comparedTables === manifestTables.length,
       allTableRowsAndContentMatch: tableComparison.allMatch === true && tableComparison.mismatchedTables.length === 0,
