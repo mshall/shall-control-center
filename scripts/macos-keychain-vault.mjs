@@ -8,14 +8,22 @@
 //
 // Keychain item layout (generic password item):
 //
-//   service = `${servicePrefix}.${escaped(userKey)}.${escaped(providerId)}`
+//   legacy (no `channel` option):
+//     service = `${servicePrefix}.${escaped(userKey)}.${escaped(providerId)}`
+//   channel-scoped (`channel` option supplied):
+//     service = `${servicePrefix}.${escaped(channel)}.${escaped(userKey)}.${escaped(providerId)}`
 //   account = the vault key `${namespace}.v1.${connectionId}`
 //
-// so an item is namespaced by user, provider and connection, and two users or
-// providers can never read each other's credential even when a connectionId
-// repeats. Identifier components are validated (no whitespace, control
-// characters or path separators); dots inside userKey/providerId are escaped so
-// the service string cannot be ambiguous ("a.b" + "c" != "a" + "b.c").
+// so an item is namespaced by channel/profile, user, provider and connection.
+// Two channels, users or providers can never read each other's credential even
+// when a connectionId repeats. Identifier components are validated (no
+// whitespace, control characters or path separators); dots inside a component
+// are escaped so the service string cannot be ambiguous ("a.b" + "c" != "a" +
+// "b.c"). The optional channel component is provided by the runtime's channel
+// wiring (Stable `shall-control-center` vs Development
+// `shall-control-center-dev`). Direct callers that omit it keep the legacy
+// 3-component service so existing createMacosKeychainVault tests/embedders do
+// not change behaviour; app.js always supplies the resolved channel.
 //
 // Secret handling:
 //   * Secret material is written to the helper's stdin and read back from its
@@ -78,6 +86,7 @@ export class KeychainVaultError extends Error {
 
 const USER_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._@+-]{0,63}$/;
 const PROVIDER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
+const CHANNEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const SERVICE_PREFIX_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,80}$/;
 const NAMESPACE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{1,80}$/;
 // Same shape as secure-store-contract's credentialStoreKey(connectionId).
@@ -98,6 +107,7 @@ export function validateKeychainNames(names = {}) {
   const {
     userKey,
     providerId,
+    channel,
     servicePrefix = KEYCHAIN_SERVICE_PREFIX,
     namespace = SECURE_STORE_NAMESPACE,
     connectionId,
@@ -107,6 +117,9 @@ export function validateKeychainNames(names = {}) {
   }
   if (typeof providerId !== 'string' || !PROVIDER_ID_PATTERN.test(providerId)) {
     errors.push('providerId must be 1-40 characters: letters, digits, . _ - (starting with a letter or digit).');
+  }
+  if (channel !== undefined && channel !== null && (typeof channel !== 'string' || !CHANNEL_ID_PATTERN.test(channel))) {
+    errors.push('channel must be 1-64 characters: letters, digits, . _ - (starting with a letter or digit) when provided.');
   }
   if (typeof servicePrefix !== 'string' || !SERVICE_PREFIX_PATTERN.test(servicePrefix)) {
     errors.push('servicePrefix must be 3-81 characters: letters, digits, . _ - (starting with a letter or digit).');
@@ -135,8 +148,11 @@ function escapedComponent(value) {
   return value.replaceAll('.', '%2E');
 }
 
-function buildServiceName({ userKey, providerId, servicePrefix }) {
-  return `${servicePrefix}.${escapedComponent(userKey)}.${escapedComponent(providerId)}`;
+function buildServiceName({ userKey, providerId, servicePrefix, channel = null }) {
+  if (channel === null || channel === undefined) {
+    return `${servicePrefix}.${escapedComponent(userKey)}.${escapedComponent(providerId)}`;
+  }
+  return `${servicePrefix}.${escapedComponent(channel)}.${escapedComponent(userKey)}.${escapedComponent(providerId)}`;
 }
 
 /**
@@ -148,10 +164,11 @@ export function keychainItemNames({
   userKey,
   providerId,
   connectionId,
+  channel = null,
   servicePrefix = KEYCHAIN_SERVICE_PREFIX,
   namespace = SECURE_STORE_NAMESPACE,
 } = {}) {
-  assertKeychainNames({ userKey, providerId, servicePrefix, namespace, connectionId });
+  assertKeychainNames({ userKey, providerId, channel, servicePrefix, namespace, connectionId });
   let account;
   try {
     account = credentialStoreKey(connectionId, { namespace });
@@ -159,7 +176,7 @@ export function keychainItemNames({
     throw invalidRequest('connectionId/namespace are not valid for a secure-store key.');
   }
   return Object.freeze({
-    service: buildServiceName({ userKey, providerId, servicePrefix }),
+    service: buildServiceName({ userKey, providerId, servicePrefix, channel }),
     account,
   });
 }
@@ -467,6 +484,10 @@ function valueToBytes(value) {
  *
  * Options:
  *   userKey, providerId    required scope (validated)
+ *   channel                optional channel/profile namespace component
+ *                          (`shall-control-center` or `shall-control-center-dev`)
+ *                          inserted before user/provider in the item service.
+ *                          Omitted/null keeps the legacy service name.
  *   namespace              vault namespace (default 'shall.plugins.connections')
  *   servicePrefix          reverse-DNS service prefix
  *   keychainPath           absolute path to one keychain file; all reads and
@@ -482,6 +503,7 @@ function valueToBytes(value) {
 export function createMacosKeychainStore({
   userKey,
   providerId,
+  channel = null,
   namespace = SECURE_STORE_NAMESPACE,
   servicePrefix = KEYCHAIN_SERVICE_PREFIX,
   keychainPath = null,
@@ -492,14 +514,14 @@ export function createMacosKeychainStore({
   swiftcPath = null,
   platform = process.platform,
 } = {}) {
-  assertKeychainNames({ userKey, providerId, servicePrefix, namespace });
+  assertKeychainNames({ userKey, providerId, channel, servicePrefix, namespace });
   if (keychainPath !== null) assertExplicitKeychainPath(keychainPath);
   if (runHelper !== null && typeof runHelper !== 'function') throw invalidRequest('runHelper must be an async function when provided.');
   if (helperPath !== null && (typeof helperPath !== 'string' || helperPath.length === 0)) throw invalidRequest('helperPath must be a non-empty string when provided.');
   if (!Number.isInteger(timeoutMs) || timeoutMs < 500 || timeoutMs > 600_000) throw invalidRequest('timeoutMs must be an integer between 500 and 600000.');
   if (cacheDir !== null && (typeof cacheDir !== 'string' || cacheDir.length === 0)) throw invalidRequest('cacheDir must be a non-empty string when provided.');
 
-  const service = buildServiceName({ userKey, providerId, servicePrefix });
+  const service = buildServiceName({ userKey, providerId, servicePrefix, channel });
   let helperPromise = null;
 
   const helper = () => {
@@ -575,6 +597,7 @@ export function createMacosKeychainStore({
     backend: KEYCHAIN_BACKEND,
     persistent: true,
     service,
+    channel: channel ?? null,
     namespace,
     async get(key) { return get(key); },
     async set(key, value) { return set(key, value); },
@@ -584,6 +607,7 @@ export function createMacosKeychainStore({
         backend: KEYCHAIN_BACKEND,
         persistent: true,
         service,
+        channel: channel ?? null,
         namespace,
         keychain: keychainPath === null ? 'default' : 'explicit',
         keychainPath,
@@ -608,6 +632,7 @@ export function createMacosKeychainStore({
 export function createMacosKeychainVault({
   userKey,
   providerId,
+  channel = null,
   namespace = SECURE_STORE_NAMESPACE,
   maxSecretBytes,
   servicePrefix = KEYCHAIN_SERVICE_PREFIX,
@@ -622,6 +647,7 @@ export function createMacosKeychainVault({
   const store = createMacosKeychainStore({
     userKey,
     providerId,
+    channel,
     namespace,
     servicePrefix,
     keychainPath,
@@ -641,12 +667,14 @@ export function createMacosKeychainVault({
     ...vault.describe(),
     persistent: true,
     service: store.service,
+    channel: channel ?? null,
     keychain: keychainPath === null ? 'default' : 'explicit',
     keychainPath,
   });
   return Object.freeze({
     ...vault,
     service: store.service,
+    channel: channel ?? null,
     describe,
   });
 }
