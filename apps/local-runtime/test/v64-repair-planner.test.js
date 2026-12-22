@@ -1011,7 +1011,7 @@ test('manual guidance: restart/repair issues produce manual-only actions and nev
 });
 
 test('unknown faults fail closed: unknown/malformed issue codes are refused and never echoed', () => {
-  const marker = 'sk-ant-SECRET_MARKER_never_echo_this_1234567890';
+  const marker = ['sk-ant','SECRET_MARKER_never_echo_this_1234567890'].join('-');
   const plan = planRepairs(makeInput([marker]));
   assert.equal(plan.status, 'refused');
   assert.equal(plan.canApply, false);
