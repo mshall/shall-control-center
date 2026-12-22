@@ -1,0 +1,1198 @@
+// V7.1 P0-01 / P0-05 — server-side integration adapter for lifecycle candidates.
+//
+// This module is the ONLY place where a lifecycle candidate meets real git. It
+// is deliberately local-only: real `git` binary, real disposable worktrees,
+// real allowlisted test commands on the exact integrated commit, and a real
+// atomic/ff update of the owner-supplied target branch ref. It never pushes,
+// opens a PR, force-updates a ref or touches a dirty owner working tree.
+//
+// The pure deterministic queue in packages/shall-product/src/integrationQueue.js
+// owns all state transitions (writer lease/ownership token, shared resources,
+// rebase/merge/combined-check validation, requeue on base drift, conflicts and
+// diagnostics). Its state is persisted as ONE additive workforce_settings row
+// (`v7.lifecycle.integration.state`, no migration). Lifecycle run records get
+// an additive `integration` binding and a terminal `delivered` status only
+// after the actual target ref has been read back equal to the integrated SHA.
+//
+// Honest limits (also in docs/implementation/workstreams/v7-p001-integration.md):
+//   - local repositories only (owner-supplied canonical absolute path); no
+//     external git hosting, no fetch/push/PR, no remote credentials.
+//   - the candidate is built from the lifecycle allowed workspace's CURRENT
+//     uncommitted changes whose paths/SHA-256 have objective attempt evidence;
+//     the workspace HEAD is the candidate's base commit. The base commit must
+//     already exist in the target repository (same repository or a clone with
+//     shared history) and be an ancestor of the current target branch tip.
+//   - a dirty target worktree (or a dirty main worktree) is refused, never
+//     cleaned. A clean worktree that checks out the target branch is advanced
+//     with `git merge --ff-only`; a branch not checked out is advanced with the
+//     compare-and-swap `git update-ref <ref> <new> <old>`.
+//   - combined checks are the run's allowlisted acceptance-test commands plus
+//     every check previously accumulated for the same target queue; there is
+//     no arbitrary shell, no test runner plugin and no external CI.
+//   - single-process/node synchronous operations; queue state is persisted
+//     without a cross-process CAS/lockfile beyond SQLite's single connection.
+//   - the workspace revision/dirty state at Run time is not snapshotted, so a
+//     pre-existing non-secret dirty file reported by git is part of the
+//     candidate (the lifecycle worker hashed the same changed-file list).
+
+import { createHash } from 'node:crypto';
+import {
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import {
+  INTEGRATION_QUEUE_SCHEMA, INTEGRATION_QUEUE_VERSION, IntegrationQueueError,
+  createIntegrationQueueState, openIntegrationQueue, acquireWriterLease, heartbeatWriterLease,
+  releaseWriterLease, expireWriterLease, enqueueCandidate, observeTargetBase, claimCandidate,
+  integrateCandidate, requeueCandidate, rejectCandidate, getIntegrationQueue, getIntegrationCandidate,
+  snapshotIntegrationQueue, integrationTargetKey, normalizeRepository, normalizeTargetBranch,
+} from '../../../packages/shall-product/src/integrationQueue.js';
+import { validateAllowedArgv } from '../../../packages/shall-execute/src/codingAgent.js';
+import { observeArtifact, parseCommandText } from './lifecycleEvidence.js';
+
+export const V7_INTEGRATION_STATE_SCHEMA = 'shall.v7Lifecycle.integration.state.v1';
+export const V7_INTEGRATION_STATE_VERSION = 1;
+export const V7_INTEGRATION_SETTINGS_KEY = 'v7.lifecycle.integration.state';
+export const V7_INTEGRATION_BINDING_SCHEMA = 'shall.v7Lifecycle.integration.binding.v1';
+export const V7_INTEGRATION_CHECK_PREFIX = 'criterion:';
+
+const SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const GIT_TIMEOUT_MS = 120_000;
+const CHECK_TIMEOUT_MS = 120_000;
+const MAX_GIT_BUFFER = 32 * 1024 * 1024;
+const GIT_IDENTITY = ['-c', 'user.name=Shall Lifecycle Integration', '-c', 'user.email=lifecycle-integration@shall.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null'];
+
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const sha256Hex = (value) => createHash('sha256').update(value).digest('hex');
+
+export class LifecycleIntegrationError extends Error {
+  constructor(code, message, status = 400, details = {}) {
+    super(message);
+    this.name = 'LifecycleIntegrationError';
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+}
+export function v7IntegrationErrorStatus(error) {
+  return Number.isInteger(error?.status) ? error.status : 500;
+}
+
+function fromQueueError(error) {
+  if (error instanceof IntegrationQueueError) {
+    const prefix = `${error.code}: `;
+    const message = typeof error.message === 'string' && error.message.startsWith(prefix)
+      ? error.message.slice(prefix.length) : error.message;
+    return new LifecycleIntegrationError(error.code, message, 409, error.details && typeof error.details === 'object' ? error.details : {});
+  }
+  return error;
+}
+function queueCall(fn) {
+  try { return fn(); } catch (error) { throw fromQueueError(error); }
+}
+
+function defaultRunCommand(argv, { cwd, timeoutMs = CHECK_TIMEOUT_MS } = {}) {
+  try { validateAllowedArgv(argv); } catch (error) {
+    return { exitCode: 126, output: error?.message ?? 'command denied', denied: true, timedOut: false };
+  }
+  const env = { ...process.env, CI: '1', NPM_CONFIG_FUND: 'false', NPM_CONFIG_AUDIT: 'false' };
+  // A nested `node --test` must not inherit an outer test-runner child context.
+  delete env.NODE_TEST_CONTEXT;
+  const started = Date.now();
+  const res = spawnSync(argv[0], argv.slice(1), {
+    cwd, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024, env, shell: false,
+  });
+  let exitCode = Number.isInteger(res.status) ? res.status : 1;
+  let timedOut = false;
+  if (res.error) {
+    exitCode = res.error.code === 'ETIMEDOUT' ? 124 : 127;
+    timedOut = res.error.code === 'ETIMEDOUT';
+  }
+  if (res.signal) exitCode = exitCode || 1;
+  return {
+    exitCode, timedOut, denied: false, durationMs: Date.now() - started,
+    output: `${res.stdout ?? ''}${res.stderr ?? ''}${res.error ? `\nspawn error: ${res.error.message}` : ''}`,
+  };
+}
+
+export function createV7LifecycleIntegration({
+  db,
+  ownerUserId = null,
+  lifecycle = null,
+  now = () => Date.now(),
+  leaseMs = 10 * 60 * 1000,
+  resolveWorkspace = null,
+  runCommand = null,
+  gitBinary = 'git',
+} = {}) {
+  if (!db || typeof db.prepare !== 'function') {
+    throw new LifecycleIntegrationError('integration/invalid-db', 'createV7LifecycleIntegration requires the canonical SQLite store', 500);
+  }
+  if (!lifecycle) throw new LifecycleIntegrationError('integration/invalid-lifecycle', 'createV7LifecycleIntegration requires the lifecycle runtime', 500);
+  const effectiveLeaseMs = Number.isInteger(leaseMs) && leaseMs > 0 ? leaseMs : 10 * 60 * 1000;
+  const runCommandImpl = typeof runCommand === 'function' ? runCommand : defaultRunCommand;
+  const selectSetting = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?');
+  const upsertSetting = db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`);
+
+  const fail = (code, message, status = 400, details = {}) => { throw new LifecycleIntegrationError(code, message, status, details); };
+  const clockMs = () => {
+    const value = typeof now === 'function' ? now() : now;
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (value instanceof Date && Number.isFinite(value.getTime())) return value.getTime();
+    if (typeof value === 'string' && value.trim()) {
+      const ms = Date.parse(value);
+      if (Number.isFinite(ms)) return ms;
+    }
+    fail('integration/invalid-clock', 'the injected clock returned an invalid time', 500);
+  };
+  const nowIso = () => new Date(clockMs()).toISOString();
+  const requireOwner = (actor) => {
+    if (!ownerUserId) fail('integration/owner-unconfigured', 'the integration runtime has no configured instance owner', 500);
+    if (!actor || typeof actor.userId !== 'string' || actor.userId !== ownerUserId) {
+      fail('integration/owner-required', 'only the authenticated instance owner may enqueue or integrate lifecycle candidates', 403);
+    }
+  };
+
+  // ---- persistent integration doc (queue state + bindings) -----------------
+  const freshDoc = () => ({
+    schema: V7_INTEGRATION_STATE_SCHEMA, version: V7_INTEGRATION_STATE_VERSION,
+    queue: createIntegrationQueueState(), bindings: {}, targetChecks: {}, updatedAt: null,
+  });
+  const loadDoc = () => {
+    let row;
+    try { row = selectSetting.get(V7_INTEGRATION_SETTINGS_KEY) ?? null; }
+    catch (error) { fail('integration/state-unreadable', `integration state is unreadable: ${error?.message ?? error}`, 503); }
+    if (!row) return freshDoc();
+    let doc;
+    try { doc = JSON.parse(row.value_json); }
+    catch { fail('integration/state-corrupt', 'persisted integration state is not valid JSON', 503); }
+    if (!isRecord(doc) || doc.schema !== V7_INTEGRATION_STATE_SCHEMA || doc.version !== V7_INTEGRATION_STATE_VERSION
+      || !isRecord(doc.queue) || doc.queue.schema !== INTEGRATION_QUEUE_SCHEMA || doc.queue.version !== INTEGRATION_QUEUE_VERSION
+      || !isRecord(doc.queue.queues) || !isRecord(doc.bindings) || !isRecord(doc.targetChecks)) {
+      fail('integration/state-corrupt', 'persisted integration state has an unsupported shape', 503);
+    }
+    return doc;
+  };
+  const saveDoc = (doc) => {
+    doc.updatedAt = nowIso();
+    upsertSetting.run(V7_INTEGRATION_SETTINGS_KEY, JSON.stringify(doc), doc.updatedAt);
+    return doc;
+  };
+
+  // ---- git helpers (read-only on the owner tree) ---------------------------
+  const gitTry = (cwd, args, { timeoutMs = GIT_TIMEOUT_MS, env } = {}) => spawnSync(gitBinary, ['-C', cwd, ...args], {
+    encoding: 'utf8', timeout: timeoutMs, maxBuffer: MAX_GIT_BUFFER,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...(env ?? {}) }, shell: false,
+  });
+  const gitOut = (cwd, args) => {
+    const res = gitTry(cwd, args);
+    if (res.error || res.status !== 0) {
+      fail('integration/git-failed', `git ${args.slice(0, 4).join(' ')} failed: ${String(res.stderr ?? res.error?.message ?? '').trim().slice(0, 300)}`, 500, {
+        gitArgs: args.slice(0, 4), exitCode: res.status ?? null,
+      });
+    }
+    return String(res.stdout ?? '').trim();
+  };
+  const gitOk = (cwd, args) => {
+    const res = gitTry(cwd, args);
+    return !res.error && res.status === 0;
+  };
+  const gitBlob = (cwd, spec) => {
+    const res = spawnSync(gitBinary, ['-C', cwd, 'show', spec], { timeout: GIT_TIMEOUT_MS, maxBuffer: MAX_GIT_BUFFER });
+    if (res.error || res.status !== 0) return null;
+    return res.stdout;
+  };
+  const readTargetRef = (repoRoot, targetBranch) => {
+    const res = gitTry(repoRoot, ['rev-parse', '--verify', '--quiet', `refs/heads/${targetBranch}^{commit}`]);
+    if (res.error || res.status !== 0) return null;
+    const sha = String(res.stdout ?? '').trim().toLowerCase();
+    return SHA_RE.test(sha) ? sha : null;
+  };
+  const isAncestor = (repoRoot, ancestor, descendant) => gitOk(repoRoot, ['merge-base', '--is-ancestor', ancestor, descendant]);
+  const commitExists = (repoRoot, sha) => gitOk(repoRoot, ['cat-file', '-e', `${sha}^{commit}`]);
+
+  const parseWorktreeList = (text) => {
+    const blocks = String(text ?? '').split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
+    return blocks.map((block) => {
+      const entry = { path: null, head: null, branch: null, bare: false, detached: false };
+      for (const line of block.split('\n')) {
+        if (line.startsWith('worktree ')) entry.path = line.slice('worktree '.length).trim();
+        else if (line.startsWith('HEAD ')) entry.head = line.slice('HEAD '.length).trim();
+        else if (line.startsWith('branch ')) entry.branch = line.slice('branch '.length).trim();
+        else if (line === 'bare') entry.bare = true;
+        else if (line === 'detached') entry.detached = true;
+      }
+      return entry.path ? entry : null;
+    }).filter(Boolean);
+  };
+  const listWorktrees = (repoRoot) => parseWorktreeList(gitOut(repoRoot, ['worktree', 'list', '--porcelain']));
+  const samePath = (a, b) => {
+    if (!a || !b) return false;
+    try { return realpathSync(a) === realpathSync(b); } catch { return resolve(a) === resolve(b); }
+  };
+  const statusPorcelain = (dir) => {
+    const res = gitTry(dir, ['status', '--porcelain=v1', '--untracked-files=all']);
+    if (res.error || res.status !== 0) return null;
+    return String(res.stdout ?? '');
+  };
+
+  /**
+   * Refuse to integrate when the target checkout is dirty. Never runs clean,
+   * checkout, reset or anything that could rewrite owner files.
+   */
+  const assertTargetSafe = ({ repoRoot, targetBranch, workspaceDir }) => {
+    const refFull = `refs/heads/${targetBranch}`;
+    const worktrees = listWorktrees(repoRoot);
+    if (worktrees.length === 0) fail('integration/target-repo-invalid', `no git worktree found in ${repoRoot}`, 409);
+    const main = worktrees[0];
+    for (const wt of worktrees) {
+      const dirtyText = statusPorcelain(wt.path);
+      const dirty = dirtyText === null || dirtyText.length > 0;
+      if (!dirty) continue;
+      const isWorkspace = workspaceDir ? samePath(wt.path, workspaceDir) : false;
+      if (wt.branch === refFull) {
+        fail('integration/target-worktree-dirty',
+          `the worktree that checks out target branch ${targetBranch} has uncommitted changes; refusing to touch it`, 409,
+          { worktree: wt.path });
+      }
+      if (!isWorkspace && samePath(wt.path, main.path)) {
+        fail('integration/target-repo-dirty',
+          'the target repository main worktree has uncommitted changes; refusing to touch it', 409, { worktree: wt.path });
+      }
+    }
+    return worktrees;
+  };
+
+  const updateTargetRef = ({ repoRoot, targetBranch, expectedBase, integratedSha }) => {
+    const refFull = `refs/heads/${targetBranch}`;
+    const checkedOut = listWorktrees(repoRoot).find((wt) => wt.branch === refFull) ?? null;
+    if (checkedOut) {
+      // Clean checkout of the target branch: a real fast-forward merge updates
+      // the branch ref and that worktree together (git refuses non-ff).
+      const res = gitTry(checkedOut.path, ['merge', '--ff-only', '--quiet', integratedSha]);
+      if (res.error || res.status !== 0) {
+        return { ok: false, via: 'ff-merge', detail: String(res.stderr ?? res.error?.message ?? '').trim().slice(0, 300) };
+      }
+    } else {
+      // Atomic compare-and-swap of the branch ref only.
+      const res = gitTry(repoRoot, ['update-ref', refFull, integratedSha, expectedBase]);
+      if (res.error || res.status !== 0) {
+        return { ok: false, via: 'update-ref', detail: String(res.stderr ?? res.error?.message ?? '').trim().slice(0, 300) };
+      }
+    }
+    const actual = readTargetRef(repoRoot, targetBranch);
+    return { ok: actual === integratedSha, via: checkedOut ? 'ff-merge' : 'update-ref', actual };
+  };
+
+  // ---- lifecycle workspace + candidate snapshot ----------------------------
+  const resolveWorkspaceDir = (run, { repositoryRoot }) => {
+    if (typeof resolveWorkspace !== 'function') fail('integration/workspace-resolver-missing', 'no lifecycle workspace resolver is configured', 500);
+    let resolved;
+    try { resolved = resolveWorkspace(run); }
+    catch (error) {
+      if (error instanceof LifecycleIntegrationError) throw error;
+      fail('integration/workspace-unavailable', `the lifecycle allowed workspace could not be resolved: ${error?.message ?? error}`, 409, { code: error?.code ?? null });
+    }
+    const directory = resolved?.directory;
+    if (typeof directory !== 'string' || !directory) fail('integration/workspace-unavailable', 'the lifecycle workspace resolver returned no directory', 409);
+    let real;
+    try { real = realpathSync(directory); } catch { fail('integration/workspace-missing', 'the lifecycle workspace directory is missing', 409); }
+    if (!statSync(real).isDirectory()) fail('integration/workspace-missing', 'the lifecycle workspace is not a directory', 409);
+    let top;
+    try { top = realpathSync(gitOut(real, ['rev-parse', '--show-toplevel'])); }
+    catch { fail('integration/workspace-not-git', 'the lifecycle workspace is not a git worktree', 409); }
+    if (top !== real) fail('integration/workspace-not-root', 'the lifecycle workspace directory is not the git worktree root', 409);
+    return { ...resolved, directory: real };
+  };
+
+  const parsePorcelainZ = (raw) => {
+    const parts = String(raw).split('\0');
+    const entries = [];
+    let index = 0;
+    while (index < parts.length) {
+      const record = parts[index];
+      if (!record) { index += 1; continue; }
+      const xy = record.slice(0, 2);
+      const path = record.slice(3);
+      if (xy[0] === 'R' || xy[0] === 'C') {
+        entries.push({ xy, path, from: parts[index + 1] || null });
+        index += 2;
+      } else {
+        entries.push({ xy, path, from: null });
+        index += 1;
+      }
+    }
+    return entries;
+  };
+
+  /**
+   * Verify the objective artifact evidence of the latest attempt against the
+   * actual lifecycle workspace bytes and git status. Fail closed on any
+   * non-secret changed file that was not part of that evidence.
+   */
+  const collectCandidateBundle = (run, workspaceDir) => {
+    const artifacts = new Map();
+    for (const task of Array.isArray(run.tasks) ? run.tasks : []) {
+      const state = task.attemptArtifacts;
+      if (!isRecord(state) || !Array.isArray(state.artifacts) || state.artifacts.length === 0) {
+        fail('integration/no-candidate-artifacts', `task ${task.id} has no objective file-hash evidence for its latest attempt`, 409, { taskId: task.id });
+      }
+      if (state.planRevision !== run.planRevision || state.attempt !== task.attempt) {
+        fail('integration/stale-artifacts', `task ${task.id} artifact evidence does not belong to the current plan revision/attempt`, 409, {
+          taskId: task.id, expected: { planRevision: run.planRevision, attempt: task.attempt }, recorded: { planRevision: state.planRevision, attempt: state.attempt },
+        });
+      }
+      for (const artifact of state.artifacts) {
+        if (!isRecord(artifact) || typeof artifact.name !== 'string' || !artifact.name || typeof artifact.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(artifact.sha256)) {
+          fail('integration/invalid-artifact-evidence', `task ${task.id} carries an invalid artifact evidence entry`, 409);
+        }
+        // Tasks run sequentially in the same workspace: a later task may
+        // legitimately modify the same file again, so the LAST recorded task
+        // evidence for a path is the reviewed final state that is verified
+        // against the current workspace bytes below.
+        artifacts.set(artifact.name, artifact.sha256);
+      }
+    }
+    if (artifacts.size === 0) fail('integration/no-candidate-artifacts', 'the lifecycle run has no objective artifact evidence to build a candidate from', 409);
+
+    const bundle = [];
+    for (const [name, sha256] of [...artifacts.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
+      const observed = observeArtifact(workspaceDir, name);
+      if (!observed.sha256) {
+        fail('integration/artifact-unavailable', `workspace artifact ${name} cannot be observed (${observed.skipped})`, 409, { name, reason: observed.skipped });
+      }
+      if (observed.sha256 !== sha256) {
+        fail('integration/artifact-mismatch', `workspace artifact ${name} no longer matches the reviewed attempt evidence`, 409, {
+          name, expectedSha256: sha256, observedSha256: observed.sha256,
+        });
+      }
+      bundle.push({ name: observed.name, sha256: observed.sha256, bytes: observed.bytes });
+    }
+
+    // Any other current non-secret change means the workspace drifted from what
+    // the independent review observed. Secret-like paths/content are skipped by
+    // the same objective evidence filters and never enter the candidate.
+    // NOTE: keep raw stdout: `gitOut` trims, and porcelain's XY field may start with a space.
+    const statusRes = gitTry(workspaceDir, ['status', '--porcelain=v1', '-z', '--untracked-files=all']);
+    if (statusRes.error || statusRes.status !== 0) fail('integration/git-failed', 'could not read the lifecycle workspace git status', 500);
+    const status = String(statusRes.stdout ?? '');
+    const entries = parsePorcelainZ(status);
+    const deletions = [];
+    const byName = new Map(bundle.map((a) => [a.name, a]));
+    for (const entry of entries) {
+      const listed = [entry.path, ...(entry.from ? [entry.from] : [])].filter(Boolean);
+      for (const rawPath of listed) {
+        const deleted = entry.xy.includes('D') || (entry.from && rawPath === entry.from && (entry.xy[0] === 'R' || entry.xy[0] === 'C'));
+        if (deleted) {
+          if (byName.has(rawPath)) fail('integration/workspace-drift', `workspace artifact ${rawPath} was deleted after its evidence was recorded`, 409, { path: rawPath });
+          deletions.push(rawPath);
+          continue;
+        }
+        const observed = observeArtifact(workspaceDir, rawPath);
+        if (observed.sha256) {
+          const known = byName.get(observed.name);
+          if (!known) {
+            fail('integration/workspace-drift', `the workspace contains a changed file not covered by the reviewed attempt evidence: ${observed.name}`, 409, { path: observed.name });
+          }
+          if (known.sha256 !== observed.sha256) {
+            fail('integration/artifact-mismatch', `workspace artifact ${observed.name} changed after its evidence was recorded`, 409, { name: observed.name });
+          }
+          continue;
+        }
+        // Not hashable evidence: only deliberate secret-like exclusions are allowed.
+        if (observed.skipped === 'secret-content' || observed.skipped === 'protected'
+          || observed.skipped === 'not-regular-file' || observed.skipped === 'path-escape') continue;
+        fail('integration/workspace-drift', `the workspace contains an unexpected change (${observed.skipped}): ${rawPath}`, 409, { path: rawPath, reason: observed.skipped });
+      }
+    }
+    return { bundle, deletions };
+  };
+
+  /**
+   * Build a real candidate commit from verified artifact bytes inside a
+   * disposable detached worktree of the TARGET repository. The owner target
+   * worktree is never checked out or modified.
+   */
+  const buildCandidateCommit = ({ repoRoot, workspaceDir, run, bundle, deletions }) => {
+    const baseSha = gitOut(workspaceDir, ['rev-parse', 'HEAD']).toLowerCase();
+    if (!SHA_RE.test(baseSha)) fail('integration/base-invalid', 'the lifecycle workspace has no valid HEAD commit', 409);
+    if (!commitExists(repoRoot, baseSha)) {
+      fail('integration/base-unknown-in-target', 'the lifecycle workspace base commit does not exist in the target repository (same repository or a clone with shared history is required)', 409, { baseSha });
+    }
+    const root = mkdtempSync(join(tmpdir(), 'shall-lc-candidate-'));
+    const worktreeDir = join(root, 'wt');
+    try {
+      const added = gitTry(repoRoot, ['worktree', 'add', '--detach', '--quiet', worktreeDir, baseSha]);
+      if (added.error || added.status !== 0) fail('integration/candidate-worktree-failed', `git worktree add failed: ${String(added.stderr ?? added.error?.message ?? '').trim().slice(0, 300)}`, 500);
+      if (gitOut(worktreeDir, ['rev-parse', 'HEAD']).toLowerCase() !== baseSha) fail('integration/candidate-base-mismatch', 'the candidate worktree was not created at the workspace base commit', 500);
+      for (const artifact of bundle) {
+        const source = resolve(workspaceDir, artifact.name);
+        const destination = resolve(worktreeDir, artifact.name);
+        const rel = relative(worktreeDir, destination);
+        if (!rel || rel.startsWith('..') || isAbsolute(rel)) fail('integration/artifact-path-escape', `artifact path escapes the candidate workspace: ${artifact.name}`, 409);
+        mkdirSync(dirname(destination), { recursive: true });
+        copyFileSync(source, destination);
+        const copied = observeArtifact(worktreeDir, artifact.name);
+        if (copied.sha256 !== artifact.sha256) fail('integration/copy-verification-failed', `copied artifact ${artifact.name} does not match the reviewed hash`, 500);
+      }
+      for (const deletion of deletions) {
+        const destination = resolve(worktreeDir, deletion);
+        const rel = relative(worktreeDir, destination);
+        if (!rel || rel.startsWith('..') || isAbsolute(rel)) fail('integration/deletion-path-escape', `deletion path escapes the candidate workspace: ${deletion}`, 409);
+        try { if (existsSync(destination)) rmSync(destination, { force: true }); } catch { /* staged below */ }
+      }
+      gitOut(worktreeDir, ['add', '-A', '--', '.']);
+      if (gitOk(worktreeDir, ['diff', '--cached', '--quiet'])) {
+        fail('integration/no-candidate-diff', 'the verified lifecycle artifacts produce no change against the workspace base commit', 409, { baseSha });
+      }
+      const message = `lifecycle candidate ${run.runId}: ${String(run.title ?? '').slice(0, 120)}`.trim();
+      const committed = gitTry(worktreeDir, [...GIT_IDENTITY, 'commit', '--quiet', '--no-verify', '-m', message]);
+      if (committed.error || committed.status !== 0) fail('integration/candidate-commit-failed', `git commit failed: ${String(committed.stderr ?? committed.error?.message ?? '').trim().slice(0, 300)}`, 500);
+      const candidateSha = gitOut(worktreeDir, ['rev-parse', 'HEAD']).toLowerCase();
+      if (!SHA_RE.test(candidateSha) || candidateSha === baseSha) fail('integration/candidate-commit-invalid', 'the candidate commit id is invalid', 500);
+      const parents = gitOut(worktreeDir, ['rev-list', '--parents', '-n', '1', candidateSha]).split(/\s+/).slice(1);
+      if (parents.length !== 1 || parents[0].toLowerCase() !== baseSha) fail('integration/candidate-parent-mismatch', 'the candidate commit must have the workspace HEAD as its exact base parent', 500);
+      const changedFiles = gitOut(worktreeDir, ['diff', '--name-only', '-z', baseSha, candidateSha]).split('\0').filter(Boolean).sort();
+      if (changedFiles.length === 0) fail('integration/no-candidate-diff', 'the candidate commit changes no files', 409);
+      for (const artifact of bundle) {
+        if (!changedFiles.includes(artifact.name)) fail('integration/artifact-not-in-candidate', `candidate commit does not contain artifact ${artifact.name}`, 500);
+      }
+      const candidateRef = `refs/shall-lifecycle/candidates/${run.runId}`;
+      const refRes = gitTry(repoRoot, ['update-ref', candidateRef, candidateSha]);
+      if (refRes.error || refRes.status !== 0) fail('integration/candidate-ref-failed', 'could not keep the candidate commit reachable', 500);
+      return { baseSha, candidateSha, changedFiles, candidateRef };
+    } finally {
+      try { gitTry(repoRoot, ['worktree', 'remove', '--force', worktreeDir]); } catch { /* best effort */ }
+      try { rmSync(root, { recursive: true, force: true }); } catch { /* best effort */ }
+    }
+  };
+
+  const verifyCandidateBundleInRepo = (repoRoot, candidateSha, binding, changedFiles, baseSha) => {
+    if (!commitExists(repoRoot, candidateSha)) fail('integration/candidate-missing', 'the recorded candidate commit is missing from the target repository', 409, { candidateSha });
+    for (const artifact of binding.bundle ?? []) {
+      const blob = gitBlob(repoRoot, `${candidateSha}:${artifact.name}`);
+      if (!blob) fail('integration/candidate-artifact-missing', `candidate commit ${candidateSha} does not contain ${artifact.name}`, 409, { name: artifact.name });
+      if (sha256Hex(blob) !== artifact.sha256) {
+        fail('integration/candidate-artifact-mismatch', `candidate commit content for ${artifact.name} does not match the reviewed SHA-256`, 409, { name: artifact.name });
+      }
+    }
+    if (Array.isArray(changedFiles)) {
+      const actual = gitOut(repoRoot, ['diff', '--name-only', '-z', baseSha ?? binding.baseSha, candidateSha]).split('\0').filter(Boolean).sort();
+      if (actual.length !== changedFiles.length || actual.some((name, i) => name !== changedFiles[i])) {
+        fail('integration/candidate-files-mismatch', 'candidate commit changed files differ from the recorded queue candidate', 409, { actual, recorded: changedFiles });
+      }
+    }
+  };
+
+  // ---- combined checks -----------------------------------------------------
+  const deriveRunChecks = (run) => {
+    const checks = [];
+    const seen = new Set();
+    for (const task of Array.isArray(run.tasks) ? run.tasks : []) {
+      for (const criterion of Array.isArray(task.acceptanceCriteria) ? task.acceptanceCriteria : []) {
+        const verification = criterion?.verification;
+        if (!verification || verification.type !== 'test') continue;
+        const command = typeof verification.command === 'string' ? verification.command.trim() : '';
+        if (!command) {
+          fail('integration/check-command-missing', `test criterion ${criterion.id} has no runnable command; combined checks cannot be attested`, 409, { taskId: task.id, criterionId: criterion.id });
+        }
+        const argv = parseCommandText(command);
+        if (!argv) fail('integration/check-command-invalid', `test criterion ${criterion.id} has an invalid command`, 409, { taskId: task.id, criterionId: criterion.id });
+        try { validateAllowedArgv(argv); } catch (error) {
+          fail('integration/check-command-invalid', `test criterion ${criterion.id} command is not allowlisted: ${error?.message ?? error}`, 409, { taskId: task.id, criterionId: criterion.id });
+        }
+        const name = `${V7_INTEGRATION_CHECK_PREFIX}${run.runId}:${task.id}:${criterion.id}`;
+        if (seen.has(name)) continue;
+        seen.add(name);
+        checks.push({
+          name, argv: argv.map(String), command,
+          expectExitCode: Number.isInteger(verification.expectExitCode) ? verification.expectExitCode : 0,
+        });
+      }
+    }
+    if (checks.length === 0) {
+      fail('integration/no-runnable-check', 'the lifecycle run declares no runnable test criterion command for a combined integration check', 409);
+    }
+    checks.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    return checks;
+  };
+  const mergeChecks = (...lists) => {
+    const map = new Map();
+    for (const list of lists) {
+      for (const item of Array.isArray(list) ? list : []) {
+        if (!isRecord(item) || typeof item.name !== 'string' || !Array.isArray(item.argv)) continue;
+        map.set(item.name, {
+          name: item.name, argv: item.argv.map(String), command: typeof item.command === 'string' ? item.command : item.argv.join(' '),
+          expectExitCode: Number.isInteger(item.expectExitCode) ? item.expectExitCode : 0,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  };
+
+  // ---- injected git operations for the pure queue --------------------------
+  const createGitOperations = ({ repoRoot, checks, workspaces }) => {
+    const byName = new Map(checks.map((check) => [check.name, check]));
+    return {
+      createWorkspace(input) {
+        const root = mkdtempSync(join(tmpdir(), 'shall-integration-ws-'));
+        const dir = join(root, 'wt');
+        const added = gitTry(repoRoot, ['worktree', 'add', '--detach', '--quiet', dir, input.baseSha]);
+        if (added.error || added.status !== 0) {
+          try { rmSync(root, { recursive: true, force: true }); } catch { /* best effort */ }
+          throw new Error(`git worktree add failed: ${String(added.stderr ?? added.error?.message ?? '').trim().slice(0, 300)}`);
+        }
+        const head = gitOut(dir, ['rev-parse', 'HEAD']).toLowerCase();
+        const dirty = statusPorcelain(dir);
+        if (head !== input.baseSha || (dirty !== null && dirty.length > 0)) {
+          try { gitTry(repoRoot, ['worktree', 'remove', '--force', dir]); } catch { /* best effort */ }
+          try { rmSync(root, { recursive: true, force: true }); } catch { /* best effort */ }
+          throw new Error('disposable integration workspace did not start at the exact clean base commit');
+        }
+        workspaces.set(dir, { dir, root, repoRoot, baseSha: input.baseSha, candidateSha: input.candidateSha, attempt: input.attempt, token: input.token, writerId: input.writerId, candidateId: input.candidateId });
+        return { workspaceId: dir, disposable: true, baseSha: head, candidateSha: input.candidateSha };
+      },
+      rebaseCandidate(input) {
+        const ws = workspaces.get(input.workspaceId);
+        if (!ws) throw new Error('unknown disposable integration workspace');
+        ws.candidateSha = input.candidateSha;
+        if (gitOut(ws.dir, ['rev-parse', 'HEAD']).toLowerCase() !== input.ontoBaseSha) {
+          throw new Error('disposable workspace is not at the exact rebase base');
+        }
+        if (!commitExists(repoRoot, input.candidateSha)) throw new Error('candidate commit is missing from the target repository');
+        const picked = gitTry(ws.dir, [...GIT_IDENTITY, 'cherry-pick', '--no-edit', input.candidateSha]);
+        if (picked.error || picked.status !== 0) {
+          let conflicts = [];
+          try {
+            const raw = gitOut(ws.dir, ['diff', '--name-only', '--diff-filter=U', '-z']);
+            conflicts = raw.split('\0').filter(Boolean).sort().map((path) => ({ path, kind: 'conflict', message: 'rebase conflict' }));
+          } catch { /* no index info */ }
+          gitTry(ws.dir, ['cherry-pick', '--abort']);
+          // Leave the disposable workspace; the pure core disposes it.
+          if (conflicts.length === 0) conflicts = [{ path: null, kind: 'conflict', message: String(picked.stderr ?? picked.error?.message ?? 'rebase conflict').trim().slice(0, 300) }];
+          return { ok: false, conflicts };
+        }
+        const newSha = gitOut(ws.dir, ['rev-parse', 'HEAD']).toLowerCase();
+        const parents = gitOut(ws.dir, ['rev-list', '--parents', '-n', '1', newSha]).split(/\s+/).slice(1);
+        if (parents.length !== 1 || parents[0].toLowerCase() !== input.ontoBaseSha) {
+          throw new Error('rebased candidate is not parented on the exact base commit');
+        }
+        ws.candidateSha = newSha;
+        ws.baseSha = input.ontoBaseSha;
+        return { ok: true, candidateSha: newSha, baseSha: input.ontoBaseSha };
+      },
+      mergeCandidate(input) {
+        const ws = workspaces.get(input.workspaceId);
+        if (!ws) throw new Error('unknown disposable integration workspace');
+        const headNow = gitOut(ws.dir, ['rev-parse', 'HEAD']).toLowerCase();
+        const dirty = statusPorcelain(ws.dir);
+        if (dirty !== null && dirty.length > 0) throw new Error('disposable workspace is not clean before merge');
+        if (!commitExists(repoRoot, input.candidateSha)) throw new Error('candidate commit is missing from the target repository');
+        if (headNow === input.candidateSha) {
+          // The preceding real rebase already produced exactly this candidate
+          // commit on top of the current base: the merge is its fast-forward.
+          if (!isAncestor(repoRoot, input.baseSha, headNow)) throw new Error('rebased candidate does not descend from the exact merge base');
+          return { ok: true, integratedSha: headNow, baseSha: input.baseSha };
+        }
+        if (headNow !== input.baseSha) throw new Error('disposable workspace is not at the exact merge base');
+        let merged;
+        if (isAncestor(repoRoot, input.baseSha, input.candidateSha)) {
+          merged = gitTry(ws.dir, ['merge', '--ff-only', '--quiet', input.candidateSha]);
+        } else {
+          merged = gitTry(ws.dir, [...GIT_IDENTITY, 'merge', '--no-ff', '--no-edit', input.candidateSha]);
+        }
+        if (merged.error || merged.status !== 0) {
+          let conflicts = [];
+          try {
+            const raw = gitOut(ws.dir, ['diff', '--name-only', '--diff-filter=U', '-z']);
+            conflicts = raw.split('\0').filter(Boolean).sort().map((path) => ({ path, kind: 'conflict', message: 'merge conflict' }));
+          } catch { /* none */ }
+          gitTry(ws.dir, ['merge', '--abort']);
+          if (conflicts.length === 0) conflicts = [{ path: null, kind: 'conflict', message: String(merged.stderr ?? merged.error?.message ?? 'merge conflict').trim().slice(0, 300) }];
+          return { ok: false, conflicts };
+        }
+        const integratedSha = gitOut(ws.dir, ['rev-parse', 'HEAD']).toLowerCase();
+        const after = statusPorcelain(ws.dir);
+        if (after !== null && after.length > 0) throw new Error('disposable workspace is not clean after merge');
+        if (!isAncestor(repoRoot, input.candidateSha, integratedSha)) throw new Error('integrated commit does not contain the candidate');
+        return { ok: true, integratedSha, baseSha: input.baseSha };
+      },
+      runCombinedChecks(input) {
+        const ws = workspaces.get(input.workspaceId);
+        if (!ws) throw new Error('unknown disposable integration workspace');
+        const head = gitOut(ws.dir, ['rev-parse', 'HEAD']).toLowerCase();
+        if (head !== input.integratedSha) throw new Error('combined checks are not running on the exact integrated commit');
+        if (!isAncestor(repoRoot, input.baseSha, head)) throw new Error('integrated commit does not descend from the verified base');
+        if (!isAncestor(repoRoot, input.candidateSha, head)) throw new Error('integrated commit does not contain the candidate commit');
+        const checks = [];
+        const diagnostics = [];
+        let passed = true;
+        for (const name of [...(input.requiredChecks ?? [])].sort()) {
+          const def = byName.get(name);
+          if (!def) {
+            passed = false;
+            checks.push({ name, passed: false, message: 'no runnable command is registered for this required check' });
+            diagnostics.push({ name, code: 'check-command-unknown' });
+            continue;
+          }
+          let result;
+          try {
+            result = runCommandImpl(def.argv, { cwd: ws.dir, timeoutMs: CHECK_TIMEOUT_MS });
+          } catch (error) {
+            // Let an unexpected runner failure propagate: the pure queue leaves
+            // the persisted integrating claim intact for a same-token retry.
+            throw new Error(`combined check ${name} could not be started: ${error?.message ?? error}`);
+          }
+          result = result && typeof result.then === 'function' ? null : result;
+          if (!result || !Number.isInteger(result.exitCode)) throw new Error(`combined check ${name} returned no integer exit code`);
+          const expected = def.expectExitCode;
+          const checkPassed = result.exitCode === expected && result.timedOut !== true && result.denied !== true;
+          if (!checkPassed) passed = false;
+          const outputText = typeof result.output === 'string' ? result.output : '';
+          const outputSha256 = sha256Hex(Buffer.from(outputText, 'utf8'));
+          const excerpt = outputText.replace(/[^\x20-\x7e\n\t]/g, '').replace(/\s+/g, ' ').trim().slice(-300);
+          const message = checkPassed
+            ? `exit ${result.exitCode} (output sha256 ${outputSha256})`
+            : `exit ${result.exitCode}, expected ${expected} (output sha256 ${outputSha256})${excerpt ? ` · ${excerpt}` : ''}`;
+          checks.push({ name, passed: checkPassed, message });
+          diagnostics.push({
+            name, argv: def.argv, exitCode: result.exitCode, expectedExitCode: expected,
+            passed: checkPassed, timedOut: result.timedOut === true, denied: result.denied === true,
+            outputSha256, durationMs: Number.isInteger(result.durationMs) ? result.durationMs : null,
+          });
+        }
+        return {
+          candidateSha: input.candidateSha, baseSha: input.baseSha, integratedSha: head,
+          passed, checks, diagnostics,
+        };
+      },
+      disposeWorkspace(input) {
+        const ws = workspaces.get(input.workspaceId);
+        if (!ws) return { disposed: !existsSync(input.workspaceId) };
+        const removed = gitTry(repoRoot, ['worktree', 'remove', '--force', ws.dir]);
+        try { rmSync(ws.root, { recursive: true, force: true }); } catch { /* best effort */ }
+        workspaces.delete(input.workspaceId);
+        return { disposed: !existsSync(ws.dir) };
+      },
+    };
+  };
+
+  // ---- views ---------------------------------------------------------------
+  const buildStatus = (runId, run, doc) => {
+    const binding = doc.bindings[runId] ?? null;
+    if (!binding) {
+      return { schema: V7_INTEGRATION_STATE_SCHEMA, runId, status: run.status, revision: run.revision, integration: run.integration ?? null, binding: null, candidate: null, queue: null, lease: null, events: [], delivery: run.delivery ?? null, queueDigest: null };
+    }
+    const target = { repository: binding.repository, targetBranch: binding.targetBranch };
+    const queue = getIntegrationQueue(doc.queue, target);
+    const candidate = queue ? getIntegrationCandidate(doc.queue, { ...target, candidateId: binding.candidateId }) : null;
+    return {
+      schema: V7_INTEGRATION_STATE_SCHEMA, runId, status: run.status, revision: run.revision,
+      integration: run.integration ?? null, delivery: run.delivery ?? null,
+      binding: { ...binding, bundle: binding.bundle?.map((a) => ({ name: a.name, sha256: a.sha256, bytes: a.bytes ?? null })) ?? [] },
+      candidate,
+      queue: queue ? {
+        key: queue.key, target: queue.target, baseSha: queue.baseSha, baseGeneration: queue.baseGeneration,
+        seq: queue.seq, nextOwnershipToken: queue.nextOwnershipToken, candidateOrder: [...queue.candidateOrder],
+        writerLease: queue.writerLease,
+      } : null,
+      lease: queue?.writerLease ?? null,
+      events: queue ? queue.events.slice(-200) : [],
+      queueDigest: null,
+      checks: Array.isArray(binding.checks) ? binding.checks.map((c) => ({ name: c.name, argv: c.argv, expectExitCode: c.expectExitCode })) : [],
+    };
+  };
+  const status = (runId, { actor } = {}) => {
+    if (actor !== undefined && actor !== null && actor.userId !== ownerUserId) fail('integration/owner-required', 'only the authenticated instance owner may read integration status', 403);
+    const run = lifecycle.getRun(runId);
+    const doc = loadDoc();
+    return buildStatus(runId, run, doc);
+  };
+
+  // ---- enqueue -------------------------------------------------------------
+  const enqueue = (runId, body, { actor } = {}) => {
+    requireOwner(actor);
+    if (!isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
+    const allowed = ['repository', 'targetBranch', 'writerId', 'leaseMs', 'resourceKeys', 'resources'];
+    for (const key of Object.keys(body)) if (!allowed.includes(key)) fail('integration/invalid-body-field', `unsupported field: ${key}`, 400);
+    if (typeof body.repository !== 'string' || !body.repository.trim()) fail('integration/repository-required', 'repository (local absolute path) is required', 400);
+    if (typeof body.targetBranch !== 'string' || !body.targetBranch.trim()) fail('integration/target-branch-required', 'targetBranch is required', 400);
+    if (body.writerId !== undefined && (typeof body.writerId !== 'string' || !body.writerId.trim() || body.writerId.length > 200)) fail('integration/invalid-writer-id', 'writerId must be a non-empty string of at most 200 characters', 400);
+    if (body.leaseMs !== undefined && (!Number.isInteger(body.leaseMs) || body.leaseMs <= 0 || body.leaseMs > 24 * 60 * 60 * 1000)) fail('integration/invalid-lease', 'leaseMs must be a positive integer no larger than 24h', 400);
+    if (body.resourceKeys !== undefined && !Array.isArray(body.resourceKeys)) fail('integration/invalid-resource-keys', 'resourceKeys must be an array', 400);
+    if (body.resources !== undefined && !Array.isArray(body.resources)) fail('integration/invalid-resources', 'resources must be an array', 400);
+
+    let repoRoot;
+    try { repoRoot = realpathSync(body.repository); } catch { fail('integration/repository-missing', 'the target repository path does not exist', 400); }
+    if (!statSync(repoRoot).isDirectory()) fail('integration/repository-invalid', 'the target repository path is not a directory', 400);
+    const topTry = gitTry(repoRoot, ['rev-parse', '--show-toplevel']);
+    if (topTry.error || topTry.status !== 0) fail('integration/repository-invalid', 'the target repository path is not a git repository', 400);
+    const topReal = realpathSync(String(topTry.stdout).trim());
+    if (topReal !== repoRoot) fail('integration/repository-not-root', 'the target repository path must be the git worktree root', 400);
+    let canonicalRepository;
+    let targetBranch;
+    try { canonicalRepository = normalizeRepository(repoRoot); targetBranch = normalizeTargetBranch(body.targetBranch); }
+    catch (error) { throw fromQueueError(error); }
+
+    const run = lifecycle.getRun(runId);
+    const doc = loadDoc();
+    const existing = doc.bindings[runId];
+    if (existing) {
+      if (existing.repository === canonicalRepository && existing.targetBranch === targetBranch) {
+        return { ...buildStatus(runId, run, doc), idempotent: true, ownershipToken: existing.ownershipToken, writerId: existing.writerId };
+      }
+      fail('integration/already-enqueued', 'this lifecycle run already has an integration candidate bound to a different target', 409, {
+        repository: existing.repository, targetBranch: existing.targetBranch,
+      });
+    }
+    if (run.integration) fail('integration/state-inconsistent', 'the lifecycle run records an integration binding the queue state does not know', 503);
+    if (run.stop) fail('integration/run-stopped', 'a stopped lifecycle run cannot be enqueued for integration', 409);
+    if (run.status !== 'ready_for_integration') fail('integration/run-not-ready', `the lifecycle run must be ready_for_integration (current: ${run.status})`, 409, { status: run.status });
+
+    const checks = deriveRunChecks(run);
+    const workspace = resolveWorkspaceDir(run, { repositoryRoot: repoRoot });
+    assertTargetSafe({ repoRoot, targetBranch, workspaceDir: workspace.directory });
+    const tip = readTargetRef(repoRoot, targetBranch);
+    if (!tip) fail('integration/target-branch-missing', `target branch ${targetBranch} does not exist in ${repoRoot}`, 409, { targetBranch });
+
+    const collections = collectCandidateBundle(run, workspace.directory);
+    const built = buildCandidateCommit({ repoRoot, workspaceDir: workspace.directory, run, bundle: collections.bundle, deletions: collections.deletions });
+    if (!isAncestor(repoRoot, built.baseSha, tip)) {
+      fail('integration/base-not-ancestor', 'the lifecycle workspace base commit is not an ancestor of the target branch tip (the target diverged or was rewritten)', 409, { baseSha: built.baseSha, targetBranch, targetTip: tip });
+    }
+
+    const at = clockMs();
+    const writerId = typeof body.writerId === 'string' && body.writerId.trim() ? body.writerId.trim() : `owner:${actor.userId}`;
+    const requestedLeaseMs = Number.isInteger(body.leaseMs) ? body.leaseMs : effectiveLeaseMs;
+    let state = doc.queue;
+    let acquiredToken;
+    let lease;
+    try {
+      const opened = queueCall(() => openIntegrationQueue(state, { repository: canonicalRepository, targetBranch, now: at }));
+      state = opened.state;
+      const acquired = queueCall(() => acquireWriterLease(state, { repository: canonicalRepository, targetBranch, writerId, now: at, leaseMs: requestedLeaseMs }));
+      state = acquired.state;
+      acquiredToken = acquired.ownershipToken;
+      lease = acquired.lease;
+      const enqueued = queueCall(() => enqueueCandidate(state, {
+        repository: canonicalRepository, targetBranch, candidateSha: built.candidateSha, baseSha: built.baseSha,
+        changedFiles: built.changedFiles, ...(body.resourceKeys !== undefined ? { resourceKeys: body.resourceKeys } : {}),
+        ...(body.resources !== undefined ? { resources: body.resources } : {}),
+        author: { id: actor.userId, name: null }, title: run.title, now: at,
+      }));
+      state = enqueued.state;
+      const candidateId = enqueued.candidateId;
+      // The observed target tip may already be ahead of the workspace base:
+      // record that drift so the pure queue requeues (needsRebase) the candidate.
+      let queue = getIntegrationQueue(state, { repository: canonicalRepository, targetBranch });
+      if (tip !== queue.baseSha) {
+        const observed = queueCall(() => observeTargetBase(state, {
+          repository: canonicalRepository, targetBranch, baseSha: tip, now: at, source: 'enqueue-observed-tip',
+        }));
+        state = observed.state;
+        queue = getIntegrationQueue(state, { repository: canonicalRepository, targetBranch });
+      }
+      const candidate = getIntegrationCandidate(state, { repository: canonicalRepository, targetBranch, candidateId });
+      doc.queue = state;
+      doc.bindings[runId] = {
+        schema: V7_INTEGRATION_BINDING_SCHEMA, runId, correlationId: run.correlationId,
+        repository: canonicalRepository, repositoryRoot: repoRoot, targetBranch,
+        candidateId, submittedSha: built.candidateSha, candidateSha: candidate.candidateSha, baseSha: built.baseSha,
+        workspaceBaseSha: built.baseSha, candidateRef: built.candidateRef,
+        changedFiles: built.changedFiles, resourceKeys: candidate.resourceKeys,
+        bundle: collections.bundle,
+        writerId, ownershipToken: acquiredToken, leaseMs: requestedLeaseMs, leaseExpiresAt: queue.writerLease?.expiresAt ?? null,
+        enqueuedAt: nowIso(), checks,
+        requiredChecks: checks.map((c) => c.name),
+        title: run.title,
+      };
+      doc.targetChecks = isRecord(doc.targetChecks) ? doc.targetChecks : {};
+      saveDoc(doc);
+      lifecycle.recordIntegrationEnqueued(runId, {
+        actor,
+        binding: {
+          candidateId, candidateSha: candidate.candidateSha, baseSha: built.baseSha,
+          submittedSha: built.candidateSha, changedFiles: built.changedFiles, resourceKeys: candidate.resourceKeys,
+          repository: canonicalRepository, targetBranch, workspaceBaseSha: built.baseSha,
+          writerId, ownershipToken: acquiredToken, leaseMs: requestedLeaseMs, leaseExpiresAt: queue.writerLease?.expiresAt ?? null,
+          candidateRef: built.candidateRef, checks: checks.map((c) => c.name), bundle: collections.bundle,
+        },
+      });
+      const freshRun = lifecycle.getRun(runId);
+      return { ...buildStatus(runId, freshRun, loadDoc()), idempotent: false, ownershipToken: acquiredToken, writerId };
+    } catch (error) {
+      // Do not leave a half-persisted queue/binding on failure.
+      if (error instanceof IntegrationQueueError) throw fromQueueError(error);
+      throw error;
+    }
+  };
+
+  // ---- integrate -----------------------------------------------------------
+  const persistOutcomeEvent = (runId, run, actor, type, data) => {
+    try { lifecycle.recordIntegrationAttempt(runId, { actor, type, data }); }
+    catch { /* audit event failure must not mask the integration outcome already persisted */ }
+    return lifecycle.getRun(runId);
+  };
+
+  const integrate = (runId, body, { actor } = {}) => {
+    requireOwner(actor);
+    if (!isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
+    const allowed = ['writerId', 'token'];
+    for (const key of Object.keys(body)) if (!allowed.includes(key)) fail('integration/invalid-body-field', `unsupported field: ${key}`, 400);
+    if (typeof body.writerId !== 'string' || !body.writerId.trim()) fail('integration/writer-required', 'writerId is required', 400);
+    if (!Number.isSafeInteger(body.token) || body.token < 1) fail('integration/token-required', 'a positive integer ownership token is required', 400);
+    const writerId = body.writerId.trim();
+    const token = body.token;
+    const run = lifecycle.getRun(runId);
+    const doc = loadDoc();
+    const binding = doc.bindings[runId] ?? null;
+    if (!binding) fail('integration/not-enqueued', 'this lifecycle run has no enqueued integration candidate', 409);
+    if (run.integration?.candidateId !== binding.candidateId) fail('integration/state-inconsistent', 'the lifecycle run and queue binding disagree on the candidate', 503);
+    const target = { repository: binding.repository, targetBranch: binding.targetBranch };
+    const repoRoot = binding.repositoryRoot;
+    let state = doc.queue;
+    let candidate = getIntegrationCandidate(state, { ...target, candidateId: binding.candidateId });
+    if (!candidate) fail('integration/candidate-missing', 'the enqueued candidate is missing from the persisted queue', 409);
+
+    // Idempotent replay: the candidate was already integrated and the actual
+    // target ref still equals its integrated commit. Reconcile delivery if a
+    // crash happened between persisting the integrated queue state and marking
+    // the lifecycle run delivered. No new workspace/check/commit is created.
+    if (candidate.status === 'integrated') {
+      const integratedSha = candidate.integrated?.integratedSha ?? null;
+      const actual = readTargetRef(repoRoot, binding.targetBranch);
+      if (!integratedSha || actual !== integratedSha) {
+        fail('integration/integrated-ref-mismatch', 'the candidate is recorded integrated but the actual target ref does not equal the integrated commit', 409, {
+          integratedSha, actualRefSha: actual ?? null,
+        });
+      }
+      let freshRun = run;
+      if (run.status !== 'delivered') {
+        freshRun = lifecycle.recordIntegrationDelivered(runId, {
+          actor,
+          delivery: {
+            integratedSha, verifiedRefSha: actual, repository: binding.repository, targetBranch: binding.targetBranch,
+            candidateId: binding.candidateId, checks: candidate.integrated.checks ?? candidate.validation?.checks ?? [],
+            baseSha: candidate.integrated.baseSha ?? null,
+          },
+        });
+      }
+      const freshDoc = loadDoc();
+      return {
+        ...buildStatus(runId, freshRun, freshDoc), integrationStatus: 'integrated', idempotent: true,
+        outcome: { status: 'integrated', candidateId: binding.candidateId, candidateSha: candidate.candidateSha, integratedSha, checks: candidate.integrated.checks ?? [] },
+        integratedSha, verifiedRefSha: actual, workspaceDisposed: true,
+      };
+    }
+    if (run.stop) fail('integration/run-stopped', 'a stopped lifecycle run cannot be integrated', 409);
+    if (run.status !== 'ready_for_integration') fail('integration/run-not-ready', `the lifecycle run must be ready_for_integration (current: ${run.status})`, 409, { status: run.status });
+
+    const queue = getIntegrationQueue(state, target);
+    if (!queue) fail('integration/queue-missing', 'the persisted target queue is missing', 503);
+    const lease = queue.writerLease;
+    if (!lease || lease.token !== token || lease.writerId !== writerId) {
+      fail('integration_queue/stale_writer', 'the writer ownership token is not the current lease holder for this target branch', 409, {
+        currentToken: lease?.token ?? null, currentWriterId: lease?.writerId ?? null,
+      });
+    }
+    const at = clockMs();
+    if (at >= Date.parse(lease.expiresAt)) {
+      const expired = queueCall(() => expireWriterLease(state, { ...target, now: at }));
+      doc.queue = expired.state;
+      saveDoc(doc);
+      persistOutcomeEvent(runId, run, actor, 'integration_requeued', {
+        candidateId: binding.candidateId, code: 'integration_queue/lease_expired', reason: 'writer-lease-expired',
+      });
+      fail('integration_queue/lease_expired', 'the writer lease has expired; acquire/claim a fresh ownership token', 409, { expiredAt: lease.expiresAt });
+    }
+
+    const workspace = resolveWorkspaceDir(run, { repositoryRoot: repoRoot });
+    assertTargetSafe({ repoRoot, targetBranch: binding.targetBranch, workspaceDir: workspace.directory });
+
+    // Base drift observed at the live target ref: record it, requeue, and let
+    // the next owner integrate call rebase + re-run combined checks.
+    const actualTip = readTargetRef(repoRoot, binding.targetBranch);
+    if (!actualTip) fail('integration/target-branch-missing', `target branch ${binding.targetBranch} does not exist`, 409);
+    if (actualTip !== queue.baseSha) {
+      if (!isAncestor(repoRoot, queue.baseSha, actualTip)) {
+        fail('integration/target-ref-diverged', 'the target branch tip moved to a non-descendant commit (rewritten history); refusing to rewind the queue base', 409, {
+          queueBaseSha: queue.baseSha, targetRefSha: actualTip,
+        });
+      }
+      const observed = queueCall(() => observeTargetBase(state, {
+        repository: binding.repository, targetBranch: binding.targetBranch, baseSha: actualTip, now: at, source: 'integrate-observed-tip',
+      }));
+      doc.queue = observed.state;
+      saveDoc(doc);
+      const freshRun = persistOutcomeEvent(runId, run, actor, 'integration_requeued', {
+        candidateId: binding.candidateId, reason: 'base_drift', code: 'integration/base-drift', previousBaseSha: queue.baseSha, baseSha: actualTip,
+      });
+      const freshDoc = loadDoc();
+      return {
+        ...buildStatus(runId, freshRun, freshDoc), integrationStatus: 'requeued', idempotent: false,
+        outcome: { status: 'requeued', kind: 'base_drift', candidateId: binding.candidateId, previousBaseSha: queue.baseSha, baseSha: actualTip, requeued: observed.requeued },
+      };
+    }
+
+    // Fresh candidate check after possible prior requeues.
+    candidate = getIntegrationCandidate(state, { ...target, candidateId: binding.candidateId });
+    if (candidate.status === 'conflict' || candidate.status === 'rejected') {
+      fail('integration/candidate-blocked', `candidate ${candidate.id} is ${candidate.status}; resolve the conflict/reject and requeue it first`, 409, { status: candidate.status, conflict: candidate.conflict ?? null });
+    }
+    if (candidate.status !== 'queued' && candidate.status !== 'integrating') {
+      fail('integration/candidate-not-claimable', `candidate ${candidate.id} is ${candidate.status}`, 409, { status: candidate.status });
+    }
+    verifyCandidateBundleInRepo(repoRoot, candidate.candidateSha, binding, candidate.changedFiles, candidate.baseSha);
+
+    // Single-writer claim is persisted BEFORE any real git side effect, so a
+    // crash leaves an integrating candidate with the same token to resume.
+    if (candidate.status === 'queued') {
+      const claimed = queueCall(() => claimCandidate(state, {
+        repository: binding.repository, targetBranch: binding.targetBranch, writerId, token, candidateId: binding.candidateId, now: at,
+      }));
+      state = claimed.state;
+      doc.queue = state;
+      saveDoc(doc);
+      persistOutcomeEvent(runId, run, actor, 'integration_integrating', {
+        candidateId: binding.candidateId, attempt: claimed.claim.attempt, baseSha: queue.baseSha, candidateSha: candidate.candidateSha,
+        writerId, token,
+      });
+    } else if (!candidate.activeAttempt || candidate.activeAttempt.token !== token || candidate.activeAttempt.writerId !== writerId
+      || queue.writerLease?.candidateId !== binding.candidateId) {
+      fail('integration/candidate-already-claimed', 'the candidate is integrating under a different writer/token', 409);
+    }
+    candidate = getIntegrationCandidate(state, { ...target, candidateId: binding.candidateId });
+
+    const combinedChecks = mergeChecks(doc.targetChecks?.[integrationTargetKey(target)] ?? [], binding.checks ?? []);
+    if (combinedChecks.length === 0) fail('integration/no-runnable-check', 'no combined check is available for this target', 409);
+    const requiredChecks = combinedChecks.map((c) => c.name);
+    const workspaces = new Map();
+    const operations = createGitOperations({ repoRoot, checks: combinedChecks, workspaces });
+
+    let result;
+    try {
+      result = queueCall(() => integrateCandidate({
+        state, repository: binding.repository, targetBranch: binding.targetBranch,
+        writerId, token, candidateId: binding.candidateId, now: clockMs(), operations, requiredChecks,
+      }));
+    } catch (error) {
+      // The persisted state is the integrating claim from just above (no
+      // half-applied pure state is saved). A same-token retry resumes it.
+      throw error;
+    }
+    const outcome = result.outcome;
+    const candidateAfter = result.candidate ?? null;
+
+    if (outcome?.status === 'integrated') {
+      const integratedSha = outcome.integratedSha;
+      const baseShaBefore = outcome.baseShaBefore;
+      // Re-check the actual target ref immediately before the ref update. If
+      // another actor advanced it in the meantime, discard the in-memory
+      // integrated state and requeue from the persisted integrating state.
+      const liveTip = readTargetRef(repoRoot, binding.targetBranch);
+      if (liveTip !== baseShaBefore) {
+        if (liveTip && isAncestor(repoRoot, baseShaBefore, liveTip)) {
+          const observed = queueCall(() => observeTargetBase(state, {
+            repository: binding.repository, targetBranch: binding.targetBranch, baseSha: liveTip, now: clockMs(), source: 'post-check-observed-tip',
+          }));
+          doc.queue = observed.state;
+          saveDoc(doc);
+          const freshRun = persistOutcomeEvent(runId, run, actor, 'integration_requeued', {
+            candidateId: binding.candidateId, reason: 'base_drift', code: 'integration/base-drift',
+            previousBaseSha: baseShaBefore, baseSha: liveTip, integratedSha, path: 'discarded-before-ref-update',
+          });
+          const freshDoc = loadDoc();
+          return {
+            ...buildStatus(runId, freshRun, freshDoc), integrationStatus: 'requeued', idempotent: false,
+            outcome: { status: 'requeued', kind: 'base_drift', candidateId: binding.candidateId, previousBaseSha: baseShaBefore, baseSha: liveTip, integratedSha },
+            workspaceDisposed: result.workspaceDisposed === true,
+          };
+        }
+        if (!liveTip) fail('integration/target-ref-diverged', 'the target ref disappeared before the update', 409);
+        fail('integration/target-ref-diverged', 'the target branch tip moved to a non-descendant commit before the ref update', 409, { queueBaseSha: baseShaBefore, targetRefSha: liveTip });
+      }
+      assertTargetSafe({ repoRoot, targetBranch: binding.targetBranch, workspaceDir: workspace.directory });
+      const updated = updateTargetRef({ repoRoot, targetBranch: binding.targetBranch, expectedBase: baseShaBefore, integratedSha });
+      if (!updated.ok) {
+        const nowTip = readTargetRef(repoRoot, binding.targetBranch);
+        if (nowTip && nowTip !== baseShaBefore && isAncestor(repoRoot, baseShaBefore, nowTip)) {
+          const observed = queueCall(() => observeTargetBase(state, {
+            repository: binding.repository, targetBranch: binding.targetBranch, baseSha: nowTip, now: clockMs(), source: 'ref-update-raced',
+          }));
+          doc.queue = observed.state;
+          saveDoc(doc);
+          const freshRun = persistOutcomeEvent(runId, run, actor, 'integration_requeued', {
+            candidateId: binding.candidateId, reason: 'base_drift', code: 'integration/base-drift', previousBaseSha: baseShaBefore, baseSha: nowTip,
+          });
+          const freshDoc = loadDoc();
+          return {
+            ...buildStatus(runId, freshRun, freshDoc), integrationStatus: 'requeued', idempotent: false,
+            outcome: { status: 'requeued', kind: 'base_drift', candidateId: binding.candidateId, previousBaseSha: baseShaBefore, baseSha: nowTip },
+            workspaceDisposed: result.workspaceDisposed === true,
+          };
+        }
+        fail('integration/ref-update-failed', `the target branch ref could not be updated atomically: ${updated.detail ?? 'compare-and-swap failed'}`, 409, {
+          baseSha: baseShaBefore, integratedSha, actualRefSha: nowTip ?? null,
+        });
+      }
+      const verified = readTargetRef(repoRoot, binding.targetBranch);
+      if (verified !== integratedSha) {
+        fail('integration/ref-verification-failed', 'the target branch ref does not equal the integrated commit after the update', 500, {
+          integratedSha, verifiedRefSha: verified ?? null,
+        });
+      }
+      // Persist the integrated pure-queue state and accumulated target checks,
+      // then record lifecycle `delivered` — only now that the actual ref matches.
+      doc.queue = result.state;
+      doc.targetChecks = isRecord(doc.targetChecks) ? doc.targetChecks : {};
+      const targetKey = integrationTargetKey(target);
+      doc.targetChecks[targetKey] = mergeChecks(doc.targetChecks[targetKey] ?? [], binding.checks ?? []);
+      doc.bindings[runId] = { ...binding, candidateSha: candidateAfter?.candidateSha ?? binding.candidateSha, integratedSha, integratedAt: nowIso(), verifiedRefSha: verified };
+      saveDoc(doc);
+      const delivered = lifecycle.recordIntegrationDelivered(runId, {
+        actor,
+        delivery: {
+          integratedSha, verifiedRefSha: verified, repository: binding.repository, targetBranch: binding.targetBranch,
+          candidateId: binding.candidateId, checks: outcome.checks ?? candidateAfter?.integrated?.checks ?? [], baseSha: baseShaBefore,
+        },
+      });
+      const freshDoc = loadDoc();
+      return {
+        ...buildStatus(runId, delivered, freshDoc), integrationStatus: 'integrated', idempotent: false,
+        outcome, integratedSha, verifiedRefSha: verified, targetRef: `refs/heads/${binding.targetBranch}`,
+        workspaceDisposed: result.workspaceDisposed === true, cleanupError: result.cleanupError ?? null,
+        runStatus: 'delivered',
+      };
+    }
+
+    // Blocked (conflict / combined-check failure) or requeued (stale echo) —
+    // persist exactly what the pure queue decided; the target ref/base is
+    // unchanged and no lifecycle delivery is recorded.
+    doc.queue = result.state;
+    saveDoc(doc);
+    const diagnostic = outcome?.diagnostic ?? null;
+    const summary = {
+      candidateId: binding.candidateId,
+      candidateSha: candidateAfter?.candidateSha ?? null,
+      baseSha: queue.baseSha,
+      integratedSha: diagnostic?.integratedSha ?? null,
+      code: diagnostic?.code ?? outcome?.code ?? outcome?.kind ?? null,
+      message: diagnostic?.message ?? outcome?.message ?? null,
+      failedChecks: (diagnostic?.failedChecks ?? []).map((c) => c.name).filter(Boolean),
+      conflicts: (diagnostic?.conflicts ?? []).map((c) => c.path).filter(Boolean).slice(0, 100),
+      diagnostic: diagnostic ?? null,
+    };
+    const type = outcome?.status === 'blocked' ? 'integration_blocked' : 'integration_requeued';
+    const freshRun = persistOutcomeEvent(runId, run, actor, type, summary);
+    const freshDoc = loadDoc();
+    return {
+      ...buildStatus(runId, freshRun, freshDoc), integrationStatus: outcome?.status ?? 'blocked', idempotent: false,
+      outcome: outcome ?? null, candidate: candidateAfter ?? undefined,
+      workspaceDisposed: result.workspaceDisposed === true, cleanupError: result.cleanupError ?? null,
+    };
+  };
+
+  // ---- lease management (owner-only token lifecycle) -----------------------
+  const lease = (runId, body, { actor } = {}) => {
+    requireOwner(actor);
+    if (!isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
+    const allowed = ['action', 'writerId', 'token', 'leaseMs'];
+    for (const key of Object.keys(body)) if (!allowed.includes(key)) fail('integration/invalid-body-field', `unsupported field: ${key}`, 400);
+    if (!['acquire', 'heartbeat', 'release'].includes(body.action)) fail('integration/invalid-lease-action', 'action must be acquire, heartbeat or release', 400);
+    if (body.leaseMs !== undefined && (!Number.isInteger(body.leaseMs) || body.leaseMs <= 0 || body.leaseMs > 24 * 60 * 60 * 1000)) fail('integration/invalid-lease', 'leaseMs must be a positive integer no larger than 24h', 400);
+    if (body.writerId !== undefined && (typeof body.writerId !== 'string' || !body.writerId.trim() || body.writerId.length > 200)) fail('integration/invalid-writer-id', 'writerId must be a non-empty string of at most 200 characters', 400);
+    const run = lifecycle.getRun(runId);
+    // Releasing the writer lease after delivery is the normal way to let the
+    // next writer own the target branch; acquiring/heartbeating is refused.
+    if (run.status === 'delivered' && body.action !== 'release') fail('integration/already-delivered', 'a delivered lifecycle run cannot change its writer lease', 409);
+    if (run.stop) fail('integration/run-stopped', 'a stopped lifecycle run cannot change its writer lease', 409);
+    const doc = loadDoc();
+    const binding = doc.bindings[runId] ?? null;
+    if (!binding) fail('integration/not-enqueued', 'this lifecycle run has no enqueued integration candidate', 409);
+    const target = { repository: binding.repository, targetBranch: binding.targetBranch };
+    const state = doc.queue;
+    const writerId = typeof body.writerId === 'string' && body.writerId.trim() ? body.writerId.trim() : binding.writerId;
+    const token = body.token ?? binding.ownershipToken;
+    const at = clockMs();
+    let next;
+    let leaseView;
+    let newToken = token;
+    if (body.action === 'acquire') {
+      next = queueCall(() => acquireWriterLease(state, { ...target, writerId, now: at, leaseMs: Number.isInteger(body.leaseMs) ? body.leaseMs : (binding.leaseMs ?? effectiveLeaseMs) }));
+      leaseView = next.lease; newToken = next.ownershipToken;
+    } else if (body.action === 'heartbeat') {
+      next = queueCall(() => heartbeatWriterLease(state, { ...target, writerId, token, now: at, ...(Number.isInteger(body.leaseMs) ? { leaseMs: body.leaseMs } : {}) }));
+      leaseView = next.lease; newToken = leaseView.token;
+    } else {
+      next = queueCall(() => releaseWriterLease(state, { ...target, writerId, token, now: at }));
+      leaseView = next.lease ?? null; newToken = token;
+    }
+    doc.queue = next.state;
+    doc.bindings[runId] = {
+      ...binding, writerId: body.action === 'acquire' ? writerId : binding.writerId,
+      ownershipToken: newToken,
+      leaseExpiresAt: body.action === 'release' ? null : (leaseView?.expiresAt ?? null),
+      leaseMs: Number.isInteger(body.leaseMs) ? body.leaseMs : binding.leaseMs,
+    };
+    saveDoc(doc);
+    const freshRun = lifecycle.getRun(runId);
+    return {
+      ...buildStatus(runId, freshRun, loadDoc()), action: body.action,
+      released: body.action === 'release' ? next.released : undefined,
+      requeued: next.requeued,
+      ownershipToken: body.action === 'release' ? null : newToken,
+    };
+  };
+
+  // ---- owner conflict decisions --------------------------------------------
+  const requeue = (runId, body, { actor } = {}) => {
+    requireOwner(actor);
+    if (body !== undefined && body !== null && !isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
+    const reason = typeof body?.reason === 'string' ? body.reason.slice(0, 500) : 'owner-requeue';
+    const run = lifecycle.getRun(runId);
+    if (run.status === 'delivered') fail('integration/already-delivered', 'a delivered candidate cannot be requeued', 409);
+    const doc = loadDoc();
+    const binding = doc.bindings[runId] ?? null;
+    if (!binding) fail('integration/not-enqueued', 'this lifecycle run has no enqueued integration candidate', 409);
+    const target = { repository: binding.repository, targetBranch: binding.targetBranch };
+    const result = queueCall(() => requeueCandidate(doc.queue, { ...target, candidateId: binding.candidateId, now: clockMs(), reason }));
+    doc.queue = result.state;
+    saveDoc(doc);
+    const freshRun = persistOutcomeEvent(runId, run, actor, 'integration_requeued', { candidateId: binding.candidateId, reason, ownerDecision: 'requeue', requeued: result.requeued });
+    return { ...buildStatus(runId, freshRun, loadDoc()), candidate: result.candidate, requeued: result.requeued };
+  };
+  const reject = (runId, body, { actor } = {}) => {
+    requireOwner(actor);
+    if (body !== undefined && body !== null && !isRecord(body)) fail('integration/invalid-body', 'a JSON object body is required', 400);
+    const reason = typeof body?.reason === 'string' ? body.reason.slice(0, 500) : 'owner-reject';
+    const run = lifecycle.getRun(runId);
+    if (run.status === 'delivered') fail('integration/already-delivered', 'a delivered candidate cannot be rejected', 409);
+    const doc = loadDoc();
+    const binding = doc.bindings[runId] ?? null;
+    if (!binding) fail('integration/not-enqueued', 'this lifecycle run has no enqueued integration candidate', 409);
+    const target = { repository: binding.repository, targetBranch: binding.targetBranch };
+    const result = queueCall(() => rejectCandidate(doc.queue, { ...target, candidateId: binding.candidateId, now: clockMs(), reason }));
+    doc.queue = result.state;
+    saveDoc(doc);
+    const freshRun = persistOutcomeEvent(runId, run, actor, 'integration_rejected', { candidateId: binding.candidateId, reason, rejected: result.rejected });
+    return { ...buildStatus(runId, freshRun, loadDoc()), candidate: result.candidate, rejected: result.rejected };
+  };
+
+  // ---- read-only helper for ops/testing ------------------------------------
+  const snapshot = () => {
+    const doc = loadDoc();
+    const state = snapshotIntegrationQueue(doc.queue);
+    return { schema: V7_INTEGRATION_STATE_SCHEMA, queue: state, bindings: JSON.parse(JSON.stringify(doc.bindings)), targetChecks: JSON.parse(JSON.stringify(doc.targetChecks)) };
+  };
+
+  return {
+    schema: V7_INTEGRATION_STATE_SCHEMA,
+    settingsKey: V7_INTEGRATION_SETTINGS_KEY,
+    leaseMs: effectiveLeaseMs,
+    status, enqueue, integrate, lease, requeue, reject, snapshot,
+    _loadDoc: loadDoc,
+  };
+}

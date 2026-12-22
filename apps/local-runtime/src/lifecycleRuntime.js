@@ -42,9 +42,9 @@ export const V7_LIFECYCLE_KEY_PREFIX = 'v7.lifecycle.run.';
 export const V7_LIFECYCLE_STATE_VERSION = 1;
 export const V7_LIFECYCLE_STATUSES = Object.freeze([
   'ask', 'plan', 'authorized', 'executing', 'review', 'correction', 're_review',
-  'stopping', 'cancelled', 'blocked', 'ready_for_integration',
+  'stopping', 'cancelled', 'blocked', 'ready_for_integration', 'delivered',
 ]);
-export const V7_LIFECYCLE_TERMINAL_STATUSES = Object.freeze(['cancelled', 'blocked', 'ready_for_integration']);
+export const V7_LIFECYCLE_TERMINAL_STATUSES = Object.freeze(['cancelled', 'blocked', 'ready_for_integration', 'delivered']);
 
 export class V7LifecycleError extends Error {
   constructor(code, message, status = 400, details = {}) {
@@ -231,6 +231,8 @@ export function createV7LifecycleRuntime({
     if (!Array.isArray(doc.evidence)) doc.evidence = [];
     if (!Array.isArray(doc.findings)) doc.findings = [];
     if (!Number.isInteger(doc.lastSeq)) doc.lastSeq = doc.events.reduce((max, e) => Math.max(max, Number(e?.seq) || 0), 0);
+    if (!Object.hasOwn(doc, 'integration')) doc.integration = null;
+    if (!Object.hasOwn(doc, 'delivery')) doc.delivery = null;
     return doc;
   };
   const saveRun = (doc) => {
@@ -594,6 +596,7 @@ export function createV7LifecycleRuntime({
     task.promptId = null;
     task.claim = null;
     task.outcome = null;
+    task.attemptArtifacts = null;
     task.lease = {
       owner: `${WORKER_OWNER_PREFIX}${doc.runId}`, attempt,
       acquiredAt: nowIso(), expiresAt: new Date(clockNow() + effectiveLeaseMs).toISOString(),
@@ -681,12 +684,13 @@ export function createV7LifecycleRuntime({
       planRevision: 1, planDigest: null,
       tasks: tasksNormalized.map((t) => ({
         ...t, status: 'pending', attempt: 0, promptId: null, lease: null, claim: null, outcome: null,
-        criterionResults: null, evidenceRecordedAt: null,
+        criterionResults: null, evidenceRecordedAt: null, attemptArtifacts: null,
       })),
       review, maxCorrections, correctionsUsed: 0,
       reviewState: { attempt: 0, promptId: null, lease: null, claim: null, outcome: null, status: null, lastResult: null, needsRereview: false },
       authorization: null, stop: null, lastSeq: 0, commands: {},
       events: [], receipts: [], evidence: [], findings: [], prDraft: null,
+      integration: null, delivery: null,
       execution: normalizeExecution(body.execution),
       limits: { leaseMs: effectiveLeaseMs },
     };
@@ -714,6 +718,7 @@ export function createV7LifecycleRuntime({
     const doc = loadRun(runId);
     requireExpectedRevision(body, doc);
     if (doc.stop) fail('lifecycle/stopped', 'this run is stopped; resume before editing the plan', 409);
+    if (doc.integration) fail('lifecycle/integration-active', 'the plan cannot be edited after integration has been enqueued; the recorded candidate and target binding are immutable', 409, { candidateId: doc.integration.candidateId ?? null });
     if (!['ask', 'plan', 'blocked', 'ready_for_integration', 'executing', 'review', 'correction', 're_review'].includes(doc.status)) {
       fail('lifecycle/edit-not-allowed', `plan cannot be edited while the run is ${doc.status}`, 409);
     }
@@ -734,12 +739,12 @@ export function createV7LifecycleRuntime({
       const normalized = normalizeTasks(body.tasks);
       next.tasks = normalized.map((t) => ({
         ...t, status: 'pending', attempt: 0, promptId: null, lease: null, claim: null, outcome: null,
-        criterionResults: null, evidenceRecordedAt: null,
+        criterionResults: null, evidenceRecordedAt: null, attemptArtifacts: null,
       }));
     } else {
       next.tasks = next.tasks.map((t) => ({
         ...t, status: 'pending', attempt: 0, promptId: null, lease: null, claim: null, outcome: null,
-        criterionResults: null, evidenceRecordedAt: null,
+        criterionResults: null, evidenceRecordedAt: null, attemptArtifacts: null,
       }));
     }
     if (body.review !== undefined) next.review = normalizeReview(body.review);
@@ -990,6 +995,9 @@ export function createV7LifecycleRuntime({
     const doc = loadRun(runId);
     if (!doc.authorization) fail('lifecycle/no-authorization', 'this run has no authorization grant to revoke', 409);
     if (doc.authorization.revokedAt) return publicView(doc, { idempotent: true });
+    // A locally delivered run is terminal: revoking after delivery must not
+    // rewrite the delivered outcome or touch the already-updated target ref.
+    if (doc.status === 'delivered') return publicView(doc, { idempotent: true });
     doc.authorization.revokedAt = nowIso();
     doc.authorization.revokedBy = actor.userId;
     doc.authorization.revokeReason = typeof body?.reason === 'string' ? body.reason.slice(0, 500) : 'authorization revoked by owner';
@@ -1022,8 +1030,10 @@ export function createV7LifecycleRuntime({
     doc.reviewState = { attempt: 0, promptId: null, lease: null, claim: null, outcome: null, status: null, lastResult: null, needsRereview: false };
     doc.correctionsUsed = 0;
     doc.prDraft = null;
+    doc.integration = null;
+    doc.delivery = null;
     doc.tasks = doc.tasks.map((t) => ({
-      ...t, status: 'pending', attempt: 0, promptId: null, lease: null, claim: null, outcome: null, criterionResults: null, evidenceRecordedAt: null,
+      ...t, status: 'pending', attempt: 0, promptId: null, lease: null, claim: null, outcome: null, criterionResults: null, evidenceRecordedAt: null, attemptArtifacts: null,
     }));
     doc.status = doc.tasks.length ? 'plan' : 'ask';
     doc.planRevision = (Number(doc.planRevision) || 0) + 1;
@@ -1243,6 +1253,15 @@ export function createV7LifecycleRuntime({
 
     if (!isReview) {
       const evidence = normalizeLifecycleEvidence(lc?.evidence);
+      // P0-01/P0-05 integration input: the objective file hashes observed by the
+      // worker for THIS attempt are retained so the integration adapter can
+      // rebuild and verify the candidate from the allowed workspace. Only the
+      // latest attempt survives (reset on dispatch / plan edit / resume).
+      target.attemptArtifacts = {
+        attempt: link.attempt, planRevision: doc.planRevision, at: nowIso(),
+        artifacts: evidence.artifacts.map((a) => ({ ...a })),
+        tests: evidence.tests.map((t) => ({ ...t })),
+      };
       const criteria = evaluateTaskCriteria(target, evidence);
       const allSatisfied = criteria.every((c) => c.satisfied);
       const { evidenceDigest, at } = addEvidenceEntries(doc, target, link.phase, link.attempt, evidence, criteria, link.phase === 'correction' ? 'correction' : 'implementation');
@@ -1397,11 +1416,142 @@ export function createV7LifecycleRuntime({
     return { linked: true, accepted: true, runStatus: doc.status, verdict: 'defect', findings: findings.length };
   };
 
+
+  // ---- P0-05 integration boundary -----------------------------------------
+  // These methods only record what the server-side integration adapter (which
+  // owns git, the disposable workspace and the pure queue state) observed.
+  // `recordIntegrationDelivered` is the ONLY path to the terminal `delivered`
+  // status and the caller supplies the target-ref SHA it actually verified.
+  const isFullCommitSha = (value) => typeof value === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(value);
+  const assertReadyForIntegration = (doc, action) => {
+    if (doc.status === 'delivered') fail('lifecycle/already-delivered', `the run is already delivered; ${action} is not allowed`, 409, { integratedSha: doc.delivery?.integratedSha ?? null });
+    if (doc.stop || doc.status === 'stopping' || doc.status === 'cancelled') fail('lifecycle/stopped', 'a stopped run cannot be integrated', 409, { status: doc.status });
+    if (doc.status !== 'ready_for_integration') fail('lifecycle/not-ready-for-integration', `the run must be ready_for_integration (current: ${doc.status})`, 409, { status: doc.status });
+    if (!isRecord(doc.authorization) || doc.authorization.revokedAt) fail('lifecycle/authorization-revoked', 'the integration requires the live owner authorization grant', 409);
+    if (doc.authorization.planRevision !== doc.planRevision || doc.authorization.planDigest !== doc.planDigest || doc.authorization.goalDigest !== doc.goalDigest) {
+      fail('lifecycle/stale-authorization', 'the authorization no longer matches the current plan/goal digest', 409);
+    }
+  };
+
+  const recordIntegrationEnqueued = (runId, { actor, binding } = {}) => {
+    assertOwnerActor(actor);
+    if (!isRecord(binding)) fail('lifecycle/invalid-integration-binding', 'an integration binding object is required', 400);
+    if (!nonEmptyString(binding.candidateId) || !nonEmptyString(binding.repository) || !nonEmptyString(binding.targetBranch)) {
+      fail('lifecycle/invalid-integration-binding', 'the binding needs candidateId, repository and targetBranch', 400);
+    }
+    if (!isFullCommitSha(binding.candidateSha) || !isFullCommitSha(binding.baseSha)) {
+      fail('lifecycle/invalid-integration-binding', 'the binding needs full candidateSha and baseSha commit ids', 400);
+    }
+    if (!Array.isArray(binding.changedFiles) || binding.changedFiles.length === 0) {
+      fail('lifecycle/invalid-integration-binding', 'the binding needs a non-empty changedFiles list', 400);
+    }
+    const doc = loadRun(runId);
+    if (doc.integration && doc.integration.candidateId === binding.candidateId) return publicView(doc, { idempotent: true });
+    if (doc.integration) fail('lifecycle/integration-active', 'this run already has a different integration candidate bound', 409, { candidateId: doc.integration.candidateId ?? null });
+    assertReadyForIntegration(doc, 'enqueue');
+    assertScopeValid(doc);
+    const at = nowIso();
+    doc.integration = {
+      ...clone(binding), schema: 'shall.v7Lifecycle.integration.binding.v1', runId, correlationId: doc.correlationId,
+      phase: 'queued', enqueuedAt: at, lastOutcome: null,
+    };
+    appendEvent(doc, 'integration_enqueued', {
+      candidateId: binding.candidateId, candidateSha: binding.candidateSha, baseSha: binding.baseSha,
+      repository: binding.repository, targetBranch: binding.targetBranch,
+      writerId: binding.writerId ?? null, ownershipToken: binding.ownershipToken ?? null,
+      changedFiles: binding.changedFiles.length,
+      checks: Array.isArray(binding.checks) ? binding.checks.map((c) => c.name) : [],
+    });
+    bump(doc); saveRun(doc);
+    return publicView(doc);
+  };
+
+  const recordIntegrationAttempt = (runId, { actor, type, data } = {}) => {
+    assertOwnerActor(actor);
+    if (!['integration_integrating', 'integration_blocked', 'integration_requeued', 'integration_rejected'].includes(type)) {
+      fail('lifecycle/invalid-integration-event', 'unsupported integration attempt event', 400);
+    }
+    const doc = loadRun(runId);
+    if (doc.status === 'delivered') return publicView(doc, { idempotent: true });
+    assertReadyForIntegration(doc, type);
+    if (!isRecord(doc.integration) || !nonEmptyString(doc.integration.candidateId)) {
+      fail('lifecycle/not-enqueued', 'the run has no enqueued integration candidate', 409);
+    }
+    const payload = isRecord(data) ? clone(data) : {};
+    for (const key of ['candidateSha', 'baseSha', 'integratedSha']) {
+      if (payload[key] !== undefined && payload[key] !== null && !isFullCommitSha(payload[key])) {
+        fail('lifecycle/invalid-integration-event', `${key} must be a full commit id`, 400);
+      }
+    }
+    const at = nowIso();
+    if (isFullCommitSha(payload.candidateSha)) doc.integration.candidateSha = payload.candidateSha;
+    if (isFullCommitSha(payload.baseSha)) doc.integration.baseSha = payload.baseSha;
+    if (typeof payload.attempt === 'number') doc.integration.attempt = payload.attempt;
+    doc.integration.lastOutcome = { type, at, ...payload };
+    appendEvent(doc, type, payload);
+    bump(doc); saveRun(doc);
+    return publicView(doc);
+  };
+
+  const recordIntegrationDelivered = (runId, { actor, delivery } = {}) => {
+    assertOwnerActor(actor);
+    if (!isRecord(delivery)) fail('lifecycle/invalid-delivery', 'a delivery object is required', 400);
+    if (!isFullCommitSha(delivery.integratedSha)) fail('lifecycle/invalid-delivery', 'delivery.integratedSha must be a full commit id', 400);
+    if (!nonEmptyString(delivery.repository) || !nonEmptyString(delivery.targetBranch)) fail('lifecycle/invalid-delivery', 'delivery needs repository and targetBranch', 400);
+    if (delivery.verifiedRefSha !== delivery.integratedSha) {
+      fail('lifecycle/ref-not-verified', 'the actual target ref must equal the integrated commit before delivery is recorded', 409, {
+        integratedSha: delivery.integratedSha, verifiedRefSha: delivery.verifiedRefSha ?? null,
+      });
+    }
+    const doc = loadRun(runId);
+    if (doc.status === 'delivered') {
+      if (doc.delivery?.integratedSha !== delivery.integratedSha) {
+        fail('lifecycle/delivery-conflict', 'this run was already delivered at a different integrated commit', 409, { existingDeliverySha: doc.delivery?.integratedSha ?? null });
+      }
+      return publicView(doc, { idempotent: true });
+    }
+    assertReadyForIntegration(doc, 'delivery');
+    if (!isRecord(doc.integration) || !nonEmptyString(doc.integration.candidateId)) fail('lifecycle/not-enqueued', 'the run has no enqueued integration candidate', 409);
+    assertScopeValid(doc);
+    const at = nowIso();
+    const checks = Array.isArray(delivery.checks)
+      ? delivery.checks.slice(0, 200).map((c) => ({ name: String(c?.name ?? '').slice(0, 200), passed: c?.passed === true }))
+      : [];
+    doc.status = 'delivered';
+    doc.delivery = {
+      status: 'delivered', integratedSha: delivery.integratedSha, verifiedRefSha: delivery.integratedSha,
+      targetRef: `refs/heads/${delivery.targetBranch}`, repository: delivery.repository,
+      targetBranch: delivery.targetBranch, candidateId: doc.integration.candidateId,
+      checks, verifiedAt: at, deliveredAt: at, correlationId: doc.correlationId,
+    };
+    doc.integration = {
+      ...doc.integration, phase: 'delivered', integratedSha: delivery.integratedSha,
+      integratedAt: at, deliveredAt: at,
+      lastOutcome: { type: 'integration_delivered', status: 'integrated', at, integratedSha: delivery.integratedSha,
+        baseSha: delivery.baseSha ?? doc.integration.baseSha, candidateId: doc.integration.candidateId, checks },
+    };
+    if (isRecord(doc.prDraft)) {
+      doc.prDraft = {
+        ...doc.prDraft, status: 'local_ref_updated', integration: 'local_branch_ref_updated',
+        mergeRequested: true, deliveredSha: delivery.integratedSha, deliveredAt: at,
+      };
+    }
+    appendEvent(doc, 'integration_delivered', {
+      candidateId: doc.integration.candidateId, integratedSha: delivery.integratedSha,
+      baseSha: delivery.baseSha ?? null, targetRef: `refs/heads/${delivery.targetBranch}`,
+      verifiedRefSha: delivery.integratedSha, repository: delivery.repository, targetBranch: delivery.targetBranch,
+      checks: checks.map((c) => c.name),
+    });
+    bump(doc); saveRun(doc);
+    return publicView(doc);
+  };
+
   return {
     schema: V7_LIFECYCLE_SCHEMA,
     leaseMs: effectiveLeaseMs,
     createRun, getRun, listRuns, lifecycleStatus, editPlan, authorizeRun, advance, stop, revoke, resume,
     admitPromptClaim, recordPromptOutcome,
+    recordIntegrationEnqueued, recordIntegrationAttempt, recordIntegrationDelivered,
     // test/ops read-only helpers (no side effects)
     _loadRawRun: loadRun,
   };

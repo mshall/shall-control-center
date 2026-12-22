@@ -43,6 +43,7 @@ import { createV7RemoteRuntime, V7RemoteRuntimeError, v7CommandInboxPromptComman
 import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
 import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
+import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
@@ -724,6 +725,10 @@ export function createApp({
   // persisted task/review attempt may wait for the existing scheduler to claim
   // it before admission fails closed). Default 10 minutes.
   v7LifecycleLeaseMs = Number(process.env.SHALL_V7_LIFECYCLE_LEASE_MS ?? 600000),
+  // V7.1 P0-05 lifecycle integration: writer-lease duration and an optional
+  // synchronous real command runner seam (tests simulate a failing runner).
+  v7IntegrationLeaseMs = Number(process.env.SHALL_V7_INTEGRATION_LEASE_MS ?? 600000),
+  v7IntegrationRunCommand = null,
   v7HardwareUnload = process.env.SHALL_V7_HARDWARE_UNLOAD === '1',
   v7HardwareUnloadTimeoutMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_TIMEOUT_MS ?? 5000),
   v7HardwareUnloadCooldownMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_COOLDOWN_MS ?? 30000),
@@ -7146,6 +7151,8 @@ export function createApp({
   // V7.1 P0-01: assigned after the V7 routing/team runtime below; the scheduler
   // worker closure only reads it at claim/outcome time (after initialization).
   let v7Lifecycle = null;
+  // V7.1 P0-01/P0-05 integration adapter (set after the lifecycle runtime).
+  let v7Integration = null;
   const scheduler = new DurablePromptScheduler({
     db, worker: (run, ctx) => goalAwarePromptWorker(run, ctx, promptWorker),
     concurrency: Number(process.env.SHALL_PROMPT_CONCURRENCY ?? 2),
@@ -7484,6 +7491,37 @@ export function createApp({
     ownerUserId: bootstrap.owner.id,
     now: v7NowFn,
     leaseMs: v7LifecycleLeaseMs,
+  });
+
+  // V7.1 P0-05 — server-side local integration adapter. Resolves the SAME
+  // lifecycle-allowed workspace the prompt route authorizes (project/repo/
+  // worktree from DB rows only), builds a candidate commit from reviewed
+  // artifact hashes in a disposable worktree, drives the pure integration
+  // queue and updates the owner-supplied local target ref only after exact
+  // combined checks. Local-only: no push, PR, force or remote transport.
+  const v7LcResolveIntegrationWorkspace = (run) => {
+    const context = createExecutionContext(db, {
+      projectId: run.projectId,
+      ...(run.execution?.repositoryId ? { repositoryId: run.execution.repositoryId } : {}),
+      ...(run.execution?.worktreeId ? { worktreeId: run.execution.worktreeId } : {}),
+      ...(run.execution?.branch ? { branch: run.execution.branch } : {}),
+      mode: 'plan',
+      permissionProfile: 'read-only',
+    }, { ownerId: bootstrap.owner.id });
+    const resolved = resolveExecutionDirectory(db, context);
+    return {
+      directory: resolved.directory, repositoryRoot: resolved.repositoryRoot, branch: resolved.branch,
+      repositoryId: resolved.repositoryId, worktreeId: resolved.worktreeId,
+    };
+  };
+  v7Integration = createV7LifecycleIntegration({
+    db,
+    ownerUserId: bootstrap.owner.id,
+    lifecycle: v7Lifecycle,
+    now: v7NowFn,
+    leaseMs: Number.isFinite(v7IntegrationLeaseMs) && v7IntegrationLeaseMs > 0 ? Math.floor(v7IntegrationLeaseMs) : 600000,
+    resolveWorkspace: v7LcResolveIntegrationWorkspace,
+    ...(typeof v7IntegrationRunCommand === 'function' ? { runCommand: v7IntegrationRunCommand } : {}),
   });
 
   // =========================================================================
@@ -9220,6 +9258,40 @@ export function createApp({
     if (parsed.error) return parsed.error;
     try { return c.json(v7Lifecycle.resume(c.req.param('runId'), parsed.body, { actor })); } catch (error) { return v7LcError(c, error); }
   });
+
+  // =========================================================================
+  // V7.1 P0-01/P0-05 — lifecycle integration (owner-only, local git only).
+  // Every route is behind the existing central auth gate (signed-out 401,
+  // signed-in non-owner 403) and the writes re-derive the owner actor. The
+  // lifecycle candidate is enqueued on the owner-supplied canonical local
+  // repository + target branch; integrate claims the single writer token,
+  // runs real disposable-worktree git + allowlisted combined checks on the
+  // exact integrated commit, and only then updates the local branch ref and
+  // records the terminal delivered lifecycle state.
+  // =========================================================================
+  const v7IntError = (c, error) => {
+    if (error instanceof V7LifecycleError) return v7LcError(c, error);
+    const code = typeof error?.code === 'string' ? error.code : 'integration/error';
+    const status = error instanceof LifecycleIntegrationError ? v7IntegrationErrorStatus(error)
+      : (code.startsWith('integration') ? 409 : 500);
+    const details = error?.details && typeof error.details === 'object' && Object.keys(error.details).length ? { details: error.details } : {};
+    return c.json({ error: error?.message ?? 'integration error', code, ...details }, status);
+  };
+  app.get('/api/v1/v7/lifecycle/runs/:runId/integration/status', (c) => {
+    try { return c.json(v7Integration.status(c.req.param('runId'))); } catch (error) { return v7IntError(c, error); }
+  });
+  const v7IntPost = (handler) => async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try { return c.json(handler(c.req.param('runId'), parsed.body, actor)); } catch (error) { return v7IntError(c, error); }
+  };
+  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/enqueue', v7IntPost((runId, body, actor) => v7Integration.enqueue(runId, body, { actor })));
+  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/integrate', v7IntPost((runId, body, actor) => v7Integration.integrate(runId, body, { actor })));
+  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/lease', v7IntPost((runId, body, actor) => v7Integration.lease(runId, body, { actor })));
+  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/requeue', v7IntPost((runId, body, actor) => v7Integration.requeue(runId, body, { actor })));
+  app.post('/api/v1/v7/lifecycle/runs/:runId/integration/reject', v7IntPost((runId, body, actor) => v7Integration.reject(runId, body, { actor })));
 
   // Live, project-relative queue ranks in the scheduler's within-project claim
   // order: priority band, then created_at, then rowid. Cross-project fairness,
@@ -16577,7 +16649,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer, scheduleExecutor,
-    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle,
+    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     nightShiftExecutor,
     emergencyControl,
     offlineOutbox,
