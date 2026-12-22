@@ -39,6 +39,7 @@ import {
 import {
   CONTEXTUAL_HELP_CONTENT,
   CONTEXTUAL_HELP_ENTRIES,
+  CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS,
   checkContextualHelpRegistry,
 } from '../../../packages/shall-product/src/contextualHelp.js';
 
@@ -305,10 +306,15 @@ test('V10 H07 independent help benchmark — real merged source, actual searchHe
     entriesByContent.get(entry.contentId).push(entry.helpId);
   }
   const declaredContent = Object.values(CONTEXTUAL_HELP_CONTENT);
-  const declaredArticleIds = [...new Set(declaredContent.map((content) => content.articleId))].sort();
+  const declaredArticleIds = [...new Set([
+    ...declaredContent.map((content) => content.articleId),
+    ...Object.values(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).map((ref) => ref.articleId),
+  ])].sort();
   const declaredArticleIdsInSource = declaredArticleIds.filter((id) => articleById.has(id));
   const declaredArticleIdsMissing = declaredArticleIds.filter((id) => !articleById.has(id));
   const referencedContentCount = new Set(CONTEXTUAL_HELP_ENTRIES.map((entry) => entry.contentId)).size;
+  const overrideHelpIdCount = CONTEXTUAL_HELP_ENTRIES.filter((entry) => CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS[entry.helpId] !== undefined).length;
+  const expectedAnchorValidatorCalls = referencedContentCount + overrideHelpIdCount;
 
   let anchorValidatorCalls = 0;
   const anchorExists = ({ articleId, slug, anchor }) => {
@@ -391,7 +397,7 @@ test('V10 H07 independent help benchmark — real merged source, actual searchHe
   evaluate('coverage', 'no critical article has verifiedAt or verifiedBaseline set', criticalArticleRows.every((article) => article.verifiedAt === null && article.verifiedBaseline === null));
   evaluate('coverage', 'coverage now equals the source evaluatedAt timestamp', COVERAGE_NOW === source.evaluatedAt, { coverageNow: COVERAGE_NOW, evaluatedAt: source.evaluatedAt });
 
-  evaluate('contextualHelp', 'anchorExists is called once per referenced content set (28)', anchorValidatorCalls === referencedContentCount && referencedContentCount === 28, { anchorValidatorCalls, referencedContentCount });
+  evaluate('contextualHelp', 'anchorExists is called for every content-set default and entry-specific article reference (28 content sets + entry overrides)', anchorValidatorCalls === expectedAnchorValidatorCalls && referencedContentCount === 28, { anchorValidatorCalls, referencedContentCount, overrideHelpIdCount, expectedAnchorValidatorCalls });
   evaluate('contextualHelp', 'registry shape is 45 entries / 28 contents / 56 localized blocks', anchorReport.summary?.entries === 45 && anchorReport.summary?.contents === 28 && anchorReport.summary?.localizedBlocks === 56, anchorReport.summary);
   evaluate('contextualHelp', 'all declared contextual articleIds exist in the merged help source', declaredArticleIdsMissing.length === 0, { declaredArticleIdsInSource, declaredArticleIdsMissing });
   evaluate('contextualHelp', 'every contextual anchor resolves through the helpCenter resolver', anchorReport.ok === true && missingAnchors.length === 0, { ok: anchorReport.ok, errors: anchorErrors.length, errorsByCode: anchorErrorCounts, missingAnchors: missingAnchors.length });
@@ -592,18 +598,21 @@ test('V10 H07 independent help benchmark — real merged source, actual searchHe
       coverage: anchorReport.coverage,
       anchorValidatorCalls,
       referencedContentCount,
+      overrideHelpIdCount,
+      expectedAnchorValidatorCalls,
+      entryArticleRefOverrides: CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS,
       declaredArticleIds,
       declaredArticleIdsInSource,
       declaredArticleIdsMissing,
       missingAnchorCount: missingAnchors.length,
-      resolvedAnchorCount: referencedContentCount - missingAnchors.length,
+      resolvedAnchorCount: expectedAnchorValidatorCalls - missingAnchors.length,
       affectedHelpIds,
       unaffectedHelpIds,
       affectedHelpIdsCount: affectedHelpIds.length,
       allHelpIdsCount: allHelpIds.length,
       missingAnchors,
       errors: anchorErrors,
-      note: 'Read-only cross-check. The contextual registry declares article ids/slugs/anchors that do not exist in the merged help source; no registry, help source, helpCenter or contextualHelp file was edited.',
+      note: 'Read-only cross-check. Every contextual content-set default and entry-specific article reference resolves against the merged help source through the injected helpCenter resolver. This benchmark edits no source; the separate anchor-fix lane maps the registry to real merged help articles.',
     },
     environment,
     evaluations,
@@ -628,7 +637,7 @@ test('V10 H07 independent help benchmark — real merged source, actual searchHe
       'Warm queries sample each of 262 queries x10 on this documented host; timing varies by machine/load.',
       'The 30 critical queries cover 14 of the 18 criticalSafety articles; 4 critical articles have no critical=true query (still searched and top-3 hit in this run).',
       'Coverage gate remains red by design: 18 critical articles pending independent review.',
-      'Contextual registry anchor check fails: declared article ids do not exist in the merged help source; documented without editing.',
+      'Contextual registry anchor check resolves all 28 content-set defaults and 7 entry-specific article references against the real merged help source (45 helpIds); the anchor fix is verified by this benchmark plus the focused helpSource integration test.',
     ],
   };
 

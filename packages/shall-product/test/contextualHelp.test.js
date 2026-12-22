@@ -14,6 +14,7 @@ import {
   CONTEXTUAL_HELP_CAPABILITIES,
   CONTEXTUAL_HELP_ENTRIES,
   CONTEXTUAL_HELP_CONTENT,
+  CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS,
   CONTEXTUAL_HELP_REGISTRY,
   STEER_STAGE_ORDER,
   STEER_STAGE_HELP_IDS,
@@ -42,6 +43,7 @@ import {
 } from '../src/executionPolicy.js';
 
 const SOURCE = readFileSync(new URL('../src/contextualHelp.js', import.meta.url), 'utf8');
+const EXPECTED_ANCHOR_CHECKS = 28 + Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length;
 
 const cloneEntries = () => JSON.parse(JSON.stringify(CONTEXTUAL_HELP_ENTRIES));
 const cloneContent = () => JSON.parse(JSON.stringify(CONTEXTUAL_HELP_CONTENT));
@@ -173,12 +175,14 @@ test('missing anchor is caught by the injected anchor validator without hard-cod
   assert.equal(report.ok, false);
   const missing = report.errors.find((error) => error.code === 'anchor_missing' && error.contentId === 'queue-send-now');
   assert.ok(missing);
-  assert.equal(missing.articleId, 'queue-and-execution');
-  assert.equal(missing.slug, 'queue-and-execution');
+  assert.equal(missing.articleId, 'queue-actions');
+  assert.equal(missing.slug, 'queue-actions');
   assert.equal(missing.anchor, 'send-now');
-  assert.equal(calls.length, 28, 'anchorExists is called once per referenced content set');
+  assert.equal(calls.length, EXPECTED_ANCHOR_CHECKS, 'anchorExists is called for every content default and entry-specific article reference');
   assert.ok(calls.every((ref) => ref.contentId && ref.articleId && ref.slug && ref.anchor));
   assert.ok(calls.every((ref) => Object.isFrozen(ref)));
+  assert.equal(calls.filter((ref) => ref.helpId).length, Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).length);
+  assert.ok(calls.some((ref) => ref.helpId === 'workspace.delete' && ref.articleId === 'workspace-deletion' && ref.anchor === 'what'));
   assert.equal(report.errors.filter((error) => error.code === 'anchor_missing').length, 1);
   assert.throws(
     () => createContextualHelpRegistry({ anchorExists }),
@@ -191,7 +195,7 @@ test('missing anchor is caught by the injected anchor validator without hard-cod
 test('an anchor validator that throws is reported, not swallowed; anchor syntax is validated even without one', () => {
   const report = checkContextualHelpRegistry({ anchorExists: () => { throw new Error('help source unavailable'); } });
   assert.equal(report.ok, false);
-  assert.equal(report.errors.filter((error) => error.code === 'anchor_validator_error').length, 28);
+  assert.equal(report.errors.filter((error) => error.code === 'anchor_validator_error').length, EXPECTED_ANCHOR_CHECKS);
   assert.ok(report.errors.every((error) => !String(error.message).includes('undefined')));
   assert.equal(checkContextualHelpRegistry({ anchorExists: 'not a function' }).errors[0].code, 'invalid_anchor_validator');
 
@@ -223,13 +227,14 @@ test('all seven consequential confirmation topics resolve to distinct entries wi
     assert.ok(answer.presentation.consequenceSections.includes('irreversibility'));
     for (const section of CONTEXTUAL_HELP_REQUIRED_SECTIONS) assert.ok(answer.sections[section].length > 0);
     helpIds.add(answer.helpId);
-    anchors.add(answer.articleRef.anchor);
+    anchors.add(answer.articleAnchor);
     // The same topic is reachable from its surface/control mapping.
     assert.equal(answerContextualHelp({ helpId: `confirm.${topic}` }).helpId, `confirm.${topic}`);
   }
   assert.equal(helpIds.size, 7);
   assert.equal(anchors.size, 7);
-  assert.equal(answerContextualHelp({ confirmation: 'queue-action' }).articleRef.anchor, 'queue-confirmation');
+  assert.equal(answerContextualHelp({ confirmation: 'queue-action' }).articleRef.anchor, 'send-now');
+  assert.equal(answerContextualHelp({ confirmation: 'queue-action' }).articleRef.articleId, 'queue-actions');
   const miss = answerContextualHelp({ confirmation: 'not-a-real-topic' });
   assert.equal(miss.ok, false);
   assert.equal(miss.code, 'help_not_mapped');
@@ -241,7 +246,7 @@ test('surface, control, action and disabled-state selectors resolve to exact sta
   assert.equal(surface.helpId, 'surface.queue');
   assert.equal(surface.kind, 'surface');
   assert.equal(surface.tier, 'routine');
-  assert.equal(surface.articleRef.anchor, 'overview');
+  assert.equal(surface.articleRef.anchor, 'not-running');
   assert.equal(surface.presentation.showBeforeConfirm, false);
   assert.deepEqual(surface.presentation.consequenceSections, []);
 
@@ -251,31 +256,31 @@ test('surface, control, action and disabled-state selectors resolve to exact sta
   assert.equal(enabled.tier, 'consequential');
   assert.equal(enabled.state, null);
   assert.equal(enabled.articleRef.anchor, 'send-now');
-  assert.equal(enabled.deepLink, 'help://article/queue-and-execution?lang=en#send-now');
+  assert.equal(enabled.deepLink, 'help://article/queue-actions?lang=en#send-now');
   assert.equal(enabled.presentation.showBeforeConfirm, true);
   assert.ok(enabled.presentation.consequenceSections.includes('irreversibility'));
 
   const disabled = answerContextualHelp({ surface: 'queue', control: 'send-now', state: 'disabled' });
   assert.equal(disabled.helpId, 'queue.send-now.disabled');
   assert.equal(disabled.state, 'disabled');
-  assert.equal(disabled.articleRef.anchor, 'send-now-disabled');
+  assert.equal(disabled.articleRef.anchor, 'send-now');
   assert.notEqual(disabled.helpId, enabled.helpId);
   assert.notEqual(disabled.plainAnswer, enabled.plainAnswer);
   assert.match(disabled.plainAnswer, /disabled/i);
 
   const steerDisabled = answerContextualHelp({ surface: 'chat', control: 'steer', state: 'disabled' });
   assert.equal(steerDisabled.helpId, 'chat.steer.disabled');
-  assert.equal(steerDisabled.articleRef.anchor, 'steer-disabled');
+  assert.equal(steerDisabled.articleRef.anchor, 'steer-vs-queue');
   assert.match(steerDisabled.plainAnswer, /disabled/i);
 
   const genericSteer = answerContextualHelp({ surface: 'chat', control: 'steer' });
   assert.equal(genericSteer.helpId, 'chat.steer');
-  assert.equal(genericSteer.articleRef.anchor, 'steer');
+  assert.equal(genericSteer.articleRef.anchor, 'steer-vs-queue');
   for (const stage of STEER_STAGE_ORDER) {
     const answer = answerContextualHelp({ surface: 'chat', control: 'steer', action: stage });
     assert.equal(answer.helpId, STEER_STAGE_HELP_IDS[stage]);
     assert.equal(answer.stage, stage);
-    assert.equal(answer.articleRef.anchor, `steer-${stage}`);
+    assert.equal(answer.articleRef.anchor, stage);
   }
 
   // A state falls back to the general entry only when no disabled variant exists.
@@ -306,6 +311,49 @@ test('surface, control, action and disabled-state selectors resolve to exact sta
     assert.equal(answer.kind, 'control');
     assert.equal(answer.helpId.includes(surface.split('.')[0]), true);
   }
+});
+
+test('entry-specific article references override the content default and are validated by the same anchor callback', () => {
+  const calls = [];
+  const report = checkContextualHelpRegistry({
+    anchorExists: (ref) => {
+      calls.push(ref);
+      return ref.helpId !== 'workspace.delete';
+    },
+  });
+  assert.equal(report.ok, false);
+  const missing = report.errors.find((error) => error.code === 'anchor_missing' && error.helpId === 'workspace.delete');
+  assert.ok(missing);
+  assert.equal(missing.contentId, 'destructive-recovery');
+  assert.equal(missing.articleId, 'workspace-deletion');
+  assert.equal(missing.slug, 'workspace-deletion');
+  assert.equal(missing.anchor, 'what');
+  assert.equal(report.errors.filter((error) => error.code === 'anchor_missing').length, 1);
+  assert.deepEqual(
+    Object.keys(CONTEXTUAL_HELP_ENTRY_ARTICLE_REFS).sort(),
+    ['chat.model', 'queue.resume', 'remote.revoke-device', 'settings.models.default-model', 'settings.models.routing', 'settings.plugins.revoke', 'workspace.delete'],
+  );
+
+  const model = answerContextualHelp({ surface: 'chat', control: 'model' });
+  assert.equal(model.articleRef.articleId, 'models-privacy-budget');
+  assert.equal(model.articleRef.anchor, 'model-selection');
+  assert.equal(model.articleAnchor, 'models-privacy-budget#model-selection');
+  assert.equal(model.deepLink, 'help://article/models-privacy-budget?lang=en#model-selection');
+  assert.equal(model.deepLink, buildHelpDeepLink(model.articleRef));
+
+  const revoke = answerContextualHelp({ surface: 'settings.plugins', control: 'revoke' });
+  assert.equal(revoke.articleRef.articleId, 'plugin-permissions-oauth');
+  assert.equal(revoke.articleRef.anchor, 'revoke');
+  const workspaceDelete = answerContextualHelp({ surface: 'workspace', control: 'delete' });
+  assert.equal(workspaceDelete.articleRef.articleId, 'workspace-deletion');
+  assert.equal(workspaceDelete.articleRef.anchor, 'what');
+
+  const listed = listContextualHelpEntries();
+  assert.equal(listed.find((entry) => entry.helpId === 'queue.resume').articleRef.anchor, 'resume');
+  assert.equal(listed.find((entry) => entry.helpId === 'remote.revoke-device').articleRef.anchor, 'lost-device');
+  assert.equal(listed.find((entry) => entry.helpId === 'settings.models.default-model').articleRef.anchor, 'model-selection');
+  // Entries that do not override still use their content default.
+  assert.equal(listed.find((entry) => entry.helpId === 'queue.pause').articleRef.anchor, 'pause');
 });
 
 test('an unmapped but well-formed context is an explicit read-only miss, never a thrown error or silent action', () => {
@@ -349,7 +397,7 @@ test('locale fallback is explicit: exact, region to base, unknown to English, an
   assert.equal(region.translationFallback.reason, 'region_to_base');
   assert.equal(region.articleRef.locale, 'ar');
   assert.equal(region.articleRef.fallbackUsed, true);
-  assert.equal(region.deepLink, 'help://article/queue-and-execution?lang=ar#send-now');
+  assert.equal(region.deepLink, 'help://article/queue-actions?lang=ar#send-now');
   assert.equal(region.direction, 'rtl');
   assert.ok(region.fallbackNotice.length > 0);
   assert.equal(region.availableLocales.includes('en'), true);
@@ -421,15 +469,15 @@ test('missing required translations fail validation explicitly instead of being 
 test('articleRef and deepLink are deterministic and validated', () => {
   const answer = answerContextualHelp({ surface: 'queue', control: 'send-now' });
   assert.deepEqual(Object.keys(answer.articleRef), ['source', 'articleId', 'slug', 'anchor', 'locale', 'fallbackUsed']);
-  assert.equal(answer.articleRef.articleId, 'queue-and-execution');
-  assert.equal(answer.articleRef.slug, 'queue-and-execution');
+  assert.equal(answer.articleRef.articleId, 'queue-actions');
+  assert.equal(answer.articleRef.slug, 'queue-actions');
   assert.equal(answer.articleRef.anchor, 'send-now');
   assert.equal(answer.articleRef.locale, 'en');
   assert.equal(answer.articleRef.fallbackUsed, false);
-  assert.equal(answer.deepLink, buildHelpDeepLink({ articleId: 'queue-and-execution', anchor: 'send-now', locale: 'en' }));
-  assert.equal(answer.deepLink, 'help://article/queue-and-execution?lang=en#send-now');
-  assert.equal(answer.articleAnchor, 'queue-and-execution#send-now');
-  assert.equal(buildHelpDeepLink({ articleId: 'queue-and-execution', anchor: 'steer', locale: 'ar-EG' }), 'help://article/queue-and-execution?lang=ar-eg#steer');
+  assert.equal(answer.deepLink, buildHelpDeepLink({ articleId: 'queue-actions', anchor: 'send-now', locale: 'en' }));
+  assert.equal(answer.deepLink, 'help://article/queue-actions?lang=en#send-now');
+  assert.equal(answer.articleAnchor, 'queue-actions#send-now');
+  assert.equal(buildHelpDeepLink({ articleId: 'queue-actions', anchor: 'send-now', locale: 'ar-EG' }), 'help://article/queue-actions?lang=ar-eg#send-now');
   assert.throws(() => buildHelpDeepLink({ articleId: '../secret', anchor: 'x', locale: 'en' }), (error) => error.code === 'invalid_article_ref');
   assert.throws(() => buildHelpDeepLink({ articleId: 'queue', anchor: 'has space', locale: 'en' }), (error) => error.code === 'invalid_article_ref');
   assert.throws(() => buildHelpDeepLink({ articleId: 'queue', anchor: 'x', locale: 'bad locale' }), (error) => error.code === 'invalid_article_ref');
@@ -553,7 +601,7 @@ test('keyboard, touch, screen-reader, motion, zoom, theme and RTL metadata are p
   assert.match(ar.a11y.trigger.ariaLabel, /^عرض المساعدة:/);
   assert.equal(ar.a11y.trigger.dataHelpId, 'chat.steer');
   assert.equal(ar.a11y.panel.closeLabel, 'إغلاق المساعدة');
-  assert.equal(ar.deepLink.endsWith('#steer'), true);
+  assert.equal(ar.deepLink.endsWith('#steer-vs-queue'), true);
   assert.equal(ar.deepLink.includes('lang=ar'), true);
 });
 
@@ -565,8 +613,8 @@ test('Steer explains four distinct stages and never conflates submission, delive
   assert.deepEqual(answers.map((answer) => answer.stageIndex), [1, 2, 3, 4]);
   assert.equal(new Set(answers.map((answer) => answer.helpId)).size, 4);
   assert.equal(new Set(answers.map((answer) => answer.articleRef.anchor)).size, 4);
-  assert.deepEqual(answers.map((answer) => answer.articleRef.anchor), ['steer-submission', 'steer-delivery', 'steer-incorporation', 'steer-completion']);
-  assert.ok(answers.every((answer) => answer.articleRef.articleId === 'chat-and-steer'));
+  assert.deepEqual(answers.map((answer) => answer.articleRef.anchor), ['submission', 'delivery', 'incorporation', 'completion']);
+  assert.ok(answers.every((answer) => answer.articleRef.articleId === 'steer-and-delivery-lifecycle'));
   assert.ok(answers.every((answer) => answer.stageOrder === STEER_STAGE_ORDER));
   assert.ok(answers.every((answer) => answer.ok === true && answer.capabilities.readOnly === true && answer.capabilities.noAction === true));
 
@@ -606,6 +654,28 @@ test('Steer explains four distinct stages and never conflates submission, delive
   assert.match(disabled.plainAnswer, /Disabled does not mean your text was sent/i);
   assert.match(disabled.sections.cost, /Nothing is charged/i);
   assert.equal(disabled.actionTaken, 'none');
+
+  // Wording reconciliation: product semantics are taught, but the current
+  // build's lack of a shipped Steer control is stated, never implied active.
+  for (const answer of [...answers, generic, disabled]) {
+    const text = [
+      answer.title,
+      answer.plainAnswer,
+      ...Object.values(answer.sections),
+      ...answer.examples.map((example) => example.body),
+    ].join(' ');
+    assert.match(text, /unavailable|not shipped|no Steer button/i, answer.helpId);
+    assert.doesNotMatch(text, /choose Steer/i, answer.helpId);
+  }
+  assert.match(generic.plainAnswer, /no Steer button, route, command or hidden keyword/i);
+  assert.match(generic.sections.recovery, /cancel the run and submit a new prompt/i);
+  assert.match(disabled.plainAnswer, /unavailable in this build/i);
+  assert.match(disabled.sections.what, /typing steer followed by text in chat is just a new prompt/i);
+
+  const chat = answerContextualHelp({ surface: 'chat' });
+  assert.match(chat.plainAnswer, /Steer is unavailable/i);
+  assert.match(chat.plainAnswer, /no Steer button, route, command or hidden keyword/i);
+  assert.doesNotMatch(chat.plainAnswer, /steer or stop active runs/i);
 });
 
 test('Full Admin explanation carries all required sections plus localized hard boundaries mirrored from the policy core', () => {
@@ -613,8 +683,8 @@ test('Full Admin explanation carries all required sections plus localized hard b
   assert.equal(answer.ok, true);
   assert.equal(answer.helpId, FULL_ADMIN_HELP_ID);
   assert.equal(answer.helpId, 'settings.permissions.full-admin');
-  assert.equal(answer.articleRef.anchor, 'full-admin-boundaries');
-  assert.equal(answer.articleRef.articleId, 'permissions-and-access');
+  assert.equal(answer.articleRef.anchor, 'boundaries');
+  assert.equal(answer.articleRef.articleId, 'full-admin-access');
   for (const section of CONTEXTUAL_HELP_REQUIRED_SECTIONS) {
     assert.equal(typeof answer.sections[section], 'string');
     assert.ok(answer.sections[section].length > 0);
