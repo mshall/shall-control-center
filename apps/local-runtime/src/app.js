@@ -31,6 +31,7 @@ import { loadBranding } from './branding.js';
 import { loadGameReference } from './gameReference.js';
 import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
+import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
@@ -144,7 +145,7 @@ import { ArtifactService } from '@shall/shall-artifacts';
 import { importRepo, scanRepo } from '@shall/shall-onboard';
 import { doraMetrics, outcomesReport, NotificationCenter } from '@shall/shall-outcomes';
 import { spawn, execFileSync } from 'node:child_process';
-import { totalmem, homedir, tmpdir } from 'node:os';
+import { totalmem, homedir, tmpdir, cpus as osCpus } from 'node:os';
 import { statfsSync } from 'node:fs';
 import { mkdirSync, mkdtempSync, existsSync, writeFileSync, readFileSync, rmSync, realpathSync, statSync, accessSync, constants } from 'node:fs';
 import { join, resolve, dirname, sep , basename, isAbsolute, delimiter } from 'node:path';
@@ -662,6 +663,19 @@ export function createApp({
   scheduleNow = null,
   scheduleLateGraceMs = 60_000,
   scheduleTickMs = 30_000,
+  // V7 runtime wiring seams (C1 budget ledger / B4 watchdog / C2 hardware
+  // intelligence). Tests inject a deterministic clock, synthetic host facts and
+  // hardware job/model lists; production defaults are the real local probes.
+  v7Now = null,
+  v7HostResourceFacts = null,
+  v7HardwareJobs = null,
+  v7HardwareLoadedModels = null,
+  v7HardwareProfile = process.env.SHALL_V7_HARDWARE_PROFILE ?? 'balanced',
+  v7HardwareThresholds = null,
+  v7WatchdogPolicy = null,
+  v7WatchdogTickMs = Number(process.env.SHALL_V7_WATCHDOG_TICK_MS ?? 5000),
+  v7BudgetTimezone = process.env.SHALL_V7_BUDGET_TIMEZONE ?? 'UTC',
+  v7BudgetCurrency = process.env.SHALL_V7_BUDGET_CURRENCY ?? 'USD',
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -815,6 +829,11 @@ export function createApp({
   }
 
   const app = new Hono();
+  // V7 runtime wiring holder. It is assigned after the durable scheduler
+  // exists; the pushStep and prompt-worker hooks below consult it at call time
+  // (the scheduler only starts after createApp has finished wiring).
+  let v7Runtime = null;
+  let v7WatchdogTimer = null;
 
   // --- V6.4 auth runtime configuration (additive; no legacy route is re-gated) ---
   // Google env placeholders (v64-auth-core handoff):
@@ -5429,6 +5448,11 @@ export function createApp({
     const steps = readSteps(id);
     steps.push({ ts: new Date().toISOString(), label, detail });
     db.prepare('UPDATE prompt_runs SET steps_json = ?, updated_at = strftime(\'%Y-%m-%dT%H:%M:%fZ\',\'now\') WHERE id = ?').run(JSON.stringify(steps), id);
+    // V7 B4: only real progress steps (completed tool results, verification
+    // milestones, provider completion, delivered answers) advance the
+    // watchdog's progress counter. The hook is observational only and can
+    // never break the prompt action log.
+    try { v7Runtime?.notePromptStep?.(id, label, detail); } catch { /* observation is advisory */ }
   };
 
   const moveWorkItem = (runId, wiId, to, evidence) => {
@@ -6343,6 +6367,9 @@ export function createApp({
   const goalAwarePromptWorker = async (run, ctx, innerWorker) => {
     const fresh = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(run.id) ?? run;
     const restored = restoreGroomedPrompt(fresh, { restoreSchedule: false, clearNext: true }).row;
+    // V7 B4: observe the claim from the durable row (real heartbeat_at +
+    // real-progress steps, never prompt text). Advisory only.
+    try { v7Runtime?.observePromptRun?.(run.id); } catch { /* observation must never block a claim */ }
     const blockers = promptDispatchBlockers(restored, { inFlight: true });
     if (blockers.length) {
       holdMetadataForBlockers(restored, blockers);
@@ -6363,7 +6390,11 @@ export function createApp({
         return { status: 'waiting', error: `goal dispatch blocked: ${error.message}` };
       }
     }
-    return innerWorker({ ...restored }, ctx);
+    const outcome = await innerWorker({ ...restored }, ctx);
+    // V7 B4: record the terminal outcome (success or bounded failure signature)
+    // with a truthful side-effect state. Nothing here acts on the decision.
+    try { v7Runtime?.observePromptOutcome?.(restored.id, outcome); } catch { /* observation must never change the outcome */ }
+    return outcome;
   };
   const { worker: injectedPromptWorker, ...schedulerRestOptions } = schedulerOptions ?? {};
   const promptWorker = typeof injectedPromptWorker === 'function' ? injectedPromptWorker : runPromptRun;
@@ -6382,6 +6413,219 @@ export function createApp({
       ? scheduler.resourceStatus()
       : { enabled: false, effectiveConcurrency: scheduler.concurrency, reasons: ['resource-aware scheduler not available'] },
   ));
+
+  // =========================================================================
+  // V7 runtime wiring — C1 budget ledger / B4 run watchdog / C2 hardware
+  // intelligence. Additive: scheduler claiming and every existing route are
+  // unchanged. The routes below rely on the central auth gate: when auth is
+  // configured they require a live session (401 otherwise) and stay on the
+  // instance-owner-only fallthrough (non-owner 403 authz/route-not-wired);
+  // unconfigured legacy mode keeps the bootstrap-owner behaviour unchanged.
+  // No route below dispatches, kills, reassigns, unloads or calls a provider.
+  // =========================================================================
+  const v7NowFn = typeof v7Now === 'function' ? v7Now : () => Date.now();
+  const v7BaseHostFacts = createHostResourceFacts();
+  const v7LiveHostFacts = typeof v7HostResourceFacts === 'function'
+    ? v7HostResourceFacts
+    : (() => {
+      try {
+        const sample = sampleResources({ now: v7NowFn });
+        const probed = v7BaseHostFacts({ sample });
+        let cpuModel = null;
+        try { cpuModel = osCpus?.()?.[0]?.model ?? null; } catch { cpuModel = null; }
+        return {
+          ...sample,
+          ...probed,
+          host: {
+            ...(probed.host ?? sample.host ?? {}),
+            ...(cpuModel ? { cpuModel } : {}),
+            os: `${process.platform} ${process.arch}`,
+          },
+        };
+      } catch { return {}; }
+    })();
+  const v7LoadedModelsSeam = (typeof v7HardwareLoadedModels === 'function' || Array.isArray(v7HardwareLoadedModels))
+    ? v7HardwareLoadedModels
+    : (modelRelease && typeof modelRelease.loadedModelsFacts === 'function'
+      ? () => modelRelease.loadedModelsFacts()
+      : null);
+  v7Runtime = createV7Runtime({
+    db,
+    now: v7NowFn,
+    ownerUserId: bootstrap.owner.id,
+    hostFacts: v7LiveHostFacts,
+    jobs: typeof v7HardwareJobs === 'function' || Array.isArray(v7HardwareJobs) ? v7HardwareJobs : null,
+    scheduler,
+    loadedModels: v7LoadedModelsSeam,
+    hardwareProfile: v7HardwareProfile,
+    hardwareThresholds: v7HardwareThresholds,
+    watchdogPolicy: v7WatchdogPolicy,
+    budgetTimezone: v7BudgetTimezone,
+    budgetCurrency: v7BudgetCurrency,
+  });
+
+  const v7JsonBody = async (c) => {
+    const raw = await c.req.text().catch(() => '');
+    if (!raw.trim()) return { ok: true, body: {} };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false };
+      return { ok: true, body: parsed };
+    } catch { return { ok: false }; }
+  };
+  const v7BadBody = (c) => c.json({ error: 'a JSON object body is required', code: 'v7/invalid-body' }, 400);
+  const v7ErrorResponse = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'v7/error';
+    let status = 500;
+    if (error instanceof V7RuntimeError || error?.name === 'V7RuntimeError') {
+      status = Number.isInteger(error.status) ? error.status : 400;
+    } else if (error?.name === 'BudgetLedgerError' || code.startsWith('budget/')) {
+      status = code === 'budget/unknown-reservation' || code === 'budget/unknown-usage' ? 404
+        : code === 'budget/reservation-not-outstanding' || code === 'budget/unknown-already-resolved' ? 409
+          : 400;
+    } else if (code.startsWith('watchdog/')) {
+      status = code === 'watchdog/seq-conflict' ? 409 : 400;
+    } else if (code.startsWith('hardware-intelligence/')) {
+      status = 400;
+    }
+    return c.json({ error: error?.message ?? 'v7 runtime error', code }, status);
+  };
+
+  app.get('/api/v1/v7/status', (c) => {
+    try { return c.json(v7Runtime.status()); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+
+  // ---- C1 budget ledger routes ---------------------------------------------
+  app.get('/api/v1/v7/budget', (c) => {
+    try { return c.json({ budget: v7Runtime.budget.state() }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.get('/api/v1/v7/budget/limits', (c) => {
+    try { return c.json(v7Runtime.budget.limits()); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/limits', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json({ limit: v7Runtime.budget.setLimit(parsed.body) }, 201); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  const v7RemoveBudgetLimit = (c) => {
+    try {
+      const removed = v7Runtime.budget.removeLimit(c.req.param('id'));
+      if (!removed) return c.json({ error: 'budget limit not found', code: 'v7/not-found' }, 404);
+      return c.json({ removed: true, id: c.req.param('id') });
+    } catch (error) { return v7ErrorResponse(c, error); }
+  };
+  app.post('/api/v1/v7/budget/limits/:id/remove', v7RemoveBudgetLimit);
+  app.delete('/api/v1/v7/budget/limits/:id', v7RemoveBudgetLimit);
+  const v7BudgetOutstanding = (c) => {
+    try { return c.json(v7Runtime.budget.outstanding()); } catch (error) { return v7ErrorResponse(c, error); }
+  };
+  app.get('/api/v1/v7/budget/outstanding', v7BudgetOutstanding);
+  app.get('/api/v1/v7/budget/reservations/outstanding', v7BudgetOutstanding);
+  app.post('/api/v1/v7/budget/preflight', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json({ decision: v7Runtime.budget.preflight(parsed.body) }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/reservations', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const decision = v7Runtime.budget.reserve(parsed.body);
+      return c.json(decision, decision.allowed ? 201 : 409);
+    } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/reservations/:id/reconcile', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    if (!parsed.body.actual || typeof parsed.body.actual !== 'object' || Array.isArray(parsed.body.actual)) {
+      return c.json({ error: 'actual usage object is required', code: 'v7/invalid-body' }, 400);
+    }
+    const options = {};
+    for (const key of ['kind', 'allowOverrun', 'note']) {
+      if (parsed.body[key] !== undefined) options[key] = parsed.body[key];
+    }
+    try {
+      const reconciliation = v7Runtime.budget.reconcile(c.req.param('id'), parsed.body.actual, options);
+      return c.json({ reconciliation }, reconciliation.reconciled === false ? 409 : 200);
+    } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/reservations/:id/release', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const options = parsed.body.reason !== undefined ? { reason: parsed.body.reason } : {};
+      return c.json({ release: v7Runtime.budget.release(c.req.param('id'), options) });
+    } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/quarantine', (c) => {
+    try { return c.json({ quarantine: v7Runtime.budget.quarantineExpired() }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/unknown/:usageId/resolve', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json({ resolution: v7Runtime.budget.resolveUnknown(c.req.param('usageId'), parsed.body) }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/unattended-profiles', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    if (typeof parsed.body.id !== 'string' || !parsed.body.id.trim()) {
+      return c.json({ error: 'profile id is required', code: 'v7/invalid-body' }, 400);
+    }
+    try {
+      const profile = v7Runtime.budget.setUnattendedProfile(parsed.body.id, {
+        ...(parsed.body.additionalPaidLimitMinor !== undefined ? { additionalPaidLimitMinor: parsed.body.additionalPaidLimitMinor } : {}),
+      });
+      return c.json({ profile }, 201);
+    } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/billing-permissions', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const permission = v7Runtime.budget.grantBillingPermission(parsed.body, ownerIdForRequest(c));
+      return c.json({ billingPermission: permission }, 201);
+    } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/budget/billing-permissions/:id/revoke', (c) => {
+    try { return c.json({ billingPermission: v7Runtime.budget.revokeBillingPermission(c.req.param('id')) }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+
+  // ---- B4 run watchdog routes (advisory decisions; no kill/reassign) ------
+  app.get('/api/v1/v7/watchdog', (c) => {
+    try {
+      const requested = Number(c.req.query('events') ?? 100);
+      const eventLimit = Number.isFinite(requested) ? Math.trunc(requested) : 100;
+      return c.json({ watchdog: v7Runtime.watchdogStatus({ eventLimit }) });
+    } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/watchdog/observations', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Runtime.observeWatchdog(parsed.body)); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/watchdog/prompt-runs/:id/observe', (c) => {
+    try {
+      const result = v7Runtime.observePromptRun(c.req.param('id'));
+      if (!result) return c.json({ error: 'prompt run not found', code: 'v7/not-found' }, 404);
+      return c.json(result);
+    } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/watchdog/observe-active', (c) => {
+    try { return c.json({ results: v7Runtime.observeActivePromptRuns() }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+
+  // ---- C2 hardware intelligence routes (advisory only) ---------------------
+  app.get('/api/v1/v7/hardware', (c) => {
+    try { return c.json({ hardware: v7Runtime.evaluateHardware() }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/hardware/evaluate', (c) => {
+    try { return c.json({ hardware: v7Runtime.evaluateHardware() }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  app.post('/api/v1/v7/hardware/profile', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json({ hardware: v7Runtime.setHardwareProfile(parsed.body.profile) }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
 
   // Live, project-relative queue ranks in the scheduler's within-project claim
   // order: priority band, then created_at, then rowid. Cross-project fairness,
@@ -13580,11 +13824,22 @@ self.addEventListener('fetch', (e) => {
       scheduleTickTimer = setInterval(runScheduleTick, Math.max(1000, Math.floor(scheduleTickMs)));
       scheduleTickTimer.unref?.();
     }
+    // V7 B4: sample durable prompt heartbeats/progress for the advisory run
+    // watchdog. The tick only reads prompt_runs and persists coordinator state;
+    // it never kills, cancels or reassigns a worker.
+    if (Number.isFinite(v7WatchdogTickMs) && v7WatchdogTickMs > 0) {
+      const runV7WatchdogTick = () => {
+        try { v7Runtime?.observeActivePromptRuns?.(); } catch { /* never crash a watchdog tick */ }
+      };
+      v7WatchdogTimer = setInterval(runV7WatchdogTick, Math.max(1000, Math.floor(v7WatchdogTickMs)));
+      v7WatchdogTimer.unref?.();
+    }
   }
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer,
+    v7Runtime, v7WatchdogTimer,
     emergencyControl,
     offlineOutbox,
     closeOfflineOutboxes,
