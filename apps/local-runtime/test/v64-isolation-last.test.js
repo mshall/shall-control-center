@@ -832,9 +832,15 @@ test('V6.4 A05 last: project-scoped memory export is filtered to readable memory
         `/api/v1/memory/export?projectId=${ownerProject}`, accounts.other.cookie), 'B export owner project');
       await assertAuthzDenied(await getWithCookie(runtime.app,
         `/api/v1/memory/export?projectId=${ownerProject}`, accounts.thirdSession.cookie), 'D export owner project');
+      // w185: the unscoped session export is now readable-project filtered and
+      // re-digested too (it used to fall through to owner-only).
       const unscoped = await getWithCookie(runtime.app, '/api/v1/memory/export', accounts.other.cookie);
-      assert.equal(unscoped.status, 403, await unscoped.clone().text());
-      assert.equal((await unscoped.json()).code, 'authz/route-not-wired');
+      assert.equal(unscoped.status, 200, await unscoped.clone().text());
+      const unscopedBundle = await unscoped.json();
+      assert.deepEqual(unscopedBundle.entries.map((entry) => entry.id), [activeMemory.id],
+        'unscoped export contains only the caller\'s readable memory');
+      assert.equal(unscopedBundle.filters.includeDeleted, false);
+      assert.doesNotThrow(() => runtime.memory.importBundle(unscopedBundle, { dryRun: true }));
 
       // A read-only share never grants the export action.
       const share = await createShare(runtime, accounts.owner.cookie, {

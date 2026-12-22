@@ -53,6 +53,36 @@ const text = (value, name, max = 4000, required = false) => {
   return value.trim();
 };
 
+// Internal session-visibility SQL shared by the HTTP read paths (the authorization
+// decision itself lives in apps/local-runtime/src/app.js). Legacy callers pass none
+// of these options and keep the original unfiltered queries byte-for-byte.
+//  * projectIds: restrict project-scoped rows to an allow-list of project ids
+//    (the ids w58 reports readable; evaluated in SQL before LIMIT/export caps)
+//  * includeUnscoped: with projectIds, also admit project_id IS NULL rows
+//    (instance-owner legacy rows only)
+//  * activeOnly: exclude revoked/expired rows (w58 memory-readable semantics)
+function applyVisibility(sql, args, { projectIds = null, includeUnscoped = true, activeOnly = false } = {}) {
+  if (projectIds != null) {
+    if (!Array.isArray(projectIds) || projectIds.some((id) => typeof id !== 'string' || !id)) throw new Error('projectIds must be an array of non-empty project ids');
+    if (typeof includeUnscoped !== 'boolean' || typeof activeOnly !== 'boolean') throw new Error('invalid memory visibility options');
+    if (projectIds.length === 0) {
+      sql += includeUnscoped ? ' AND project_id IS NULL' : ' AND 1 = 0';
+    } else {
+      sql += includeUnscoped
+        ? ' AND (project_id IN (SELECT value FROM json_each(?)) OR project_id IS NULL)'
+        : ' AND project_id IN (SELECT value FROM json_each(?))';
+      args.push(JSON.stringify(projectIds));
+    }
+  } else if (includeUnscoped !== true || activeOnly !== false) {
+    if (typeof includeUnscoped !== 'boolean' || typeof activeOnly !== 'boolean') throw new Error('invalid memory visibility options');
+  }
+  if (activeOnly) {
+    sql += " AND status NOT IN ('deleted','rejected','expired') AND (expires_at IS NULL OR expires_at > ?)";
+    args.push(now());
+  }
+  return sql;
+}
+
 function validateExportEntry(raw, index) {
   const at = `entry[${index}]`;
   if (!isPlain(raw)) throw new Error(`memory export ${at} must be an object`);
@@ -213,10 +243,12 @@ export class MemoryService {
     return this.get(id);
   }
   get(id, { includeVersions = true } = {}) { this.#expireDue(); return this.#view(this.#row(id), includeVersions); }
-  list({ projectId = null, scope = null, status = null, kind = null, pinned = null, includeDeleted = false } = {}) {
+  list({ projectId = null, scope = null, status = null, kind = null, pinned = null, includeDeleted = false,
+    projectIds = null, includeUnscoped = true, activeOnly = false } = {}) {
     this.#expireDue();
     let sql = 'SELECT * FROM memory_entries WHERE 1=1'; const args = [];
     if (projectId) { sql += ' AND project_id = ?'; args.push(projectId); }
+    sql = applyVisibility(sql, args, { projectIds, includeUnscoped, activeOnly });
     if (scope) { sql += ' AND scope = ?'; args.push(scope); }
     if (status) { sql += ' AND status = ?'; args.push(status); }
     else if (!includeDeleted) sql += " AND status <> 'deleted'";
@@ -225,13 +257,15 @@ export class MemoryService {
     sql += ' ORDER BY pinned DESC, updated_at DESC LIMIT 500';
     return this.db.prepare(sql).all(...args).map((r) => this.#view(r));
   }
-  exportBundle({ projectId = null, scope = null, includeDeleted = false } = {}) {
+  exportBundle({ projectId = null, scope = null, includeDeleted = false,
+    projectIds = null, includeUnscoped = true, activeOnly = false } = {}) {
     if (projectId != null && (typeof projectId !== 'string' || !this.db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId))) throw new Error('project not found');
     if (scope != null && !SCOPES.includes(scope)) throw new Error('invalid memory scope');
     if (typeof includeDeleted !== 'boolean') throw new Error('includeDeleted must be boolean');
     this.#expireDue();
     let sql = 'SELECT * FROM memory_entries WHERE 1=1'; const args = [];
     if (projectId != null) { sql += ' AND project_id = ?'; args.push(projectId); }
+    sql = applyVisibility(sql, args, { projectIds, includeUnscoped, activeOnly });
     if (scope != null) { sql += ' AND scope = ?'; args.push(scope); }
     if (!includeDeleted) sql += " AND status <> 'deleted'";
     sql += ' ORDER BY COALESCE(project_id, \'\') ASC, scope ASC, id ASC';
@@ -362,13 +396,16 @@ export class MemoryService {
     this.db.prepare("UPDATE memory_entries SET status='deleted', pinned=0, updated_at=? WHERE id=?").run(now(), id);
     this.#version(this.#row(id), actor || 'owner', 'soft deleted by owner'); return this.get(id);
   }
-  resolve({ projectId } = {}) {
+  resolve({ projectId, includeUnscoped = true } = {}) {
     if (!projectId || !this.db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) throw new Error('project not found');
+    if (typeof includeUnscoped !== 'boolean') throw new Error('includeUnscoped must be boolean');
     this.#expireDue();
-    return this.db.prepare(`SELECT * FROM memory_entries WHERE status = 'approved' AND (project_id = ? OR (project_id IS NULL AND scope = 'global_engineering')) ORDER BY pinned DESC, updated_at DESC`).all(projectId).map((r) => this.#view(r));
+    const visibility = includeUnscoped ? "(project_id = ? OR (project_id IS NULL AND scope = 'global_engineering'))" : 'project_id = ?';
+    return this.db.prepare(`SELECT * FROM memory_entries WHERE status = 'approved' AND ${visibility} ORDER BY pinned DESC, updated_at DESC`).all(projectId).map((r) => this.#view(r));
   }
-  retrieve({ projectId, query = '', limit = 20 } = {}) {
+  retrieve({ projectId, query = '', limit = 20, includeUnscoped = true } = {}) {
     if (!projectId || !this.db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) throw new Error('project not found');
+    if (typeof includeUnscoped !== 'boolean') throw new Error('includeUnscoped must be boolean');
     if (query == null) query = '';
     if (typeof query !== 'string' || query.length > 500) throw new Error('query must be text of at most 500 characters');
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('limit must be an integer between 1 and 50');
@@ -376,7 +413,8 @@ export class MemoryService {
     const terms = [...new Set(queryTerms(trimmedQuery))];
     if (trimmedQuery && terms.length === 0) throw new Error('query must contain at least one letter or digit');
     this.#expireDue();
-    const rows = this.db.prepare(`SELECT * FROM memory_entries WHERE status = 'approved' AND (project_id = ? OR (project_id IS NULL AND scope = 'global_engineering')) ORDER BY pinned DESC, updated_at DESC, id ASC`).all(projectId);
+    const visibility = includeUnscoped ? "(project_id = ? OR (project_id IS NULL AND scope = 'global_engineering'))" : 'project_id = ?';
+    const rows = this.db.prepare(`SELECT * FROM memory_entries WHERE status = 'approved' AND ${visibility} ORDER BY pinned DESC, updated_at DESC, id ASC`).all(projectId);
     const matches = [];
     for (const row of rows) {
       const titleTokens = queryTerms(row.title); const contentTokens = queryTerms(row.content);
@@ -398,8 +436,8 @@ export class MemoryService {
       scoring: 'term occurrences in title x3 plus term occurrences in content x1', total: matches.length, returned: results.length, results,
     };
   }
-  summary({ projectId = null } = {}) {
-    const rows = this.list({ projectId, includeDeleted: true });
+  summary({ projectId = null, ...filters } = {}) {
+    const rows = this.list({ projectId, includeDeleted: true, ...filters });
     const byStatus = {}; const byKind = {}; const byScope = {};
     for (const r of rows) { byStatus[r.status] = (byStatus[r.status] ?? 0) + 1; byKind[r.kind] = (byKind[r.kind] ?? 0) + 1; byScope[r.scope] = (byScope[r.scope] ?? 0) + 1; }
     return { total: rows.length, byStatus, byKind, byScope, pendingApproval: byStatus.proposed ?? 0, pinned: rows.filter((r) => r.pinned && r.status === 'approved').length };
