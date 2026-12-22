@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-319 - P0-03 policy runtime wired + P1-08 Context Quality pure core; 2687 tests
+
+**Status: active; core 2687/2641/0/46; secret scan 1395 0; no workers.**
+
+- w280 merged (eb62390/841cb82): executionPolicyRuntime.js + app; SHALL_V7_EXECUTION_POLICY=1 or owner policy write activates; persisted v7.executionPolicy.state.v1 SHA-256 tamper fail closed; owner policy routes; gates at prompt admission/claim/pre-innerWorker/final pre-side-effect (local chat, provider_cli, local coding, lifecycle review) + mobile inbox execute; actual principal/account/workspace/project/session membership/action/digest/class/cost facts; deny no row/no worker/mobile pending; requires_approval waiting binding exact digest consumed once; revoked/expired grant and account switch block queued/retry; full_admin requires active scoped grant; 7 tests. Limits only prompt/mobile boundaries, not direct execute/tools/plugins/night non-prompt/webhook/repair/capture; no UI; unkeyed SHA-256; single-process. w281 merged (34fd3a5/8fd321f): contextQuality.js pure monitor 18 tests outdated/expired/contradiction/current requirements/dedupe/low trust/token/coverage/excluded deleted-revoked content-free/owner corrections no auto-apply; unwired runtime/UI. Full suite 2687/2641/0/46 secret scan 1395 0.
+
 ## CP-2026-12-23-318 - P0-12 qualification owner UI + P0-03 unified execution-policy core; 2662 tests
 
 **Status: active; core 2662/2616/0/46; secret scan 1389 0; no workers.**
