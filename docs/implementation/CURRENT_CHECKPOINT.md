@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-269 — Round 71: concurrency observation fixes + 23/23 opt-in sweep + final DMG; 1888 tests
+
+**Status: goal round 71; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w160 (`5c3ec3e`): replace cancel_reason attributed to winning prompt, pause freeze reports precise dispatch_frozen blockers early (queue/blocked) everywhere, prompt-create command conflict adds queue/command-conflict code; 3 new tests + 16 stress pass. Limits synchronous post-claim rewrite small window, freeze precheck fallback not deterministically interleaved.
+- Merged w162: DMG at 95b2654 Stable ebd18f7d… / Dev 1f7149c2…; 1447 files/30 links/65 migrations; manifests/attach/ad-hoc; Dev DMG compression variance mounted tree equal; no GUI smoke.
+- Merged w163: 23 opt-in gates + probe 24/24 pass at 95b2654, 49/49 tests, 149 screenshots, model unload with clean /api/ps []; npm test 1898/1873/0/25; no defects. Full suite **1888 tests, 1863 pass, 0 fail, 25 skipped**. No active workers.
+
 ## CP-2026-12-22-268 — Round 70: concurrency stress matrix (16 tests) + register refresh; 1885 tests
 
 **Status: goal round 70; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
