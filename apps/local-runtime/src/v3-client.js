@@ -260,6 +260,7 @@ const state = {
   paletteItems: [], paletteIndex: 0, modalCleanup: null, pendingCommand: null, homePeriod: 'today',
   auth: defaultAuthState(),
   emergency: null,
+  outbox: null,
 };
 // V6.2: one authoritative navigation state (experienceRoute.js) owns
 // workspaceId + experience + projectId + view (+ conversationId/folderId).
@@ -2110,6 +2111,13 @@ async function sendPrompt() {
   if (state.view === 'game') { await createGameFromPrompt(text); return; }
   if (!state.projectId) { toast('Choose an explicit project first.'); return; }
   const button = $('#v3-send'); button.disabled = true;
+  // V6.4 O01: a network failure after the payload is fully built (including any
+  // already-uploaded attachment ids) queues the SAME commandId in the durable
+  // outbox. The normal online path below is unchanged.
+  let commandId = null;
+  let payload = null;
+  let queueMode = 'now';
+  let scheduledFor = null;
   try {
     const attachmentIds = [];
     for (const file of state.pendingFiles) {
@@ -2117,18 +2125,17 @@ async function sendPrompt() {
       const uploaded = await api('/api/v1/attachments', { method: 'POST', body: fd });
       attachmentIds.push(uploaded.id);
     }
-    const queueMode = $('#v3-queue-mode')?.value || 'now';
+    queueMode = $('#v3-queue-mode')?.value || 'now';
     const scheduledRaw = $('#v3-schedule-at')?.value || '';
-    let scheduledFor = null;
     if (queueMode === 'schedule') {
       if (!scheduledRaw) { toast('Choose a date and time to schedule this prompt.'); return; }
       const when = new Date(scheduledRaw); if (Number.isNaN(when.getTime())) { toast('Invalid schedule date.'); return; }
       scheduledFor = when.toISOString();
     }
-    const commandId = state.pendingCommand?.text === text ? state.pendingCommand.id
+    commandId = state.pendingCommand?.text === text ? state.pendingCommand.id
       : (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : 'cmd_' + Date.now() + '_' + Math.random().toString(36).slice(2));
     state.pendingCommand = { text, id: commandId };
-    const payload = {
+    payload = {
       projectId: state.projectId, conversationId: state.conversationId, promptText: text,
       title: text.split('\n')[0].slice(0, 100), mode: $('#v3-mode').value,
       priority: 'medium', attachmentIds, scheduledFor,
@@ -2157,7 +2164,37 @@ async function sendPrompt() {
     } else await loadChat({ forceBottom: true });
     await loadQueueTray({ silent: true }).catch(() => {});
     toast(created.approvalRequired ? 'Manual proposal submitted — review it in Action Required. Nothing has executed yet.' : queueMode === 'backlog' ? 'Saved to backlog as waiting work.' : scheduledFor ? 'Scheduled for ' + fmtTime(scheduledFor) : 'Sent to the authoritative scheduler.');
-  } catch (error) { toast(error.message); }
+  } catch (error) {
+    if (isOutboxNetworkError(error) && payload && commandId) {
+      // The request never got an HTTP answer. Keep the exact commandId so a
+      // later delivery cannot create a second prompt (even if this POST did
+      // reach the server before the response was lost).
+      try {
+        const queued = await post(OUTBOX_API, {
+          commandId, kind: 'prompt.create', scopeType: 'project', scopeId: payload.projectId, payload,
+        });
+        state.pendingCommand = null;
+        state.goalSelectionId = null;
+        renderGoalButton();
+        clearTimeout(state.draftTimer);
+        ta.value = ''; autosize();
+        state.pendingFiles = []; renderAttachChips();
+        localStorage.removeItem(draftKey(state.primaryTab, state.projectId, state.conversationId));
+        outboxRefresh().catch(() => {});
+        toast(queued && queued.duplicate
+          ? 'Already saved in the offline outbox — it will send when the connection returns.'
+          : 'Offline — saved to the outbox. It will send when the connection returns. Reconnecting.');
+      } catch (queueError) {
+        // Nothing was queued: keep the prompt text and pendingCommand so the
+        // next retry reuses the same commandId.
+        toast('Could not save to the offline outbox: ' + (queueError?.message || 'unknown error') + '. Your prompt is still here.');
+      }
+    } else if (isOutboxNetworkError(error)) {
+      toast("Offline — attachments can't be queued offline yet. Your text and files are still here; send again when connected.");
+    } else {
+      toast(error.message);
+    }
+  }
   finally { button.disabled = false; }
 }
 async function handleSlash(text) {
@@ -10466,6 +10503,15 @@ function resetWorkspaceMemory() {
   clearTimeout(state.chatTimer); clearTimeout(state.progressTimer); clearTimeout(state.draftTimer); clearTimeout(state.queueTimer);
   state.chatTimer = null; state.progressTimer = null; state.draftTimer = null; state.queueTimer = null;
   resetEmergencyState();
+  // The previous account's queued-action metadata must never flash after a
+  // sign-out/lock/account switch; the next authorized boot reloads it.
+  if (state.outbox) {
+    state.outbox.loaded = false; state.outbox.loading = false; state.outbox.busy = null;
+    state.outbox.error = null; state.outbox.notice = null;
+    state.outbox.entries = []; state.outbox.counts = null; state.outbox.conflicts = []; state.outbox.gate = null;
+    state.outbox.reachable = true; state.outbox.open = false;
+  }
+  try { renderOutboxIndicator(); } catch { /* footer not mounted yet */ }
   state.projectRuns = []; state.queueItems = []; state.queueCounts = { running: 0, queued: 0, waiting: 0 };
   state.queueExpanded = new Set(); state.queueEdit = null; state.queueUndo = null; state.queueNotice = null; state.queueError = null; state.queueLoaded = false;
   state.goals = []; state.deletedGoals = []; state.goalsLoaded = false; state.goalSelectionId = null; state.goalPickerContext = null; state.goalCreateContext = null;
@@ -13187,6 +13233,286 @@ async function openArtifactModal(id) {
 }
 
 // ---------------------------------------------------------------------------
+// V6.4 O01 — offline outbox: reconnect indicator, pause/resume, retry and
+// user-visible conflict decisions. Talks only to /api/v1/outbox; never shows
+// payload text, tokens or a fabricated delivery claim.
+// ---------------------------------------------------------------------------
+const OUTBOX_API = '/api/v1/outbox';
+const OUTBOX_STATE_LABELS = Object.freeze({ pending: 'Pending', inflight: 'Sending', acked: 'Delivered', failed: 'Failed', conflict: 'Conflict' });
+const OUTBOX_BLANK_COUNTS = Object.freeze({ pending: 0, inflight: 0, acked: 0, failed: 0, conflict: 0, total: 0 });
+
+function outboxUiState() {
+  if (!state.outbox) {
+    state.outbox = {
+      loaded: false, loading: false, busy: null, error: null, notice: null,
+      entries: [], counts: null, conflicts: [], gate: null,
+      reachable: true, bound: false, open: false, pollTimer: null,
+    };
+  }
+  return state.outbox;
+}
+function outboxIsOffline() {
+  try { return typeof navigator !== 'undefined' && navigator && navigator.onLine === false; } catch { return false; }
+}
+function isOutboxNetworkError(error) {
+  if (!error) return false;
+  if (error.status !== undefined && error.status !== null) return false;
+  if (outboxIsOffline()) return true;
+  return error.name === 'TypeError';
+}
+function outboxStatus(o) {
+  const counts = o.counts || OUTBOX_BLANK_COUNTS;
+  const pending = (Number(counts.pending) || 0) + (Number(counts.inflight) || 0);
+  const failed = Number(counts.failed) || 0;
+  const conflict = Number(counts.conflict) || 0;
+  const paused = Boolean(o.gate && o.gate.paused);
+  const offline = outboxIsOffline() || o.reachable === false;
+  let code = 'clear';
+  let label = 'Outbox clear';
+  if (offline) { code = 'offline'; label = 'Offline'; }
+  else if (paused) { code = 'paused'; label = `Paused (${o.gate.reason || 'manual'})`; }
+  else if (pending > 0) { code = 'reconnecting'; label = 'Reconnecting'; }
+  else if (conflict > 0) { code = 'conflict'; label = 'Conflicts'; }
+  else if (failed > 0) { code = 'failed'; label = 'Failed items'; }
+  return { code, label, pending, failed, conflict, paused, offline };
+}
+function outboxIndicatorHtml(o) {
+  const s = outboxStatus(o);
+  return `<span class="outbox-indicator-dot" aria-hidden="true"></span><span class="outbox-indicator-copy"><span class="outbox-indicator-label">${esc(s.label)}</span><span class="outbox-indicator-counts">${s.pending} pending · ${s.failed} failed · ${s.conflict} conflict</span></span>`;
+}
+function renderOutboxIndicator() {
+  const btn = $('#v3-outbox-indicator'); if (!btn) return;
+  const o = outboxUiState();
+  const s = outboxStatus(o);
+  const html = outboxIndicatorHtml(o);
+  if (btn.innerHTML !== html) btn.innerHTML = html;
+  btn.dataset.state = s.code;
+  btn.title = `Offline outbox — ${s.label} · ${s.pending} pending, ${s.failed} failed, ${s.conflict} conflict. Open to retry, pause/resume or resolve conflicts.`;
+  btn.setAttribute('aria-label', `Offline outbox: ${s.label}. ${s.pending} pending, ${s.failed} failed, ${s.conflict} conflict.`);
+}
+function outboxEntryActionsHtml(entry) {
+  const id = esc(entry.commandId || '');
+  const options = entry.state === 'conflict' && Array.isArray(entry.conflict?.resolutionOptions)
+    ? entry.conflict.resolutionOptions : (entry.state === 'conflict' ? ['retry', 'discard', 'accept_remote'] : (entry.state === 'failed' ? ['retry', 'discard'] : []));
+  const labels = { retry: 'Retry', discard: 'Discard', accept_remote: 'Accept server version' };
+  return options.filter((action) => labels[action])
+    .map((action) => `<button type="button" class="btn small${action === 'discard' ? ' ghost' : ''}" data-outbox-resolve="${esc(action)}" data-outbox-command="${id}">${esc(labels[action])}</button>`)
+    .join('');
+}
+function outboxEntryRowHtml(entry) {
+  const stateCode = entry.state || 'pending';
+  const tone = stateCode === 'acked' ? 'green' : stateCode === 'failed' || stateCode === 'conflict' ? 'red' : 'orange';
+  const actions = outboxEntryActionsHtml(entry);
+  const conflictMessage = entry.conflict && typeof entry.conflict.message === 'string' ? entry.conflict.message : '';
+  return `<div class="outbox-row" data-outbox-entry="${esc(entry.commandId || '')}" data-outbox-state="${esc(stateCode)}">
+    <div class="outbox-row-head"><span class="badge ${tone}">${esc(OUTBOX_STATE_LABELS[stateCode] || stateCode)}</span><strong>${esc(entry.kind || 'action')}</strong><span class="muted small">${esc(entry.scopeType || '')} ${esc(entry.scopeId || '')}</span><span class="muted small">attempts ${Number(entry.attempts) || 0}/${Number(entry.maxAttempts) || '—'}</span></div>
+    <div class="muted small outbox-row-id">commandId <code>${esc(entry.commandId || '')}</code></div>
+    ${entry.lastErrorCode ? `<div class="small">Last error: <code>${esc(entry.lastErrorCode)}</code></div>` : ''}
+    ${conflictMessage ? `<div class="outbox-conflict-message">${esc(conflictMessage)}</div>` : ''}
+    ${actions ? `<div class="row outbox-row-actions">${actions}</div>` : ''}
+  </div>`;
+}
+function outboxModalHtml(o) {
+  const s = outboxStatus(o);
+  const counts = o.counts || OUTBOX_BLANK_COUNTS;
+  const needsAttention = (o.entries || []).filter((entry) => entry.state === 'conflict' || entry.state === 'failed');
+  const recent = (o.entries || []).filter((entry) => !(entry.state === 'conflict' || entry.state === 'failed'));
+  const offline = outboxIsOffline();
+  return `<h2 id="v3-modal-title">Offline outbox</h2>
+    <p class="muted small">Actions saved here are durable on this runtime. Delivery runs the normal prompt route with the same commandId, so a reconnect cannot create a duplicate prompt. Nothing is sent automatically while the outbox is paused or the browser is offline.</p>
+    <div class="outbox-summary" data-outbox-status="${esc(s.code)}" role="status">
+      <span class="badge ${s.code === 'clear' ? 'green' : s.code === 'failed' || s.code === 'conflict' ? 'red' : 'orange'}">${esc(s.label)}</span>
+      <span class="outbox-summary-counts"><strong>${Number(counts.pending) || 0}</strong> pending · <strong>${Number(counts.failed) || 0}</strong> failed · <strong>${Number(counts.conflict) || 0}</strong> conflict · <strong>${Number(counts.acked) || 0}</strong> delivered</span>
+    </div>
+    ${o.gate && o.gate.paused ? `<div class="muted small">Paused since ${esc(fmtTime(o.gate.pausedAt))}${o.gate.reason ? ` · reason ${esc(o.gate.reason)}` : ''}. Pending actions are kept and delivery stays stopped until you resume.</div>` : ''}
+    ${o.error ? `<div class="account-notice error" role="status">${esc(o.error)}</div>` : ''}
+    ${o.notice ? `<div class="account-notice ok" role="status">${esc(o.notice)}</div>` : ''}
+    <div class="row outbox-actions">
+      <button type="button" class="btn small primary" data-outbox-act="flush"${o.busy ? ' disabled' : ''}>Retry delivery now</button>
+      ${o.gate && o.gate.paused
+    ? `<button type="button" class="btn small" data-outbox-act="resume"${o.busy ? ' disabled' : ''}>Resume outbox</button>`
+    : `<button type="button" class="btn small" data-outbox-act="pause"${o.busy ? ' disabled' : ''}>Pause outbox</button>`}
+      <button type="button" class="btn small ghost" data-outbox-act="refresh"${o.busy ? ' disabled' : ''}>Refresh</button>
+      <button type="button" class="btn small ghost" data-outbox-act="close">Close</button>
+    </div>
+    ${offline ? '<div class="muted small outbox-offline-note">The browser reports offline. The outbox stays queued locally; it will try again when the connection returns.</div>' : ''}
+    <h3 class="outbox-heading">Needs a decision</h3>
+    ${needsAttention.length ? needsAttention.map(outboxEntryRowHtml).join('') : '<div class="muted small">No failed or conflicted actions.</div>'}
+    <h3 class="outbox-heading">Recent actions</h3>
+    ${recent.length ? recent.slice(0, 50).map(outboxEntryRowHtml).join('') : '<div class="muted small">No other queued or delivered actions.</div>'}
+    <div class="muted small outbox-limits">Shown: up to 100 most recent actions. Payload text and credentials are never displayed here. Failed and conflicted actions hold up later actions in the same project until you resolve them.</div>`;
+}
+function renderOutboxModal() {
+  const o = outboxUiState();
+  if (!o.open) return;
+  const returnFocus = modalReturnFocus;
+  openModal(outboxModalHtml(o), { wide: true });
+  if (returnFocus) modalReturnFocus = returnFocus;
+  state.modalCleanup = () => { o.open = false; };
+  for (const el of $$('#v3-modal-box [data-outbox-act]')) {
+    el.addEventListener('click', () => {
+      const action = el.dataset ? el.dataset.outboxAct : el.getAttribute('data-outbox-act');
+      if (action === 'flush') outboxFlushNow().catch(() => {});
+      else if (action === 'pause') outboxSetGate('pause').catch(() => {});
+      else if (action === 'resume') outboxSetGate('resume').catch(() => {});
+      else if (action === 'refresh') outboxRefresh().catch(() => {});
+      else if (action === 'close') closeModal();
+    });
+  }
+  for (const el of $$('#v3-modal-box [data-outbox-resolve]')) {
+    el.addEventListener('click', () => {
+      const action = el.dataset ? el.dataset.outboxResolve : el.getAttribute('data-outbox-resolve');
+      const commandId = el.dataset ? el.dataset.outboxCommand : el.getAttribute('data-outbox-command');
+      if (commandId && action) outboxResolve(commandId, action).catch(() => {});
+    });
+  }
+}
+function openOutboxPanel() {
+  const o = outboxUiState();
+  o.open = true; o.notice = null;
+  renderOutboxModal();
+  outboxRefresh().catch(() => {});
+}
+async function outboxRefresh() {
+  const o = outboxUiState();
+  // If a poll refresh is in flight, wait for it and then fetch once more so a
+  // post-flush / post-resolve refresh always sees the new server state.
+  if (o.loading && o.refreshPromise) { try { await o.refreshPromise; } catch { /* fetch again below */ } }
+  o.loading = true;
+  const run = (async () => {
+    try {
+      const data = await api(`${OUTBOX_API}?order=desc&limit=100`);
+      o.loaded = true; o.reachable = true;
+      o.entries = Array.isArray(data?.entries) ? data.entries : [];
+      o.counts = data?.counts || null;
+      o.conflicts = Array.isArray(data?.conflicts) ? data.conflicts : [];
+      o.gate = data?.gate || null;
+      o.error = null;
+    } catch (error) {
+      if (isOutboxNetworkError(error)) o.reachable = false;
+      o.error = error && error.message ? error.message : 'Outbox unavailable';
+    }
+  })();
+  o.refreshPromise = run;
+  try { await run; } finally {
+    if (o.refreshPromise === run) { o.refreshPromise = null; o.loading = false; }
+  }
+  renderOutboxIndicator();
+  if (o.open) renderOutboxModal();
+  return o;
+}
+async function outboxSetGate(action) {
+  const o = outboxUiState(); if (o.busy) return;
+  o.busy = action === 'pause' ? 'pause' : 'resume';
+  try {
+    const res = await post(`${OUTBOX_API}/${action === 'pause' ? 'pause' : 'resume'}`,
+      action === 'pause' ? { reason: 'manual' } : { authVerified: true });
+    if (res && res.gate) o.gate = res.gate;
+    o.reachable = true; o.error = null;
+    o.notice = action === 'pause' ? 'Outbox paused. Queued actions are kept.' : 'Outbox resumed.';
+  } catch (error) {
+    if (isOutboxNetworkError(error)) o.reachable = false;
+    o.error = error.message; toast(error.message);
+  } finally {
+    o.busy = null;
+    await outboxRefresh();
+  }
+}
+async function outboxFlushNow() {
+  const o = outboxUiState(); if (o.busy) return;
+  o.busy = 'flush';
+  try {
+    const res = await post(`${OUTBOX_API}/flush`, {});
+    o.reachable = true; o.error = null;
+    if (res && res.gate) o.gate = res.gate;
+    if (res && res.stopped === 'paused') {
+      o.notice = `Outbox is paused (${res.pauseReason || o.gate?.reason || 'paused'}). Resolve it before delivery can continue.`;
+    } else if (res && Number(res.processed) > 0) {
+      o.notice = `Delivery attempted for ${Number(res.processed)} action${Number(res.processed) === 1 ? '' : 's'}. Review the results below.`;
+    } else if (res && res.stopped === 'blocked') {
+      o.notice = 'Nothing sent: an earlier action in that project or conversation needs a decision first.';
+    } else {
+      o.notice = 'Nothing was due to send.';
+    }
+  } catch (error) {
+    if (isOutboxNetworkError(error)) o.reachable = false;
+    o.error = error.message; toast(error.message);
+  } finally {
+    o.busy = null;
+    await outboxRefresh();
+  }
+}
+async function outboxResolve(commandId, action) {
+  const o = outboxUiState(); if (o.busy) return;
+  o.busy = 'resolve';
+  try {
+    await post(`${OUTBOX_API}/${encodeURIComponent(commandId)}/resolve`, { action });
+    o.reachable = true; o.error = null;
+    o.notice = action === 'retry' ? 'Retry queued. Use Retry delivery now to send it immediately.'
+      : action === 'discard' ? 'Action discarded locally.' : 'Accepted the server version; no resend was attempted.';
+  } catch (error) {
+    if (isOutboxNetworkError(error)) o.reachable = false;
+    o.error = error.message; toast(error.message);
+  } finally {
+    o.busy = null;
+    await outboxRefresh();
+  }
+}
+async function outboxHandleOffline() {
+  const o = outboxUiState();
+  o.reachable = false;
+  renderOutboxIndicator();
+  // The local runtime can still be reachable while the browser is offline;
+  // persist the offline pause when it is. A failure just leaves the indicator.
+  try {
+    const res = await post(`${OUTBOX_API}/pause`, { reason: 'offline' });
+    if (res && res.gate) o.gate = res.gate;
+  } catch { /* local indicator only */ }
+  renderOutboxIndicator();
+  if (o.open) renderOutboxModal();
+}
+async function outboxHandleOnline() {
+  const o = outboxUiState();
+  o.reachable = true;
+  await outboxRefresh();
+  // Only lift the offline pause; a manual pause or an auth pause stays put.
+  if (o.gate && o.gate.paused && o.gate.reason === 'offline') {
+    try {
+      const res = await post(`${OUTBOX_API}/resume`, {});
+      if (res && res.gate) o.gate = res.gate;
+    } catch { /* the flush below reports paused honestly */ }
+  }
+  await outboxFlushNow();
+}
+function ensureOutboxUi() {
+  const o = outboxUiState();
+  const foot = $('#v3-sidebar-footer') || (typeof accountFooterHost === 'function' ? accountFooterHost() : null);
+  if (foot && !$('#v3-outbox-indicator')) {
+    const btn = document.createElement('button');
+    btn.id = 'v3-outbox-indicator'; btn.type = 'button'; btn.className = 'outbox-indicator';
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.addEventListener('click', openOutboxPanel);
+    // Its own row just above the account footer (not squeezed into the
+    // footer's horizontal flex row); fall back to the footer when detached.
+    if (foot.parentNode) foot.parentNode.insertBefore(btn, foot);
+    else foot.insertBefore(btn, foot.firstChild);
+  }
+  if (!o.bound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    o.bound = true;
+    window.addEventListener('online', () => { outboxHandleOnline().catch(() => {}); });
+    window.addEventListener('offline', () => { outboxHandleOffline().catch(() => {}); });
+    if (typeof setInterval === 'function') {
+      o.pollTimer = setInterval(() => {
+        try { if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return; } catch { /* ignore */ }
+        outboxRefresh().catch(() => {});
+      }, 20000);
+    }
+  }
+  renderOutboxIndicator();
+  outboxRefresh().catch(() => {});
+}
+
+// ---------------------------------------------------------------------------
 // Static event binding
 // ---------------------------------------------------------------------------
 // Old harnesses without the sidebar model only get the legacy strips. In the
@@ -13490,6 +13816,7 @@ async function init() {
   try { migrationReturn = new URLSearchParams(location.search || '').get('accountMigration'); } catch { migrationReturn = null; }
   if (state.auth.blocked && migrationReturn === 'verified') { await openAccountSettings(); return; }
   if (state.auth.blocked) { renderAuthScreen(); return; }
+  try { ensureOutboxUi(); } catch { /* the outbox indicator is additive */ }
   await bootAuthorizedWorkspace();
 }
 init().catch((error) => {
