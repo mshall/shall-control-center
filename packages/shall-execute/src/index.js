@@ -23,6 +23,7 @@ export * from './context.js';
 export * from './worktrees.js';
 export * from './resources.js';
 export * from './cezarBridge.js';
+export * from './toolPolicy.js';
 export { DurablePromptScheduler } from './scheduler.js';
 export {
   LocalCodingAgent, CodingAgentError, ollamaCodingModel, defaultVerificationCommand,
