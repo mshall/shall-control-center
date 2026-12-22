@@ -10245,6 +10245,7 @@ const CAPTURE_UI_SCREENSHOT_ACTIONS = Object.freeze([
   Object.freeze(['attach', 'Attach']),
 ]);
 const CAPTURE_UI_PERMISSION_STATES = Object.freeze(['not-determined', 'granted', 'denied', 'restricted']);
+const CAPTURE_UI_CLOSED_STATES = Object.freeze(['completed', 'failed', 'cancelled', 'denied', 'revoked', 'expired']);
 const CAPTURE_UI_FIELDS = Object.freeze([
   ['v3-capture-workspace', 'workspaceId'],
   ['v3-capture-paths', 'selectionPaths'],
@@ -10273,6 +10274,34 @@ function captureErrorMessage(error, fallback) {
   const data = error && error.data && typeof error.data === 'object' ? error.data : {};
   const text = error && typeof error.message === 'string' && error.message ? error.message : fallback;
   return typeof data.code === 'string' && data.code ? `${text} [${data.code}]` : text;
+}
+// A refresh read that answers 404 (preview gone / access removed), a revoked
+// authorization or invalid-state means the snapshot already on screen can no
+// longer be acted on. Drop it instead of leaving a stale badge and a Consent
+// button for a preview the server has already refused.
+function capturePreviewUnavailable(error) {
+  const status = Number(error && error.status) || 0;
+  const data = error && error.data && typeof error.data === 'object' ? error.data : {};
+  const code = typeof data.code === 'string' ? data.code : '';
+  if (status === 404) return true;
+  return ['capture/not-found', 'authz/not-found', 'capture/authorization-revoked',
+    'capture/invalid-state', 'capture/expired'].includes(code);
+}
+function captureDropUnavailablePreview() {
+  // Keep whichever refusal message this flow already produced (error,
+  // dispatchError or auditError) so the server code is not lost when the
+  // per-section state is cleared below.
+  const previous = [captureUi.error, captureUi.dispatchError, captureUi.auditError]
+    .filter((value) => typeof value === 'string' && value.trim())
+    .map((value) => value.trim())
+    .join(' ');
+  captureUi.preview = null;
+  captureUi.dispatch = null;
+  captureUi.dispatchError = null;
+  captureUi.audit = null;
+  captureUi.auditError = null;
+  const note = 'This preview is no longer available — access may have been revoked or the preview expired. Request a new preview.';
+  captureUi.error = previous.includes(note) ? previous : (previous ? previous + ' ' + note : note);
 }
 function captureRectText(rect) {
   if (!rect || typeof rect !== 'object') return '—';
@@ -10611,15 +10640,30 @@ async function previewCaptureScreenshot() {
   captureUi.busy = '';
   renderCapturePanel();
 }
-async function refreshCapturePreview(seq, previewId) {
+async function refreshCapturePreview(seq, previewId, mustBeClosed = false) {
   try {
     const data = await api('/api/v1/capture/previews/' + encodeURIComponent(previewId));
     if (!captureUi.open || seq !== captureUi.seq) return;
     if (data && data.previewId === previewId) {
+      // When the action just returned 404/revoked/invalid-state, a read can
+      // still succeed (e.g. B keeps a workspace READ share after the project
+      // WRITE share is revoked) and echo the old non-closed snapshot. That
+      // snapshot is not actionable any more, so only accept a genuinely
+      // closed state (revoked/expired/cancelled/...); otherwise drop it.
+      if (mustBeClosed && !CAPTURE_UI_CLOSED_STATES.includes(data.state)) {
+        captureDropUnavailablePreview();
+        return;
+      }
       captureUi.preview = data;
       captureUi.dispatch = data.dispatch && typeof data.dispatch === 'object' ? data.dispatch : null;
     }
-  } catch { /* the failed action's error is already shown */ }
+  } catch (error) {
+    if (!captureUi.open || seq !== captureUi.seq) return;
+    // The failed action's error is already shown; append the honest
+    // "unavailable" explanation when the refresh itself says the snapshot is
+    // gone (404 / revoked / invalid state) and clear the stale preview.
+    if (capturePreviewUnavailable(error)) captureDropUnavailablePreview();
+  }
 }
 async function consentCapturePreview() {
   if (!captureUi.open || captureUi.busy) return;
@@ -10640,7 +10684,7 @@ async function consentCapturePreview() {
   } catch (error) {
     if (!captureUi.open || seq !== captureUi.seq) return;
     captureUi.error = captureErrorMessage(error, 'Consent was refused.');
-    await refreshCapturePreview(seq, preview.previewId);
+    await refreshCapturePreview(seq, preview.previewId, capturePreviewUnavailable(error));
   }
   captureUi.busy = '';
   renderCapturePanel();
@@ -10657,7 +10701,10 @@ async function requestCapturePermission() {
     if (!captureUi.open || seq !== captureUi.seq) return;
     captureUi.preview = data;
   } catch (error) {
-    if (captureUi.open && seq === captureUi.seq) captureUi.error = captureErrorMessage(error, 'Could not record a permission request.');
+    if (captureUi.open && seq === captureUi.seq) {
+      captureUi.error = captureErrorMessage(error, 'Could not record a permission request.');
+      if (capturePreviewUnavailable(error)) await refreshCapturePreview(seq, preview.previewId, true);
+    }
   }
   captureUi.busy = '';
   renderCapturePanel();
@@ -10675,7 +10722,10 @@ async function resolveCapturePermission(granted) {
     if (!captureUi.open || seq !== captureUi.seq) return;
     captureUi.preview = data;
   } catch (error) {
-    if (captureUi.open && seq === captureUi.seq) captureUi.error = captureErrorMessage(error, 'Could not record the permission answer.');
+    if (captureUi.open && seq === captureUi.seq) {
+      captureUi.error = captureErrorMessage(error, 'Could not record the permission answer.');
+      if (capturePreviewUnavailable(error)) await refreshCapturePreview(seq, preview.previewId, true);
+    }
   }
   captureUi.busy = '';
   renderCapturePanel();
@@ -10701,7 +10751,10 @@ async function captureAction(kind) {
     captureUi.dispatch = data && data.dispatch && typeof data.dispatch === 'object' ? data.dispatch : null;
     captureUi.notice = `Capture preview ${kind} recorded${data && data.state ? ' (' + data.state + ')' : ''}.`;
   } catch (error) {
-    if (captureUi.open && seq === captureUi.seq) captureUi.error = captureErrorMessage(error, 'The capture state change was refused.');
+    if (captureUi.open && seq === captureUi.seq) {
+      captureUi.error = captureErrorMessage(error, 'The capture state change was refused.');
+      if (capturePreviewUnavailable(error)) await refreshCapturePreview(seq, preview.previewId, true);
+    }
   }
   captureUi.busy = '';
   renderCapturePanel();
@@ -10722,6 +10775,9 @@ async function loadCaptureDispatch() {
     if (!captureUi.open || seq !== captureUi.seq) return;
     captureUi.dispatch = null;
     captureUi.dispatchError = captureErrorMessage(error, 'No active dispatch for this consent.');
+    if (capturePreviewUnavailable(error) && preview && typeof preview.previewId === 'string') {
+      await refreshCapturePreview(seq, preview.previewId, true);
+    }
   }
   captureUi.busy = '';
   renderCapturePanel();
@@ -10740,7 +10796,12 @@ async function loadCaptureAudit() {
     if (!captureUi.open || seq !== captureUi.seq) return;
     captureUi.audit = Array.isArray(data && data.events) ? data.events : [];
   } catch (error) {
-    if (captureUi.open && seq === captureUi.seq) captureUi.auditError = captureErrorMessage(error, 'The capture audit is unavailable.');
+    if (captureUi.open && seq === captureUi.seq) {
+      captureUi.auditError = captureErrorMessage(error, 'The capture audit is unavailable.');
+      if (capturePreviewUnavailable(error) && preview && typeof preview.previewId === 'string') {
+        await refreshCapturePreview(seq, preview.previewId, true);
+      }
+    }
   }
   captureUi.busy = '';
   renderCapturePanel();
