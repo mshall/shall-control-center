@@ -16,6 +16,10 @@ import { sampleResources, recommendConcurrency } from './resources.js';
 // process, sleep or security state. It returns limits; this scheduler only
 // applies the concurrency ceiling.
 import { evaluateResourceProfile } from '../../shall-product/src/resourceProfiles.js';
+// V6.5 local tools: the persisted per-prompt tool selection lives in
+// prompt_runs.metadata_json. It is parsed here (pure, no I/O) and handed to
+// the worker in its execution context; enforcement happens inside the worker.
+import { toolPolicyFromMetadata } from './toolPolicy.js';
 
 const PRIORITY = { critical: 0, high: 1, medium: 2, low: 3 };
 const TERMINAL = new Set(['completed', 'failed', 'blocked', 'waiting', 'cancelled']);
@@ -1002,10 +1006,21 @@ export class DurablePromptScheduler {
     hb.unref?.(); monitor.unref?.();
     entry.heartbeatTimer = hb;
     entry.monitorTimer = monitor;
+    // V6.5 local tools: pass the prompt's persisted tool selection (allow-list
+    // + workspace/project/agent restrictions) into the worker execution
+    // context. `allowedTools` is null for legacy prompts (no selection was
+    // ever recorded) and an array otherwise — [] is an explicit deny-all.
+    const toolPolicy = toolPolicyFromMetadata(run?.metadata_json);
     entry.promise = (async () => {
       let outcome;
       try {
-        const result = await this.worker(run, { signal: controller.signal, scheduler: this, ownerId: this.ownerId });
+        const result = await this.worker(run, {
+          signal: controller.signal, scheduler: this, ownerId: this.ownerId,
+          toolPolicy,
+          allowedTools: toolPolicy.allowedTools,
+          toolRestrictions: toolPolicy.restrictions,
+          toolSelectionEnforced: toolPolicy.enforced === true,
+        });
         if (controller.signal.aborted) {
           const reason = String(controller.signal.reason ?? '');
           outcome = { status: PAUSED_REASONS.has(reason) ? 'paused' : 'cancelled', error: PAUSED_REASONS.has(reason) ? null : (reason || 'cancelled') };
