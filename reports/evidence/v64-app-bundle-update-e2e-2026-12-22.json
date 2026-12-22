@@ -2,12 +2,14 @@
   "schema": "shall-v64-app-bundle-update-e2e",
   "schemaVersion": 1,
   "kind": "v64-app-bundle-update-e2e",
-  "branch": "swarm/v64-app-bundle-update",
-  "baseCommit": "625aeed9503dcd52ba7e42373713be5f82730cd5",
-  "startedAt": "2026-12-22T04:59:41.351Z",
-  "finishedAt": "2026-12-22T04:59:43.691Z",
+  "branch": "swarm/v64-appbundle-refuse",
+  "baseCommit": "8ef6190f5a2d7e6767dbfc261b9a8440baab20c1",
+  "startedAt": "2026-12-22T05:26:55.005Z",
+  "finishedAt": "2026-12-22T05:26:56.944Z",
   "ok": true,
-  "verdict": "GAP — the existing update engine is not an app-bundle updater; D08 is NOT complete",
+  "verdict": "SAFETY GUARD — app-bundle updates are refused unsupported_app_bundle before consent/mutation; the ad-hoc signature is preserved; D08 is still NOT a real app-bundle updater",
+  "refusalCode": "unsupported_app_bundle",
+  "signedAppBundleUpdater": false,
   "command": "SHALL_V64_APP_BUNDLE_E2E=1 node --test --test-reporter=spec apps/local-runtime/test/v64-app-bundle-update-e2e.test.js",
   "platform": "darwin",
   "node": "v24.15.0",
@@ -39,7 +41,7 @@
         "target": "../../apps/remote-relay"
       }
     ],
-    "sourceTreeDigest": "39e15582933dcdba6456212ed20f8ce9fc448614fdd9ec790b14d1174df3beb9",
+    "sourceTreeDigest": "548819b2144ec4db45c767f09fa1780ed807900ed4bd2011e33c054aa3962581",
     "rootAsApp": {
       "status": 200,
       "ok": false,
@@ -60,38 +62,30 @@
     },
     "preview": {
       "ok": false,
-      "code": "unsupported_symlink",
-      "message": "symlinks are not supported by the update workflow: Contents/Resources/runtime/node_modules/.bin/playwright-core",
+      "code": "unsupported_app_bundle",
+      "message": "macOS app bundle detected in the managed install (contents_helpers: Contents/Helpers); this updater only handles plain content files and has no signed app-bundle path (it cannot verify or re-sign the code signature), so the update is refused before consent or any file change",
       "consent": null,
       "gates": [
         {
-          "id": "candidate",
-          "ok": true
-        },
-        {
-          "id": "compatibility",
-          "ok": true
-        },
-        {
-          "id": "activeTasks",
-          "ok": true
-        },
-        {
-          "id": "disk",
-          "ok": true
-        },
-        {
-          "id": "backup",
+          "id": "appBundleSafety",
           "ok": false,
-          "code": "unsupported_symlink"
+          "code": "unsupported_app_bundle"
         }
       ],
       "blockers": [
         {
-          "gate": "backup",
-          "code": "unsupported_symlink"
+          "gate": "appBundleSafety",
+          "code": "unsupported_app_bundle"
         }
-      ]
+      ],
+      "appBundleSafety": {
+        "scope": "managed_app_tree",
+        "reason": "contents_helpers",
+        "path": "Contents/Helpers",
+        "requiredCapability": "signed_app_bundle_updater"
+      },
+      "refusedBeforeSymlinkGate": true,
+      "consentTokenIssued": false
     },
     "applyWithoutConsent": {
       "ok": false,
@@ -104,8 +98,8 @@
       "activeTasks": 0
     },
     "appTreeUnchanged": true,
-    "appTreeDigestBefore": "39e15582933dcdba6456212ed20f8ce9fc448614fdd9ec790b14d1174df3beb9",
-    "appTreeDigestAfter": "39e15582933dcdba6456212ed20f8ce9fc448614fdd9ec790b14d1174df3beb9",
+    "appTreeDigestBefore": "548819b2144ec4db45c767f09fa1780ed807900ed4bd2011e33c054aa3962581",
+    "appTreeDigestAfter": "548819b2144ec4db45c767f09fa1780ed807900ed4bd2011e33c054aa3962581",
     "installReceiptUnchanged": true,
     "ownerDataSha256": "4cbab1492c79bac333a33b3c513baf1062ec84b918feebc95a08bd89d33b5c16",
     "ownerDataUnchanged": true,
@@ -126,81 +120,65 @@
       "kind": "upgrade"
     },
     "preview": {
-      "ok": true,
+      "ok": false,
+      "code": "unsupported_app_bundle",
+      "message": "macOS app bundle detected in the managed install (info_plist: Contents/Info.plist); this updater only handles plain content files and has no signed app-bundle path (it cannot verify or re-sign the code signature), so the update is refused before consent or any file change",
+      "consent": null,
       "gates": [
         {
-          "id": "candidate",
-          "ok": true
-        },
-        {
-          "id": "compatibility",
-          "ok": true
-        },
-        {
-          "id": "activeTasks",
-          "ok": true
-        },
-        {
-          "id": "disk",
-          "ok": true
-        },
-        {
-          "id": "backup",
-          "ok": true
+          "id": "appBundleSafety",
+          "ok": false,
+          "code": "unsupported_app_bundle"
         }
       ],
-      "consentTokenIssued": true,
+      "blockers": [
+        {
+          "gate": "appBundleSafety",
+          "code": "unsupported_app_bundle"
+        }
+      ],
+      "appBundleSafety": {
+        "scope": "managed_app_tree",
+        "reason": "info_plist",
+        "path": "Contents/Info.plist",
+        "requiredCapability": "signed_app_bundle_updater"
+      },
+      "consentTokenIssued": false,
       "autoInstall": false
     },
-    "apply": {
-      "ok": true,
-      "fromVersion": "3.0.0",
-      "toVersion": "3.0.1",
-      "appliedFiles": [
-        "Contents/Resources/runtime/apps/local-runtime/src/appBundleFixture.js",
-        "Contents/Resources/runtime/apps/local-runtime/src/appBundleAdded.js"
-      ],
-      "dataPreserved": true,
-      "revision": 1,
-      "backupId": "backup-bbe22fcdfcbe",
-      "dataSchemaVersion": 1
+    "applyWithFabricatedToken": {
+      "ok": false,
+      "code": "consent_required"
     },
-    "afterApply": {
-      "installVersion": "3.0.1",
+    "afterRefusal": {
+      "installVersion": "3.0.0",
+      "installRevision": 0,
       "plistVersion": "3.0.0",
       "plistShaUnchanged": true,
       "changedPaths": {
-        "added": [
-          "Contents/Resources/runtime/apps/local-runtime/src/appBundleAdded.js"
-        ],
+        "added": [],
         "removed": [],
-        "modified": [
-          "Contents/Resources/runtime/apps/local-runtime/src/appBundleFixture.js"
-        ]
+        "modified": []
       },
-      "codesignVerifyStatus": 1,
-      "codesignVerifyMessage": "a sealed resource is missing or invalid (codesign --verify --deep --strict)",
+      "codesignVerifyStatus": 0,
       "codeResourcesShaUnchanged": true,
       "codeDirectoryShaUnchanged": true,
       "signatureKind": "adhoc",
-      "reSigned": false,
-      "engineRefusedToApply": false,
+      "signaturePreserved": true,
+      "engineRefusedToApply": true,
+      "refusalCode": "unsupported_app_bundle",
+      "candidateTargetWritten": false,
+      "backupCreated": false,
       "ownerDataSha256": "4cbab1492c79bac333a33b3c513baf1062ec84b918feebc95a08bd89d33b5c16"
     },
-    "rollback": {
-      "ok": true,
-      "fromVersion": "3.0.1",
-      "toVersion": "3.0.0",
-      "restoredFiles": 8,
-      "revision": 2,
-      "dataPreserved": true,
-      "appTreeRestoredByteIdentical": true,
-      "codesignVerifyStatusAfter": 0,
-      "ownerDataSha256": "4cbab1492c79bac333a33b3c513baf1062ec84b918feebc95a08bd89d33b5c16"
+    "statusAfter": {
+      "version": "3.0.0",
+      "revision": 0,
+      "pendingConsent": false,
+      "backups": []
     },
     "initialAppTreeDigest": "0ac142a335e145243161792bf34fe4537a31f62fc0337d7639541d10d48441a7",
-    "afterApplyAppTreeDigest": "fa67eb5718d0fc3d5b269c27b086b76de286d27ef19a9a0b0b0ae487db44956d",
-    "afterRollbackAppTreeDigest": "0ac142a335e145243161792bf34fe4537a31f62fc0337d7639541d10d48441a7"
+    "afterRefusalAppTreeDigest": "0ac142a335e145243161792bf34fe4537a31f62fc0337d7639541d10d48441a7"
   },
   "candidateSignatureRejections": [
     {
@@ -234,11 +212,15 @@
   ],
   "staticConstraints": {
     "engineFile": "scripts/shall-updates.mjs",
-    "engineSha256": "0c1727af6b1c912875216ef506c64794706f9c58ddc190195bcff686617e4bfb",
-    "containsCodesign": false,
-    "containsCodeSignature": false,
+    "engineSha256": "00ae0807a04d5b1b48ef287fef5de7a588b67208078c765b06a7970e316d31a3",
+    "containsCodesignToken": true,
+    "invokesCodesign": false,
+    "attemptsReSign": false,
+    "containsCodeSignature": true,
     "containsCFBundle": false,
-    "containsInfoPlist": false,
+    "containsInfoPlist": true,
+    "containsRefusalCode": true,
+    "containsSignedUpdaterCapability": true,
     "payloadExtensions": [
       ".js",
       ".mjs",
@@ -262,19 +244,23 @@
   "gaps": [
     {
       "id": "not-an-app-bundle-updater",
-      "summary": "The engine manages <root>/app content files + <root>/state/install.json + <root>/data. A real .app directory is not a recognized install root (not_initialized); there is no adoption/import API for an existing bundle tree."
+      "summary": "The engine manages <root>/app content files + <root>/state/install.json + <root>/data. A real .app directory is not a recognized install root (not_initialized) and there is no adoption/import API or signed app-bundle updater path. Bundle-shaped managed trees are now refused (unsupported_app_bundle); that is a safety guard, not an updater."
     },
     {
-      "id": "real-bundle-symlinks-block-preview",
-      "summary": "The real installed bundle has 30 symlinks (node_modules/.bin, workspace links). Engine backup inventory/copy refuses symlinks, so preview is blocked with unsupported_symlink and no consent token can be issued; check succeeded but nothing could be applied."
+      "id": "app-bundle-updates-refused-by-design",
+      "summary": "preview refuses a bundle-shaped managed tree or a candidate target in bundle/signed metadata with code unsupported_app_bundle (appBundleSafety gate), consent:null; apply re-checks and refuses before backup/staging/swap. Real and minimal signed bundles keep codesign --verify exit 0 and byte-identical _CodeSignature/Info.plist. The refused apply with a fabricated token returns consent_required."
+    },
+    {
+      "id": "real-bundle-symlinks-unsupported",
+      "summary": "The real installed bundle has 30 symlinks (node_modules/.bin, workspace links). Backup inventory/copy refuses symlinks (unsupported_symlink); the new bundle guard now refuses earlier. A future signed app updater still needs a deliberate symlink policy."
     },
     {
       "id": "bundle-version-and-identity-not-updated",
-      "summary": "A content-only apply bumps state/install.json version but never Contents/Info.plist CFBundleShortVersionString/CFBundleVersion, and .plist/.icon/launcher targets are refused by the content-extension allow-list. The engine cannot perform a real app version bump or update the launcher/bundled Node/native host."
+      "summary": "There is no working bundle-update path: Contents/Info.plist CFBundleShortVersionString/CFBundleVersion, the launcher (Contents/MacOS/Shall), bundled Node/native host and icons are not updatable (content-extension allow-list refuses them; bundle targets are refused outright). A real app updater would need bundle-aware file rules and version/build handling."
     },
     {
-      "id": "ad-hoc-signature-invalidated-no-resign",
-      "summary": "After the (previewable) minimal signed bundle apply, codesign --verify --deep --strict fails with \"a sealed resource is missing or invalid\"; _CodeSignature/CodeResources and CodeDirectory are byte-identical before/after (no re-sign). The engine never runs codesign, has no signature input, and does not refuse an apply because the bundle was signed. Rollback restores the original seal and verification passes again."
+      "id": "no-resign-or-signed-updater-path",
+      "summary": "The engine never invokes codesign, has no input for a candidate signature/notarization, cannot replace _CodeSignature/CodeResources and cannot re-sign after a swap. The guard cannot distinguish \"signed\" from \"unsigned\" bundles and refuses any bundle-shaped tree; there is no explicit future signed-updater path yet."
     },
     {
       "id": "no-candidate-signature-model",
@@ -282,12 +268,12 @@
     }
   ],
   "limits": [
-    "Characterization only; no product file was changed. D08 is NOT complete: a real app-bundle updater would need bundle-aware file rules, Info.plist version/build handling, symlink handling, and a codesign/notarization verify + re-sign (or an explicit refusal) flow.",
+    "Safety guard only (scripts/shall-updates.mjs): a real app-bundle updater still does not exist. D08 is NOT complete as an updater; the claim is limited to fail-closed refusal with the signature preserved.",
     "The installed app is only read (cp clone/copy) and never written; every root/candidate is under one mkdtemp dir. No server, port, network, owner profile or real application-support dir is touched.",
-    "The minimal bundle is the repo template app (Info.plist 3.0.0, launcher, Shall.icns) plus one runtime content file, ad-hoc signed by the test with codesign; it is not the full packaged runtime and not notarized. The real full bundle is exercised in phase 1 (symlink blocked).",
+    "The minimal bundle is the repo template app (Info.plist 3.0.0, launcher, Shall.icns) plus one runtime content file, ad-hoc signed by the test with codesign; it is not the full packaged runtime and not notarized. The real full bundle is exercised in phase 1 (refused before the symlink gate).",
     "Phase 2 uses initializeInstall to write the signed bundle bytes into <root>/app, then restores the launcher 0755 mode; the engine has no adopt/import API, so this receipt is a test fixture, not an engine-supported path.",
     "Codesign verification is macOS-only. On non-macOS the opt-in run fails at plutil/codesign rather than claiming a pass. Default run is a clean skip.",
-    "No payload content is executed; artifact hashes only are verified. The apply failure/rollback path mid-swap is covered by v64-updates.test.js, not here.",
-    "The captured codesign error text is a bounded tail; the signature files hashes prove the no-re-sign conclusion."
+    "No payload content is executed; artifact hashes only are verified. Plain content apply/rollback is covered by v64-updates.test.js and v64-appbundle-refuse.test.js; the default-run v64-appbundle-refuse.test.js additionally covers apply-time re-checks after the tree changes and legacy pending consent for bundle-target candidates.",
+    "The signature files hashes and codesign --verify exit 0 prove the signature was preserved; the refusal means no re-sign is attempted at all."
   ]
 }
