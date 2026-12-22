@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-266 — Round 68: live offline outbox E2E + 22/22 opt-in sweep; 1865 tests
+
+**Status: goal round 68; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w152 (`cb6e1d3`): offline outbox live Chromium 1/1 pass in main: CSS indicator visibility + resolved discard action/count fixes; online send, offline indicator, offline-event+aborted prompt POST enqueue same commandId/payload, duplicate suppression, no payload/token DOM/storage, online flush one row, accept-server conflict no resend, failed discard clears actions; 8 screenshots; cleaned reports.
+- Merged w154 (`06d24eb`): all 22 opt-in gates + optional playwright probe 23/23 runs pass, 48/48 node tests, 315.5s, npm test 1877/1853/0/24, no defects; includes provider UI & live qwen unload cleanup. Merged w153 registers at 8c239d2 (11 Passed/1P*/25 Partial/39 Pending/3 Blocked; O02 Partial; D08 Partial prototype).
+- Full suite **1865 tests, 1840 pass, 0 fail, 25 skipped**. No active workers.
+
 ## CP-2026-12-22-265 — Round 67: live idle model unload, cold-load defaults, signed-bundle updater prototype; 1864 tests
 
 **Status: goal round 67; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
