@@ -1,140 +1,194 @@
-# V6.4 Backup & Recovery — migration 0064, emergency runtime tables, excluded stores
+# V6.4 Backup & Recovery — 0064, emergency runtime tables, auxiliary profile stores
 
 **Worker:** `w106-backup-recovery` · **Branch:** `swarm/v64-backup-recovery` · **Base:** `816cf38`
+**Prior commit:** `7bf9947` (fixture + evidence) · **Follow-up base:** `7bf9947`
 **Worktree:** `.worktrees/worker-106-backup-recovery`
 **Timeline:** tree `tree-4f4d64d567ae884a` · task `v64-backup-recovery`
 **Date:** 2026-12-22 (Asia/Dubai)
-**Status:** **VERIFIED_TEST (synthetic mkdtemp profile only)** — not merged, not a live/off-device restore.
+**Status:** **VERIFIED_TEST (synthetic mkdtemp profiles only)** — not merged; no live owner profile, no off-device or in-place restore.
 
-## Scope (only these files changed)
+## Scope
 
-- `scripts/verify-backup-roundtrip.mjs` — additive fixture: creates the runtime emergency schema, seeds
-  its four tables, and reads them back in the critical-state comparison.
-- `apps/local-runtime/test/v64-backup-recovery.test.js` — new focused test + evidence writer.
-- `reports/evidence/v64-backup-recovery-2026-12-22.json` — committed evidence (36/36 checks).
+Follow-up changes (on top of `7bf9947`):
+
+- `packages/shall-backup/src/index.js` — auxiliary profile-store collection + validation,
+  manifest entries/hashes, encrypted payload entries, verify/restore checks.
+- `packages/shall-backup/test/auxiliary-profile-stores.test.js` — new library tests (7).
+- `apps/local-runtime/test/v64-backup-recovery.test.js` — previous gaps now asserted as covered.
+- `scripts/verify-backup-roundtrip.mjs` — shared full-state fixture now also seeds/validates the
+  two auxiliary stores and adds two roll-up checks.
+- `scripts/backup.mjs` — operator output lists included/missing auxiliary stores.
+- `reports/evidence/v64-backup-recovery-2026-12-22.json` — regenerated evidence.
 - `docs/implementation/workstreams/v64-backup-recovery.md` — this handoff.
 
-No change to `packages/shall-backup/src/index.js`, `scripts/backup.mjs`, `app.js`, `v3-client.js`, any
-migration, package.json or the owner DB. No live owner profile was opened; all state was under
-`mkdtemp(os.tmpdir())` and removed in `finally`.
+No changes to `app.js`, `v3-client.js`, any migration, package.json, or an owner DB. No package
+dependency was added (`shall-backup` still imports only Node built-ins and `node:sqlite`).
 
 ## Verdict
 
-A fresh synthetic profile migrated through **all 64 migrations**, seeded with **169 non-empty tables /
-264 rows**, backed up, verified, restored and compared table-by-table passed **36/36 checks**:
+Synthetic full-state profile with **all 64 migrations**, **169 non-empty tables / 264 rows**,
+plus both auxiliary stores: **38/38 checks pass, verdict verified**.
 
 | Result | Value |
 |---|---|
-| Migrations in manifest and restored DB | **64** (`0001` … `0064_v64_resource_shares`) |
-| Tables (manifest = source = restored) | **169** (165 migration tables + 4 emergency runtime tables) |
-| Rows compared (row count + all-column content SHA-256) | **264**, all 169 tables match |
-| `PRAGMA integrity_check` / `PRAGMA foreign_key_check` | `ok` / **0** violations |
-| Restored DB SHA-256 = backup `dbSha256` | `a987e67aee728f75a56c00aecd91728416482a85fd6b3ef1755d561001e8133b` |
-| Archive | `bkp_…shallbak`, 3,227,880 bytes, AES-256-GCM |
-| Encrypted attachment files | 1 (`at_syn_1_synthetic-note.txt`), restored |
-| Manifest | 8 keys: `app, counts, createdAt, format, foundation, runtimes, schema, version`; **no row values or canaries** |
-| Pre-V6.4 backup (61 migrations) | verifies, restores at 61 (`ok`), then migrates 0062/0063/0064 → 64 with the tenant preserved |
-| Negative probes | wrong passphrase, ciphertext bit-flip, header corruption, truncation, inner payload-hash mismatch, validly re-encrypted corrupted SQLite DB and manifest migration-count mismatch all rejected without publishing a DB |
+| Migrations in manifest & restored DB | **64** (`0001` … `0064_v64_resource_shares`) |
+| Main-DB tables compared | **169** (165 migration tables + 4 emergency runtime tables), 264 rows, all match |
+| `PRAGMA integrity_check` / `foreign_key_check` | `ok` / **0** violations |
+| Restored DB SHA-256 | `9abdd1c63c5933e7651b69f74ddc762ad63d5f1d244ca1660e94684a1a7874d5` |
+| Archive | 3,262,586 bytes, AES-256-GCM |
+| `repair-audit.sqlite` | 24,576 bytes, SHA-256 `42629aa2…6315a3`, integrity `ok`, `repair_audit=1`, `repair_ledger=1`, restored byte-identically |
+| `plugin-connections.json` | 537 bytes, SHA-256 `e9058473…44ac0`, envelope v1, 1 scope / 1 connection, restored byte-identically |
+| Manifest | 9 keys incl. `auxiliaryStores`; carries names, sizes, SHA-256 and validation counts only — no `base64`, row content or markers |
+| Pre-V6.4 backup | 61 migrations → verifies, restores (`ok`), then migrates 0062/0063/0064 → 64 with tenant preserved |
+| Focused evidence checks | **38/38**, zero failed; negative probes include auxiliary tamper (2 new) |
 
-Evidence file: `reports/evidence/v64-backup-recovery-2026-12-22.json`
-(`generatedAt 2026-12-22T01:06:51.206Z`, `verdict: verified`, `checksPassed: 36`, `checksTotal: 36`).
+Evidence: `reports/evidence/v64-backup-recovery-2026-12-22.json`
+(`generatedAt 2026-12-22T01:14:47.587Z`, `verdict: verified`).
 
-## What was added to the shared full-state roundtrip
+## Auxiliary-store contract (new)
 
-`seedFullApplicationState()` now calls `ensureEmergencySchema(db)` (imported from
-`packages/shall-product/src/emergencyControl.js`) after seeding the migration tables, then inserts
-representative rows so the existing "every table non-empty" invariant covers the runtime schema:
+The allow-list is exported as `AUXILIARY_STORE_DEFINITIONS` from `@shall/shall-backup`:
 
-- `emergency_stops` — 1 (`pause_workspace`, scope `workspace:w_syn`, status `resumed`)
-- `emergency_freeze_scopes` — 1 (`workspace:w_syn`)
-- `emergency_stop_targets` — 1 (`prompt_run:pr_syn_1`, effect `cancelled`)
-- `emergency_stop_events` — 2 (`requested`, `resumed`)
+| name (exact, relative to `dirname(dbPath)`) | kind | validation |
+|---|---|---|
+| `repair-audit.sqlite` | `repair-audit-sqlite` | SQLite `PRAGMA integrity_check == ok`; required tables `repair_audit` and `repair_ledger`; row count for every user table |
+| `plugin-connections.json` | `plugin-connections-metadata` | JSON envelope `format=shall.plugin-connections.metadata`, `version=1`; allow-listed top-level/scope/state keys; all state arrays; no credential-like field name anywhere (recursive camelCase-aware scan); counts scopes/attempts/connections/audit entries |
 
-The stop is `resumed` on purpose: its dispatch-freeze triggers must not block the restored app's boot.
-`readCriticalState()` now also returns these four row sets (guarded by `sqlite_master` so it still works
-on a pre-V6.4 or never-booted DB). The full-state evidence's stale hard-coded "58 tables" defect title
-now uses the observed table count.
+### Manifest / payload shapes
 
-Verification after this change: `node --test packages/shall-backup/test/app-state-roundtrip.test.js`
-→ **11/11 sub-tests pass**, and the seed invariant now covers **169 non-empty tables**.
-`node --test packages/shall-backup/test/*.test.js` → **34/34 pass**.
+`manifest.auxiliaryStores` (plaintext, no file bytes):
 
-## Coverage matrix
+```json
+{
+  "name": "repair-audit.sqlite",
+  "kind": "repair-audit-sqlite",
+  "present": true,
+  "bytes": 24576,
+  "sha256": "<64 hex>",
+  "validation": { "integrity": "ok", "tables": [
+    { "name": "repair_audit", "rows": 1 }, { "name": "repair_ledger", "rows": 1 }
+  ] }
+}
+```
 
-| Area | Where it lives | Backed up by `shall-backup`? | Verified here |
-|---|---|---|---|
-| All 64 migrations / schema_migrations | main DB | **Yes** | Manifest list = source list = restored list; count 64; restore validates manifest count |
-| `shall_resource_shares` + `shall_resource_share_audit` (0064) | main DB | **Yes** | 1 + 1 rows; digest (rows/columns/content hash) match |
-| V6.4 identity tables (0062) and V65 goals tables (0063) | main DB | **Yes** (already in shared fixture) | Included in all-table digest comparison |
-| `emergency_stops`, `emergency_freeze_scopes`, `emergency_stop_targets`, `emergency_stop_events` | main DB, created lazily by `ensureEmergencySchema()` — **not a migration** | **Yes, if present before the backup** | 1/1/1/2 rows; digest match; specific reason/summary/share fields read back |
-| `<dataDir>/attachments/**` | files | **Yes**, encrypted in the payload with per-file SHA-256 | 1 file; metadata + bytes restored |
-| `<dataDir>/repair-audit.sqlite` (`repair_audit` + `repair_ledger`) | separate SQLite DB | **NO** | Present in source with synthetic rows; absent from payload files, manifest, and restored dir |
-| `<dataDir>/plugin-connections.json` | separate 0600 JSON metadata store | **NO** | Present in source with synthetic metadata; absent from payload files, manifest, and restored dir |
-| OS keychain / vault credentials | external to profile | **NO (intentional)** | Out of scope |
+`plugin-connections.json` uses the same entry shape with
+`validation: { format, version, scopes, attempts, connections, auditEntries }`.
 
-## Gaps (reported, not fixed in this workstream)
+A missing optional store is still represented: `{ "name", "kind", "present": false }` — no
+`bytes`/`sha256`/`validation`, and no payload entry.
 
-1. **`repair-audit.sqlite` is not backed up (medium).** `shall-backup` snapshots only the main `dbPath`
-   plus regular files under `<dataDir>/attachments`. The repair audit/ledger DB is a sibling of the owner
-   DB, so after restore the append-only repair audit trail and idempotency ledger are gone. This confirms
-   the open question in `docs/implementation/workstreams/v64-repair-api.md` (Integration note 5).
-   Suggested follow-up: an explicit auxiliary-store allow-list in `shall-backup` (with per-file hash in
-   the encrypted payload and a named `stores`/`files` section in the manifest), or fold the repair audit
-   tables into the main DB via a migration.
-2. **`plugin-connections.json` is not backed up (medium).** It is connection *metadata* (not secrets) in
-   the profile data dir, outside `attachments/`. After restore, connected-account metadata and the
-   pending-attempt index disappear and a Keychain item can be orphaned. Suggested fix: include it in the
-   same explicit auxiliary-store allow-list (hash + restored mode 0600). Credentials remain in the OS
-   vault and should stay out.
-3. **Emergency schema is not migration-versioned (low).** `ensureEmergencySchema()` creates the four
-   tables/triggers at boot. A backup of a profile that never booted (or never called it) lacks them; the
-   64-row `schema_migrations` count and manifest don't describe this runtime DDL. Backups after any
-   boot do include them (proved). Consider promoting them to a migration or recording runtime schema
-   versions in the manifest.
-4. **`BACKUP-DEF-04` remains (low).** The manifest lists all 169 table names and 64 migration names but
-   `counts` still has only the hard-coded 9 tables, and there is no per-file manifest in the plaintext
-   manifest (attachment hashes are checked inside the encrypted payload).
-5. **Other lazily-created main-DB tables are not exercised by the shared fixture** (e.g.
-   `cloud_connections`, `reality_receipts`). If they exist they are inside the main DB snapshot and
-   therefore backed up, but this run does not assert their rows.
-6. **Pre-V6.4 compatibility is synthetic.** A DB at migrations 0001–0061 was built with the current
-   migration runner (not an actual historical `.shallbak`); it verifies/restores and upgrades forward
-   cleanly. Current `shall-backup` code was unchanged, so the archive format is unaffected.
+Encrypted payload gains `auxiliaryStores: [{ ...manifestEntry, base64 }]` (only for `present:true`).
+`verifyBackup` returns `auxiliaryFileCount` and `auxiliaryStores` summaries (name, bytes, sha256,
+validation); `restoreBackup` returns `auxiliaryStoresRestored`.
 
-## Negative probes covered by the new test
+### Missing / corrupt / unsafe handling
 
-- wrong passphrase (verify + restore; target dir not created)
-- ciphertext bit-flip, archive-header corruption, truncation (`verifyBackup` rejects)
-- valid-GCM payload whose `dbBase64` was changed without updating `dbSha256` → `backup payload hash mismatch`
-- valid-GCM **and recomputed `dbSha256`** but corrupted SQLite header → `verifyBackup` returns ok;
-  `restoreBackup` rejects via the DB open/`integrity_check`, leaves no published DB and no `.restore-*.tmp`
-- valid-GCM DB + manifest migration count reduced to 63 → `verifyBackup` returns ok; `restoreBackup`
-  rejects `restored database migration count 64 does not match backup manifest 63`, no DB published
+- **Missing** file: backup succeeds; manifest records `present:false`; restore creates nothing.
+- **Present and valid**: bytes are read once, validated from those exact bytes, encrypted in the
+  payload, and hashed/summarised in the manifest.
+- **Present but corrupt/unsafe**: `createBackup` throws (fail-closed, no archive and no `.snapshot.db`
+  left). Cases: non-SQLite / failed integrity / missing `repair_ledger`, invalid JSON, wrong envelope,
+  unexpected fields, credential-like field (e.g. `accessToken`), symlink or non-regular file,
+  >64 MiB per store.
+- **Archive tamper**: `verifyBackup` recomputes SHA-256/size, cross-checks payload vs manifest
+  validation, **re-validates the decoded bytes** (SQLite integrity/counts or JSON envelope/secret
+  scan), and rejects missing/extra/duplicate/unknown store entries. `restoreBackup` calls the same
+  validation before creating its target directory.
+- **Restore conflicts**: an existing target file with the same bytes is accepted (idempotent);
+  different bytes or a symlink/non-regular target is refused without overwriting. Auxiliary files
+  written before a later failure are removed with the temp DB. Restored aux files are re-hashed and
+  written mode `0600`.
+- **No vault/keychain secrets**: only the two exact allow-listed files are read. Arbitrary
+  data-dir credential files (tested with `vault-secrets.json` and `.env`) never enter the payload,
+  manifest or restored directory. `plugin-connections.json` validation additionally refuses a
+  credential-like field name and requires the known metadata envelope. Credentials remain in the OS
+  vault/keychain, which is intentionally not backed up.
+- **Backward compatibility**: archives without `auxiliaryStores` in payload/manifest verify and
+  restore exactly as before (tested by deleting both fields from a new archive and re-encrypting).
 
-## Reproduce
+## Coverage (full-state evidence)
+
+| Area | In backup? | Verified |
+|---|---|---|
+| 64 migrations / schema + all 169 main-DB tables | Yes | manifest list = source = restored; 264 rows content-hash match; restore validates migration count |
+| 0064 `shall_resource_shares` + `shall_resource_share_audit` | Yes | 1 + 1 rows match |
+| V6.4 identity tables (0062), V65 goals tables (0063) | Yes | included in all-table digest |
+| 4 runtime `emergency_*` tables (`ensureEmergencySchema`, **not** a migration) | Yes if present before backup | 1 stop / 1 freeze-scope / 1 target / 2 events match; stored in main DB |
+| `<dataDir>/attachments/**` | Yes | encrypted; 1 file; restored bytes/metadata match |
+| `<dataDir>/repair-audit.sqlite` | **Yes (new)** | manifest entry + hash + integrity + `repair_audit`/`repair_ledger` counts; restored byte-identical |
+| `<dataDir>/plugin-connections.json` | **Yes (new)** | manifest entry + hash + safe envelope/counts; restored byte-identical, mode 0600 |
+| OS keychain/vault, other data-dir files | No (by design) | explicitly not read/included |
+
+The shared `scripts/verify-backup-roundtrip.mjs` now creates both auxiliary stores after seeding the
+main DB, records their source hashes, checks the manifest entries/validation after `verifyBackup`,
+checks restored bytes + SQLite integrity/row counts before app boot, and adds
+`auxiliaryStoresManifestMatchesSource` and `auxiliaryStoresRestoredByteIdentical` roll-up checks.
+It also updates the limitations/not-claimed text. The old stale `backup-restore-full-state-…`
+report was not edited (outside this branch's file scope).
+
+## Tests run (final follow-up)
 
 ```bash
 cd .worktrees/worker-106-backup-recovery
 
-# focused test (default: no repo writes)
-node --test apps/local-runtime/test/v64-backup-recovery.test.js
+# backup library suite (34 previous + 7 new = 41)
+node --test packages/shall-backup/test/*.test.js
+# → tests 41 · pass 41 · fail 0
 
-# regenerate committed evidence
+# focused V6.4 backup/recovery evidence
 SHALL_V64_BACKUP_RECOVERY_EVIDENCE=1 \
   node --test apps/local-runtime/test/v64-backup-recovery.test.js
+# → pass 1 top-level · 38 internal checks · verdict verified · 169 tables · 264 rows · 64 migrations
 
-# shared full-state roundtrip + backup package suite
-node --test packages/shall-backup/test/app-state-roundtrip.test.js
-node --test packages/shall-backup/test/*.test.js
+# shared full-state roundtrip (app-state-roundtrip) — 11/11 passed after aux addition
+
+# full local-runtime suite
+cd apps/local-runtime && node --test test/*.test.js
+# → tests 699 · pass 689 · fail 0 · skipped 10
 ```
 
-The focused test accepts `SHALL_V64_BACKUP_RECOVERY_EVIDENCE=<absolute path>` to write elsewhere;
-without the env var it writes nothing. It never reads or writes a live profile.
+**Worktree note:** this worktree has no installation of its own. A gitignored, uncommitted
+`node_modules/@shall/shall-backup -> ../../packages/shall-backup` symlink was created locally so
+`@shall/shall-backup` resolves to this worktree's edited source rather than the parent checkout's
+`node_modules`. The integrator's merged tree already links workspace packages normally.
 
-## Integration notes
+## New library tests (`auxiliary-profile-stores.test.js`, 7)
 
-- Only additive script/test/doc/evidence changes; no library semantics to merge.
-- The pre-existing `reports/evidence/backup-restore-full-state-2026-12-21.json` is a 13-migration report
-  and is intentionally untouched (outside this worker's file scope). The main runner can be re-run by
-  the integrator to refresh it; after this change its fixture has 169 tables and includes emergency rows.
-- Branch not merged/pushed; integrator owns merge order.
+1. present valid stores: encrypted payload, manifest hashes/validation, no bytes/markers in
+   manifest, restore is byte-identical, audit rows read back, metadata readable, arbitrary vault
+   files excluded.
+2. both missing: manifest `present:false`, restore creates none.
+3. one present / one missing: only the present store is carried/restored.
+4. corrupt/unsafe source: invalid JSON, credential field, unsupported envelope, non-SQLite audit,
+   missing ledger table, symlink — all fail `createBackup` with no archive/snapshot.
+5. tampered archive: payload bytes, manifest hash, missing payload entry, absent-entry payload,
+   manifest row count mismatch, invalid SQLite with updated hashes, actual row-count mismatch,
+   secret-injected metadata — all rejected before a restore target exists.
+6. restore conflict: different existing aux file refused, partial new file cleaned, DB not
+   published, dangling-symlink target not written through.
+7. legacy archive without `auxiliaryStores` fields still verifies/restores.
+
+## Remaining limits / not claimed
+
+- Synthetic mkdtemp profiles only; no live owner DB, browser/UI, scheduler, off-device destination,
+  restore-in-place or disaster-recovery drill.
+- Auxiliary SQLite is copied **byte-for-byte after validation** (not `VACUUM INTO`). The drill closed
+  source stores first and did not exercise concurrent repair-audit writers or an uncheckpointed
+  `-wal`/`-shm` sidecar. Existing `repair-audit.sqlite` writers use SQLite's default rollback journal.
+- Main DB remains the VACUUM snapshot; attachments and auxiliary bytes are copied directly.
+- `plugin-connections.json` validation is an envelope allow-list plus secret-like key-name scan;
+  allowed fields are not deep-validated against the connection lifecycle. It relies on the producer's
+  no-secrets contract (credentials in the OS vault). A tampered file with a secret value inside an
+  allowed text field is not detectable by key name alone.
+- Fail-closed source validation: one corrupt/unsafe optional auxiliary store blocks the whole backup
+  until fixed or removed; it is never silently dropped. Missing stores are allowed.
+- `BACKUP-DEF-04` remains: `manifest.counts` still has only the 9 hard-coded tables (all 169 table
+  names and 64 migration names are present). Attachment file hashes remain only inside the encrypted
+  payload; auxiliary store hashes are now in the plaintext manifest. Per-file manifest entries for
+  attachments were not added (out of follow-up scope).
+- Other lazily-created main-DB tables (e.g. `cloud_connections`, `reality_receipts`) are not
+  exercised by the shared fixture; if present they are inside the main DB snapshot but not asserted.
+- Pre-V6.4 compatibility uses a synthetic schema at migrations 0001–0061 built with the current
+  migration runner, plus a synthetic legacy archive without auxiliary fields; no historical archive
+  was available.
+- Timings are single-run observations, not performance guarantees.

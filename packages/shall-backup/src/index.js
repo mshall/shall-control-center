@@ -11,13 +11,201 @@
 
 import { createHash, randomBytes, scryptSync, createCipheriv, createDecipheriv } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync, renameSync, lstatSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync, existsSync, renameSync, lstatSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 const MAGIC = 'SHALLBACKUP1';
+const AUXILIARY_MAX_BYTES = 64 * 1024 * 1024;
+
+/**
+ * The ONLY profile files (besides attachments) that a backup may carry.
+ * They are matched by exact name relative to the directory holding dbPath.
+ * Anything else in that directory is deliberately not backed up.
+ */
+export const AUXILIARY_STORE_DEFINITIONS = Object.freeze([
+  Object.freeze({ name: 'repair-audit.sqlite', kind: 'repair-audit-sqlite' }),
+  Object.freeze({ name: 'plugin-connections.json', kind: 'plugin-connections-metadata' }),
+]);
+const REPAIR_AUDIT_REQUIRED_TABLES = Object.freeze(['repair_audit', 'repair_ledger']);
+const CONNECTION_METADATA_FORMAT = 'shall.plugin-connections.metadata';
+const CONNECTION_METADATA_VERSION = 1;
+const SECRET_KEY_PARTS = new Set([
+  'token', 'tokens', 'secret', 'secrets', 'password', 'passphrase', 'authorization',
+  'cookie', 'cookies', 'verifier', 'nonce', 'apikey', 'privatekey', 'clientsecret',
+]);
 
 function sha256(buf) { return createHash('sha256').update(buf).digest('hex'); }
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function quoteSqliteIdentifier(name) {
+  return `"${String(name).replaceAll('"', '""')}"`;
+}
+
+function keyParts(key) {
+  return String(key)
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
+/** Reject credential-looking field names before they can enter an archive. */
+function findSecretLikeKeys(value, path = '', found = []) {
+  if (found.length >= 8) return found;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      findSecretLikeKeys(item, path, found);
+      if (found.length >= 8) break;
+    }
+    return found;
+  }
+  if (!isPlainObject(value)) return found;
+  for (const [key, child] of Object.entries(value)) {
+    const childPath = path ? `${path}.${key}` : key;
+    if (keyParts(key).some((part) => SECRET_KEY_PARTS.has(part))) found.push(childPath);
+    if (found.length >= 8) break;
+    findSecretLikeKeys(child, childPath, found);
+    if (found.length >= 8) break;
+  }
+  return found;
+}
+
+/** Validate a repair audit DB from the exact bytes that would be archived. */
+function validateRepairAuditBytes(bytes) {
+  const dir = mkdtempSync(join(tmpdir(), 'shall-aux-audit-'));
+  const path = join(dir, 'repair-audit.sqlite');
+  let db = null;
+  try {
+    writeFileSync(path, bytes, { mode: 0o600 });
+    try {
+      db = new DatabaseSync(path, { readOnly: true });
+      const integrity = db.prepare('PRAGMA integrity_check').all().map((row) => Object.values(row)[0]);
+      if (integrity.length !== 1 || integrity[0] !== 'ok') {
+        throw new Error(`repair-audit.sqlite integrity_check failed: ${integrity.join('; ')}`);
+      }
+      const names = db.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      ).all().map((row) => row.name);
+      for (const required of REPAIR_AUDIT_REQUIRED_TABLES) {
+        if (!names.includes(required)) throw new Error(`repair-audit.sqlite is missing required table ${required}`);
+      }
+      const tables = names.map((name) => ({
+        name, rows: db.prepare(`SELECT COUNT(*) AS c FROM ${quoteSqliteIdentifier(name)}`).get().c,
+      }));
+      return { integrity: 'ok', tables };
+    } catch (error) {
+      if (error instanceof Error && /^repair-audit\.sqlite (integrity_check failed|is missing required table)/.test(error.message)) {
+        throw error;
+      }
+      throw new Error('repair-audit.sqlite is not a valid SQLite audit store');
+    } finally {
+      try { db?.close(); } catch { /* already closed */ }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Validate that plugin-connections.json is the allow-listed metadata envelope
+ * and nothing credential-like. Credentials live only in the OS vault/keychain
+ * and must never be copied into a backup.
+ */
+function validateConnectionMetadataBytes(bytes) {
+  let doc;
+  try { doc = JSON.parse(bytes.toString('utf8')); } catch { throw new Error('plugin-connections.json is not valid JSON'); }
+  if (!isPlainObject(doc)) throw new Error('plugin-connections.json must be a JSON object');
+  if (doc.format !== CONNECTION_METADATA_FORMAT || doc.version !== CONNECTION_METADATA_VERSION) {
+    throw new Error('plugin-connections.json has an unsupported metadata envelope');
+  }
+  const topKeys = new Set(['format', 'version', 'updatedAt', 'scopes', 'attempts']);
+  for (const key of Object.keys(doc)) {
+    if (!topKeys.has(key)) throw new Error(`plugin-connections.json has an unexpected field: ${key}`);
+  }
+  if (!Array.isArray(doc.scopes) || !Array.isArray(doc.attempts)) {
+    throw new Error('plugin-connections.json scopes and attempts must be arrays');
+  }
+  const scopeKeys = new Set(['userKey', 'workspaceId', 'providerId', 'state']);
+  const stateKeys = new Set(['version', 'connections', 'defaults', 'audit', 'attempts']);
+  let connections = 0;
+  let auditEntries = 0;
+  for (const scope of doc.scopes) {
+    if (!isPlainObject(scope) || !isPlainObject(scope.state)) {
+      throw new Error('plugin-connections.json contains an invalid scope entry');
+    }
+    for (const key of Object.keys(scope)) {
+      if (!scopeKeys.has(key)) throw new Error(`plugin-connections.json has an unexpected scope field: ${key}`);
+    }
+    for (const key of Object.keys(scope.state)) {
+      if (!stateKeys.has(key)) throw new Error(`plugin-connections.json has an unexpected state field: ${key}`);
+    }
+    for (const field of ['connections', 'defaults', 'audit', 'attempts']) {
+      if (scope.state[field] !== undefined && !Array.isArray(scope.state[field])) {
+        throw new Error(`plugin-connections.json state.${field} must be an array`);
+      }
+    }
+    connections += Array.isArray(scope.state.connections) ? scope.state.connections.length : 0;
+    auditEntries += Array.isArray(scope.state.audit) ? scope.state.audit.length : 0;
+  }
+  const secretLikeKeys = findSecretLikeKeys(doc);
+  if (secretLikeKeys.length) {
+    throw new Error(`plugin-connections.json contains a credential-like field (${secretLikeKeys[0]}); refusing to back up non-metadata secrets`);
+  }
+  return {
+    format: doc.format,
+    version: doc.version,
+    scopes: doc.scopes.length,
+    attempts: doc.attempts.length,
+    connections,
+    auditEntries,
+  };
+}
+
+function validateAuxiliaryBytes(def, bytes) {
+  if (def.name === 'repair-audit.sqlite') return validateRepairAuditBytes(bytes);
+  if (def.name === 'plugin-connections.json') return validateConnectionMetadataBytes(bytes);
+  throw new Error(`unknown auxiliary profile store: ${def.name}`);
+}
+
+/**
+ * Optional, allow-listed auxiliary stores next to the DB. Missing files are
+ * recorded as present:false in the manifest. Present-but-invalid files fail
+ * the backup (never silently dropped); symlinks and oversized files are refused.
+ */
+function collectAuxiliaryStores(dataDir) {
+  const manifest = [];
+  const payload = [];
+  for (const def of AUXILIARY_STORE_DEFINITIONS) {
+    const abs = join(dataDir, def.name);
+    let stat;
+    try { stat = lstatSync(abs); } catch (error) {
+      if (error?.code === 'ENOENT') { manifest.push({ name: def.name, kind: def.kind, present: false }); continue; }
+      throw error;
+    }
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw new Error(`refusing non-regular auxiliary profile store: ${def.name}`);
+    }
+    if (stat.size > AUXILIARY_MAX_BYTES) {
+      throw new Error(`auxiliary profile store ${def.name} exceeds the ${AUXILIARY_MAX_BYTES} byte backup payload limit`);
+    }
+    const bytes = readFileSync(abs);
+    if (bytes.length !== stat.size) throw new Error(`auxiliary profile store ${def.name} changed while reading`);
+    const validation = validateAuxiliaryBytes(def, bytes);
+    const entry = {
+      name: def.name, kind: def.kind, present: true, bytes: bytes.length,
+      sha256: sha256(bytes), validation,
+    };
+    manifest.push(entry);
+    payload.push({ ...entry, base64: bytes.toString('base64') });
+  }
+  return { manifest, payload };
+}
 
 export function deriveKey(passphrase, salt) {
   assertPassphrase(passphrase);
@@ -51,7 +239,7 @@ export function decrypt(archive, passphrase) {
 }
 
 /** §145 portable recovery manifest, computed from real state only. */
-export function buildRecoveryManifest({ db, appVersion = '0.1.0' }) {
+export function buildRecoveryManifest({ db, appVersion = '0.1.0', auxiliaryStores = [] }) {
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((r) => r.name);
   const migrations = db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((r) => r.version);
   const counts = {};
@@ -65,6 +253,7 @@ export function buildRecoveryManifest({ db, appVersion = '0.1.0' }) {
     runtimes: { node: process.version, sqlite: 'node:sqlite' },
     schema: { migrations, tables },
     counts,
+    auxiliaryStores,
     createdAt: new Date().toISOString(),
   };
 }
@@ -113,6 +302,71 @@ function decodeAttachmentFiles(files) {
   return out;
 }
 
+/**
+ * Cross-check encrypted auxiliary-store bytes against the plaintext manifest
+ * (the manifest has no base64). Old archives without `auxiliaryStores` verify
+ * and restore exactly as before.
+ */
+function decodeAuxiliaryStores(parsed) {
+  const manifestEntries = parsed?.manifest?.auxiliaryStores;
+  const payloadEntries = parsed?.auxiliaryStores;
+  if (manifestEntries === undefined && payloadEntries === undefined) return [];
+  if (!Array.isArray(manifestEntries) || !Array.isArray(payloadEntries)) {
+    throw new Error('backup auxiliary store manifest is invalid');
+  }
+  if (manifestEntries.length === 0 && payloadEntries.length === 0) return [];
+  const definitions = new Map(AUXILIARY_STORE_DEFINITIONS.map((def) => [def.name, def]));
+  if (manifestEntries.length !== definitions.size) throw new Error('backup auxiliary store manifest is incomplete');
+
+  const payloadByName = new Map();
+  for (const entry of payloadEntries) {
+    if (!isPlainObject(entry)) throw new Error('backup auxiliary store payload entry is invalid');
+    const def = definitions.get(entry.name);
+    if (!def) throw new Error(`unknown auxiliary store in backup payload: ${String(entry.name)}`);
+    if (payloadByName.has(entry.name)) throw new Error(`duplicate auxiliary store in backup payload: ${entry.name}`);
+    if (entry.kind !== def.kind) throw new Error(`backup auxiliary store kind mismatch: ${entry.name}`);
+    payloadByName.set(entry.name, entry);
+  }
+
+  const out = [];
+  const seenManifest = new Set();
+  for (const entry of manifestEntries) {
+    if (!isPlainObject(entry)) throw new Error('backup auxiliary store manifest entry is invalid');
+    const def = definitions.get(entry.name);
+    if (!def) throw new Error(`unknown auxiliary store in manifest: ${String(entry.name)}`);
+    if (seenManifest.has(entry.name)) throw new Error(`duplicate auxiliary store in manifest: ${entry.name}`);
+    seenManifest.add(entry.name);
+    if (entry.kind !== def.kind) throw new Error(`backup auxiliary store kind mismatch: ${entry.name}`);
+    if (entry.present === false) {
+      if (payloadByName.has(entry.name)) throw new Error(`backup payload includes auxiliary store marked absent: ${entry.name}`);
+      continue;
+    }
+    if (entry.present !== true) throw new Error(`backup auxiliary store manifest entry is invalid: ${entry.name}`);
+    const payloadEntry = payloadByName.get(entry.name);
+    if (!payloadEntry) throw new Error(`backup payload is missing auxiliary store: ${entry.name}`);
+    const bytes = Buffer.from(String(payloadEntry.base64 ?? ''), 'base64');
+    if (bytes.length !== payloadEntry.bytes || sha256(bytes) !== payloadEntry.sha256) {
+      throw new Error(`backup auxiliary store integrity failed: ${entry.name}`);
+    }
+    if (bytes.length !== entry.bytes || payloadEntry.sha256 !== entry.sha256) {
+      throw new Error(`backup auxiliary store hash mismatch: ${entry.name}`);
+    }
+    if (!isDeepStrictEqual(payloadEntry.validation, entry.validation)) {
+      throw new Error(`backup auxiliary store validation metadata mismatch: ${entry.name}`);
+    }
+    const validation = validateAuxiliaryBytes(def, bytes);
+    if (!isDeepStrictEqual(validation, entry.validation)) {
+      throw new Error(`backup auxiliary store validation mismatch: ${entry.name}`);
+    }
+    out.push({ name: entry.name, kind: entry.kind, bytes, sha256: entry.sha256, validation });
+  }
+  if (out.length !== payloadByName.size) {
+    throw new Error('backup payload contains an auxiliary store not present in the manifest');
+  }
+  if (seenManifest.size !== definitions.size) throw new Error('backup auxiliary store manifest is incomplete');
+  return out;
+}
+
 /** Create an encrypted backup: consistent DB snapshot + manifest → one archive file. */
 export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
   // Validate before touching the filesystem. A failed passphrase check must
@@ -131,7 +385,8 @@ export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
     src = null;
     const dbBytes = readFileSync(snapshot);
     db = new DatabaseSync(snapshot);
-    const manifest = buildRecoveryManifest({ db });
+    const auxiliary = collectAuxiliaryStores(dirname(dbPath));
+    const manifest = buildRecoveryManifest({ db, auxiliaryStores: auxiliary.manifest });
     db.close();
     db = null;
     // Attachments live next to the DB under the runtime data directory. They
@@ -143,6 +398,7 @@ export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
       dbSha256: sha256(dbBytes),
       dbBase64: dbBytes.toString('base64'),
       files: attachmentFiles,
+      auxiliaryStores: auxiliary.payload,
     }));
     const archive = encrypt(payload, passphrase);
     const archivePath = join(outDir, `${id}.shallbak`);
@@ -150,6 +406,7 @@ export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
     result = {
       id, path: archivePath, bytes: archive.length, dbSha256: sha256(dbBytes), manifestCounts: manifest.counts,
       files: attachmentFiles.length, filesBytes: attachmentFiles.reduce((n, f) => n + f.size, 0),
+      auxiliaryStores: auxiliary.manifest,
     };
   } finally {
     try { src?.close(); } catch { /* already closed */ }
@@ -162,27 +419,39 @@ export function createBackup({ dbPath, outDir, passphrase, keepLast = 10 }) {
   return result;
 }
 
-export function verifyBackup(archivePath, passphrase) {
+function readVerifiedArchive(archivePath, passphrase) {
   const payload = decrypt(readFileSync(archivePath), passphrase); // GCM tag verifies integrity
   const parsed = JSON.parse(payload.toString());
   const ok = sha256(Buffer.from(parsed.dbBase64, 'base64')) === parsed.dbSha256;
   if (!ok) throw new Error('backup payload hash mismatch');
   const files = decodeAttachmentFiles(parsed.files);
-  return { ok: true, manifest: parsed.manifest, dbSha256: parsed.dbSha256, fileCount: files.length };
+  const auxiliaryStores = decodeAuxiliaryStores(parsed);
+  return { parsed, manifest: parsed.manifest, dbSha256: parsed.dbSha256, files, auxiliaryStores };
+}
+
+export function verifyBackup(archivePath, passphrase) {
+  const verified = readVerifiedArchive(archivePath, passphrase);
+  return {
+    ok: true,
+    manifest: verified.manifest,
+    dbSha256: verified.dbSha256,
+    fileCount: verified.files.length,
+    auxiliaryFileCount: verified.auxiliaryStores.length,
+    auxiliaryStores: verified.auxiliaryStores.map((store) => ({
+      name: store.name, bytes: store.bytes.length, sha256: store.sha256, validation: store.validation,
+    })),
+  };
 }
 
 /** Restore a backup into a target directory. Returns the restored db path. */
 export function restoreBackup(archivePath, passphrase, targetDir) {
-  const { manifest } = verifyBackup(archivePath, passphrase);
-  const parsed = JSON.parse(decrypt(readFileSync(archivePath), passphrase).toString());
-  if (sha256(Buffer.from(parsed.dbBase64, 'base64')) !== parsed.dbSha256) throw new Error('backup payload hash mismatch');
-  const files = decodeAttachmentFiles(parsed.files);
+  const { manifest, files, auxiliaryStores, parsed } = readVerifiedArchive(archivePath, passphrase);
   mkdirSync(targetDir, { recursive: true });
   const out = join(targetDir, 'shall-control-center.db');
   const tmp = join(targetDir, `.restore-${randomUUID()}.tmp`);
   writeFileSync(tmp, Buffer.from(parsed.dbBase64, 'base64'));
   let db = null;
-  const createdAttachments = [];
+  const createdFiles = [];
   try {
     // Validate the restored database before publishing the final filename.
     db = new DatabaseSync(tmp);
@@ -213,15 +482,39 @@ export function restoreBackup(archivePath, passphrase, targetDir) {
         }
         mkdirSync(dirname(outFile), { recursive: true });
         writeFileSync(outFile, file.bytes);
-        createdAttachments.push(outFile);
+        createdFiles.push(outFile);
+      }
+    }
+    for (const store of auxiliaryStores) {
+      const outFile = join(targetDir, store.name);
+      let existingStat = null;
+      try { existingStat = lstatSync(outFile); } catch (error) {
+        if (error?.code !== 'ENOENT') throw error;
+      }
+      if (existingStat) {
+        if (existingStat.isSymbolicLink() || !existingStat.isFile()) {
+          throw new Error(`refusing non-regular restore auxiliary store target: ${store.name}`);
+        }
+        if (sha256(readFileSync(outFile)) !== store.sha256) {
+          throw new Error(`restore auxiliary store target exists with different bytes: ${store.name}`);
+        }
+        continue;
+      }
+      writeFileSync(outFile, store.bytes, { mode: 0o600 });
+      createdFiles.push(outFile);
+      if (sha256(readFileSync(outFile)) !== store.sha256) {
+        throw new Error(`restored auxiliary store hash mismatch: ${store.name}`);
       }
     }
     renameSync(tmp, out);
-    return { restored: out, migrations, manifestCounts: manifest.counts, filesRestored: files.length };
+    return {
+      restored: out, migrations, manifestCounts: manifest.counts, filesRestored: files.length,
+      auxiliaryStoresRestored: auxiliaryStores.length,
+    };
   } catch (error) {
     try { db?.close(); } catch { /* already closed */ }
     try { rmSync(tmp, { force: true }); } catch { /* best effort */ }
-    for (const file of createdAttachments) { try { rmSync(file, { force: true }); } catch { /* best effort */ } }
+    for (const file of createdFiles) { try { rmSync(file, { force: true }); } catch { /* best effort */ } }
     throw error;
   }
 }

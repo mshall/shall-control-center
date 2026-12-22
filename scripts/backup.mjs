@@ -16,4 +16,13 @@ if (!passphrase) {
 const outDir = process.env.SHALL_BACKUP_DIR ?? join(root, 'backups');
 const b = createBackup({ dbPath: join(root, 'data', 'shall-control-center.db'), outDir, passphrase });
 console.log(`backup ${b.id} created (${b.bytes} bytes, sha256 ${b.dbSha256.slice(0, 16)}…)`);
+const auxiliary = b.auxiliaryStores ?? [];
+const presentAuxiliary = auxiliary.filter((store) => store.present);
+const missingAuxiliary = auxiliary.filter((store) => !store.present);
+console.log(`auxiliary profile stores included: ${presentAuxiliary.length
+  ? presentAuxiliary.map((store) => `${store.name} (${store.bytes} bytes, sha256 ${store.sha256.slice(0, 16)}…)`).join(', ')
+  : 'none present'}`);
+if (missingAuxiliary.length) {
+  console.log(`auxiliary profile stores not present: ${missingAuxiliary.map((store) => store.name).join(', ')}`);
+}
 console.log(`archives retained: ${listBackups(outDir).length}`);

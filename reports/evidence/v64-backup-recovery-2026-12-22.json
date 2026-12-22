@@ -1,6 +1,6 @@
 {
   "schema": "shall.v64-backup-recovery-evidence.v1",
-  "generatedAt": "2026-12-22T01:06:51.206Z",
+  "generatedAt": "2026-12-22T01:14:47.587Z",
   "verdict": "verified",
   "status": "FIXTURE_TESTED — synthetic mkdtemp profile only; no live owner data",
   "verifier": "apps/local-runtime/test/v64-backup-recovery.test.js",
@@ -9,7 +9,7 @@
     "platform": "darwin",
     "arch": "arm64",
     "branch": "swarm/v64-backup-recovery",
-    "headAtRun": "816cf380e977ec5af737a43885de9997a7bb6b5d"
+    "headAtRun": "7bf9947f0ccdb7438bf9693d37e5e4d8dbdf2d3c"
   },
   "scope": {
     "tempState": "mkdtemp under OS temp, removed in finally; manifest stores basenames only",
@@ -27,10 +27,11 @@
     "migration0064Included": true,
     "manifestMigrationsMatchSource": true,
     "manifestTablesMatchSource": true,
-    "manifestIsSchemaMetadataOnly": {
+    "manifestIsMetadataOnly": {
       "ok": true,
       "detail": [
         "app",
+        "auxiliaryStores",
         "counts",
         "createdAt",
         "format",
@@ -54,6 +55,82 @@
         "fileCount": 1
       }
     },
+    "auxiliaryManifestValidated": {
+      "ok": true,
+      "detail": {
+        "auxiliaryManifestEntries": [
+          {
+            "name": "repair-audit.sqlite",
+            "kind": "repair-audit-sqlite",
+            "present": true,
+            "bytes": 24576,
+            "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+            "validation": {
+              "integrity": "ok",
+              "tables": [
+                {
+                  "name": "repair_audit",
+                  "rows": 1
+                },
+                {
+                  "name": "repair_ledger",
+                  "rows": 1
+                }
+              ]
+            }
+          },
+          {
+            "name": "plugin-connections.json",
+            "kind": "plugin-connections-metadata",
+            "present": true,
+            "bytes": 537,
+            "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+            "validation": {
+              "format": "shall.plugin-connections.metadata",
+              "version": 1,
+              "scopes": 1,
+              "attempts": 0,
+              "connections": 1,
+              "auditEntries": 0
+            }
+          }
+        ],
+        "verifySummary": [
+          {
+            "name": "repair-audit.sqlite",
+            "bytes": 24576,
+            "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+            "validation": {
+              "integrity": "ok",
+              "tables": [
+                {
+                  "name": "repair_audit",
+                  "rows": 1
+                },
+                {
+                  "name": "repair_ledger",
+                  "rows": 1
+                }
+              ]
+            }
+          },
+          {
+            "name": "plugin-connections.json",
+            "bytes": 537,
+            "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+            "validation": {
+              "format": "shall.plugin-connections.metadata",
+              "version": 1,
+              "scopes": 1,
+              "attempts": 0,
+              "connections": 1,
+              "auditEntries": 0
+            }
+          }
+        ]
+      }
+    },
+    "auxiliaryNotInAttachmentPaths": true,
     "all64MigrationTablesSeeded": true,
     "shareTablesExistAndNonEmpty": true,
     "emergencyTablesExistAndNonEmpty": true,
@@ -67,15 +144,21 @@
     "allTablesContentMatch": true,
     "allFourEmergencyTablesMatch": true,
     "resourceShareTablesMatch": true,
-    "repairAuditNotInPayload": true,
-    "connectionMetadataNotInPayload": true,
-    "repairAuditNotRestored": true,
-    "connectionMetadataNotRestored": true,
+    "restoredAuxiliaryStoresByteIdentical": true,
+    "restoredRepairAuditRowsIntegrity": {
+      "ok": true,
+      "detail": {
+        "repair_audit": 1,
+        "repair_ledger": 1
+      }
+    },
     "wrongPassphraseNoTargetDir": true,
     "corruptedDbSurvivesOuterHashCheck": true,
     "corruptedDbRejectedByRestore": true,
     "manifestMismatchSurvivesOuterChecks": true,
     "manifestMismatchRejectedByRestore": true,
+    "auxPayloadTamperRejected": true,
+    "auxManifestHashTamperRejected": true,
     "originalArchiveUnchangedAfterProbes": true,
     "preV64BackupVerifies": true,
     "preV64BackupRestores": true,
@@ -106,19 +189,159 @@
       "bytes": 537,
       "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
       "containsMarker": true
-    }
+    },
+    "manifestEntries": [
+      {
+        "name": "repair-audit.sqlite",
+        "kind": "repair-audit-sqlite",
+        "present": true,
+        "bytes": 24576,
+        "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+        "validation": {
+          "integrity": "ok",
+          "tables": [
+            {
+              "name": "repair_audit",
+              "rows": 1
+            },
+            {
+              "name": "repair_ledger",
+              "rows": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "plugin-connections.json",
+        "kind": "plugin-connections-metadata",
+        "present": true,
+        "bytes": 537,
+        "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+        "validation": {
+          "format": "shall.plugin-connections.metadata",
+          "version": 1,
+          "scopes": 1,
+          "attempts": 0,
+          "connections": 1,
+          "auditEntries": 0
+        }
+      }
+    ],
+    "manifestValid": true,
+    "payloadEntries": [
+      {
+        "name": "repair-audit.sqlite",
+        "kind": "repair-audit-sqlite",
+        "bytes": 24576,
+        "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+        "validation": {
+          "integrity": "ok",
+          "tables": [
+            {
+              "name": "repair_audit",
+              "rows": 1
+            },
+            {
+              "name": "repair_ledger",
+              "rows": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "plugin-connections.json",
+        "kind": "plugin-connections-metadata",
+        "bytes": 537,
+        "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+        "validation": {
+          "format": "shall.plugin-connections.metadata",
+          "version": 1,
+          "scopes": 1,
+          "attempts": 0,
+          "connections": 1,
+          "auditEntries": 0
+        }
+      }
+    ],
+    "restored": {
+      "repair-audit.sqlite": {
+        "present": true,
+        "bytes": 24576,
+        "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+        "byteIdenticalWithSource": true,
+        "integrity": "ok",
+        "rowCounts": {
+          "repair_audit": 1,
+          "repair_ledger": 1
+        },
+        "inManifest": true,
+        "inPayload": true
+      },
+      "plugin-connections.json": {
+        "present": true,
+        "bytes": 537,
+        "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+        "byteIdenticalWithSource": true,
+        "inManifest": true,
+        "inPayload": true
+      }
+    },
+    "restoredAllByteIdentical": true
   },
   "backup": {
-    "archiveFile": "bkp_2026-12-22T01-06-51-374Z_a12688.shallbak",
-    "archiveBytes": 3227880,
-    "archiveSha256": "4f158880b3837c5e491988d732a11427b981eb7f22e2c85d65867cda53c84bbf",
-    "dbSha256": "a987e67aee728f75a56c00aecd91728416482a85fd6b3ef1755d561001e8133b",
+    "archiveFile": "bkp_2026-12-22T01-14-47-898Z_1afa6f.shallbak",
+    "archiveBytes": 3262586,
+    "archiveSha256": "91f1ca217d08ed7528ec5e03f877efd304b79b49df6015a832d4ba961db5c9e6",
+    "dbSha256": "9abdd1c63c5933e7651b69f74ddc762ad63d5f1d244ca1660e94684a1a7874d5",
     "fileCount": 1,
     "payloadFilePaths": [
       "at_syn_1_synthetic-note.txt"
     ],
+    "auxiliaryFileCount": 2,
+    "auxiliaryManifestEntries": [
+      {
+        "name": "repair-audit.sqlite",
+        "kind": "repair-audit-sqlite",
+        "present": true,
+        "bytes": 24576,
+        "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+        "validation": {
+          "integrity": "ok",
+          "tables": [
+            {
+              "name": "repair_audit",
+              "rows": 1
+            },
+            {
+              "name": "repair_ledger",
+              "rows": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "plugin-connections.json",
+        "kind": "plugin-connections-metadata",
+        "present": true,
+        "bytes": 537,
+        "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+        "validation": {
+          "format": "shall.plugin-connections.metadata",
+          "version": 1,
+          "scopes": 1,
+          "attempts": 0,
+          "connections": 1,
+          "auditEntries": 0
+        }
+      }
+    ],
+    "auxiliaryPayloadNames": [
+      "plugin-connections.json",
+      "repair-audit.sqlite"
+    ],
     "manifestKeys": [
       "app",
+      "auxiliaryStores",
       "counts",
       "createdAt",
       "format",
@@ -146,6 +369,7 @@
     "manifestContainsCanaries": [],
     "archiveContainsPlaintext": [],
     "payloadKeys": [
+      "auxiliaryStores",
       "dbBase64",
       "dbSha256",
       "files",
@@ -155,7 +379,7 @@
   "tables": {
     "total": 169,
     "totalRows": 264,
-    "stateDigest": "e7b6f1cce0aa4b84041df9a28e34c01ee21faa1388ca8baa2d800d0a90889057",
+    "stateDigest": "fb31eefd135c4a791490ad861501439105723284cf60143d3600c12a201a2251",
     "migrationTables": 165,
     "runtimeEmergencyTables": 4,
     "emergencySchemaIsAMigration": false,
@@ -215,7 +439,7 @@
   "restore": {
     "migrations": 64,
     "migrationVersions": 64,
-    "dbSha256": "a987e67aee728f75a56c00aecd91728416482a85fd6b3ef1755d561001e8133b",
+    "dbSha256": "9abdd1c63c5933e7651b69f74ddc762ad63d5f1d244ca1660e94684a1a7874d5",
     "dbSha256MatchesBackup": true,
     "dbBytes": 2416640,
     "integrityCheck": "ok",
@@ -283,52 +507,35 @@
     "focusAllMatch": true,
     "restoredAuxFiles": [
       "attachments",
+      "plugin-connections.json",
+      "repair-audit.sqlite",
       "shall-control-center.db"
     ],
-    "restoredAuxAbsent": true
-  },
-  "gaps": {
-    "coveredByBackup": [
-      "<dataDir>/shall-control-center.db (all main-DB tables incl. emergency_*)",
-      "<dataDir>/attachments/** regular files"
-    ],
-    "notCoveredByBackup": [
-      {
-        "name": "repair-audit.sqlite",
-        "location": "<dataDir>/repair-audit.sqlite (separate SQLite DB: repair_audit + repair_ledger)",
-        "presentInSource": true,
-        "inPayloadFiles": false,
-        "markerInPayloadFiles": false,
-        "presentAfterRestore": false,
-        "manifestMentionsTable": false,
-        "cause": "shall-backup collects only the main dbPath plus regular files under <dataDir>/attachments; repair-audit.sqlite is neither.",
-        "impact": "After restore the repair audit/ledger history is missing (audit trail, idempotency ledger)."
+    "auxiliaryStoresRestored": 2,
+    "restoredAuxiliaryStores": {
+      "repair-audit.sqlite": {
+        "present": true,
+        "bytes": 24576,
+        "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+        "byteIdenticalWithSource": true,
+        "integrity": "ok",
+        "rowCounts": {
+          "repair_audit": 1,
+          "repair_ledger": 1
+        },
+        "inManifest": true,
+        "inPayload": true
       },
-      {
-        "name": "plugin-connections.json",
-        "location": "<dataDir>/plugin-connections.json (0600 JSON metadata store)",
-        "presentInSource": true,
-        "inPayloadFiles": false,
-        "markerInPayloadFiles": false,
-        "presentAfterRestore": false,
-        "cause": "It is a profile dataDir sibling of the DB, not under attachments/. Credentials are in the OS vault and are intentionally not in scope.",
-        "impact": "After restore connection metadata/pending-attempt index disappears; a connected account record can be lost / orphaned."
+      "plugin-connections.json": {
+        "present": true,
+        "bytes": 537,
+        "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+        "byteIdenticalWithSource": true,
+        "inManifest": true,
+        "inPayload": true
       }
-    ],
-    "reading": "GAP (not fixed in this workstream; scripts/backup.mjs + shall-backup only handle main DB + attachments).",
-    "existingDesignStatement": "docs/implementation/BACKUP_RESTORE_EVIDENCE.md already records \"Only SQLite plus regular files under <dataDir>/attachments are backed up; other data-directory files ... are not\".",
-    "followUp": "A future change to shall-backup should add an explicit auxiliary-store allow-list (or move these stores into the main DB) with their own per-file hashes in the encrypted payload; manifest should name included stores. No package code changed by this workstream."
-  },
-  "payloadExclusion": {
-    "payloadKeys": [
-      "dbBase64",
-      "dbSha256",
-      "files",
-      "manifest"
-    ],
-    "payloadFilePaths": [
-      "at_syn_1_synthetic-note.txt"
-    ]
+    },
+    "restoredAuxAllByteIdentical": true
   },
   "negative": {
     "wrongPassphrase": {
@@ -380,6 +587,38 @@
         "leftoverTempFiles": []
       }
     },
+    "auxiliaryPayloadTamper": {
+      "verify": {
+        "rejected": true,
+        "error": "backup auxiliary store integrity failed: repair-audit.sqlite",
+        "matchedExpectedError": true
+      },
+      "restore": {
+        "rejected": true,
+        "error": "backup auxiliary store integrity failed: repair-audit.sqlite",
+        "matchedExpectedError": true,
+        "targetCreated": false,
+        "publishedDatabase": false,
+        "targetFiles": [],
+        "leftoverTempFiles": []
+      }
+    },
+    "auxiliaryManifestHashTamper": {
+      "verify": {
+        "rejected": true,
+        "error": "backup auxiliary store hash mismatch: plugin-connections.json",
+        "matchedExpectedError": true
+      },
+      "restore": {
+        "rejected": true,
+        "error": "backup auxiliary store hash mismatch: plugin-connections.json",
+        "matchedExpectedError": true,
+        "targetCreated": false,
+        "publishedDatabase": false,
+        "targetFiles": [],
+        "leftoverTempFiles": []
+      }
+    },
     "payloadHashRestore": {
       "rejected": true,
       "error": "backup payload hash mismatch",
@@ -406,6 +645,7 @@
     "migrationFilesFrom": "0001 through 0061 (pre-V6.4)",
     "verifyOk": true,
     "manifestMigrations": 61,
+    "auxiliaryFileCount": 0,
     "restoreMigrations": 61,
     "restoredIntegrity": "ok",
     "tablesAtRestore": 144,
@@ -422,19 +662,20 @@
     ]
   },
   "failedChecks": [],
-  "checksTotal": 36,
-  "checksPassed": 36,
-  "finishedAt": "2026-12-22T01:06:52.230Z",
-  "durationMs": 1025,
+  "checksTotal": 38,
+  "checksPassed": 38,
+  "finishedAt": "2026-12-22T01:14:49.116Z",
+  "durationMs": 1530,
   "reproduce": [
     "node --test apps/local-runtime/test/v64-backup-recovery.test.js",
     "SHALL_V64_BACKUP_RECOVERY_EVIDENCE=1 node --test apps/local-runtime/test/v64-backup-recovery.test.js"
   ],
   "limits": [
     "Synthetic mkdtemp profile only; no live owner DB, no UI, no scheduler, no off-device destination.",
-    "No shall-backup code changed; the roundtrip proves the existing main-DB + attachments contract.",
-    "repair-audit.sqlite and plugin-connections.json are NOT backed up (recorded under gaps, asserted absent).",
-    "Credentials are in the OS keychain/vault and are deliberately out of scope.",
+    "Backed up by shall-backup: main DB + <dataDir>/attachments/** + the two allow-listed auxiliary stores (repair-audit.sqlite, plugin-connections.json). Other profile files and OS keychain/vault credentials are never included.",
+    "Auxiliary stores are matched by exact filename. Missing files are recorded present:false and restore creates none; present-but-corrupt or unsafe sources fail the backup (no archive/snapshot left); archive mismatches are rejected by verify/restore.",
+    "Auxiliary SQLite bytes are copied byte-for-byte after integrity/row-count validation (not VACUUMed); the drill closed the source stores before backup and did not test uncheckpointed -wal/-shm sidecars or concurrent repair-audit writers.",
+    "plugin-connections.json is accepted only with the known metadata envelope and no secret-like field names; credentials remain only in the OS vault/keychain (out of scope).",
     "Backup was taken with the source DB closed after WAL checkpoint; no concurrent-write test.",
     "Other lazily-created main-DB tables (e.g. cloud_connections, reality_receipts) are not exercised by the shared fixture; if present they are part of the main DB snapshot but are not asserted here.",
     "pre-V6.4 compatibility tested with a synthetic schema at migrations 0001–0061 created by the current migration runner; no historical archive file was available."

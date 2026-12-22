@@ -19,14 +19,15 @@
 //   * a pre-V6.4 schema (migrations 0001–0061) backup still verifies, restores and then
 //     migrates forward cleanly to 64;
 //   * wrong passphrase, ciphertext flip, truncation, inner hash mismatch, a validly
-//     re-signed logically corrupt DB, and a tampered manifest migration count are rejected
-//     without publishing a database or leaving a .restore-*.tmp file.
+//     re-signed logically corrupt DB, a tampered manifest migration count and tampered
+//     auxiliary-store bytes/hashes are rejected without publishing a database or
+//     leaving a .restore-*.tmp file.
 //
-// Explicitly EXCLUDED from a backup (reported as gaps, asserted here, not fixed here):
-//   * <dataDir>/repair-audit.sqlite — separate append-only repair audit + ledger DB;
-//   * <dataDir>/plugin-connections.json — plugin connection metadata JSON file.
-//   shall-backup copies only the main DB plus regular files under <dataDir>/attachments.
-//   These files are absent from the decrypted payload, the manifest, and the restored dir.
+// Auxiliary profile stores included by the follow-up (allow-list, encrypted in the
+// payload, hashed/validated in the manifest, restored byte-identically):
+//   * <dataDir>/repair-audit.sqlite — repair_audit + repair_ledger (integrity + row counts);
+//   * <dataDir>/plugin-connections.json — safe metadata only (secret-like fields refused).
+// Arbitrary other data-dir files and OS keychain/vault credentials are never included.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -159,7 +160,7 @@ function writeSyntheticRepairAudit(dataDir) {
   return repairService.auditDbPath;
 }
 
-test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables, aux-file gaps, pre-V6.4 compatibility', async (t) => {
+test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables, auxiliary profile stores, pre-V6.4 compatibility', async (t) => {
   const startedAt = Date.now();
   const root = mkdtempSync(join(tmpdir(), 'shall-v64-backup-recovery-'));
   const dataDir = join(root, 'profile');
@@ -249,17 +250,38 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     const manifestTables = manifest.schema.tables;
     const manifestMigrations = manifest.schema.migrations;
     const payloadFilePaths = (payload.files ?? []).map((f) => f.path);
+    const auxiliaryManifestEntries = manifest.auxiliaryStores ?? [];
+    const auxiliaryPayloadEntries = payload.auxiliaryStores ?? [];
+    const auxiliaryManifestRepair = auxiliaryManifestEntries.find((e) => e.name === 'repair-audit.sqlite') ?? null;
+    const auxiliaryManifestConnections = auxiliaryManifestEntries.find((e) => e.name === 'plugin-connections.json') ?? null;
+    const auxiliaryManifestValid = auxiliaryManifestEntries.length === 2
+      && auxiliaryManifestRepair?.present === true && auxiliaryManifestConnections?.present === true
+      && auxiliaryManifestRepair.bytes === repairAuditBytes.length
+      && auxiliaryManifestRepair.sha256 === sha256(repairAuditBytes)
+      && auxiliaryManifestConnections.bytes === connectionBytes.length
+      && auxiliaryManifestConnections.sha256 === sha256(connectionBytes)
+      && auxiliaryManifestRepair.validation?.integrity === 'ok'
+      && auxiliaryManifestRepair.validation?.tables?.some((t) => t.name === 'repair_audit' && t.rows === 1)
+      && auxiliaryManifestRepair.validation?.tables?.some((t) => t.name === 'repair_ledger' && t.rows === 1)
+      && auxiliaryManifestConnections.validation?.format === 'shall.plugin-connections.metadata'
+      && auxiliaryManifestConnections.validation?.version === 1
+      && auxiliaryManifestConnections.validation?.scopes === 1
+      && auxiliaryManifestConnections.validation?.connections === 1;
     const canaries = [REPAIR_MARKER, CONNECTION_MARKER, EMERGENCY_REASON, 'owner@synthetic.invalid', 'SYNTHETIC_OWNER_SECRET_CANARY_v64'];
     evidence.backup = {
       archiveFile: basename(backup.path), archiveBytes: backup.bytes, archiveSha256: archiveSha,
       dbSha256: backup.dbSha256, fileCount: verified.fileCount, payloadFilePaths,
+      auxiliaryFileCount: verified.auxiliaryFileCount,
+      auxiliaryManifestEntries,
+      auxiliaryPayloadNames: auxiliaryPayloadEntries.map((e) => e.name).sort(),
       manifestKeys, manifestMigrations: manifestMigrations.length, manifestTables: manifestTables.length,
       manifestCountsKeys: Object.keys(manifest.counts),
       manifestIncludes0064: manifestMigrations.includes('0064_v64_resource_shares'),
       manifestIncludesShareTables: SHARE_TABLES.every((s) => manifestTables.includes(s)),
       manifestIncludesEmergencyTables: EMERGENCY_TABLES.every((s) => manifestTables.includes(s)),
       manifestContainsCanaries: canaries.filter((c) => manifestText.includes(c)),
-      archiveContainsPlaintext: ['SQLite format 3', EMERGENCY_REASON, REPAIR_MARKER].filter((m) => archiveBytes.includes(Buffer.from(m))),
+      archiveContainsPlaintext: ['SQLite format 3', EMERGENCY_REASON, REPAIR_MARKER, CONNECTION_MARKER]
+        .filter((m) => archiveBytes.includes(Buffer.from(m))),
       payloadKeys: Object.keys(payload).sort(),
     };
     check('verifyBackupOk', verified.ok === true);
@@ -267,12 +289,15 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     check('migration0064Included', migrationVersions.includes('0064_v64_resource_shares'));
     check('manifestMigrationsMatchSource', JSON.stringify(manifestMigrations) === JSON.stringify(migrationVersions));
     check('manifestTablesMatchSource', JSON.stringify([...manifestTables].sort()) === JSON.stringify([...sourceTables].sort()));
-    check('manifestIsSchemaMetadataOnly', JSON.stringify(manifestKeys) === JSON.stringify([
-      'app', 'counts', 'createdAt', 'format', 'foundation', 'runtimes', 'schema', 'version',
+    check('manifestIsMetadataOnly', JSON.stringify(manifestKeys) === JSON.stringify([
+      'app', 'auxiliaryStores', 'counts', 'createdAt', 'format', 'foundation', 'runtimes', 'schema', 'version',
     ].sort()), manifestKeys);
     check('manifestHasNoCanaries', evidence.backup.manifestContainsCanaries.length === 0, evidence.backup.manifestContainsCanaries);
     check('archiveIsEncrypted', evidence.backup.archiveContainsPlaintext.length === 0, evidence.backup.archiveContainsPlaintext);
     check('attachmentCountIsOne', verified.fileCount === 1 && backup.files === 1, { fileCount: verified.fileCount });
+    check('auxiliaryManifestValidated', auxiliaryManifestValid && verified.auxiliaryFileCount === 2,
+      { auxiliaryManifestEntries, verifySummary: verified.auxiliaryStores });
+    check('auxiliaryNotInAttachmentPaths', payloadFilePaths.every((p) => !p.includes('repair-audit') && !p.includes('plugin-connections')));
 
     // ---- table coverage: 0064 tables + runtime emergency tables -------------------------
     evidence.tables = {
@@ -296,7 +321,6 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     const restoredDbSha = sha256(readFileSync(restored.restored));
     const restoredBytes = statSync(restored.restored).size;
     let restoredIntegrity; let restoredFk; let restoredDigest; let restoredMigrationVersions;
-    let restoredAuxAbsent;
     {
       const db = new DatabaseSync(restored.restored, { readOnly: true });
       try {
@@ -312,8 +336,47 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     const comparison = compareDigests(sourceDigest, restoredDigest);
     const focusComparison = comparison.tables.filter((r) => V64_TABLES.includes(r.table));
     const focusAllMatch = focusComparison.length === V64_TABLES.length && focusComparison.every((r) => r.match);
-    restoredAuxAbsent = !existsSync(join(restoredDir, 'repair-audit.sqlite'))
-      && !existsSync(join(restoredDir, CONNECTION_STORE_FILENAME));
+    const restoredRepairAuditPath = join(restoredDir, 'repair-audit.sqlite');
+    const restoredConnectionPath = join(restoredDir, CONNECTION_STORE_FILENAME);
+    const restoredRepairAuditBytes = existsSync(restoredRepairAuditPath) ? readFileSync(restoredRepairAuditPath) : null;
+    const restoredConnectionBytes = existsSync(restoredConnectionPath) ? readFileSync(restoredConnectionPath) : null;
+    let restoredRepairAuditIntegrity = null;
+    let restoredRepairAuditCounts = null;
+    if (restoredRepairAuditBytes) {
+      const auditDb = new DatabaseSync(restoredRepairAuditPath, { readOnly: true });
+      try {
+        const integrity = auditDb.prepare('PRAGMA integrity_check').all().map((r) => Object.values(r)[0]);
+        restoredRepairAuditIntegrity = integrity.length === 1 && integrity[0] === 'ok' ? 'ok' : integrity.join('; ');
+        restoredRepairAuditCounts = {
+          repair_audit: auditDb.prepare('SELECT COUNT(*) AS c FROM repair_audit').get().c,
+          repair_ledger: auditDb.prepare('SELECT COUNT(*) AS c FROM repair_ledger').get().c,
+        };
+      } finally { auditDb.close(); }
+    }
+    const restoredAuxiliary = {
+      'repair-audit.sqlite': {
+        present: restoredRepairAuditBytes !== null,
+        bytes: restoredRepairAuditBytes?.length ?? 0,
+        sha256: restoredRepairAuditBytes ? sha256(restoredRepairAuditBytes) : null,
+        byteIdenticalWithSource: restoredRepairAuditBytes !== null
+          && sha256(restoredRepairAuditBytes) === sha256(repairAuditBytes),
+        integrity: restoredRepairAuditIntegrity,
+        rowCounts: restoredRepairAuditCounts,
+        inManifest: auxiliaryManifestRepair?.present === true,
+        inPayload: auxiliaryPayloadEntries.some((e) => e.name === 'repair-audit.sqlite'),
+      },
+      [CONNECTION_STORE_FILENAME]: {
+        present: restoredConnectionBytes !== null,
+        bytes: restoredConnectionBytes?.length ?? 0,
+        sha256: restoredConnectionBytes ? sha256(restoredConnectionBytes) : null,
+        byteIdenticalWithSource: restoredConnectionBytes !== null
+          && sha256(restoredConnectionBytes) === sha256(connectionBytes),
+        inManifest: auxiliaryManifestConnections?.present === true,
+        inPayload: auxiliaryPayloadEntries.some((e) => e.name === 'plugin-connections.json'),
+      },
+    };
+    const restoredAuxAllByteIdentical = Object.values(restoredAuxiliary)
+      .every((entry) => entry.present && entry.byteIdenticalWithSource);
     evidence.restore = {
       migrations: restored.migrations, migrationVersions: restoredMigrationVersions.length,
       dbSha256: restoredDbSha, dbSha256MatchesBackup: restoredDbSha === backup.dbSha256 && restoredDbSha === verified.dbSha256,
@@ -328,7 +391,9 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
       })),
       focusAllMatch,
       restoredAuxFiles: readdirSync(restoredDir).sort(),
-      restoredAuxAbsent,
+      auxiliaryStoresRestored: restored.auxiliaryStoresRestored,
+      restoredAuxiliaryStores: restoredAuxiliary,
+      restoredAuxAllByteIdentical,
     };
     check('restoreDbShaMatchesBackup', evidence.restore.dbSha256MatchesBackup);
     check('restoreIntegrityOk', evidence.restore.integrityCheck === 'ok', evidence.restore.integrityCheck);
@@ -337,43 +402,27 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     check('allTablesContentMatch', comparison.allMatch && comparison.mismatchedTables.length === 0);
     check('allFourEmergencyTablesMatch', focusAllMatch && EMERGENCY_TABLES.every((s) => focusComparison.some((r) => r.table === s && r.match)));
     check('resourceShareTablesMatch', SHARE_TABLES.every((s) => focusComparison.some((r) => r.table === s && r.match)));
+    check('restoredAuxiliaryStoresByteIdentical', restoredAuxAllByteIdentical
+      && restored.auxiliaryStoresRestored === 2
+      && restoredAuxiliary['repair-audit.sqlite'].inManifest === true
+      && restoredAuxiliary['repair-audit.sqlite'].inPayload === true
+      && restoredAuxiliary[CONNECTION_STORE_FILENAME].inManifest === true
+      && restoredAuxiliary[CONNECTION_STORE_FILENAME].inPayload === true);
+    check('restoredRepairAuditRowsIntegrity', restoredRepairAuditIntegrity === 'ok'
+      && restoredRepairAuditCounts?.repair_audit === 1 && restoredRepairAuditCounts?.repair_ledger === 1,
+    restoredRepairAuditCounts);
 
-    // ---- explicitly NOT covered by the backup: repair-audit.sqlite / plugin-connections.json ----
-    const payloadFileJson = JSON.stringify(payload.files ?? []);
-    evidence.gaps = {
-      coveredByBackup: ['<dataDir>/shall-control-center.db (all main-DB tables incl. emergency_*)', '<dataDir>/attachments/** regular files'],
-      notCoveredByBackup: [
-        {
-          name: 'repair-audit.sqlite',
-          location: '<dataDir>/repair-audit.sqlite (separate SQLite DB: repair_audit + repair_ledger)',
-          presentInSource: existsSync(repairAuditPath),
-          inPayloadFiles: payloadFilePaths.some((p) => p.includes('repair-audit')),
-          markerInPayloadFiles: payloadFileJson.includes(REPAIR_MARKER),
-          presentAfterRestore: existsSync(join(restoredDir, 'repair-audit.sqlite')),
-          manifestMentionsTable: manifestTables.includes('repair_audit'),
-          cause: 'shall-backup collects only the main dbPath plus regular files under <dataDir>/attachments; repair-audit.sqlite is neither.',
-          impact: 'After restore the repair audit/ledger history is missing (audit trail, idempotency ledger).',
-        },
-        {
-          name: CONNECTION_STORE_FILENAME,
-          location: '<dataDir>/plugin-connections.json (0600 JSON metadata store)',
-          presentInSource: existsSync(connectionPath),
-          inPayloadFiles: payloadFilePaths.some((p) => p.includes('plugin-connections')),
-          markerInPayloadFiles: payloadFileJson.includes(CONNECTION_MARKER),
-          presentAfterRestore: existsSync(join(restoredDir, CONNECTION_STORE_FILENAME)),
-          cause: 'It is a profile dataDir sibling of the DB, not under attachments/. Credentials are in the OS vault and are intentionally not in scope.',
-          impact: 'After restore connection metadata/pending-attempt index disappears; a connected account record can be lost / orphaned.',
-        },
-      ],
-      reading: 'GAP (not fixed in this workstream; scripts/backup.mjs + shall-backup only handle main DB + attachments).',
-      existingDesignStatement: 'docs/implementation/BACKUP_RESTORE_EVIDENCE.md already records "Only SQLite plus regular files under <dataDir>/attachments are backed up; other data-directory files ... are not".',
-      followUp: 'A future change to shall-backup should add an explicit auxiliary-store allow-list (or move these stores into the main DB) with their own per-file hashes in the encrypted payload; manifest should name included stores. No package code changed by this workstream.',
+    // ---- auxiliary stores: manifest + payload + restore byte checks ----------------------
+    evidence.auxiliaryStores = {
+      ...evidence.auxiliaryStores,
+      manifestEntries: auxiliaryManifestEntries,
+      manifestValid: auxiliaryManifestValid,
+      payloadEntries: auxiliaryPayloadEntries.map(({ name, kind, bytes, sha256: hash, validation }) => ({
+        name, kind, bytes, sha256: hash, validation,
+      })),
+      restored: restoredAuxiliary,
+      restoredAllByteIdentical: restoredAuxAllByteIdentical,
     };
-    evidence.payloadExclusion = { payloadKeys: Object.keys(payload).sort(), payloadFilePaths };
-    check('repairAuditNotInPayload', !payloadFilePaths.some((p) => p.includes('repair-audit')) && !payloadFileJson.includes(REPAIR_MARKER));
-    check('connectionMetadataNotInPayload', !payloadFilePaths.some((p) => p.includes('plugin-connections')) && !payloadFileJson.includes(CONNECTION_MARKER));
-    check('repairAuditNotRestored', !existsSync(join(restoredDir, 'repair-audit.sqlite')));
-    check('connectionMetadataNotRestored', !existsSync(join(restoredDir, CONNECTION_STORE_FILENAME)));
 
     // ---- corruption / tamper negative probes -------------------------------------------
     const negDir = join(root, 'negative');
@@ -463,6 +512,30 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     check('manifestMismatchSurvivesOuterChecks', manifestMismatchVerify.rejected === false);
     check('manifestMismatchRejectedByRestore', manifestMismatchRestore.rejected === true);
 
+    // Valid GCM, but the encrypted auxiliary payload byte and its declared hash differ.
+    const auxPayloadTamperPath = writeDerived('aux-payload-tamper.shallbak', reseal((parsed) => {
+      const entry = parsed.auxiliaryStores.find((e) => e.name === 'repair-audit.sqlite');
+      const bytes = Buffer.from(entry.base64, 'base64');
+      bytes[bytes.length - 1] ^= 0xff;
+      entry.base64 = bytes.toString('base64');
+    }));
+    const auxPayloadTamperVerify = verifyProbe('auxPayloadTamper', auxPayloadTamperPath, passphrase,
+      'backup auxiliary store integrity failed: repair-audit.sqlite');
+    const auxPayloadTamperRestore = restoreProbe('auxPayloadTamper', auxPayloadTamperPath, passphrase,
+      'backup auxiliary store integrity failed: repair-audit.sqlite');
+    check('auxPayloadTamperRejected', auxPayloadTamperVerify.rejected && auxPayloadTamperRestore.rejected
+      && !auxPayloadTamperRestore.publishedDatabase);
+
+    // Valid GCM + valid payload, but the manifest hash for the connection metadata differs.
+    const auxManifestTamperPath = writeDerived('aux-manifest-hash-tamper.shallbak', reseal((parsed) => {
+      parsed.manifest.auxiliaryStores.find((e) => e.name === 'plugin-connections.json').sha256 = '0'.repeat(64);
+    }));
+    const auxManifestTamperVerify = verifyProbe('auxManifestHashTamper', auxManifestTamperPath, passphrase,
+      'backup auxiliary store hash mismatch: plugin-connections.json');
+    const auxManifestTamperRestore = restoreProbe('auxManifestHashTamper', auxManifestTamperPath, passphrase,
+      'backup auxiliary store hash mismatch: plugin-connections.json');
+    check('auxManifestHashTamperRejected', auxManifestTamperVerify.rejected && auxManifestTamperRestore.rejected);
+
     const originalUnchanged = sha256(readFileSync(backup.path)) === archiveSha;
     evidence.negative = {
       wrongPassphrase: wrongPassVerify,
@@ -472,6 +545,8 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
       payloadHashMismatch: payloadHashVerify,
       corruptedDb: { verifyRejected: corruptedVerify.rejected, restore: corruptedRestore },
       manifestMigrationMismatch: { verifyRejected: manifestMismatchVerify.rejected, restore: manifestMismatchRestore },
+      auxiliaryPayloadTamper: { verify: auxPayloadTamperVerify, restore: auxPayloadTamperRestore },
+      auxiliaryManifestHashTamper: { verify: auxManifestTamperVerify, restore: auxManifestTamperRestore },
       payloadHashRestore,
       cipherRestore,
       originalArchiveUnchanged: originalUnchanged,
@@ -526,6 +601,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
       migrationFilesFrom: '0001 through 0061 (pre-V6.4)',
       verifyOk: preVerified.ok === true,
       manifestMigrations: preVerified.manifest.schema.migrations.length,
+      auxiliaryFileCount: preVerified.auxiliaryFileCount,
       restoreMigrations: preRestored.migrations,
       restoredIntegrity: preIntegrity.length === 1 && preIntegrity[0] === 'ok' ? 'ok' : preIntegrity.join('; '),
       tablesAtRestore: preTables.length,
@@ -556,9 +632,10 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     ];
     evidence.limits = [
       'Synthetic mkdtemp profile only; no live owner DB, no UI, no scheduler, no off-device destination.',
-      'No shall-backup code changed; the roundtrip proves the existing main-DB + attachments contract.',
-      'repair-audit.sqlite and plugin-connections.json are NOT backed up (recorded under gaps, asserted absent).',
-      'Credentials are in the OS keychain/vault and are deliberately out of scope.',
+      'Backed up by shall-backup: main DB + <dataDir>/attachments/** + the two allow-listed auxiliary stores (repair-audit.sqlite, plugin-connections.json). Other profile files and OS keychain/vault credentials are never included.',
+      'Auxiliary stores are matched by exact filename. Missing files are recorded present:false and restore creates none; present-but-corrupt or unsafe sources fail the backup (no archive/snapshot left); archive mismatches are rejected by verify/restore.',
+      'Auxiliary SQLite bytes are copied byte-for-byte after integrity/row-count validation (not VACUUMed); the drill closed the source stores before backup and did not test uncheckpointed -wal/-shm sidecars or concurrent repair-audit writers.',
+      'plugin-connections.json is accepted only with the known metadata envelope and no secret-like field names; credentials remain only in the OS vault/keychain (out of scope).',
       'Backup was taken with the source DB closed after WAL checkpoint; no concurrent-write test.',
       'Other lazily-created main-DB tables (e.g. cloud_connections, reality_receipts) are not exercised by the shared fixture; if present they are part of the main DB snapshot but are not asserted here.',
       'pre-V6.4 compatibility tested with a synthetic schema at migrations 0001–0061 created by the current migration runner; no historical archive file was available.',
