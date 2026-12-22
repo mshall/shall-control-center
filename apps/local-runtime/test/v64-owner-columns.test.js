@@ -539,20 +539,39 @@ test('V6.4 0065: model-evolution events carry the session actor and are filtered
       assert.equal((await crossScope.json()).code, 'authz/invalid-request');
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM model_promotion_events').get().n, countBefore);
 
-      // No privilege escalation: every other model-evolution route stays owner-only.
-      for (const [method, path, body] of [
-        ['GET', '/api/v1/model-evolution/reviews'],
-        ['GET', `/api/v1/model-evolution/reviews/${review.id}`],
-        ['POST', '/api/v1/model-evolution/reviews', { taskCategory: 'general', championIdentifier: 'a', candidateIdentifier: 'b' }],
-        ['POST', `/api/v1/model-evolution/reviews/${review.id}/promote`, {}],
-        ['GET', '/api/v1/model-evolution/champions'],
-        ['POST', '/api/v1/model-evolution/champions/code_generation/rollback', { reason: 'not allowed' }],
-        ['GET', '/api/v1/model-evolution/summary'],
-      ]) {
-        const denied = await requestWithCookie(runtime.app, method, path, { cookie: second.cookie, body });
-        assert.equal(denied.status, 403, `${method} ${path} must stay owner-only: ${await denied.clone().text()}`);
-        assert.equal((await denied.json()).code, 'authz/route-not-wired', `${method} ${path}`);
-      }
+      // V6.4 A05 last slice: reviews/champions/summary are session-scoped now
+      // (created_by + migration-0065 event attribution); promote/rollback stay
+      // owner-only because model_champions is a global per-category singleton.
+      const bReviews = await getWithCookie(runtime.app, '/api/v1/model-evolution/reviews', second.cookie);
+      assert.equal(bReviews.status, 200, await bReviews.clone().text());
+      assert.deepEqual((await bReviews.json()).reviews, [], 'the owner review is not visible to B');
+      const bReviewById = await getWithCookie(runtime.app,
+        `/api/v1/model-evolution/reviews/${review.id}`, second.cookie);
+      assert.equal(bReviewById.status, 404, await bReviewById.clone().text());
+      assert.equal((await bReviewById.json()).code, 'authz/not-found');
+      const bOwnReviewRes = await requestWithCookie(runtime.app, 'POST', '/api/v1/model-evolution/reviews', {
+        cookie: second.cookie,
+        body: { taskCategory: 'general', championIdentifier: 'w132-b-champ', candidateIdentifier: 'w132-b-cand', createdBy: 'owner' },
+      });
+      assert.equal(bOwnReviewRes.status, 201, await bOwnReviewRes.clone().text());
+      const bOwnReview = await bOwnReviewRes.json();
+      assert.equal(bOwnReview.createdBy, accounts.second.userId, 'body createdBy is ignored; session user recorded');
+      const bPromote = await requestWithCookie(runtime.app, 'POST',
+        `/api/v1/model-evolution/reviews/${review.id}/promote`, { cookie: second.cookie, body: {} });
+      assert.equal(bPromote.status, 403, await bPromote.clone().text());
+      assert.equal((await bPromote.json()).code, 'authz/route-not-wired');
+      const bChampions = await getWithCookie(runtime.app, '/api/v1/model-evolution/champions', second.cookie);
+      assert.equal(bChampions.status, 200, await bChampions.clone().text());
+      assert.deepEqual((await bChampions.json()).champions, [], 'rolled-back/foreign champions stay hidden');
+      const bRollback = await requestWithCookie(runtime.app, 'POST',
+        '/api/v1/model-evolution/champions/code_generation/rollback', { cookie: second.cookie, body: { reason: 'not allowed' } });
+      assert.equal(bRollback.status, 403, await bRollback.clone().text());
+      assert.equal((await bRollback.json()).code, 'authz/route-not-wired');
+      const bSummary = await getWithCookie(runtime.app, '/api/v1/model-evolution/summary', second.cookie);
+      assert.equal(bSummary.status, 200, await bSummary.clone().text());
+      const bSummaryBody = await bSummary.json();
+      assert.equal(bSummaryBody.reviews, 1, 'summary counts only B own review');
+      assert.equal(bSummaryBody.champions, 0);
       assert.ok(ownerOrgId, 'owner org exists for the commercial test matrix');
     });
   } finally { await provider.close(); }
@@ -785,8 +804,10 @@ test('V6.4 0065: commercial events attribute the session actor and filter by ten
       assert.equal(db.prepare('SELECT COUNT(*) AS n FROM commercial_events').get().n, beforeCount);
       assert.equal(db.prepare("SELECT COUNT(*) AS n FROM commercial_editions WHERE key = 'w132-cross-scope'").get().n, 0);
 
-      // No privilege escalation: only the event feed opened; commercial mutations
-      // and the other reads stay owner-only.
+      // V6.4 A05 last slice: commercial entitlement bookkeeping is now scoped to
+      // the session tenant and requires the w58 `cost` authority (B is an
+      // org_owner in the same tenant). The handler must use B's tenant, never a
+      // caller-supplied one; org_admin/lower and shares still get no cost.
       for (const [method, path, body] of [
         ['GET', '/api/v1/commercial/editions'],
         ['GET', '/api/v1/commercial/plan'],
@@ -797,9 +818,9 @@ test('V6.4 0065: commercial events attribute the session actor and filter by ten
         ['POST', '/api/v1/commercial/overrides', { featureKey: 'missions', enabled: true }],
         ['POST', '/api/v1/commercial/overrides/clear', { featureKey: 'missions' }],
       ]) {
-        const denied = await requestWithCookie(runtime.app, method, path, { cookie: second.cookie, body });
-        assert.equal(denied.status, 403, `${method} ${path} must stay owner-only: ${await denied.clone().text()}`);
-        assert.equal((await denied.json()).code, 'authz/route-not-wired', `${method} ${path}`);
+        const allowed = await requestWithCookie(runtime.app, method, path, { cookie: second.cookie, body });
+        assert.ok([200, 201].includes(allowed.status),
+          `${method} ${path} should be allowed for a same-tenant org_owner: ${await allowed.clone().text()}`);
       }
     });
   } finally { await provider.close(); }

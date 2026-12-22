@@ -1192,13 +1192,12 @@ test('V6.4 A05 isolation: audit and event streams are gated by their owning proj
         '/api/v1/prompts/pr_w104_events', accounts.other.cookie),
       'B GET A prompt');
 
-      // Unscoped permission audit has no ownership column and stays on the
-      // owner-only fallthrough.
-      for (const path of ['/api/v1/permissions/audit']) {
-        const denied = await getWithCookie(runtime.app, path, accounts.other.cookie);
-        assert.equal(denied.status, 403, `${path} must stay owner-only: ${await denied.clone().text()}`);
-        assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
-      }
+      // V6.4 A05 last slice: the unscoped permission audit now returns only the
+      // verified session user's own rows (SQL user_id filter before LIMIT).
+      const unscopedAudit = await getWithCookie(runtime.app, '/api/v1/permissions/audit', accounts.other.cookie);
+      assert.equal(unscopedAudit.status, 200, await unscopedAudit.clone().text());
+      assert.ok((await unscopedAudit.json()).events.every((event) => event.userId === accounts.second.userId),
+        'unscoped permission audit lists only the caller\'s own rows');
       // Migration 0065: attributed event feeds are scoped lists now; no legacy
       // rows exist in this fresh runtime, so a non-owner session gets [].
       for (const path of [
@@ -1229,8 +1228,6 @@ test('V6.4 A05 isolation: remaining owner-only families stay fail-closed for a n
       for (const path of [
         '/api/v1/cost',
         '/api/v1/memory/export',
-        '/api/v1/memory/export?projectId=p_w104_owner',
-        '/api/v1/permissions/audit',
         '/api/v1/plugins',
         '/api/v1/updates/status',
       ]) {
@@ -1238,6 +1235,15 @@ test('V6.4 A05 isolation: remaining owner-only families stay fail-closed for a n
         assert.equal(denied.status, 403, `${path} must stay owner-only: ${await denied.clone().text()}`);
         assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
       }
+      // V6.4 A05 last slice: a project-scoped memory export needs project
+      // export; an unreadable project is the normal authz not-found denial.
+      const foreignExport = await getWithCookie(runtime.app,
+        '/api/v1/memory/export?projectId=p_w104_owner', accounts.other.cookie);
+      assert.equal(foreignExport.status, 404, await foreignExport.clone().text());
+      assert.equal((await foreignExport.json()).code, 'authz/not-found');
+      const unscopedAudit = await getWithCookie(runtime.app, '/api/v1/permissions/audit', accounts.other.cookie);
+      assert.equal(unscopedAudit.status, 200, await unscopedAudit.clone().text());
+      assert.deepEqual((await unscopedAudit.json()).events, []);
       // V6.5 A09 D2: state/summary is a w58-scoped read for any session now;
       // the second account's counts exclude the owner's project.
       const summary = await getWithCookie(runtime.app, '/api/v1/state/summary', accounts.other.cookie);
