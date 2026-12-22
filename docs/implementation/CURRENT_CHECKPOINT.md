@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-291 — Round 97: Settings Models auto-detect, curated marketplace install, enable/disable toggles
+
+**Status: goal active; w205 merged; 13 default + live 1/1 pass; full suite 2007 tests/1975 pass/0 fail/32 skipped; installed apps healthy.**
+
+- w205 (`12c4c9b`) added apps/local-runtime/src/modelMarketplace.js, app.js GET /settings/models, POST /settings/models/sync, POST /settings/models/:name/toggle, POST /settings/models/install (allowlisted 10 Ollama models spawn pull via modelInstallerSpawn seam, jobs shared GET status), sync-local preserves disabled; v3-client/v3-style Settings Models page auto-detects installed on open, running/size/quant, toggle role=switch, marketplace search/hardware fit, install progress/errors/auto-refresh; live Chromium temp runtime loopback IdP fake Ollama + fake spawn 1/1, 5 screenshots; no real download. Limits curated approximate/hardware heuristic/jobs in-memory/owner-only/no uninstall cancel/stale rows not deleted/legacy HF route not exercised. Stable+Dev rebuilt main healthy; artifacts/windows pre-w205 (rebuild pending if Windows target updated).
+
 ## CP-2026-12-22-290 — Rounds 94-96: Settings sidebar/search/plugins/permissions/custom themes; white native icon; window restore; Windows portable target
 
 **Status: goal active; counts report 79 rows pending next register refresh; Settings live 1/1; icon rebuilt; Windows artifact static only; full suite 1993 tests/1962 pass/0 fail/31 skipped.**
