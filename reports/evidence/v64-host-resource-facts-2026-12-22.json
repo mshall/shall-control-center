@@ -1,0 +1,227 @@
+{
+  "kind": "v64-host-resource-facts",
+  "title": "V6.4 §O02 — bounded, read-only macOS host facts probe: live parsed facts + counts",
+  "branch": "swarm/v64-host-facts",
+  "base": "e8ea01f",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v64-host-facts"
+  },
+  "generatedAt": "2026-12-22T02:46:06.037Z",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "kernelRelease": "27.0.0",
+  "macosProductVersion": "27.0.1",
+  "evidenceClass": "LIVE_READ_ONLY_PROBE + FIXTURE_TESTED (no app.js wiring in this workstream)",
+  "probeContract": {
+    "runner": "execFileSync (fixed absolute binaries, argv array, shell:false)",
+    "perCommandTimeoutMs": 1500,
+    "totalTimeoutMs": 3000,
+    "maxBufferBytes": 65536,
+    "cacheTtlMs": 5000,
+    "commands": [
+      {
+        "file": "/usr/bin/pmset",
+        "args": [
+          "-g",
+          "batt"
+        ],
+        "kind": "AC / battery percent / charging"
+      },
+      {
+        "file": "/usr/bin/osascript",
+        "args": [
+          "-l",
+          "JavaScript",
+          "-e",
+          "<fixed NSProcessInfo.thermalState + isLowPowerModeEnabled read>"
+        ],
+        "kind": "thermal state enum + Low Power Mode"
+      },
+      {
+        "file": "/usr/sbin/sysctl",
+        "args": [
+          "-n",
+          "hw.ncpu",
+          "hw.memsize",
+          "vm.loadavg",
+          "vm.swapusage",
+          "kern.memorystatus_vm_pressure_level"
+        ],
+        "kind": "CPU count / memory size / load / swap / kernel memory pressure"
+      }
+    ],
+    "disk": "statfsSync(diskPath) — no child process",
+    "mutatesSystem": false,
+    "storesRawStdout": false
+  },
+  "liveProbe": {
+    "sampledAt": "2026-12-22T02:46:05.826Z",
+    "durationMs": 83,
+    "parsedFacts": {
+      "power": {
+        "onAc": true,
+        "source": "ac",
+        "lowPowerMode": false
+      },
+      "battery": {
+        "present": true,
+        "percent": 100,
+        "charging": false
+      },
+      "thermal": "nominal",
+      "cpuCount": 18,
+      "totalMemoryBytes": 68719476736,
+      "loadAverage1m": 9.94,
+      "swapUsedBytes": 8066894397.44,
+      "swapTotalBytes": 9663676416,
+      "memoryPressure": {
+        "level": "warning",
+        "code": 2,
+        "source": "kern.memorystatus_vm_pressure_level"
+      },
+      "diskFreeBytes": 278662254592,
+      "diskTotalBytes": 994610155520
+    },
+    "confirmedFactFields": 11,
+    "limitations": [],
+    "note": "Only parsed values are recorded: no raw command stdout, no hostname, no battery id/serial, no secrets."
+  },
+  "evaluatorOnProbeFacts": {
+    "profile": "balanced",
+    "now": "2026-12-22T02:46:05.826Z",
+    "factsComplete": true,
+    "missingFacts": [],
+    "invalidFacts": [],
+    "effectiveProfile": "balanced",
+    "requestedProfile": "balanced",
+    "autoDowngraded": false,
+    "pressure": {
+      "level": "caution",
+      "reasonCodes": [
+        "memory-warning"
+      ]
+    },
+    "limits": {
+      "maxConcurrency": 1,
+      "cpuShare": 0.5,
+      "maxLoadedModels": 2,
+      "postponeIndexing": false
+    },
+    "indexingPostpone": false,
+    "requiredFactsPresent": 7,
+    "requiredFactsTotal": 7
+  },
+  "adapterComposition": {
+    "sampleSource": "sampleResources() live, read-only",
+    "sampleThermalBeforeProbe": null,
+    "sampleMissingFactsBeforeProbe": [
+      "power",
+      "battery",
+      "thermal"
+    ],
+    "providerFactKeys": [
+      "battery",
+      "cpuCount",
+      "diskFreeBytes",
+      "diskTotalBytes",
+      "loadAverage1m",
+      "memoryPressure",
+      "power",
+      "swapTotalBytes",
+      "swapUsedBytes",
+      "thermal",
+      "totalMemoryBytes"
+    ],
+    "snapshotFactPresence": {
+      "power": true,
+      "battery": true,
+      "thermal": true,
+      "cpuCount": true,
+      "loadAverage1m": true,
+      "memoryPressure": true,
+      "swapUsedBytes": true,
+      "swapTotalBytes": true,
+      "diskFreeBytes": true,
+      "diskTotalBytes": true
+    },
+    "evaluator": {
+      "factsComplete": true,
+      "missingFacts": [],
+      "invalidFacts": [],
+      "effectiveProfile": "balanced",
+      "requestedProfile": "balanced",
+      "autoDowngraded": false,
+      "pressure": {
+        "level": "caution",
+        "reasonCodes": [
+          "memory-warning"
+        ]
+      },
+      "limits": {
+        "maxConcurrency": 1,
+        "cpuShare": 0.5,
+        "maxLoadedModels": 2,
+        "postponeIndexing": false
+      },
+      "indexingPostpone": false
+    },
+    "note": "createResourceSchedulerProfile({ collect: () => sample, facts: createHostResourceFacts() }).snapshot({now}) produced this snapshot synchronously; app.js has NOT been edited by this workstream."
+  },
+  "tests": {
+    "scoped": {
+      "file": "apps/local-runtime/test/v64-host-resource-facts.test.js",
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0
+    },
+    "related": {
+      "files": [
+        "apps/local-runtime/test/v64-host-resource-facts.test.js",
+        "apps/local-runtime/test/v65-resource-wire.test.js",
+        "packages/shall-execute/test/resource-profile.test.js",
+        "packages/shall-product/test/resourceProfiles.test.js"
+      ],
+      "tests": 47,
+      "pass": 47,
+      "fail": 0,
+      "skipped": 0
+    },
+    "localRuntimeSuite": {
+      "command": "node --test apps/local-runtime/test/*.test.js",
+      "tests": 770,
+      "pass": 756,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 14,
+      "exitCode": 0
+    },
+    "fullSuite": {
+      "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+      "tests": 1677,
+      "pass": 1661,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 16,
+      "todo": 0,
+      "durationMs": 47218.87,
+      "exitCode": 0
+    },
+    "wiringDryRun": {
+      "method": "temporary copies of app.js + v65-resource-wire.test.js with createHostResourceFacts wired; copies removed after the run, committed app.js unchanged",
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "note": "confirms the existing injected-sample app test seam still passes with hostResourceFacts = createHostResourceFacts()"
+    }
+  },
+  "limits": [
+    "Synthetic parser/probe tests inject a fake runner; they never execute the real probes (except the live measurements in this file).",
+    "One live sample only, on this Mac at the recorded time: AC power, battery present 100% charged, thermal nominal, kernel memory pressure warning. It does not prove battery/thermal pressure outcomes on other hosts.",
+    "No app.js/scheduler wiring and no observed claim-count/model-unload/indexing behaviour from the real probe; O02 is not claimed Passed.",
+    "NSProcessInfo is read via osascript JXA; pmset -g therm is deliberately not used for thermal state (it reports CPU speed-limit/warning records, not the four-state thermal enum).",
+    "sample-supplied power/battery/thermal facts bypass probing (existing test seam / authoritative sample); partial injected facts stay partial and fail safe."
+  ]
+}
