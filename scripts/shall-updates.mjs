@@ -328,10 +328,12 @@ function managedRootBundleMarker(l) {
 }
 
 /**
- * The single safety decision used by preview and apply. Returns null for plain
- * managed content, or an explicit unsupported_app_bundle refusal object.
+ * Managed-install half of the app-bundle safety decision (root + `<root>/app`
+ * tree only, no candidate manifest). Returns null for plain managed content,
+ * or the unsupported_app_bundle refusal object. Shared by preview, apply and
+ * the read-only status helper so all three report the same decision.
  */
-function detectAppBundleRefusal(l, manifest) {
+function detectManagedAppBundleRefusal(l) {
   const rootMarker = managedRootBundleMarker(l) ?? (() => {
     const marker = scanAppTreeForBundle(l.app);
     return marker ? { scope: 'managed_app_tree', ...marker } : null;
@@ -351,6 +353,16 @@ function detectAppBundleRefusal(l, manifest) {
         : `macOS app bundle detected in the managed install${where}; this updater only handles plain content files and has no signed app-bundle path (it cannot verify or re-sign the code signature), so the update is refused before consent or any file change`,
     };
   }
+  return null;
+}
+
+/**
+ * The single safety decision used by preview and apply. Returns null for plain
+ * managed content, or an explicit unsupported_app_bundle refusal object.
+ */
+function detectAppBundleRefusal(l, manifest) {
+  const managedRefusal = detectManagedAppBundleRefusal(l);
+  if (managedRefusal) return managedRefusal;
   for (const artifact of manifest.artifacts) {
     const marker = bundlePathMarker(artifact.target);
     if (!marker) continue;
@@ -372,6 +384,28 @@ function appBundleSafetyView(refusal) {
     ok: false, code: refusal.code, scope: refusal.scope, reason: refusal.reason,
     path: refusal.path, target: refusal.target, requiredCapability: refusal.requiredCapability,
   };
+}
+
+/**
+ * Read-only app-bundle safety view for `GET /api/v1/updates/status`: the same
+ * managed-install decision that preview/apply use, without a candidate
+ * manifest, install lock, journal recovery or any file/state write. Returns
+ * null for a plain (or uninitialized/missing) root; a caller merges the field
+ * only when this is non-null. Any unexpected scan error fails closed.
+ */
+export function appBundleSafetyForRoot({ root } = {}) {
+  if (typeof root !== 'string' || root.length === 0) return null;
+  try {
+    const rootAbs = resolve(root);
+    if (!existsSync(rootAbs) || !lstatSync(rootAbs).isDirectory()) return null;
+    const refusal = detectManagedAppBundleRefusal(layoutFor(rootAbs));
+    return refusal ? appBundleSafetyView(refusal) : null;
+  } catch {
+    return appBundleSafetyView({
+      code: APP_BUNDLE_REFUSAL_CODE, scope: 'managed_root', reason: 'bundle_scan_failed',
+      path: null, target: null, requiredCapability: APP_BUNDLE_REQUIRED_CAPABILITY,
+    });
+  }
 }
 
 function readInstall(l) {

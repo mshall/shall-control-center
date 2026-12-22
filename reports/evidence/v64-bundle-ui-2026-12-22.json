@@ -1,9 +1,9 @@
 {
   "kind": "v64-bundle-ui-live-e2e",
-  "branch": "swarm/v64-bundle-ui",
-  "baseCommit": "69ed76f05b453ede44e463d8da16268c2783d12a",
-  "startedAt": "2026-12-22T08:31:32.776Z",
-  "finishedAt": "2026-12-22T08:31:35.896Z",
+  "branch": "swarm/v64-bundle-status",
+  "baseCommit": "63c39bb73d04f36c970bd488db56dc238e1a2dea",
+  "startedAt": "2026-12-22T08:44:49.456Z",
+  "finishedAt": "2026-12-22T08:44:52.710Z",
   "ok": true,
   "browser": {
     "name": "chromium",
@@ -30,45 +30,16 @@
     "statement": "App bundle updates are disabled in this build — a signed app-bundle updater is required"
   },
   "checks": {
-    "previewRefusal": {
-      "previewOk": false,
-      "code": "unsupported_app_bundle",
-      "consent": null,
-      "appBundleSafety": {
-        "ok": false,
-        "code": "unsupported_app_bundle",
-        "scope": "managed_app_tree",
-        "reason": "info_plist",
-        "path": "Contents/Info.plist",
-        "target": null,
-        "requiredCapability": "signed_app_bundle_updater"
-      },
-      "ui": {
-        "appBundle": "disabled",
-        "source": "preview",
-        "phase": "blocked",
-        "previewDisabled": [
-          true,
-          true
-        ],
-        "checkDisabled": false,
-        "applyCount": 0,
-        "askInstallCount": 0,
-        "blockerCount": 1
-      },
-      "exactStatementVisible": true,
-      "applyPosts": 0,
-      "pendingConsentExists": false,
-      "appSnapshotUnchanged": true
-    },
-    "statusBlock": {
+    "statusBlockOnOpen": {
       "appBundle": "disabled",
       "source": "status",
       "phase": "blocked",
       "checkDisabled": true,
       "previewDisabled": [],
+      "previewEnabledCount": 0,
       "applyCount": 0,
       "askInstallCount": 0,
+      "confirmInstallCount": 0,
       "exactStatementVisible": true,
       "detailsVisible": [
         "managed_app_tree",
@@ -76,8 +47,28 @@
         "Contents/Info.plist",
         "signed_app_bundle_updater"
       ],
-      "postsAfterReload": 0,
-      "applyPostsTotal": 0
+      "postRequests": 0
+    },
+    "statusBlockAfterReload": {
+      "appBundle": "disabled",
+      "source": "status",
+      "phase": "blocked",
+      "checkDisabled": true,
+      "previewDisabled": [],
+      "previewEnabledCount": 0,
+      "applyCount": 0,
+      "askInstallCount": 0,
+      "confirmInstallCount": 0,
+      "exactStatementVisible": true,
+      "detailsVisible": [
+        "managed_app_tree",
+        "info_plist",
+        "Contents/Info.plist",
+        "signed_app_bundle_updater"
+      ],
+      "statusGetsBeforeReload": 1,
+      "statusGetsAfterReload": 2,
+      "postRequestsTotal": 0
     },
     "final": {
       "installedVersion": "3.0.0",
@@ -90,36 +81,25 @@
       "appSnapshotUnchanged": true,
       "ownerDataUnchanged": true,
       "applyPosts": 0,
-      "previewPosts": 1,
-      "checkPosts": 1,
-      "statusGets": 5,
+      "previewPosts": 0,
+      "checkPosts": 0,
+      "statusGets": 2,
       "consoleErrors": 0,
       "pageErrors": 0,
       "requestFailures": 0,
       "serverConsoleMessages": 0
     }
   },
+  "statusSafety": {
+    "ok": false,
+    "code": "unsupported_app_bundle",
+    "scope": "managed_app_tree",
+    "reason": "info_plist",
+    "path": "Contents/Info.plist",
+    "target": null,
+    "requiredCapability": "signed_app_bundle_updater"
+  },
   "updateRequests": [
-    {
-      "method": "GET",
-      "path": "/api/v1/updates/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/updates/check"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/updates/status"
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/updates/status"
-    },
-    {
-      "method": "POST",
-      "path": "/api/v1/updates/preview"
-    },
     {
       "method": "GET",
       "path": "/api/v1/updates/status"
@@ -130,13 +110,14 @@
     }
   ],
   "screenshots": [
-    "v64-bundle-ui-e2e-01-preview-refusal.png",
-    "v64-bundle-ui-e2e-02-status-blocked.png"
+    "v64-bundle-ui-e2e-01-status-blocked-open.png",
+    "v64-bundle-ui-e2e-02-status-blocked-reload.png"
   ],
   "limits": [
     "Headless Chromium 1440×900 desktop viewport + a 1440×2400 screenshot viewport; light theme only; no screen reader / WKWebView / physical keyboard pass.",
-    "The preview-refusal phase is fully real: real /v3 UI, real /api/v1/updates preview route, real engine on a temp bundle-shaped managed install. The status-level phase intercepts GET /api/v1/updates/status in the browser to add appBundleSafety/gates/blockers, because the base backend getStatus/getUpdateStatus does not yet emit an appBundleSafety field; the intercepted request is still fetched from the real server.",
-    "No consent token is ever issued in this flow (preview refused before consent); no apply is ever called.",
+    "Fully real: real /v3 UI, real GET /api/v1/updates/status route (emits appBundleSafety from the engine detector), real engine on a temp bundle-shaped managed install. No browser-level route interception or status patch is used.",
+    "The real status block disables Check now before any check result exists, so no Preview button is rendered. The run sends zero check/preview/apply POSTs.",
+    "No consent token is ever issued in this flow (preview is never reachable); no apply is ever called.",
     "No downloader, signer, codesign, installed .app or owner data is used; every root is a fresh mkdtemp removed in finally."
   ]
 }
