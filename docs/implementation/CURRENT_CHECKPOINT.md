@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-314 - P0-11 egress runtime wired for provider/retry/webhook; P0-04 spending authority core; 2535 tests
+
+**Status: active; core 2535/2491/0/44; secret scan 0; no workers.**
+
+- w270 merged (831c333/7a29227): egressRuntime.js + app.js ExecutionService runner exact prompt final decision, retry, wrapped webhook telemetry, attemptRemote shared gate for other channels, visible blocked no checkpoint; owner /api/v1/v7/egress routes policy/classification/approvals/ledger; persisted v7.egress.state.v1 tamper fail-closed; classifications from prompt/contextInjection sensitivity/attachments/requirements/explicit owner; unknown quarantine, confidential local-only, exact approval digest+dest+channels+expiry; default inactive unless SHALL_V7_EGRESS_ENFORCEMENT=1 or owner egress write (documented); local allowed; 5 tests controlled sink zero leakage; limits no real fallback/reviewer/preview/tool/log sinks exist yet, global instance policy scope, unkeyed SHA-256, no UI, RESTRICTED→unknown. w271 merged (e3f7bd6/c87aed6): spendingAuthority.js pure hierarchy/reservations/reconciliation/unknown/subscriptions/fallback 23 tests; unwired, no SQLite/UI/cross-process lock. Core full suite 2535/2491/0/44; secret scan 1362 files 0.
+
 ## CP-2026-12-22-313 - P0-01/P0-05 real local git integration wiring + P0-11 pure egress core; 2507 tests
 
 **Status: active; core suite 2507/2463/0/44; secret scan 0; no workers.**
