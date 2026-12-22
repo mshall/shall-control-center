@@ -576,23 +576,27 @@ function renderSidebarEntryHtml(entry) {
   return button;
 }
 
+// V6.5 §8 a11y: sidebar group labels are referenced text, not h1-h6 elements.
+// The sidebar precedes <main> in DOM order, so heading elements here (h2) made
+// the document outline start below the page's one h1. aria-labelledby still
+// names the sections from these ids.
 function renderSidebarContextHtml(group) {
   const fields = (group.items || []).map((entry) => {
     const selectId = entry.kind === 'workspaceSelect' ? 'v3-sidebar-workspace' : 'v3-sidebar-project';
     const options = (entry.options || []).map((option) => `<option value="${esc(option.value)}"${option.current ? ' selected' : ''}${option.disabled ? ' disabled' : ''}>${esc(option.label)}</option>`).join('');
     return `<div class="sidebar-context-field"><label class="sr-only" for="${selectId}">${esc(entry.accessibleLabel || entry.label)}</label><select id="${selectId}" class="soft-select sidebar-select" data-sidebar-select="${esc(entry.id)}" aria-label="${esc(entry.accessibleLabel || entry.label)}" tabindex="${entry.tabIndex}"${entry.disabled ? ' disabled' : ''}>${options}</select></div>`;
   }).join('');
-  return `<section class="sidebar-group sidebar-context" data-sidebar-group="context" role="region" aria-labelledby="sidebar-heading-context"><h2 class="sr-only" id="sidebar-heading-context">${esc(group.label)}</h2>${fields}</section>`;
+  return `<section class="sidebar-group sidebar-context" data-sidebar-group="context" role="region" aria-labelledby="sidebar-heading-context"><div class="sr-only" id="sidebar-heading-context">${esc(group.label)}</div>${fields}</section>`;
 }
 
 function renderSidebarModesHtml(group) {
   const buttons = (group.items || []).map((entry) => renderSidebarEntryHtml(entry)).join('');
-  return `<nav class="sidebar-group sidebar-modes" data-sidebar-group="modes" aria-label="${esc(group.ariaLabel || group.label)}"><h2 class="sr-only" id="sidebar-heading-modes">${esc(group.label)}</h2>${buttons}</nav>`;
+  return `<nav class="sidebar-group sidebar-modes" data-sidebar-group="modes" aria-label="${esc(group.ariaLabel || group.label)}"><div class="sr-only" id="sidebar-heading-modes">${esc(group.label)}</div>${buttons}</nav>`;
 }
 
 function renderSidebarQuickHtml(group) {
   const buttons = (group.items || []).map((entry) => renderSidebarEntryHtml(entry)).join('');
-  return `<div class="sidebar-group sidebar-quick" data-sidebar-group="quickActions" role="group" aria-label="${esc(group.ariaLabel || group.label)}"><h2 class="sr-only" id="sidebar-heading-quickActions">${esc(group.label)}</h2>${buttons}</div>`;
+  return `<div class="sidebar-group sidebar-quick" data-sidebar-group="quickActions" role="group" aria-label="${esc(group.ariaLabel || group.label)}"><div class="sr-only" id="sidebar-heading-quickActions">${esc(group.label)}</div>${buttons}</div>`;
 }
 
 function renderSidebarSectionHtml(group) {
@@ -611,7 +615,7 @@ function renderSidebarSectionHtml(group) {
     ? `<button type="button" class="sidebar-list-more" data-sidebar-less="${esc(group.id)}">${esc(uiText('sidebarShowEarlier', 'Show earlier'))}</button>`
     : '';
   const body = `<div class="sidebar-group-items" id="${esc(toggle ? toggle.ariaControls : `sidebar-section-${group.id}`)}"${group.collapsed ? ' hidden' : ''}>${items}${empty}${less}${more}</div>`;
-  return `<section class="sidebar-group sidebar-group-${esc(group.id)}" data-sidebar-group="${esc(group.id)}" role="${esc(group.role || 'navigation')}" aria-labelledby="${esc(headingId)}"><h2 class="sidebar-group-heading" id="${esc(headingId)}">${toggleHtml}</h2>${body}</section>`;
+  return `<section class="sidebar-group sidebar-group-${esc(group.id)}" data-sidebar-group="${esc(group.id)}" role="${esc(group.role || 'navigation')}" aria-labelledby="${esc(headingId)}"><div class="sidebar-group-heading" id="${esc(headingId)}">${toggleHtml}</div>${body}</section>`;
 }
 
 function renderSidebarGroupsHtml(model) {
@@ -637,6 +641,25 @@ function syncSidebarChrome(model) {
     sidebar.setAttribute('aria-label', model.drawer.ariaLabel || 'Workspace navigation');
     sidebar.setAttribute('dir', model.dir || 'ltr');
     sidebar.setAttribute('lang', model.locale || 'en');
+    // V6.5 §8 a11y: a closed mobile sidebar is translated off-canvas but was
+    // still in the sequential tab order (its roving entry plus quick controls).
+    // inert removes it from focus and the accessibility tree; opening the
+    // drawer restores it. The desktop sidebar is always available.
+    const drawerHidden = model.drawer.viewport === 'mobile' && !model.drawer.open;
+    if (drawerHidden) {
+      sidebar.setAttribute('inert', '');
+      sidebar.setAttribute('aria-hidden', 'true');
+    } else {
+      sidebar.removeAttribute('inert');
+      sidebar.removeAttribute('aria-hidden');
+    }
+  }
+  // The open mobile drawer is modal (main is inert): keep the page-level skip
+  // link out of the tab order too so focus cannot leave the drawer for it.
+  const skipLink = document.querySelector('.skip-link');
+  if (skipLink) {
+    if (model.drawer.open) skipLink.setAttribute('inert', '');
+    else skipLink.removeAttribute('inert');
   }
   const collapse = $('#v3-collapse');
   if (collapse) {
@@ -888,9 +911,27 @@ function handleSidebarKeydown(e) {
   if (!sidebarModelAvailable() || !sidebarModel || !e) return;
   const target = e.target;
   const tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
-  if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const currentId = sidebarIdForElement(target);
+  // Selects own Arrow/Home/End for their options. Tab/Shift+Tab is the way out
+  // of the control: move through the sidebar's focus order instead of leaving
+  // the composite (only the roving entry has tabindex=0, so native Tab jumped
+  // outside the sidebar and arrow navigation got stuck on the select).
+  if (tag === 'SELECT' && e.key === 'Tab') {
+    const order = Array.isArray(sidebarModel.focusOrder) ? sidebarModel.focusOrder : [];
+    const index = order.indexOf(currentId);
+    if (index >= 0 && order.length) {
+      const nextId = order[(index + (e.shiftKey ? -1 : 1) + order.length) % order.length];
+      if (nextId) {
+        e.preventDefault?.(); e.stopPropagation?.();
+        sidebarFocusId = nextId;
+        applySidebarRoving(nextId);
+        focusSidebarTarget(nextId);
+      }
+    }
+    return;
+  }
+  if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
   const result = resolveSidebarKey(sidebarModel, currentId, e.key, { rtl: Boolean(document.documentElement && document.documentElement.dir === 'rtl') });
   if (!result || !result.handled) return;
   if (result.dismiss) {
@@ -8798,6 +8839,32 @@ function switchShareTab(tab) {
   shareUi.tab = next;
   renderShareSettings();
   if (next === 'mine' && !shareUi.my.loading) loadMyShares();
+  // V6.5 §8 a11y: the active role=tab owns the tab stop and keeps focus after
+  // the re-render, so Arrow/Home/End navigation can continue from the new tab.
+  const active = typeof document !== 'undefined' && document && typeof document.getElementById === 'function' ? document.getElementById(`v3-share-tab-${next}`) : null;
+  if (active && typeof active.focus === 'function') { try { active.focus({ preventScroll: true }); } catch { /* focus is best effort */ } }
+  return true;
+}
+function handleShareTabKeydown(e) {
+  const target = e && e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-share-tab]') : null;
+  if (!target || !state || state.view !== 'settings') return false;
+  let key = e.key;
+  // WAI-ARIA tabs follow the reading direction: in RTL Left is "next".
+  if (document.documentElement && document.documentElement.dir === 'rtl') {
+    if (key === 'ArrowLeft') key = 'ArrowRight';
+    else if (key === 'ArrowRight') key = 'ArrowLeft';
+  }
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return false;
+  const tabs = $$('#v3-view [data-share-tab]');
+  const index = tabs.indexOf(target);
+  if (index < 0 || tabs.length < 2) return false;
+  let next = index;
+  if (key === 'ArrowRight') next = (index + 1) % tabs.length;
+  else if (key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+  else if (key === 'Home') next = 0;
+  else if (key === 'End') next = tabs.length - 1;
+  e.preventDefault?.();
+  if (next !== index) switchShareTab(tabs[next].dataset.shareTab);
   return true;
 }
 
@@ -8847,8 +8914,8 @@ function sharingSettingsBodyHtml() {
   return `<h3>${esc(uiText('settingsSharingTitle', 'Sharing & access'))}</h3>
     <p>Share one resource with one exact account. Access is explicit and per-resource: there are <strong>no public links</strong>, no email invites and no wildcard targets. The server re-checks ownership, the account and the resource on every request.</p>
     <div class="share-tabs" role="tablist" aria-label="Sharing views">
-      <button type="button" class="btn small${ownerTabClass}" role="tab" id="v3-share-tab-owner" aria-controls="v3-owner-shares" aria-selected="${shareUi.tab === 'mine' ? 'false' : 'true'}" data-share-tab="owner">Shares I manage</button>
-      <button type="button" class="btn small${mineTabClass}" role="tab" id="v3-share-tab-mine" aria-controls="v3-my-shares" aria-selected="${shareUi.tab === 'mine' ? 'true' : 'false'}" data-share-tab="mine">Shared with me</button>
+      <button type="button" class="btn small${ownerTabClass}" role="tab" id="v3-share-tab-owner" aria-controls="v3-owner-shares" aria-selected="${shareUi.tab === 'mine' ? 'false' : 'true'}" tabindex="${shareUi.tab === 'mine' ? '-1' : '0'}" data-share-tab="owner">Shares I manage</button>
+      <button type="button" class="btn small${mineTabClass}" role="tab" id="v3-share-tab-mine" aria-controls="v3-my-shares" aria-selected="${shareUi.tab === 'mine' ? 'true' : 'false'}" tabindex="${shareUi.tab === 'mine' ? '0' : '-1'}" data-share-tab="mine">Shared with me</button>
     </div>
     <div class="share-owner" id="v3-owner-shares" role="tabpanel" aria-labelledby="v3-share-tab-owner"${shareUi.tab === 'mine' ? ' hidden' : ''}>
     <div class="share-picker">
@@ -8949,6 +9016,10 @@ function handleSharePresetClick(t) {
 function renderSettings() {
   const theme = document.documentElement.dataset.themePreference || document.documentElement.dataset.theme;
   const settingsFilter = filterSettingsSections(settingsSearchQuery);
+  // V6.5 §8 a11y: switching a Sharing tab re-renders Settings (also when the
+  // async "Shared with me" load lands). Keep focus on that role=tab when it
+  // was the active element before the re-render, instead of dropping it to body.
+  const shareTabFocusBefore = document.activeElement && (document.activeElement.id === 'v3-share-tab-owner' || document.activeElement.id === 'v3-share-tab-mine') ? document.activeElement.id : null;
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     ${settingsSearchHtml(settingsFilter)}
     <div class="setting-grid" id="v3-settings-sections">
@@ -8973,6 +9044,10 @@ function renderSettings() {
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
   const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
   const pwaInstall = $('#v3-pwa-install'); if (pwaInstall) pwaInstall.onclick = async () => { if (!pwaInstallPrompt) return; const promptEvent = pwaInstallPrompt; pwaInstallPrompt = null; try { await promptEvent.prompt(); const choice = await promptEvent.userChoice; toast(choice.outcome === 'accepted' ? 'Install accepted — the browser will finish installing Shall.' : 'Install prompt dismissed.'); } catch (error) { toast(error.message); } const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; };
+  if (shareTabFocusBefore) {
+    const shareTab = document.getElementById(shareTabFocusBefore);
+    if (shareTab && typeof shareTab.focus === 'function') { try { shareTab.focus({ preventScroll: true }); } catch { /* focus is best effort */ } }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -11580,6 +11655,7 @@ function bindStatic() {
   viewEl.addEventListener('click', handleViewClick);
   viewEl.addEventListener('change', handleViewChange);
   viewEl.addEventListener('keydown', (e) => {
+    if (handleShareTabKeydown(e)) return;
     if (handlePluginDiscoverKeydown(e)) return;
     if (state.view === 'settings' && handleSettingsSearchKeydown(e)) return;
     if (state.view === 'settings' && updatesController && e.key === 'Escape' && updatesController.handleKey(e.key)) e.preventDefault();
