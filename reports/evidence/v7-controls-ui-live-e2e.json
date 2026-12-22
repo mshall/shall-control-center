@@ -1,0 +1,128 @@
+{
+  "kind": "v7-controls-ui-live-e2e",
+  "startedAt": "2026-12-22T14:10:05.026Z",
+  "finishedAt": "2026-12-22T14:10:11.404Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 51424,
+    "schedulerStarted": false
+  },
+  "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+  "seams": {
+    "v7HostResourceFacts": "deterministic complete fact-shaped CPU/memory/swap/thermal/disk/power/battery fixture; GPU omitted → unavailable",
+    "v7HardwareJobs": "one queued fixture job seam",
+    "v7HardwareLoadedModels": "one idle managed fixture model seam",
+    "v7WatchdogPolicy": "fast test timeouts: noProgressTimeoutMs=1000, heartbeatTimeoutMs=1000",
+    "v7HardwareProfile": "balanced (switched to eco through the real UI POST)"
+  },
+  "checks": {
+    "signIn": {
+      "signedIn": true,
+      "workspaceIdFromRoute": "w_1952e77303127012",
+      "testMode": true
+    },
+    "searchAndNav": {
+      "legacy": 20,
+      "v7": 1,
+      "canonicalCards": 15,
+      "group": true,
+      "accountCurrent": true,
+      "currents": [
+        "account"
+      ],
+      "scrollTop": 103,
+      "ownerNote": "Owner-only. Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state.",
+      "search": {
+        "cardVisible": true,
+        "navVisible": true,
+        "accountHidden": true,
+        "status": "1 matching settings panel",
+        "navStatus": "1 of 21 matching",
+        "searchFocused": true
+      },
+      "navClickFocusedV7": true
+    },
+    "limitCreate": {
+      "id": "bgl-l-000001",
+      "body": {
+        "scope": "workspace",
+        "scopeId": "w_1952e77303127012",
+        "dailyMinor": 1000,
+        "currency": "USD",
+        "label": "Live UI workspace cap"
+      },
+      "status": 201,
+      "uiRendered": true
+    },
+    "budgetAndWatchdog": {
+      "reservationId": "bgl-r-000002",
+      "limitState": "warning",
+      "warningCount": 1,
+      "runVisible": true,
+      "eventVisible": true
+    },
+    "hardwareProfile": {
+      "selected": "eco",
+      "postBody": {
+        "profile": "eco"
+      },
+      "runtimeProfile": "eco",
+      "effectiveMaxConcurrency": 1,
+      "advisoryOnly": true
+    },
+    "mobile": {
+      "viewport": "390×844",
+      "collapsedByDefault": true,
+      "toggleOpened": true,
+      "navClickFocusedV7": true,
+      "overflow": {
+        "view": 0,
+        "document": 0,
+        "cardWidth": 366
+      }
+    },
+    "limitRemove": {
+      "id": "bgl-l-000001",
+      "confirmDialog": true,
+      "status": 200,
+      "uiRowGone": true
+    },
+    "baselineUpdatesStatus503": 3,
+    "noPageErrors": true
+  },
+  "screenshots": [
+    "v7-controls-ui-desktop.png",
+    "v7-controls-ui-desktop-hardware.png",
+    "v7-controls-ui-desktop-watchdog.png",
+    "v7-controls-ui-mobile.png"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Remove the hard limit \"Live UI workspace cap\" for workspace w_1952e77303127012? This does not reverse recorded usage."
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:51424/api/v1/updates/status",
+    "503 http://127.0.0.1:51424/api/v1/updates/status",
+    "503 http://127.0.0.1:51424/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
+    "C2 host facts/jobs/loaded-model seams are deterministic fixtures; no real host probe, model release or OS thermal/power control is performed. GPU is omitted and shown as unavailable.",
+    "Watchdog and hardware actions are advisory: the test calls only observation/profile/limit routes. No auto retry, kill, reassign, model unload or scheduler enforcement is triggered or claimed.",
+    "No provider billing, paid API, vendor network or real Keychain is used; the temp in-memory runtime only receives fixture budget reservations.",
+    "Pre-existing baseline: Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in a temp runtime without an update root. Those known responses are counted and excluded from the zero-unexpected-error assertion; V7 routes add none."
+  ],
+  "browser": "161.0.8219.4"
+}

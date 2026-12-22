@@ -1321,3 +1321,66 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .models-installed-head { align-items: flex-start; }
   .models-installed-row .settings-switch { min-height: 36px; }
 }
+
+/* ==========================================================================
+   V7 Controls — owner-only budget ledger, hardware intelligence and run
+   watchdog status inside Settings. Theme tokens only (no fixed colours, no
+   external assets); every grid uses minmax(0,1fr) so long ids wrap.
+   ========================================================================== */
+.settings-nav-group-v7 { border-top: 1px solid var(--line); padding-top: 6px; }
+.settings-v7-card { grid-column: 1 / -1; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.settings-v7-card h3, .settings-v7-card h4, .settings-v7-card h5 { margin: 0; }
+.settings-v7-card p { margin: 0; }
+.v7-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
+.v7-owner-note { border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--surface-2); margin-top: 8px !important; min-width: 0; overflow-wrap: anywhere; }
+.v7-body { display: grid; gap: 12px; min-width: 0; max-width: 100%; margin-top: 10px; overflow-wrap: anywhere; }
+.v7-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.v7-section { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; min-width: 0; }
+.v7-section-head { display: grid; gap: 2px; min-width: 0; }
+.v7-section-head h4 { font-size: 15px; }
+.v7-section-head p { overflow-wrap: anywhere; }
+.v7-subhead { font-size: 12.5px; font-weight: 700; letter-spacing: .02em; margin-top: 2px !important; }
+.v7-summary-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; min-width: 0; }
+.v7-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; min-width: 0; }
+.v7-kpi { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); min-width: 0; overflow-wrap: anywhere; }
+.v7-kpi strong { font-size: 17px; line-height: 1.25; }
+.v7-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; min-width: 0; }
+.v7-list { display: grid; gap: 8px; min-width: 0; }
+.v7-row { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; background: var(--surface-2); display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.v7-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; min-width: 0; }
+.v7-row-head code, .v7-metric code, .v7-note-row code, .v7-event code { overflow-wrap: anywhere; word-break: break-word; }
+.v7-metric { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.v7-metric-line { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 6px; min-width: 0; }
+.v7-progress { height: 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-3); overflow: hidden; min-width: 0; }
+.v7-progress > span { display: block; height: 100%; background: var(--accent); }
+.v7-progress.is-warning > span { background: var(--orange); }
+.v7-progress.is-over > span { background: var(--red); }
+.v7-alert { border: 1px solid color-mix(in srgb, var(--red) 30%, var(--line)); border-radius: 10px; padding: 8px 10px; background: color-mix(in srgb, var(--red) 6%, var(--surface)); color: var(--text); font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.v7-notice { border: 1px solid color-mix(in srgb, var(--green) 28%, var(--line)); border-radius: 10px; padding: 8px 10px; background: color-mix(in srgb, var(--green) 6%, var(--surface)); font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.v7-loading, .v7-idle { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; }
+.v7-loading { border-color: color-mix(in srgb, var(--orange) 30%, var(--line)); }
+.v7-note-row { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.v7-profile-selector { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.v7-profile-btn { min-height: 34px; }
+.v7-limit-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; align-items: end; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); min-width: 0; }
+.v7-form-title { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.v7-field { display: grid; gap: 3px; min-width: 0; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.v7-field .input, .v7-field .select { width: 100%; max-width: 100%; min-width: 0; }
+.v7-form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.v7-form-actions .muted { flex: 1 1 240px; min-width: 0; }
+.v7-event-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.v7-event { border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; background: var(--surface-2); display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.v7-compact-list { margin: 0; padding-inline-start: 18px; display: grid; gap: 3px; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.v7-details { border-top: 1px solid var(--line); padding-top: 5px; min-width: 0; }
+.v7-details > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+.v7-dl { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 3px 10px; margin: 6px 0 0; font-size: 12px; min-width: 0; }
+.v7-dl dt { color: var(--muted); overflow-wrap: anywhere; }
+.v7-dl dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .v7-limit-form, .v7-grid { grid-template-columns: minmax(0, 1fr); }
+  .v7-profile-btn, .v7-toolbar .btn, .v7-form-actions .btn, .v7-row .btn { min-height: 38px; }
+  .v7-dl { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) {
+  .v7-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+}
