@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-310 - V7.1-V8.0 consolidated directive read in full; Context Manager prompt injection merged; P0-01 worker started
+
+**Status: active; V7.1-V8.0 backlog adopted; w264 merged; w265 P0-01 running.**
+
+- Owner supplied Shall_V7.1_to_V8.0_Consolidated_DeepSeek_Prompt.md (628 lines incl embedded V7.0/V6.5), read in full; goal edited to include P0/P1/P2/P3; NEW docs/implementation/V7_1_TO_V8_REQUIREMENTS_REGISTER.md pushed at 0086347. First gap P0-01 full lifecycle.
+- w264 merged (adf2af8/112a581): contextPrompt.js + app.js worker claim-time injection of approved scoped Context Manager entries; context derived from immutable ctx workspace/project/run/owner initiator; digest-verified persisted state read-only; retrieve with policy/local-only destination, owner current requirements conflict override; no eligible entries => byte-identical default; labelled non-authoritative JSON data; metadata digest/SHA-256/entry ids/provenance no content; revoked/pending/other project/workspace/run/destination excluded; tamper => zero context; tests 3/3 (real scheduler + fake local model; execute local coding); full npm 2475/2431/0/44; limits no semantic ranking, claim-time not creation snapshot, provider_cli path no full dispatch, no UI/new route, shared_knowledge not injected, single-process, unkeyed digest tamper-evidence.
+- w265-p001-lifecycle running in .worktrees/worker-265-lifecycle; P0-01 phase 1 durable goal revision/editable plan/authorized Run/review/correction through existing scheduler.
+
 ## CP-2026-12-22-309 - Hardware Intelligence idle-model unload wiring opt-in; 2459 tests
 
 **Status: active; full suite 2459/2415/0/44; no workers.**
