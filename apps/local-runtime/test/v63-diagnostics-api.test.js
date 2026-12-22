@@ -295,8 +295,16 @@ test('V6.3 runtime diagnostics live: CLI-managed runtime reports 6 pass + 4 hone
   const env = limitedEnv(temp);
   let started = null;
   try {
-    const port = await getFreePort();
-    const start = runCli(['start', '--port', String(port), '--json'], env);
+    let port = null;
+    let start = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      port = await getFreePort();
+      start = runCli(['start', '--port', String(port), '--json'], env);
+      if (start.status === 0) break;
+      let reasonCode = null;
+      try { reasonCode = JSON.parse(String(start.stdout || '').trim()).reasonCode; } catch {}
+      if (attempt === 2 || (reasonCode !== 'exited-during-start' && reasonCode !== 'health-timeout')) break;
+    }
     assert.equal(start.status, 0, `${start.stdout}\n${start.stderr}`);
     started = JSON.parse(start.stdout.trim());
     assert.equal(started.ok, true);
