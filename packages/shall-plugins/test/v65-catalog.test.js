@@ -7,6 +7,7 @@ import {
   getRecentEntries, listLocalToolIds, toPluginManifest, getCatalogSnapshot,
 } from '../src/catalog.js';
 import { validatePluginManifest, PLUGIN_PERMISSIONS } from '../src/index.js';
+import { getPluginIconUrl } from '../src/icon-manifest.js';
 
 const REQUIRED_NAMES = [
   'Amazon Web Services (AWS)', 'Google Cloud (GCP)', 'Microsoft Azure', 'Huawei Cloud', 'Cloudflare', 'DigitalOcean',
@@ -64,17 +65,55 @@ test('catalog entries carry stable id/group/name/aliases/keywords/auth/prerequis
   }
 });
 
-test('icons: every entry has a source/licence note; Huawei Cloud is honestly marked as a parent-brand reference', () => {
+test('icons: bundled local artwork is reconciled with per-icon source/licence and honest Huawei parent-brand marking', () => {
+  assert.equal(ICON_PACK.bundled, true);
+  assert.equal(ICON_PACK.bundledCount, 40);
+  assert.equal(ICON_PACK.fallbackCount, 0);
+  assert.deepEqual(ICON_PACK.licenseCounts, { 'CC0-1.0': 37, MIT: 2, 'CC-BY-3.0': 1 });
+  assert.deepEqual(ICON_PACK.bySource, {
+    'simple-icons-12.0.0': 5,
+    'simple-icons-16.41.0': 33,
+    'boxicons-brands-1.2.4': 1,
+    'tabler-icons-1.2.53': 1,
+  });
   for (const e of CATALOG_ENTRIES) {
     assert.match(e.icon.reference, /^simple-icons:[a-z0-9]+$/, e.id);
-    assert.equal(e.icon.bundled, false, e.id + ' icon art is a reference, not bundled');
-    assert.match(e.icon.license, /CC0-1\.0/, e.id);
+    assert.equal(e.icon.bundled, true, e.id + ' icon art is bundled');
+    assert.equal(e.icon.url, getPluginIconUrl(e.id), e.id + ' icon URL comes from the manifest');
+    assert.equal(e.icon.url, `/plugin-icons/${e.id}.svg`, e.id + ' local icon URL');
+    assert.ok(['CC0-1.0', 'CC-BY-3.0', 'MIT'].includes(e.icon.license), e.id + ' real licence');
+    assert.ok(e.icon.sourceId && e.icon.sourceVersion && e.icon.licenseUrl && e.icon.attribution, e.id + ' provenance');
   }
+  const byId = Object.fromEntries(CATALOG_ENTRIES.map((e) => [e.id, e]));
+  // Seven catalog slugs do not exist in Simple Icons 16.41.0. Their catalog icon
+  // rows must name the declared alternate licensed source, never 16.41.0.
+  const alternate = ['aws', 'microsoft-azure', 'azure-devops', 'slack', 'microsoft-teams', 'onedrive', 'playwright'];
+  for (const id of alternate) {
+    assert.notEqual(byId[id].icon.sourceId, 'simple-icons-16.41.0', id + ' not in 16.41.0');
+    assert.doesNotMatch(byId[id].icon.source, /16\.41\.0/, id + ' source string is truthful');
+  }
+  assert.equal(CATALOG_ENTRIES.filter((e) => e.icon.sourceId === 'simple-icons-16.41.0').length, 33);
+  assert.equal(CATALOG_ENTRIES.filter((e) => e.icon.sourceId !== 'simple-icons-16.41.0').length, 7);
+  assert.equal(byId.aws.icon.sourceId, 'simple-icons-12.0.0');
+  assert.equal(byId['microsoft-teams'].icon.sourceId, 'boxicons-brands-1.2.4');
+  assert.equal(byId.onedrive.icon.sourceId, 'tabler-icons-1.2.53');
+  assert.equal(byId.git.icon.license, 'CC-BY-3.0');
+  assert.match(byId.git.icon.attribution, /Git Logo by Jason Long/);
+  assert.equal(byId['microsoft-teams'].icon.license, 'MIT');
+  assert.equal(byId.onedrive.icon.license, 'MIT');
+
   const huawei = getCatalogEntry('huawei-cloud');
   assert.equal(huawei.icon.reference, 'simple-icons:huawei');
   assert.equal(huawei.icon.status, 'parent-brand-reference');
-  assert.match(huawei.icon.note, /No Huawei Cloud glyph/i);
-  assert.ok(ICON_PACK.name === 'Simple Icons' && ICON_PACK.version === '16.41.0');
+  assert.equal(huawei.icon.parentBrandOnly, true);
+  assert.equal(huawei.icon.bundled, true);
+  assert.equal(huawei.icon.url, '/plugin-icons/huawei-cloud.svg');
+  assert.match(huawei.icon.note, /Parent Huawei mark only/i);
+  assert.match(huawei.icon.note, /No Huawei Cloud product glyph/i);
+  assert.equal(CATALOG_ENTRIES.filter((e) => e.icon.parentBrandOnly === true).length, 1);
+  assert.match(ICON_PACK.attribution, /Jason Long/);
+  assert.ok(ICON_PACK.name.length > 0);
+  assert.equal(ICON_PACK.urlPrefix, '/plugin-icons/');
 });
 
 test('verification: no cloud/SaaS entry claims live verification; live states are only local reads actually probed', () => {

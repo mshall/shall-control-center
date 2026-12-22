@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as catalog from '../../../packages/shall-plugins/src/catalog.js';
+import { getPluginIconUrl } from '../../../packages/shall-plugins/src/icon-manifest.js';
 import { createAdapterRegistry } from '../../../packages/shall-plugins/src/adapter-contract.js';
 import { createCatalogAdapters } from '../../../packages/shall-plugins/src/adapters.js';
 import * as ui from '../src/pluginDiscover.js';
@@ -66,7 +67,7 @@ function hostileCatalog() {
     }],
     primaryAction: 'act" onmouseover="alert(1)', accessLevel: 'read-only', risk: 'low', riskNote: '<b>note</b>',
     cost: 'included', costNote: '<script>cost()</script>',
-    icon: { reference: 'simple-icons:<svg>', source: '<b>src</b>', sourceUrl: 'javascript:alert(1)', license: '<i>lic</i>', bundled: false, status: 'x', attribution: 'x' },
+    icon: { reference: 'simple-icons:<svg>', source: '<b>src</b>', sourceUrl: 'javascript:alert(1)', license: '<i>lic</i>', bundled: true, url: 'javascript:alert(1)', status: 'x', attribution: 'x' },
     docs: ['javascript:alert(1)', 'https://example.com/ok?x="><script>alert(4)</script>', 'http://example.com/insecure', 'data:text/html,<script>alert(5)</script>'],
     dataDestination: '<b>dest</b>', limitations: ['<script>limit()</script>'],
     verification: { state: 'configuration-required', label: '<svg onload=alert(6)>', asOf: '<img src=x>', evidence: '<script>evidence()</script>', liveVerified: false },
@@ -203,7 +204,10 @@ test('V6.5 plugins UI: all 40 catalog rows render grouped with chips, counts and
     assert.equal(card.publisher, entry.publisher);
     assert.ok(card.icon.reference.length > 0, `${card.id}: icon reference slot`);
     assert.ok(card.icon.initial.length > 0, `${card.id}: icon fallback initial`);
-    assert.equal(card.icon.bundled, false);
+    assert.equal(card.icon.bundled, true);
+    assert.equal(card.icon.url, getPluginIconUrl(card.id));
+    assert.equal(card.icon.src, getPluginIconUrl(card.id));
+    assert.match(card.icon.url, /^\/plugin-icons\/[a-z0-9-]+\.svg$/);
     assert.ok(card.state.label.length > 0);
     assert.equal(card.access, 'Read-only');
     assert.equal(card.cost, 'included');
@@ -221,6 +225,11 @@ test('V6.5 plugins UI: all 40 catalog rows render grouped with chips, counts and
   assert.equal((html.match(/<article class="shall-pd-card"/g) ?? []).length, 40);
   assert.equal((html.match(/data-icon-slot/g) ?? []).length, 40);
   assert.equal((html.match(/data-icon-reference="simple-icons:/g) ?? []).length, 40);
+  assert.equal((html.match(/data-icon-bundled/g) ?? []).length, 40);
+  assert.equal((html.match(/data-icon-img/g) ?? []).length, 40);
+  for (const entry of catalog.CATALOG_ENTRIES) {
+    assert.ok(html.includes(`data-icon-src="${getPluginIconUrl(entry.id)}"`), `${entry.id}: bundled local URL rendered`);
+  }
   assert.equal((html.match(/aria-label="Add .* to favorites"/g) ?? []).length, 40);
   assert.equal((html.match(/data-pd-action="primary"/g) ?? []).length, 40);
   assert.equal((html.match(/<section class="shall-pd-section"/g) ?? []).length, 8);

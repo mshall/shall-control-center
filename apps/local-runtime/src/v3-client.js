@@ -3536,6 +3536,7 @@ function paintDiscoverHost() {
     }
   }
   host.innerHTML = `${warning}${html}`;
+  markFailedPluginIcons(host);
   if (selectedId) pluginConnectionEnsureProviderDetail(selectedId);
 }
 
@@ -3687,6 +3688,28 @@ function handlePluginDiscoverKeydown(e) {
     focusDiscoverAfterAction(null);
   }
   return true;
+}
+// V6.5 plugin icons: the rendered slot keeps its letter fallback in the DOM.
+// A capture-phase error listener (image error events do not bubble) flips the
+// slot to data-icon-failed; CSS then hides the mask glyph and shows the
+// fallback. markFailedPluginIcons also catches images that already failed
+// before a re-render attached the listener. No inline event handler is used,
+// so the strict icon CSP and HTML sanitizer are unaffected.
+function markPluginIconFailed(img) {
+  if (!img || typeof img.closest !== 'function') return;
+  const slot = img.closest('[data-icon-slot][data-icon-bundled]');
+  if (slot) slot.setAttribute('data-icon-failed', '');
+}
+function handlePluginIconLoadError(event) {
+  const target = event && event.target;
+  if (!target || typeof target.closest !== 'function') return;
+  if (target.closest('img[data-icon-img]')) markPluginIconFailed(target.closest('img[data-icon-img]'));
+}
+function markFailedPluginIcons(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  for (const img of root.querySelectorAll('img[data-icon-img]')) {
+    if (img.complete && img.naturalWidth === 0) markPluginIconFailed(img);
+  }
 }
 function handlePluginDiscoverClick(t) {
   if (!pluginDiscoverAvailable() || !t || !t.dataset) return false;
@@ -11956,6 +11979,9 @@ function bindStatic() {
     if (state.view === 'settings' && e.target.id === 'v3-settings-search') { setSettingsSearchQuery(e.target.value, { focus: true }); return; }
     if (e.target.id === 'v3-backlog-q') { state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t); handleViewChange._t = setTimeout(() => { const v = $('#v3-view'); if (state.view === 'backlog') renderBacklog(); }, 180); }
   });
+  // Bundled plugin icon probe images: capture-phase load failures fall back to
+  // the icon slot's escaped letter (error events do not bubble).
+  viewEl.addEventListener('error', handlePluginIconLoadError, true);
   viewEl.addEventListener('toggle', (e) => {
     const details = e.target.closest?.('details[data-progress-id]'); if (!details || state.view !== 'progress') return;
     const id = details.dataset.progressId;

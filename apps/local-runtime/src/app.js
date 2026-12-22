@@ -92,6 +92,9 @@ import { PluginService } from '@shall/shall-plugins';
 import {
   CATALOG_VERSION, CATALOG_AS_OF, CATALOG_ENTRIES, getCatalogEntry,
 } from '../../../packages/shall-plugins/src/catalog.js';
+import {
+  ICON_MANIFEST, ICON_URL_PREFIX, ICON_ASSETS_DIR,
+} from '../../../packages/shall-plugins/src/icon-manifest.js';
 import { createCatalogAdapters, LOCAL_IDS as PLUGIN_LOCAL_ADAPTER_IDS } from '../../../packages/shall-plugins/src/adapters.js';
 import { createAdapterRegistry, pluginServiceGate } from '../../../packages/shall-plugins/src/adapter-contract.js';
 // V6.5 §6 credential-gated plugin connection lifecycle + Keychain-backed vault.
@@ -157,6 +160,31 @@ const V3_SHORTCUTS = readFileSync(new URL('./shortcuts.js', import.meta.url), 'u
 const V3_PLUGIN_DISCOVER = readFileSync(new URL('./pluginDiscover.js', import.meta.url), 'utf8');
 const V3_UPDATE_CENTER = readFileSync(new URL('./updateCenter.js', import.meta.url), 'utf8');
 const V3_LOGO_MOTION = readFileSync(new URL('./logoMotion.js', import.meta.url), 'utf8');
+
+// V6.5 plugin icons — the generated manifest is the complete allowlist.
+// Request input is only ever used as a Map key; it never reaches path.join /
+// resolve / readFile. Each manifest file is resolved once under the packaged
+// assets directory, and only regular, safe-basename SVG files that still exist
+// are served. Any other /plugin-icons/:file value is a 404 (no directory
+// listings, no fallback file, no path from the URL).
+const PLUGIN_ICON_DIR = resolve(SOURCE_ROOT, ICON_ASSETS_DIR);
+const PLUGIN_ICON_FILES = new Map();
+const PLUGIN_ICON_PUBLIC_PATHS = new Set();
+for (const icon of ICON_MANIFEST) {
+  const file = typeof icon?.file === 'string' ? icon.file : '';
+  if (!/^[a-z0-9][a-z0-9-]*\.svg$/.test(file) || icon.url !== `${ICON_URL_PREFIX}${file}`) continue;
+  const absolute = resolve(PLUGIN_ICON_DIR, file);
+  if (dirname(absolute) !== PLUGIN_ICON_DIR) continue;
+  try {
+    const stat = statSync(absolute);
+    if (!stat.isFile()) continue;
+    const bytes = readFileSync(absolute);
+    PLUGIN_ICON_FILES.set(file, { bytes, sha256: icon.sha256, url: icon.url });
+    PLUGIN_ICON_PUBLIC_PATHS.add(icon.url);
+  } catch { /* a missing manifest asset is simply not served */ }
+}
+const PLUGIN_ICON_CSP = "default-src 'none'; sandbox";
+const PLUGIN_ICON_CACHE = 'public, max-age=3600';
 
 // ---------------------------------------------------------------------------
 // V6.3 Diagnose Shall — read-only runtime snapshot collector helpers.
@@ -1813,7 +1841,11 @@ export function createApp({
     if (authRouteGateEnabled) {
       const path = c.req.path;
       const isAuthRoute = path === '/api/v1/auth' || path.startsWith('/api/v1/auth/');
-      const isPublicPath = authPublicPaths.has(path) || authPublicApiPaths.has(path) || isAuthRoute;
+      // Bundled plugin icons are static, data-free artwork: only exact manifest
+      // URLs (e.g. /plugin-icons/git.svg) join the public path set. Data APIs
+      // and the catalog/adapters endpoints still require a session here.
+      const isPublicPath = authPublicPaths.has(path) || authPublicApiPaths.has(path) || isAuthRoute
+        || PLUGIN_ICON_PUBLIC_PATHS.has(path);
       if (!isPublicPath) {
         const token = getCookie(c, AUTH_SESSION_COOKIE);
         let context = null;
@@ -9956,6 +9988,26 @@ export function createApp({
   app.get('/v3/pluginDiscover.js', (c) => c.body(V3_PLUGIN_DISCOVER, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/updateCenter.js', (c) => c.body(V3_UPDATE_CENTER, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
   app.get('/v3/logoMotion.js', (c) => c.body(V3_LOGO_MOTION, 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }));
+  // V6.5 §5/6 bundled plugin icons. Static, data-free SVG served from the
+  // generated manifest allowlist only (PLUGIN_ICON_FILES keys are manifest
+  // basenames; a request filename is a Map lookup, never a filesystem path).
+  app.get('/plugin-icons/:file', (c) => {
+    const icon = PLUGIN_ICON_FILES.get(c.req.param('file'));
+    if (!icon) return c.json({ error: 'not found' }, 404);
+    const etag = `"sha256-${icon.sha256.slice(0, 32)}"`;
+    const headers = {
+      'content-type': 'image/svg+xml; charset=utf-8',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': PLUGIN_ICON_CSP,
+      'cache-control': PLUGIN_ICON_CACHE,
+      'etag': etag,
+    };
+    const ifNoneMatch = c.req.header('if-none-match');
+    if (ifNoneMatch && ifNoneMatch.split(',').map((value) => value.trim()).includes(etag)) {
+      return c.body(null, 304, headers);
+    }
+    return c.body(icon.bytes, 200, headers);
+  });
   app.get('/manifest.webmanifest', (c) => c.json({
     name: brand.appName,
     short_name: brand.appName,

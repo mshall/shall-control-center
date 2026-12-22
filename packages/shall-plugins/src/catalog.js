@@ -12,6 +12,13 @@
 //   Implemented/simulated .... none — a fixture-tested request builder is NOT a
 //                              working vendor integration and is never labelled so.
 
+import {
+  ICON_PACK as BUNDLED_ICON_PACK,
+  ICON_SOURCES,
+  getPluginIcon,
+  getPluginIconUrl,
+} from './icon-manifest.js';
+
 export const CATALOG_SCHEMA_VERSION = 1;
 export const CATALOG_VERSION = '6.5.0';
 export const CATALOG_AS_OF = '2026-12-21';
@@ -41,37 +48,62 @@ export const VERIFICATION_STATES = Object.freeze({
   'missing': 'Missing',
 });
 
+// The generated manifest is the authority for bundled artwork, per-icon source
+// and licence. 40 local SVGs are bundled: 37 CC0-1.0, 1 CC-BY-3.0 (git) and
+// 2 MIT (microsoft-teams, onedrive). Seven catalog `simple-icons:<slug>`
+// references do not exist in Simple Icons 16.41.0 and resolve through the
+// declared alternate sources in ICON_SOURCES (5 × Simple Icons 12.0.0,
+// Boxicons Brands 1.2.4, Tabler Icons 1.2.53). Huawei Cloud bundles the parent
+// Huawei mark only and keeps its explicit `parentBrandOnly` note.
 export const ICON_PACK = Object.freeze({
-  name: 'Simple Icons',
-  version: '16.41.0',
-  license: 'CC0-1.0 (icon pack); vendor brand marks remain trademarks of their owners',
-  source: 'https://simpleicons.org/',
-  bundled: false,
-  note: 'The catalog stores an icon reference only. No SVG is bundled in this workstream; render via a licensed local icon set or official vendor artwork.',
+  ...BUNDLED_ICON_PACK,
+  note: '40 sanitized local SVGs are bundled with per-icon provenance. The runtime serves GET /plugin-icons/<pluginId>.svg only for allowlisted manifest files; icons never load from an external origin.',
 });
 
-function si(slug) {
+const ICON_SOURCE_BY_ID = new Map(ICON_SOURCES.map((source) => [source.id, source]));
+
+/**
+ * Build one catalog entry's icon view from the generated manifest. `url` comes
+ * from getPluginIconUrl(id) and is always a local /plugin-icons/<id>.svg path.
+ * The catalog no longer keeps a stale "Simple Icons 16.41.0 / bundled:false"
+ * snapshot: each entry states the real bundled flag, source and licence.
+ */
+function bundledIcon(entryId, fallbackSlug) {
+  const manifestIcon = getPluginIcon(entryId);
+  const url = getPluginIconUrl(entryId);
+  if (!manifestIcon || !url || manifestIcon.bundled !== true) {
+    return Object.freeze({
+      reference: fallbackSlug ? `simple-icons:${fallbackSlug}` : '',
+      slug: fallbackSlug ?? '',
+      source: '', sourceUrl: '', license: '', attribution: '',
+      bundled: false,
+      status: 'reference-only',
+    });
+  }
+  const source = ICON_SOURCE_BY_ID.get(manifestIcon.sourceId);
+  const sourceName = source ? `${source.name} ${source.version}` : manifestIcon.sourceId;
   return Object.freeze({
-    reference: `simple-icons:${slug}`,
-    source: 'Simple Icons 16.41.0',
-    sourceUrl: `https://simpleicons.org/?q=${slug}`,
-    license: ICON_PACK.license,
-    attribution: 'Simple Icons contributors',
-    bundled: false,
-    status: 'reference-only',
+    reference: manifestIcon.reference,
+    slug: manifestIcon.slug,
+    file: manifestIcon.file,
+    url,
+    bundled: true,
+    status: manifestIcon.parentBrandOnly ? 'parent-brand-reference' : 'bundled',
+    bytes: manifestIcon.bytes,
+    sha256: manifestIcon.sha256,
+    source: manifestIcon.parentBrandOnly ? `${sourceName} (parent Huawei mark)` : sourceName,
+    sourceId: manifestIcon.sourceId,
+    sourcePackage: manifestIcon.sourcePackage,
+    sourceVersion: manifestIcon.sourceVersion,
+    sourceSlug: manifestIcon.sourceSlug,
+    sourceUrl: manifestIcon.sourceUrl,
+    license: manifestIcon.license,
+    licenseUrl: manifestIcon.licenseUrl,
+    attribution: manifestIcon.attribution,
+    attributionUrl: manifestIcon.attributionUrl,
+    ...(manifestIcon.parentBrandOnly ? { parentBrandOnly: true, note: manifestIcon.note } : {}),
   });
 }
-
-const HUAWEI_CLOUD_ICON = Object.freeze({
-  reference: 'simple-icons:huawei',
-  source: 'Simple Icons 16.41.0 (parent Huawei mark)',
-  sourceUrl: 'https://simpleicons.org/?q=huawei',
-  license: 'CC0-1.0 (pack); Huawei brand marks remain Huawei trademarks. Huawei Cloud product artwork is NOT bundled.',
-  attribution: 'Simple Icons contributors; Huawei brand owner',
-  bundled: false,
-  status: 'parent-brand-reference',
-  note: 'No Huawei Cloud glyph exists in Simple Icons 16.41.0. Only the parent Huawei mark is referenced; use official Huawei Cloud artwork only with permission.',
-});
 
 // ---------------------------------------------------------------------------
 // Verification snapshots
@@ -152,7 +184,7 @@ function entry(def) {
     riskNote: 'Every implemented action is a read. Writes, deletes, billing and privilege changes are not exposed.',
     cost: def.cost ?? 'included',
     costNote: def.costNote ?? 'Read-only API calls use the account you already have; no billable resource is created by this adapter. Provider API call charges, if any, are governed by your existing agreement.',
-    icon: def.icon ?? si(def.iconSlug),
+    icon: bundledIcon(def.id, def.iconSlug),
     docs: Object.freeze([...(def.docs ?? [])]),
     relatedCapabilities: Object.freeze([...(def.relatedCapabilities ?? [])]),
     dataDestination: 'Only the provider API receives the request. Results stay in the Shall local runtime on this device and are not uploaded elsewhere.',
@@ -224,7 +256,6 @@ const ENTRIES = [
   }),
   entry({
     catalogId: '04', id: 'huawei-cloud', group: 'cloud', name: 'Huawei Cloud', shortName: 'Huawei Cloud', publisher: 'Huawei Cloud',
-    icon: HUAWEI_CLOUD_ICON,
     description: 'Select an authorized project and region and list ECS instances; resolve projects for the token.',
     aliases: ['Huawei', 'Huawei Cloud', 'KooCLI', 'HUAWEI CLOUD', 'ECS', 'هواوي', 'هواوي كلاود'],
     keywords: ['cloud', 'ecs', 'servers', 'instances', 'project', 'region', 'koocli', 'sso', 'سحابة', 'خادم'],

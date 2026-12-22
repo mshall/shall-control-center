@@ -396,14 +396,28 @@ test(
   },
 );
 
-test('icons: additive overlay — catalog records stay reference-only; the bundled authority is icon-manifest.js', () => {
-  assert.equal(CATALOG_ICON_PACK.bundled, false);
-  for (const entry of CATALOG_ENTRIES) assert.equal(entry.icon.bundled, false, `${entry.id}: catalog reference-only`);
+test('icons: catalog reconciliation — catalog records expose bundled truth; icon-manifest.js stays the generated authority', () => {
+  assert.equal(CATALOG_ICON_PACK.bundled, true);
+  assert.equal(CATALOG_ICON_PACK.bundledCount, 40);
+  assert.equal(CATALOG_ICON_PACK.fallbackCount, 0);
+  assert.deepEqual(CATALOG_ICON_PACK.licenseCounts, ICON_PACK.licenseCounts);
+  assert.deepEqual(CATALOG_ICON_PACK.bySource, ICON_PACK.bySource);
   assert.equal(ICON_PACK.bundled, true);
   const byId = new Map(ICON_MANIFEST.map((icon) => [icon.pluginId, icon]));
   for (const entry of CATALOG_ENTRIES) {
     const icon = byId.get(entry.id);
     assert.equal(icon.reference, entry.icon.reference);
     assert.equal(icon.url, `/plugin-icons/${entry.id}.svg`);
+    assert.equal(entry.icon.bundled, true, `${entry.id}: catalog bundled truth`);
+    assert.equal(entry.icon.url, getPluginIconUrl(entry.id), `${entry.id}: getPluginIconUrl`);
+    assert.equal(entry.icon.url, icon.url, `${entry.id}: catalog icon URL`);
+    assert.equal(entry.icon.license, icon.license, `${entry.id}: licence`);
+    assert.equal(entry.icon.sourceId, icon.sourceId, `${entry.id}: sourceId`);
+    assert.equal(entry.icon.sha256, icon.sha256, `${entry.id}: digest`);
+    assert.equal(entry.icon.status, icon.parentBrandOnly ? 'parent-brand-reference' : 'bundled', `${entry.id}: status`);
+    if (icon.parentBrandOnly) {
+      assert.equal(entry.icon.parentBrandOnly, true);
+      assert.equal(entry.icon.note, icon.note);
+    }
   }
 });
