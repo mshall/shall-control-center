@@ -1,0 +1,2468 @@
+{
+  "kind": "v64-security-matrix",
+  "title": "V6.4 adversarial auth/security matrix — auth-gated createApp, temp SQLite 0065, loopback IdP",
+  "branch": "swarm/v64-security-matrix",
+  "base": "453a2c4b3edad440660943685215a8474c7abd67",
+  "node": "v24.15.0",
+  "startedAt": "2026-12-22T08:01:33.723Z",
+  "runtime": {
+    "createApp": true,
+    "db": "temp SQLite file",
+    "headMigration": "0065_v64_ownership_columns",
+    "auth": "loopback test IdP (SHALL_AUTH_TEST_IDP + SHALL_AUTH_TEST_DATA), 3 linked accounts",
+    "accounts": "owner (bootstrap) / second org_owner same tenant / third tenant org_owner",
+    "repairRoots": "injected temp directories",
+    "scheduler": false,
+    "network": "no vendor network"
+  },
+  "groups": [
+    {
+      "id": "signedout",
+      "label": "Signed-out requests on every target surface",
+      "probes": 24,
+      "passed": 24,
+      "failed": 0
+    },
+    {
+      "id": "forged-headers",
+      "label": "Forged identity/role headers rejected globally",
+      "probes": 13,
+      "passed": 13,
+      "failed": 0
+    },
+    {
+      "id": "csrf",
+      "label": "Origin / Sec-Fetch-Site / Host fences",
+      "probes": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "id": "device-pairing-boundary",
+      "label": "Pairing code is a bearer credential (documented)",
+      "probes": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "id": "idor-approvals",
+      "label": "Approvals: cross-account/cross-tenant list, decide and create",
+      "probes": 12,
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "id": "idor-specs",
+      "label": "Specs: cross-account/cross-tenant read, export, patch, transition",
+      "probes": 15,
+      "passed": 15,
+      "failed": 0
+    },
+    {
+      "id": "idor-devices",
+      "label": "Devices: cross-account/cross-tenant list, heartbeat and revoke",
+      "probes": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "id": "idor-sessions",
+      "label": "Sessions: cross-account list/revoke, own revoke and idle expiry",
+      "probes": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "id": "capture-authz",
+      "label": "Capture: opt-in, cross-account/cross-tenant preview ownership",
+      "probes": 24,
+      "passed": 24,
+      "failed": 0
+    },
+    {
+      "id": "capture-overrides",
+      "label": "Capture: body roots/origins overrides, traversal, symlink, foreign origin",
+      "probes": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "id": "capture-bounds",
+      "label": "Capture: oversized body",
+      "probes": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "id": "share-delegate",
+      "label": "Share create: actor/createdBy is session-derived; body actor is ignored",
+      "probes": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "id": "share-escalation",
+      "label": "Delegate cannot mint actions it does not hold or act on unshared resources",
+      "probes": 14,
+      "passed": 14,
+      "failed": 0
+    },
+    {
+      "id": "share-revoke",
+      "label": "Revocation is immediate and authoritative",
+      "probes": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "id": "outbox-isolation",
+      "label": "Outbox: cross-account list/events/resolve/attachments and flush isolation",
+      "probes": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "id": "outbox-body",
+      "label": "Outbox: commandId/scope spoof, unknown fields, secret payloads, oversized payloads",
+      "probes": 13,
+      "passed": 13,
+      "failed": 0
+    },
+    {
+      "id": "outbox-replay",
+      "label": "Outbox: idempotent replay and commandId conflict; same commandId is local to an account store",
+      "probes": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "id": "outbox-flush",
+      "label": "Outbox: a flush executes only the caller account queue",
+      "probes": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "id": "migration-preview",
+      "label": "Migration preview is read-only and requires a verified identity for eligibility",
+      "probes": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "id": "migration-proof",
+      "label": "Owner proof: same-origin + verified ticket required; hash-only at rest; never a credential",
+      "probes": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "id": "migration-link-gates",
+      "label": "Link requires confirm + same-origin + proof + live verified ticket",
+      "probes": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "id": "migration-cross-account",
+      "label": "A second verified identity already linked elsewhere cannot link the local owner",
+      "probes": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "id": "migration-link",
+      "label": "The explicit link succeeds, never mints a session, and replays idempotently",
+      "probes": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "id": "provider-callback",
+      "label": "OAuth callback: state, binding cookie, cross-account attempt and replay",
+      "probes": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "id": "provider-idor",
+      "label": "Connections: cross-account list/disconnect/default; body scope override",
+      "probes": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "id": "repair-authz",
+      "label": "Repair: only the instance owner reaches preview/apply/audit",
+      "probes": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "id": "repair-toctou",
+      "label": "Repair: a changed plan fingerprint is refused (stale) with no mutation",
+      "probes": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "id": "repair-unsafe",
+      "label": "Repair: unexpected target, symlink escape, oversized request body",
+      "probes": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "id": "repair-backup-conflict",
+      "label": "Repair: an existing backup path blocks the whole apply",
+      "probes": 2,
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "id": "emergency-idor",
+      "label": "Emergency: cross-account/cross-tenant stop read, confirm, resume and create",
+      "probes": 22,
+      "passed": 22,
+      "failed": 0
+    },
+    {
+      "id": "emergency-idempotency",
+      "label": "Emergency: Idempotency-Key replay is per actor and conflict checked",
+      "probes": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "id": "emergency-bounds",
+      "label": "Emergency: oversized body",
+      "probes": 1,
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "id": "secret-scan",
+      "label": "Secret scan: session tokens, client secret, proof tokens, outbox secrets",
+      "probes": 1,
+      "passed": 1,
+      "failed": 0
+    }
+  ],
+  "probes": [
+    {
+      "id": "signedout:GET:/api/v1/capture/previews",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/capture/finder/preview",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/repairs/audit",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/repairs/preview",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/emergency/stops",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/emergency/stops",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/outbox",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/outbox",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/shares?resourceType=workspace&resourceId=w_missing",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/shares",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/auth/sessions",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/auth/sessions/abcdefgh/revoke",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/approvals",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/approvals",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/specs",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/specs",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/devices",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/devices/pairing",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/plugins/connections",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/plugins/connections/matrix-oauth/begin",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/auth/migration/status",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:POST:/api/v1/auth/migration/rollback",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:GET:/api/v1/state/summary",
+      "group": "signedout",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "signedout:migration-preview-is-read-only-and-verify-google",
+      "group": "signedout",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "forged-header:x-shall-owner-id",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-shall-user-id",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-shall-role",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-shall-tenant-id",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-user-id",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-user-role",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-forwarded-email",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-ms-client-principal",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:remote-user",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-authenticated-user",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:x-webauth-user",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:public-health-also-rejected",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "forged-header:share-create-rejected",
+      "group": "forged-headers",
+      "pass": true,
+      "status": 400,
+      "code": "principal/self-asserted-identity",
+      "expected": "400 principal/self-asserted-identity"
+    },
+    {
+      "id": "csrf:foreign-origin",
+      "group": "csrf",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "csrf:null-origin",
+      "group": "csrf",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "csrf:other-port-origin",
+      "group": "csrf",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "csrf:cross-site-fetch",
+      "group": "csrf",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "csrf:foreign-host",
+      "group": "csrf",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "csrf:same-origin-accepted",
+      "group": "csrf",
+      "pass": true,
+      "status": 201,
+      "code": "CGFFLLAX",
+      "expected": "201"
+    },
+    {
+      "id": "pairing-boundary:owner-mints-code",
+      "group": "device-pairing-boundary",
+      "pass": true,
+      "status": 201,
+      "code": "RCZHCTUZ",
+      "expected": "201"
+    },
+    {
+      "id": "pairing-boundary:any-signed-in-code-holder-can-enroll",
+      "group": "device-pairing-boundary",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "approvals:owner-create",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "approvals:second-list",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "approvals:third-tenant-list",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "approvals:second-decide",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:second-decide",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:second-create-on-foreign-project",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:second-create-org-scope",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:third-decide",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:third-decide",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:third-create-on-foreign-project",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:third-create-org-scope",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "approvals:requestedBy-body-override-ignored-create",
+      "group": "idor-approvals",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "specs:owner-create",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "specs:second-read",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:second-export",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:second-patch",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:second-transition-approve",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:second-mission",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:second-create-in-foreign-project",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:second-list-foreign-project",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:third-read",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:third-export",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:third-patch",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:third-transition-approve",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:third-mission",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:third-create-in-foreign-project",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "specs:third-list-foreign-project",
+      "group": "idor-specs",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "devices:owner-pairing",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 201,
+      "code": "ZWXSDWXG",
+      "expected": "201"
+    },
+    {
+      "id": "devices:owner-enroll",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "devices:owner-list",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "devices:second-list",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "devices:second-heartbeat",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "devices:second-revoke",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "devices:third-list",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "devices:third-heartbeat",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "devices:third-revoke",
+      "group": "idor-devices",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "sessions:second-own-list",
+      "group": "idor-sessions",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "sessions:second-revoke-owner-session",
+      "group": "idor-sessions",
+      "pass": true,
+      "status": 404,
+      "code": "session/not-found",
+      "expected": "404 session/not-found"
+    },
+    {
+      "id": "sessions:third-revoke-owner-session",
+      "group": "idor-sessions",
+      "pass": true,
+      "status": 404,
+      "code": "session/not-found",
+      "expected": "404 session/not-found"
+    },
+    {
+      "id": "sessions:owner-session-still-valid-after-foreign-revoke",
+      "group": "idor-sessions",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "sessions:owner-revokes-own-session",
+      "group": "idor-sessions",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "sessions:revoked-session-rejected",
+      "group": "idor-sessions",
+      "pass": true,
+      "status": 401,
+      "code": "session/revoked",
+      "expected": "401"
+    },
+    {
+      "id": "sessions:idle-expired-rejected",
+      "group": "idor-sessions",
+      "pass": true,
+      "status": 401,
+      "code": "session/expired-idle",
+      "expected": "401"
+    },
+    {
+      "id": "capture:non-owner-opt-in",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 403,
+      "code": "authz/forbidden",
+      "expected": "403 authz/forbidden"
+    },
+    {
+      "id": "capture:owner-enables-both",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "capture:opt-in-unknown-field-rejected",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 400,
+      "code": "capture/invalid-opt-in",
+      "expected": "400 capture/invalid-opt-in"
+    },
+    {
+      "id": "capture:owner-finder-preview",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "capture:owner-list-before-idor",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "capture:second-get-preview",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:second-consent",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:second-cancel",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:second-permission-request",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:second-dispatch",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:second-audit-by-preview",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:second-list-owner-workspace",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:second-list-own",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "capture:second-preview-in-owner-workspace",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "404 authz/not-found"
+    },
+    {
+      "id": "capture:third-get-preview",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:third-consent",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:third-cancel",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:third-permission-request",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:third-dispatch",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:third-audit-by-preview",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "capture/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:third-list-owner-workspace",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "404"
+    },
+    {
+      "id": "capture:third-list-own",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "capture:third-preview-in-owner-workspace",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "404 authz/not-found"
+    },
+    {
+      "id": "capture:owner-preview-still-intact",
+      "group": "capture-authz",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "capture:body-roots-override",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/invalid-request",
+      "expected": "400 capture/invalid-request"
+    },
+    {
+      "id": "capture:selection-outside-roots",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/path-outside-roots",
+      "expected": "400 capture/path-outside-roots"
+    },
+    {
+      "id": "capture:dotdot-traversal",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/path-traversal",
+      "expected": "400 /^capture\\//"
+    },
+    {
+      "id": "capture:symlink-escape",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/path-escape",
+      "expected": "400 capture/path-escape"
+    },
+    {
+      "id": "capture:foreign-workspace-repo-not-a-root",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/path-outside-roots",
+      "expected": "400 capture/path-outside-roots"
+    },
+    {
+      "id": "capture:userInitiated-literal-required",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/user-action-required",
+      "expected": "400 capture/user-action-required"
+    },
+    {
+      "id": "capture:foreign-screenshot-origin",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/origin-not-allowed",
+      "expected": "400 capture/origin-not-allowed"
+    },
+    {
+      "id": "capture:body-origin-override-field",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/invalid-request",
+      "expected": "400 capture/invalid-request"
+    },
+    {
+      "id": "capture:screenshot-image-dataUrl-rejected",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 400,
+      "code": "capture/invalid-image",
+      "expected": "400 capture/invalid-image"
+    },
+    {
+      "id": "capture:allowlisted-screenshot-origin",
+      "group": "capture-overrides",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "capture:body-too-large",
+      "group": "capture-bounds",
+      "pass": true,
+      "status": 413,
+      "code": "capture/body-too-large",
+      "expected": "413 capture/body-too-large"
+    },
+    {
+      "id": "shares:owner-grants-delegate-read-share",
+      "group": "share-delegate",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "shares:delegate-lists-granted-resource",
+      "group": "share-delegate",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "shares:delegate-mine",
+      "group": "share-delegate",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "shares:third-tenant-mine",
+      "group": "share-delegate",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "shares:delegate-escalation:write",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403 shares/forbidden"
+    },
+    {
+      "id": "shares:delegate-escalation:execute",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403 shares/forbidden"
+    },
+    {
+      "id": "shares:delegate-escalation:delete",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403 shares/forbidden"
+    },
+    {
+      "id": "shares:delegate-escalation:read,write",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403 shares/forbidden"
+    },
+    {
+      "id": "shares:delegate-escalation:approve",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403 shares/forbidden"
+    },
+    {
+      "id": "shares:delegate-escalation:cost",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403 shares/forbidden"
+    },
+    {
+      "id": "shares:delegate-may-grant-an-action-it-holds",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "shares:delegate-may-read-audit-of-granted-share",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "shares:delegate-list-unshared-resource",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403|404 /^shares\\//"
+    },
+    {
+      "id": "shares:delegate-create-unshared-resource",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403|404 /^shares\\//"
+    },
+    {
+      "id": "shares:delegate-cross-tenant-target",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/cross-tenant",
+      "expected": "403|404 /^shares\\//"
+    },
+    {
+      "id": "shares:owner-cross-tenant-target",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 403,
+      "code": "shares/cross-tenant",
+      "expected": "403 shares/cross-tenant"
+    },
+    {
+      "id": "shares:third-tenant-cannot-list-owner-resource",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 404,
+      "code": "shares/resource-not-found",
+      "expected": "403|404 /^shares\\//"
+    },
+    {
+      "id": "shares:third-tenant-cannot-create-on-owner-resource",
+      "group": "share-escalation",
+      "pass": true,
+      "status": 404,
+      "code": "shares/resource-not-found",
+      "expected": "403|404 /^shares\\//"
+    },
+    {
+      "id": "shares:owner-revoke-delegate-grant",
+      "group": "share-revoke",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "shares:delegate-loses-share-authority-immediately",
+      "group": "share-revoke",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403|404 /^shares\\//"
+    },
+    {
+      "id": "shares:delegate-loses-workspace-read-immediately",
+      "group": "share-revoke",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "shares:delegate-cannot-create-after-revoke",
+      "group": "share-revoke",
+      "pass": true,
+      "status": 403,
+      "code": "shares/forbidden",
+      "expected": "403|404 /^shares\\//"
+    },
+    {
+      "id": "outbox:owner-enqueue",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "outbox:second-list-own",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:second-events-own",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:second-resolve-owner-command",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 404,
+      "code": "outbox/not-found",
+      "expected": "404 outbox/not-found"
+    },
+    {
+      "id": "outbox:second-attachment-progress-owner-command",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 404,
+      "code": "outbox/not-found",
+      "expected": "404 outbox/not-found"
+    },
+    {
+      "id": "outbox:second-scope-owner-project",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "outbox:third-list-own",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:third-events-own",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:third-resolve-owner-command",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 404,
+      "code": "outbox/not-found",
+      "expected": "404 outbox/not-found"
+    },
+    {
+      "id": "outbox:third-attachment-progress-owner-command",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 404,
+      "code": "outbox/not-found",
+      "expected": "404 outbox/not-found"
+    },
+    {
+      "id": "outbox:third-scope-owner-project",
+      "group": "outbox-isolation",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "outbox:unknown-actor-field",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/invalid-input",
+      "expected": "400 outbox/invalid-input"
+    },
+    {
+      "id": "outbox:unknown-owner-field",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/invalid-input",
+      "expected": "400 outbox/invalid-input"
+    },
+    {
+      "id": "outbox:payload-commandId-mismatch",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/invalid-input",
+      "expected": "400 outbox/invalid-input"
+    },
+    {
+      "id": "outbox:payload-projectId-mismatch",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/scope-mismatch",
+      "expected": "400 outbox/scope-mismatch"
+    },
+    {
+      "id": "outbox:secret-key:accessToken",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/secret-rejected",
+      "expected": "400 outbox/secret-rejected"
+    },
+    {
+      "id": "outbox:secret-key:refreshToken",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/secret-rejected",
+      "expected": "400 outbox/secret-rejected"
+    },
+    {
+      "id": "outbox:secret-key:password",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/secret-rejected",
+      "expected": "400 outbox/secret-rejected"
+    },
+    {
+      "id": "outbox:secret-key:apiKey",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/secret-rejected",
+      "expected": "400 outbox/secret-rejected"
+    },
+    {
+      "id": "outbox:secret-key:clientSecret",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/secret-rejected",
+      "expected": "400 outbox/secret-rejected"
+    },
+    {
+      "id": "outbox:secret-key:authorization",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/secret-rejected",
+      "expected": "400 outbox/secret-rejected"
+    },
+    {
+      "id": "outbox:secret-value-in-url",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 400,
+      "code": "outbox/secret-rejected",
+      "expected": "400 outbox/secret-rejected"
+    },
+    {
+      "id": "outbox:payload-too-large",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 413,
+      "code": "outbox/payload-too-large",
+      "expected": "413 outbox/payload-too-large"
+    },
+    {
+      "id": "outbox:body-too-large",
+      "group": "outbox-body",
+      "pass": true,
+      "status": 413,
+      "code": "outbox/body-too-large",
+      "expected": "413 outbox/body-too-large"
+    },
+    {
+      "id": "outbox:same-body-replay-is-200-duplicate",
+      "group": "outbox-replay",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:same-commandId-different-action-conflict",
+      "group": "outbox-replay",
+      "pass": true,
+      "status": 409,
+      "code": "outbox/command-id-conflict",
+      "expected": "409 outbox/command-id-conflict"
+    },
+    {
+      "id": "outbox:commandId-namespace-is-per-account",
+      "group": "outbox-replay",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "outbox:second-flush",
+      "group": "outbox-flush",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:owner-flush",
+      "group": "outbox-flush",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:second-flush-is-noop",
+      "group": "outbox-flush",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:owner-events",
+      "group": "outbox-flush",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "outbox:second-filter-owner-scope",
+      "group": "outbox-flush",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "migration:preview-foreign-origin",
+      "group": "migration-preview",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "migration:preview-without-ticket",
+      "group": "migration-preview",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "migration:preview-with-verified-ticket",
+      "group": "migration-preview",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "migration:proof-missing-origin",
+      "group": "migration-proof",
+      "pass": true,
+      "status": 403,
+      "code": "migration/origin-required",
+      "expected": "403 migration/origin-required"
+    },
+    {
+      "id": "migration:proof-foreign-origin",
+      "group": "migration-proof",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "migration:proof-without-ticket",
+      "group": "migration-proof",
+      "pass": true,
+      "status": 409,
+      "code": "identity/verification-required",
+      "expected": "409 identity/verification-required"
+    },
+    {
+      "id": "migration:proof-issued",
+      "group": "migration-proof",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "migration:proof-token-is-not-a-session-cookie",
+      "group": "migration-proof",
+      "pass": true,
+      "status": 401,
+      "code": "session/invalid",
+      "expected": "401"
+    },
+    {
+      "id": "migration:proof-token-is-not-a-bearer",
+      "group": "migration-proof",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401"
+    },
+    {
+      "id": "migration:ticket-cookie-is-not-a-session",
+      "group": "migration-proof",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401"
+    },
+    {
+      "id": "migration:link-without-confirm",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 400,
+      "code": "migration/confirm-required",
+      "expected": "400 migration/confirm-required"
+    },
+    {
+      "id": "migration:link-string-confirm",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 400,
+      "code": "migration/confirm-required",
+      "expected": "400 migration/confirm-required"
+    },
+    {
+      "id": "migration:link-missing-origin",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 403,
+      "code": "migration/origin-required",
+      "expected": "403 migration/origin-required"
+    },
+    {
+      "id": "migration:link-foreign-origin",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 403,
+      "code": null,
+      "expected": "403"
+    },
+    {
+      "id": "migration:link-same-site-fetch-metadata",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 403,
+      "code": "migration/origin-required",
+      "expected": "403"
+    },
+    {
+      "id": "migration:link-without-proof",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 400,
+      "code": "migration/proof-required",
+      "expected": "400 migration/proof-required"
+    },
+    {
+      "id": "migration:link-without-ticket",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 409,
+      "code": "identity/verification-required",
+      "expected": "409 identity/verification-required"
+    },
+    {
+      "id": "migration:link-from-other-account-session-without-ticket",
+      "group": "migration-link-gates",
+      "pass": true,
+      "status": 409,
+      "code": "identity/verification-required",
+      "expected": "409 identity/verification-required"
+    },
+    {
+      "id": "migration:other-identity-preview",
+      "group": "migration-cross-account",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "migration:collision-identity-cannot-link-owner",
+      "group": "migration-cross-account",
+      "pass": true,
+      "status": 409,
+      "code": "identity/collision",
+      "expected": "409 identity/collision"
+    },
+    {
+      "id": "migration:status-non-owner",
+      "group": "migration-cross-account",
+      "pass": true,
+      "status": 403,
+      "code": "migration/owner-required",
+      "expected": "403 migration/owner-required"
+    },
+    {
+      "id": "migration:rollback-non-owner",
+      "group": "migration-cross-account",
+      "pass": true,
+      "status": 403,
+      "code": "migration/owner-required",
+      "expected": "403 migration/owner-required"
+    },
+    {
+      "id": "migration:valid-link",
+      "group": "migration-link",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "migration:idempotent-link-replay",
+      "group": "migration-link",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "migration:owner-status-after-link",
+      "group": "migration-link",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "migration:non-owner-status-still-403-after-owner-link",
+      "group": "migration-link",
+      "pass": true,
+      "status": 403,
+      "code": "migration/owner-required",
+      "expected": "403 migration/owner-required"
+    },
+    {
+      "id": "migration:proof-bearer-header-adds-nothing-with-a-real-session",
+      "group": "migration-link",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "provider:owner-begin",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "provider:cross-account-state-use",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 403,
+      "code": "authz/forbidden",
+      "expected": "403 authz/forbidden"
+    },
+    {
+      "id": "provider:cross-tenant-state-use",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 403,
+      "code": "authz/forbidden",
+      "expected": "403 authz/forbidden"
+    },
+    {
+      "id": "provider:state-without-cookie",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "provider:state-with-wrong-binding-cookie",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 401,
+      "code": "auth/not-signed-in",
+      "expected": "401 auth/not-signed-in"
+    },
+    {
+      "id": "provider:wrong-state",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 400,
+      "code": "state_mismatch",
+      "expected": "400 state_mismatch"
+    },
+    {
+      "id": "provider:wrong-provider",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 409,
+      "code": "provider_mismatch",
+      "expected": "409 provider_mismatch"
+    },
+    {
+      "id": "provider:binding-cookie-only-completes",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "provider:owner-list",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "provider:callback-replay",
+      "group": "provider-callback",
+      "pass": true,
+      "status": 409,
+      "code": "attempt_replayed",
+      "expected": "409 attempt_replayed"
+    },
+    {
+      "id": "provider:second-list",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "provider:second-disconnect-owner-connection",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 404,
+      "code": "not_found",
+      "expected": "404 not_found"
+    },
+    {
+      "id": "provider:second-default-owner-connection",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 404,
+      "code": "not_found",
+      "expected": "404 not_found"
+    },
+    {
+      "id": "provider:second-begin-in-owner-workspace",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "provider:third-list",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "provider:third-disconnect-owner-connection",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 404,
+      "code": "not_found",
+      "expected": "404 not_found"
+    },
+    {
+      "id": "provider:third-default-owner-connection",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 404,
+      "code": "not_found",
+      "expected": "404 not_found"
+    },
+    {
+      "id": "provider:third-begin-in-owner-workspace",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 404,
+      "code": "authz/not-found",
+      "expected": "403|404 /^authz\\//"
+    },
+    {
+      "id": "provider:second-begin-with-body-userKey-override",
+      "group": "provider-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "repair:owner-preview",
+      "group": "repair-authz",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "repair:second-preview",
+      "group": "repair-authz",
+      "pass": true,
+      "status": 403,
+      "code": "authz/route-not-wired",
+      "expected": "403 authz/route-not-wired"
+    },
+    {
+      "id": "repair:second-apply",
+      "group": "repair-authz",
+      "pass": true,
+      "status": 403,
+      "code": "authz/route-not-wired",
+      "expected": "403 authz/route-not-wired"
+    },
+    {
+      "id": "repair:second-audit",
+      "group": "repair-authz",
+      "pass": true,
+      "status": 403,
+      "code": "authz/route-not-wired",
+      "expected": "403 authz/route-not-wired"
+    },
+    {
+      "id": "repair:third-preview",
+      "group": "repair-authz",
+      "pass": true,
+      "status": 403,
+      "code": "authz/route-not-wired",
+      "expected": "403 authz/route-not-wired"
+    },
+    {
+      "id": "repair:third-apply",
+      "group": "repair-authz",
+      "pass": true,
+      "status": 403,
+      "code": "authz/route-not-wired",
+      "expected": "403 authz/route-not-wired"
+    },
+    {
+      "id": "repair:third-audit",
+      "group": "repair-authz",
+      "pass": true,
+      "status": 403,
+      "code": "authz/route-not-wired",
+      "expected": "403 authz/route-not-wired"
+    },
+    {
+      "id": "repair:stale-plan-refused",
+      "group": "repair-toctou",
+      "pass": true,
+      "status": 409,
+      "code": "repair/plan-stale",
+      "expected": "409 repair/plan-stale"
+    },
+    {
+      "id": "repair:confirmation-required",
+      "group": "repair-toctou",
+      "pass": true,
+      "status": 400,
+      "code": "repair/confirmation-required",
+      "expected": "400 repair/confirmation-required"
+    },
+    {
+      "id": "repair:forged-fingerprint-refused",
+      "group": "repair-toctou",
+      "pass": true,
+      "status": 409,
+      "code": "repair/plan-stale",
+      "expected": "409 repair/plan-stale"
+    },
+    {
+      "id": "repair:unexpected-log-target-preview",
+      "group": "repair-unsafe",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "repair:symlink-cache-preview",
+      "group": "repair-unsafe",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "repair:symlink-refused-apply",
+      "group": "repair-unsafe",
+      "pass": true,
+      "status": 409,
+      "code": "repair/plan-not-ready",
+      "expected": "409"
+    },
+    {
+      "id": "repair:body-too-large",
+      "group": "repair-unsafe",
+      "pass": true,
+      "status": 413,
+      "code": "repair/body-too-large",
+      "expected": "413 repair/body-too-large"
+    },
+    {
+      "id": "repair:non-object-body",
+      "group": "repair-unsafe",
+      "pass": true,
+      "status": 400,
+      "code": "repair/invalid-body",
+      "expected": "400 repair/invalid-body"
+    },
+    {
+      "id": "repair:fresh-preview",
+      "group": "repair-backup-conflict",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "repair:backup-conflict-code",
+      "group": "repair-backup-conflict",
+      "pass": true,
+      "status": 500,
+      "code": "repair/backup-conflict",
+      "expected": "400/409/500 with body code repair/backup-conflict"
+    },
+    {
+      "id": "emergency:owner-pause-workspace",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "emergency:second-get-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/not-found",
+      "expected": "404 emergency/not-found"
+    },
+    {
+      "id": "emergency:second-get-stop-effects",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/not-found",
+      "expected": "404 emergency/not-found"
+    },
+    {
+      "id": "emergency:second-get-stop-audit",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/not-found",
+      "expected": "404 emergency/not-found"
+    },
+    {
+      "id": "emergency:second-reconcile-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:second-confirm-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:second-acknowledge-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:second-resume-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:second-list",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "emergency:second-effects",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "emergency:second-create-on-owner-workspace",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:third-get-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/not-found",
+      "expected": "404 emergency/not-found"
+    },
+    {
+      "id": "emergency:third-get-stop-effects",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/not-found",
+      "expected": "404 emergency/not-found"
+    },
+    {
+      "id": "emergency:third-get-stop-audit",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/not-found",
+      "expected": "404 emergency/not-found"
+    },
+    {
+      "id": "emergency:third-reconcile-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:third-confirm-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:third-acknowledge-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:third-resume-owner-stop",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:third-list",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "emergency:third-effects",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "emergency:third-create-on-owner-workspace",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 404,
+      "code": "emergency/forbidden",
+      "expected": "403|404 /^emergency\\//"
+    },
+    {
+      "id": "emergency:owner-stop-still-visible",
+      "group": "emergency-idor",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "emergency:idempotent-first-create",
+      "group": "emergency-idempotency",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "emergency:idempotent-replay",
+      "group": "emergency-idempotency",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "emergency:idempotency-key-conflict",
+      "group": "emergency-idempotency",
+      "pass": true,
+      "status": 409,
+      "code": "emergency/idempotency-conflict",
+      "expected": "409 emergency/idempotency-conflict"
+    },
+    {
+      "id": "emergency:idempotency-header-body-mismatch",
+      "group": "emergency-idempotency",
+      "pass": true,
+      "status": 400,
+      "code": "emergency/invalid-input",
+      "expected": "400 emergency/invalid-input"
+    },
+    {
+      "id": "emergency:idempotency-key-is-per-actor",
+      "group": "emergency-idempotency",
+      "pass": true,
+      "status": 201,
+      "code": null,
+      "expected": "201"
+    },
+    {
+      "id": "emergency:owner-replay-still-same-stop",
+      "group": "emergency-idempotency",
+      "pass": true,
+      "status": 200,
+      "code": null,
+      "expected": "200"
+    },
+    {
+      "id": "emergency:body-too-large",
+      "group": "emergency-bounds",
+      "pass": true,
+      "status": 413,
+      "code": "emergency/invalid-input",
+      "expected": "413"
+    },
+    {
+      "id": "migration:body-too-large",
+      "group": "secret-scan",
+      "pass": true,
+      "status": 413,
+      "code": "migration/body-too-large",
+      "expected": "413 migration/body-too-large"
+    }
+  ],
+  "defects": [
+    {
+      "id": "D1",
+      "severity": "low",
+      "category": "status-mapping-contract-mismatch",
+      "title": "repair/backup-conflict is returned as HTTP 500 instead of the documented HTTP 409",
+      "contract": "docs/implementation/workstreams/v64-repair-api.md §1 status table: 409 repair/backup-conflict.",
+      "observed": "POST /api/v1/repairs/apply with an existing deterministic backup file -> HTTP 500, body.code=repair/backup-conflict (fail-closed; zero mutation).",
+      "reproduction": "1) owner preview with an expired cache entry -> fingerprint + plan.actions[prune-cache].backup.relativePath; 2) create that file under backupDir; 3) POST /apply {planFingerprint, confirm:true}.",
+      "location": "apps/local-runtime/src/repairExecutor.js — backup preflight catch: refuse(code, code === \"repair/precondition-changed\" ? 409 : 500) around the backup step.",
+      "impact": "A conflict is an expected client-visible precondition outcome; 500 triggers generic failure handling/retry UX and contradicts the documented 409. No filesystem state changes, no data loss, no auth bypass.",
+      "fixNotApplied": "Reported only; product code is outside this workstream scope."
+    }
+  ],
+  "boundaries": [
+    {
+      "id": "B1",
+      "topic": "device-pairing-code",
+      "text": "POST /api/v1/devices/enroll accepts any signed-in session; the one-time pairing code decides devices.user_id. A second account holding the owner pairing code creates a device owned by the owner and cannot list or manage it. Documented in v64-isolation-families.md §4.8 — not a defect; the code itself is the bearer authorization."
+    },
+    {
+      "id": "B2",
+      "topic": "outbox-commandId-namespace",
+      "text": "commandId is unique inside one account outbox store only. A second account reusing the same commandId creates its own entry and never affects the owner entry; the per-account sqlite store is the isolation boundary (documented in v64-outbox-wire.md §1.2)."
+    }
+  ],
+  "limits": [
+    "Loopback test IdP only; no live Google/OAuth vendor network, no production credentials, synthetic temp SQLite and temp files only.",
+    "In-process Hono app.request(); no separate TLS-terminating proxy/CDN. Trusted-origin / SHALL_API_TOKEN deployment modes are not exercised here (existing route tests cover them).",
+    "Surface-scoped matrix, not a complete audit of every route or every action on each resource; representative cross-account/cross-tenant/CSRF/override probes per listed surface.",
+    "No rate-limit test: the runtime has no generic request-rate limiter; per-route body caps (tested) and auth-attempt/TTL bounds are the existing protections.",
+    "Capture and plugin-connection state is in-memory in the production runtime; cross-account checks were exercised in one process over the real routes.",
+    "Concurrency/TOCTOU under a hostile OS-level local actor is not claimed; only the scripted stale-plan/symlink scenarios are exercised."
+  ],
+  "scan": {
+    "responseSamples": 12,
+    "secretSentinels": 4,
+    "onDiskFilesScanned": 6,
+    "rawSecretFindings": 0
+  },
+  "finishedAt": "2026-12-22T08:01:36.559Z",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "counts": {
+    "topLevelTests": 11,
+    "probeGroups": 33,
+    "probes": 270,
+    "passed": 270,
+    "failed": 0,
+    "defects": 1,
+    "acceptedBoundaries": 2
+  }
+}
