@@ -1,0 +1,1500 @@
+{
+  "schema": "shall.v7_1.architectureReassessment.baseline.v1",
+  "kind": "v7_1_architecture_reassessment_baseline",
+  "generatedAt": "2026-12-22T21:30:26.929Z",
+  "by": "w285-architecture-review",
+  "task": "v71-architecture-reassessment",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "taskId": "v71-architecture-reassessment",
+    "note": "Timeline tools were not exposed in this worker session; parent owns timeline updates."
+  },
+  "scope": {
+    "allowedNewFiles": [
+      "docs/implementation/V7_1_ARCHITECTURE_REASSESSMENT.md",
+      "reports/evidence/v7-1-rebaseline-baseline.json"
+    ],
+    "codeEdits": false,
+    "noOtherFilesChanged": true
+  },
+  "repository": {
+    "worktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-285-architecture-review",
+    "branch": "swarm/v7-rebaseline-architecture",
+    "head": "bba100e10d0d9fa86712e82448f02d3567ebd39d",
+    "headSubject": "docs(v7.1): execution policy runtime wiring and Context Quality core merged",
+    "headCommitDate": "2026-12-23T01:21:43+04:00",
+    "directiveBaselineCommit": "b8dd920be7596310c6e925614af8c99c9143a052",
+    "commitsSinceDirectiveBaseline": 47,
+    "directivePath": "/Users/shall/Documents/Codex/2026-12-21/new-chat/outputs/Shall_V7.1_to_V8.0_Consolidated_DeepSeek_Prompt.md",
+    "directiveLines": 628,
+    "registerPath": "docs/implementation/V7_1_TO_V8_REQUIREMENTS_REGISTER.md",
+    "checkpoint": "CURRENT_CHECKPOINT.md CP-2026-12-23-319",
+    "workstreamsReviewed": [
+      "w264 v7-context-prompt",
+      "w265 v7-p001-lifecycle",
+      "w266 v7-p001-real-evidence",
+      "w267 v7-p005-integration-queue",
+      "w268 v7-p001-integration",
+      "w269 v7-p011-egress-policy",
+      "w270 v7-p011-egress-runtime",
+      "w271 v7-p004-spending-authority",
+      "w272 v7-p004-spending-runtime",
+      "w273 v7-p007-readiness",
+      "w274 v7-p007-readiness-runtime",
+      "w275 v7-p012-qualification-runner",
+      "w276 v7-p012-qualification-runtime",
+      "w277 v71-adaptive-routing-scorecards",
+      "w278 v7-p012-qualification-ui",
+      "w279+w280 v71-execution-policy",
+      "w281 v71-context-quality"
+    ]
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "npm": "11.12.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "worktreeNodeModulesPresent": false,
+    "resolutionNote": "Worktree has no node_modules; Node resolves @shall/* through the parent checkout node_modules symlinks. Parent checkout was verified at the same bba100e HEAD for this baseline; no later-branch package was loaded."
+  },
+  "measurements": {
+    "files": [
+      {
+        "path": "apps/local-runtime/src/app.js",
+        "lines": 17944,
+        "bytes": 1075331,
+        "role": "Hono composition; all 875 literal route registrations; inline auth gate; prompt worker wrappers"
+      },
+      {
+        "path": "apps/local-runtime/src/v3-client.js",
+        "lines": 23565,
+        "bytes": 2021219,
+        "role": "Browser shell; 47 view renderers; client state/fetch/actions"
+      },
+      {
+        "path": "apps/local-runtime/src/lifecycleRuntime.js",
+        "lines": 1558,
+        "bytes": 96654,
+        "role": "P0-01 durable run/plan/review/correction state"
+      },
+      {
+        "path": "apps/local-runtime/src/lifecycleIntegration.js",
+        "lines": 1198,
+        "bytes": 74351,
+        "role": "Local-git integration adapter; imports pure integrationQueue"
+      },
+      {
+        "path": "apps/local-runtime/src/lifecycleEvidence.js",
+        "lines": 347,
+        "bytes": 15693,
+        "role": "Artifact/command evidence helpers"
+      },
+      {
+        "path": "apps/local-runtime/src/executionPolicyRuntime.js",
+        "lines": 1130,
+        "bytes": 52491,
+        "role": "P0-03 runtime policy/grants/approvals/state"
+      },
+      {
+        "path": "apps/local-runtime/src/spendingRuntime.js",
+        "lines": 1214,
+        "bytes": 51464,
+        "role": "P0-04 unified spending runtime reservations/receipts"
+      },
+      {
+        "path": "apps/local-runtime/src/egressRuntime.js",
+        "lines": 865,
+        "bytes": 40531,
+        "role": "P0-11 egress classifications/approvals/ledger"
+      },
+      {
+        "path": "apps/local-runtime/src/readinessRuntime.js",
+        "lines": 163,
+        "bytes": 7128,
+        "role": "P0-07 runtime adapter around pure evaluator"
+      },
+      {
+        "path": "apps/local-runtime/src/qualificationRuntime.js",
+        "lines": 797,
+        "bytes": 32882,
+        "role": "P0-12 durable runtime around pure runner"
+      },
+      {
+        "path": "apps/local-runtime/src/scheduleExecutor.js",
+        "lines": 496,
+        "bytes": 23424,
+        "role": "Schedule runs to ordinary prompts via scheduler"
+      },
+      {
+        "path": "apps/local-runtime/src/nightShiftExecutor.js",
+        "lines": 990,
+        "bytes": 44905,
+        "role": "Night Shift tasks to prompt rows; optional spending bridge"
+      },
+      {
+        "path": "apps/local-runtime/src/contextPrompt.js",
+        "lines": 331,
+        "bytes": 14817,
+        "role": "Claim-time read-only Context Manager injection"
+      },
+      {
+        "path": "apps/local-runtime/src/v7Runtime.js",
+        "lines": 2091,
+        "bytes": 98011,
+        "role": "Legacy budget ledger, watchdog, hardware state"
+      },
+      {
+        "path": "apps/local-runtime/src/v7Orchestration.js",
+        "lines": 1195,
+        "bytes": 51341,
+        "role": "Mission Control, morning report, Night Shift owner views"
+      },
+      {
+        "path": "apps/local-runtime/src/v7RoutingTeamRuntime.js",
+        "lines": 1356,
+        "bytes": 64936,
+        "role": "Routing/team state and owner routes"
+      },
+      {
+        "path": "apps/local-runtime/src/v7RemoteRuntime.js",
+        "lines": 1145,
+        "bytes": 55842,
+        "role": "Durable remote-control journal, replay seed, owner API"
+      },
+      {
+        "path": "apps/local-runtime/src/remoteMobile.js",
+        "lines": 770,
+        "bytes": 35846,
+        "role": "Paired-device HTTP transport/auth"
+      },
+      {
+        "path": "packages/shall-product/src/executionPolicy.js",
+        "lines": 1407,
+        "bytes": 69364,
+        "role": "Pure P0-03 decision matrix"
+      },
+      {
+        "path": "packages/shall-product/src/spendingAuthority.js",
+        "lines": 2694,
+        "bytes": 112707,
+        "role": "Pure hierarchical spending authority; composes a BudgetLedger instance"
+      },
+      {
+        "path": "packages/shall-product/src/egressPolicy.js",
+        "lines": 1219,
+        "bytes": 52314,
+        "role": "Pure egress classification/approval/ledger rules"
+      },
+      {
+        "path": "packages/shall-product/src/executionReadiness.js",
+        "lines": 1491,
+        "bytes": 71257,
+        "role": "Pure P0-07 evaluator"
+      },
+      {
+        "path": "packages/shall-product/src/integrationQueue.js",
+        "lines": 2023,
+        "bytes": 84302,
+        "role": "Pure integration queue/writer leases/resources/checks"
+      },
+      {
+        "path": "packages/shall-product/src/contextManager.js",
+        "lines": 1484,
+        "bytes": 69190,
+        "role": "Authoritative Context Manager state machine"
+      },
+      {
+        "path": "packages/shall-product/src/contextQuality.js",
+        "lines": 1968,
+        "bytes": 77120,
+        "role": "Pure Context Quality Monitor (unwired)"
+      },
+      {
+        "path": "packages/shall-product/src/qualificationRunner.js",
+        "lines": 1386,
+        "bytes": 65044,
+        "role": "Pure P0-12 runner"
+      },
+      {
+        "path": "packages/shall-product/src/budgetLedger.js",
+        "lines": 1933,
+        "bytes": 85660,
+        "role": "Legacy pure BudgetLedger; also embedded by spendingAuthority"
+      },
+      {
+        "path": "packages/shall-product/src/adaptiveRoutingScorecards.js",
+        "lines": 1541,
+        "bytes": 62832,
+        "role": "Pure P1-07 scorecards (unwired)"
+      }
+    ],
+    "runtimeTopLevel": {
+      "jsFiles": 43,
+      "lines": 79452,
+      "appPlusClientLines": 41509,
+      "monolithSharePct": 52.24,
+      "basis": "apps/local-runtime/src/*.js top-level files (not nested subdirs)"
+    },
+    "growthSinceDirectiveBaseline": {
+      "app": {
+        "baselineCommit": "b8dd920",
+        "baselineLines": 16184,
+        "headLines": 17944,
+        "delta": 1760,
+        "numstat": {
+          "added": 1782,
+          "deleted": 22
+        }
+      },
+      "v3client": {
+        "baselineCommit": "b8dd920",
+        "baselineLines": 22423,
+        "headLines": 23565,
+        "delta": 1142,
+        "numstat": {
+          "added": 1143,
+          "deleted": 1
+        }
+      },
+      "commits": 47
+    },
+    "routeInventory": {
+      "literalRouteRegistrations": 875,
+      "methodCounts": {
+        "GET": 375,
+        "POST": 451,
+        "PATCH": 29,
+        "DELETE": 15,
+        "PUT": 5
+      },
+      "loopGeneratedRouteCallSites": 3,
+      "v7LiteralRoutes": 199,
+      "v7Groups": {
+        "v7/readiness": 2,
+        "v7/qualification": 17,
+        "v7/status": 1,
+        "v7/enforcement": 1,
+        "v7/budget": 16,
+        "v7/spending": 11,
+        "v7/watchdog": 5,
+        "v7/hardware": 3,
+        "v7/context": 23,
+        "v7/egress": 10,
+        "v7/policy": 10,
+        "v7/backups": 16,
+        "v7/mission-control": 1,
+        "v7/morning-report": 1,
+        "v7/night-shift": 10,
+        "v7/routing": 15,
+        "v7/team": 38,
+        "v7/lifecycle": 19
+      },
+      "topLevelGroups": {
+        "game-studio": 39,
+        "v7/team": 38,
+        "": 25,
+        "remote-control": 24,
+        "v7/context": 23,
+        "previews": 23,
+        "goals": 22,
+        "prompts": 21,
+        "plugins": 20,
+        "v7/lifecycle": 19,
+        "v7/qualification": 17,
+        "missions": 17,
+        "product-intelligence": 17,
+        "compute": 17,
+        "v7/budget": 16,
+        "v7/backups": 16,
+        "flow": 16,
+        "remote-mobile": 15,
+        "v7/routing": 15,
+        "knowledge": 15,
+        "projects": 14,
+        "workforce": 14,
+        "intelligence": 14,
+        "synthetic": 14,
+        "auth": 13,
+        "reality": 13,
+        "memory": 13,
+        "capture": 13,
+        "variants": 13,
+        "design": 13,
+        "schedules": 12,
+        "v7/spending": 11,
+        "templates": 11,
+        "emergency": 10,
+        "v7/egress": 10,
+        "v7/policy": 10,
+        "v7/night-shift": 10,
+        "autopilot": 10,
+        "model-evolution": 10,
+        "commercial": 10,
+        "context-graph": 9,
+        "outbox": 9,
+        "health": 8,
+        "workspaces": 8,
+        "handoffs": 8,
+        "backlogs": 8,
+        "artifacts": 8,
+        "verification": 8,
+        "specs": 8,
+        "challenger": 8,
+        "agent-integrations": 7,
+        "runtime": 7,
+        "context-handoffs": 7,
+        "outcome-economics": 7,
+        "models": 6,
+        "updates": 6,
+        "shares": 5,
+        "devices": 5,
+        "v7/watchdog": 5,
+        "integrations": 5,
+        "conversations": 5,
+        "action-items": 5,
+        "objectives": 5,
+        "permissions": 5,
+        "settings": 4,
+        "notifications": 3,
+        "classification": 3,
+        "approvals": 3,
+        "v7/hardware": 3,
+        "cockpit": 3,
+        "permission-proposals": 3,
+        "repairs": 3,
+        "initiatives": 2,
+        "attachments": 2,
+        "v7/readiness": 2,
+        "collab": 2,
+        "agents": 2,
+        "criteria": 2,
+        "remote": 2,
+        "brand": 1,
+        "readiness": 1,
+        "state": 1,
+        "worktrees": 1,
+        "cloud": 1,
+        "outcomes": 1,
+        "cost": 1,
+        "execution": 1,
+        "v7/status": 1,
+        "v7/enforcement": 1,
+        "v7/mission-control": 1,
+        "v7/morning-report": 1,
+        "execute": 1,
+        "onboarding": 1,
+        "backlog": 1,
+        "progress": 1,
+        "briefing": 1,
+        "inbox": 1,
+        "traceability": 1,
+        "requirements": 1,
+        "objective-milestones": 1
+      },
+      "inlineAuthGate": {
+        "symbol": "authGateAuthorizeRequest",
+        "startLine": 2313,
+        "endLine": 3695,
+        "lines": 1383,
+        "authzRequireMentionLines": 103
+      },
+      "routeMountStyle": "single Hono app; no app.route() mounts found"
+    },
+    "client": {
+      "viewMetaCount": 47,
+      "viewMetaKeys": [
+        "home",
+        "chat",
+        "code",
+        "game",
+        "goals",
+        "queue",
+        "knowledge",
+        "code-files",
+        "code-changes",
+        "code-tests",
+        "game-overview",
+        "game-gdd",
+        "game-assets",
+        "game-builds",
+        "game-play",
+        "game-workforce",
+        "backlog",
+        "progress",
+        "actions",
+        "intelligence",
+        "missions",
+        "reality",
+        "autopilot",
+        "handoffs",
+        "memory",
+        "specs",
+        "graph",
+        "challenger",
+        "templates",
+        "modelevolution",
+        "variants",
+        "synthetic",
+        "outcomes",
+        "market",
+        "design",
+        "previews",
+        "compute",
+        "commercial",
+        "objectives",
+        "verify",
+        "traceability",
+        "agents",
+        "plugins",
+        "artifacts",
+        "automations",
+        "remote",
+        "settings"
+      ],
+      "literalApiPathOccurrences": 234,
+      "uniqueLiteralApiPaths": 189,
+      "uniqueV7LiteralPaths": 56,
+      "topLevelImportSeams": [
+        "experienceRoute.js",
+        "pluginDiscover.js",
+        "updateCenter.js",
+        "logoMotion.js",
+        "settingsRegistry.js",
+        "sidebarModel.js"
+      ],
+      "v7UiPlacement": "Readiness/Qualification live as on-demand sections inside Settings V7 Controls; Mission Control is a Settings destination."
+    },
+    "importCycles": {
+      "checkedFiles": 43,
+      "cycles": []
+    }
+  },
+  "ownership": {
+    "routeFamilies": [
+      {
+        "family": "v7/team + v7/routing",
+        "literalRoutes": 53,
+        "owner": "v7RoutingTeamRuntime.js"
+      },
+      {
+        "family": "v7/context + v7/backups",
+        "literalRoutes": 39,
+        "owner": "v7ContextBackup.js (ContextManager/backup wrapper); contextPrompt.js read path"
+      },
+      {
+        "family": "v7/lifecycle",
+        "literalRoutes": 19,
+        "owner": "lifecycleRuntime.js, lifecycleIntegration.js, lifecycleEvidence.js"
+      },
+      {
+        "family": "v7/qualification",
+        "literalRoutes": 17,
+        "owner": "qualificationRuntime.js -> qualificationRunner.js"
+      },
+      {
+        "family": "v7/budget",
+        "literalRoutes": 16,
+        "owner": "v7Runtime.js -> budgetLedger.js"
+      },
+      {
+        "family": "v7/spending",
+        "literalRoutes": 11,
+        "owner": "spendingRuntime.js -> spendingAuthority.js"
+      },
+      {
+        "family": "v7/egress",
+        "literalRoutes": 10,
+        "owner": "egressRuntime.js -> egressPolicy.js"
+      },
+      {
+        "family": "v7/policy",
+        "literalRoutes": 10,
+        "owner": "executionPolicyRuntime.js -> executionPolicy.js"
+      },
+      {
+        "family": "v7/night-shift",
+        "literalRoutes": 10,
+        "owner": "v7Orchestration.js, nightShiftExecutor.js, nightShift.js"
+      },
+      {
+        "family": "v7/readiness",
+        "literalRoutes": 2,
+        "owner": "readinessRuntime.js -> executionReadiness.js"
+      },
+      {
+        "family": "v7/watchdog + v7/hardware + v7/status + v7/enforcement",
+        "literalRoutes": 10,
+        "owner": "v7Runtime.js"
+      },
+      {
+        "family": "remote-control (root) + remote-mobile (root)",
+        "literalRoutes": 39,
+        "owner": "v7RemoteRuntime.js, remoteMobile.js, remote-mobile/app.js"
+      },
+      {
+        "family": "game-studio",
+        "literalRoutes": 39,
+        "owner": "GameStudioService in packages/shall-product/src/gameStudio.js; eager via package index"
+      }
+    ],
+    "extractionTargets": {
+      "promptRouteRegistrations": 21,
+      "goalRouteRegistrations": 22,
+      "postPromptsHandlerLines": [
+        10510,
+        10892
+      ],
+      "promptRouteListProbe": "/api/v1/prompts*",
+      "goalRouteListProbe": "/api/v1/goals*"
+    }
+  },
+  "persistence": {
+    "migrations": 67,
+    "v7SettingsKeys": [
+      {
+        "key": "v7.runtime.state.v1",
+        "owner": "app.js / v7Runtime.js",
+        "contents": "legacy BudgetLedger, watchdog, hardware state"
+      },
+      {
+        "key": "v7.spending.state.v1",
+        "owner": "spendingRuntime.js",
+        "contents": "unified SpendingAuthority state, reservations, receipts"
+      },
+      {
+        "key": "v7.egress.state.v1",
+        "owner": "egressRuntime.js",
+        "contents": "egress policy, classifications, approvals, ledger"
+      },
+      {
+        "key": "v7.executionPolicy.state.v1",
+        "owner": "executionPolicyRuntime.js",
+        "contents": "execution policy rules, grants, approvals"
+      },
+      {
+        "key": "v7.qualification.state.v1",
+        "owner": "qualificationRuntime.js",
+        "contents": "plans and sealed pure snapshots"
+      },
+      {
+        "key": "v7.routing.state.v1",
+        "owner": "v7RoutingTeamRuntime.js",
+        "contents": "routing state"
+      },
+      {
+        "key": "v7.team.state.v1",
+        "owner": "v7RoutingTeamRuntime.js",
+        "contents": "team state"
+      },
+      {
+        "key": "v7.context.state.v1",
+        "owner": "v7ContextBackup.js (ContextManager)",
+        "contents": "context manager entries/policies/audit"
+      },
+      {
+        "key": "v7.backup.state.v1",
+        "owner": "v7ContextBackup.js",
+        "contents": "backup state"
+      },
+      {
+        "key": "v7.nightshift.state.v1",
+        "owner": "v7Orchestration.js / nightShiftExecutor.js",
+        "contents": "Night Shift controller state"
+      },
+      {
+        "key": "v7.nightshift.execution-acks.v1",
+        "owner": "nightShiftExecutor.js",
+        "contents": "Night Shift checkpoint acknowledgements"
+      },
+      {
+        "key": "v7.remoteControl.state.v1",
+        "owner": "v7RemoteRuntime.js",
+        "contents": "remote-control journal"
+      },
+      {
+        "key": "v7.remoteMobile.state.v1",
+        "owner": "remoteMobile.js",
+        "contents": "paired-device/claim state"
+      },
+      {
+        "key": "v7.lifecycle.run.<runId>",
+        "owner": "lifecycleRuntime.js",
+        "contents": "one row per lifecycle run"
+      },
+      {
+        "key": "v7.lifecycle.integration.state",
+        "owner": "lifecycleIntegration.js",
+        "contents": "pure integration queue state and bindings"
+      }
+    ],
+    "seedFiles": [
+      {
+        "path": "<dataDir>/v7-remote-control.replay-seed",
+        "owner": "v7RemoteRuntime.js",
+        "mode": "0600",
+        "contents": "deterministic replay seed; raw credentials not stored in DB row"
+      }
+    ],
+    "integrity": "each v7 state module has its own unkeyed SHA-256 envelope/restore; single-process writes; no cross-module transaction",
+    "notes": [
+      "Legacy budget state is v7.runtime.state.v1 and is not consulted/migrated when unified spending is ON",
+      "v7.lifecycle.run.<runId> is per-run"
+    ]
+  },
+  "flags": {
+    "defaultOffProtectionSwitches": [
+      "SHALL_V7_HARDWARE_ENFORCEMENT",
+      "SHALL_V7_BUDGET_ENFORCEMENT",
+      "SHALL_V7_WATCHDOG_ADMISSION_BLOCK",
+      "SHALL_V7_HARDWARE_UNLOAD",
+      "SHALL_V7_UNIFIED_SPENDING",
+      "SHALL_V7_EGRESS_ENFORCEMENT",
+      "SHALL_V7_EXECUTION_POLICY",
+      "SHALL_V7_QUALIFICATION_TICK",
+      "SHALL_NIGHT_SHIFT_EXECUTOR",
+      "SHALL_SCHEDULE_EXECUTOR",
+      "SHALL_RESOURCE_AWARE",
+      "SHALL_RESOURCE_PROFILE_AWARE",
+      "SHALL_MODEL_RELEASE_ENABLED",
+      "SHALL_ENABLE_HEALTH_REPAIRS"
+    ],
+    "defaultOffCount": 14,
+    "readinessBootFlagProvenance": [
+      "SHALL_V7_HARDWARE_ENFORCEMENT",
+      "SHALL_V7_BUDGET_ENFORCEMENT",
+      "SHALL_V7_WATCHDOG_ADMISSION_BLOCK",
+      "SHALL_NIGHT_SHIFT_EXECUTOR",
+      "SHALL_V7_HARDWARE_UNLOAD",
+      "SHALL_V7_EGRESS_ENFORCEMENT",
+      "SHALL_V7_UNIFIED_SPENDING"
+    ],
+    "readinessCapturesBootValuesOnly": true,
+    "note": "executionPolicy and egress may also be armed by an owner state write; fresh runtime with no env flags protects nothing by default. These env checks are === '1' switches; counts verified by source grep."
+  },
+  "overlaps": [
+    {
+      "id": "budget-ledger-vs-spending",
+      "existing": "v7Runtime.js wraps BudgetLedger (budgetLedger.js) in v7.runtime.state.v1; 16 /api/v1/v7/budget/* routes; legacy prompt gate when v7BudgetEnforcement.",
+      "new": "spendingAuthority.js (composes its own BudgetLedger instance) + spendingRuntime.js (v7.spending.state.v1, 11 routes); prompt gate branch when SHALL_V7_UNIFIED_SPENDING is on; Night Shift gets the unified runtime when on.",
+      "composition": "Algorithms are reused/composed; stateful authority roots are separate. Prompt gate is an explicit either/or branch; Night Shift shares the unified authority only when unified is on.",
+      "gaps": [
+        "legacy ledger is not consulted or migrated when unified is on",
+        "legacy /v7/budget routes remain live",
+        "no cross-process lock/transaction across the two roots",
+        "no real provider pricing meter; estimator seam only",
+        "review/tool/media attribution only through estimator",
+        "no unified spending UI, manual release/reconcile or subscription HTTP route",
+        "unbounded history"
+      ],
+      "risk": "Owner can set a cap that is not enforced; no single effective cap/outstanding amount."
+    },
+    {
+      "id": "execution-policy-vs-egress-vs-authz-nightshift",
+      "existing": "Inline authGateAuthorizeRequest (1,383 lines) + PrincipalAuthorizationService/DB sessions/shares + ApprovalService SQL + guardAiRequest/classifyContent + Night Shift controller gates.",
+      "new": "executionPolicy.js (1,407) + executionPolicyRuntime.js (1,130), 10 routes, own roles/grants/approvals/state; egressPolicy.js (1,219) + egressRuntime.js (865), 10 routes, own classifications/approvals/ledger/state.",
+      "composition": "Separate layers run in sequence; both can be active. Execution policy is called at prompt admission, claim, pre-dispatch and final local review/chat/provider_cli/coding gates. Egress wraps ExecutionService, provider CLI runner and webhook fetch. Existing classification guard still runs inside the prompt worker. Night Shift controller gates remain independent.",
+      "gaps": [
+        "execution policy is not called from direct /api/v1/execute, generic plugin/tool calls, repairs, capture or non-prompt Night Shift actions",
+        "Night Shift materialized prompts lack executionPolicy.unattended metadata and boundary:night_shift; claim/dispatch fall through as ordinary agent attempts",
+        "execution policy classification defaults internal from classifyContent; egress defaults unknown; two effective-classification resolvers",
+        "approvals exist in DB ApprovalService plus two KV stores with different digest/expiry/consumption rules",
+        "egress has real wiring only for provider CLI/retry and proactive webhook; other channels have no real sink"
+      ],
+      "risk": "No single effective decision; disagreement between layers; hard audit/replay; route outside execution-policy call graph relies on older gate and flag defaults."
+    },
+    {
+      "id": "integration-queue-vs-lifecycle-integration",
+      "existing": "integrationQueue.js pure core (2,023 lines) owns per-target queues, writer leases/tokens, resource exclusivity, candidate/rebase/requeue/diagnostics.",
+      "new": "lifecycleIntegration.js (1,198) imports and calls the pure queue functions and persists v7.lifecycle.integration.state; real local git adapter builds verified candidate commits, runs allowed checks and CAS/ff updates after pass.",
+      "composition": "Correct composition/reuse; no second queue implementation. collectCandidateBundle validates current workspace bytes against recorded artifact hashes and rejects drift.",
+      "gaps": [
+        "local absolute path only; no fetch/push/PR/CI",
+        "target must share history; base must be ancestor",
+        "synchronous checks hold lease without mid-check heartbeat",
+        "single process SQLite serialization only",
+        "no UI",
+        "lifecycle-coupled adapter and route glue in app.js"
+      ],
+      "risk": "Cannot deliver to remote integration targets; no lease renewal during long checks."
+    },
+    {
+      "id": "context-manager-context-prompt-context-quality",
+      "existing": "contextManager.js (1,484) authoritative state behind v7ContextBackup routes and v7.context.state.v1; contextPrompt.js (331) read-only digest-checked restore().retrieve() injection at claim time.",
+      "new": "contextQuality.js (1,968) pure monitor, not wired to app.js/runtime/HTTP/DB/UI/prompt.",
+      "composition": "contextPrompt reuses ContextManager state rather than duplicating it; contextQuality would need an adapter projecting persisted manager entries and real retrieval metadata.",
+      "gaps": [
+        "contextQuality trust vocabulary includes low, absent from ContextManager",
+        "quality needs contentHash/tokenEstimate/retrieval token counts; runtime stores/computes none of these",
+        "correction descriptors have no apply helper; caller must enforce owner identity/approval/state transition",
+        "no content-free persisted quality report or UI",
+        "monitor cannot know what runtime actually dispatched without new instrumentation"
+      ],
+      "risk": "Naive wiring would be caller-trusted/incomplete; no single context read model for quality/corrections."
+    },
+    {
+      "id": "readiness-pure-runtime-ui",
+      "existing": "executionReadiness.js pure evaluator (12 checks/statuses/remedies/recheck); readinessRuntime.js wraps clock/collect/diff; app.js collects live observations; owner GET /readiness and POST /readiness/recheck.",
+      "new": "On-demand section in Settings V7 Controls UI; no persistence except one previous recheck in memory.",
+      "composition": "Correct pure core -> runtime -> UI layering; evaluator owns all status decisions.",
+      "gaps": [
+        "UI not available from composer/Mission Control/onboarding/Night Shift",
+        "recheck history in-memory, lost on restart",
+        "effective flags captured at boot",
+        "fixtures for host/backup in live E2E",
+        "permissions global auto unless promptId supplied",
+        "egress optional in pure policy",
+        "auth-unconfigured local mode leaves identity Blocked",
+        "view only, not enforcement"
+      ],
+      "risk": "Readiness surface exists but is not one owner journey surface and cannot prove live host/restore facts."
+    },
+    {
+      "id": "qualification-pure-runtime-ui",
+      "existing": "qualificationRunner.js pure (six windows, ten cases, checkpoint/sleep/interruption/build invalidation); qualificationRuntime.js durable v7.qualification.state.v1; UI Settings V7 Controls; existing schedule tick only when SHALL_V7_QUALIFICATION_TICK=1.",
+      "new": "Explicit owner start, plan validation, readiness/flags match, tick/pause/resume/observe/outcomes, tamper-evident SHA-256.",
+      "composition": "Correct layered composition; no second timer; real elapsed days measured 0.",
+      "gaps": [
+        "clocks injected/trusted",
+        "build identity owner-attested free text",
+        "no runtime/qualification host sleep bridge; native NSWorkspace sleep/wake observer in packaging/macos/native/ShallHost.swift is used only for quick-chat/recovery; reportHostSleep/reportHostWake have no production runtime callers; qualification uses only gap heuristic",
+        "frozen clock undetectable",
+        "restart shorter than gap can count as active",
+        "auto-tick default off, UI cannot toggle",
+        "no plan delete/events retention",
+        "unkeyed SHA-256, single process",
+        "live E2E fixtures, 30m fixture = 0.0208 days not qualification"
+      ],
+      "risk": "Cannot certify real wall-time or host-sleep behavior; 14-day claim unsupported."
+    },
+    {
+      "id": "scheduler-executor-paths",
+      "existing": "One DurablePromptScheduler; scheduleExecutor.wrapWorker and nightShiftExecutor.wrapWorker both feed goalAwarePromptWorker (app.js 7219-7389) and the prompt worker. Direct POST /api/v1/execute/:workItemId calls executor.dispatch directly.",
+      "new": "Execution policy and unified spending wired only in staged prompt worker branch; egress wraps executor/provider runner; watchers exist around scheduler worker.",
+      "composition": "Single scheduler is a strength. Prompt attempts pass goal blockers, lifecycle admission, watchdog, policy claim, legacy/unified budget reserve, goal claim, policy pre-dispatch, then inner worker classification guard and per-destination policy final gates plus wrapped egress.",
+      "gaps": [
+        "direct /api/v1/execute bypasses executionPolicy and spending",
+        "plugin/tool/repair/capture side effects not in executionPolicy graph",
+        "non-prompt Night Shift actions not covered",
+        "no single boundary call; many independent gates and two possible budget branches",
+        "existing budget rows may be held by either branch depending on flag"
+      ],
+      "risk": "Unclear effective decision sequence; uncovered path bypass."
+    },
+    {
+      "id": "mobile-transport-auth",
+      "existing": "v7RemoteRuntime.js (1,145) durable remote-control journal + replay seed; remoteMobile.js (770) paired-device HTTP transport/auth; remote-mobile/app.js (807) PWA; /api/v1/remote-control 24 routes and /api/v1/remote-mobile 15 routes.",
+      "new": "Per-device bearer credential resolved from replayed map each request; one-time pairing challenge/claim token; owner session never consulted on phone routes; same-origin HTTP loopback/LAN only; no TLS/relay/TURN/WebSocket/SSE/push; off-LAN not verified.",
+      "composition": "Same journaled runtime service for desktop and phone; no second RemoteControlService.",
+      "gaps": [
+        "separate auth path from central owner gate",
+        "raw credential delivered via in-memory envelope lost on host restart (fail closed/re-pair)",
+        "no host sleep presence model",
+        "no relay/TLS/off-LAN evidence",
+        "phone PWA and mapping need real-device qualification",
+        "mobile prompt admission coverage only path that reaches shared prompt admission code"
+      ],
+      "risk": "Transport/auth correctness is thoughtful but unqualified outside loopback/LAN fixtures; no sleep awareness."
+    },
+    {
+      "id": "plugin-health",
+      "existing": "40 catalog entries; 7 LOCAL_IDS (git, playwright, sqlite, docker, kubernetes, blender, ollama); register records 5/40 live-verified.",
+      "new": "Status split across /plugins/catalog, /plugins/adapters/status, /plugins/connections/status, installed /plugins and /plugins/:id/events.",
+      "composition": "Good catalog/adapter/connection inputs; no unified health read model.",
+      "gaps": [
+        "no single Plugin Health Center joining account/scopes/last success/latest redacted failure/independent & live verification per integration",
+        "P1-06 pending",
+        "only 5/40 live verified; no live vendor credentials"
+      ],
+      "risk": "Cannot honestly distinguish installed from verified/limited/expired at a glance."
+    },
+    {
+      "id": "ui-information-architecture",
+      "existing": "sidebarModel.js (1,390 lines) has 11 groups: brand, context, modes, quickActions, work, pinned, projects, recents, modeViews, tools, account; Work and Tools lists; VIEW_META has 47 destinations.",
+      "new": "V7.1 UI appended inside Settings V7 Controls/V7 Data/V7 Mission/Schedules/Remote/Routing; Mission Control is a Settings destination.",
+      "composition": "Pure sidebarModel/experienceRoute exist but all render/state/fetch remains in v3-client.js (23,565 lines); 56 distinct literal v7 paths in client.",
+      "gaps": [
+        "no My Work, Resources, History groups from directive",
+        "no Schedules, Completed, Trash, Library in sidebar",
+        "Mission Control is still in Settings",
+        "3 primary modes present; compatibility views preserved",
+        "readiness not in composer/Mission/onboarding/Night Shift",
+        "no shared design-system token/component extraction"
+      ],
+      "risk": "Owner journeys still depend on Settings diagnostics; UI remains conflict hotspot."
+    }
+  ],
+  "risks": [
+    {
+      "id": "R1",
+      "rank": 1,
+      "severity": "high",
+      "title": "Monolith still owns all routes and browser views",
+      "evidence": "app.js 17,944 lines / 875 literal routes; v3-client.js 23,565 lines; 52.2% of top-level runtime lines; 47 client view destinations",
+      "impact": "Every new slice grows two conflict hotspots; no isolated ownership or per-domain test surface."
+    },
+    {
+      "id": "R2",
+      "rank": 2,
+      "severity": "high",
+      "title": "Parallel budget authorities",
+      "evidence": "BudgetLedger state v7.runtime.state.v1 vs SpendingAuthority state v7.spending.state.v1; mutually exclusive prompt branch; legacy routes still live",
+      "impact": "Owner can set a cap that is not enforced; reconciliation across authorities is ambiguous."
+    },
+    {
+      "id": "R3",
+      "rank": 3,
+      "severity": "high",
+      "title": "Overlapping policy/egress/classification/approval gates",
+      "evidence": "executionPolicy pure+runtime 2,537 lines; egress pure+runtime 2,084; inline auth gate 1,383; existing guardAiRequest + Night Shift gates; ApprovalService + 2 KV approval stores",
+      "impact": "No single effective decision; divergent classifications and approvals; hard to prove or replay."
+    },
+    {
+      "id": "R4",
+      "rank": 4,
+      "severity": "high",
+      "title": "Flag-only protections",
+      "evidence": "14 default-off switches; fresh runtime protects nothing by default",
+      "impact": "Safety depends on deployment settings; unattended safety can vanish."
+    },
+    {
+      "id": "R5",
+      "rank": 5,
+      "severity": "high",
+      "title": "Uncovered execution boundaries",
+      "evidence": "direct /api/v1/execute, plugin/tool/repair/capture, non-prompt Night Shift actions bypass execution policy; Night Shift prompt lacks unattended boundary marker",
+      "impact": "A side effect can bypass new policy or be treated as supervised agent prompt."
+    },
+    {
+      "id": "R6",
+      "rank": 6,
+      "severity": "medium",
+      "title": "Local-git-only integration",
+      "evidence": "lifecycleIntegration local absolute path only; sync checks; no fetch/push/PR/CI; no mid-check heartbeat",
+      "impact": "Cannot deliver cross-repo/remote; long checks can exceed lease without renewal."
+    },
+    {
+      "id": "R7",
+      "rank": 7,
+      "severity": "high",
+      "title": "Fixture evidence vs real provider proof",
+      "evidence": "lifecycle uses deterministic fake local model/reviewer and temp SQLite; all 46 browser/packaged tests skipped by default; live E2E JSON lacks commit/artifact hash",
+      "impact": "Green tests cannot certify P0-06 or P0-12."
+    },
+    {
+      "id": "R8",
+      "rank": 8,
+      "severity": "high",
+      "title": "Missing host sleep bridge and release provenance",
+      "evidence": "native NSWorkspace sleep observer is only for quick-chat/recovery; no runtime bridge to reportHostSleep/reportHostWake; qualification clocks injected; buildId owner-attested; artifacts from 1efe84b not bba100e",
+      "impact": "Silent active-time overcount and no defensible installed-build identity."
+    },
+    {
+      "id": "R9",
+      "rank": 9,
+      "severity": "medium",
+      "title": "Persistence fragmentation",
+      "evidence": "15 v7.* KV keys + replay seed file; unkeyed SHA-256 per module; single-process writes; no cross-module transaction",
+      "impact": "Inconsistent crash points/replay, key ownership and growth."
+    },
+    {
+      "id": "R10",
+      "rank": 10,
+      "severity": "medium",
+      "title": "UI IA not target experience",
+      "evidence": "Settings V7 cards; sidebar 11 legacy groups; no My Work/Resources/History; Mission Control in Settings",
+      "impact": "Owner journeys still require developer diagnostics; discoverability/a11y/localization unreviewed."
+    },
+    {
+      "id": "R11",
+      "rank": 11,
+      "severity": "medium",
+      "title": "Context Quality not a live pipeline",
+      "evidence": "contextQuality pure only; trust vocabulary mismatch; needs hashes/tokens/retrieval metadata",
+      "impact": "Naive wiring yields caller-trusted incomplete reports; corrections have no path."
+    },
+    {
+      "id": "R12",
+      "rank": 12,
+      "severity": "medium",
+      "title": "Plugin health fragmented",
+      "evidence": "40 catalog / 7 local ids / 5 live verified; no unified read model",
+      "impact": "Cannot distinguish installed from verified or show scoped last success/failure."
+    }
+  ],
+  "tests": {
+    "baseline": {
+      "core": {
+        "command": "npm test --workspace @shall/local-runtime",
+        "exitCode": 0,
+        "tests": 1314,
+        "pass": 1270,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 44,
+        "todo": 0,
+        "durationMs": 59914.79
+      },
+      "npm": {
+        "command": "npm test",
+        "exitCode": 0,
+        "workspaces": 26,
+        "tests": 2700,
+        "pass": 2654,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 46,
+        "todo": 0,
+        "durationMs": null,
+        "note": "Aggregate wall time not captured; local-runtime block duration 59914.79 ms."
+      },
+      "perWorkspace": [
+        {
+          "workspace": "@shall/shall-agents",
+          "tests": 5
+        },
+        {
+          "workspace": "@shall/shall-artifacts",
+          "tests": 1
+        },
+        {
+          "workspace": "@shall/shall-backlog",
+          "tests": 8
+        },
+        {
+          "workspace": "@shall/shall-backup",
+          "tests": 65
+        },
+        {
+          "workspace": "@shall/shall-benchmarks",
+          "tests": 12
+        },
+        {
+          "workspace": "@shall/shall-classification",
+          "tests": 7
+        },
+        {
+          "workspace": "@shall/shall-cloud",
+          "tests": 8
+        },
+        {
+          "workspace": "@shall/shall-device",
+          "tests": 6
+        },
+        {
+          "workspace": "@shall/shall-execute",
+          "tests": 106
+        },
+        {
+          "workspace": "@shall/shall-flow",
+          "tests": 7
+        },
+        {
+          "workspace": "@shall/shall-identity",
+          "tests": 5
+        },
+        {
+          "workspace": "@shall/shall-inference",
+          "tests": 33
+        },
+        {
+          "workspace": "@shall/shall-knowledge",
+          "tests": 18
+        },
+        {
+          "workspace": "@shall/shall-model-discovery",
+          "tests": 7
+        },
+        {
+          "workspace": "@shall/shall-onboard",
+          "tests": 6
+        },
+        {
+          "workspace": "@shall/shall-outcomes",
+          "tests": 4
+        },
+        {
+          "workspace": "@shall/shall-plugins",
+          "tests": 70
+        },
+        {
+          "workspace": "@shall/shall-policy",
+          "tests": 10
+        },
+        {
+          "workspace": "@shall/shall-product",
+          "tests": 800
+        },
+        {
+          "workspace": "@shall/shall-providers",
+          "tests": 42
+        },
+        {
+          "workspace": "@shall/shall-remote",
+          "tests": 31
+        },
+        {
+          "workspace": "@shall/shall-render",
+          "tests": 45
+        },
+        {
+          "workspace": "@shall/shall-router",
+          "tests": 58
+        },
+        {
+          "workspace": "@shall/shall-store",
+          "tests": 6
+        },
+        {
+          "workspace": "@shall/local-runtime",
+          "tests": 1314
+        },
+        {
+          "workspace": "@shall/remote-relay",
+          "tests": 26
+        }
+      ],
+      "skips": {
+        "total": 46,
+        "categories": {
+          "v7Named": 14,
+          "v6Named": 30,
+          "vendorSubmodule": 1,
+          "optionalPlaywrightProbe": 1
+        },
+        "note": "All are opt-in/optional live, packaged or live-probe gates; none is a failed test; none of those gates ran in the default baseline."
+      },
+      "sideEffect": {
+        "file": "reports/evidence/v64-app-bundle-updater-2026-12-22.json",
+        "modifiedByTest": true,
+        "restoredWith": "git checkout -- reports/evidence/v64-app-bundle-updater-2026-12-22.json",
+        "restored": true
+      },
+      "countDiscrepancy": {
+        "cp319": "2687/2641/0/46",
+        "w281": "2693/2647/0/46",
+        "measured": "2700/2654/0/46",
+        "note": "Counts disagree; measured run is authoritative for this evidence file. Reopen and rerun on integrated build."
+      }
+    },
+    "commandsReproduction": [
+      "npm test --workspace @shall/local-runtime",
+      "npm test"
+    ],
+    "rerun": {
+      "commands": [
+        "npm test --workspace @shall/local-runtime",
+        "npm test"
+      ],
+      "pureTests": [
+        "executionPolicy.test.js",
+        "spendingAuthority.test.js",
+        "budgetLedger.test.js",
+        "egressPolicy.test.js",
+        "executionReadiness.test.js",
+        "integrationQueue.test.js",
+        "contextManager.test.js",
+        "contextQuality.test.js",
+        "qualificationRunner.test.js",
+        "adaptiveRoutingScorecards.test.js"
+      ],
+      "runtimeTests": [
+        "v7-context-prompt.test.js",
+        "v7-p001-lifecycle.test.js",
+        "v7-p001-real-evidence.test.js",
+        "v7-p001-integration.test.js",
+        "v7-p003-policy-runtime.test.js",
+        "v7-p004-spending-runtime.test.js",
+        "v7-p007-readiness-runtime.test.js",
+        "v7-p011-egress-runtime.test.js",
+        "v7-p012-qualification-runtime.test.js",
+        "v7-runtime-enforcement.test.js",
+        "v7-runtime-wiring.test.js",
+        "v7-nightshift-execution.test.js",
+        "v7-schedule-executor.test.js",
+        "v7-context-backup-wiring.test.js",
+        "v7-mobile-transport.test.js",
+        "v7-mobile-commands.test.js",
+        "v7-controls-ui.test.js",
+        "v7-p012-qualification-ui.test.js",
+        "v7-schedules-ui.test.js",
+        "v7-routing-ui.test.js",
+        "v7-remote-ui.test.js",
+        "v7-mission-ui.test.js",
+        "v7-approvals-ui.test.js"
+      ],
+      "optInE2E": [
+        {
+          "file": "v7-controls-live-e2e.test.js",
+          "env": "SHALL_V7_CONTROLS_UI_E2E=1"
+        },
+        {
+          "file": "v7-p007-readiness-live-e2e.test.js",
+          "env": "SHALL_V7_P007_READINESS_UI_E2E=1"
+        },
+        {
+          "file": "v7-p012-qualification-ui-live-e2e.test.js",
+          "env": "SHALL_V7_P012_QUALIFICATION_UI_E2E=1"
+        },
+        {
+          "file": "v7-mobile-transport-live-e2e.test.js",
+          "env": "SHALL_V7_MOBILE_E2E=1"
+        },
+        {
+          "file": "v7-mobile-commands-live-e2e.test.js",
+          "env": "SHALL_V7_MOBILE_COMMANDS_E2E=1"
+        },
+        {
+          "file": "v7-mission-ui-live-e2e.test.js",
+          "env": "SHALL_V7_MISSION_UI_E2E=1"
+        },
+        {
+          "file": "v7-approvals-ui-live-e2e.test.js",
+          "env": "SHALL_V7_APPROVALS_UI_E2E=1"
+        },
+        {
+          "file": "v7-context-backup-ui-live-e2e.test.js",
+          "env": "SHALL_V7_CONTEXT_BACKUP_UI_E2E=1"
+        },
+        {
+          "file": "v7-schedules-ui-live-e2e.test.js",
+          "env": "SHALL_V7_SCHEDULES_UI_E2E=1"
+        },
+        {
+          "file": "v7-routing-ui-live-e2e.test.js",
+          "env": "SHALL_V7_ROUTING_UI_E2E=1"
+        },
+        {
+          "file": "v7-remote-ui-live-e2e.test.js",
+          "env": "SHALL_V7_REMOTE_UI_E2E=1"
+        },
+        {
+          "file": "v7-perf-targets.test.js",
+          "env": "SHALL_V7_PERF_TARGETS_E2=1"
+        },
+        {
+          "file": "v7-stress-exercise.test.js",
+          "env": "SHALL_V7_STRESS_E2=1"
+        },
+        {
+          "file": "v7-overnight-exercise.test.js",
+          "env": "SHALL_V7_OVERNIGHT_E2=1"
+        }
+      ],
+      "packaged": [
+        "v64-package.test.js",
+        "v64-stable-package-cold.test.js",
+        "v64-windows-package.test.js",
+        "v64-app-bundle-updater.test.js",
+        "v64-app-bundle-update-e2e.test.js"
+      ],
+      "afterP01": [
+        "queue/goal suites + new characterization (proposed queue-goals-characterization.test.js)",
+        "v7-p001-*",
+        "v7-p003-*",
+        "v7-p004-*",
+        "v7-mobile-commands.test.js",
+        "v7-schedule-executor.test.js",
+        "v7-nightshift-execution.test.js"
+      ]
+    }
+  },
+  "staleEvidence": [
+    {
+      "path": "docs/implementation/CURRENT_CHECKPOINT.md (CP-319)",
+      "category": "test_counts",
+      "issue": "CP-319 totals 2687/2641/0/46; w281 workstream 2693/2647/0/46; measured at bba100e 2700/2654/0/46",
+      "action": "Rerun both commands on integrated build; publish command/commit/log/duration; explain count change",
+      "affectedSuites": [
+        "npm test",
+        "npm test --workspace @shall/local-runtime"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-final-optin-sweep-1efe-2026-12-22.json",
+      "category": "artifact/provenance",
+      "issue": "baseCommit 1efe84b; 47 commits before bba100e; current source not in packaged artifact",
+      "action": "Rebuild at integrated SHA and rerun opt-in sweep/packaged smoke; tag receipts with testedCommit/artifactSha256",
+      "affectedSuites": [
+        "v7-optin/live gates",
+        "packaged smoke"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-final-artifacts-1efe-2026-12-22.json, v7-final-dmg-2026-12-22.json, v7-final-windows-2026-12-22.json, v7-exact-tip-*",
+      "category": "artifact/provenance",
+      "issue": "older commit/build artifacts (1efe84b or earlier); not current bba100e",
+      "action": "Rebuild exact artifact; run installed-app smoke; do not cite as current provenance",
+      "affectedSuites": [
+        "v64-package*",
+        "v64-stable-package-cold.test.js",
+        "v64-windows-package.test.js"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-controls-ui-live-e2e.json",
+      "category": "live_e2e",
+      "issue": "fixture runtime snapshot; no tested commit/artifact hash; not run by default",
+      "action": "Rerun with SHALL_V7_CONTROLS_UI_E2E=1 on integrated build and record provenance",
+      "affectedSuites": [
+        "v7-controls-live-e2e.test.js"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-p007-readiness-live-e2e.json",
+      "category": "live_e2e",
+      "issue": "fixture host/backup/auth observations; no tested commit/artifact hash; not run by default",
+      "action": "Rerun with SHALL_V7_P007_READINESS_UI_E2E=1; record provenance",
+      "affectedSuites": [
+        "v7-p007-readiness-live-e2e.test.js"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-p012-qualification-ui-live-e2e.json",
+      "category": "live_e2e",
+      "issue": "injected v7Now clock, fixture host/restore/auth; 30m fixture 0.0208 days not real; no tested commit/artifact hash",
+      "action": "Rerun with SHALL_V7_P012_QUALIFICATION_UI_E2E=1; keep 0 real qualification days until real run",
+      "affectedSuites": [
+        "v7-p012-qualification-ui-live-e2e.test.js"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-mobile-transport-live-e2e.json, v7-mobile-commands-live-e2e.json",
+      "category": "live_e2e",
+      "issue": "same-origin/LAN/loopback fixtures; no real phone/off-LAN/TLS; no tested commit/artifact hash",
+      "action": "Rerun opt-in gates; real-device evidence only when host permits",
+      "affectedSuites": [
+        "v7-mobile-transport-live-e2e.test.js",
+        "v7-mobile-commands-live-e2e.test.js"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-perf-targets-2026-12-22.json",
+      "category": "perf_fixture",
+      "issue": "tested head 4ed7b055 (older); browser/perf gate opt-in",
+      "action": "Rerun after rebuild and architecture changes",
+      "affectedSuites": [
+        "v7-perf-targets.test.js"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-overnight-exercise-2026-12-22.json",
+      "category": "fixture_run",
+      "issue": "commit 3e76ef5 (older); synthetic/accelerated matrix; not real elapsed or real provider",
+      "action": "Keep as fixture; do not cite as qualification; rerun if still wanted",
+      "affectedSuites": [
+        "v7-overnight-exercise.test.js"
+      ]
+    },
+    {
+      "path": "reports/evidence/v7-optin-sweep-2026-12-22.json, v7-stress-exercise-2026-12-22.json, v7-stress-rerun-2026-12-22.json",
+      "category": "synthetic/optin",
+      "issue": "older commits and/or synthetic; not part of default npm test",
+      "action": "Rerun on integrated build only with explicit receipt provenance",
+      "affectedSuites": [
+        "v7-stress-exercise.test.js"
+      ]
+    },
+    {
+      "path": "docs/implementation/workstreams/v7-p001-lifecycle.md / v7-p001-real-evidence.md / v7-p001-integration.md",
+      "category": "fixture_domain",
+      "issue": "deterministic fake local model/reviewer, temp SQLite, allowed real local git checks; no external agent/provider",
+      "action": "Rerun on integrated build; P0-06 remains Partial until real provider receipts",
+      "affectedSuites": [
+        "v7-p001-lifecycle.test.js",
+        "v7-p001-real-evidence.test.js",
+        "v7-p001-integration.test.js"
+      ]
+    },
+    {
+      "path": "V7.1 register P0-02 row",
+      "category": "status",
+      "issue": "Pending while new modules added; not updated with measured baseline",
+      "action": "Update with this assessment; set in-progress only when P0-1 begins; require exit gates before done",
+      "affectedSuites": []
+    }
+  ],
+  "roadmap": [
+    {
+      "step": "P0-1",
+      "priority": "P0",
+      "title": "Characterize, then extract Queue and Goals use cases first",
+      "dependsOn": [
+        "baseline characterization harness"
+      ],
+      "scope": "Write request/response/status/DB/event characterization for 21 prompt routes and 22 goal routes; introduce modules/queue and modules/goals with QueueUseCase/GoalsUseCase contracts; thin Hono adapters; move SQL to repositories; explicit queue<->goals ports.",
+      "exitTests": [
+        "Existing queue/goal tests + new characterization pass unchanged and on moved code",
+        "app.js < 16,500 lines after step; no new module > 1,200 lines",
+        "Static test: 0 c.req/Hono/fetch/db.prepare inside use-case modules; 0 imports of app.js; 0 cycles",
+        "One commit per domain with before/after route manifest"
+      ],
+      "rollback": "Pure refactor with unchanged SQLite schema/HTTP contract; revert commit(s). No dual implementation path or silent old-code flag."
+    },
+    {
+      "step": "P0-2",
+      "priority": "P0",
+      "title": "One execution boundary facade (policy + spending + egress)",
+      "dependsOn": [
+        "P0-1"
+      ],
+      "scope": "modules/executionBoundary adheres OperationEnvelope; admit/claim/authorizeSideEffect/settle compose existing pure cores; one classification/destination snapshot; one approval reference/consumption; cover direct /execute, Night Shift prompts/non-prompt actions, mobile, tool/plugin/repair/capture effects or explicitly refuse them; make safe defaults not flags; choose one budget authority and redirect/migrate legacy budget routes.",
+      "exitTests": [
+        "One synthetic attempt yields exactly one decision per phase, one reservation, one egress record, one receipt",
+        "Deny at admit/claim/side-effect/egress each leaves controlled sink untouched",
+        "20 classification cases give identical effective class in execution policy and egress",
+        "Revoked queued grant/account switch blocks next claim; approval consumed once; stale digest fails",
+        "Concurrent final-allocation allows one dispatch and no double reservation",
+        "Night Shift ask prompt and direct /execute are covered in boundary matrix",
+        "Static test: only executionBoundary imports executionPolicyRuntime/egressRuntime/spendingRuntime",
+        "Legacy budget route cannot create a second cap",
+        "Fresh-install safety test passes with no SHALL_V7 flags"
+      ],
+      "rollback": "Facade is a thin composer over existing cores; revert wiring. On init failure boot must fail closed, not fall back to legacy allow. Single-ledger migration requires separate preview/rollback."
+    },
+    {
+      "step": "P0-3",
+      "priority": "P0",
+      "title": "Lifecycle orchestrator over the existing scheduler",
+      "dependsOn": [
+        "P0-2"
+      ],
+      "scope": "Split lifecycleRuntime into modules/lifecycle orchestrator/state machine, plan/review modules, PromptSchedulerPort; create OperationEnvelopes for worker/review; persist correlationId/attempt/lease/event sequence/deadline; stop/resume barrier (P0-09); keep single DurablePromptScheduler.",
+      "exitTests": [
+        "Current v7-p001-lifecycle, v7-p001-real-evidence, v7-p001-integration pass",
+        "Fault injection restart after every persistent transition => exactly one dispatch, zero duplicates",
+        "Stale lease/second Run rejected; review has distinct identity and clean context; worker cannot satisfy review with claims",
+        "Every event has sequence + correlation; no lifecycle code inserts prompt rows directly"
+      ],
+      "rollback": "Keep v7.lifecycle.run.* schema compatible; re-point route handlers to prior runtime; no data rewrite."
+    },
+    {
+      "step": "P0-4",
+      "priority": "P0",
+      "title": "Integration queue local adapter",
+      "dependsOn": [
+        "P0-3"
+      ],
+      "scope": "Formal IntegrationPort; move all git/worktree/check/subprocess code to modules/integration/localGitAdapter.js; lifecycle calls port only; add async check/heartbeat lease renewal; keep pure integrationQueue as queue state owner and workspace-drift validation.",
+      "exitTests": [
+        "Existing v7-p001-integration, integrationQueue, v7-p001-lifecycle pass",
+        "Concurrent enqueue one writer; stale token refused; base moved during checks requeues; joint failure blocks both individually green; dirty target untouched; crash mid-check resumes; read-back target SHA equals candidate SHA",
+        "Static test: no spawn/git in lifecycle/use-case modules",
+        "Local-only limitation encoded and visibly reported"
+      ],
+      "rollback": "Port delegates to current lifecycleIntegration; queue state key/schema unchanged; ref updates CAS/ff-only; revert does not rewrite target history."
+    },
+    {
+      "step": "P0-5",
+      "priority": "P0",
+      "title": "Host sleep bridge, release provenance and evidence invalidation",
+      "dependsOn": [
+        "P0-2",
+        "P0-3",
+        "P0-4"
+      ],
+      "scope": "HostSleepPort with the existing macOS NSWorkspace.willSleepNotification/didWakeNotification observer in packaging/macos/native/ShallHost.swift bridged to qualification/readiness; conservative Unknown/interrupted if absent; build manifest with commit/channel/artifact SHA/signing/DB migrations/effective flags; About/Diagnostics installed-running-tested view; stamp evidence with commit/artifact hash.",
+      "exitTests": [
+        "Fake host sleep/restart proves sleep not active; frozen/rolled-back clock detected; elapsed real days stays 0 until real run",
+        "Packaged smoke at exact built artifact matches manifest commit/hash; mismatch shown not green",
+        "Opt-in sweep/live E2E result carries testedCommit/artifactSha256",
+        "v64-package* and exact packaged UI smoke pass for current built artifact (Windows only on Windows host)"
+      ],
+      "rollback": "Read-only provenance; if host bridge fails fall back to explicit Unknown/interrupted (never active credit); revert observer leaves conservative gap behavior."
+    },
+    {
+      "step": "P1-1",
+      "priority": "P1",
+      "title": "UI domain modules and directive IA",
+      "dependsOn": [
+        "P0-1",
+        "P0-2"
+      ],
+      "scope": "Map sidebarModel to Brand/Context/Modes/Quick actions/My Work/Resources/History/Footer; preserve 47 deep links; extract UI modules (queue, goals, readiness, qualification, mission first) as lazy mounted modules; shared designSystem; Settings preferences only; Mission Control primary.",
+      "exitTests": [
+        "All 47 VIEW_META destinations reachable via route manifest; 3 primary modes only",
+        "Domain modules lazily load only on route; v3-client < 21,000 after first 3 modules and < 12,000 at P1 exit; each module < 1,000 and no cycles",
+        "Existing v7-*-ui tests pass; screenshots light/dark, en/ar, 390/720/1200; keyboard/focus/a11y matrix passes",
+        "Readiness reachable from composer/Mission/onboarding/Night Shift"
+      ],
+      "rollback": "Route adapter may keep old renderer during migration window only; no duplicate state stores; then delete old; revert per-domain module with same URLs."
+    },
+    {
+      "step": "P1-2",
+      "priority": "P1",
+      "title": "ContextFacade and Context Quality wiring",
+      "dependsOn": [
+        "P1-1",
+        "P0-2"
+      ],
+      "scope": "Project persisted v7.context.state.v1 into quality; compute/store contentHash/tokenEstimate at write; record retrieval ids/scopes/token counts; normalize trust/status vocabulary; owner quality UI; apply correction descriptors only via ContextManager with owner authorization (no auto-apply); content-free audit.",
+      "exitTests": [
+        "Synthetic current/expired/revoked/stale/contradictory/duplicate entries yield expected issues",
+        "Deleted/revoked entries never re-enter retrieval; correction changes real manager state/audit; prompt injection approved-only",
+        "No content copied into quality audit; UI shows source/freshness/scope/remedy",
+        "contextManager, contextQuality, v7-context-prompt, v7-context-backup test suites pass"
+      ],
+      "rollback": "Monitor/correction UI read-only until apply is enabled; revert route/UI; context state untouched."
+    },
+    {
+      "step": "P1-3",
+      "priority": "P1",
+      "title": "Plugin Health Center, mobile daily companion, routing scorecards",
+      "dependsOn": [
+        "P1-1"
+      ],
+      "scope": "One PluginHealthProjector over 40 catalog + adapters/connections/events with 8 states and per-integration details; route mobile commands via MobileCommandService -> QueueUseCase -> boundary; real device/LAN/off-LAN evidence separate; routing scorecards observation-mode wired only to verified outcomes.",
+      "exitTests": [
+        "All 40 plugin rows account for state; five local verified ones have real scoped action receipts; non-live entries show config/expired/unavailable honestly",
+        "Real device same-LAN/off-LAN tests per platform; revoked device/stale confirmation fail; host sleep shows Unknown/reconnect",
+        "Held-out synthetic workload comparison with independently verified outcomes; manual override/rollback works"
+      ],
+      "rollback": "Plugin view read-only; mobile adapter can fall back to local-only transport with immediate device revocation; routing stays deterministic policy."
+    },
+    {
+      "step": "P2-1",
+      "priority": "P2",
+      "title": "Game Studio lazy adapters",
+      "dependsOn": [
+        "P0/P1 boundaries stable"
+      ],
+      "scope": "Remove game-specific imports/construction from Chat/Code boot; load per-engine adapters via dynamic import only when Game Studio active; define EngineAdapter/AssetAdapter/QaAdapter/BuildAdapter contracts; keep current Godot/web path as built-in adapter; record toolchain/license provenance.",
+      "exitTests": [
+        "Chat/Code server session imports zero gameStudio/engine adapter modules and starts no engine process",
+        "Selecting Game Studio lazily loads only requested adapter; dispose releases resources",
+        "Adapter contract tests per engine; Godot/Unity/Unreal parity only after independent engine-specific playable evidence",
+        "Existing game tests pass unchanged"
+      ],
+      "rollback": "Current web/Godot path stays as fallback adapter; disable new adapter from registry; no user data migration."
+    },
+    {
+      "step": "P3-1",
+      "priority": "P3",
+      "title": "Product readiness and editions",
+      "dependsOn": [
+        "P0–P2 evidence"
+      ],
+      "scope": "Edition/organization/licensing/entitlement/diagnostics/portability gap matrix on explicit account/workspace boundaries; reusable capability gates only; no paid infra/paywall/launch without owner decision.",
+      "exitTests": [
+        "Every matrix row has code/test/evidence or explicit unavailable/owner-gated label",
+        "Reusable account isolation/export/delete/diagnostic provenance tests pass",
+        "No paid infrastructure enabled"
+      ],
+      "rollback": "Docs/config only; no production launch."
+    }
+  ],
+  "decisions": [
+    "Adopt P0-1 immediately: write queue/Goals characterization tests, then extract the 43 route registrations (21 prompts + 22 goals) and helpers into modules/queue and modules/goals; do not add another feature path until this lands.",
+    "Make P0-2 the next mandatory architecture gate: one OperationEnvelope + executionBoundary composition, one effective classification, one active budget authority, one approval reference per operation; close uncovered paths before calling P0-03/P0-04/P0-11 runtime complete.",
+    "Stop counting additive pure modules as architecture progress; update V7.1 register with measured lines/routes/authority map and discrepancy notes; P0-02 stays Pending/in-progress until exit gates pass on integrated build.",
+    "Fix evidence provenance before the next qualification claim: CP counts inconsistent; live E2E JSON lacks commit/build; packaged evidence is from 1efe84b; qualification has no host sleep bridge; rebuild/rerun at integrated SHA.",
+    "Timeline tools were not available in this worker session; parent should record the assigned tree/task done with commit, findings and roadmap."
+  ],
+  "limitations": [
+    "No application/test/package edits; this is architecture assessment and baseline evidence only.",
+    "No live provider, packaged-app, physical-device or real elapsed qualification was run.",
+    "Measurements are from one Node v24.15.0 run in this worktree; counts can change with tests/commits. Parent checkout resolution was confirmed at bba100e.",
+    "Skip reasons/counts parsed from the captured test logs; full logs lived in /tmp and are not committed.",
+    "Roadmap line thresholds are targets for follow-up steps, not measured outcomes.",
+    "Host sleep finding updated after source inspection: native Swift NSWorkspace observer exists for quick-chat/recovery but is not bridged to runtime qualification."
+  ]
+}
