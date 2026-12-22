@@ -146,3 +146,16 @@ SHALL_WINDOWS_PACKAGE_E2E=1 node --test --test-name-pattern='full Windows ZIP bu
 ```
 
 Next: Integrator reviews the diff, merges `swarm/v7-windows-icon` (base `79bef4b`), rebuilds V7 Windows artifacts so their bundled icon hashes become `89163d6a…fc2b46`, and refreshes the out-of-scope docs listed above.
+
+## 6. Post-commit clean-tree rebuild — commit `c5cff13`
+
+After committing the change, `git status --short` was empty. Both channels were rebuilt from the clean tree to fresh temp dirs (outside the repo) and independently extracted/verified:
+
+| Channel | ZIP | bytes | ZIP SHA-256 |
+| --- | --- | ---: | --- |
+| stable | `Shall-Control-Center-0.1.0-windows-x64-portable.zip` | 46,757,405 | `56e025f54a0977143a9bde67cedb8dd1b5ba8de691ee7ba0455e301ac03ca805` |
+| development | `Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip` | 46,771,509 | `ae87c0eea2d808efe433f85c5d0aa72209afb2b3d8b62bb2112ea2be115a8bdb` |
+
+Both passed `verifyWindowsZip()` (`ok: true`, 0 problems). Their in-archive manifests record `sources.git.commit = c5cff136a282fd7b003c183c5cd9c002a3c5e009`, `branch = swarm/v7-windows-icon`, **`dirty = false`**. In both archives `<App Name>.ico` is 15,284 B with SHA-256 **`89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46`**, byte-identical to `brand/shall-53B/derivatives/windows/Shall.ico`; `manifest.icon` and `windows-channel.json.icon` are correct (`source = brand/shall-53B/derivatives/windows/Shall.ico`). The opt-in Windows E2E was re-run on this commit and passed again (`1 passed`, 7.36 s).
+
+ZIP hashes differ from the §2.5 pre-commit build only because `generatedAt` and the git commit/dirty fields differ; the bundled icon hash is identical. (This handoff addendum is the only file changed after `c5cff13`; no source/test/manifest change.)
