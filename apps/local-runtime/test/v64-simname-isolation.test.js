@@ -1165,10 +1165,11 @@ test('V6.5 A05 similar names: notifications are w58 project-scoped for every ses
 // 6. Attributed event feeds (migration 0065) and provider accounts.
 //    Non-owner A/B/C each see only their own attributed rows (tenant-wide is
 //    not enough); a shared project makes its attributed project rows readable
-//    to the share holder (w132 rule, intended). Provider connection routes
-//    stay instance-owner-only — A/B/C have no provider account scope at all.
+//    to the share holder (w132 rule, intended). V6.5 A06 D3: provider
+//    connection routes are per-account (w58 workspace scoped) — A/B/C each see
+//    only their own principal's scope, and the owner is never a wildcard.
 // ---------------------------------------------------------------------------
-test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; provider connections stay owner-only', async () => {
+test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; provider connections are per-account scoped', async () => {
   const provider = await startIdp();
   try {
     await withSimnameRuntime(provider, async (runtime) => {
@@ -1191,9 +1192,6 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
         ['GET', '/api/v1/model-evolution/summary', undefined],
         ['GET', '/api/v1/commercial/editions', undefined],
         ['GET', '/api/v1/commercial/plan', undefined],
-        ['GET', '/api/v1/plugins/connections', undefined],
-        ['GET', '/api/v1/plugins/connections/status', undefined],
-        ['POST', '/api/v1/plugins/connections/github/begin', {}],
         ['GET', '/api/v1/integrations/providers/github/connect', undefined],
         ['GET', '/api/v1/game-studio/creative-providers', undefined],
       ];
@@ -1241,7 +1239,7 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
           assert.equal(plugin.text.includes(events.pluginIds[k]), false, `${key}: plugin feed leaks ${k}`);
         }
 
-        // Mutators, registry reads and provider accounts stay owner-only.
+        // Mutators and registry reads stay owner-only.
         for (const [method, path, body] of gatedOwnerOnly) {
           const res = await api(runtime.app, method, path, p.cookie, body);
           assert.equal(res.status, 403, `${key}: ${method} ${path} must stay owner-only: ${res.status} ${res.text}`);
@@ -1266,11 +1264,26 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
         assert.equal(ownSummary.body.workItems, 0, `${key}: summary excludes other accounts' work items`);
         assert.equal(ownSummary.body.pendingApprovals, 0, `${key}: summary excludes other accounts' approvals`);
 
-        // Ordinary provider accounts: B/C have no provider-account scope. The
-        // owner-legacy state never appears in their 403 body.
+        // V6.5 A06 D3: provider connections are now per-account (w58 workspace
+        // scoped). A/B/C see their OWN scope only — never the owner's or
+        // another account's records — and an unconfigured provider still fails
+        // closed with configuration_required.
         const conns = await get(runtime.app, '/api/v1/plugins/connections', p.cookie);
-        assert.equal(conns.text.includes('scope'), false);
+        assert.equal(conns.status, 200, `${key}: own connections list: ${conns.text}`);
+        assert.equal(conns.body.scope.userKey, p.userId, `${key}: scope userKey is the principal userId`);
+        assert.equal(conns.body.scope.workspaceId, p.workspaceId, `${key}: scope workspace is its own default`);
+        assert.deepEqual(conns.body.connections, [], `${key}: no cross-account connection records`);
         assert.equal(conns.text.includes(TOKEN), false);
+        const connsStatus = await get(runtime.app, '/api/v1/plugins/connections/status', p.cookie);
+        assert.equal(connsStatus.status, 200, `${key}: own connection status: ${connsStatus.text}`);
+        assert.equal(connsStatus.body.scope.userKey, p.userId);
+        for (const k of others) {
+          assert.equal(conns.text.includes(ctx[k].accountId), false, `${key}: connection list leaks ${k}`);
+        }
+        const beginGithub = await api(runtime.app, 'POST', '/api/v1/plugins/connections/github/begin', p.cookie,
+          { returnTarget: { windowId: 'w139-window', route: '/v3' } });
+        assert.equal(beginGithub.status, 409, `${key}: unconfigured github stays fail-closed: ${beginGithub.text}`);
+        assert.equal(beginGithub.body.code, 'configuration_required');
       }
 
       // V6.5 A09 D2: the instance owner session uses the same w58 / account /
@@ -1294,9 +1307,9 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
         `/api/v1/progress?projectId=${ctx.a.projectId}`, ctx.owner.cookie);
       assertAuthzDenied(ownerForeignProgress, 'owner foreign project progress');
 
-      // Provider connections: the owner's scope is its own userKey/workspace
-      // only; no B/C account appears. (A/B/C themselves are 403 above, so no
-      // per-account provider connection exists to isolate.)
+      // Provider connections: the instance owner's scope is its own
+      // userKey/workspace only (still not a wildcard); no A/B/C account id
+      // appears and their per-account scopes above never include the owner.
       const ownerConns = await get(runtime.app, '/api/v1/plugins/connections', ctx.owner.cookie);
       assert.equal(ownerConns.status, 200, ownerConns.text);
       assert.equal(ownerConns.body.scope.userKey, ctx.owner.userId);
@@ -1567,10 +1580,10 @@ test('V6.5 A05 similar names: INSTANCE OWNER is w58-scoped like any session (D2 
       }
 
       // A/B/C stay fail-closed on the remaining owner-only families, while the
-      // now w58-scoped summary/progress return only each caller's own rows.
+      // now w58-scoped summary/progress and per-account provider connections
+      // return only each caller's own rows.
       for (const key of ['a', 'b', 'c']) {
         for (const path of [
-          '/api/v1/plugins/connections',
           '/api/v1/plugins',
           '/api/v1/model-evolution/reviews',
           '/api/v1/commercial/editions',
@@ -1579,6 +1592,11 @@ test('V6.5 A05 similar names: INSTANCE OWNER is w58-scoped like any session (D2 
           assert.equal(res.status, 403, `${key}: ${path} must stay fail-closed: ${res.status} ${res.text}`);
           assert.equal(res.body.code, 'authz/route-not-wired', `${key}: ${path}`);
         }
+        const ownConns = await get(runtime.app, '/api/v1/plugins/connections', ctx[key].cookie);
+        assert.equal(ownConns.status, 200, `${key}: own provider connections: ${ownConns.text}`);
+        assert.equal(ownConns.body.scope.userKey, ctx[key].userId);
+        assert.equal(ownConns.body.scope.workspaceId, ctx[key].workspaceId);
+        assert.deepEqual(ownConns.body.connections, [], `${key}: only its own connection scope`);
         const ownSummary = await get(runtime.app, '/api/v1/state/summary', ctx[key].cookie);
         assert.equal(ownSummary.status, 200, `${key}: own state summary: ${ownSummary.text}`);
         assert.equal(ownSummary.body.projects, 1, `${key}: only its own project is counted`);
