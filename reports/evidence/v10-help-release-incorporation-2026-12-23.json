@@ -1,0 +1,86 @@
+{
+  "schema": "shall.v10.helpReleaseIncorporation.v1",
+  "recordedAt": "2026-12-23",
+  "type": "owner_directive_incorporation_not_delivery",
+  "source": {
+    "filename": "Shall_V10_Help_and_Kiorly_Readiness_Steer.md",
+    "privateBrief": true,
+    "linesRead": 55,
+    "fullRead": true,
+    "sha256InputNotRecorded": true
+  },
+  "goal": {
+    "id": "goal-598fc364-edae-4346-adb4-4cc2e2ba2281",
+    "revision": 18,
+    "previousRevision": 17,
+    "phase": "active",
+    "maxGoalRounds": 10000
+  },
+  "repository": {
+    "workspace": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter",
+    "branch": "maturation/safety-foundation-2026-12-21",
+    "headAtReconciliation": "9bdfd08",
+    "productTip": "f92c040",
+    "integratedCoreSuiteAtProductTip": {"tests": 2776, "pass": 2729, "fail": 0, "skipped": 47}
+  },
+  "incorporatedRequirements": {
+    "help": ["H01", "H02", "H03", "H04", "H05", "H06", "H07", "H08"],
+    "releaseQualification": ["R01", "R02", "R03", "R04", "R05", "R06", "R07", "R08"]
+  },
+  "status": "INCORPORATED_NOT_DELIVERED",
+  "deliveryStatus": {
+    "inAppManual": "not_started",
+    "contextualHelp": "not_started",
+    "bilingualOfflineSearch": "not_started",
+    "benchmark50PlusPerLanguage": "not_started",
+    "coverageGate": "not_started",
+    "r01ToR08": "deferred_after_integration_readiness_pending"
+  },
+  "evidencePaths": [
+    "docs/implementation/V7_1_AUTHORITATIVE_CROSSWALK.md#16-v10-mandatory-help-and-release-qualification--h01h08--r01r08-owner-addendum",
+    "reports/evidence/v10-help-release-incorporation-2026-12-23.json",
+    "docs/implementation/CURRENT_CHECKPOINT.md"
+  ],
+  "taskTree": {
+    "tree": "tree-5b69afa374319480",
+    "helpTasks": "v10-help / v10-h01..v10-h08",
+    "releaseTasks": "v10-release-qual / v10-r01..v10-r08"
+  },
+  "changedWorkOrder": [
+    "Keep current P0-02/G1 critical work first; w291 second extraction pass continues.",
+    "Help is a mandatory product completion criterion, not optional documentation; begin H01 inventory and pure offline help source/search/index/coverage work where independent and outside monolith.",
+    "At extraction boundaries, add stable help IDs/data-help-id and test hooks without enlarging app.js/v3-client.js.",
+    "Backfill existing surfaces in risk order; documentation and tests in same change when behavior changes.",
+    "R01-R08 after integration; R07 independent verification pending if unavailable; never self-certify."
+  ],
+  "releaseDecisionContract": {
+    "allowedVerdicts": ["NO-GO", "LIMITED", "GO"],
+    "separateScopes": ["sandbox", "general_use", "each_major_capability", "future_restricted_Kiorly_onboarding_review"],
+    "missingMandatoryRequirementBlocksUnqualifiedGo": true,
+    "syntheticRehearsalGrantsNoKiorlyAccess": true,
+    "independentInstalledCandidateVerificationRequired": true
+  },
+  "kiorlyBoundary": {
+    "realKiorlyAccessAuthorized": false,
+    "doesNotAuthorizeDiscoverOpenIndexCopyConnectModify": true,
+    "evenReadOnlyForbidden": true,
+    "syntheticDisposableFixturesOnly": true,
+    "futureStepRequiresSeparateExplicitOwnerDecisionAndRestrictedReadOnlyPlan": true,
+    "productionOutsideAuthorization": true
+  },
+  "constraintsRetained": {
+    "zeroIncrementalSpend": true,
+    "noPaidProvisioningOrRealInference": true,
+    "noProductionActionsPublicationLiveAccountChangesPermissionExpansion": true,
+    "ownerActualEnvironmentIsNotTestTarget": true,
+    "priorStricterGatesRetained": true,
+    "featureFreezeFR01Active": true,
+    "V9ImplementationDeferred": true
+  },
+  "validation": {
+    "crosswalkExtendedInPlace": true,
+    "goalRevisionUpdated": 18,
+    "timelineExtensionPendingAtWrite": true,
+    "noCodeChangedByThisRecord": true
+  }
+}
