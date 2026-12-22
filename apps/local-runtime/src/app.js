@@ -1241,6 +1241,85 @@ export function createApp({
     return parsed;
   };
 
+  // ---------------------------------------------------------------------------
+  // V6.4 A05 follow-up: request helpers for the remaining owner-only families.
+  // A project id is read from the request only to name the explicit project
+  // the route already requires; the principal comes from the verified session
+  // (authContext) and the row's own owner column always wins for by-id routes.
+  // None of these run for an unconfigured (session-free) runtime: handlers
+  // call them only after checking c.get('authContext').
+  // ---------------------------------------------------------------------------
+  const authzRequestProjectId = (c, body) => {
+    const fromBody = body && typeof body === 'object' && !Array.isArray(body)
+      && typeof body.projectId === 'string' ? body.projectId.trim() : '';
+    if (fromBody) return fromBody;
+    const fromQuery = c.req.query('projectId');
+    return typeof fromQuery === 'string' ? fromQuery.trim() : '';
+  };
+
+  // PermissionService.events() applies LIMIT before its JS project filter and
+  // the legacy route always asks for bootstrap.owner's rows. For a session
+  // principal the same LIMIT must run AFTER both the own-user predicate and the
+  // project predicate (grant.project_id, else detail_json.projectId), so a
+  // hidden row can never consume the page or change what the caller receives.
+  const permissionEventsForRequest = (c, { projectId, limit = 100 } = {}) => {
+    const bounded = Math.max(1, Math.min(500, Number(limit) || 100));
+    const rows = db.prepare(`SELECT e.* FROM permission_events e
+      LEFT JOIN permission_grants g ON g.id = e.grant_id
+      WHERE e.user_id = ?
+        AND COALESCE(g.project_id,
+          CASE WHEN json_valid(e.detail_json) THEN json_extract(e.detail_json, '$.projectId') END) = ?
+      ORDER BY e.created_at DESC, e.rowid DESC LIMIT ?`)
+      .all(ownerIdForRequest(c), projectId, bounded);
+    return rows.map((e) => {
+      let detail = {};
+      try { detail = JSON.parse(e.detail_json ?? '{}') ?? {}; } catch { detail = {}; }
+      return {
+        id: e.id, grantId: e.grant_id ?? null, userId: e.user_id ?? null,
+        eventType: e.event_type, detail, createdAt: e.created_at,
+      };
+    });
+  };
+
+  // SpecService.list() LIMITs at 300 in SQL. For an unscoped session list the
+  // top rows are merged from each w58-readable project (each project's own
+  // top-300 window is a superset of its contribution to the global top-300),
+  // then sliced once so no hidden project can consume a page slot.
+  const specListForRequest = (c, { projectId = null, status = null } = {}) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || projectId) return specs.list({ projectId, status });
+    const rows = [];
+    for (const id of authzAccessibleIds(ctx, 'project', 'read')) rows.push(...specs.list({ projectId: id, status }));
+    rows.sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? ''))
+      || String(b.id ?? '').localeCompare(String(a.id ?? '')));
+    return rows.slice(0, 300);
+  };
+
+  // SessionHandoffService.list() has no project predicate and LIMITs at 200.
+  // Same merge-then-slice rule for an unscoped session list: only readable
+  // projects contribute rows, and the global top-200 is computed after that.
+  const contextHandoffListForRequest = (c, { projectId = null, promptId = null, status = null } = {}) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || projectId) return sessionHandoffs.list({ projectId, promptId, status });
+    const rows = [];
+    for (const id of authzAccessibleIds(ctx, 'project', 'read')) {
+      rows.push(...sessionHandoffs.list({ projectId: id, promptId, status }));
+    }
+    rows.sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''))
+      || (Number(b.version) || 0) - (Number(a.version) || 0));
+    return rows.slice(0, 200);
+  };
+
+  // The spec service still checks the literal legacy actor sentinel `'owner'`
+  // for an APPROVE transition. The instance owner keeps that sentinel (exact
+  // legacy behaviour); another signed-in principal is attributed to its own
+  // verified user id and the gate keeps APPROVE owner-only for it.
+  const specActorForRequest = (c, body) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return body && typeof body === 'object' && typeof body.actor === 'string' ? body.actor : 'owner';
+    return authIsInstanceOwner(ctx) ? 'owner' : ownerIdForRequest(c);
+  };
+
   // Per-request authorization after the session has been resolved. Unknown /
   // not-yet-wired routes fail closed for every principal except the DB instance
   // owner (who keeps the legacy single-owner behaviour). This is deliberately
@@ -1840,6 +1919,351 @@ export function createApp({
       if (!handoff) return authGateDeny(c, 404, 'authz/not-found', 'handoff not found for this principal');
       const denied = authzRequire(c, ctx, { type: 'project', id: handoff.project_id, action: 'read' });
       if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.4 A05 follow-up: knowledge routes --------------------------------
+    // Categories are static metadata; every other knowledge write/read names an
+    // explicit project in body/query (search/export were wired in w104 above).
+    if (read && path === '/api/v1/knowledge/categories') return null;
+    if (path === '/api/v1/knowledge' || path.startsWith('/api/v1/knowledge/')) {
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a knowledge mutation');
+      const action = path.endsWith('/delete') || path === '/api/v1/knowledge/retention/apply' ? 'delete' : 'write';
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.4 A05 follow-up: flow / collaboration mutations -------------------
+    // Every flow mutation names an explicit projectId (body preferred, query
+    // fallback) and the handler then requires the work item to belong to that
+    // project. Soft delete needs the delete action; every other mutation is
+    // write. A read-only share or a read-only role never reaches these.
+    const flowMutationMatch = /^\/api\/v1\/flow\/([^/]+)\/(route-role|transition|assign|route|delete|restore|decompose)$/.exec(path);
+    if (!read && flowMutationMatch) {
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a flow mutation');
+      const action = flowMutationMatch[2] === 'delete' ? 'delete' : 'write';
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action });
+      if (denied) return denied;
+      return null;
+    }
+    if (read && /^\/api\/v1\/flow\/[^/]+\/timeline$/.test(path)) {
+      const projectId = c.req.query('projectId');
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a flow timeline');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+      if (denied) return denied;
+      return null;
+    }
+    if (path === '/api/v1/collab/events' || path === '/api/v1/collab/feed') {
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for the collaboration feed');
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a collaboration event');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'write' });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.4 A05 follow-up: smart specs --------------------------------------
+    if (path === '/api/v1/specs' || path.startsWith('/api/v1/specs/')) {
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+          return null;
+        }
+        if (path === '/api/v1/specs') return null; // handler merges readable projects for a session
+        const specIdMatch = /^\/api\/v1\/specs\/([^/]+)/.exec(path);
+        if (specIdMatch) {
+          const spec = db.prepare('SELECT project_id FROM specifications WHERE id = ?').get(decode(specIdMatch[1]));
+          if (!spec) return authGateDeny(c, 404, 'authz/not-found', 'specification not found for this principal');
+          const denied = authzRequire(c, ctx, { type: 'project', id: spec.project_id, action: 'read' });
+          if (denied) return denied;
+          return null;
+        }
+      } else if (path === '/api/v1/specs') {
+        const body = await c.req.json().catch(() => null);
+        const projectId = authzRequestProjectId(c, body);
+        if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a specification');
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'write' });
+        if (denied) return denied;
+        return null;
+      } else {
+        const specMutationMatch = /^\/api\/v1\/specs\/([^/]+)(?:\/(transition|mission))?$/.exec(path);
+        if (specMutationMatch) {
+          const spec = db.prepare('SELECT project_id FROM specifications WHERE id = ?').get(decode(specMutationMatch[1]));
+          if (!spec) return authGateDeny(c, 404, 'authz/not-found', 'specification not found for this principal');
+          const body = await c.req.json().catch(() => null);
+          // The spec service still requires the literal legacy actor `owner`
+          // for APPROVE (not a w58 principal). Do not spoof that sentinel for a
+          // shared account: keep the approval transition owner-only until the
+          // service actor model can be changed.
+          if (specMutationMatch[2] === 'transition' && body && typeof body === 'object' && body.to === 'APPROVE'
+            && !authIsInstanceOwner(ctx)) {
+            return authGateDeny(c, 403, 'authz/forbidden',
+              'specification approval is still restricted to the instance owner (legacy actor sentinel)');
+          }
+          const denied = authzRequire(c, ctx, { type: 'project', id: spec.project_id, action: 'write' });
+          if (denied) return denied;
+          return null;
+        }
+      }
+    }
+
+    // ---- V6.4 A05 follow-up: design studio ------------------------------------
+    if (path === '/api/v1/design/systems' || path.startsWith('/api/v1/design/')) {
+      if (path === '/api/v1/design/systems') {
+        if (read) {
+          const projectId = c.req.query('projectId');
+          if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for design systems');
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+          return null;
+        }
+        const body = await c.req.json().catch(() => null);
+        const projectId = authzRequestProjectId(c, body);
+        if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a design system');
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: method === 'DELETE' ? 'delete' : 'write' });
+        if (denied) return denied;
+        return null;
+      }
+      const componentMatch = /^\/api\/v1\/design\/components\/([^/]+)\/update$/.exec(path);
+      if (componentMatch) {
+        const row = db.prepare(`SELECT s.project_id AS project_id FROM design_components c
+          JOIN design_systems s ON s.id = c.system_id WHERE c.id = ?`).get(decode(componentMatch[1]));
+        if (!row) return authGateDeny(c, 404, 'authz/not-found', 'design component not found for this principal');
+        const denied = authzRequire(c, ctx, { type: 'project', id: row.project_id, action: read ? 'read' : 'write' });
+        if (denied) return denied;
+        return null;
+      }
+      const annotationMatch = /^\/api\/v1\/design\/annotations\/([^/]+)\/status$/.exec(path);
+      if (annotationMatch) {
+        const row = db.prepare('SELECT project_id FROM design_annotations WHERE id = ?').get(decode(annotationMatch[1]));
+        if (!row) return authGateDeny(c, 404, 'authz/not-found', 'design annotation not found for this principal');
+        const denied = authzRequire(c, ctx, { type: 'project', id: row.project_id, action: read ? 'read' : 'write' });
+        if (denied) return denied;
+        return null;
+      }
+      const designSystemMatch = /^\/api\/v1\/design\/systems\/([^/]+)(?:\/(.*))?$/.exec(path);
+      if (designSystemMatch) {
+        const tail = designSystemMatch[2] ?? '';
+        const system = db.prepare('SELECT project_id FROM design_systems WHERE id = ?').get(decode(designSystemMatch[1]));
+        if (!system) return authGateDeny(c, 404, 'authz/not-found', 'design system not found for this principal');
+        if (read) {
+          if (tail === 'tokens/diff') {
+            const against = c.req.query('against');
+            if (!against) return null; // handler answers 400
+            const other = db.prepare('SELECT project_id FROM design_systems WHERE id = ?').get(against);
+            if (!other) return authGateDeny(c, 404, 'authz/not-found', 'design system not found for this principal');
+            let denied = authzRequire(c, ctx, { type: 'project', id: system.project_id, action: 'read' });
+            if (denied) return denied;
+            denied = authzRequire(c, ctx, { type: 'project', id: other.project_id, action: 'read' });
+            if (denied) return denied;
+            return null;
+          }
+          const action = tail === 'tokens/export' ? 'export' : 'read';
+          const denied = authzRequire(c, ctx, { type: 'project', id: system.project_id, action });
+          if (denied) return denied;
+          return null;
+        }
+        const action = tail === 'approve' ? 'approve' : (method === 'DELETE' ? 'delete' : 'write');
+        const denied = authzRequire(c, ctx, { type: 'project', id: system.project_id, action });
+        if (denied) return denied;
+        return null;
+      }
+    }
+
+    // ---- V6.4 A05 follow-up: agent handoffs (agent_handoffs.project_id) -------
+    if (path === '/api/v1/handoffs') {
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null;
+      }
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a handoff');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'write' });
+      if (denied) return denied;
+      return null;
+    }
+    if (path === '/api/v1/handoffs/summary') {
+      const projectId = c.req.query('projectId');
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a handoff summary');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+      if (denied) return denied;
+      return null;
+    }
+    const agentHandoffMatch = /^\/api\/v1\/handoffs\/([^/]+)(?:\/(import|cancel|open))?$/.exec(path);
+    if (agentHandoffMatch) {
+      const row = db.prepare('SELECT project_id FROM agent_handoffs WHERE id = ?').get(decode(agentHandoffMatch[1]));
+      if (!row) return authGateDeny(c, 404, 'authz/not-found', 'handoff not found for this principal');
+      const action = read ? 'read' : 'write';
+      const denied = authzRequire(c, ctx, { type: 'project', id: row.project_id, action });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.4 A05 follow-up: session handoff packages -------------------------
+    if (path === '/api/v1/context-handoffs') {
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null; // handler filters/merges readable projects for a session
+      }
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a context handoff');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'write' });
+      if (denied) return denied;
+      return null;
+    }
+    const contextHandoffMatch = /^\/api\/v1\/context-handoffs\/([^/]+)(?:\/(claim|revoke|verify))?$/.exec(path);
+    if (contextHandoffMatch) {
+      const packageRow = db.prepare('SELECT project_id FROM handoff_packages WHERE id = ?').get(decode(contextHandoffMatch[1]));
+      if (!packageRow) return authGateDeny(c, 404, 'authz/not-found', 'handoff not found for this principal');
+      const denied = authzRequire(c, ctx, {
+        type: 'project', id: packageRow.project_id, action: read ? 'read' : 'write',
+      });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.4 A05 follow-up: templates (builtin catalogue only) ----------------
+    // startup_templates.created_by is a legacy free-text column ('owner' /
+    // 'builtin', historically caller-supplied) and is NOT an account reference.
+    // Builtin templates are shared static guidance; custom templates stay on
+    // the instance-owner fallthrough (no reliable owner mapping).
+    if (read && path === '/api/v1/templates') return null; // handler returns builtin only for a non-owner session
+    const templateReadMatch = /^\/api\/v1\/templates\/([^/]+)(?:\/(?:preview|export|scaffold|scaffold\/export))?$/.exec(path);
+    if (read && templateReadMatch) {
+      const template = db.prepare('SELECT id, builtin FROM startup_templates WHERE id = ?').get(decode(templateReadMatch[1]));
+      if (!template) {
+        return authIsInstanceOwner(ctx) ? null : authGateDeny(c, 404, 'authz/not-found', 'template not found for this principal');
+      }
+      if (Number(template.builtin) === 1 || authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/route-not-wired',
+        'custom templates only carry legacy created_by text and remain restricted to the instance owner');
+    }
+
+    // ---- V6.4 A05 follow-up: outcome economics --------------------------------
+    // Explicit projectId keeps the project predicate in SQL before the
+    // service's LIMIT 1000. Unscoped (cross-project) aggregates stay exactly on
+    // the legacy path for the instance owner and route-not-wired for anyone
+    // else. Cost-bearing reads/writes need the w58 `cost` action, which is
+    // org_owner-only by role and never granted by a read/write share.
+    if (path === '/api/v1/outcome-economics/outcomes' || path === '/api/v1/outcome-economics/usage') {
+      const usage = path.endsWith('/usage');
+      if (read) {
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: usage ? 'cost' : 'read' });
+          if (denied) return denied;
+          return null;
+        }
+        if (authIsInstanceOwner(ctx)) return null;
+      } else {
+        const body = await c.req.json().catch(() => null);
+        const projectId = authzRequestProjectId(c, body);
+        if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for an outcome-economics record');
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: usage ? 'cost' : 'write' });
+        if (denied) return denied;
+        return null;
+      }
+    }
+    if (path === '/api/v1/outcome-economics/analytics' || path === '/api/v1/outcome-economics/joins') {
+      const projectId = c.req.query('projectId');
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for outcome analytics');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'cost' });
+      if (denied) return denied;
+      return null;
+    }
+    if (path === '/api/v1/outcome-economics/usage/capture') {
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for usage capture');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'cost' });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.4 A05 follow-up: permissions read lists ---------------------------
+    // Grants / revoke-all stay owner-only by design: Full Admin Access is an
+    // owner-granted authority and w58 has no action that delegates granting it.
+    // A session principal only ever sees its own proposals/audit rows.
+    if (read && path === '/api/v1/permissions/status') {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+      }
+      return null;
+    }
+    if (read && path === '/api/v1/permission-proposals') {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+      }
+      return null; // handler scopes to the verified session user
+    }
+    const proposalMatch = /^\/api\/v1\/permission-proposals\/([^/]+)(?:\/(decide))?$/.exec(path);
+    if (proposalMatch) {
+      const proposalRow = db.prepare('SELECT project_id, user_id FROM permission_proposals WHERE id = ?')
+        .get(decode(proposalMatch[1]));
+      if (!proposalRow || (proposalRow.user_id !== ownerIdForRequest(c) && !authIsInstanceOwner(ctx))) {
+        return authGateDeny(c, 404, 'authz/not-found', 'permission proposal not found for this principal');
+      }
+      const action = proposalMatch[2] === 'decide' ? 'approve' : 'read';
+      const denied = authzRequire(c, ctx, { type: 'project', id: proposalRow.project_id, action });
+      if (denied) return denied;
+      return null;
+    }
+    if (read && path === '/api/v1/permissions/audit') {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+        return null;
+      }
+      // Unscoped cross-project audit stays instance-owner-only (falls through).
+    }
+
+    // ---- V6.4 A05 follow-up: game role catalogue (read) ------------------------
+    // game_workforce_roles is the built-in, static role catalogue. With a gameId
+    // the per-game assignment overlay is returned, so that call must hold game
+    // read (the /games/:id/workforce route is already gated by gameMatch).
+    if (read && path === '/api/v1/game-studio/workforce/roles') {
+      const gameId = c.req.query('gameId');
+      if (gameId) {
+        const denied = authzRequire(c, ctx, { type: 'game', id: gameId, action: 'read' });
+        if (denied) return denied;
+      }
       return null;
     }
 
@@ -5397,7 +5821,7 @@ export function createApp({
     try {
       const editArgs = {
         recordId: c.req.param('id'), projectId: scope.projectId,
-        changedBy: body.changedBy ?? bootstrap.owner.id,
+        changedBy: c.get('authContext') ? ownerIdForRequest(c) : (body.changedBy ?? bootstrap.owner.id),
       };
       for (const key of ['content', 'sourceUri', 'classification', 'expectedDocVersion', 'expectedContentHash']) {
         if (body[key] !== undefined) editArgs[key] = body[key];
@@ -5406,15 +5830,16 @@ export function createApp({
     } catch (err) { return knowledgeError(c, err); }
   });
   for (const [action, fn] of [
-    ['pin', (recordId, projectId, body) => pinKnowledgeRecord(db, { recordId, projectId, pinned: true, changedBy: bootstrap.owner.id })],
-    ['unpin', (recordId, projectId) => unpinKnowledgeRecord(db, { recordId, projectId, changedBy: bootstrap.owner.id })],
-    ['restore', (recordId, projectId) => restoreKnowledgeRecord(db, { recordId, projectId, changedBy: bootstrap.owner.id })],
+    ['pin', (recordId, projectId, body, actor) => pinKnowledgeRecord(db, { recordId, projectId, pinned: true, changedBy: actor })],
+    ['unpin', (recordId, projectId, body, actor) => unpinKnowledgeRecord(db, { recordId, projectId, changedBy: actor })],
+    ['restore', (recordId, projectId, body, actor) => restoreKnowledgeRecord(db, { recordId, projectId, changedBy: actor })],
   ]) {
     app.post(`/api/v1/knowledge/:id/${action}`, async (c) => {
       const body = await c.req.json().catch(() => ({}));
       const scope = scopedProject(c, body);
       if (scope.error) return c.json({ error: scope.error }, scope.status);
-      try { return c.json(fn(c.req.param('id'), scope.projectId, body)); }
+      const actor = c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id;
+      try { return c.json(fn(c.req.param('id'), scope.projectId, body, actor)); }
       catch (err) { return knowledgeError(c, err); }
     });
   }
@@ -5425,7 +5850,8 @@ export function createApp({
     try {
       return c.json(softDeleteKnowledgeRecord(db, {
         recordId: c.req.param('id'), projectId: scope.projectId,
-        reason: body.reason ?? 'owner soft-delete', changedBy: bootstrap.owner.id,
+        reason: body.reason ?? 'owner soft-delete',
+        changedBy: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id,
       }));
     } catch (err) { return knowledgeError(c, err); }
   });
@@ -5436,7 +5862,8 @@ export function createApp({
     try {
       return c.json(setKnowledgeRetention(db, {
         recordId: c.req.param('id'), projectId: scope.projectId,
-        retentionUntil: body.retentionUntil ?? null, changedBy: bootstrap.owner.id,
+        retentionUntil: body.retentionUntil ?? null,
+        changedBy: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id,
       }));
     } catch (err) { return knowledgeError(c, err); }
   });
@@ -5484,7 +5911,8 @@ export function createApp({
     if (!item) return c.json({ error: 'work item not found in the explicit project' }, 404);
     try {
       return c.json(workflow.transition(item.id, {
-        to: body.to, evidence: body.evidence ?? null, actor: bootstrap.owner.email,
+        to: body.to, evidence: body.evidence ?? null,
+        actor: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.email,
         dodOverride: body.dodOverride?.by ? body.dodOverride : (body.dodOverride === true ? { by: 'owner', reason: body.dodOverrideReason ?? null } : null),
       }));
     } catch (err) {
@@ -8732,14 +9160,14 @@ export function createApp({
   });
 
   // --- V6.0 permission engine (Auto / Manual / Full Admin Access) -------------
-  app.get('/api/v1/permissions/status', (c) => { const projectId = c.req.query('projectId') ?? null; if (!projectId) return c.json({ modes: ['auto','manual','full_admin'], activeGrants: [], note: 'Project scope required for grants.' }); try { return c.json(permissions.effective({ projectId, userId: bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/permissions/status', (c) => { const projectId = c.req.query('projectId') ?? null; if (!projectId) return c.json({ modes: ['auto','manual','full_admin'], activeGrants: [], note: 'Project scope required for grants.' }); try { return c.json(permissions.effective({ projectId, userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id })); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/permissions/grants', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(permissions.createGrant({ ...body, userId: bootstrap.owner.id, mode: 'full_admin' }), 201); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/permissions/grants/:id/revoke', async (c) => { const body = await c.req.json().catch(() => ({})); try { const revoked = permissions.revokeGrant(c.req.param('id'), { reason: body.reason ?? 'owner revoked', userId: bootstrap.owner.id }); const abortedRuns = abortPermissionRuns(revoked.id); return c.json({ ...revoked, abortedRuns }); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/permissions/revoke-all', async (c) => { const body = await c.req.json().catch(() => ({})); try { const active = permissions.listGrants({ projectId: body.projectId ?? null, userId: bootstrap.owner.id }); const result = permissions.revokeAll({ projectId: body.projectId ?? null, userId: bootstrap.owner.id, reason: body.reason ?? 'owner emergency stop' }); let abortedRuns = 0; for (const grant of active) abortedRuns += abortPermissionRuns(grant.id); return c.json({ ...result, abortedRuns }); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/permissions/audit', (c) => { try { return c.json({ events: permissions.events({ projectId: c.req.query('projectId') ?? null, userId: bootstrap.owner.id, limit: Number(c.req.query('limit') ?? 100) }) }); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/permission-proposals', (c) => { try { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ proposals: permissions.listProposals({ projectId, userId: bootstrap.owner.id, state: c.req.query('state') ?? 'pending' }), manualApproval: 'Approve once permits one state-changing run; reject cancels it. No automatic approval and no paid fallback.' }); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/permission-proposals/:id', (c) => { try { const p = permissions.getProposal(c.req.param('id')); if (!p || p.userId !== bootstrap.owner.id) return c.json({ error: 'permission proposal not found' }, 404); return c.json(p); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/permission-proposals/:id/decide', async (c) => { const body = await c.req.json().catch(() => ({})); try { const proposal = permissions.decideProposal(c.req.param('id'), { userId: bootstrap.owner.id, decision: body.decision ?? 'reject', note: body.note ?? null }); const prompt = proposal.promptId ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(proposal.promptId) : null; let promptStatus = prompt?.status ?? null; if (prompt) { if (proposal.state === 'approved' && prompt.status === 'waiting') { db.prepare("UPDATE prompt_runs SET status='queued', updated_at=? WHERE id=?").run(new Date().toISOString(), prompt.id); promptStatus = 'queued'; pushStep(prompt.id, 'Manual proposal approved once', `proposal ${proposal.id} · one-shot owner approval; policy gates still apply`); scheduler.kick(); } else if (proposal.state === 'rejected' && ['waiting','queued'].includes(prompt.status)) { db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=?, updated_at=? WHERE id=?").run(new Date().toISOString(), new Date().toISOString(), prompt.id); promptStatus = 'cancelled'; pushStep(prompt.id, 'Manual proposal rejected', `proposal ${proposal.id} · ${body.note ?? 'owner rejected'}`); } } return c.json({ proposal, promptId: proposal.promptId ?? null, promptStatus }); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/permissions/audit', (c) => { try { const projectId = c.req.query('projectId') ?? null; const limit = Number(c.req.query('limit') ?? 100); if (c.get('authContext') && projectId) return c.json({ events: permissionEventsForRequest(c, { projectId, limit }) }); return c.json({ events: permissions.events({ projectId, userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, limit }) }); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/permission-proposals', (c) => { try { const projectId = c.req.query('projectId') ?? null; if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404); return c.json({ proposals: permissions.listProposals({ projectId, userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, state: c.req.query('state') ?? 'pending' }), manualApproval: 'Approve once permits one state-changing run; reject cancels it. No automatic approval and no paid fallback.' }); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/permission-proposals/:id', (c) => { try { const p = permissions.getProposal(c.req.param('id')); const selfId = c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id; if (!p || p.userId !== selfId) return c.json({ error: 'permission proposal not found' }, 404); return c.json(p); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/permission-proposals/:id/decide', async (c) => { const body = await c.req.json().catch(() => ({})); try { const proposal = permissions.decideProposal(c.req.param('id'), { userId: c.get('authContext') ? ownerIdForRequest(c) : bootstrap.owner.id, decision: body.decision ?? 'reject', note: body.note ?? null }); const prompt = proposal.promptId ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(proposal.promptId) : null; let promptStatus = prompt?.status ?? null; if (prompt) { if (proposal.state === 'approved' && prompt.status === 'waiting') { db.prepare("UPDATE prompt_runs SET status='queued', updated_at=? WHERE id=?").run(new Date().toISOString(), prompt.id); promptStatus = 'queued'; pushStep(prompt.id, 'Manual proposal approved once', `proposal ${proposal.id} · one-shot owner approval; policy gates still apply`); scheduler.kick(); } else if (proposal.state === 'rejected' && ['waiting','queued'].includes(prompt.status)) { db.prepare("UPDATE prompt_runs SET status='cancelled', completed_at=?, updated_at=? WHERE id=?").run(new Date().toISOString(), new Date().toISOString(), prompt.id); promptStatus = 'cancelled'; pushStep(prompt.id, 'Manual proposal rejected', `proposal ${proposal.id} · ${body.note ?? 'owner rejected'}`); } } return c.json({ proposal, promptId: proposal.promptId ?? null, promptStatus }); } catch (error) { return productError(c, error); } });
 
   // --- V6.0 Game Studio foundation -------------------------------------------
   app.get('/api/v1/game-studio/games', (c) => {
@@ -9262,12 +9690,13 @@ export function createApp({
   // --- V5.0 Session Handoff (portable context packages) ----------------------
   app.post('/api/v1/context-handoffs', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(sessionHandoffs.create(body), 201); } catch (error) { return productError(c, error); }
+    const input = c.get('authContext') ? { ...body, actor: ownerIdForRequest(c) } : body;
+    try { return c.json(sessionHandoffs.create(input), 201); } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/context-handoffs', (c) => {
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
-    return c.json({ handoffs: sessionHandoffs.list({ projectId, promptId: c.req.query('promptId') ?? null, status: c.req.query('status') ?? null }) });
+    return c.json({ handoffs: contextHandoffListForRequest(c, { projectId, promptId: c.req.query('promptId') ?? null, status: c.req.query('status') ?? null }) });
   });
   app.get('/api/v1/context-handoffs/:id', (c) => {
     const h = sessionHandoffs.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
@@ -9280,7 +9709,7 @@ export function createApp({
   });
   app.post('/api/v1/context-handoffs/:id/revoke', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(sessionHandoffs.revoke(c.req.param('id'), { reason: body.reason, actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); }
+    try { return c.json(sessionHandoffs.revoke(c.req.param('id'), { reason: body.reason, actor: c.get('authContext') ? ownerIdForRequest(c) : (body.actor ?? 'owner') })); } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/context-handoffs/:id/verify', (c) => { try { return c.json(sessionHandoffs.verify(c.req.param('id'))); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/context-handoffs/:id/events', (c) => { try { return c.json({ handoffId: c.req.param('id'), events: sessionHandoffs.events(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
@@ -9415,11 +9844,11 @@ export function createApp({
   app.get('/api/v1/specs', (c) => {
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
-    return c.json({ specs: specs.list({ projectId, status: c.req.query('status') ?? null }) });
+    return c.json({ specs: specListForRequest(c, { projectId, status: c.req.query('status') ?? null }) });
   });
   app.post('/api/v1/specs', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(specs.create(body), 201); } catch (error) { return productError(c, error); }
+    try { return c.json(specs.create({ ...body, actor: specActorForRequest(c, body) }), 201); } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/specs/:id/export', (c) => { const format = (c.req.query('format') ?? 'md').toLowerCase(); const id = c.req.param('id'); try { if (format === 'html') { const spec = specs.get(id); if (!spec) return c.json({ error: 'spec not found' }, 404); return c.body(renderSpecReportHtml(spec, { brand }), 200, { 'content-type': 'text/html; charset=utf-8', 'content-disposition': `inline; filename="spec-${id.replace(/[^A-Za-z0-9_-]/g, '_')}.html"`, 'cache-control': 'no-store' }); } if (format !== 'md' && format !== 'markdown') return c.json({ error: 'supported export formats: md, html' }, 400); const md = specs.exportMarkdown(id); return c.body(md, 200, { 'content-type': 'text/markdown; charset=utf-8', 'content-disposition': `attachment; filename="spec-${id.replace(/[^A-Za-z0-9_-]/g, '_')}.md"`, 'cache-control': 'no-store' }); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/specs/:id', (c) => {
@@ -9433,6 +9862,7 @@ export function createApp({
       const spec = specs.get(c.req.param('id')); if (!spec) return c.json({ error: 'spec not found' }, 404);
       if (body.projectId && body.projectId !== spec.projectId) return c.json({ error: 'spec not found in the explicit project' }, 404);
       const patch = { ...body }; delete patch.projectId;
+      patch.actor = specActorForRequest(c, body);
       return c.json(specs.update(spec.id, patch));
     } catch (error) { return productError(c, error); }
   });
@@ -9441,7 +9871,7 @@ export function createApp({
     try {
       const spec = specs.get(c.req.param('id')); if (!spec) return c.json({ error: 'spec not found' }, 404);
       if (body.projectId && body.projectId !== spec.projectId) return c.json({ error: 'spec not found in the explicit project' }, 404);
-      return c.json(specs.transition(spec.id, body));
+      return c.json(specs.transition(spec.id, { ...body, actor: specActorForRequest(c, body) }));
     } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/specs/:id/versions', (c) => {
@@ -9454,7 +9884,7 @@ export function createApp({
     try {
       const spec = specs.get(c.req.param('id')); if (!spec) return c.json({ error: 'spec not found' }, 404);
       if (body.projectId && body.projectId !== spec.projectId) return c.json({ error: 'spec not found in the explicit project' }, 404);
-      return c.json(specs.createMission(spec.id, { actor: body.actor ?? 'owner' }), 201);
+      return c.json(specs.createMission(spec.id, { actor: specActorForRequest(c, body) }), 201);
     } catch (error) { return productError(c, error); }
   });
 
@@ -9534,7 +9964,14 @@ export function createApp({
   });
 
   // --- V5.0 Startup Templates -------------------------------------------------
-  app.get('/api/v1/templates', (c) => c.json({ templates: templates.list({ category: c.req.query('category') ?? null }) }));
+  app.get('/api/v1/templates', (c) => {
+    const list = templates.list({ category: c.req.query('category') ?? null });
+    const ctx = c.get('authContext') ?? null;
+    // Custom templates only carry legacy free-text created_by; a signed-in
+    // non-owner session sees the shared built-in catalogue only.
+    if (!ctx || authIsInstanceOwner(ctx)) return c.json({ templates: list });
+    return c.json({ templates: list.filter((template) => template.builtin === true) });
+  });
   app.post('/api/v1/templates', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try { return c.json(templates.create(body), 201); } catch (error) { return productError(c, error); }
