@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-290 — Rounds 94-96: Settings sidebar/search/plugins/permissions/custom themes; white native icon; window restore; Windows portable target
+
+**Status: goal active; counts report 79 rows pending next register refresh; Settings live 1/1; icon rebuilt; Windows artifact static only; full suite 1993 tests/1962 pass/0 fail/31 skipped.**
+
+- w202 Settings merged (`baf1d6a`): sidebar 20/6 groups, live search, Plugins real lifecycle toggles/helper permissions, honest disabled OS permissions helper, Themes primary/secondary pickers/presets/persist/contrast; live Chromium opts pass 7 shots. w203 icon merged (`edc6077`): white rounded tile native mac icon all sizes/ICNS d2e0451c…, template+installed apps rebuilt; pixel verified; web assets untouched. w201 merged (`8db8961`): verified relaunch secondary window set/frame restore; no split/drag; static/typecheck only. w204 merged (`1bfb61b`): Windows portable build/scripts/launchers/ZIPs; clean worktree rebuild from merged main; no Windows runtime verified. w200 sweep at 3e6e867 merged but predates w201-204. Installed Stable+Dev healthy 3995/3996 icon d2e0451c. Windows ZIPs copied artifacts/windows.
+
 ## CP-2026-12-22-289 — Round 91: native multi-project windows (U05 Partial, no live verification); 1962 tests
 
 **Status: goal round 91; goal ACTIVE; counts unchanged; U05 Partial; 5/40 live; real Google unverified; native CUA approval pending.**
