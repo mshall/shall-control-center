@@ -1,0 +1,379 @@
+{
+  "kind": "v64-capture-live-e2e",
+  "worker": "w136-capture-e2e",
+  "branch": "swarm/v64-capture-e2e",
+  "base": "02c4c73",
+  "startedAt": "2026-12-22T04:50:43.287Z",
+  "finishedAt": "2026-12-22T04:50:50.383Z",
+  "ok": true,
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 61569,
+    "db": "temp SQLite file (real migrations through 0065)",
+    "dataDirIsTemp": true,
+    "migrationsHead": "0065_v64_ownership_columns",
+    "migrationCount": 65
+  },
+  "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
+  "accounts": {
+    "ownerA": {
+      "accountId": "acc_u_a538aed1a0ce7a4c",
+      "userId": "u_a538aed1a0ce7a4c",
+      "displayName": "W136 Capture Owner"
+    },
+    "recipientB": {
+      "accountId": "acc_u_w136_capture_second",
+      "userId": "u_w136_capture_second",
+      "displayName": "W136 Capture Second"
+    }
+  },
+  "fixture": {
+    "project": "W136 Capture Live Project",
+    "destination": "imports/w136-capture-notes.txt",
+    "projectId": "p_54f4069b",
+    "workspaceId": "w_c118dacc15fe68c6",
+    "repoPathRecords": {
+      "projectsRepoPath": true,
+      "repositoriesLocalPath": true
+    },
+    "shareId": "share_bb754fc55e689c81cb",
+    "workspaceShareId": "share_acbffc3c375e11cadd",
+    "shareActions": {
+      "project": [
+        "write"
+      ],
+      "workspace": [
+        "read"
+      ]
+    }
+  },
+  "checks": {
+    "defaultOptIn": {
+      "optIn": {
+        "finder": false,
+        "screenshots": false
+      },
+      "owner": true
+    },
+    "signInOwnerA": {
+      "via": "UI Sign in button → POST /api/v1/auth/google/start → loopback test IdP authorize → callback → /v3",
+      "signedInNameShown": "W136 Capture Owner"
+    },
+    "settingsSearch": {
+      "query": "capture",
+      "status": "1 of 16 sections",
+      "captureCardVisible": true
+    },
+    "openModal": {
+      "via": "Settings → search \"capture\" → Open Capture & consent…",
+      "requestsOnOpen": [
+        "GET /api/v1/capture/opt-in 200"
+      ],
+      "previewPostOnOpen": 0,
+      "optInDefaultOff": true,
+      "ownerControlsEnabled": true
+    },
+    "optIn": {
+      "viaUiCheckboxes": true,
+      "putBodies": [
+        {
+          "finder": true
+        },
+        {
+          "screenshots": true
+        }
+      ],
+      "final": {
+        "finder": true,
+        "screenshots": true
+      },
+      "ownerOnly": true
+    },
+    "finderPreview": {
+      "viaUiPreviewButton": true,
+      "submittedAlias": true,
+      "canonicalTargetShown": true,
+      "aliasPathShownInPreview": false,
+      "relativeDestinationShown": true,
+      "digestShown": true,
+      "workspacePrefilled": true,
+      "guarantees": {
+        "selectedResourcesOnly": true,
+        "backgroundCapture": false,
+        "clipboardPolling": false,
+        "requiresExplicitConsent": true,
+        "writesWorkspace": true,
+        "requiresDestination": true
+      },
+      "resourceCount": 1,
+      "resourceKind": "file",
+      "resourceBytes": 65
+    },
+    "nonexistentSelection": {
+      "status": 400,
+      "code": "capture/resource-unavailable",
+      "shownInUi": true,
+      "errorText": "a selected resource is not available [capture/resource-unavailable]",
+      "stalePreviewCleared": true
+    },
+    "finderConsent": {
+      "requestBodyKeys": [
+        "confirm",
+        "digest"
+      ],
+      "confirmTrue": true,
+      "digestMatchedPreview": true,
+      "state": "consented",
+      "dispatchFlags": {
+        "selectedResourcesOnly": true,
+        "backgroundCapture": false,
+        "clipboardPolling": false,
+        "writesWorkspace": true,
+        "requiresDestination": true
+      },
+      "grantPrefix": "w58_ws_",
+      "executorWired": false,
+      "dispatchPanelSaysNoExecutor": true,
+      "metadataOnly": true
+    },
+    "dispatchRereadAndComplete": {
+      "rereadStatus": 200,
+      "rereadDispatchIdMatches": true,
+      "completeStatus": 200,
+      "state": "completed",
+      "dispatchCleared": true,
+      "dispatchAfterCompleteStatus": 409
+    },
+    "foreignOriginRefused": {
+      "status": 400,
+      "code": "capture/origin-not-allowed",
+      "shownInUi": true
+    },
+    "screenshotFlow": {
+      "foreignOrigin": {
+        "code": "capture/origin-not-allowed",
+        "status": 400
+      },
+      "allowedOrigin": "http://127.0.0.1:61569",
+      "preview": {
+        "state": "previewed",
+        "permissionState": "not-determined",
+        "consentDisabledBeforeGrant": true
+      },
+      "permissionRequest": {
+        "status": 200,
+        "state": "permission_pending"
+      },
+      "permissionGrant": {
+        "status": 200,
+        "state": "previewed",
+        "permissionState": "granted",
+        "digestChanged": true
+      },
+      "consent": {
+        "requestBodyKeys": [
+          "confirm",
+          "digest"
+        ],
+        "confirmTrue": true,
+        "state": "consented",
+        "dispatchShowsOrigin": true,
+        "dispatchCrop": {
+          "x": 100,
+          "y": 50,
+          "width": 400,
+          "height": 300
+        },
+        "dispatchRedactionCount": 1,
+        "dispatchFlags": {
+          "selectedResourcesOnly": true,
+          "backgroundCapture": false,
+          "clipboardPolling": false
+        },
+        "metadataOnly": true
+      }
+    },
+    "revoke": {
+      "status": 200,
+      "state": "revoked",
+      "dispatchCleared": true,
+      "dispatchAfterRevokeStatus": 409,
+      "consentButtonGone": true
+    },
+    "audit": {
+      "responseEvents": [
+        "preview_created",
+        "permission_requested",
+        "permission_resolved",
+        "consent_granted",
+        "preview_revoked"
+      ],
+      "revokeReasonSanitizedShown": true,
+      "noPathInAuditEvents": true,
+      "noFileNameInAuditEvents": true,
+      "noDigestInAuditEvents": true,
+      "noPathInAuditPanel": true,
+      "queriedByPreviewId": true,
+      "cacheControl": "no-store"
+    },
+    "permissionDenied": {
+      "status": 200,
+      "state": "denied",
+      "consentButtonAbsent": true,
+      "dispatchAbsent": true
+    },
+    "cancel": {
+      "status": 200,
+      "state": "cancelled",
+      "reasonSent": true
+    },
+    "deny": {
+      "status": 200,
+      "state": "denied",
+      "reasonSent": true
+    },
+    "postPreviewRefusals": {
+      "delete": {
+        "status": 403,
+        "code": "capture/authorization-revoked",
+        "reason": "path-changed",
+        "state": "revoked",
+        "uiErrorShown": true
+      },
+      "sizeChange": {
+        "status": 403,
+        "code": "capture/authorization-revoked",
+        "reason": "path-changed",
+        "state": "revoked",
+        "uiErrorShown": true
+      },
+      "symlinkSwap": {
+        "status": 403,
+        "code": "capture/authorization-revoked",
+        "reason": "path-changed",
+        "state": "revoked",
+        "uiErrorShown": true
+      },
+      "all": "403 capture/authorization-revoked reason path-changed; state revoked; dispatch null; UI error shown"
+    },
+    "twoAccounts": {
+      "recipientUiOptInDisabled": true,
+      "recipientUiOptInCheckedFromProcessWideOptIn": true,
+      "recipientUiOwnerNoteShown": true,
+      "recipientPreviewStatus": 200,
+      "recipientGrantPrefix": "w58_proj_",
+      "recipientCannotReadOwnersPreview": 404,
+      "recipientCannotReadOwnersAudit": 404,
+      "recipientOptInPutStatus": 403,
+      "shareRevokedConsentStatus": 404,
+      "shareRevokedFreshPreviewStatus": 404,
+      "recipientUiConsentAfterShareRevoke": {
+        "status": 404,
+        "code": "capture/not-found",
+        "errorShown": true,
+        "errorText": "capture preview not found [capture/not-found]",
+        "stateBadgeStillRendered": "previewed",
+        "consentButtonStillRendered": true
+      }
+    },
+    "auditSinkDb": {
+      "rows": 26,
+      "actions": [
+        "capture.consent_granted",
+        "capture.dispatch_completed",
+        "capture.opt_in_changed",
+        "capture.permission_requested",
+        "capture.permission_resolved",
+        "capture.preview_cancelled",
+        "capture.preview_created",
+        "capture.preview_denied",
+        "capture.preview_revoked"
+      ],
+      "noPathOrDigest": true
+    },
+    "serviceStatus": {
+      "optIn": {
+        "finder": true,
+        "screenshots": true
+      },
+      "previewsTotal": 10,
+      "previewsByState": {
+        "previewed": 2,
+        "completed": 1,
+        "revoked": 4,
+        "denied": 2,
+        "cancelled": 1
+      },
+      "auditSinkConfigured": true,
+      "auditSinkFailures": 0
+    },
+    "noCaptureBytesOrClipboard": {
+      "captureExchangesChecked": 30,
+      "allCacheControlNoStore": true,
+      "metadataOnlyResponses": true,
+      "clipboardCalls": 0,
+      "getDisplayMediaCalls": 0,
+      "captureUiBlockStaticForbiddenAbsent": true
+    },
+    "diagnostics": {
+      "owner": {
+        "consoleErrors": 5,
+        "expectedResourceLogs": 5,
+        "pageErrors": 0,
+        "httpErrors": [
+          "400 POST /api/v1/capture/finder/preview",
+          "400 POST /api/v1/capture/screenshots/preview",
+          "403 POST /api/v1/capture/previews/cp_ebfafcc7e40247088149/consent",
+          "403 POST /api/v1/capture/previews/cp_b61e2a6e41274b6ebb68/consent",
+          "403 POST /api/v1/capture/previews/cp_6880cdaf59cf4cca8b62/consent"
+        ],
+        "requestFailures": [
+          "GET /api/v1/workspaces net::ERR_ABORTED"
+        ]
+      },
+      "recipient": {
+        "consoleErrors": 9,
+        "pageErrors": 0,
+        "captureHttpErrors": [
+          "404 POST /api/v1/capture/previews/cp_8ebbdd184de44a9e88af/consent"
+        ],
+        "otherHttpErrors": [
+          "403 GET /api/v1/models",
+          "403 GET /api/v1/workforce/roles",
+          "403 GET /api/v1/models",
+          "403 GET /api/v1/workforce/roles",
+          "403 GET /api/v1/inbox",
+          "403 GET /api/v1/plugins/adapters/status",
+          "403 GET /api/v1/auth/migration/status",
+          "403 GET /api/v1/updates/status"
+        ],
+        "otherHttpErrorCount": 8,
+        "requestFailures": []
+      }
+    }
+  },
+  "defectsFound": [],
+  "limits": [
+    "Headless Chromium only at 1440×900; no physical display, screen reader, native WKWebView or real pointer pass.",
+    "The loopback test IdP supplies both verified accounts (never live Google); all data is in a fresh temp SQLite file + temp data/repo dirs, never the owner runtime/data.",
+    "The preview sheet intentionally shows the canonical absolute path that is being consented to (inside the approved project repo root). The relative destination is shown; the audit panel, audit events and audit_events rows carry no path, file name, digest or image metadata. The in-repo symlink alias and any outside-root path never appear in the preview.",
+    "Screenshot metadata is caller-supplied through the real UI form (width/height/byteLength/crop/redactions). No image bytes, pixel decode, OCR or real screen capture exists in this runtime; the permission request/resolve only moves policy state and is not proof of macOS TCC.",
+    "Consent returns a metadata-only dispatch. No executor is wired to it: complete/revoke are user-driven state transitions here and do not prove that anything ran.",
+    "Previews/opt-in/audit ring are in memory for the process; a restart resets them. Post-preview delete/size/symlink swap is detected at consent; TOCTOU is not eliminated by design.",
+    "The deliberately refused requests (nonexistent path, foreign origin, three post-preview changes, revoked-share preview) produce Chromium's standard \"Failed to load resource: 400/403/404\" console entries; they are counted as expected resource logs and there are no JS page errors.",
+    "Playwright is not a repository dependency: the test is opt-in and resolves playwright-core from SHALL_PLAYWRIGHT_CORE_PATH, normal resolution or the workstation /tmp/w47-pw install."
+  ],
+  "screenshots": [
+    "v64-capture-live-e2e-ready.png",
+    "v64-capture-live-e2e-unavailable.png",
+    "v64-capture-live-e2e-dispatch.png",
+    "v64-capture-live-e2e-screenshot-permission.png",
+    "v64-capture-live-e2e-screenshot-ready.png",
+    "v64-capture-live-e2e-screenshot-dispatch.png",
+    "v64-capture-live-e2e-audit.png",
+    "v64-capture-live-e2e-screenshot-denied.png",
+    "v64-capture-live-e2e-refusal.png",
+    "v64-capture-live-e2e-recipient.png",
+    "v64-capture-live-e2e-recipient-revoked.png"
+  ]
+}
