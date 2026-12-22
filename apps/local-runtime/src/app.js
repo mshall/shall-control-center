@@ -5396,7 +5396,7 @@ export function createApp({
   const dedupeBlockers = (list) => {
     const seen = new Set(); const out = [];
     for (const blocker of list) {
-      const key = `${blocker.code}|${blocker.goalId ?? ''}|${JSON.stringify(blocker.dependencyIds ?? blocker.scope ?? '')}`;
+      const key = `${blocker.code}|${blocker.goalId ?? ''}|${blocker.stopId ?? ''}|${JSON.stringify(blocker.dependencyIds ?? blocker.scope ?? '')}`;
       if (seen.has(key)) continue;
       seen.add(key); out.push(blocker);
     }
@@ -5536,6 +5536,22 @@ export function createApp({
     }
     return dedupeBlockers(reasons);
   };
+  // An active emergency stop's DB trigger rejects a claim with a SQLite error.
+  // Report the same freeze up-front as a deterministic dispatch blocker so
+  // send-now / run-next / queue reads explain WHY dispatch is frozen instead of
+  // surfacing a generic claim-not-acquired result.
+  const emergencyDispatchBlockers = (run) => {
+    if (!run?.id) return [];
+    let check;
+    try { check = emergencyControl.checkDispatch({ promptRunId: run.id }); }
+    catch { return []; }
+    if (check.allowed) return [];
+    return check.blockers.map((blocker) => ({
+      ...blocker,
+      code: 'dispatch_frozen',
+      message: `dispatch is frozen by emergency stop ${blocker.stopId} (${blocker.control})`,
+    }));
+  };
   const promptDispatchBlockers = (run, { inFlight = false } = {}) => {
     if (!run) return [];
     const reasons = [];
@@ -5557,6 +5573,7 @@ export function createApp({
       reasons.push({ code: 'model_unavailable', message: `the selected model ${run.requested_model_id} is no longer available or eligible`, modelId: run.requested_model_id });
     }
     reasons.push(...goalGateBlockersForRun(run));
+    reasons.push(...emergencyDispatchBlockers(run));
     return dedupeBlockers(reasons);
   };
   // Only goal-driven holding (goal paused / not active / approval / model) and
@@ -5832,7 +5849,12 @@ export function createApp({
     if (commandId) {
       const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
       if (existing) {
-        if (existing.prompt_text !== body.promptText) return c.json({ error: 'idempotency key was already used with a different prompt' }, 409);
+        if (existing.prompt_text !== body.promptText) {
+          return c.json({
+            error: 'idempotency key was already used with a different prompt',
+            code: 'queue/command-conflict',
+          }, 409);
+        }
         const existingTools = readToolSelection(promptMeta(existing));
         const existingSelection = existingTools.present ? existingTools.selection : null;
         if ((existingTools.present && !existingTools.selection) || !toolSelectionsEqual(existingSelection, toolSelection)) {
@@ -6031,6 +6053,12 @@ export function createApp({
     } catch (error) {
       if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
         const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
+        if (existing && existing.prompt_text !== body.promptText) {
+          return c.json({
+            error: 'idempotency key was already used with a different prompt',
+            code: 'queue/command-conflict',
+          }, 409);
+        }
         if (existing && existing.prompt_text === body.promptText) {
           const existingTools = readToolSelection(promptMeta(existing));
           const existingSelection = existingTools.present ? existingTools.selection : null;
@@ -8111,6 +8139,37 @@ export function createApp({
       }
     })().catch(() => { stop(); });
   };
+  // Concurrent onBusy:'replace' requests each call scheduler.cancel(current, …)
+  // before awaiting the same acknowledgement, so the last cancel reason text
+  // can name a contender that then loses the claim race. Once the winning
+  // replacement actually owns the lease, make the cancelled row's audit text
+  // name that winner. Only a replace-authored reason is ever rewritten, and a
+  // failed attribution never fails the already-successful claim.
+  const attributeReplacementWinner = (replacedPromptId, winnerPromptId) => {
+    try {
+      db.prepare(`UPDATE prompt_runs SET cancel_reason = ?, updated_at = ?
+          WHERE id = ? AND status = 'cancelled' AND cancel_requested = 1
+            AND cancel_reason LIKE 'replaced by send-now of %'`)
+        .run(`replaced by send-now of ${winnerPromptId}`, queueNowIso(), replacedPromptId);
+    } catch { /* audit attribution only; the claim already succeeded */ }
+  };
+  // A freeze committed between the pre-check and the synchronous scheduler
+  // tick makes the DB trigger reject the claim. Re-read the freeze state so the
+  // caller still gets the precise dispatch_frozen blocker instead of the
+  // generic claim-not-acquired error.
+  const claimNotAcquiredConflict = (row, { replacedPromptId = null, status = null, error = null } = {}) => {
+    const frozen = promptDispatchBlockers(row).filter((blocker) => blocker.code === 'dispatch_frozen');
+    const extra = replacedPromptId ? { replacedPromptId } : {};
+    if (frozen.length) {
+      return { error: 'prompt is blocked from dispatch', code: 'queue/blocked', reasons: frozen, ...extra };
+    }
+    return {
+      error: error ?? 'the scheduler did not claim the selected prompt',
+      code: 'queue/claim-not-acquired',
+      ...extra,
+      reasons: [{ code: 'claim_not_acquired', message: 'the scheduler did not claim the selected prompt', status }],
+    };
+  };
   app.post('/api/v1/prompts/:id/send-now', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     const scope = scopedProject(c, body);
@@ -8165,7 +8224,7 @@ export function createApp({
             remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
           });
         }
-        return c.json({ error: 'the scheduler did not claim the selected prompt', code: 'queue/claim-not-acquired', reasons: [{ code: 'claim_not_acquired', message: 'the scheduler did not claim the selected prompt', status: attempt.reason ?? null }] }, 409);
+        return c.json(claimNotAcquiredConflict(readRow() ?? row, { status: attempt.reason ?? null }), 409);
       }
       if (onBusy === 'block') {
         return c.json({
@@ -8244,6 +8303,7 @@ export function createApp({
         if (!row) return c.json({ error: 'prompt not found after cancelling the current run' }, 404);
         if (row.status === 'running') {
           if (row.lease_owner === scheduler.ownerId) {
+            attributeReplacementWinner(currentId, promptId);
             return finish(200, {
               action: 'claimed', replacedPromptId: currentId, sent: true, promptId, status: 'running',
               counts: queueCounts(scope.projectId), remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
@@ -8263,12 +8323,17 @@ export function createApp({
         const target = row.status === 'waiting' ? promoteWaitingPromptToQueued(row) : row;
         const attempt = attemptImmediateClaim(target);
         if (attempt.claimed) {
+          attributeReplacementWinner(currentId, promptId);
           return finish(200, {
             action: 'replaced_and_claimed', replacedPromptId: currentId, sent: true, promptId, status: 'running',
             counts: queueCounts(scope.projectId), remainingOrder: [...promptQueuePositions(scope.projectId).keys()],
           });
         }
-        return c.json({ error: 'the scheduler did not claim the selected prompt after cancellation', code: 'queue/claim-not-acquired', replacedPromptId: currentId, reasons: [{ code: 'claim_not_acquired', status: attempt.reason ?? null }] }, 409);
+        return c.json(claimNotAcquiredConflict(readRow() ?? row, {
+          replacedPromptId: currentId,
+          status: attempt.reason ?? null,
+          error: 'the scheduler did not claim the selected prompt after cancellation',
+        }), 409);
       }
       return c.json({ error: 'unsupported onBusy mode', code: 'queue/invalid-on-busy' }, 400);
     } catch (error) { return queueErrorResponse(c, error); }
@@ -11163,10 +11228,16 @@ export function createApp({
           };
         }
         if (res.status === 409) {
+          // The outbox keeps its own conflict taxonomy: the prompt-create
+          // commandId text conflict (queue/command-conflict) is surfaced as
+          // the outbox-level command_conflict its resolve UI pins.
+          const conflictCode = data?.code === 'queue/command-conflict'
+            ? 'command_conflict'
+            : outboxSafeCode(data?.code, 'command_conflict');
           return {
             status: 'conflict',
             conflict: {
-              code: outboxSafeCode(data?.code, 'command_conflict'),
+              code: conflictCode,
               message: 'The server already has a different request for this commandId.',
             },
           };
