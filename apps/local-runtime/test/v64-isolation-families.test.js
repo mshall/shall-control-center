@@ -1132,7 +1132,7 @@ test('V6.4 A05 isolation: devices are user-owned only and org_admin gets no cros
 
 // ---------------------------------------------------------------------------
 // 9. Audit / events: handoff event trails + flow history + prompt events are
-//    gated by their owning project/prompt; unwired event feeds stay owner-only.
+//    gated by their owning project/prompt; legacy NULL event rows stay owner-only.
 // ---------------------------------------------------------------------------
 
 test('V6.4 A05 isolation: audit and event streams are gated by their owning project or prompt', async () => {
@@ -1192,17 +1192,23 @@ test('V6.4 A05 isolation: audit and event streams are gated by their owning proj
         '/api/v1/prompts/pr_w104_events', accounts.other.cookie),
       'B GET A prompt');
 
-      // Event feeds without an ownership column stay on the owner-only fallthrough.
-      for (const path of [
-        '/api/v1/permissions/audit',
-        '/api/v1/model-evolution/events',
-        '/api/v1/commercial/events',
-        '/api/v1/commercial/events',
-        '/api/v1/plugins/w104-plugin/events',
-      ]) {
+      // Unscoped permission audit has no ownership column and stays on the
+      // owner-only fallthrough.
+      for (const path of ['/api/v1/permissions/audit']) {
         const denied = await getWithCookie(runtime.app, path, accounts.other.cookie);
         assert.equal(denied.status, 403, `${path} must stay owner-only: ${await denied.clone().text()}`);
         assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
+      }
+      // Migration 0065: attributed event feeds are scoped lists now; no legacy
+      // rows exist in this fresh runtime, so a non-owner session gets [].
+      for (const path of [
+        '/api/v1/model-evolution/events',
+        '/api/v1/commercial/events',
+        '/api/v1/plugins/w104-plugin/events',
+      ]) {
+        const scoped = await getWithCookie(runtime.app, path, accounts.other.cookie);
+        assert.equal(scoped.status, 200, `${path} should be a scoped list: ${await scoped.clone().text()}`);
+        assert.deepEqual((await scoped.json()).events, [], `${path} must not expose owner-only rows`);
       }
     });
   } finally { await provider.close(); }
@@ -1226,7 +1232,6 @@ test('V6.4 A05 isolation: remaining owner-only families stay fail-closed for a n
         '/api/v1/memory/export',
         '/api/v1/memory/export?projectId=p_w104_owner',
         '/api/v1/permissions/audit',
-        '/api/v1/model-evolution/events',
         '/api/v1/plugins',
         '/api/v1/updates/status',
       ]) {

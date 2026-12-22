@@ -1233,7 +1233,7 @@ test('V6.4 A05 follow-up: builtin template exports are shared, custom templates 
 //    fail-closed. Blocker families from w104 keep their old denial code.
 // ---------------------------------------------------------------------------
 
-test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-less registries and event feeds stay fail-closed', async () => {
+test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-less registries stay fail-closed and attributed event feeds are scoped', async () => {
   const provider = await startIdp();
   try {
     await withIsolationRuntime(provider, async (runtime) => {
@@ -1270,13 +1270,10 @@ test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-l
         `/api/v1/game-studio/workforce/roles?gameId=${secondGame.id}`, accounts.thirdSession.cookie),
       'D game role catalogue for B game');
 
-      // No ownership column: engines/providers/plugins/events stay owner-only.
+      // No safe per-row predicate: engines/providers and plugin state stay owner-only.
       const deniedPaths = [
         '/api/v1/game-studio/engines',
         '/api/v1/game-studio/creative-providers',
-        '/api/v1/model-evolution/events',
-        '/api/v1/commercial/events',
-        '/api/v1/plugins/w120-plugin/events',
         '/api/v1/outcome-economics/usage',
         '/api/v1/permissions/audit',
       ];
@@ -1284,6 +1281,17 @@ test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-l
         const denied = await getWithCookie(runtime.app, path, accounts.other.cookie);
         assert.equal(denied.status, 403, `${path} must stay fail-closed`);
         assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
+      }
+      // Migration 0065: the three event feeds are SQL-scoped lists now. In this
+      // fresh runtime there are no rows attributed to B and no legacy rows.
+      for (const path of [
+        '/api/v1/model-evolution/events',
+        '/api/v1/commercial/events',
+        '/api/v1/plugins/w120-plugin/events',
+      ]) {
+        const scoped = await getWithCookie(runtime.app, path, accounts.other.cookie);
+        assert.equal(scoped.status, 200, `${path} should be a scoped list: ${await scoped.clone().text()}`);
+        assert.deepEqual((await scoped.json()).events, [], `${path} must not expose owner-only rows`);
       }
       const providerCreate = await requestWithCookie(runtime.app, 'POST',
         '/api/v1/game-studio/creative-providers',
@@ -1298,7 +1306,9 @@ test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-l
 
       // Newly wired routes still require a session when auth is configured.
       for (const path of ['/api/v1/specs', '/api/v1/knowledge/categories',
-        '/api/v1/outcome-economics/usage', '/api/v1/game-studio/workforce/roles']) {
+        '/api/v1/outcome-economics/usage', '/api/v1/game-studio/workforce/roles',
+        '/api/v1/model-evolution/events', '/api/v1/commercial/events',
+        '/api/v1/plugins/w120-plugin/events']) {
         const res = await runtime.app.request(`http://localhost${path}`);
         assert.equal(res.status, 401, `${path} without a session`);
       }
