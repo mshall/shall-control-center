@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-296 — V7 Context Manager + encrypted backup runtime APIs; E2 ten-prompt exercise 9/10 verified
+
+**Status: active; full suite 2299/2265/0/34 skip; no active workers.**
+
+- w221 merged (3cf4b88/9c89966): v7ContextBackup.js + app.js owner-only /api/v1/v7/context (status/entries/approve/edit/pin/exclude/expire/revoke/review/transfer/delete/rebuild/retrieve/summarize/export/policies/audit/diagnostics) + /api/v1/v7/backups (status/sources/security/staging/list/:id/verify/preview/stage/commit/discard/retention plan+apply); persisted v7.context.state.v1 / v7.backup.state.v1 with digest tamper-evidence; redaction, no raw secrets, passphrase body/env never persisted, safe snapshot excludes tokens/accounts/plugin-connections/live DB, preview/stage/selective commit/preserve newer edits/confirm live, epoch/revoked device gates, retention apply confirm; 6 tests; limits no scheduled backups/UI/keychain/off-device/native DB restore. w222 merged (567aebd/3ed057f): opt-in E2 ten-prompt exercise test/evidence; 9 verified (mixed runtime_e2e/synthetic_git_fixture/pure-module fixtures) and row4 real local summarization UNVERIFIED; deliberate failing assertion recorded expected; restart/mobile reconnect/stale approval/exhausted budget/emergency stop variants verified; classification candidate_with_limitations, no production-ready claim. Full suite green.
+
 ## CP-2026-12-22-295 — V7 opt-in runtime enforcement + Settings V7 Controls live UI merged; 2292 tests
 
 **Status: active; full suite 2292/2259/0/33 skip; w219 enforcement opt-in, w220 UI live 1/1.**
