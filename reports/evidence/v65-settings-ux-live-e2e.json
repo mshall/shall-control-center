@@ -1,0 +1,143 @@
+{
+  "kind": "v65-settings-ux-live-e2e",
+  "startedAt": "2026-12-22T12:22:57.794Z",
+  "finishedAt": "2026-12-22T12:23:04.061Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 54172,
+    "schedulerStarted": false
+  },
+  "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+  "checks": {
+    "signIn": {
+      "signedIn": true,
+      "workspaceIdFromRoute": "w_2fa875b2e4d88def",
+      "testMode": true
+    },
+    "sidebar": {
+      "groups": [
+        {
+          "id": "account",
+          "label": "Account",
+          "entries": 1
+        },
+        {
+          "id": "general",
+          "label": "General & workspace",
+          "entries": 4
+        },
+        {
+          "id": "appearance",
+          "label": "Appearance & themes",
+          "entries": 2
+        },
+        {
+          "id": "extensions",
+          "label": "Plugins & permissions",
+          "entries": 5
+        },
+        {
+          "id": "data",
+          "label": "Data & models",
+          "entries": 3
+        },
+        {
+          "id": "system",
+          "label": "Diagnostics & updates",
+          "entries": 5
+        }
+      ],
+      "entries": 20,
+      "allMapToCards": true,
+      "searchInsideSidebar": true
+    },
+    "navClick": {
+      "focused": "v3-settings-plugins",
+      "ariaCurrent": "plugins"
+    },
+    "search": {
+      "typed": "plugins",
+      "pluginsVisible": true,
+      "themesHidden": true,
+      "navAccountHidden": true,
+      "navCount": "1 of 20 matching",
+      "sharingStatus": "1 of 16 sections",
+      "emptyState": {
+        "navEmpty": "No sections match “zzz-no-such-setting”. Clear the search to see every section.",
+        "contentStatus": "No settings match “zzz-no-such-setting”",
+        "visibleNav": 0,
+        "navTotal": 20
+      },
+      "cleared": true
+    },
+    "toggleDialogText": "Enable “Settings UX Live Plugin”?\n\nRequested permissions:\nproject:read\nfiles:project-read\n\nOnly continue if each permission is appropriate for your workspace. The runtime records this acknowledgement.",
+    "pluginsToggle": {
+      "enabledThenDisabled": true,
+      "dialogMentionsPermissions": true,
+      "runtimeEnabledAfterAccept": true,
+      "disabledAfterSecondClick": true,
+      "enabledEventRecorded": true
+    },
+    "systemPermissions": {
+      "rows": 5,
+      "toggleDisabled": true,
+      "helperDisclosureOpened": true,
+      "honestStatus": "Unknown — not verified",
+      "capabilityDerived": "project:read"
+    },
+    "theme": {
+      "preset": {
+        "primary": "#1f4f78",
+        "secondary": "#e0a458"
+      },
+      "pickerApplied": "#aa3300",
+      "ink": "#ffffff",
+      "contrastMinimum": 6.6,
+      "persistedReload": true,
+      "survivedDarkTheme": true,
+      "resetRestoredDefault": true
+    },
+    "mobile": {
+      "viewport": "390×844",
+      "collapsedByDefault": true,
+      "toggleOpensSearchAndNav": true,
+      "navClickFocusesCard": true,
+      "noHorizontalOverflow": true
+    },
+    "noPageErrors": true,
+    "baselineUpdatesStatus503": 3
+  },
+  "screenshots": [
+    "v65-settings-ux-desktop-sidebar.png",
+    "v65-settings-ux-desktop-plugins.png",
+    "v65-settings-ux-desktop-system-permissions.png",
+    "v65-settings-ux-desktop-themes.png",
+    "v65-settings-ux-desktop-themed.png",
+    "v65-settings-ux-mobile-collapsed.png",
+    "v65-settings-ux-mobile-nav-open.png"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:54172/api/v1/updates/status",
+    "503 http://127.0.0.1:54172/api/v1/updates/status",
+    "503 http://127.0.0.1:54172/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium only (desktop 1440×900 + mobile 390×844 viewport emulation); no physical phone, screen reader, native WKWebView or real OS pointer/keyboard pass.",
+    "System permission rows intentionally show static Unknown/Unsupported/Policy-managed states: this runtime has no macOS TCC read or change API, so no live OS grant state is claimed or tested.",
+    "The dark/light switch check only verifies the custom accent persists across existing theme preferences; it does not claim OS-level prefers-color-scheme emulation.",
+    "Screenshots are viewport captures of the real /v3 shell when a screenshot directory is configured; no pixel-diff baseline is claimed.",
+    "The fixture plugin is installed in the temp in-memory runtime only; no owner state, production data, vendor network or real Keychain is used.",
+    "Pre-existing baseline: the existing Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in this temp runtime without an update root. Those known responses (count recorded in checks.baselineUpdatesStatus503) are excluded from the zero-unexpected-error assertion; this feature adds no such call."
+  ],
+  "browser": "161.0.8219.4"
+}
