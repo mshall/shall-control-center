@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-273 — Round 75: backend update status appBundleSafety + real-status live UI; 1936 tests
+
+**Status: goal round 75; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w172 (`36592fe`): shared engine detector exported; status GET adds appBundleSafety for bundle-shaped managed root only when status.ok; plain roots unchanged; read-only no lock/recovery/digest change; 5 tests. Live SHOW v64-bundle-ui 12/12 pass in main with real status no injection: banner on Settings open, Check/Preview/Install disabled, 0 preview/apply POST, reload same, no state change/errors; refreshed screenshots supersede old names. D08 still guard/prototype/CLI only, not signed app updater.
+- Full suite **1936 tests, 1910 pass, 0 fail, 26 skipped**. No active workers.
+
 ## CP-2026-12-22-272 — Round 74: updater CLI, bundle-disabled Update UI, actor attribution/outcome scope; 1931 tests
 
 **Status: goal round 74; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
