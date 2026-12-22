@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-288 — Round 86: desktop unlocked; CUA reports installed apps unavailable and Dock approval timed out
+
+**Status: goal round 86; goal ACTIVE; counts 11P/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; native UI approval pending.**
+
+- CUA: sessionLocked false, accessibility true, screenRecording false. findApps sees installed Stable/Dev but isRunning false; getApp by bundle id or absolute identity returns APP_UNAVAILABLE while shell confirms ShallHost + health 200 on 3995/3996. Dock getApp approval request timed out (APP_ACCESS_TIMED_OUT) — no retry/bypass; user must respond/approve before further native UI checks. Dock plist points to installed Stable. No code changes; current main 016f2a0; latest sweep d26b9c2 27 gates+probe 28/28; default 1954/1925/29; npm test 1967/1938/29.
+
 ## CP-2026-12-22-287 — Round 84: final 27-gate + probe opt-in sweep at d26b9c2 all green; 1954 tests
 
 **Status: goal round 84; counts 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
