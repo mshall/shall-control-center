@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-271 — Round 73: registers, final DMG and 23/23 opt-in sweep at 719391e; 1907 tests
+
+**Status: goal round 73; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w166: registers/gap review at 719391e, counts unchanged 11 Passed/1 Pass*/25 Partial/39 Pending/3 Blocked (V6.4 6P+1P*+16 Partial+4 Pending+3 Blocked; V6.5 0P/9 Partial; 5/40 live).
+- Merged w167: final DMG at 719391e Stable 8db65513… / Dev 597186c5…; 1447 files/30 symlinks/65 migrations; manifests/attach/ad-hoc; Dev hdiutil compression variance mounted tree equal; no GUI smoke.
+- Merged w168: 23 gates + probe 24/24 pass, 49/49 tests, 149 screenshots; model-release-live qwen2.5:0.5b cleanup; npm test 1920/1895/0/25, no defects. Lead repair action-not-allowed 409 line + security/repair tests 19 pass. Full suite **1907 tests, 1882 pass, 0 fail, 25 skipped**. No active workers.
+
 ## CP-2026-12-22-270 — Round 72: adversarial security matrix + final A05 isolation families; 1907 tests
 
 **Status: goal round 72; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
