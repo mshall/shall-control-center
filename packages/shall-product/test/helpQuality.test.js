@@ -888,6 +888,90 @@ test('baseline: the shipped unreviewed help source fails honestly, deterministic
   assert.deepEqual(JSON.parse(JSON.stringify(report)), report);
 });
 
+test('remediation: shipped metadata closes non-review findings while critical review stays pending', () => {
+  const report = auditHelpQuality(HELP_SOURCE, { now: NOW });
+  // Metadata remediation removes every non-review finding but never self-certifies.
+  assert.equal(report.ok, false);
+  assert.deepEqual(report.summary.byCode, {
+    'missing-critical-verification': 18,
+    'critical-review-missing': 18,
+    'benchmark-unreviewed': 1,
+  });
+  assert.equal(report.findings.length, 37);
+  assert.equal(report.criticalFailures.length, 36);
+  assert.deepEqual(report.summary.byDimension, { review: 36, benchmark: 1 });
+  assert.equal(report.summary.articles.total, 23);
+  assert.equal(report.summary.articles.critical, 18);
+  assert.equal(report.summary.articles.fullyLocalized, 23);
+  assert.equal(report.summary.interactiveEntries.source, 45);
+
+  assert.deepEqual(HELP_SOURCE.localeDirections, { en: 'ltr', ar: 'rtl' });
+  assert.equal(HELP_SOURCE.helpCapability.readOnly, true);
+  assert.equal(HELP_SOURCE.helpCapability.noAction, true);
+  for (const article of HELP_SOURCE.articles) {
+    assert.equal(article.helpCapability.readOnly, true, `${article.id} helpCapability.readOnly`);
+    assert.equal(article.helpCapability.noAction, true, `${article.id} helpCapability.noAction`);
+    for (const locale of HELP_SOURCE.requiredLocales) {
+      assert.ok(
+        article.examples.some((example) => example.locale === locale && example.synthetic === true && example.text.trim()),
+        `${article.id} has a synthetic ${locale} example`,
+      );
+    }
+  }
+  assert.equal(HELP_SOURCE.interactiveEntries.length, 45);
+  for (const entry of HELP_SOURCE.interactiveEntries) {
+    assert.ok(entry.id && entry.helpId && entry.articleId, `${entry.id} identity`);
+    assert.ok(entry.accessibleName.en.trim() && entry.accessibleName.ar.trim(), `${entry.id} localized name`);
+    assert.deepEqual(entry.keyboardTrigger, ['Enter', 'Space']);
+    assert.equal(entry.escapeCloses, true);
+    assert.equal(entry.focusReturn, true);
+    assert.equal(entry.reducedMotion, 'honor');
+    assert.equal(entry.hoverOnly, false);
+    assert.equal(entry.readOnly, true);
+    assert.equal(entry.noAction, true);
+  }
+
+  // The review gap is preserved verbatim: nothing is verified or independently reviewed.
+  for (const article of HELP_SOURCE.articles.filter((a) => a.criticalSafety === true)) {
+    assert.equal(article.verifiedAt, null, `${article.id} verifiedAt stays null`);
+    assert.equal(article.verifiedBaseline, null, `${article.id} verifiedBaseline stays null`);
+  }
+  assert.equal(HELP_SOURCE.reviewQueue.status, 'pending-independent-review');
+  assert.equal(HELP_SOURCE.reviewQueue.reviewed, false);
+  assert.equal(HELP_SOURCE.reviewQueue.pendingCriticalArticles.length, 18);
+  assert.equal(HELP_SOURCE.benchmark.reviewed, false);
+  assert.equal(HELP_SOURCE.benchmark.reviewedBy, null);
+  assert.equal(HELP_SOURCE.benchmark.reviewedAt, null);
+});
+
+test('accuracy remediation: shipped claims match the opt-in executor, live-file restore, help UI state and code map', () => {
+  const text = (id) => JSON.stringify(HELP_SOURCE.articles.find((article) => article.id === id).locales);
+  const schedules = text('automations-and-schedules');
+  assert.match(schedules, /SHALL_SCHEDULE_EXECUTOR=1/);
+  assert.ok(!/no schedule executor|does not execute schedules|ليس فيه منفّذ للجداول|مش بينفّذ الجداول/i.test(schedules));
+  assert.equal(HELP_SOURCE.flags.find((flag) => flag.id === 'recurring-schedules-executor').status, 'experimental');
+  assert.equal(HELP_SOURCE.flags.find((flag) => flag.id === 'recurring-schedules-executor').env, 'SHALL_SCHEDULE_EXECUTOR');
+
+  const restore = text('backup-restore');
+  assert.match(restore, /Apply to live profile/);
+  assert.match(restore, /never overwrites the live SQLite database/);
+  assert.ok(!/never over live data/i.test(restore));
+
+  const errors = text('errors-troubleshooting');
+  assert.match(errors, /not wired into this build/);
+  assert.ok(!/paste it into Help search/i.test(errors));
+
+  const mapped = new Set(HELP_SOURCE.errorCodes.map((entry) => entry.code));
+  for (const code of [
+    'goals/approval-required', 'goals/checkpoint-unmet', 'goals/incomplete', 'goals/no-criteria',
+    'goals/predecessor-incomplete', 'models/not-found', 'workspace/invalid-input',
+  ]) assert.ok(mapped.has(code), `errorCodes maps ${code}`);
+  for (const action of HELP_SOURCE.inventory.actions.filter((row) => row.apiOnly === true)) {
+    assert.ok(action.note && /API only/.test(action.note), `${action.id} explains its API-only scope`);
+  }
+  assert.equal(HELP_SOURCE.inventory.actions.find((row) => row.id === 'automation.create').labels.en, 'Schedule prompt for later (API)');
+});
+
 test('invalid source: returns an invalid-source finding instead of throwing', () => {
   for (const bad of [null, undefined, {}, { articles: 'not-an-array' }]) {
     const report = auditHelpQuality(bad, { now: NOW });

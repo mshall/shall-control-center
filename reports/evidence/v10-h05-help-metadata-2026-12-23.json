@@ -1,0 +1,565 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-h05-help-metadata-2026-12-23",
+  "workstream": "V10 H05/H06/H07 help metadata remediation + w309 accuracy remediation (F-001..F-008)",
+  "worker": "w315-help-metadata",
+  "generatedAt": "2026-12-22T23:15:28Z",
+  "branch": "swarm/v10-h05-help-metadata-remediation",
+  "worktree": ".worktrees/worker-315-help-metadata",
+  "baseCommit": "b6458478bb38ce5c66f610615ce7a3224b1300f2",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-315",
+      "H05",
+      "H06",
+      "H07"
+    ]
+  },
+  "labels": [
+    "BUILT",
+    "FIXTURE_TESTED",
+    "NOT_MERGED",
+    "PENDING_INDEPENDENT_REVIEW",
+    "BENCHMARK_UNREVIEWED",
+    "STATIC_SOURCE_ONLY"
+  ],
+  "scope": {
+    "modified": [
+      "docs/help/shall-help.v1.json",
+      "packages/shall-product/test/helpQuality.test.js"
+    ],
+    "new": [
+      "docs/implementation/workstreams/v10-h05-help-metadata.md",
+      "reports/evidence/v10-h05-help-metadata-2026-12-23.json"
+    ],
+    "sourceJsModified": false,
+    "helpQualityModified": false,
+    "helpCenterModified": false,
+    "contextualHelpModified": false,
+    "helpUiControllerModified": false,
+    "coverageGateOrBenchmarkCodeModified": false,
+    "separateReviewSelfCertified": false,
+    "mergedOrPushed": false
+  },
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "versionBefore": "1.1.0",
+    "versionAfter": "1.2.0",
+    "bytesBefore": 340643,
+    "bytesAfter": 404507,
+    "sha256Before": "a2c707db789f4266c8f41e73fb5d92c8fc7ea4a6d5099b940893afb183dbb6bc",
+    "sha256After": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+    "helpQualityTestSha256": "f09f3711d53e852e6bf7a3e3a9c1379b81e051850cc6c890c52079848c4e3d00"
+  },
+  "baselineNote": "The w306 handoff recorded 100 findings / 18 critical on the then-12-article / 154-query source. This branch base already includes w300 coverage expansion (23 articles, 18 critical, 262 queries), so the real before-audit here is 181 findings / 36 critical.",
+  "audit": {
+    "asOf": "2026-12-23T00:00:00Z",
+    "before": {
+      "ok": false,
+      "findings": 181,
+      "criticalFindings": 36,
+      "byCode": {
+        "missing-locale-direction": 2,
+        "bidi-identifier-not-isolated": 118,
+        "missing-example": 23,
+        "missing-critical-verification": 18,
+        "critical-review-missing": 18,
+        "missing-help-capability": 1,
+        "benchmark-unreviewed": 1
+      },
+      "byDimension": {
+        "rtl": 120,
+        "content": 23,
+        "review": 36,
+        "capability": 1,
+        "benchmark": 1
+      },
+      "articles": {
+        "total": 23,
+        "critical": 18,
+        "fullyLocalized": 23,
+        "criticalWithIndependentReview": 0
+      },
+      "missingTranslations": 0,
+      "interactiveEntries": {
+        "source": 0,
+        "rendered": 0
+      },
+      "benchmark": {
+        "ok": false,
+        "total": 262,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 30,
+        "criticalTop1Hit": 30,
+        "criticalAllTop1Hit": true
+      },
+      "benchmarkOk": false,
+      "top1Rate": 1,
+      "top3Rate": 1,
+      "benchmarkReviewed": false,
+      "benchmarkReviewer": null
+    },
+    "after": {
+      "ok": false,
+      "findings": 37,
+      "criticalFindings": 36,
+      "byCode": {
+        "missing-critical-verification": 18,
+        "critical-review-missing": 18,
+        "benchmark-unreviewed": 1
+      },
+      "byDimension": {
+        "review": 36,
+        "benchmark": 1
+      },
+      "articles": {
+        "total": 23,
+        "critical": 18,
+        "fullyLocalized": 23,
+        "criticalWithIndependentReview": 0
+      },
+      "missingTranslations": 0,
+      "interactiveEntries": {
+        "source": 45,
+        "rendered": 0
+      },
+      "benchmark": {
+        "ok": false,
+        "total": 262,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 30,
+        "criticalTop1Hit": 30,
+        "criticalAllTop1Hit": true
+      },
+      "benchmarkOk": false,
+      "top1Rate": 1,
+      "top3Rate": 1,
+      "benchmarkReviewed": false,
+      "benchmarkReviewer": null
+    },
+    "remainingByCode": {
+      "missing-critical-verification": 18,
+      "critical-review-missing": 18,
+      "benchmark-unreviewed": 1
+    },
+    "remainingByDimension": {
+      "review": 36,
+      "benchmark": 1
+    },
+    "remainingFindings": [
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "emergency-stop",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "emergency-stop",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "queue-actions",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "queue-actions",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "goals-pause-resume-delete",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "goals-pause-resume-delete",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "full-admin-access",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "full-admin-access",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "models-privacy-budget",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "models-privacy-budget",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "plugin-permissions-oauth",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "plugin-permissions-oauth",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "workspace-deletion",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "workspace-deletion",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "backup-restore",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "backup-restore",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "remote-device-loss",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "remote-device-loss",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "home-and-chat",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "home-and-chat",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "knowledge-and-memory",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "knowledge-and-memory",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "backlog-progress-actions",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "backlog-progress-actions",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "missions-lifecycle",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "missions-lifecycle",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "agents-and-artifacts",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "agents-and-artifacts",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "automations-and-schedules",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "automations-and-schedules",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "plugin-update-rollback",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "plugin-update-rollback",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "model-discovery",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "model-discovery",
+        "critical": true
+      },
+      {
+        "code": "missing-critical-verification",
+        "dimension": "review",
+        "articleId": "goal-create-verify",
+        "critical": true
+      },
+      {
+        "code": "critical-review-missing",
+        "dimension": "review",
+        "articleId": "goal-create-verify",
+        "critical": true
+      },
+      {
+        "code": "benchmark-unreviewed",
+        "dimension": "benchmark",
+        "articleId": null,
+        "critical": false
+      }
+    ],
+    "coverageGate": {
+      "ok": false,
+      "failures": 18,
+      "allCodes": [
+        "missing-critical-verification"
+      ]
+    },
+    "helpForErrorResolvesNewCodes": [
+      "goals/approval-required",
+      "goals/checkpoint-unmet",
+      "goals/incomplete",
+      "goals/no-criteria",
+      "goals/predecessor-incomplete",
+      "models/not-found",
+      "workspace/invalid-input"
+    ],
+    "benchmarkAfter": {
+      "total": 262,
+      "top1Rate": 1,
+      "top3Rate": 1,
+      "criticalTop1Hit": 30,
+      "criticalTotal": 30,
+      "reviewed": false,
+      "reviewer": null,
+      "reviewedAt": null,
+      "ok": false
+    }
+  },
+  "metadataAdded": {
+    "localeDirections": {
+      "en": "ltr",
+      "ar": "rtl"
+    },
+    "helpCapability": {
+      "readOnly": true,
+      "noAction": true
+    },
+    "articlesWithHelpCapability": 23,
+    "articlesWithLocaleSyntheticExamples": 23,
+    "exampleObjects": 46,
+    "interactiveEntries": 45,
+    "interactiveEntriesWithCompleteA11y": 45,
+    "errorCodes": "53 -> 60",
+    "flagsCount": 20,
+    "reviewQueueStatus": "pending-independent-review",
+    "pendingCritical": 18,
+    "verifiedAtNull": 18,
+    "benchmarkReviewed": false,
+    "benchmarkReviewedBy": null
+  },
+  "metadataDetails": {
+    "localeDirections": {
+      "en": "ltr",
+      "ar": "rtl"
+    },
+    "helpCapability": "top-level + 23 per-article + 45 per-interactive-entry readOnly/noAction",
+    "examples": "46 synthetic example objects (23 articles x en+ar), all synthetic:true",
+    "interactiveEntries": "45 contextual helpId entries with localized accessibleName, Enter/Space keyboard, escapeCloses, focusReturn, reducedMotion honor, hoverOnly false, readOnly, noAction; all articleId+anchor targets resolve",
+    "bidi": "153 technical identifier occurrences wrapped in paired U+2066 LRI ... U+2069 PDI; 0 deprecated bidi override/embedding controls",
+    "reviewQueue": {
+      "status": "pending-independent-review",
+      "reviewed": false,
+      "pendingArticles": 23,
+      "pendingCriticalArticles": 18
+    }
+  },
+  "accuracyRemediation": [
+    {
+      "id": "F-001",
+      "severity": "critical",
+      "status": "fixed-in-source",
+      "detail": "ScheduleExecutor exists but opt-in/default OFF via SHALL_SCHEDULE_EXECUTOR=1, safe runs only, external_write stays queued, no UI toggle; flag experimental; inventory note fixed; both locales."
+    },
+    {
+      "id": "F-002",
+      "severity": "high",
+      "status": "fixed-in-source",
+      "detail": "Help search UI marked not wired in this build in errors-troubleshooting, plugin revoke and models privacy; both locales."
+    },
+    {
+      "id": "F-003",
+      "severity": "high",
+      "status": "fixed-in-source",
+      "detail": "Staged Apply to live profile (two confirmations; profile files only; live SQLite DB never overwritten; virtual entries refused); isolated-profile recommendation kept; both locales."
+    },
+    {
+      "id": "F-004",
+      "severity": "medium",
+      "status": "fixed-in-source",
+      "detail": "7 missing errorCodes rows added + article errorCodes; 53 -> 60; all resolve via helpForError."
+    },
+    {
+      "id": "F-005",
+      "severity": "medium",
+      "status": "fixed-in-source",
+      "detail": "7 API-only inventory actions marked apiOnly:true with API-only notes and de-buttonized labels; automation.create no New automation button claim."
+    },
+    {
+      "id": "F-007",
+      "severity": "medium",
+      "status": "fixed-in-source",
+      "detail": "revoke-all documented as owner-only API POST /api/v1/permissions/revoke-all, not a UI control."
+    },
+    {
+      "id": "F-008",
+      "severity": "low",
+      "status": "fixed-in-source",
+      "detail": "V7 Data & Memory; Mission; Baseline / Current state / Target state; Skip next…; Cancellation requested.; Remote Control → Trusted devices / Settings → Remote Control Revoke device…."
+    }
+  ],
+  "accuracyNotAddressed": [
+    {
+      "id": "F-006",
+      "reason": "Inventory screen coverage expansion (22 VIEW_META views unmapped; backup screen label) was not in the Lead F-001..F-008 fix list."
+    },
+    {
+      "id": "F-009",
+      "reason": "V7 remote-control pairing-challenge documentation and scoping the legacy no-rate-limiter sentence was not in the fix list."
+    },
+    {
+      "id": "F-010",
+      "reason": "Coverage-gap warnings remain open."
+    },
+    {
+      "id": "v3-client-copy",
+      "reason": "Owned by another worker per Lead; not edited here."
+    }
+  ],
+  "tests": {
+    "helpQuality": {
+      "command": "node --test packages/shall-product/test/helpQuality.test.js",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "skipped": 0
+    },
+    "helpCenter": {
+      "command": "node --test packages/shall-product/test/helpCenter.test.js",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "skipped": 0
+    },
+    "packageSuite": {
+      "command": "node --test packages/shall-product/test/*.test.js",
+      "tests": 1030,
+      "pass": 1030,
+      "fail": 0,
+      "skipped": 0
+    },
+    "full": {
+      "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+      "tests": 3017,
+      "pass": 2969,
+      "fail": 0,
+      "skipped": 48,
+      "exit": 0
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "passed": true,
+      "files": 1482,
+      "findings": 0
+    }
+  },
+  "limits": [
+    "Metadata and examples are source declarations, not rendered DOM/browser/screen-reader/RTL visual evidence.",
+    "Critical review is not certified: 18 missing-critical-verification + 18 critical-review-missing remain; verifiedAt null; reviewQueue pending-independent-review.",
+    "Benchmark is unreviewed (reviewed false, reviewedBy null, reviewedAt null); no independent benchmark review claim.",
+    "Bidi isolation is a heuristic audit pass (LRI/PDI), not a Unicode bidi-conformance engine or visual proof.",
+    "Accuracy remediation is static-source aligned with w309 evidence, not new runtime/UI E2E; v3-client copy handled separately.",
+    "interactiveEntries mirrors current H04 helpIds and w311 in-progress anchor mapping read-only; re-validate after w311 integration.",
+    "w309 audit test/evidence pin the old source hash and old diagnostic expectations; its owner must refresh them.",
+    "F-006, F-009, F-010 remain open accuracy/coverage findings. H05/H06/H07 not claimed complete; no release/GO claim."
+  ],
+  "result": {
+    "verdict": "PARTIAL / RED FOR REVIEW ONLY",
+    "findingsBefore": 181,
+    "findingsAfter": 37,
+    "criticalBefore": 36,
+    "criticalAfter": 36,
+    "remainingCodes": {
+      "missing-critical-verification": 18,
+      "critical-review-missing": 18,
+      "benchmark-unreviewed": 1
+    },
+    "fixedNonReviewFindings": 144,
+    "coverageGateFailures": 18
+  }
+}
