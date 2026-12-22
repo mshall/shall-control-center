@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-294 — V7 runtime wiring + Night Shift + mobile remote core + Mission Control modules merged
+
+**Status: active; full suite 2274/2242/0/32 skipped; pure modules mostly unwired.**
+
+- w215 runtime wiring merged (f376129/c2f8e3d): v7Runtime.js + app.js; owner-only /api/v1/v7 budget/watchdog/hardware routes; persisted state in workforce_settings v7.runtime.state.v1; budget limits/reservations/reconcile/quarantine; watchdog observations from real prompt_runs heartbeat/progress, scheduler claim/outcome hooks; hardware real host facts/jobs/models profile; 8 tests; scheduler does NOT enforce budgets/hardware max concurrency/reassign/kill, no UI/approvals. w217 NightShift controller (24 tests) merged; w218 remoteControl pairing/scopes/revocation/replay/travel (26) merged; w216 missionControl morning report/rows/redaction/notifications (26) merged. All pure/wiring pending except w215 runtime APIs. Remaining V7: UI/approvals inbox, Night Shift wiring to emergency/budget/approval, context manager wiring, encrypted backup wiring, mobile relay/UI, Mission Control UI, E2 overnight exercise etc.
+
 ## CP-2026-12-22-293 — V7 second V6.6 module wave: provider routing, Hardware Intelligence, Context Manager, encrypted backup
 
 **Status: active; full suite 2190/2158/32 skip; all modules pure/unwired.**
