@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-317 - P0-12 qualification runtime wired + P1-07 adaptive routing scorecard core; 2638 tests
+
+**Status: active; core 2638/2593/0/45; secret scan 1382 0; no workers.**
+
+- w276 merged (e9f9bc9/359dc55): qualificationRuntime.js + app owner routes; persisted v7.qualification.state.v1 outer+snapshot SHA-256 tamper 503 fail closed; plan synthetic/disposable scope/current readiness/flag match; explicit start recaptures readiness/live flags 409 blockers; tick real clock only existing timer when SHALL_V7_QUALIFICATION_TICK=1 default OFF; gap>maxObservationGap interrupted/missed checkpoints; pause/resume/outcome/incidents/defects/daily-log; build/flags change invalidates; 9 tests; honest elapsed: fresh 0 days, 30m fixture 0.020833d, 14d only at day14; limits no UI, owner-attested build, frozen clock sleep undetectable, restart silence counts active under gap, unkeyed SHA-256, single process; real days 0 Pending. w277 merged (b706624/6020c73): adaptiveRoutingScorecards.js pure verified-outcome scorecards/held-out synthetic observation experiments/manual override promote rollback 22 tests; unwired runtime, caller supplied reviewer/privacy/cost, unkeyed hashes; limits. Core full suite 2638/2593/0/45; secret scan 1382 0.
+
 ## CP-2026-12-23-316 - P0-07 Readiness runtime/UI wired + P0-12 qualification runner core; 2607 tests
 
 **Status: active; core 2607/2562/0/45; secret scan 1376 files 0; no workers.**
