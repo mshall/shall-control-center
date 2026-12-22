@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-22-253 — Round 55: remaining isolation gates, offline outbox, Settings registry; 1728 tests
+
+**Status: goal round 55; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w120 (8 tests): remaining ACL families permissions/audit (own session user + SQL filter before LIMIT), flows/timeline/collab, knowledge read/write/delete, specs (APPROVE owner-only), design studio, agent/context handoffs, builtin templates read-only, outcome economics explicit project cost, workforce roles. Concrete owner-only blockers documented. A05 still Partial, A09 separate.
+- Merged w121 offline outbox (29 tests): durable idempotent commandId, per-scope ordering/HOL, backoff/leases, ambiguous queryStatus reconcile, attachment progress, auth pause/resume, redacted conflicts, payload credential rejection; not wired.
+- Merged w122 Settings registry (5 tests): directory/search en/ar, card/hash mapping, profile/gear/Cmd+, font scale 75–150%; existing card search preserved.
+- Full suite **1728 tests, 1711 pass, 0 fail, 17 skipped**. No active workers.
+
 ## CP-2026-12-22-252 — Round 54: Goals complete/archive/history + live host resource facts wired; 1686 tests
 
 **Status: goal round 54; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
