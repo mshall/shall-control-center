@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-285 — Round 82 final: draft race fix + registers + DMG + 26/26 opt-in sweep at c3dc762; 1953 tests
+
+**Status: goal round 82 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w189 (draftPendingKey real fix, live 1/1 pass in main, 23 screenshots; default +1 skip), w190 registers at c3dc762, w191 DMG at c3dc762 Stable c7d7afb2…/Dev bd5dd0d1… 1,450 files/30 links/66 migrations head 0066 manifests/attach/ad-hoc; w192 sweep 26 gates + probe 27/27, 64/64 tests, 174 screenshots, draft live 1/1, restart live 2/2, bundle UI live 12/12, model-release cleanup; npm test 1966/1938/0/28. D01→w191. Installed Stable+Dev healthy c3dc762; full suite **1953 tests, 1925 pass, 0 fail, 28 skipped**. No active workers. Remaining external A02/A10/O05, D02 click unobserved (pin correct), U03/U05/native WKWebView/VoiceOver/screen reader, D04/D05/D07 native, D08 signed updater not shipped, A09 env-only; desktop locked + screenRecording false.
+
 ## CP-2026-12-22-284 — Round 82: live draft retention E2E + draftPendingKey race fix; 1953 tests
 
 **Status: goal round 82; V6.5/V6.4 active; counts 11P/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
