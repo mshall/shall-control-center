@@ -39,7 +39,7 @@ import {
   SPENDING_CATEGORIES,
   SPENDING_PRICING_MODES,
 } from '../../../packages/shall-product/src/spendingAuthority.js';
-import { promptRunIsLocalFree } from './v7Runtime.js';
+import { promptRunIsLocalFree, stripV7IdentityFields } from './v7Runtime.js';
 
 export const V7_SPENDING_STATE_KEY = 'v7.spending.state.v1';
 export const V7_SPENDING_STATE_SCHEMA = 'shall.v7Spending.state.v1';
@@ -60,6 +60,35 @@ export const V7_SPENDING_NIGHT_SHIFT = Object.freeze({
   taskId: 'night-shift-session',
 });
 export const V7_SPENDING_PROMPT_OPERATION_PREFIX = 'prompt:';
+
+// ---- legacy /api/v1/v7/budget/* compatibility (single authority) -----------
+// The legacy BudgetLedger speaks a flat scope type + scope id.  The unified
+// SpendingAuthority speaks a strict account -> workspace -> project -> team ->
+// provider -> task -> overnight_session path whose effective cap is the
+// minimum of every configured ancestor.  Only the first three legacy scope
+// types have a deterministic hierarchy parent; the deeper flat scopes cannot
+// be placed in the strict hierarchy without inventing parents and are refused
+// with an actionable code (never silently stored in the legacy ledger).
+export const V7_LEGACY_BUDGET_SCOPES = Object.freeze([
+  'account', 'workspace', 'project', 'team', 'provider', 'task', 'overnight_session',
+]);
+export const V7_LEGACY_BUDGET_SCOPE_KEYS = Object.freeze({
+  account: 'accountId',
+  workspace: 'workspaceId',
+  project: 'projectId',
+  team: 'teamId',
+  provider: 'providerId',
+  task: 'taskId',
+  overnight_session: 'overnightSessionId',
+});
+const V7_LEGACY_BUDGET_METRIC_FIELDS = Object.freeze([
+  'dailyMinor', 'monthlyMinor', 'dailyTokens', 'monthlyTokens', 'dailyTimeMs', 'monthlyTimeMs',
+]);
+const V7_LEGACY_BUDGET_LIMIT_FIELDS = new Set([
+  'id', 'scope', 'scopeId', 'currency', 'resetTimezone', 'softWarnRatio', 'label', 'maxChargeMinor',
+  ...V7_LEGACY_BUDGET_METRIC_FIELDS,
+  'reservedHeadroomMinor', 'reservedHeadroomTokens', 'reservedHeadroomTimeMs',
+]);
 
 export class SpendingRuntimeError extends Error {
   constructor(code, message, status = 400) {
@@ -1138,6 +1167,186 @@ export function createSpendingRuntime({
     return result;
   }
 
+  // ---- legacy /api/v1/v7/budget/* compatibility (unified ON only) ----------
+  //
+  // While SHALL_V7_UNIFIED_SPENDING=1 the legacy v7.runtime.state.v1 budget
+  // ledger is NOT consulted by any dispatch gate.  These helpers let the legacy
+  // /api/v1/v7/budget/* config/read routes use the ONE unified SpendingAuthority
+  // instead of storing a second, unenforced cap:
+  //
+  //   * POST /budget/limits translates the flat legacy limit (account |
+  //     workspace | project) into a real unified budget node with the SAME id
+  //     and its authoritative ancestor path, so the authority computes the
+  //     correct effective minimum (child can never widen a parent);
+  //   * GET /budget/limits, GET /budget and GET /budget/outstanding project the
+  //     unified state back into the legacy response shape. The flat
+  //     dailyMinor/monthlyMinor/... fields are the ENFORCED value (hierarchy
+  //     min minus headroom); the node's own request and the pure effective view
+  //     are kept under `requested` / `effective`;
+  //   * mutations that would write a separate legacy hold (reserve/reconcile/
+  //     release/preflight/quarantine/profile/billing-permission) are NOT
+  //     accepted here - app.js rejects them with v7/budget-authority-unified
+  //     and points at the equivalent /api/v1/v7/spending/* route;
+  //   * a legacy budget cannot be deleted (the pure authority has no
+  //     removeBudget); the caller gets v7/budget-legacy-remove-unsupported.
+
+  function legacyBudgetLimitView(budget) {
+    const scope = V7_LEGACY_BUDGET_SCOPES[budget.depth - 1] ?? null;
+    const scopeId = scope ? (budget.path[V7_LEGACY_BUDGET_SCOPE_KEYS[scope]] ?? null) : null;
+    const view = {
+      id: budget.id,
+      scope,
+      scopeId,
+      currency: budget.currency,
+      resetTimezone: budget.resetTimezone,
+      softWarnRatio: budget.softWarnRatio,
+      ...(budget.label === null || budget.label === undefined ? {} : { label: budget.label }),
+      // Legacy flat fields = what the authority actually enforces on this
+      // path (the minimum of all configured ancestors, headroom applied).
+      ...clone(budget.effective),
+      authority: 'unified',
+      budgetId: budget.id,
+      budgetPath: clone(budget.path),
+      requested: clone(budget.requested),
+      effective: clone(budget.effective),
+      effectiveMaxChargeMinor: budget.effectiveMaxChargeMinor ?? null,
+      requestedMaxChargeMinor: budget.requestedMaxChargeMinor ?? null,
+      clamped: budget.clamped === true,
+      clampedMetrics: clone(budget.clampedMetrics ?? []),
+      parentId: budget.parentId ?? null,
+      ...(budget.windows ? { windows: clone(budget.windows) } : {}),
+    };
+    if (budget.effectiveMaxChargeMinor !== null && budget.effectiveMaxChargeMinor !== undefined) {
+      view.maxChargeMinor = budget.effectiveMaxChargeMinor;
+    }
+    return view;
+  }
+
+  function legacyBudgetPathFor(scope, scopeId) {
+    const invalid = (message) => new SpendingRuntimeError('v7/budget-legacy-invalid-limit', message, 400);
+    if (typeof scope !== 'string' || !V7_LEGACY_BUDGET_SCOPES.includes(scope)) {
+      throw invalid(`limit.scope must be one of ${V7_LEGACY_BUDGET_SCOPES.join(', ')}`);
+    }
+    if (typeof scopeId !== 'string' || !scopeId.trim() || scopeId.length > 200) {
+      throw invalid('limit.scopeId must be a non-empty string (max 200 chars)');
+    }
+    if (typeof ownerUserId !== 'string' || !ownerUserId) {
+      throw new SpendingRuntimeError('v7/budget-authority-unavailable',
+        'the instance owner account id is unavailable; cannot translate a legacy limit into the unified hierarchy', 409);
+    }
+    if (scope === 'account') return { accountId: scopeId };
+    if (scope === 'workspace') {
+      let row = null;
+      try { row = db.prepare('SELECT id FROM workspaces WHERE id = ?').get(scopeId) ?? null; } catch { row = null; }
+      if (!row) throw new SpendingRuntimeError('v7/invalid-scope', `workspaceId "${scopeId}" does not exist`, 400);
+      return { accountId: ownerUserId, workspaceId: scopeId };
+    }
+    if (scope === 'project') {
+      let row = null;
+      try { row = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(scopeId) ?? null; } catch { row = null; }
+      if (!row) throw new SpendingRuntimeError('v7/invalid-scope', `projectId "${scopeId}" does not exist`, 400);
+      return { accountId: ownerUserId, workspaceId: row.workspace_id, projectId: scopeId };
+    }
+    throw new SpendingRuntimeError('v7/budget-legacy-scope-unsupported',
+      `legacy scope "${scope}" cannot be mapped to the unified spending hierarchy (account → workspace → project → team → provider → task → overnight_session); nothing was stored. Use POST /api/v1/v7/spending/budgets with a complete hierarchy path.`, 400);
+  }
+
+  function legacyBudgetSetLimit(input) {
+    assertHealthy();
+    const raw = isRecord(input) ? stripV7IdentityFields(input) : input;
+    if (!isRecord(raw)) throw new SpendingRuntimeError('v7/invalid-body', 'limit body must be a JSON object', 400);
+    for (const key of Object.keys(raw)) {
+      if (!V7_LEGACY_BUDGET_LIMIT_FIELDS.has(key)) {
+        throw new SpendingRuntimeError('v7/budget-legacy-invalid-limit', `limit has unknown field "${key}"`, 400);
+      }
+    }
+    const path = legacyBudgetPathFor(raw.scope, raw.scopeId);
+    if (!V7_LEGACY_BUDGET_METRIC_FIELDS.some((metric) => raw[metric] !== undefined)) {
+      throw new SpendingRuntimeError('v7/budget-legacy-invalid-limit',
+        `limit must configure at least one of ${V7_LEGACY_BUDGET_METRIC_FIELDS.join(', ')}`, 400);
+    }
+    const budgetInput = { path };
+    for (const key of ['id', 'currency', 'resetTimezone', 'softWarnRatio', 'label', 'maxChargeMinor',
+      ...V7_LEGACY_BUDGET_METRIC_FIELDS, 'reservedHeadroomMinor', 'reservedHeadroomTokens', 'reservedHeadroomTimeMs']) {
+      if (raw[key] !== undefined) budgetInput[key] = raw[key];
+    }
+    const budget = authority.setBudget(budgetInput);
+    persist();
+    return legacyBudgetLimitView(budget);
+  }
+
+  function legacyBudgetLimits() {
+    assertHealthy();
+    return {
+      limits: authority.listBudgets().map(legacyBudgetLimitView),
+      currency: authority.currency,
+      timezone: authority.timezone,
+      authority: 'unified',
+      mode: 'unified-spending',
+    };
+  }
+
+  function legacyBudgetOutstanding(atArg) {
+    assertHealthy();
+    const at = atArg === undefined ? clock() : toClockMs(atArg);
+    return {
+      outstanding: ledgerReservations()
+        .filter((entry) => entry.status === 'reserved')
+        .map((entry) => ({ ...clone(entry), ageMs: at - entry.createdAt, expired: at >= entry.expiresAt })),
+      at,
+      authority: 'unified',
+      mode: 'unified-spending',
+    };
+  }
+
+  function legacyBudgetState(atArg) {
+    assertHealthy();
+    const at = atArg === undefined ? clock() : toClockMs(atArg);
+    const snapshot = clone(authority.snapshot({ at }));
+    const budgets = authority.listBudgets();
+    // The embedded BudgetLedger snapshot keys limit facts by ledgerLimitId.
+    // Present them under the unified budget id so the legacy response shape
+    // (budget.limits[].id === snapshot.scopes[].limits[].id) still matches.
+    const ledgerToBudget = new Map(budgets
+      .filter((budget) => typeof budget.ledgerLimitId === 'string' && budget.ledgerLimitId)
+      .map((budget) => [budget.ledgerLimitId, budget.id]));
+    for (const scopeView of Array.isArray(snapshot.scopes) ? snapshot.scopes : []) {
+      if (!Array.isArray(scopeView?.limits)) continue;
+      for (const limitView of scopeView.limits) {
+        const budgetId = ledgerToBudget.get(limitView.id);
+        if (budgetId) {
+          limitView.ledgerLimitId = limitView.id;
+          limitView.id = budgetId;
+        }
+      }
+    }
+    return {
+      revision: snapshot.revision ?? authority.revision,
+      currency: authority.currency,
+      timezone: authority.timezone,
+      reservationTtlMs: authority.reservationTtlMs,
+      at,
+      atIso: iso(at),
+      snapshot,
+      limits: budgets.map(legacyBudgetLimitView),
+      outstanding: ledgerReservations()
+        .filter((entry) => entry.status === 'reserved')
+        .map((entry) => ({ ...clone(entry), ageMs: at - entry.createdAt, expired: at >= entry.expiresAt })),
+      profiles: clone(authority.listUnattendedProfiles()),
+      billingPermissions: clone(authority.listBillingPermissions()),
+      recentScopeSnapshots: [],
+      authority: 'unified',
+      mode: 'unified-spending',
+    };
+  }
+
+  const legacyBudget = {
+    state: legacyBudgetState,
+    limits: legacyBudgetLimits,
+    setLimit: legacyBudgetSetLimit,
+    outstanding: legacyBudgetOutstanding,
+  };
+
   function status() {
     assertHealthy();
     const at = clock();
@@ -1208,6 +1417,9 @@ export function createSpendingRuntime({
     setUnattendedProfile,
     listSubscriptions,
     setSubscription,
+    // legacy /api/v1/v7/budget/* compatibility view (unified ON only; app.js
+    // routes the legacy config/read routes here and rejects legacy hold writes)
+    legacyBudget,
   };
 }
 
