@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { openStore, migrate } from '@shall/shall-store';
 import { NODEJS_FIXTURES, extractCode, runCheck, runFixture, runSuite, recordSuiteResult } from '../src/index.js';
 
@@ -49,6 +50,52 @@ test('runFixture scores a correct model answer end-to-end', async () => {
   assert.equal(r.checks.every((c) => c.pass), true);
   assert.equal(r.perf.tokensPerSecond, 50);
   assert.equal(r.failure, null);
+});
+
+test('node REST checks bind 127.0.0.1 so an ephemeral port cannot alias a foreign listener', async () => {
+  const listening = NODEJS_FIXTURES[0].checks.filter((c) => /\.listen\(/.test(c.run));
+  assert.ok(listening.length >= 2);
+  for (const c of listening) {
+    assert.match(c.run, /server\.listen\(0, '127\.0\.0\.1',/, `${c.id} must bind loopback explicitly`);
+  }
+
+  // Deterministic reproduction of the collision observed under parallel load:
+  // a local 127.0.0.1 service already owns a port that a wildcard (::)
+  // listen(0) can be handed on macOS. IPv4 loopback traffic then goes to the
+  // foreign listener, not to the benchmark checker's server.
+  const foreign = createServer((req, res) => { res.writeHead(403, { 'content-type': 'text/plain' }); res.end('Not authorized'); });
+  await new Promise((resolve, reject) => { foreign.once('error', reject); foreign.listen(0, '127.0.0.1', resolve); });
+  const port = foreign.address().port;
+  try {
+    const wildcard = createServer((req, res) => { res.writeHead(400); res.end(); });
+    try {
+      const aliased = await new Promise((resolve, reject) => {
+        wildcard.once('error', (err) => (err.code === 'EADDRINUSE' ? resolve(false) : reject(err)));
+        wildcard.listen(port, () => resolve(true));
+      });
+      if (aliased) {
+        // macOS permits the duplicate wildcard bind; the 127.0.0.1 fetch is
+        // routed to the pre-existing IPv4 loopback listener.
+        const res = await fetch(`http://127.0.0.1:${port}/sum?a=x&b=5`);
+        assert.equal(res.status, 403);
+        assert.equal(await res.text(), 'Not authorized');
+      }
+    } finally {
+      if (wildcard.listening) await new Promise((resolve) => wildcard.close(resolve));
+    }
+
+    // Explicit loopback binding refuses the already-owned port, which is why
+    // the fixtures' `listen(0, '127.0.0.1')` cannot be handed this collision.
+    const refused = await new Promise((resolve, reject) => {
+      const s = createServer();
+      s.once('error', (err) => (err.code === 'EADDRINUSE' ? resolve(true) : reject(err)));
+      s.listen(port, '127.0.0.1', () => s.close(() => resolve(false)));
+    });
+    assert.equal(refused, true, 'a 127.0.0.1 bind of a foreign-owned port must be refused');
+  } finally {
+    foreign.closeAllConnections?.();
+    await new Promise((resolve) => foreign.close(resolve));
+  }
 });
 
 test('runFixture scores zero when no code is extractable', async () => {

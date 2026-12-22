@@ -28,16 +28,20 @@ export const NODEJS_FIXTURES = [
       {
         id: 'sum_endpoint',
         description: 'GET /sum returns correct JSON sum',
+        // Bind the checker's own listener to 127.0.0.1 explicitly. On macOS a
+        // wildcard (::) listen(0) can be handed a port already held by a local
+        // 127.0.0.1 listener (e.g. a desktop app's automation server), and the
+        // subsequent fetch would then reach that foreign service instead.
         run: `
           const srv = require('./index.js');
           const server = srv.listen ? srv : (srv.server ?? srv);
-          server.listen(0, async () => {
+          server.listen(0, '127.0.0.1', async () => {
             const port = server.address().port;
             try {
               const r = await fetch('http://127.0.0.1:' + port + '/sum?a=7&b=5');
               const j = await r.json();
               process.exit(j.sum === 12 ? 0 : 1);
-            } catch { process.exit(1); }
+            } catch (e) { console.error(e); process.exit(1); }
           });`,
       },
       {
@@ -46,12 +50,12 @@ export const NODEJS_FIXTURES = [
         run: `
           const srv = require('./index.js');
           const server = srv.listen ? srv : (srv.server ?? srv);
-          server.listen(0, async () => {
+          server.listen(0, '127.0.0.1', async () => {
             const port = server.address().port;
             try {
               const r = await fetch('http://127.0.0.1:' + port + '/sum?a=x&b=5');
               process.exit(r.status === 400 ? 0 : 1);
-            } catch { process.exit(1); }
+            } catch (e) { console.error(e); process.exit(1); }
           });`,
       },
     ],
