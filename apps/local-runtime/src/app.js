@@ -32,6 +32,7 @@ import { loadGameReference } from './gameReference.js';
 import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
+import { createV7ContextBackup } from './v7ContextBackup.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
@@ -684,6 +685,12 @@ export function createApp({
   v7WatchdogAdmissionBlock = process.env.SHALL_V7_WATCHDOG_ADMISSION_BLOCK === '1',
   v7PromptCostEstimator = null,
   v7PromptCostActual = null,
+  // V7 C3/C4 seams: server-side passphrase (env fallback), authoritative
+  // security metadata (test/runtime injection) and an optional safe JSON
+  // snapshot adapter. Restore requests never supply security/account/schema.
+  v7BackupPassphrase = process.env.SHALL_V7_BACKUP_PASSPHRASE ?? null,
+  v7BackupSecurity = null,
+  v7BackupSafeSnapshot = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -6521,6 +6528,21 @@ export function createApp({
     promptCostActual: typeof v7PromptCostActual === 'function' ? v7PromptCostActual : null,
   });
 
+  // V7 C3 Context Manager + C4 encrypted backup runtime wiring. Two additive
+  // workforce_settings rows (no migration); see docs/implementation/workstreams/
+  // v7-context-backup-wiring.md. Routes below are owner-only through the
+  // existing central auth gate (signed-out 401, non-owner 403).
+  const v7ContextBackup = createV7ContextBackup({
+    db,
+    dataDir: runtimeDataDir,
+    databasePath: databasePath === ':memory:' ? null : databasePath,
+    ownerUserId: bootstrap.owner.id,
+    now: v7NowFn,
+    passphrase: v7BackupPassphrase,
+    security: v7BackupSecurity,
+    safeSnapshot: v7BackupSafeSnapshot,
+  });
+
   // =========================================================================
   // V7 claim-time enforcement (opt-in, DEFAULT OFF).
   //   - hardware: cap new claims at min(configured concurrency,
@@ -6809,6 +6831,178 @@ export function createApp({
   app.post('/api/v1/v7/hardware/evaluate', (c) => {
     try { return c.json({ hardware: v7Runtime.evaluateHardware() }); } catch (error) { return v7ErrorResponse(c, error); }
   });
+  // ---- C3 Context Manager + C4 encrypted backup routes ---------------------
+  // Owner-only through the existing central auth gate: signed-out -> 401
+  // auth/not-signed-in, signed-in non-owner -> 403 authz/route-not-wired (the
+  // gate's explicit instance-owner fallthrough; no per-route branch is added).
+  // No handler trusts an actor/owner/approvedBy/currentRequirements field or a
+  // filesystem path from the caller: actor/owner are server-derived, backup
+  // archives are addressed by stored id and restore selection is validated
+  // against the archive manifest.
+  const v7CbError = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'v7/error';
+    const status = Number.isInteger(error?.status) ? error.status : 500;
+    return c.json({ error: error?.message ?? 'v7 context/backup error', code }, status);
+  };
+
+  app.get('/api/v1/v7/context/status', (c) => {
+    try { return c.json(v7ContextBackup.context.status()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/context/entries', (c) => {
+    try { return c.json(v7ContextBackup.context.list(c.req.query())); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.create(parsed.body), 201); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/context/entries/:id', (c) => {
+    try { return c.json(v7ContextBackup.context.get(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/approve', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.approve(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/edit', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.edit(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/pin', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.pin(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/exclude', (c) => {
+    try { return c.json(v7ContextBackup.context.exclude(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/expire', (c) => {
+    try { return c.json(v7ContextBackup.context.expire(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/revoke', (c) => {
+    try { return c.json(v7ContextBackup.context.revoke(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/review', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.review(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/transfer', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.transfer(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.delete('/api/v1/v7/context/entries/:id', (c) => {
+    try { return c.json(v7ContextBackup.context.remove(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/entries/:id/delete', (c) => {
+    try { return c.json(v7ContextBackup.context.remove(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/rebuild', (c) => {
+    try { return c.json(v7ContextBackup.context.rebuild()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/retrieve', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.retrieve(parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/summarize', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.summarize(parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/context/policies', (c) => {
+    try { return c.json(v7ContextBackup.context.listPolicies()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/context/policies/:projectId', (c) => {
+    try { return c.json(v7ContextBackup.context.getPolicy(c.req.param('projectId'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/policies', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.context.setPolicy(parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/context/export', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json({ bundle: v7ContextBackup.context.exportBundle(parsed.body) }); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/context/audit', (c) => {
+    try { return c.json(v7ContextBackup.context.audit(c.req.query())); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/context/diagnostics', (c) => {
+    try { return c.json(v7ContextBackup.context.diagnostics()); } catch (error) { return v7CbError(c, error); }
+  });
+
+  // ---- C4 encrypted backup routes ------------------------------------------
+  // Static paths are registered before '/backups/:id' so 'status', 'sources',
+  // 'staging', 'security' and 'retention' can never be parsed as a backup id.
+  app.get('/api/v1/v7/backups/status', (c) => {
+    try { return c.json(v7ContextBackup.backups.status()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/backups/sources', (c) => {
+    try { return c.json(v7ContextBackup.backups.sources()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/backups/security', (c) => {
+    try { return c.json(v7ContextBackup.backups.security()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/security', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.setSecurity(parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/backups/staging', (c) => {
+    try { return c.json(v7ContextBackup.backups.listStaging()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/backups/staging/:stagingId', (c) => {
+    try { return c.json(v7ContextBackup.backups.getStaging(c.req.param('stagingId'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/staging/:stagingId/commit', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.commit(c.req.param('stagingId'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/staging/:stagingId/discard', (c) => {
+    try { return c.json(v7ContextBackup.backups.discardStaging(c.req.param('stagingId'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/retention/plan', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.retentionPlan(parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/retention/apply', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.applyRetention(parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/backups', (c) => {
+    try { return c.json(v7ContextBackup.backups.list()); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.create(parsed.body), 201); } catch (error) { return v7CbError(c, error); }
+  });
+  app.get('/api/v1/v7/backups/:id', (c) => {
+    try { return c.json(v7ContextBackup.backups.get(c.req.param('id'))); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/:id/verify', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.verify(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/:id/preview', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.preview(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+  app.post('/api/v1/v7/backups/:id/stage', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7ContextBackup.backups.stage(c.req.param('id'), parsed.body)); } catch (error) { return v7CbError(c, error); }
+  });
+
   app.post('/api/v1/v7/hardware/profile', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
@@ -14027,7 +14221,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer,
-    v7Runtime, v7WatchdogTimer,
+    v7Runtime, v7WatchdogTimer, v7ContextBackup,
     emergencyControl,
     offlineOutbox,
     closeOfflineOutboxes,
