@@ -33,6 +33,7 @@ import { startLoopbackTestIdentityProvider } from '../../../packages/shall-produ
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = resolve(HERE, '../../../packages/shall-store/migrations');
 const MIGRATION_0066 = '0066_v64_template_ownership';
+const MIGRATION_0067 = '0067_v66_schedules';
 
 const CLIENT_ID = '1234567890-w181test.apps.googleusercontent.com';
 const CLIENT_SECRET = 'w181-test-only-client-secret';
@@ -355,8 +356,8 @@ test('V6.4 template-owner: migration 0066 is additive, preserves NULL legacy row
       .run(at, at);
 
     const ran = migrate(db);
-    assert.deepEqual(ran, [MIGRATION_0066]);
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 66);
+    assert.deepEqual(ran, [MIGRATION_0066, MIGRATION_0067]);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 67);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM startup_templates').get().n, 2, 'migration must not add or delete templates');
 
     const columns = db.prepare('PRAGMA table_info(startup_templates)').all().map((row) => row.name);
@@ -420,8 +421,8 @@ test('V6.4 template-owner: custom templates are creator + same-tenant admin scop
       const accounts = await prepareAccounts(runtime);
       const db = runtime.db;
       const app = runtime.app;
-      assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 66, 'all 66 migrations applied');
-      assert.equal(db.prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1').get().version, MIGRATION_0066);
+      assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 67, 'all 67 migrations applied');
+      assert.equal(db.prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1').get().version, MIGRATION_0067);
 
       const legacyId = 'tpl_w181_legacy';
       insertLegacyTemplate(db, { id: legacyId, name: 'W181 Legacy Template', createdBy: accounts.engineerUserId });
@@ -799,8 +800,8 @@ test('V6.4 template-owner: legacy unconfigured template routes keep the owner se
       try {
         const db = runtime.db;
         const app = runtime.app;
-        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 66);
-        assert.equal(db.prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1').get().version, MIGRATION_0066);
+        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 67);
+        assert.equal(db.prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1').get().version, MIGRATION_0067);
         const list = await app.request('http://localhost/api/v1/templates');
         assert.equal(list.status, 200);
         const builtins = (await list.json()).templates;

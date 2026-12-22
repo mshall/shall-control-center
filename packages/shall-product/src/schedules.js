@@ -1,0 +1,1341 @@
+// V6.6 B1 — persistent schedules, occurrence ledger and run ledger.
+//
+// This module is storage + deterministic schedule arithmetic only. It never
+// executes a task, calls a provider, opens a network connection or performs an
+// external write. A schedule describes what should happen; a queued
+// schedule_runs row is the ONLY integration point a later executor may consume
+// by its unique idempotency key. Runs for actionSafety = 'external_write' carry
+// requiresApproval = 1 and are never caught up after a sleep.
+//
+// Safety summary:
+//   * timezone is an IANA zone validated with Intl (numeric offsets are rejected);
+//   * recurrence is a strict structured rule ({freq, interval, hour?, minute?,
+//     daysOfWeek?, dayOfMonth?}); next occurrences are computed from the wall
+//     clock of the zone, so DST gaps move forward and ambiguous times choose the
+//     earlier instant;
+//   * quiet hours defer an occurrence to the end of the quiet window (local wall
+//     time in the schedule's zone); an occurrence deferred past expiry is dropped;
+//   * after a sleep (an occurrence overdue beyond lateGraceMs, default 60s) at
+//     most ONE missed safe occurrence is caught up; older missed occurrences are
+//     recorded as 'missed'; external_write occurrences are NEVER caught up;
+//   * occurrence ids are deterministic (occurrenceIdFor) and unique; every run
+//     has a unique idempotency key, so re-ticking or re-processing cannot duplicate;
+//   * overlap policy: skip (default), queue, replace — replace is refused for
+//     external_write actions;
+//   * failure policy: retry (bounded), pause, skip — retry is suppressed for
+//     external_write actions (never auto-replay an external side effect);
+//   * pause freezes dispatch; resume does not backfill occurrences missed while
+//     paused; skip marks one occurrence; delete is a soft delete that cancels
+//     open work but keeps the ledger + append-only event history.
+import { createHash, randomBytes } from 'node:crypto';
+
+export const SCHEDULE_FREQUENCIES = Object.freeze(['hourly', 'daily', 'weekly', 'monthly']);
+export const SCHEDULE_ACTION_SAFETY = Object.freeze(['safe', 'external_write']);
+export const SCHEDULE_OVERLAP_POLICIES = Object.freeze(['skip', 'queue', 'replace']);
+export const SCHEDULE_FAILURE_POLICIES = Object.freeze(['retry', 'pause', 'skip']);
+export const SCHEDULE_MISSED_RUN_POLICIES = Object.freeze(['catch_up_once', 'skip']);
+export const SCHEDULE_STATES = Object.freeze(['active', 'paused']);
+export const SCHEDULE_STATUSES = Object.freeze(['active', 'paused', 'expired', 'deleted']);
+export const SCHEDULE_OCCURRENCE_STATUSES = Object.freeze([
+  'pending', 'queued', 'running', 'succeeded', 'failed', 'skipped', 'missed', 'expired',
+  'superseded', 'skipped_overlap', 'cancelled',
+]);
+export const SCHEDULE_RUN_STATUSES = Object.freeze(['queued', 'running', 'succeeded', 'failed', 'cancelled']);
+export const SCHEDULE_AUDIT_PREFIX = 'schedule.';
+export const SCHEDULE_DEFAULT_LATE_GRACE_MS = 60_000;
+export const SCHEDULE_DEFAULT_PREVIEW_COUNT = 3;
+export const SCHEDULE_MAX_PREVIEW_COUNT = 10;
+export const SCHEDULE_PENDING_AHEAD = 3;
+export const SCHEDULE_MAX_SCAN_STEPS = 200_000;
+export const SCHEDULE_MAX_MISSED_SCAN = 1_000;
+export const SCHEDULE_TABLES = Object.freeze([
+  'schedules', 'schedule_occurrences', 'schedule_runs', 'schedule_events',
+]);
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+export class ScheduleError extends Error {
+  constructor(code, message, status = 400, details = {}) {
+    super(message);
+    this.name = 'ScheduleError';
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+}
+
+const fail = (code, message, status = 400, details = {}) => { throw new ScheduleError(code, message, status, details); };
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const iso = (ms) => new Date(ms).toISOString();
+const pad2 = (value) => String(value).padStart(2, '0');
+
+// ---------------------------------------------------------------------------
+// Timezone / DST arithmetic (pure, deterministic; no machine local timezone)
+// ---------------------------------------------------------------------------
+
+const FORMATTERS = new Map();
+function formatterFor(timeZone) {
+  let formatter = FORMATTERS.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+    FORMATTERS.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+/** True only for an IANA zone name accepted by Intl; numeric offsets are rejected. */
+export function isValidIanaTimeZone(timeZone) {
+  if (typeof timeZone !== 'string') return false;
+  const zone = timeZone.trim();
+  if (!zone || zone.length > 100) return false;
+  // Node's Intl now also accepts fixed offsets like "+04:00". Those are not IANA
+  // zones (and would silently ignore DST), so they are refused here.
+  if (/^[+-]/.test(zone)) return false;
+  try {
+    formatterFor(zone);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Local wall-clock components of an epoch instant in an IANA zone. */
+export function localTimeParts(ms, timeZone) {
+  const parts = formatterFor(timeZone).formatToParts(new Date(ms));
+  const out = {};
+  for (const part of parts) if (part.type !== 'literal') out[part.type] = part.value;
+  const year = Number(out.year); const month = Number(out.month); const day = Number(out.day);
+  return {
+    year, month, day,
+    hour: Number(out.hour), minute: Number(out.minute), second: Number(out.second),
+    weekday: new Date(Date.UTC(year, month - 1, day)).getUTCDay(), // 0 = Sunday
+  };
+}
+
+function localIso(parts) {
+  return `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}T${pad2(parts.hour)}:${pad2(parts.minute)}:${pad2(parts.second)}`;
+}
+
+function offsetAtMs(ms, timeZone) {
+  const p = localTimeParts(ms, timeZone);
+  const truncated = Math.floor(ms / 1000) * 1000;
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - truncated;
+}
+
+function addDaysToYmd(year, month, day, delta) {
+  const date = new Date(Date.UTC(year, month - 1, day + delta));
+  return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+}
+
+function daysInMonth(year, month) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * Convert a local wall-clock date/time in an IANA zone to an epoch instant.
+ * - ambiguous times (fall-back) choose the EARLIER valid instant;
+ * - non-existent times (spring-forward gap) move FORWARD by the gap (e.g.
+ *   02:30 in America/New_York on 2026-03-08 becomes 03:30 EDT).
+ */
+export function resolveLocalWallTime(timeZone, year, month, day, hour, minute) {
+  const target = Date.UTC(year, month - 1, day, hour, minute, 0);
+  const offsets = new Set([
+    offsetAtMs(target - 36 * HOUR_MS, timeZone),
+    offsetAtMs(target, timeZone),
+    offsetAtMs(target + 36 * HOUR_MS, timeZone),
+  ]);
+  const valid = [];
+  for (const offset of offsets) {
+    const candidate = target - offset;
+    const p = localTimeParts(candidate, timeZone);
+    if (p.year === year && p.month === month && p.day === day
+      && p.hour === hour && p.minute === minute && p.second === 0) {
+      valid.push(candidate);
+    }
+  }
+  if (valid.length) return { ms: Math.min(...valid), gapShifted: false };
+  // Non-existent wall time: use the pre-transition offset => the wall clock is
+  // moved forward by exactly the DST gap (02:30 -> 03:30 in a 1h gap).
+  const preTransitionOffset = offsetAtMs(target - 36 * HOUR_MS, timeZone);
+  return { ms: target - preTransitionOffset, gapShifted: true };
+}
+
+function quietMinutes(quietHours) {
+  const toMinutes = (value) => {
+    const [hours, minutes] = value.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+  return { start: toMinutes(quietHours.start), end: toMinutes(quietHours.end) };
+}
+
+function applyQuietHoursMs(nominalMs, timeZone, quietHours) {
+  if (!quietHours) return nominalMs;
+  const { start, end } = quietMinutes(quietHours);
+  const local = localTimeParts(nominalMs, timeZone);
+  const minutes = local.hour * 60 + local.minute;
+  const wrapped = start > end;
+  const inside = wrapped ? (minutes >= start || minutes < end) : (minutes >= start && minutes < end);
+  if (!inside) return nominalMs;
+  const nextDay = wrapped && minutes >= start;
+  const date = addDaysToYmd(local.year, local.month, local.day, nextDay ? 1 : 0);
+  const endHour = Math.floor(end / 60);
+  const endMinute = end % 60;
+  const resolved = resolveLocalWallTime(timeZone, date.year, date.month, date.day, endHour, endMinute);
+  return Math.max(nominalMs, resolved.ms);
+}
+
+/** Deterministic, schedule-scoped occurrence id from the nominal UTC instant. */
+export function occurrenceIdFor(scheduleId, nominalAt) {
+  const ms = nominalAt instanceof Date ? nominalAt.getTime()
+    : (typeof nominalAt === 'number' ? nominalAt : Date.parse(nominalAt));
+  if (typeof scheduleId !== 'string' || !scheduleId || !Number.isFinite(ms)) {
+    throw new ScheduleError('schedules/invalid-occurrence-id', 'scheduleId and a valid nominal instant are required', 400);
+  }
+  const digest = createHash('sha256').update(`${scheduleId}|${iso(ms)}`).digest('hex');
+  return `occ_${digest.slice(0, 32)}`;
+}
+
+function slotView(nominalMs, scheduledForMs, timeZone, scheduleId = null, quietHours = null) {
+  const lp = localTimeParts(nominalMs, timeZone);
+  const sp = localTimeParts(scheduledForMs, timeZone);
+  const slot = {
+    nominalAt: iso(nominalMs),
+    scheduledFor: iso(scheduledForMs),
+    localNominal: localIso(lp),
+    localScheduledFor: localIso(sp),
+    timezone: timeZone,
+    utcOffsetMinutes: Math.round(offsetAtMs(nominalMs, timeZone) / 60000),
+    quietDeferred: scheduledForMs !== nominalMs,
+  };
+  if (scheduleId) slot.occurrenceId = occurrenceIdFor(scheduleId, nominalMs);
+  return slot;
+}
+
+/**
+ * Enumerate recurrence-grid occurrences in chronological nominal-time order.
+ * Returns { slots, truncated }. `notBeforeMs` is inclusive on the effective
+ * (quiet-hours adjusted) scheduledFor; `nominalMaxMs` is inclusive on the
+ * nominal instant; expiry is exclusive on nominalAt (nominalAt < expiresAt).
+ */
+export function enumerateOccurrenceSlots(options = {}) {
+  const {
+    timeZone, recurrence, startsAtMs, expiresAtMs = null, quietHours = null,
+    notBeforeMs = null, nominalMaxMs = null, count = Infinity, scheduleId = null,
+    skipIds = null, maxSteps = SCHEDULE_MAX_SCAN_STEPS,
+  } = options;
+  if (!isValidIanaTimeZone(timeZone)) fail('schedules/invalid-timezone', 'timezone must be a valid IANA zone', 400, { field: 'timezone' });
+  if (!isRecord(recurrence) || !SCHEDULE_FREQUENCIES.includes(recurrence.freq)) {
+    fail('schedules/invalid-recurrence', 'recurrence.freq is not valid', 400, { field: 'recurrence.freq' });
+  }
+  if (!Number.isFinite(startsAtMs)) fail('schedules/invalid-input', 'startsAt must be a valid instant', 400, { field: 'startsAt' });
+  const slots = [];
+  let steps = 0;
+  let stopped = false;
+  let truncated = false;
+
+  const consider = (nominalMs) => {
+    if (stopped) return;
+    if (nominalMs < startsAtMs) return;
+    if (expiresAtMs != null && nominalMs >= expiresAtMs) { stopped = true; return; }
+    if (nominalMaxMs != null && nominalMs > nominalMaxMs) { stopped = true; return; }
+    const scheduledForMs = applyQuietHoursMs(nominalMs, timeZone, quietHours);
+    if (expiresAtMs != null && scheduledForMs >= expiresAtMs) return;
+    if (notBeforeMs != null && scheduledForMs < notBeforeMs) return;
+    if (scheduleId && skipIds && skipIds.has(occurrenceIdFor(scheduleId, nominalMs))) return;
+    slots.push(slotView(nominalMs, scheduledForMs, timeZone, scheduleId, quietHours));
+    if (slots.length >= count) stopped = true;
+  };
+  const step = () => {
+    steps += 1;
+    if (steps > maxSteps) { truncated = true; stopped = true; return false; }
+    return true;
+  };
+
+  const interval = recurrence.interval;
+  if (recurrence.freq === 'hourly') {
+    for (let n = 0; !stopped; n += 1) {
+      if (!step()) break;
+      consider(startsAtMs + n * interval * HOUR_MS);
+    }
+  } else if (recurrence.freq === 'daily') {
+    const anchor = localTimeParts(startsAtMs, timeZone);
+    for (let n = 0; !stopped; n += 1) {
+      if (!step()) break;
+      const date = addDaysToYmd(anchor.year, anchor.month, anchor.day, n * interval);
+      const wall = resolveLocalWallTime(timeZone, date.year, date.month, date.day, recurrence.hour, recurrence.minute);
+      consider(wall.ms);
+    }
+  } else if (recurrence.freq === 'weekly') {
+    const anchor = localTimeParts(startsAtMs, timeZone);
+    const weekStart = addDaysToYmd(anchor.year, anchor.month, anchor.day, -anchor.weekday);
+    for (let week = 0; !stopped; week += 1) {
+      for (const weekday of recurrence.daysOfWeek) {
+        if (!step()) break;
+        const date = addDaysToYmd(weekStart.year, weekStart.month, weekStart.day, week * interval * 7 + weekday);
+        const wall = resolveLocalWallTime(timeZone, date.year, date.month, date.day, recurrence.hour, recurrence.minute);
+        consider(wall.ms);
+        if (stopped) break;
+      }
+    }
+  } else if (recurrence.freq === 'monthly') {
+    const anchor = localTimeParts(startsAtMs, timeZone);
+    const anchorMonth = anchor.year * 12 + (anchor.month - 1);
+    for (let n = 0; !stopped; n += 1) {
+      if (!step()) break;
+      const total = anchorMonth + n * interval;
+      const year = Math.floor(total / 12);
+      const month = (total % 12) + 1;
+      const day = Math.min(recurrence.dayOfMonth, daysInMonth(year, month));
+      const wall = resolveLocalWallTime(timeZone, year, month, day, recurrence.hour, recurrence.minute);
+      consider(wall.ms);
+    }
+  }
+  return { slots, truncated };
+}
+
+// ---------------------------------------------------------------------------
+// Input validation
+// ---------------------------------------------------------------------------
+
+function textField(value, field, { required = false, max = 4000, allowEmpty = false } = {}) {
+  if (value === undefined || value === null) {
+    if (required) fail('schedules/invalid-input', `${field} is required`, 400, { field });
+    return null;
+  }
+  if (typeof value !== 'string') fail('schedules/invalid-input', `${field} must be text`, 400, { field });
+  const trimmed = value.trim();
+  if (required && trimmed.length === 0) fail('schedules/invalid-input', `${field} must not be empty`, 400, { field });
+  if (trimmed.length > max) fail('schedules/invalid-input', `${field} must be at most ${max} characters`, 400, { field });
+  if (!allowEmpty && trimmed.length === 0) fail('schedules/invalid-input', `${field} must not be empty`, 400, { field });
+  return trimmed;
+}
+
+function idField(value, field, { required = true, max = 200 } = {}) {
+  return textField(value, field, { required, max });
+}
+
+function instantField(value, field, { required = false } = {}) {
+  if (value === undefined || value === null || value === '') {
+    if (required) fail('schedules/invalid-input', `${field} is required`, 400, { field });
+    return null;
+  }
+  let ms;
+  if (value instanceof Date) ms = value.getTime();
+  else if (typeof value === 'number') ms = value;
+  else if (typeof value === 'string') ms = Date.parse(value);
+  else ms = NaN;
+  if (!Number.isFinite(ms)) fail('schedules/invalid-input', `${field} must be an ISO-8601 date/time with an offset`, 400, { field });
+  return ms;
+}
+
+function enumField(value, field, allowed, fallback) {
+  if (value === undefined || value === null) {
+    if (fallback !== undefined) return fallback;
+    fail('schedules/invalid-input', `${field} is required`, 400, { field });
+  }
+  if (typeof value !== 'string' || !allowed.includes(value)) {
+    fail('schedules/invalid-input', `${field} must be one of ${allowed.join(', ')}`, 400, { field });
+  }
+  return value;
+}
+
+/** Validate an IANA timezone string and return its trimmed form. */
+function timeZoneField(value) {
+  if (typeof value !== 'string' || !value.trim()) {
+    fail('schedules/invalid-timezone', 'timezone must be a valid IANA zone', 400, { field: 'timezone' });
+  }
+  const zone = value.trim();
+  if (!isValidIanaTimeZone(zone)) {
+    fail('schedules/invalid-timezone', `timezone "${zone}" is not a valid IANA zone`, 400, { field: 'timezone' });
+  }
+  return zone;
+}
+
+function normalizeQuietHours(raw) {
+  if (raw === undefined) return undefined;
+  if (raw === null) return null;
+  if (!isRecord(raw)) fail('schedules/invalid-quiet-hours', 'quietHours must be null or {start,end}', 400, { field: 'quietHours' });
+  for (const key of Object.keys(raw)) {
+    if (!['start', 'end'].includes(key) && raw[key] !== undefined) {
+      fail('schedules/invalid-quiet-hours', 'quietHours accepts only start and end', 400, { field: `quietHours.${key}` });
+    }
+  }
+  const pattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (typeof raw.start !== 'string' || !pattern.test(raw.start) || typeof raw.end !== 'string' || !pattern.test(raw.end)) {
+    fail('schedules/invalid-quiet-hours', 'quietHours.start and quietHours.end must be HH:MM (00:00-23:59)', 400, { field: 'quietHours' });
+  }
+  if (raw.start === raw.end) {
+    fail('schedules/invalid-quiet-hours', 'quietHours.start and quietHours.end must differ', 400, { field: 'quietHours' });
+  }
+  return { start: raw.start, end: raw.end };
+}
+
+/** Validate and fill defaults for the strict structured recurrence rule. */
+export function normalizeRecurrenceRule(raw, startsAtMs, timeZone) {
+  if (!isRecord(raw)) fail('schedules/invalid-recurrence', 'recurrence must be an object', 400, { field: 'recurrence' });
+  const allowed = new Set(['freq', 'interval', 'hour', 'minute', 'daysOfWeek', 'dayOfMonth']);
+  for (const key of Object.keys(raw)) {
+    if (!allowed.has(key) && raw[key] !== undefined) {
+      fail('schedules/invalid-recurrence', `unknown recurrence field "${key}"`, 400, { field: `recurrence.${key}` });
+    }
+  }
+  const freq = raw.freq;
+  if (typeof freq !== 'string' || !SCHEDULE_FREQUENCIES.includes(freq)) {
+    fail('schedules/invalid-recurrence', `recurrence.freq must be one of ${SCHEDULE_FREQUENCIES.join(', ')}`, 400, { field: 'recurrence.freq' });
+  }
+  const interval = raw.interval === undefined || raw.interval === null ? 1 : raw.interval;
+  if (!Number.isInteger(interval) || interval < 1 || interval > 10000) {
+    fail('schedules/invalid-recurrence', 'recurrence.interval must be an integer between 1 and 10000', 400, { field: 'recurrence.interval' });
+  }
+  if (freq === 'hourly') {
+    for (const field of ['hour', 'minute', 'daysOfWeek', 'dayOfMonth']) {
+      if (raw[field] !== undefined && raw[field] !== null) {
+        fail('schedules/invalid-recurrence', `recurrence.${field} is not valid for an hourly recurrence`, 400, { field: `recurrence.${field}` });
+      }
+    }
+    return { freq: 'hourly', interval };
+  }
+  const local = localTimeParts(startsAtMs, timeZone);
+  const hour = raw.hour === undefined || raw.hour === null ? local.hour : raw.hour;
+  const minute = raw.minute === undefined || raw.minute === null ? local.minute : raw.minute;
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    fail('schedules/invalid-recurrence', 'recurrence.hour must be an integer between 0 and 23', 400, { field: 'recurrence.hour' });
+  }
+  if (!Number.isInteger(minute) || minute < 0 || minute > 59) {
+    fail('schedules/invalid-recurrence', 'recurrence.minute must be an integer between 0 and 59', 400, { field: 'recurrence.minute' });
+  }
+  if (freq === 'daily') {
+    for (const field of ['daysOfWeek', 'dayOfMonth']) {
+      if (raw[field] !== undefined && raw[field] !== null) {
+        fail('schedules/invalid-recurrence', `recurrence.${field} is not valid for a daily recurrence`, 400, { field: `recurrence.${field}` });
+      }
+    }
+    return { freq: 'daily', interval, hour, minute };
+  }
+  if (freq === 'weekly') {
+    if (raw.dayOfMonth !== undefined && raw.dayOfMonth !== null) {
+      fail('schedules/invalid-recurrence', 'recurrence.dayOfMonth is not valid for a weekly recurrence', 400, { field: 'recurrence.dayOfMonth' });
+    }
+    let days = raw.daysOfWeek;
+    if (days === undefined || days === null) days = [local.weekday];
+    if (!Array.isArray(days) || days.length === 0 || days.length > 7
+      || days.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) {
+      fail('schedules/invalid-recurrence', 'recurrence.daysOfWeek must be a non-empty array of integers 0-6 (0 = Sunday)', 400, { field: 'recurrence.daysOfWeek' });
+    }
+    const unique = [...new Set(days)].sort((a, b) => a - b);
+    return { freq: 'weekly', interval, hour, minute, daysOfWeek: unique };
+  }
+  // monthly
+  if (raw.daysOfWeek !== undefined && raw.daysOfWeek !== null) {
+    fail('schedules/invalid-recurrence', 'recurrence.daysOfWeek is not valid for a monthly recurrence', 400, { field: 'recurrence.daysOfWeek' });
+  }
+  const dayOfMonth = raw.dayOfMonth === undefined || raw.dayOfMonth === null ? local.day : raw.dayOfMonth;
+  if (!Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 31) {
+    fail('schedules/invalid-recurrence', 'recurrence.dayOfMonth must be an integer between 1 and 31', 400, { field: 'recurrence.dayOfMonth' });
+  }
+  return { freq: 'monthly', interval, hour, minute, dayOfMonth };
+}
+
+const parseJsonOr = (text, fallback) => {
+  try { const value = JSON.parse(text); return value ?? fallback; } catch { return fallback; }
+};
+
+function jsonEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+// ---------------------------------------------------------------------------
+// Service
+// ---------------------------------------------------------------------------
+
+export class ScheduleService {
+  /**
+   * @param {object} db openStore() SQLite handle with migration 0067 applied.
+   * @param {object} [options]
+   * @param {() => (number|string|Date)} [options.clock] deterministic clock seam.
+   * @param {number} [options.lateGraceMs] occurrences overdue by more than this are
+   *   missed-run candidates (default 60s). Set to 0 to treat every past-due
+   *   unprocessed occurrence as missed (useful in tests).
+   * @param {(input:object)=>object|boolean|null} [options.authorizeSharedActor]
+   *   optional w58 shared-actor adapter (same shape as GoalService): consulted
+   *   only when the user has a normalized account without an active workspace
+   *   organization membership. Callers wire it to an explicit DB-derived share
+   *   grant; it never writes membership and absence fails closed.
+   */
+  constructor(db, options = {}) {
+    if (!db || typeof db.prepare !== 'function' || typeof db.exec !== 'function') {
+      fail('schedules/invalid-store', 'ScheduleService requires a SQLite store handle', 500);
+    }
+    if (options.authorizeSharedActor != null && typeof options.authorizeSharedActor !== 'function') {
+      fail('schedules/invalid-option', 'authorizeSharedActor must be a function', 500);
+    }
+    const lateGrace = options.lateGraceMs ?? SCHEDULE_DEFAULT_LATE_GRACE_MS;
+    if (!Number.isFinite(lateGrace) || lateGrace < 0) {
+      fail('schedules/invalid-option', 'lateGraceMs must be a non-negative finite number', 500);
+    }
+    this.db = db;
+    this.authorizeSharedActor = options.authorizeSharedActor ?? null;
+    this.lateGraceMs = Math.floor(lateGrace);
+    const clock = typeof options.clock === 'function' ? options.clock
+      : (typeof options.now === 'function' ? options.now : () => Date.now());
+    this.clock = clock;
+  }
+
+  // ----- basic helpers ---------------------------------------------------------------
+
+  #clockMs() {
+    const value = this.clock();
+    const ms = value instanceof Date ? value.getTime()
+      : (typeof value === 'number' ? value : (typeof value === 'string' ? Date.parse(value) : NaN));
+    if (!Number.isFinite(ms)) fail('schedules/invalid-clock', 'clock must return a valid Date, epoch ms or ISO string', 500);
+    return ms;
+  }
+
+  #newId(prefix) { return `${prefix}_${randomBytes(12).toString('hex')}`; }
+
+  #transaction(work) {
+    if (this.db.isTransaction === true) return work();
+    this.db.exec('BEGIN IMMEDIATE');
+    try { const result = work(); this.db.exec('COMMIT'); return result; }
+    catch (error) { try { this.db.exec('ROLLBACK'); } catch { /* no transaction active */ } throw error; }
+  }
+
+  #row(scheduleId) { return this.db.prepare('SELECT * FROM schedules WHERE id = ?').get(scheduleId) ?? null; }
+
+  #requireSchedule(scheduleId) {
+    const id = idField(scheduleId, 'scheduleId');
+    const row = this.#row(id);
+    if (!row) fail('schedules/not-found', 'schedule not found', 404, { scheduleId: id });
+    return row;
+  }
+
+  /**
+   * Fresh DB membership for a workspace (same legacy + normalized rules as
+   * GoalService). Shared accounts are admitted only through the default-off
+   * authorizeSharedActor adapter. Never trusts a caller-supplied tenant/role.
+   */
+  #membership(userId, workspaceId, projectId = null) {
+    if (typeof userId !== 'string' || !userId) return null;
+    const row = this.db.prepare(`SELECT w.id AS workspace_id, w.org_id AS org_id, o.tenant_id AS tenant_id,
+        u.id AS user_id, u.status AS user_status, u.role AS user_role, u.tenant_id AS user_tenant_id,
+        om.org_role AS legacy_role
+      FROM workspaces w
+      JOIN organizations o ON o.id = w.org_id
+      JOIN users u ON u.id = ?
+      LEFT JOIN org_members om ON om.org_id = w.org_id AND om.user_id = u.id
+      WHERE w.id = ?`).get(userId, workspaceId);
+    if (!row || row.user_status !== 'active' || row.user_tenant_id !== row.tenant_id) return null;
+    const account = this.db.prepare('SELECT id, status FROM shall_accounts WHERE user_id = ?').get(userId);
+    if (account) {
+      if (account.status !== 'active') return null;
+      const membership = this.db.prepare('SELECT id, status FROM shall_account_memberships WHERE account_id = ? AND organization_id = ?').get(account.id, row.org_id);
+      if (!membership || membership.status !== 'active') return this.#sharedMembership(row, userId, workspaceId, projectId);
+      const roles = this.db.prepare('SELECT role FROM shall_account_membership_roles WHERE membership_id = ?').all(membership.id).map((r) => r.role);
+      return { ...row, roles, admin: roles.includes('org_owner') || roles.includes('org_admin') || row.user_role === 'platform_admin' };
+    }
+    if (!row.legacy_role) return null;
+    const roles = [row.legacy_role];
+    return { ...row, roles, admin: roles.includes('org_owner') || roles.includes('org_admin') || row.user_role === 'platform_admin' };
+  }
+
+  #sharedMembership(row, userId, workspaceId, projectId) {
+    if (typeof this.authorizeSharedActor !== 'function') return null;
+    let shared;
+    try {
+      shared = this.authorizeSharedActor(Object.freeze({
+        userId, workspaceId, projectId: typeof projectId === 'string' && projectId ? projectId : null,
+        organizationId: row.org_id, tenantId: row.tenant_id,
+      }));
+    } catch { return null; }
+    if (shared === true) return { ...row, roles: [], admin: false };
+    if (!shared || typeof shared !== 'object' || Array.isArray(shared)) return null;
+    const roles = Array.isArray(shared.roles) ? shared.roles.filter((role) => typeof role === 'string') : [];
+    return { ...row, roles, admin: shared.admin === true };
+  }
+
+  /** Read access: an active member of the schedule's workspace (or shared actor). Non-members see not-found. */
+  #accessible(scheduleRow, actorId) {
+    if (typeof actorId !== 'string' || !actorId) fail('schedules/invalid-input', 'actorId is required', 400, { field: 'actorId' });
+    const membership = this.#membership(actorId, scheduleRow.workspace_id, scheduleRow.project_id ?? null);
+    if (!membership) fail('schedules/not-found', 'schedule not found', 404, { scheduleId: scheduleRow.id });
+    return membership;
+  }
+
+  #scopeForInput(input, actorId) {
+    const projectId = typeof input.projectId === 'string' && input.projectId.trim() ? input.projectId.trim() : null;
+    let workspaceId = typeof input.workspaceId === 'string' && input.workspaceId.trim() ? input.workspaceId.trim() : null;
+    if (projectId) {
+      const project = this.db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(projectId);
+      if (!project) fail('schedules/project-not-found', 'project not found', 404, { projectId });
+      if (workspaceId && workspaceId !== project.workspace_id) {
+        fail('schedules/workspace-project-mismatch', 'workspaceId does not match the workspace of the named project', 409, { workspaceId, projectId });
+      }
+      workspaceId = project.workspace_id;
+    }
+    if (!workspaceId) fail('schedules/workspace-required', 'workspaceId or projectId is required', 400, { field: 'workspaceId' });
+    const membership = this.#membership(actorId, workspaceId, projectId);
+    if (!membership) fail('schedules/workspace-not-found', 'workspace not found for this actor', 404, { workspaceId });
+    return { workspaceId, projectId, membership };
+  }
+
+  #parsed(row) {
+    return {
+      recurrence: parseJsonOr(row.recurrence_json, null),
+      quietHours: row.quiet_hours_json ? parseJsonOr(row.quiet_hours_json, null) : null,
+    };
+  }
+
+  #statusOf(row, nowMs) {
+    if (row.deleted_at) return 'deleted';
+    if (row.state === 'paused') return 'paused';
+    if (row.expires_at && nowMs >= Date.parse(row.expires_at)) return 'expired';
+    return 'active';
+  }
+
+  #occurrenceView(row) {
+    return {
+      id: row.id, scheduleId: row.schedule_id, nominalAt: row.nominal_at, scheduledFor: row.scheduled_for,
+      status: row.status, catchUp: Boolean(row.catch_up), createdAt: row.created_at,
+      updatedAt: row.updated_at, completedAt: row.completed_at ?? null,
+    };
+  }
+
+  #runView(row) {
+    return {
+      id: row.id, scheduleId: row.schedule_id, occurrenceId: row.occurrence_id, attempt: row.attempt,
+      status: row.status, idempotencyKey: row.idempotency_key, catchUp: Boolean(row.catch_up),
+      requiresApproval: Boolean(row.requires_approval), queuedAt: row.queued_at,
+      startedAt: row.started_at ?? null, finishedAt: row.finished_at ?? null, error: row.error ?? null,
+    };
+  }
+
+  #eventView(row) {
+    return {
+      id: row.id, scheduleId: row.schedule_id, occurrenceId: row.occurrence_id ?? null,
+      runId: row.run_id ?? null, type: row.type, actorUserId: row.actor_user_id ?? null,
+      detail: parseJsonOr(row.detail_json, {}), createdAt: row.created_at,
+    };
+  }
+
+  #event(schedule, type, detail = {}, actorId = null, occurrenceId = null, runId = null, at = null) {
+    const id = this.#newId('sevt');
+    const createdAt = at ?? iso(this.#clockMs());
+    const payload = { scheduleId: schedule.id, workspaceId: schedule.workspace_id, ...detail };
+    this.db.prepare(`INSERT INTO schedule_events (id, schedule_id, occurrence_id, run_id, type, actor_user_id, detail_json, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, schedule.id, occurrenceId, runId, type, actorId ?? null, JSON.stringify(payload), createdAt);
+    this.db.prepare(`INSERT INTO audit_events (id, ts, tenant_id, user_id, project_id, action, payload_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, createdAt, schedule.tenant_id, actorId ?? null, schedule.project_id ?? null,
+        `${SCHEDULE_AUDIT_PREFIX}${type}`, JSON.stringify(payload));
+    return id;
+  }
+
+  /** Next `count` occurrences (from an inclusive effective-time floor), respecting owner skips. */
+  #upcomingSlots(row, fromMs, count) {
+    const parsed = this.#parsed(row);
+    const rows = this.db.prepare('SELECT id, nominal_at, scheduled_for, status, catch_up FROM schedule_occurrences WHERE schedule_id = ?').all(row.id);
+    const byId = new Map(rows.map((entry) => [entry.id, entry]));
+    // Only an explicit owner skip suppresses a future grid slot. Rows that were
+    // cancelled by a rule edit can be reinstated when the current rule yields
+    // the same occurrence id again.
+    const skipIds = new Set(rows.filter((entry) => entry.status === 'skipped').map((entry) => entry.id));
+    const startsAtMs = Date.parse(row.starts_at);
+    const expiresAtMs = row.expires_at ? Date.parse(row.expires_at) : null;
+    const { slots } = enumerateOccurrenceSlots({
+      timeZone: row.timezone, recurrence: parsed.recurrence, startsAtMs, expiresAtMs,
+      quietHours: parsed.quietHours, notBeforeMs: fromMs, count, scheduleId: row.id, skipIds,
+    });
+    return slots.map((slot) => {
+      const existing = byId.get(slot.occurrenceId);
+      return {
+        ...slot,
+        persistedStatus: existing?.status ?? null,
+        catchUp: existing ? Boolean(existing.catch_up) : false,
+      };
+    });
+  }
+
+  #view(row, nowMs) {
+    const parsed = this.#parsed(row);
+    const status = this.#statusOf(row, nowMs);
+    return {
+      id: row.id, ownerUserId: row.owner_user_id, tenantId: row.tenant_id,
+      workspaceId: row.workspace_id, projectId: row.project_id ?? null,
+      title: row.title, instructions: row.instructions ?? null,
+      timezone: row.timezone, recurrence: parsed.recurrence,
+      startsAt: row.starts_at, expiresAt: row.expires_at ?? null,
+      quietHours: parsed.quietHours,
+      actionSafety: row.action_safety, overlapPolicy: row.overlap_policy,
+      failurePolicy: row.failure_policy, failureMaxRetries: row.failure_max_retries,
+      missedRunPolicy: row.missed_run_policy, state: row.state,
+      status,
+      pausedAt: row.paused_at ?? null, pausedBy: row.paused_by ?? null, pauseReason: row.pause_reason ?? null,
+      revision: row.revision, createdAt: row.created_at, updatedAt: row.updated_at,
+      deletedAt: row.deleted_at ?? null, deletedBy: row.deleted_by ?? null,
+      nextOccurrences: status === 'deleted' ? [] : this.#upcomingSlots(row, nowMs, SCHEDULE_PENDING_AHEAD),
+    };
+  }
+
+  #insertOccurrenceIfMissing(scheduleId, slot, nowIso) {
+    const existing = this.db.prepare('SELECT id, status FROM schedule_occurrences WHERE id = ?').get(slot.occurrenceId);
+    if (existing) return existing;
+    this.db.prepare(`INSERT INTO schedule_occurrences
+        (id, schedule_id, nominal_at, scheduled_for, status, catch_up, created_at, updated_at, completed_at)
+        VALUES (?, ?, ?, ?, 'pending', 0, ?, ?, NULL)`)
+      .run(slot.occurrenceId, scheduleId, slot.nominalAt, slot.scheduledFor, nowIso, nowIso);
+    return { id: slot.occurrenceId, status: 'pending' };
+  }
+
+  /** Persist the next 3 upcoming occurrences (materializing pending rows idempotently). */
+  #ensureUpcoming(row, nowMs) {
+    if (!row || row.deleted_at) return [];
+    const nowIso = iso(nowMs);
+    const slots = this.#upcomingSlots(row, nowMs, SCHEDULE_PENDING_AHEAD);
+    for (const slot of slots) {
+      const existing = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(slot.occurrenceId);
+      if (!existing) {
+        this.#insertOccurrenceIfMissing(row.id, slot, nowIso);
+        continue;
+      }
+      if (existing.status === 'pending' && existing.scheduled_for !== slot.scheduledFor) {
+        this.db.prepare('UPDATE schedule_occurrences SET scheduled_for = ?, updated_at = ? WHERE id = ? AND status = ?')
+          .run(slot.scheduledFor, nowIso, existing.id, 'pending');
+      } else if (existing.status === 'cancelled') {
+        // A rule edit cancelled this pending row; a later edit made the same
+        // grid slot valid again. Reinstating is a forward status transition.
+        this.db.prepare(`UPDATE schedule_occurrences SET status = 'pending', scheduled_for = ?, catch_up = 0,
+            completed_at = NULL, updated_at = ? WHERE id = ? AND status = 'cancelled'`)
+          .run(slot.scheduledFor, nowIso, existing.id);
+        this.#event(row, 'reinstated', { occurrenceId: existing.id, scheduledFor: slot.scheduledFor }, null, existing.id, null, nowIso);
+      }
+    }
+    return slots;
+  }
+
+  #reconcilePending(row, nowMs) {
+    const nowIso = iso(nowMs);
+    const pending = this.db.prepare("SELECT id, scheduled_for FROM schedule_occurrences WHERE schedule_id = ? AND status = 'pending'").all(row.id);
+    const keep = new Set(this.#upcomingSlots(row, nowMs, SCHEDULE_PENDING_AHEAD).map((slot) => slot.occurrenceId));
+    for (const entry of pending) {
+      if (keep.has(entry.id)) continue;
+      this.db.prepare(`UPDATE schedule_occurrences SET status = 'cancelled', completed_at = ?, updated_at = ?
+        WHERE id = ? AND status = 'pending'`).run(nowIso, nowIso, entry.id);
+      this.#event(row, 'cancelled', { reason: 'rescheduled', scheduledFor: entry.scheduled_for }, null, entry.id, null, nowIso);
+    }
+  }
+
+  // ----- create / read ---------------------------------------------------------------
+
+  create(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'schedule input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    const { workspaceId, projectId, membership } = this.#scopeForInput(input, actorId);
+    const requestKey = input.idempotencyKey === undefined || input.idempotencyKey === null
+      ? null : textField(input.idempotencyKey, 'idempotencyKey', { max: 160 });
+    if (requestKey) {
+      const existing = this.db.prepare('SELECT * FROM schedules WHERE owner_user_id = ? AND request_key = ?').get(actorId, requestKey);
+      if (existing) return { ...this.#view(existing, nowMs), deduplicated: true };
+    }
+    const title = textField(input.title, 'title', { required: true, max: 200 });
+    const instructions = input.instructions === undefined || input.instructions === null
+      ? null : textField(input.instructions, 'instructions', { max: 8000 });
+    const timezone = timeZoneField(input.timezone);
+    const startsAtMs = input.startsAt === undefined || input.startsAt === null ? nowMs : instantField(input.startsAt, 'startsAt', { required: true });
+    const expiresAtMs = instantField(input.expiresAt, 'expiresAt');
+    if (expiresAtMs != null && expiresAtMs <= startsAtMs) {
+      fail('schedules/invalid-input', 'expiresAt must be after startsAt', 400, { field: 'expiresAt' });
+    }
+    const recurrence = normalizeRecurrenceRule(input.recurrence, startsAtMs, timezone);
+    const quietHours = normalizeQuietHours(input.quietHours) ?? null;
+    const actionSafety = enumField(input.actionSafety, 'actionSafety', SCHEDULE_ACTION_SAFETY, 'safe');
+    const overlapPolicy = enumField(input.overlapPolicy, 'overlapPolicy', SCHEDULE_OVERLAP_POLICIES, 'skip');
+    const failurePolicy = enumField(input.failurePolicy, 'failurePolicy', SCHEDULE_FAILURE_POLICIES, 'retry');
+    const failureMaxRetries = input.failureMaxRetries === undefined || input.failureMaxRetries === null ? 1 : input.failureMaxRetries;
+    if (!Number.isInteger(failureMaxRetries) || failureMaxRetries < 0 || failureMaxRetries > 10) {
+      fail('schedules/invalid-input', 'failureMaxRetries must be an integer between 0 and 10', 400, { field: 'failureMaxRetries' });
+    }
+    const missedRunPolicy = enumField(input.missedRunPolicy, 'missedRunPolicy', SCHEDULE_MISSED_RUN_POLICIES, 'catch_up_once');
+    if (actionSafety === 'external_write' && overlapPolicy === 'replace') {
+      fail('schedules/unsafe-policy', 'overlapPolicy "replace" is only allowed for safe tasks', 400, { field: 'overlapPolicy' });
+    }
+    const scheduleId = this.#newId('sched');
+    return this.#transaction(() => {
+      this.db.prepare(`INSERT INTO schedules
+          (id, owner_user_id, tenant_id, workspace_id, project_id, title, instructions, timezone, recurrence_json,
+           starts_at, expires_at, quiet_hours_json, action_safety, overlap_policy, failure_policy,
+           failure_max_retries, missed_run_policy, state, revision, request_key, created_by, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?, ?)`)
+        .run(scheduleId, actorId, membership.tenant_id, workspaceId, projectId, title, instructions, timezone,
+          JSON.stringify(recurrence), iso(startsAtMs), expiresAtMs == null ? null : iso(expiresAtMs),
+          quietHours == null ? null : JSON.stringify(quietHours), actionSafety, overlapPolicy, failurePolicy,
+          failureMaxRetries, missedRunPolicy, requestKey, actorId, nowIso, nowIso);
+      const row = this.#row(scheduleId);
+      this.#event(row, 'created', {
+        revision: 1, title, timezone, actionSafety, overlapPolicy, missedRunPolicy,
+        startsAt: row.starts_at, expiresAt: row.expires_at ?? null,
+      }, actorId, null, null, nowIso);
+      this.#ensureUpcoming(row, nowMs);
+      return { ...this.#view(this.#row(scheduleId), nowMs), deduplicated: false };
+    });
+  }
+
+  /** Read one schedule (including soft-deleted history) for an authorized member. */
+  get(input = {}) {
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    return this.#view(row, this.#clockMs());
+  }
+
+  list(input = {}) {
+    const actorId = idField(input.actorId, 'actorId');
+    const nowMs = this.#clockMs();
+    const stateFilter = input.state === undefined || input.state === null || input.state === ''
+      ? null : String(input.state);
+    const allowedStates = new Set([...SCHEDULE_STATUSES, 'all']);
+    if (stateFilter && !allowedStates.has(stateFilter)) {
+      fail('schedules/invalid-input', `state must be one of ${[...allowedStates].join(', ')}`, 400, { field: 'state' });
+    }
+    const includeDeleted = input.includeDeleted === true || stateFilter === 'deleted';
+    let workspaceId = typeof input.workspaceId === 'string' && input.workspaceId.trim() ? input.workspaceId.trim() : null;
+    let projectId = typeof input.projectId === 'string' && input.projectId.trim() ? input.projectId.trim() : null;
+    if (projectId && !workspaceId) {
+      const project = this.db.prepare('SELECT workspace_id FROM projects WHERE id = ?').get(projectId);
+      if (!project) fail('schedules/project-not-found', 'project not found', 404, { projectId });
+      workspaceId = project.workspace_id;
+    }
+    if (workspaceId) {
+      const membership = this.#membership(actorId, workspaceId, projectId);
+      if (!membership) fail('schedules/workspace-not-found', 'workspace not found for this actor', 404, { workspaceId });
+    }
+    const rows = this.db.prepare('SELECT * FROM schedules ORDER BY updated_at DESC, id ASC').all();
+    const items = [];
+    for (const row of rows) {
+      if (row.deleted_at && !includeDeleted) continue;
+      if (workspaceId && row.workspace_id !== workspaceId) continue;
+      if (projectId && (row.project_id ?? null) !== projectId) continue;
+      if (input.ownerUserId != null && row.owner_user_id !== input.ownerUserId) continue;
+      const status = this.#statusOf(row, nowMs);
+      if (stateFilter && stateFilter !== 'all' && status !== stateFilter) continue;
+      if (!includeDeleted && status === 'deleted') continue;
+      if (!this.#membership(actorId, row.workspace_id, row.project_id ?? null)) continue;
+      items.push(this.#view(row, nowMs));
+    }
+    return { items, total: items.length };
+  }
+
+  /** Stateless next-N preview for a proposed rule; same validation as create. */
+  preview(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'preview input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    this.#scopeForInput(input, actorId);
+    const nowMs = this.#clockMs();
+    const timezone = timeZoneField(input.timezone);
+    const startsAtMs = input.startsAt === undefined || input.startsAt === null ? nowMs : instantField(input.startsAt, 'startsAt', { required: true });
+    const expiresAtMs = instantField(input.expiresAt, 'expiresAt');
+    if (expiresAtMs != null && expiresAtMs <= startsAtMs) {
+      fail('schedules/invalid-input', 'expiresAt must be after startsAt', 400, { field: 'expiresAt' });
+    }
+    const recurrence = normalizeRecurrenceRule(input.recurrence, startsAtMs, timezone);
+    const quietHours = normalizeQuietHours(input.quietHours) ?? null;
+    const fromMs = input.from === undefined || input.from === null ? nowMs : instantField(input.from, 'from', { required: true });
+    const count = input.count === undefined || input.count === null ? SCHEDULE_DEFAULT_PREVIEW_COUNT : input.count;
+    if (!Number.isInteger(count) || count < 1 || count > SCHEDULE_MAX_PREVIEW_COUNT) {
+      fail('schedules/invalid-input', `count must be an integer between 1 and ${SCHEDULE_MAX_PREVIEW_COUNT}`, 400, { field: 'count' });
+    }
+    const { slots, truncated } = enumerateOccurrenceSlots({
+      timeZone: timezone, recurrence, startsAtMs, expiresAtMs, quietHours,
+      notBeforeMs: fromMs, count,
+    });
+    return { timezone, from: iso(fromMs), count, occurrences: slots, truncated };
+  }
+
+  // ----- update / state transitions ------------------------------------------------
+
+  #checkExpectedRevision(row, expectedRevision) {
+    if (expectedRevision === undefined || expectedRevision === null) return;
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 1) {
+      fail('schedules/invalid-input', 'expectedRevision must be a positive integer', 400, { field: 'expectedRevision' });
+    }
+    if (row.revision !== expectedRevision) {
+      fail('schedules/stale-revision', 'the schedule changed since it was read', 409, {
+        expectedRevision, revision: row.revision,
+      });
+    }
+  }
+
+  update(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'update input must be an object');
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot be updated', 409, { scheduleId: row.id });
+    this.#checkExpectedRevision(row, input.expectedRevision);
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    const has = (key) => hasOwn(input, key) && input[key] !== undefined;
+    const updatable = ['title', 'instructions', 'timezone', 'recurrence', 'startsAt', 'expiresAt', 'quietHours',
+      'actionSafety', 'overlapPolicy', 'failurePolicy', 'failureMaxRetries', 'missedRunPolicy'];
+    if (!updatable.some(has)) fail('schedules/invalid-input', 'no updatable field was provided', 400);
+    const parsed = this.#parsed(row);
+    const title = has('title') ? textField(input.title, 'title', { required: true, max: 200 }) : row.title;
+    const instructions = has('instructions')
+      ? (input.instructions === null ? null : textField(input.instructions, 'instructions', { max: 8000 }))
+      : (row.instructions ?? null);
+    const timezone = has('timezone') ? timeZoneField(input.timezone) : row.timezone;
+    const startsAtMs = has('startsAt') ? instantField(input.startsAt, 'startsAt', { required: true }) : Date.parse(row.starts_at);
+    const expiresAtMs = has('expiresAt')
+      ? instantField(input.expiresAt, 'expiresAt') : (row.expires_at ? Date.parse(row.expires_at) : null);
+    if (expiresAtMs != null && expiresAtMs <= startsAtMs) {
+      fail('schedules/invalid-input', 'expiresAt must be after startsAt', 400, { field: 'expiresAt' });
+    }
+    const quietHours = has('quietHours') ? (normalizeQuietHours(input.quietHours) ?? null) : parsed.quietHours;
+    const recurrence = has('recurrence')
+      ? normalizeRecurrenceRule(input.recurrence, startsAtMs, timezone)
+      : parsed.recurrence;
+    // If only startsAt/timezone changed, the stored normalized rule is already
+    // explicit (hour/minute/day defaults are stored), so it is reused as-is.
+    const actionSafety = has('actionSafety') ? enumField(input.actionSafety, 'actionSafety', SCHEDULE_ACTION_SAFETY, 'safe') : row.action_safety;
+    const overlapPolicy = has('overlapPolicy') ? enumField(input.overlapPolicy, 'overlapPolicy', SCHEDULE_OVERLAP_POLICIES, 'skip') : row.overlap_policy;
+    const failurePolicy = has('failurePolicy') ? enumField(input.failurePolicy, 'failurePolicy', SCHEDULE_FAILURE_POLICIES, 'retry') : row.failure_policy;
+    const failureMaxRetries = has('failureMaxRetries')
+      ? input.failureMaxRetries : row.failure_max_retries;
+    if (!Number.isInteger(failureMaxRetries) || failureMaxRetries < 0 || failureMaxRetries > 10) {
+      fail('schedules/invalid-input', 'failureMaxRetries must be an integer between 0 and 10', 400, { field: 'failureMaxRetries' });
+    }
+    const missedRunPolicy = has('missedRunPolicy')
+      ? enumField(input.missedRunPolicy, 'missedRunPolicy', SCHEDULE_MISSED_RUN_POLICIES, 'catch_up_once')
+      : row.missed_run_policy;
+    if (actionSafety === 'external_write' && overlapPolicy === 'replace') {
+      fail('schedules/unsafe-policy', 'overlapPolicy "replace" is only allowed for safe tasks', 400, { field: 'overlapPolicy' });
+    }
+    const shapeChanged = timezone !== row.timezone
+      || !jsonEqual(recurrence, parsed.recurrence)
+      || startsAtMs !== Date.parse(row.starts_at)
+      || expiresAtMs !== (row.expires_at ? Date.parse(row.expires_at) : null)
+      || !jsonEqual(quietHours, parsed.quietHours);
+    return this.#transaction(() => {
+      const result = this.db.prepare(`UPDATE schedules SET title = ?, instructions = ?, timezone = ?, recurrence_json = ?,
+          starts_at = ?, expires_at = ?, quiet_hours_json = ?, action_safety = ?, overlap_policy = ?,
+          failure_policy = ?, failure_max_retries = ?, missed_run_policy = ?, revision = revision + 1, updated_at = ?
+        WHERE id = ? AND revision = ?`)
+        .run(title, instructions, timezone, JSON.stringify(recurrence), iso(startsAtMs),
+          expiresAtMs == null ? null : iso(expiresAtMs), quietHours == null ? null : JSON.stringify(quietHours),
+          actionSafety, overlapPolicy, failurePolicy, failureMaxRetries, missedRunPolicy, nowIso, row.id, row.revision);
+      if (Number(result.changes) !== 1) {
+        fail('schedules/stale-revision', 'the schedule changed since it was read', 409, { scheduleId: row.id });
+      }
+      let updated = this.#row(row.id);
+      if (shapeChanged) this.#reconcilePending(updated, nowMs);
+      updated = this.#row(row.id);
+      this.#ensureUpcoming(updated, nowMs);
+      this.#event(updated, 'updated', {
+        revision: updated.revision,
+        changed: updatable.filter(has),
+        ruleChanged: shapeChanged,
+      }, actorId, null, null, nowIso);
+      return this.#view(this.#row(row.id), nowMs);
+    });
+  }
+
+  pause(input = {}) {
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot be paused', 409, { scheduleId: row.id });
+    this.#checkExpectedRevision(row, input.expectedRevision);
+    const reason = input.reason === undefined || input.reason === null ? null : textField(input.reason, 'reason', { max: 500 });
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    if (row.state === 'paused') return this.#view(row, nowMs); // idempotent
+    return this.#transaction(() => {
+      const result = this.db.prepare(`UPDATE schedules SET state = 'paused', paused_at = ?, paused_by = ?, pause_reason = ?,
+          revision = revision + 1, updated_at = ? WHERE id = ? AND revision = ? AND state = 'active'`)
+        .run(nowIso, actorId, reason, nowIso, row.id, row.revision);
+      if (Number(result.changes) !== 1) fail('schedules/stale-revision', 'the schedule changed since it was read', 409, { scheduleId: row.id });
+      const updated = this.#row(row.id);
+      this.#event(updated, 'paused', { revision: updated.revision, reason }, actorId, null, null, nowIso);
+      return this.#view(updated, nowMs);
+    });
+  }
+
+  resume(input = {}) {
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot be resumed', 409, { scheduleId: row.id });
+    this.#checkExpectedRevision(row, input.expectedRevision);
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    if (row.state === 'active') return this.#view(row, nowMs); // idempotent
+    return this.#transaction(() => {
+      const result = this.db.prepare(`UPDATE schedules SET state = 'active', paused_at = NULL, paused_by = NULL,
+          pause_reason = NULL, revision = revision + 1, updated_at = ? WHERE id = ? AND revision = ? AND state = 'paused'`)
+        .run(nowIso, row.id, row.revision);
+      if (Number(result.changes) !== 1) fail('schedules/stale-revision', 'the schedule changed since it was read', 409, { scheduleId: row.id });
+      let updated = this.#row(row.id);
+      // Occurrences that became due while paused are recorded as missed: resume
+      // never replays paused backlog and never consumes a catch-up.
+      const dueWhilePaused = this.db.prepare(`SELECT * FROM schedule_occurrences
+        WHERE schedule_id = ? AND status = 'pending' AND scheduled_for <= ? ORDER BY scheduled_for ASC`).all(updated.id, nowIso);
+      for (const occurrence of dueWhilePaused) {
+        this.db.prepare(`UPDATE schedule_occurrences SET status = 'missed', completed_at = ?, updated_at = ?
+          WHERE id = ? AND status = 'pending'`).run(nowIso, nowIso, occurrence.id);
+        this.#event(updated, 'missed', { reason: 'paused', scheduledFor: occurrence.scheduled_for }, actorId, occurrence.id, null, nowIso);
+      }
+      this.#ensureUpcoming(updated, nowMs);
+      this.#event(this.#row(row.id), 'resumed', { revision: updated.revision }, actorId, null, null, nowIso);
+      updated = this.#row(row.id);
+      return this.#view(updated, nowMs);
+    });
+  }
+
+  /** Skip exactly one occurrence (by its unique occurrenceId). Idempotent. */
+  skip(input = {}) {
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    if (row.deleted_at) fail('schedules/deleted', 'a deleted schedule cannot skip an occurrence', 409, { scheduleId: row.id });
+    this.#checkExpectedRevision(row, input.expectedRevision);
+    const occurrenceId = idField(input.occurrenceId, 'occurrenceId', { max: 200 });
+    const occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ? AND schedule_id = ?').get(occurrenceId, row.id);
+    if (!occurrence) fail('schedules/occurrence-not-found', 'occurrence not found for this schedule', 404, { occurrenceId });
+    const nowMs = this.#clockMs();
+    const nowIso = iso(nowMs);
+    if (occurrence.status === 'skipped') {
+      return { schedule: this.#view(row, nowMs), occurrence: this.#occurrenceView(occurrence) };
+    }
+    if (!['pending', 'queued'].includes(occurrence.status)) {
+      fail('schedules/occurrence-not-skippable', `occurrence in status "${occurrence.status}" cannot be skipped`, 409, {
+        occurrenceId, status: occurrence.status,
+      });
+    }
+    return this.#transaction(() => {
+      if (occurrence.status === 'queued') {
+        this.db.prepare(`UPDATE schedule_runs SET status = 'cancelled', finished_at = ?, error = ?
+          WHERE occurrence_id = ? AND status = 'queued'`).run(nowIso, 'occurrence skipped by owner', occurrenceId);
+      }
+      this.db.prepare(`UPDATE schedule_occurrences SET status = 'skipped', completed_at = ?, updated_at = ?
+        WHERE id = ? AND status = ?`).run(nowIso, nowIso, occurrenceId, occurrence.status);
+      const updatedOccurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(occurrenceId);
+      const updatedSchedule = this.#row(row.id);
+      this.#ensureUpcoming(updatedSchedule, nowMs);
+      this.#event(updatedSchedule, 'skipped', {
+        occurrenceId, nominalAt: occurrence.nominal_at, scheduledFor: occurrence.scheduled_for,
+        previousStatus: occurrence.status,
+      }, actorId, occurrenceId, null, nowIso);
+      return { schedule: this.#view(this.#row(row.id), nowMs), occurrence: this.#occurrenceView(updatedOccurrence) };
+    });
+  }
+
+  delete(input = {}) {
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    this.#checkExpectedRevision(row, input.expectedRevision);
+    const nowMs = this.#clockMs();
+    if (row.deleted_at) return this.#view(row, nowMs); // idempotent
+    const nowIso = iso(nowMs);
+    const reason = input.reason === undefined || input.reason === null ? null : textField(input.reason, 'reason', { max: 500 });
+    return this.#transaction(() => {
+      const result = this.db.prepare(`UPDATE schedules SET deleted_at = ?, deleted_by = ?, revision = revision + 1, updated_at = ?
+        WHERE id = ? AND revision = ? AND deleted_at IS NULL`).run(nowIso, actorId, nowIso, row.id, row.revision);
+      if (Number(result.changes) !== 1) fail('schedules/stale-revision', 'the schedule changed since it was read', 409, { scheduleId: row.id });
+      const updated = this.#row(row.id);
+      const cancellable = this.db.prepare(`SELECT * FROM schedule_occurrences
+        WHERE schedule_id = ? AND status IN ('pending', 'queued') ORDER BY scheduled_for ASC`).all(row.id);
+      for (const occurrence of cancellable) {
+        this.db.prepare(`UPDATE schedule_runs SET status = 'cancelled', finished_at = ?, error = ?
+          WHERE occurrence_id = ? AND status = 'queued'`).run(nowIso, 'schedule deleted', occurrence.id);
+        this.db.prepare(`UPDATE schedule_occurrences SET status = 'cancelled', completed_at = ?, updated_at = ?
+          WHERE id = ? AND status IN ('pending', 'queued')`).run(nowIso, nowIso, occurrence.id);
+        this.#event(updated, 'cancelled', { reason: 'schedule_deleted', nominalAt: occurrence.nominal_at }, actorId, occurrence.id, null, nowIso);
+      }
+      this.#event(updated, 'deleted', { revision: updated.revision, reason, cancelledOccurrences: cancellable.length }, actorId, null, null, nowIso);
+      return this.#view(this.#row(row.id), nowMs);
+    });
+  }
+
+  history(input = {}) {
+    const actorId = idField(input.actorId, 'actorId');
+    const row = this.#requireSchedule(input.scheduleId);
+    this.#accessible(row, actorId);
+    const events = this.db.prepare('SELECT * FROM schedule_events WHERE schedule_id = ? ORDER BY created_at ASC, rowid ASC').all(row.id).map((entry) => this.#eventView(entry));
+    const occurrences = this.db.prepare('SELECT * FROM schedule_occurrences WHERE schedule_id = ? ORDER BY nominal_at ASC, rowid ASC').all(row.id).map((entry) => this.#occurrenceView(entry));
+    const runs = this.db.prepare('SELECT * FROM schedule_runs WHERE schedule_id = ? ORDER BY queued_at ASC, rowid ASC').all(row.id).map((entry) => this.#runView(entry));
+    return {
+      scheduleId: row.id, status: this.#statusOf(row, this.#clockMs()), revision: row.revision,
+      events, occurrences, runs,
+    };
+  }
+
+  // ----- deterministic tick: materialize due occurrences ----------------------------
+
+  /**
+   * Materialize all due occurrences at `now` (or the injected clock).
+   * Idempotent: re-running at the same instant creates no new occurrence or run.
+   */
+  tick(input = {}) {
+    if (!isRecord(input)) fail('schedules/invalid-input', 'tick input must be an object');
+    const nowMs = input.now === undefined || input.now === null ? this.#clockMs() : instantField(input.now, 'now', { required: true });
+    const nowIso = iso(nowMs);
+    return this.#transaction(() => {
+      const summary = {
+        now: nowIso, schedules: 0, scanned: 0, due: 0, queued: 0, missed: 0, expired: 0,
+        skippedOverlap: 0, superseded: 0, catchUps: 0, runsQueued: 0, truncated: 0,
+      };
+      const schedules = this.db.prepare(`SELECT * FROM schedules
+        WHERE deleted_at IS NULL AND state = 'active' ORDER BY updated_at ASC, id ASC`).all();
+      summary.schedules = schedules.length;
+      for (const schedule of schedules) {
+        const parsed = this.#parsed(schedule);
+        const startsAtMs = Date.parse(schedule.starts_at);
+        const expiresAtMs = schedule.expires_at ? Date.parse(schedule.expires_at) : null;
+        const last = this.db.prepare('SELECT MAX(nominal_at) AS max_nominal FROM schedule_occurrences WHERE schedule_id = ?').get(schedule.id);
+        const scanFromMs = last?.max_nominal ? Date.parse(last.max_nominal) : startsAtMs;
+        // Find any not-yet-ledgered occurrences with nominal <= now (a long sleep
+        // can pass more than the 3 pre-materialized pending occurrences).
+        const scan = enumerateOccurrenceSlots({
+          timeZone: schedule.timezone, recurrence: parsed.recurrence, startsAtMs, expiresAtMs,
+          quietHours: parsed.quietHours, notBeforeMs: scanFromMs, nominalMaxMs: nowMs,
+          count: SCHEDULE_MAX_MISSED_SCAN, scheduleId: schedule.id,
+        });
+        if (scan.truncated) {
+          summary.truncated += 1;
+          this.#event(schedule, 'scan_truncated', { limit: SCHEDULE_MAX_MISSED_SCAN }, null, null, null, nowIso);
+        }
+        for (const slot of scan.slots) {
+          this.#insertOccurrenceIfMissing(schedule.id, slot, nowIso);
+          summary.scanned += 1;
+        }
+        const dueRows = this.db.prepare(`SELECT * FROM schedule_occurrences
+          WHERE schedule_id = ? AND status = 'pending' AND scheduled_for <= ?
+          ORDER BY scheduled_for ASC, nominal_at ASC`).all(schedule.id, nowIso);
+        summary.due += dueRows.length;
+        const expiredNow = expiresAtMs != null && nowMs >= expiresAtMs;
+        const lateCutoff = nowMs - this.lateGraceMs;
+        const missedRows = [];
+        const onTimeRows = [];
+        for (const occurrence of dueRows) {
+          const scheduledMs = Date.parse(occurrence.scheduled_for);
+          if (expiredNow || (expiresAtMs != null && (scheduledMs >= expiresAtMs || Date.parse(occurrence.nominal_at) >= expiresAtMs))) {
+            this.#markExpired(schedule, occurrence, nowIso, summary);
+            continue;
+          }
+          if (scheduledMs < lateCutoff) missedRows.push(occurrence);
+          else onTimeRows.push(occurrence);
+        }
+        let catchUpRow = null;
+        if (missedRows.length > 0) {
+          if (schedule.action_safety === 'safe' && schedule.missed_run_policy === 'catch_up_once') {
+            catchUpRow = missedRows[missedRows.length - 1];
+            for (const occurrence of missedRows.slice(0, -1)) {
+              this.#markMissed(schedule, occurrence, nowIso, summary, 'missed_backlog');
+            }
+          } else {
+            const reason = schedule.action_safety === 'external_write' ? 'external_write_backlog' : 'missed_run_policy';
+            for (const occurrence of missedRows) this.#markMissed(schedule, occurrence, nowIso, summary, reason);
+          }
+        }
+        const eligible = catchUpRow ? [catchUpRow, ...onTimeRows] : onTimeRows;
+        for (const occurrence of eligible) {
+          this.#queueDueOccurrence(schedule, occurrence, occurrence === catchUpRow, nowIso, summary);
+        }
+        this.#ensureUpcoming(this.#row(schedule.id), nowMs);
+      }
+      return summary;
+    });
+  }
+
+  #markMissed(schedule, occurrence, nowIso, summary, reason) {
+    this.db.prepare(`UPDATE schedule_occurrences SET status = 'missed', completed_at = ?, updated_at = ?
+      WHERE id = ? AND status = 'pending'`).run(nowIso, nowIso, occurrence.id);
+    this.#event(schedule, 'missed', {
+      reason, nominalAt: occurrence.nominal_at, scheduledFor: occurrence.scheduled_for,
+    }, null, occurrence.id, null, nowIso);
+    summary.missed += 1;
+  }
+
+  #markExpired(schedule, occurrence, nowIso, summary) {
+    this.db.prepare(`UPDATE schedule_occurrences SET status = 'expired', completed_at = ?, updated_at = ?
+      WHERE id = ? AND status = 'pending'`).run(nowIso, nowIso, occurrence.id);
+    this.#event(schedule, 'expired', {
+      nominalAt: occurrence.nominal_at, scheduledFor: occurrence.scheduled_for,
+    }, null, occurrence.id, null, nowIso);
+    summary.expired += 1;
+  }
+
+  #queueDueOccurrence(schedule, occurrence, catchUp, nowIso, summary) {
+    const open = this.db.prepare(`SELECT id, status FROM schedule_occurrences
+      WHERE schedule_id = ? AND status IN ('queued', 'running') AND id <> ?`).all(schedule.id, occurrence.id);
+    if (open.length > 0) {
+      if (schedule.overlap_policy === 'skip') {
+        this.db.prepare(`UPDATE schedule_occurrences SET status = 'skipped_overlap', completed_at = ?, updated_at = ?
+          WHERE id = ? AND status = 'pending'`).run(nowIso, nowIso, occurrence.id);
+        this.#event(schedule, 'overlap_skipped', {
+          policy: 'skip', blockingOccurrenceIds: open.map((entry) => entry.id),
+          nominalAt: occurrence.nominal_at, catchUp: Boolean(catchUp),
+        }, null, occurrence.id, null, nowIso);
+        summary.skippedOverlap += 1;
+        return;
+      }
+      if (schedule.overlap_policy === 'replace') {
+        for (const blocking of open) {
+          this.db.prepare(`UPDATE schedule_runs SET status = 'cancelled', finished_at = ?, error = ?
+            WHERE occurrence_id = ? AND status IN ('queued', 'running')`)
+            .run(nowIso, 'superseded by overlap policy', blocking.id);
+          this.db.prepare(`UPDATE schedule_occurrences SET status = 'superseded', completed_at = ?, updated_at = ?
+            WHERE id = ? AND status IN ('queued', 'running')`).run(nowIso, nowIso, blocking.id);
+          this.#event(schedule, 'superseded', {
+            policy: 'replace', byOccurrenceId: occurrence.id, previousStatus: blocking.status,
+          }, null, blocking.id, null, nowIso);
+          summary.superseded += 1;
+        }
+      }
+    }
+    this.db.prepare(`UPDATE schedule_occurrences SET status = 'queued', catch_up = ?, completed_at = NULL, updated_at = ?
+      WHERE id = ? AND status = 'pending'`).run(catchUp ? 1 : 0, nowIso, occurrence.id);
+    const maxAttempt = this.db.prepare('SELECT MAX(attempt) AS max_attempt FROM schedule_runs WHERE occurrence_id = ?').get(occurrence.id)?.max_attempt ?? 0;
+    const attempt = Number(maxAttempt) + 1;
+    const runId = this.#newId('srun');
+    const requiresApproval = schedule.action_safety === 'external_write' ? 1 : 0;
+    this.db.prepare(`INSERT INTO schedule_runs
+        (id, schedule_id, occurrence_id, attempt, status, idempotency_key, catch_up, requires_approval, queued_at)
+        VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)`)
+      .run(runId, schedule.id, occurrence.id, attempt, `${occurrence.id}:attempt:${attempt}`,
+        catchUp ? 1 : 0, requiresApproval, nowIso);
+    this.#event(schedule, 'queued', {
+      runId, attempt, catchUp: Boolean(catchUp), requiresApproval: Boolean(requiresApproval),
+      nominalAt: occurrence.nominal_at, scheduledFor: occurrence.scheduled_for,
+    }, null, occurrence.id, runId, nowIso);
+    summary.queued += 1;
+    summary.runsQueued += 1;
+    if (catchUp) summary.catchUps += 1;
+  }
+
+  // ----- executor-facing ledger transitions (not exposed over HTTP) ----------------
+
+  /** queued run -> running. Idempotent while running; rejects stale/terminal states. */
+  beginRun(input = {}) {
+    const runId = idField(input.runId, 'runId');
+    const nowMs = input.now === undefined || input.now === null ? this.#clockMs() : instantField(input.now, 'now', { required: true });
+    const nowIso = iso(nowMs);
+    return this.#transaction(() => {
+      const run = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId);
+      if (!run) fail('schedules/run-not-found', 'run not found', 404, { runId });
+      const occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(run.occurrence_id);
+      if (!occurrence) fail('schedules/integrity', 'run occurrence is missing', 500, { runId });
+      const schedule = this.#row(run.schedule_id);
+      if (!schedule || schedule.deleted_at) {
+        fail('schedules/schedule-not-active', 'the schedule is deleted; queued runs cannot start', 409, { scheduleId: run.schedule_id });
+      }
+      if (schedule.state !== 'active') {
+        fail('schedules/schedule-not-active', 'the schedule is paused; queued runs cannot start until it is resumed', 409, {
+          scheduleId: run.schedule_id, state: schedule.state,
+        });
+      }
+      if (run.status === 'running') return { run: this.#runView(run), occurrence: this.#occurrenceView(occurrence) };
+      if (run.status !== 'queued') {
+        fail('schedules/invalid-run-transition', `a run in status "${run.status}" cannot start`, 409, { runId, status: run.status });
+      }
+      if (occurrence.status !== 'queued') {
+        fail('schedules/invalid-run-transition', `an occurrence in status "${occurrence.status}" cannot start`, 409, { occurrenceId: occurrence.id, status: occurrence.status });
+      }
+      const updated = this.db.prepare(`UPDATE schedule_runs SET status = 'running', started_at = ?
+        WHERE id = ? AND status = 'queued'`).run(nowIso, runId);
+      if (Number(updated.changes) !== 1) fail('schedules/invalid-run-transition', 'run could not be started', 409, { runId });
+      this.db.prepare(`UPDATE schedule_occurrences SET status = 'running', completed_at = NULL, updated_at = ?
+        WHERE id = ? AND status = 'queued'`).run(nowIso, occurrence.id);
+      this.#event(schedule, 'run_started', { runId, attempt: run.attempt }, null, occurrence.id, runId, nowIso);
+      return {
+        run: this.#runView(this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId)),
+        occurrence: this.#occurrenceView(this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(occurrence.id)),
+      };
+    });
+  }
+
+  /**
+   * running run -> succeeded | failed | cancelled (cancelled also accepts queued).
+   * Applies failurePolicy on 'failed'. Idempotent for the same terminal status.
+   */
+  finishRun(input = {}) {
+    const runId = idField(input.runId, 'runId');
+    const status = enumField(input.status, 'status', ['succeeded', 'failed', 'cancelled']);
+    const nowMs = input.now === undefined || input.now === null ? this.#clockMs() : instantField(input.now, 'now', { required: true });
+    const nowIso = iso(nowMs);
+    const errorText = input.error === undefined || input.error === null ? null : textField(String(input.error), 'error', { max: 2000 });
+    return this.#transaction(() => {
+      const run = this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId);
+      if (!run) fail('schedules/run-not-found', 'run not found', 404, { runId });
+      let occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(run.occurrence_id);
+      if (run.status === status) return { run: this.#runView(run), occurrence: this.#occurrenceView(occurrence) };
+      if (['succeeded', 'failed', 'cancelled'].includes(run.status)) {
+        fail('schedules/invalid-run-transition', `a run in status "${run.status}" cannot become "${status}"`, 409, { runId, status: run.status });
+      }
+      if (['succeeded', 'failed'].includes(status) && run.status !== 'running') {
+        fail('schedules/invalid-run-transition', `a ${status} run must first be running`, 409, { runId, status: run.status });
+      }
+      const schedule = this.#row(run.schedule_id);
+      this.db.prepare(`UPDATE schedule_runs SET status = ?, finished_at = ?, error = ?
+        WHERE id = ? AND status = ?`).run(status, nowIso, status === 'failed' ? (errorText ?? 'failed') : null, runId, run.status);
+      if (status === 'cancelled') {
+        this.db.prepare(`UPDATE schedule_occurrences SET status = 'cancelled', completed_at = ?, updated_at = ?
+          WHERE id = ? AND status IN ('queued', 'running')`).run(nowIso, nowIso, occurrence.id);
+        this.#event(schedule, 'run_cancelled', { runId, attempt: run.attempt }, null, occurrence.id, runId, nowIso);
+      } else if (status === 'succeeded') {
+        this.db.prepare(`UPDATE schedule_occurrences SET status = 'succeeded', completed_at = ?, updated_at = ?
+          WHERE id = ? AND status = 'running'`).run(nowIso, nowIso, occurrence.id);
+        this.#event(schedule, 'run_succeeded', { runId, attempt: run.attempt }, null, occurrence.id, runId, nowIso);
+      } else {
+        this.db.prepare(`UPDATE schedule_occurrences SET status = 'failed', completed_at = ?, updated_at = ?
+          WHERE id = ? AND status = 'running'`).run(nowIso, nowIso, occurrence.id);
+        this.#event(schedule, 'run_failed', { runId, attempt: run.attempt, error: errorText ?? 'failed' }, null, occurrence.id, runId, nowIso);
+        if (schedule.failure_policy === 'retry') {
+          if (schedule.action_safety === 'external_write') {
+            // Never auto-replay an external side effect after a failure.
+            this.#event(schedule, 'retry_suppressed', { runId, attempt: run.attempt, reason: 'external_write' }, null, occurrence.id, runId, nowIso);
+          } else if (schedule.deleted_at || schedule.state !== 'active') {
+            // Pause freezes retries too; a deleted schedule never resurrects work.
+            this.#event(schedule, 'retry_suppressed', {
+              runId, attempt: run.attempt, reason: schedule.deleted_at ? 'deleted' : 'paused',
+            }, null, occurrence.id, runId, nowIso);
+          } else if (run.attempt <= schedule.failure_max_retries) {
+            const attempt = run.attempt + 1;
+            const retryRunId = this.#newId('srun');
+            this.db.prepare(`INSERT INTO schedule_runs
+                (id, schedule_id, occurrence_id, attempt, status, idempotency_key, catch_up, requires_approval, queued_at)
+                VALUES (?, ?, ?, ?, 'queued', ?, ?, 0, ?)`)
+              .run(retryRunId, schedule.id, occurrence.id, attempt, `${occurrence.id}:attempt:${attempt}`,
+                occurrence.catch_up ?? 0, nowIso);
+            this.db.prepare(`UPDATE schedule_occurrences SET status = 'queued', completed_at = NULL, updated_at = ?
+              WHERE id = ? AND status = 'failed'`).run(nowIso, occurrence.id);
+            this.#event(schedule, 'retry_queued', { runId: retryRunId, attempt }, null, occurrence.id, retryRunId, nowIso);
+          } else {
+            this.#event(schedule, 'retries_exhausted', { runId, attempt: run.attempt }, null, occurrence.id, runId, nowIso);
+          }
+        } else if (schedule.failure_policy === 'pause' && !schedule.deleted_at) {
+          const paused = this.db.prepare(`UPDATE schedules SET state = 'paused', paused_at = ?, paused_by = NULL,
+              pause_reason = 'failure_policy', revision = revision + 1, updated_at = ?
+            WHERE id = ? AND state = 'active'`).run(nowIso, nowIso, schedule.id);
+          if (Number(paused.changes) === 1) {
+            const pausedRow = this.#row(schedule.id);
+            this.#event(pausedRow, 'paused', {
+              revision: pausedRow.revision, reason: 'failure_policy', failedRunId: runId,
+            }, null, occurrence.id, runId, nowIso);
+          }
+        }
+      }
+      occurrence = this.db.prepare('SELECT * FROM schedule_occurrences WHERE id = ?').get(run.occurrence_id);
+      return {
+        run: this.#runView(this.db.prepare('SELECT * FROM schedule_runs WHERE id = ?').get(runId)),
+        occurrence: this.#occurrenceView(occurrence),
+      };
+    });
+  }
+}

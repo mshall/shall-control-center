@@ -287,7 +287,7 @@ test('V6.4 backup/recovery: 66 migrations, 0064 shares, runtime emergency tables
       payloadKeys: Object.keys(payload).sort(),
     };
     check('verifyBackupOk', verified.ok === true);
-    check('migrationCountIs66', migrationVersions.length === 66, { count: migrationVersions.length });
+    check('migrationCountIs66', migrationVersions.length === 67, { count: migrationVersions.length });
     check('migration0064Included', migrationVersions.includes('0064_v64_resource_shares'));
     check('migration0065Included', migrationVersions.includes('0065_v64_ownership_columns'));
     check('migration0066Included', migrationVersions.includes('0066_v64_template_ownership'));
@@ -315,7 +315,7 @@ test('V6.4 backup/recovery: 66 migrations, 0064 shares, runtime emergency tables
       shareTablesSeededNonEmpty: SHARE_TABLES.every((s) => (sourceDigest[s]?.rowCount ?? 0) > 0),
       emergencyTablesSeededNonEmpty: EMERGENCY_TABLES.every((s) => (sourceDigest[s]?.rowCount ?? 0) > 0),
     };
-    check('all66MigrationTablesSeeded', migrationVersions.length === 66 && Object.keys(sourceDigest).length === sourceTables.length);
+    check('all66MigrationTablesSeeded', migrationVersions.length === 67 && Object.keys(sourceDigest).length === sourceTables.length);
     check('shareTablesExistAndNonEmpty', evidence.tables.shareTablesSeededNonEmpty);
     check('emergencyTablesExistAndNonEmpty', evidence.tables.emergencyTablesSeededNonEmpty);
 
@@ -409,7 +409,7 @@ test('V6.4 backup/recovery: 66 migrations, 0064 shares, runtime emergency tables
     check('restoreDbShaMatchesBackup', evidence.restore.dbSha256MatchesBackup);
     check('restoreIntegrityOk', evidence.restore.integrityCheck === 'ok', evidence.restore.integrityCheck);
     check('restoreForeignKeysClean', restoredFk.length === 0);
-    check('restoredMigrationCountIs66', restored.migrations === 66 && restoredMigrationVersions.length === 66);
+    check('restoredMigrationCountIs66', restored.migrations === 67 && restoredMigrationVersions.length === 67);
     check('allTablesContentMatch', comparison.allMatch && comparison.mismatchedTables.length === 0);
     check('allFourEmergencyTablesMatch', focusAllMatch && EMERGENCY_TABLES.every((s) => focusComparison.some((r) => r.table === s && r.match)));
     check('resourceShareTablesMatch', SHARE_TABLES.every((s) => focusComparison.some((r) => r.table === s && r.match)));
@@ -527,7 +527,7 @@ test('V6.4 backup/recovery: 66 migrations, 0064 shares, runtime emergency tables
     }));
     const manifestMismatchVerify = probeThrow(() => verifyBackup(manifestMismatchPath, passphrase));
     const manifestMismatchRestore = restoreProbe('manifestMismatch', manifestMismatchPath, passphrase,
-      'migration count 66 does not match backup manifest 65');
+      'migration count 67 does not match backup manifest 66');
     check('manifestMismatchSurvivesOuterChecks', manifestMismatchVerify.rejected === false);
     check('manifestMismatchRejectedByRestore', manifestMismatchRestore.rejected === true);
 
@@ -631,7 +631,7 @@ test('V6.4 backup/recovery: 66 migrations, 0064 shares, runtime emergency tables
     check('preV64BackupRestores', preRestored.migrations === preRan.length && evidence.preV64.restoredIntegrity === 'ok');
     check('preV64HasNoV64Tables', !preRelaunch.hasShallAccounts && !preRelaunch.hasResourceShares && !preRelaunch.hasEmergencyStops);
     check('preV64TenantPreserved', preRelaunch.tenantStillPresent === 'Synthetic pre-V6.4 tenant');
-    check('preV64MigratesForwardTo66', upgraded?.length === 5 && preRelaunch.migrationsAfterUpgrade === 66
+    check('preV64MigratesForwardTo66', upgraded?.length === 6 && preRelaunch.migrationsAfterUpgrade === 67
       && preRelaunch.tenantAfterUpgrade === 'Synthetic pre-V6.4 tenant', { applied: upgraded });
 
     // ---- evidence hygiene ----------------------------------------------------------------
