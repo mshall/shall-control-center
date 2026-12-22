@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-298 — E3 findings fixed + Mission Control/Night Shift UI merged; 2326 tests
+
+**Status: active; full suite 2326/2289/0/37 skip after transient benchmark rerun; no workers.**
+
+- w226 merged (a30a4f8/95034c2): conversation messages limit/offset/keyset cursor additive total/hasMore/nextCursor; POST prompts full transaction incl conversations/goals/approvals/attachments, SQLITE_FULL rollback -> HTTP 507 storage/full no orphan; watchdog terminal runs retained max 200 active preserved escalation/acks eviction; scheduler.stop clears timeout. 4 tests. Limits: per-page snapshot not signed; only prompts wrapped; eviction loses old seq state. w227 merged (fa61259/5be0c45): Settings Mission Control card/sidebar/search using real mission/morning/nightshift APIs; rows verified%/blockers/spend/needs action, morning report decisions/approvals read-only, Night Shift preview/start explicit confirm digest, approve/reject/tick/stop/resume/reconcile; live Chromium 1/1 7 shots; no dispatch/executor. Found authz gap: POST /api/v1/approvals rejects scope step/criterion (AUTHZ_APPROVAL_SCOPE_TYPES lacks them) — follow-up. Full suite first rerun hit known transient benchmark 67 vs100 under parallel load; standalone 11/11 + immediate full rerun green 2326/2289/37.
+
 ## CP-2026-12-22-297 — V7 Mission Control/Night Shift wiring, Context/Backup UI, E3 stress exercise
 
 **Status: active; full suite 2314/2278/0/36 skip; no workers.**
