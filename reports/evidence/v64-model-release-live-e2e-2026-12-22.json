@@ -1,0 +1,690 @@
+{
+  "kind": "v64-model-release-live-e2e",
+  "title": "V6.4 §O02 — live idle Ollama model release: Shall-owned qwen2.5:0.5b becomes idle → scheduler requests unload → /api/ps no longer lists it",
+  "branch": "swarm/v64-model-unload-live",
+  "baseCommit": "2297e13",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v64-model-unload-live"
+  },
+  "startedAt": "2026-12-22T06:26:13.141Z",
+  "finishedAt": "2026-12-22T06:26:28.626Z",
+  "status": "passed",
+  "ok": true,
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "evidenceClass": "LIVE_LOCAL_OLLAMA (loopback only) + REAL APP WIRING + REAL /api/ps /api/tags + TEMP_SQLITE + TEMP_DATA_DIR + INJECTED SCHEDULER CLOCK",
+  "configuration": {
+    "optInEnv": "SHALL_V64_MODEL_RELEASE_E2E=1",
+    "model": "qwen2.5:0.5b",
+    "allowList": "qwen2.5:0.5b",
+    "profile": "battery_saver",
+    "keepAlive": "10m",
+    "contextWindow": 4096,
+    "runtimeClientTimeoutMs": 60000,
+    "env": {
+      "SHALL_RESOURCE_PROFILE_AWARE": "1",
+      "SHALL_MODEL_RELEASE_ENABLED": "1",
+      "SHALL_MODEL_RELEASE_ALLOWLIST": "qwen2.5:0.5b",
+      "SHALL_RESOURCE_PROFILE": "battery_saver",
+      "SHALL_RESOURCE_AWARE": null,
+      "SHALL_OLLAMA_URL": null
+    },
+    "scheduler": {
+      "configuredConcurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 25,
+      "leaseMs": 3600000,
+      "heartbeatMs": 500,
+      "monitorMs": 25,
+      "now": "injected mutable fake clock: () => clockNow; starts at Date.now() and is advanced only after the adapter cache observed the loaded model"
+    },
+    "whyBatterySaver": "battery_saver is the only preset with maxLoadedModels=0, so a single loaded Shall-owned model is over budget and the evaluator selects it for release once idle (modelIdleMs=10 min). Injected clock: +6 s to expire the 5 s sample/facts caches and show the loaded but not-yet-idle model, then +11 min to cross the real idle threshold without waiting 10 real minutes.",
+    "runtimeInjection": "createApp({ ollamaRuntime }) = createOllamaRuntimeClient({ endpoint: http://127.0.0.1:11434, timeoutMs: 60000 }) wrapped only to record called method names/args/counts; every call is forwarded unchanged to the real loopback client. The app default client timeout is 5000 ms; an earlier default-timeout run timed out while Ollama was still starting llama-server for a cold qwen2.5:0.5b load (client aborted the load), so this run uses the public ollamaRuntime injection seam with a 60 s timeout and contextWindow 4096.",
+    "storage": "temp SQLite file created by createApp migrations + mkdtemp dataDir; owner dataDir untouched",
+    "preIdleFactsRefreshMs": 6000,
+    "idleThresholdMs": 600000,
+    "clockAdvanceMs": 660000
+  },
+  "preflight": {
+    "ollamaEndpoint": "http://127.0.0.1:11434",
+    "ps": [],
+    "psModelNames": [],
+    "tagsModelNames": [
+      "gpt-oss:20b",
+      "qwen2.5-coder:7b",
+      "qwen2.5:0.5b",
+      "qwen3-coder:30b"
+    ],
+    "targetInstalled": true,
+    "targetRunning": false,
+    "otherRunningModels": [],
+    "hostFacts": {
+      "platform": "darwin",
+      "sampledAt": "2026-12-22T06:26:13.142Z",
+      "power": {
+        "onAc": true,
+        "source": "ac",
+        "lowPowerMode": false
+      },
+      "battery": {
+        "present": true,
+        "percent": 100,
+        "charging": false
+      },
+      "thermal": "nominal",
+      "loadAverage1m": 5.69,
+      "memoryPressure": {
+        "level": "warning",
+        "code": 2,
+        "source": "kern.memorystatus_vm_pressure_level"
+      },
+      "swapUsedBytes": 9975365632,
+      "swapTotalBytes": 10737418240,
+      "diskFreeBytes": 261151277056,
+      "limitations": []
+    }
+  },
+  "wiring": {
+    "modelReleaseAdapterCreated": true,
+    "adapterEnabled": true,
+    "adapterOwnedModelIds": [
+      "qwen2.5:0.5b"
+    ],
+    "schedulerReleaseConfigured": true,
+    "releaseCallbackIsFunction": true,
+    "adapterRunningModelIdsAtCreate": []
+  },
+  "firstReport": {
+    "generatedAt": "2026-12-22T06:26:13.142Z",
+    "requestedProfile": "battery_saver",
+    "effectiveProfile": "battery_saver",
+    "autoDowngraded": false,
+    "limits": {
+      "maxConcurrency": 1,
+      "cpuShare": 0.25,
+      "maxLoadedModels": 0,
+      "postponeIndexing": true
+    },
+    "pressure": {
+      "level": "constrained",
+      "reasonCodes": [
+        "memory-warning",
+        "swap-used-high",
+        "indexing-postponed"
+      ],
+      "missingFacts": []
+    },
+    "factsComplete": true,
+    "missingFacts": [],
+    "releaseIdleModelIds": [],
+    "modelRuntime": {
+      "maxLoadedModels": 0,
+      "modelIdleMs": 600000,
+      "observedModels": 0,
+      "ownedModels": 0,
+      "idleOwnedModels": 0,
+      "releaseCount": 0,
+      "releaseIdleModelIds": [],
+      "note": "Only models owned by Shall that are not pinned or busy and are proven idle are eligible. This report never terminates a process and never touches unowned models."
+    },
+    "loadedModels": [],
+    "transition": {
+      "type": "initial",
+      "changed": false,
+      "direction": "none"
+    }
+  },
+  "load": {
+    "ok": true,
+    "viaAppRoute": "/api/v1/runtime/ollama/load",
+    "request": {
+      "name": "qwen2.5:0.5b",
+      "keepAlive": "10m",
+      "contextWindow": 4096
+    },
+    "response": {
+      "name": "qwen2.5:0.5b",
+      "done": true,
+      "reached": true,
+      "doneReason": "load",
+      "keepAlive": "10m"
+    },
+    "runtimeLoadModelCalls": [
+      {
+        "name": "qwen2.5:0.5b",
+        "keepAlive": "10m",
+        "contextWindow": 4096
+      }
+    ]
+  },
+  "loadedObservation": {
+    "observedAt": "2026-12-22T06:26:28.415Z",
+    "ps": [
+      {
+        "name": "qwen2.5:0.5b",
+        "sizeBytes": 479954205,
+        "sizeVram": 479954205,
+        "expiresAt": "2026-12-22T10:36:14.300311+04:00"
+      }
+    ],
+    "targetResidentModel": {
+      "name": "qwen2.5:0.5b",
+      "sizeBytes": 479954205,
+      "sizeVram": 479954205,
+      "expiresAt": "2026-12-22T10:36:14.300311+04:00"
+    },
+    "psModelNames": [
+      "qwen2.5:0.5b"
+    ],
+    "otherRunningModels": [],
+    "adapterRunningModelIds": [
+      "qwen2.5:0.5b"
+    ],
+    "adapterOwnedModelIds": [
+      "qwen2.5:0.5b"
+    ],
+    "adapterLoadedModelsFacts": [
+      {
+        "id": "qwen2.5:0.5b",
+        "owner": "shall",
+        "pinned": false,
+        "busy": false,
+        "lastUsedAt": "2026-12-22T06:26:13.142Z",
+        "bytes": 479954205
+      }
+    ],
+    "runtimeLoadModelCalls": [
+      {
+        "name": "qwen2.5:0.5b",
+        "keepAlive": "10m",
+        "contextWindow": 4096
+      }
+    ],
+    "runtimeUnloadModelCalls": []
+  },
+  "beforeIdleAdvance": {
+    "at": "2026-12-22T06:26:28.477Z",
+    "clockBeforeNotIdleCheck": 1797920773142,
+    "clockNow": 1797920779142,
+    "clockIso": "2026-12-22T06:26:19.142Z",
+    "factsRefreshAdvancedMs": 6000,
+    "lastUsedAt": "2026-12-22T06:26:13.142Z",
+    "idleMsNow": 6000,
+    "idleThresholdMs": 600000,
+    "report": {
+      "generatedAt": "2026-12-22T06:26:19.142Z",
+      "requestedProfile": "battery_saver",
+      "effectiveProfile": "battery_saver",
+      "autoDowngraded": false,
+      "limits": {
+        "maxConcurrency": 1,
+        "cpuShare": 0.25,
+        "maxLoadedModels": 0,
+        "postponeIndexing": true
+      },
+      "pressure": {
+        "level": "constrained",
+        "reasonCodes": [
+          "memory-warning",
+          "swap-used-high",
+          "indexing-postponed"
+        ],
+        "missingFacts": []
+      },
+      "factsComplete": true,
+      "missingFacts": [],
+      "releaseIdleModelIds": [],
+      "modelRuntime": {
+        "maxLoadedModels": 0,
+        "modelIdleMs": 600000,
+        "observedModels": 1,
+        "ownedModels": 1,
+        "idleOwnedModels": 0,
+        "releaseCount": 0,
+        "releaseIdleModelIds": [],
+        "note": "Only models owned by Shall that are not pinned or busy and are proven idle are eligible. This report never terminates a process and never touches unowned models."
+      },
+      "loadedModels": [
+        {
+          "id": "qwen2.5:0.5b",
+          "owner": "shall",
+          "pinned": false,
+          "busy": false,
+          "idle": null,
+          "idleMs": 6000,
+          "lastUsedAt": "2026-12-22T06:26:13.142Z",
+          "bytes": 479954205
+        }
+      ],
+      "transition": {
+        "type": "none",
+        "changed": false,
+        "direction": "none"
+      }
+    },
+    "schedulerModelRelease": {
+      "configured": true,
+      "inFlight": false,
+      "attempts": 0,
+      "completed": 0,
+      "failed": 0,
+      "lastAttemptAt": null,
+      "lastCompletedAt": null,
+      "lastRequestedIds": [],
+      "lastReleasedIds": [],
+      "lastSkippedIds": [],
+      "lastErrors": [],
+      "lastError": null,
+      "nextAttemptAt": null
+    },
+    "runtimeUnloadModelCalls": []
+  },
+  "idleAdvance": {
+    "from": "2026-12-22T06:26:19.142Z",
+    "to": "2026-12-22T06:37:19.142Z",
+    "advancedMs": 660000,
+    "totalAdvancedFromLoadMs": 672000,
+    "idleThresholdMs": 600000,
+    "lastUsedAt": "2026-12-22T06:26:13.142Z",
+    "expectedIdleMs": 666000,
+    "mechanism": "injected scheduler.now advanced after the adapter loadedModels fact carried lastUsedAt; no real 10 minute wait"
+  },
+  "releaseObservation": {
+    "observedReleaseCalls": [
+      {
+        "at": "2026-12-22T06:26:28.548Z",
+        "ids": [
+          "qwen2.5:0.5b"
+        ],
+        "ctxNow": 1797921439142,
+        "report": {
+          "generatedAt": "2026-12-22T06:37:19.142Z",
+          "requestedProfile": "battery_saver",
+          "effectiveProfile": "battery_saver",
+          "autoDowngraded": false,
+          "limits": {
+            "maxConcurrency": 1,
+            "cpuShare": 0.25,
+            "maxLoadedModels": 0,
+            "postponeIndexing": true
+          },
+          "pressure": {
+            "level": "constrained",
+            "reasonCodes": [
+              "memory-warning",
+              "swap-used-high",
+              "indexing-postponed"
+            ],
+            "missingFacts": []
+          },
+          "factsComplete": true,
+          "missingFacts": [],
+          "releaseIdleModelIds": [
+            "qwen2.5:0.5b"
+          ],
+          "modelRuntime": {
+            "maxLoadedModels": 0,
+            "modelIdleMs": 600000,
+            "observedModels": 1,
+            "ownedModels": 1,
+            "idleOwnedModels": 1,
+            "releaseCount": 1,
+            "releaseIdleModelIds": [
+              "qwen2.5:0.5b"
+            ],
+            "note": "Only models owned by Shall that are not pinned or busy and are proven idle are eligible. This report never terminates a process and never touches unowned models."
+          },
+          "loadedModels": [
+            {
+              "id": "qwen2.5:0.5b",
+              "owner": "shall",
+              "pinned": false,
+              "busy": false,
+              "idle": null,
+              "idleMs": 666000,
+              "lastUsedAt": "2026-12-22T06:26:13.142Z",
+              "bytes": 479954205
+            }
+          ],
+          "transition": {
+            "type": "none",
+            "changed": false,
+            "direction": "none"
+          }
+        }
+      }
+    ],
+    "capturedReleaseReport": {
+      "generatedAt": "2026-12-22T06:37:19.142Z",
+      "requestedProfile": "battery_saver",
+      "effectiveProfile": "battery_saver",
+      "autoDowngraded": false,
+      "limits": {
+        "maxConcurrency": 1,
+        "cpuShare": 0.25,
+        "maxLoadedModels": 0,
+        "postponeIndexing": true
+      },
+      "pressure": {
+        "level": "constrained",
+        "reasonCodes": [
+          "memory-warning",
+          "swap-used-high",
+          "indexing-postponed"
+        ],
+        "missingFacts": []
+      },
+      "factsComplete": true,
+      "missingFacts": [],
+      "releaseIdleModelIds": [
+        "qwen2.5:0.5b"
+      ],
+      "modelRuntime": {
+        "maxLoadedModels": 0,
+        "modelIdleMs": 600000,
+        "observedModels": 1,
+        "ownedModels": 1,
+        "idleOwnedModels": 1,
+        "releaseCount": 1,
+        "releaseIdleModelIds": [
+          "qwen2.5:0.5b"
+        ],
+        "note": "Only models owned by Shall that are not pinned or busy and are proven idle are eligible. This report never terminates a process and never touches unowned models."
+      },
+      "loadedModels": [
+        {
+          "id": "qwen2.5:0.5b",
+          "owner": "shall",
+          "pinned": false,
+          "busy": false,
+          "idle": null,
+          "idleMs": 666000,
+          "lastUsedAt": "2026-12-22T06:26:13.142Z",
+          "bytes": 479954205
+        }
+      ],
+      "transition": {
+        "type": "none",
+        "changed": false,
+        "direction": "none"
+      }
+    },
+    "schedulerModelRelease": {
+      "configured": true,
+      "inFlight": false,
+      "attempts": 1,
+      "completed": 1,
+      "failed": 0,
+      "lastAttemptAt": 1797921439142,
+      "lastCompletedAt": 1797921439142,
+      "lastRequestedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "lastReleasedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "lastSkippedIds": [],
+      "lastErrors": [],
+      "lastError": null,
+      "nextAttemptAt": 1797921469142
+    },
+    "adapterStatus": {
+      "enabled": true,
+      "closed": false,
+      "refreshIntervalMs": 15000,
+      "unloadTimeoutMs": 5000,
+      "runningModelIds": [],
+      "ownedModelIds": [
+        "qwen2.5:0.5b"
+      ],
+      "busyModelIds": [],
+      "pinnedModelIds": [],
+      "lastRefreshAt": "2026-12-22T06:37:19.142Z",
+      "lastRefreshError": null,
+      "releaseInFlight": false,
+      "lastRelease": {
+        "requestedIds": [
+          "qwen2.5:0.5b"
+        ],
+        "releasedIds": [
+          "qwen2.5:0.5b"
+        ],
+        "skipped": [],
+        "errors": [],
+        "nextAttemptAt": 1797921469142,
+        "ok": true
+      },
+      "nextRetryAtById": {}
+    },
+    "adapterLastRelease": {
+      "requestedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "releasedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "skipped": [],
+      "errors": [],
+      "nextAttemptAt": 1797921469142,
+      "ok": true
+    },
+    "runtimeUnloadModelCalls": [
+      {
+        "name": "qwen2.5:0.5b"
+      }
+    ],
+    "runtimeRemoveModelCalls": []
+  },
+  "postUnload": {
+    "observedAt": "2026-12-22T06:26:28.573Z",
+    "ps": [],
+    "psModelNames": [],
+    "targetListed": false,
+    "tagsModelNames": [
+      "gpt-oss:20b",
+      "qwen2.5-coder:7b",
+      "qwen2.5:0.5b",
+      "qwen3-coder:30b"
+    ],
+    "targetStillInstalled": true,
+    "otherRunningModelsStillRunning": []
+  },
+  "postUnloadReport": {
+    "at": "2026-12-22T06:26:28.620Z",
+    "clockNow": 1797921445142,
+    "report": {
+      "generatedAt": "2026-12-22T06:37:25.142Z",
+      "requestedProfile": "battery_saver",
+      "effectiveProfile": "battery_saver",
+      "autoDowngraded": false,
+      "limits": {
+        "maxConcurrency": 1,
+        "cpuShare": 0.25,
+        "maxLoadedModels": 0,
+        "postponeIndexing": true
+      },
+      "pressure": {
+        "level": "constrained",
+        "reasonCodes": [
+          "memory-warning",
+          "swap-used-high",
+          "indexing-postponed"
+        ],
+        "missingFacts": []
+      },
+      "factsComplete": true,
+      "missingFacts": [],
+      "releaseIdleModelIds": [],
+      "modelRuntime": {
+        "maxLoadedModels": 0,
+        "modelIdleMs": 600000,
+        "observedModels": 0,
+        "ownedModels": 0,
+        "idleOwnedModels": 0,
+        "releaseCount": 0,
+        "releaseIdleModelIds": [],
+        "note": "Only models owned by Shall that are not pinned or busy and are proven idle are eligible. This report never terminates a process and never touches unowned models."
+      },
+      "loadedModels": [],
+      "transition": {
+        "type": "none",
+        "changed": false,
+        "direction": "none"
+      }
+    },
+    "schedulerModelRelease": {
+      "configured": true,
+      "inFlight": false,
+      "attempts": 1,
+      "completed": 1,
+      "failed": 0,
+      "lastAttemptAt": 1797921439142,
+      "lastCompletedAt": 1797921439142,
+      "lastRequestedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "lastReleasedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "lastSkippedIds": [],
+      "lastErrors": [],
+      "lastError": null,
+      "nextAttemptAt": null
+    },
+    "runtimeUnloadModelCalls": [
+      {
+        "name": "qwen2.5:0.5b"
+      }
+    ]
+  },
+  "endpoint": {
+    "httpStatus": 200,
+    "resourceProfileEnabled": true,
+    "effectiveProfile": "battery_saver",
+    "modelRelease": {
+      "configured": true,
+      "inFlight": false,
+      "attempts": 1,
+      "completed": 1,
+      "failed": 0,
+      "lastAttemptAt": 1797921439142,
+      "lastCompletedAt": 1797921439142,
+      "lastRequestedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "lastReleasedIds": [
+        "qwen2.5:0.5b"
+      ],
+      "lastSkippedIds": [],
+      "lastErrors": [],
+      "lastError": null,
+      "nextAttemptAt": null
+    },
+    "latestReportReleaseIdleModelIds": []
+  },
+  "auditEvents": [
+    {
+      "action": "scheduler.idle_model_release_requested",
+      "payload": {
+        "ids": [
+          "qwen2.5:0.5b"
+        ]
+      }
+    },
+    {
+      "action": "scheduler.idle_model_release_completed",
+      "payload": {
+        "ids": [
+          "qwen2.5:0.5b"
+        ],
+        "releasedIds": [
+          "qwen2.5:0.5b"
+        ],
+        "skippedIds": [],
+        "errors": []
+      }
+    }
+  ],
+  "cleanup": {
+    "attempted": true,
+    "model": "qwen2.5:0.5b",
+    "targetWasRunningBeforeTest": false,
+    "schedulerStopped": true,
+    "adapterClosed": true,
+    "unloadAttempted": true,
+    "unloadOk": true,
+    "unloadError": null,
+    "targetStillListedAfterCleanup": false,
+    "tempDirRemoved": true,
+    "envRestored": true,
+    "unloadResult": {
+      "name": "qwen2.5:0.5b",
+      "reached": true,
+      "done": true,
+      "doneReason": "unload",
+      "model": "qwen2.5:0.5b",
+      "contextWindow": null,
+      "keepAlive": 0
+    },
+    "psModelNamesAfter": [],
+    "dbClosed": true
+  },
+  "limits": [
+    "Single live run on this Mac against the local Ollama HTTP API (loopback 127.0.0.1:11434 only). No external network, no pull/download, no model install/delete.",
+    "Only the pre-installed tiny model qwen2.5:0.5b was loaded and unloaded (keep-alive warm residency). No other model was loaded, unloaded or deleted. Other running models observed before load are only compared before/after; they are never touched.",
+    "Idle time was compressed by injecting scheduler.now (public scheduler option; also used by the app for the adapter clock): +6 s to expire the 5 s sample/facts caches (report then showed the loaded owned model, idleOwnedModels=0, empty release ids) and then +11 min to cross the idle threshold. Real wall-clock idle was not 10 minutes; the evaluator/adapter idle math used the injected clock and the real report.modelRuntime.modelIdleMs (battery_saver = 10 min).",
+    "battery_saver (maxLoadedModels=0) was chosen so a single loaded Shall-owned model is over budget; the balanced preset (maxLoadedModels=2) would not select a lone loaded model for release.",
+    "The app was given a wrapped real createOllamaRuntimeClient (public createApp ollamaRuntime option) only to record loadModel/unloadModel/removeModel arguments and runningModels call count; every call is forwarded unchanged and points at loopback. Without the wrapper the same app code runs.",
+    "The injected runtime client uses timeoutMs 60000 and the load request uses contextWindow 4096 (both existing Ollama client/route options). An earlier opt-in run with the default 5000 ms client timeout failed: Ollama was still starting llama-server for the cold qwen2.5:0.5b load when the client aborted the request (server log: client connection closed before llama-server finished loading, aborting load). No load/unload was claimed for that blocked attempt.",
+    "The test model was loaded through Shall's /api/v1/runtime/ollama/load route, which calls the existing ollamaRuntime.loadModel and marks the model Shall-owned; SHALL_MODEL_RELEASE_ALLOWLIST also names it, as the env opt-in requires. A pre-existing residency is never adopted or unloaded.",
+    "One host sample at run time (power/battery/thermal/kernel memory pressure) is recorded in preflight.hostFacts; values are point-in-time and not pinned.",
+    "No UI/browser was exercised. This proves the live unload consumer path and the /api/ps effect only; it does not prove long-wall-clock idle, multi-model ordering, failure retry against a real server, or other profiles.",
+    "If the target was already running at preflight or host memory pressure/thermal was critical, the test records blocked evidence and makes NO model action (only read-only discovery)."
+  ],
+  "firstReportHostFacts": {
+    "power": {
+      "onAc": true,
+      "lowPowerMode": false
+    },
+    "battery": {
+      "present": true,
+      "percent": 100,
+      "charging": false
+    },
+    "thermal": "nominal",
+    "cpu": {
+      "count": 18,
+      "loadAverage1m": 5.69
+    },
+    "memory": {
+      "pressure": "warning"
+    },
+    "swap": {
+      "usedBytes": 9975365632,
+      "totalBytes": 10737418240,
+      "usedPercent": 92.90283203125,
+      "growthBytes": null
+    },
+    "disk": {
+      "freeBytes": 261144637440,
+      "totalBytes": 994610155520,
+      "freePercent": 26.25597938957992
+    }
+  },
+  "loadAttempts": [
+    {
+      "at": "2026-12-22T06:26:14.302Z",
+      "httpStatus": 200,
+      "body": {
+        "name": "qwen2.5:0.5b",
+        "done": true,
+        "reached": true,
+        "doneReason": "load",
+        "error": null,
+        "code": null
+      }
+    }
+  ]
+}
