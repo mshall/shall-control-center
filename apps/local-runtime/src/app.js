@@ -166,6 +166,12 @@ const OLLAMA_ENV = {
   OLLAMA_HOME: process.env.OLLAMA_HOME ?? join(homedir(), 'Library/Application Support/shall-control-center/tools/ollama-home'),
   OLLAMA_HOST: process.env.OLLAMA_HOST ?? '127.0.0.1:11434',
 };
+// Ollama's server-wide default context was observed at 262144 tokens on this
+// Mac (bigger than qwen2.5:0.5b's training context), which makes a cold load
+// start a much larger llama-server than a tiny model needs. The explicit load
+// route defaults to a modest context; a caller-supplied body.contextWindow
+// (including an intentionally larger one) is still passed through unchanged.
+const DEFAULT_OLLAMA_LOAD_CONTEXT_WINDOW = 4096;
 const SOURCE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 // V6.4 D06 / V6.5 §6.4 — macOS Keychain items are addressed by (service,
 // account). The vault already namespaces the service by user + provider; the
@@ -7051,8 +7057,11 @@ export function createApp({
   app.post('/api/v1/runtime/ollama/load', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
     const body = await c.req.json().catch(() => ({}));
+    const contextWindow = body.contextWindow === undefined
+      ? DEFAULT_OLLAMA_LOAD_CONTEXT_WINDOW
+      : body.contextWindow;
     try {
-      const loaded = await ollamaRuntime.loadModel(body.name, { contextWindow: body.contextWindow, keepAlive: body.keepAlive });
+      const loaded = await ollamaRuntime.loadModel(body.name, { contextWindow, keepAlive: body.keepAlive });
       modelRelease?.markLoadedByShall(body.name);
       return c.json(loaded);
     }

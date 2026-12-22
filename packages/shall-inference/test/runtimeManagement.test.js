@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   assertLoopbackEndpoint,
   createOllamaRuntimeClient,
+  RUNTIME_DEFAULTS,
   RuntimeManagementError,
   RUNTIME_LIMITS,
   RUNTIME_STATUS,
@@ -463,6 +464,65 @@ test('loadModel() does not claim reached when the server does not confirm done',
   assert.equal(result.reached, false);
   assert.equal(result.done, false);
   assert.equal(result.doneReason, null);
+});
+
+test('loadModel() uses a 60 s default timeout while read probes keep the 5 s timeout', async () => {
+  assert.deepEqual(RUNTIME_DEFAULTS, { timeoutMs: 5000, loadTimeoutMs: 60_000 });
+  const { fetchImpl } = recordingFetch(({ url }) => {
+    if (url === `${BASE}/api/version`) return jsonResponse({ version: '0.40.18' });
+    return jsonResponse({ model: 'tiny:latest', response: '', done: true, done_reason: 'load' });
+  });
+  const client = createOllamaRuntimeClient({ fetchImpl });
+
+  const observedTimeouts = [];
+  const originalTimeout = AbortSignal.timeout;
+  AbortSignal.timeout = (ms) => {
+    observedTimeouts.push(ms);
+    return originalTimeout.call(AbortSignal, ms);
+  };
+  try {
+    await client.version();
+    await client.loadModel('tiny:latest');
+  } finally {
+    AbortSignal.timeout = originalTimeout;
+  }
+
+  assert.deepEqual(observedTimeouts, [5000, 60000]);
+});
+
+test('loadModel() honors loadTimeoutMs and reports that effective timeout on abort', async () => {
+  const hangingFetch = (_url, { signal }) => new Promise((_resolve, reject) => {
+    const abort = () => reject(signal.reason ?? new DOMException('The operation timed out', 'TimeoutError'));
+    if (signal.aborted) abort();
+    else signal.addEventListener('abort', abort, { once: true });
+  });
+
+  const slowLoad = createOllamaRuntimeClient({ fetchImpl: hangingFetch, timeoutMs: 30_000, loadTimeoutMs: 20 });
+  await assert.rejects(slowLoad.loadModel('tiny:latest'), (error) => {
+    assert.ok(error instanceof RuntimeManagementError);
+    assert.equal(error.code, 'ollama/timeout');
+    assert.match(error.message, /timed out after 20 ms/);
+    return true;
+  });
+
+  // The general timeout remains in force for read-only probes.
+  const probe = createOllamaRuntimeClient({ fetchImpl: hangingFetch, timeoutMs: 20, loadTimeoutMs: 60_000 });
+  await assert.rejects(probe.listInstalledModels(), (error) => {
+    assert.equal(error.code, 'ollama/timeout');
+    assert.match(error.message, /timed out after 20 ms/);
+    return true;
+  });
+});
+
+test('createOllamaRuntimeClient rejects invalid loadTimeoutMs without fetching', () => {
+  for (const bad of [0, -1, 1.5, '60000', null, NaN, RUNTIME_LIMITS.maxTimeoutMs + 1]) {
+    assert.throws(() => createOllamaRuntimeClient({ fetchImpl: async () => {}, loadTimeoutMs: bad }), (error) => {
+      assert.ok(error instanceof RuntimeManagementError);
+      assert.equal(error.code, 'invalid_timeout');
+      assert.match(error.message, /loadTimeoutMs/);
+      return true;
+    });
+  }
 });
 
 test('unloadModel() posts keep_alive:0 and never calls delete', async () => {

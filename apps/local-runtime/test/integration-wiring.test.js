@@ -138,6 +138,10 @@ test('Ollama runtime HTTP routes use injected loopback client and never claim he
   assert.equal((await call(app, '/api/v1/runtime/ollama/show?name=qwen2.5-coder:7b')).status, 200);
   assert.equal((await call(app, '/api/v1/runtime/ollama/load', { method: 'POST', body: { name: 'qwen2.5-coder:7b', contextWindow: 16384 } })).status, 200);
   assert.deepEqual(calls.find((x) => x[0] === 'load')[2], { contextWindow: 16384, keepAlive: undefined });
+  // An omitted contextWindow must default to 4096 instead of leaving Ollama's
+  // server-wide default (observed 262144 on this Mac) in force for a hot load.
+  assert.equal((await call(app, '/api/v1/runtime/ollama/load', { method: 'POST', body: { name: 'qwen2.5-coder:7b' } })).status, 200);
+  assert.deepEqual(calls.filter((x) => x[0] === 'load')[1][2], { contextWindow: 4096, keepAlive: undefined });
   assert.equal((await call(app, '/api/v1/runtime/ollama/unload', { method: 'POST', body: { name: 'qwen2.5-coder:7b' } })).status, 200);
   const refused = await call(app, '/api/v1/runtime/ollama/remove', { method: 'POST', body: { name: 'qwen2.5-coder:7b', confirm: 'wrong' } });
   assert.equal(refused.status, 409);

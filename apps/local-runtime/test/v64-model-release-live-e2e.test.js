@@ -41,6 +41,10 @@
 //     method calls (all forwarded unchanged), and scheduler.now for the idle
 //     clock. The real app wiring, evaluator, scheduler, SQLite and Ollama HTTP
 //     API are otherwise unmodified.
+//   - The wrapped client is created with the product defaults (5 s general
+//     request timeout, 60 s loadModel timeout) and the load request omits
+//     contextWindow so the route's 4096 default is exercised. runtimeCalls
+//     records the effective loadModel options to prove the route passed 4096.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,8 +64,9 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const MODEL_ID = 'qwen2.5:0.5b';
 const PROFILE = 'battery_saver';
 const KEEP_ALIVE = '10m';
-const CONTEXT_WINDOW = 4096;
-const RUNTIME_TIMEOUT_MS = 60_000;
+const DEFAULT_LOAD_CONTEXT_WINDOW = 4096;
+const DEFAULT_REQUEST_TIMEOUT_MS = 5000;
+const DEFAULT_LOAD_TIMEOUT_MS = 60_000;
 const LOOPBACK = 'http://127.0.0.1:11434';
 const FACTS_REFRESH_MS = 6_000;
 const POST_UNLOAD_REFRESH_MS = 6_000;
@@ -218,8 +223,8 @@ test('V6.4 §O02 — live idle qwen2.5:0.5b: Shall load → idle → evaluator r
       allowList: MODEL_ID,
       profile: PROFILE,
       keepAlive: KEEP_ALIVE,
-      contextWindow: CONTEXT_WINDOW,
-      runtimeClientTimeoutMs: RUNTIME_TIMEOUT_MS,
+      defaultLoadContextWindow: DEFAULT_LOAD_CONTEXT_WINDOW,
+      runtimeClientDefaults: { timeoutMs: DEFAULT_REQUEST_TIMEOUT_MS, loadTimeoutMs: DEFAULT_LOAD_TIMEOUT_MS },
       env: {
         SHALL_RESOURCE_PROFILE_AWARE: '1',
         SHALL_MODEL_RELEASE_ENABLED: '1',
@@ -238,7 +243,7 @@ test('V6.4 §O02 — live idle qwen2.5:0.5b: Shall load → idle → evaluator r
         now: 'injected mutable fake clock: () => clockNow; starts at Date.now() and is advanced only after the adapter cache observed the loaded model',
       },
       whyBatterySaver: 'battery_saver is the only preset with maxLoadedModels=0, so a single loaded Shall-owned model is over budget and the evaluator selects it for release once idle (modelIdleMs=10 min). Injected clock: +6 s to expire the 5 s sample/facts caches and show the loaded but not-yet-idle model, then +11 min to cross the real idle threshold without waiting 10 real minutes.',
-      runtimeInjection: 'createApp({ ollamaRuntime }) = createOllamaRuntimeClient({ endpoint: http://127.0.0.1:11434, timeoutMs: 60000 }) wrapped only to record called method names/args/counts; every call is forwarded unchanged to the real loopback client. The app default client timeout is 5000 ms; an earlier default-timeout run timed out while Ollama was still starting llama-server for a cold qwen2.5:0.5b load (client aborted the load), so this run uses the public ollamaRuntime injection seam with a 60 s timeout and contextWindow 4096.',
+      runtimeInjection: 'createApp({ ollamaRuntime }) = createOllamaRuntimeClient({ endpoint: http://127.0.0.1:11434 }) with the PRODUCT DEFAULTS (timeoutMs 5000 for probes, loadTimeoutMs 60000 for cold loadModel), wrapped only to record called method names/args/counts; every call is forwarded unchanged to the real loopback client. The load request omits contextWindow, so the app route default 4096 is exercised and recorded in runtimeLoadModelCalls.',
       storage: 'temp SQLite file created by createApp migrations + mkdtemp dataDir; owner dataDir untouched',
       preIdleFactsRefreshMs: FACTS_REFRESH_MS,
     },
@@ -341,7 +346,7 @@ test('V6.4 §O02 — live idle qwen2.5:0.5b: Shall load → idle → evaluator r
       process.env.SHALL_MODEL_RELEASE_ALLOWLIST = MODEL_ID;
       process.env.SHALL_RESOURCE_PROFILE = PROFILE;
 
-      rawRuntime = createOllamaRuntimeClient({ endpoint: LOOPBACK, timeoutMs: RUNTIME_TIMEOUT_MS });
+      rawRuntime = createOllamaRuntimeClient({ endpoint: LOOPBACK });
       const observedRuntime = {
         ...rawRuntime,
         loadModel: async (name, options = {}) => {
@@ -437,7 +442,7 @@ test('V6.4 §O02 — live idle qwen2.5:0.5b: Shall load → idle → evaluator r
       // ---------------------------------------------------------------------
       // Phase 3 — load ONLY the test model through the app's real load route.
       // ---------------------------------------------------------------------
-      const loadRequest = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: MODEL_ID, keepAlive: KEEP_ALIVE, contextWindow: CONTEXT_WINDOW }) };
+      const loadRequest = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: MODEL_ID, keepAlive: KEEP_ALIVE }) };
       evidence.loadAttempts = [];
       let load = await appJson(runtime.app, '/api/v1/runtime/ollama/load', loadRequest);
       evidence.loadAttempts.push({
@@ -486,7 +491,8 @@ test('V6.4 §O02 — live idle qwen2.5:0.5b: Shall load → idle → evaluator r
         evidence.load = {
           ok: true,
           viaAppRoute: '/api/v1/runtime/ollama/load',
-          request: { name: MODEL_ID, keepAlive: KEEP_ALIVE, contextWindow: CONTEXT_WINDOW },
+          request: { name: MODEL_ID, keepAlive: KEEP_ALIVE, contextWindowOmittedInRequest: true },
+          routeDefaultContextWindowObserved: runtimeCalls.loadModel[0]?.contextWindow ?? null,
           response: {
             name: load.body?.name ?? null, done: load.body?.done ?? null, reached: load.body?.reached ?? null,
             doneReason: load.body?.doneReason ?? null, keepAlive: load.body?.keepAlive ?? null,
@@ -495,6 +501,8 @@ test('V6.4 §O02 — live idle qwen2.5:0.5b: Shall load → idle → evaluator r
         };
         assert.deepEqual(runtimeCalls.loadModel.map((call) => call.name), [MODEL_ID],
           'the app load route must call ollamaRuntime.loadModel only for the test model');
+        assert.equal(runtimeCalls.loadModel[0]?.contextWindow, DEFAULT_LOAD_CONTEXT_WINDOW,
+          'the app load route must default an omitted contextWindow to 4096 (not Ollama\'s 262144 server default)');
 
         // -------------------------------------------------------------------
         // Phase 4 — real /api/ps confirms residency; adapter cache sees it.
