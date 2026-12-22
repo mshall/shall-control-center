@@ -2153,6 +2153,8 @@ async function loadGameSubView(view) {
 async function loadCurrentView() {
   const el = $('#v3-view'); if (!el) return;
   if (!authContentAllowed()) return;
+  // Polling belongs to the Settings view only; leaving it stops the timer.
+  if (state.view !== 'settings') stopSettingsV7Polling();
   el.innerHTML = '<div class="view-inner"><div class="empty"><h3>Loading…</h3><p>Reading the authoritative runtime state.</p></div></div>';
   try {
     if (state.view === 'home') await loadHome();
@@ -2184,6 +2186,9 @@ async function loadCurrentView() {
       if (pluginDiscoverAvailable()) loadPluginExplorer().catch(() => {});
       // V6.5 Settings → Models: auto-detect installed Ollama models on open.
       loadSettingsModels({ force: true }).catch(() => {});
+      // V7 Controls: owner-only status/budget/hardware/watchdog real routes.
+      // The loader records honest per-section loading/error/unsupported state.
+      loadSettingsV7({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -9349,6 +9354,18 @@ const SETTINGS_CAPTURE_SEARCH = Object.freeze({
   keywordsAr: 'التقاط موافقة Finder لقطة الشاشة لقطات اختيار معاينة تنقيح حجب إخفاء اقتصاص إذن تسجيل الشاشة بيانات وصفية إرسال صريح',
 });
 
+// V7 Controls is an independent supplemental Settings destination. It is NOT
+// appended to SETTINGS_SEARCH_SECTIONS or SETTINGS_PANEL_SEARCH: the canonical
+// 15-section index, the 20-entry w202 sidebar contract and every pinned w202
+// search string stay untouched. It has its own match flag + nav attribute.
+const SETTINGS_V7_CONTROLS_SEARCH = Object.freeze({
+  id: 'v7-controls', titleEn: 'V7 Controls', titleAr: 'عناصر تحكم V7',
+  descriptionEn: 'Owner-only budget limits, hardware profile and run watchdog status from the wired V7 runtime.',
+  descriptionAr: 'عناصر تحكم المالك لحدود الميزانية وملف العتاد ومراقب التشغيل من بيئة V7 الموصولة.',
+  keywordsEn: 'v7 controls control centre center budget ledger spending spend hard limit limits daily monthly tokens time currency reservations outstanding warnings warning soft hardware profile eco balanced performance throttle throttling explanations effective cap caps watchdog runs recent events retry owner only refresh enforcement',
+  keywordsAr: 'v7 عناصر تحكم مركز التحكم الميزانية الإنفاق الحدود السقف اليومي الشهري الرموز الوقت العملة الحجوزات التحذيرات العتاد الأجهزة الملف الشخصي اقتصادي متوازن الأداء الخانق التفسيرات المراقب التشغيل الأحداث إعادة التحديث المالك فقط',
+});
+
 // V6.5 settings UX — three entirely new Settings panels (Themes, Plugins and
 // System permissions). They are supplemental like sharing/capture: they use
 // data-settings-card (NOT the canonical data-settings-section namespace), so
@@ -9400,7 +9417,7 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
@@ -9413,7 +9430,11 @@ function filterSettingsSections(query = settingsSearchQuery) {
     const haystack = normalizeSettingsSearchText(`${panel.titleEn} ${panel.titleAr} ${panel.descriptionEn} ${panel.descriptionAr} ${panel.keywordsEn} ${panel.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
   }).map((panel) => panel.id);
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0 };
+  // The V7 Controls destination has its own flag so the three w202 supplemental
+  // panels stay exactly three (SETTINGS_PANEL_IDS.length === 3 is pinned).
+  const v7Haystack = normalizeSettingsSearchText(`${SETTINGS_V7_CONTROLS_SEARCH.titleEn} ${SETTINGS_V7_CONTROLS_SEARCH.titleAr} ${SETTINGS_V7_CONTROLS_SEARCH.descriptionEn} ${SETTINGS_V7_CONTROLS_SEARCH.descriptionAr} ${SETTINGS_V7_CONTROLS_SEARCH.keywordsEn} ${SETTINGS_V7_CONTROLS_SEARCH.keywordsAr}`);
+  const v7ControlsMatch = tokens.every((token) => v7Haystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9436,10 +9457,11 @@ function settingsSearchStatusText(filter) {
     // V6.5 settings UX: a query that matches only a new supplemental panel
     // (for example "accessibility helper") must not look like an empty result.
     const panelMatches = Array.isArray(filter.panelMatches) ? filter.panelMatches.length : 0;
-    if (panelMatches > 0) {
+    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0);
+    if (supplementalMatches > 0) {
       return currentLocale() === 'ar'
-        ? `${panelMatches} من أقسام الإعدادات الجديدة`
-        : `${panelMatches} matching settings panel${panelMatches === 1 ? '' : 's'}`;
+        ? `${supplementalMatches} من أقسام الإعدادات الجديدة`
+        : `${supplementalMatches} matching settings panel${supplementalMatches === 1 ? '' : 's'}`;
     }
     const none = uiText('settingsSearchNoResults', 'No settings match');
     return filter.query ? (currentLocale() === 'ar' ? `${none} «${filter.query}»` : `${none} “${filter.query}”`) : none;
@@ -9513,12 +9535,14 @@ function settingsNavDescriptor(id) {
   if (canonical) return canonical;
   if (id === 'sharing') return SETTINGS_SHARING_SEARCH;
   if (id === 'capture') return SETTINGS_CAPTURE_SEARCH;
+  if (id === 'v7-controls') return SETTINGS_V7_CONTROLS_SEARCH;
   return SETTINGS_PANEL_SEARCH.find((panel) => panel.id === id) || null;
 }
 function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
   if (!filter.active) return true;
   if (id === 'sharing') return Boolean(filter.sharingMatch || settingsRegistryRevealsCard('sharing', filter.query));
   if (id === 'capture') return Boolean(filter.captureMatch);
+  if (id === 'v7-controls') return Boolean(filter.v7ControlsMatch);
   return Array.isArray(filter.panelMatches) && filter.panelMatches.includes(id);
 }
 function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9527,6 +9551,7 @@ function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSea
 }
 function settingsNavEntryVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
   if (!filter.active) return true;
+  if (id === 'v7-controls') return settingsPanelVisible(id, filter);
   if (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id)) return settingsPanelVisible(id, filter);
   if (filter.matchedIds.includes(id)) return true;
   // Same registry card reveal rule the content uses (e.g. "font size").
@@ -9545,7 +9570,15 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const isAr = currentLocale() === 'ar';
   const visibleIds = SETTINGS_NAV_IDS.filter((id) => settingsNavEntryVisible(id, filter));
   const visibleSet = new Set(visibleIds);
-  const activeId = visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || '');
+  // V7 Controls is additive and keeps its own data attribute: the w202 suite
+  // pins [data-settings-nav] to its 20 destinations and SETTINGS_NAV_IDS to 20.
+  const v7Visible = settingsPanelVisible('v7-controls', filter);
+  const v7Label = isAr ? (SETTINGS_V7_CONTROLS_SEARCH.titleAr || SETTINGS_V7_CONTROLS_SEARCH.titleEn) : SETTINGS_V7_CONTROLS_SEARCH.titleEn;
+  const v7GroupLabel = isAr ? 'عناصر تحكم V7' : 'V7 controls';
+  const activeId = (settingsActiveSectionId === 'v7-controls' && v7Visible)
+    ? ''
+    : (visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || ''));
+  const v7Active = v7Visible && (settingsActiveSectionId === 'v7-controls' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0));
   const groupsHtml = SETTINGS_NAV_GROUPS.map((group) => {
     const groupVisible = group.entries.some((id) => visibleSet.has(id));
     const items = group.entries.map((id) => {
@@ -9557,7 +9590,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
     }).join('');
     return `<div class="settings-nav-group" data-settings-nav-group="${esc(group.id)}"${groupVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(isAr ? (group.labelAr || group.label) : group.label)}</div>${items}</div>`;
   }).join('');
-  const empty = filter.active && visibleIds.length === 0
+  const v7GroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-settings-nav-group="v7-controls"${v7Visible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7GroupLabel)}</div><button type="button" class="settings-nav-item${v7Active ? ' active' : ''}" data-v7-settings-nav="v7-controls"${v7Active ? ' aria-current="true"' : ''}${v7Visible ? '' : ' hidden'}>${esc(v7Label)}</button></div>`;
+  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0);
+  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0);
+  const empty = filter.active && visibleIds.length === 0 && !v7Visible
     ? `<p class="settings-nav-empty muted small" data-settings-nav-empty="1">${isAr ? `لا توجد أقسام تطابق «${esc(filter.query)}». امسح البحث لعرض كل الأقسام.` : `No sections match “${esc(filter.query)}”. Clear the search to see every section.`}</p>`
     : '';
   let narrow = false;
@@ -9568,8 +9604,8 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
         <button type="button" class="btn small settings-nav-toggle" id="v3-settings-nav-toggle" aria-expanded="${open ? 'true' : 'false'}" aria-controls="v3-settings-nav-body">${esc(toggleLabel)}</button>
         <div class="settings-nav-body" id="v3-settings-nav-body"${open ? '' : ' hidden'}>
           ${settingsSearchHtml(filter)}
-          <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(visibleIds.length, SETTINGS_NAV_IDS.length, filter))}</div>
-          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}</nav>
+          <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(navVisibleCount, navTotalCount, filter))}</div>
+          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}</nav>
           ${empty}
         </div>
       </div>`;
@@ -9577,9 +9613,9 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
 function updateSettingsNavActiveDom() {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
   let nodes = [];
-  try { nodes = [...document.querySelectorAll('[data-settings-nav]')]; } catch { nodes = []; }
+  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav]')]; } catch { nodes = []; }
   for (const node of nodes) {
-    const id = node.dataset ? node.dataset.settingsNav : '';
+    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || '') : '';
     const hidden = typeof node.hasAttribute === 'function' && node.hasAttribute('hidden');
     const active = id === settingsActiveSectionId && !hidden;
     if (node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('active', active);
@@ -9588,19 +9624,19 @@ function updateSettingsNavActiveDom() {
   }
 }
 function setSettingsActiveNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id)) return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls') return false;
   settingsActiveSectionId = id;
   updateSettingsNavActiveDom();
   return true;
 }
 function settingsAnchorForId(id) {
   if (!id || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
-  const selector = (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id))
+  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || SETTINGS_PANEL_IDS.includes(id))
     ? `[data-settings-card="${id}"]` : `[data-settings-section="${id}"]`;
   try { return document.querySelector(selector); } catch { return null; }
 }
 function selectSettingsNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id)) return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls') return false;
   let el = settingsAnchorForId(id);
   if (el && typeof el.hasAttribute === 'function' && el.hasAttribute('hidden') && settingsSearchQuery) {
     // A hidden destination (for example a nav entry kept alive by a registry
@@ -9639,12 +9675,17 @@ function syncActiveSettingsFromScroll() {
   if (!view || typeof view.getBoundingClientRect !== 'function') return;
   const top = view.getBoundingClientRect().top + 90;
   let currentId = null;
-  for (const id of SETTINGS_NAV_IDS) {
+  let closestTop = -Infinity;
+  // Choose the destination whose card top is closest above the spy line.
+  // The additive V7 card follows the canonical/supplemental cards in the DOM,
+  // so without this the legacy nav order would leave Diagnostics highlighted
+  // while the user is visibly inside V7 Controls.
+  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls']) {
     const el = settingsAnchorForId(id);
     if (!el || typeof el.getBoundingClientRect !== 'function') continue;
     if (el.hasAttribute && el.hasAttribute('hidden')) continue;
     const rect = el.getBoundingClientRect();
-    if (rect.top <= top) currentId = id;
+    if (rect.top <= top && rect.top >= closestTop) { currentId = id; closestTop = rect.top; }
   }
   if (currentId && currentId !== settingsActiveSectionId) setSettingsActiveNav(currentId);
 }
@@ -11593,6 +11634,7 @@ function renderSettings() {
       ${captureSettingsHtml(settingsFilter)}
       ${settingsPluginsHtml(settingsFilter)}
       ${settingsSystemPermissionsHtml(settingsFilter)}
+      ${settingsV7ControlsHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
@@ -11607,6 +11649,784 @@ function renderSettings() {
     const shareTab = document.getElementById(shareTabFocusBefore);
     if (shareTab && typeof shareTab.focus === 'function') { try { shareTab.focus({ preventScroll: true }); } catch { /* focus is best effort */ } }
   }
+}
+
+// ---------------------------------------------------------------------------
+// V7 Controls (C1 budget ledger · C2 hardware intelligence · B4 run watchdog)
+//
+// Owner-only Settings destination backed ONLY by the real w215 routes:
+//   GET  /api/v1/v7/status
+//   GET  /api/v1/v7/budget
+//   GET  /api/v1/v7/hardware
+//   GET  /api/v1/v7/watchdog?events=50
+//   POST /api/v1/v7/budget/limits
+//   DELETE /api/v1/v7/budget/limits/:id
+//   POST /api/v1/v7/hardware/profile
+// No local mirror is treated as authoritative: every load replaces the
+// previous section data, every mutation re-reads the four real GET routes,
+// and 401/403/404/503 or an unexpected payload fails closed (no stale data
+// stays visible, no optimistic state is painted).
+// ---------------------------------------------------------------------------
+const V7_CONTROLS = Object.freeze({
+  statusPath: '/api/v1/v7/status',
+  budgetPath: '/api/v1/v7/budget',
+  hardwarePath: '/api/v1/v7/hardware',
+  watchdogPath: '/api/v1/v7/watchdog?events=50',
+  limitsPath: '/api/v1/v7/budget/limits',
+  hardwareProfilePath: '/api/v1/v7/hardware/profile',
+});
+const V7_LIMIT_SCOPE_TYPES = Object.freeze(['account', 'workspace', 'project', 'team', 'provider', 'task', 'overnight_session']);
+const V7_LIMIT_METRICS = Object.freeze([
+  Object.freeze({ key: 'dailyMinor', window: 'daily', dimension: 'amountMinor', label: 'Daily amount' }),
+  Object.freeze({ key: 'monthlyMinor', window: 'monthly', dimension: 'amountMinor', label: 'Monthly amount' }),
+  Object.freeze({ key: 'dailyTokens', window: 'daily', dimension: 'tokens', label: 'Daily tokens' }),
+  Object.freeze({ key: 'monthlyTokens', window: 'monthly', dimension: 'tokens', label: 'Monthly tokens' }),
+  Object.freeze({ key: 'dailyTimeMs', window: 'daily', dimension: 'timeMs', label: 'Daily time' }),
+  Object.freeze({ key: 'monthlyTimeMs', window: 'monthly', dimension: 'timeMs', label: 'Monthly time' }),
+]);
+const V7_HARDWARE_METRIC_ROWS = Object.freeze([
+  Object.freeze({ key: 'cpu', label: 'CPU' }),
+  Object.freeze({ key: 'load', label: 'Load average' }),
+  Object.freeze({ key: 'memory', label: 'Memory' }),
+  Object.freeze({ key: 'memoryPressure', label: 'Memory pressure' }),
+  Object.freeze({ key: 'swap', label: 'Swap' }),
+  Object.freeze({ key: 'thermal', label: 'Thermal' }),
+  Object.freeze({ key: 'disk', label: 'Disk' }),
+  Object.freeze({ key: 'power', label: 'Power' }),
+  Object.freeze({ key: 'battery', label: 'Battery' }),
+  Object.freeze({ key: 'gpu', label: 'GPU' }),
+  Object.freeze({ key: 'modelResidency', label: 'Model residency' }),
+  Object.freeze({ key: 'activeBuilds', label: 'Active builds' }),
+]);
+const settingsV7Ui = {
+  loaded: false, loading: false, loadedAt: null,
+  status: null, budget: null, hardware: null, watchdog: null,
+  sectionErrors: {},
+  blocked: false, blockedKind: null, blockedMessage: null,
+  busy: null, actionError: null, actionNotice: null,
+  loadSeq: 0, pollTimer: null,
+  form: { scope: 'workspace', scopeId: '', metric: 'amount', window: 'daily', value: '', currency: '', label: '' },
+};
+
+function v7IsRecord(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+function v7FmtInt(value) {
+  if (value === null || value === undefined || value === '') return 'not reported';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  try { return Math.trunc(n).toLocaleString('en-US'); } catch { return String(Math.trunc(n)); }
+}
+function v7FmtWhen(value) {
+  if (value === null || value === undefined || value === '') return 'not reported';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return 'not reported';
+  try { return fmtTime(date.toISOString()) || 'not reported'; } catch { return 'not reported'; }
+}
+function v7FmtDuration(ms) {
+  const n = Number(ms);
+  if (!Number.isFinite(n)) return '—';
+  const abs = Math.abs(n);
+  if (abs < 1000) return `${Math.round(n)} ms`;
+  if (abs < 60000) return `${(n / 1000).toFixed(1)} s`;
+  if (abs < 3600000) return `${Math.round(n / 60000)} min`;
+  return `${(n / 3600000).toFixed(1)} h`;
+}
+function v7FmtBytes(value) {
+  if (value === null || value === undefined || value === '') return 'not reported';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 'not reported';
+  const abs = Math.abs(n);
+  if (abs >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GiB`;
+  if (abs >= 1024 ** 2) return `${(n / 1024 ** 2).toFixed(0)} MiB`;
+  if (abs >= 1024) return `${(n / 1024).toFixed(0)} KiB`;
+  return `${v7FmtInt(n)} B`;
+}
+function v7FmtDimension(value, dimension, currency) {
+  if (value === null || value === undefined) return 'not reported';
+  if (dimension === 'amountMinor') return `${v7FmtInt(value)} ${currency || ''} minor units`.replace(/\s+/g, ' ').trim();
+  if (dimension === 'tokens') return `${v7FmtInt(value)} tokens`;
+  if (dimension === 'timeMs') return `${v7FmtInt(value)} ms`;
+  return v7FmtInt(value);
+}
+function v7ScopeEntriesText(scope) {
+  if (!v7IsRecord(scope)) return 'scope not reported';
+  const parts = Object.entries(scope).map(([key, value]) => `${key}: ${String(value)}`);
+  return parts.length ? parts.join(' · ') : 'no scope identifiers';
+}
+function v7FirstBoolean(...values) {
+  for (const value of values) if (typeof value === 'boolean') return value;
+  return null;
+}
+function v7UiError(error, label) {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof error?.message === 'string' ? error.message : '');
+  if (status === 401 || code === 'auth/not-signed-in' || error?.code === 'auth/epoch-changed') {
+    return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to read V7 controls.' };
+  }
+  if (status === 403) {
+    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account is not the instance owner. V7 controls require the owner account.' };
+  }
+  if (status === 404) {
+    return { kind: 'unsupported', status, code, message: `${label} is not supported by this runtime (404). No controls are shown for this section.` };
+  }
+  if (status === 503 || code === 'v7/state-unreadable') {
+    return { kind: 'unavailable', status, code, message: `${label} is unavailable (503${code ? ` · ${code}` : ''}). ${serverMessage || 'The runtime state could not be read.'}` };
+  }
+  if (status) {
+    return { kind: 'error', status, code, message: `${label} failed (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+  }
+  return { kind: 'network', status: 0, code, message: `${label} could not be reached. ${serverMessage || 'Check the local runtime and retry.'}` };
+}
+function v7ShapeError(label) {
+  return { kind: 'invalid', status: 200, code: 'ui/unexpected-shape', message: `${label} returned an unexpected payload; it is treated as unavailable.` };
+}
+function v7ErrorBoxHtml(error, key) {
+  const kind = error?.kind || 'error';
+  const title = kind === 'unsupported' ? 'Not supported by this runtime'
+    : kind === 'unavailable' ? 'V7 runtime unavailable'
+      : kind === 'invalid' ? 'Unexpected runtime response'
+        : kind === 'owner' ? 'Owner-only'
+          : 'Could not read V7 state';
+  const statusAttr = error?.status ? ` data-v7-error-status="${esc(error.status)}"` : '';
+  return `<div class="v7-alert" role="alert" data-v7-error="${esc(key)}" data-v7-error-kind="${esc(kind)}"${statusAttr}><strong>${esc(title)}.</strong> ${esc(error?.message || 'The request failed.')}</div>`;
+}
+function v7SectionShell(key, title, description, content) {
+  return `<section class="v7-section" data-v7-section="${esc(key)}" aria-labelledby="v3-v7-${esc(key)}-title">
+    <div class="v7-section-head"><div><h4 id="v3-v7-${esc(key)}-title">${esc(title)}</h4><p class="muted small">${esc(description)}</p></div></div>
+    ${content}
+  </section>`;
+}
+function v7SectionContentHtml(key, label, render) {
+  const ui = settingsV7Ui;
+  const error = ui.sectionErrors ? ui.sectionErrors[key] : null;
+  if (error) return v7ErrorBoxHtml(error, key);
+  const data = ui[key];
+  if (data) return render(data);
+  if (ui.loading) return `<div class="v7-loading" role="status" data-v7-loading="${esc(key)}">Loading ${esc(label)} from the runtime…</div>`;
+  return `<div class="v7-idle muted small" data-v7-empty="${esc(key)}">Not loaded yet. Choose Refresh to read the live runtime state.</div>`;
+}
+
+function v7StatusOverviewHtml(status) {
+  const budget = v7IsRecord(status.budget) ? status.budget : {};
+  const watchdog = v7IsRecord(status.watchdog) ? status.watchdog : {};
+  const hardware = v7IsRecord(status.hardware) ? status.hardware : {};
+  const retry = v7IsRecord(watchdog.retryBudget) ? watchdog.retryBudget : {};
+  const limits = Number.isFinite(Number(budget.limitCount)) ? budget.limitCount : null;
+  const outstandingCount = Number.isFinite(Number(budget.outstandingCount)) ? budget.outstandingCount : null;
+  const outstandingMinor = budget.outstandingMinor;
+  const rev = budget.revision === undefined || budget.revision === null ? 'not reported' : `rev ${v7FmtInt(budget.revision)}`;
+  const currency = budget.currency || 'currency not reported';
+  const timezone = budget.timezone || 'timezone not reported';
+  const notes = [];
+  if (budget.complete === false) notes.push('<span class="badge orange">incomplete accounting</span> Unknown usage exists; unknown is never treated as zero.');
+  if (watchdog.lastError) notes.push(`<strong>Watchdog last error:</strong> ${esc(String(watchdog.lastError))}`);
+  if (watchdog.lastPromptObservationProblem) notes.push(`<strong>Prompt observation problem:</strong> ${esc(String(watchdog.lastPromptObservationProblem))}`);
+  if (hardware.lastError) notes.push(`<strong>Hardware last error:</strong> ${esc(String(hardware.lastError))}`);
+  return `<div class="v7-kpi-grid">
+      <div class="v7-kpi"><span class="muted small">Budget limits</span><strong>${limits === null ? 'not reported' : v7FmtInt(limits)}</strong><span class="muted small">${esc(rev)} · ${esc(currency)} · ${esc(timezone)}</span></div>
+      <div class="v7-kpi"><span class="muted small">Outstanding reservations</span><strong>${outstandingCount === null ? 'not reported' : v7FmtInt(outstandingCount)}</strong><span class="muted small">${outstandingMinor === undefined || outstandingMinor === null ? 'amount not reported' : esc(v7FmtDimension(outstandingMinor, 'amountMinor', budget.currency))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Watchdog runs / events</span><strong>${v7FmtInt(watchdog.runCount ?? 0)} / ${v7FmtInt(watchdog.eventCount ?? 0)}</strong><span class="muted small">retry budget ${v7FmtInt(retry.remaining ?? 0)} of ${v7FmtInt(retry.limit ?? 0)} remaining</span></div>
+      <div class="v7-kpi"><span class="muted small">Hardware profile</span><strong>${esc(hardware.profile || 'not reported')}</strong><span class="muted small">${hardware.hasState ? `evaluated ${esc(v7FmtWhen(hardware.evaluatedAt))}` : 'no evaluation state yet'}</span></div>
+    </div>
+    ${notes.length ? `<div class="v7-alert" role="status" data-v7-status-notes="1">${notes.join('<br>')}</div>` : ''}`;
+}
+
+function v7BudgetWarningList(snapshot, index) {
+  const warnings = [];
+  if (snapshot && snapshot.complete === false) {
+    warnings.push({ severity: 'orange', text: 'Unknown cost exists: totals are incomplete. Unknown usage is never treated as zero.' });
+  }
+  for (const [id, limitSnapshot] of index.entries()) {
+    const state = String(limitSnapshot.state || 'ok');
+    if (state === 'warning' || state === 'exhausted' || state === 'overrun') {
+      warnings.push({ severity: state === 'warning' ? 'orange' : 'red', text: `Limit ${id} (${String(limitSnapshot.scope || '')} / ${String(limitSnapshot.scopeId || '')}) is ${state}.` });
+    }
+  }
+  const scopes = Array.isArray(snapshot?.scopes) ? snapshot.scopes : [];
+  for (const scope of scopes) {
+    if (v7IsRecord(scope) && scope.unknownBlocked === true) {
+      warnings.push({ severity: 'orange', text: `Scope ${String(scope.scope || '')} / ${String(scope.scopeId || '')} has unresolved unknown cost. New work is blocked by the ledger until it is resolved.` });
+    }
+  }
+  return warnings;
+}
+function v7BudgetIndex(snapshot) {
+  const index = new Map();
+  const scopes = Array.isArray(snapshot?.scopes) ? snapshot.scopes : [];
+  for (const scope of scopes) {
+    if (!v7IsRecord(scope) || !Array.isArray(scope.limits)) continue;
+    for (const limitSnapshot of scope.limits) {
+      if (v7IsRecord(limitSnapshot) && typeof limitSnapshot.id === 'string') index.set(limitSnapshot.id, limitSnapshot);
+    }
+  }
+  return index;
+}
+function v7LimitStateBadge(state) {
+  if (state === 'ok') return 'green';
+  if (state === 'warning') return 'orange';
+  if (state === 'exhausted' || state === 'overrun') return 'red';
+  if (state === 'unknown') return 'orange';
+  return 'neutral';
+}
+function v7LimitMetricHtml(limit, metric, fact, currency) {
+  const configured = limit[metric.key];
+  if (configured === undefined) return '';
+  if (!fact) {
+    return `<div class="v7-metric-line" data-v7-limit-metric="${esc(metric.key)}"><div class="v7-row-head"><strong>${esc(metric.label)}</strong> <span class="badge neutral">configured</span></div><div class="muted small">Configured cap: ${esc(v7FmtDimension(configured, metric.dimension, currency))} (no computed snapshot was returned).</div></div>`;
+  }
+  const ratio = Number(fact.ratio);
+  const pctText = Number.isFinite(ratio) ? `${Math.round(ratio * 1000) / 10}%` : 'not reported';
+  const width = Number.isFinite(ratio) ? Math.max(0, Math.min(100, Math.round(ratio * 100))) : 0;
+  const state = fact.overrun ? 'overrun' : fact.exhausted ? 'exhausted' : fact.warning ? 'warning' : 'ok';
+  const progressClass = fact.overrun || fact.exhausted ? ' is-over' : fact.warning ? ' is-warning' : '';
+  return `<div class="v7-metric-line" data-v7-limit-metric="${esc(metric.key)}">
+      <div class="v7-row-head"><strong>${esc(metric.label)}</strong> <span class="badge ${v7LimitStateBadge(state)}" data-v7-limit-state="${esc(state)}">${esc(state)}</span></div>
+      <div class="muted small">used ${esc(v7FmtDimension(fact.used, metric.dimension, currency))} + outstanding ${esc(v7FmtDimension(fact.outstanding, metric.dimension, currency))} of effective cap ${esc(v7FmtDimension(fact.effectiveLimit, metric.dimension, currency))} (limit ${esc(v7FmtDimension(fact.limit, metric.dimension, currency))}, headroom ${esc(v7FmtDimension(fact.headroom, metric.dimension, currency))}, remaining ${esc(v7FmtDimension(fact.remaining, metric.dimension, currency))}) · ${esc(pctText)} committed</div>
+      <div class="v7-progress${progressClass}" role="img" aria-label="${esc(`${metric.label} ${pctText} committed`)}"><span style="width:${width}%"></span></div>
+    </div>`;
+}
+function v7LimitRowHtml(limit, limitSnapshot, currency) {
+  const id = String(limit.id || '');
+  const state = limitSnapshot?.state || 'unknown';
+  const label = limit.label ? String(limit.label) : id;
+  const disabled = settingsV7Ui.busy || settingsV7Ui.loading ? ' disabled' : '';
+  const facts = [];
+  for (const metric of V7_LIMIT_METRICS) {
+    const fact = metric.window === 'daily' ? limitSnapshot?.daily?.[metric.dimension] : limitSnapshot?.monthly?.[metric.dimension];
+    facts.push(v7LimitMetricHtml(limit, metric, fact, limit.currency || currency));
+  }
+  return `<article class="v7-row" data-v7-limit="${esc(id)}">
+      <div class="v7-row-head"><strong>${esc(label)}</strong> <span class="badge ${v7LimitStateBadge(state)}" data-v7-limit-row-state="${esc(state)}">${esc(state)}</span> <code>${esc(limit.scope)}</code> <code>${esc(limit.scopeId)}</code> <button type="button" class="btn small danger" data-v7-limit-remove="${esc(id)}" aria-label="${esc(`Remove limit ${label}`)}"${disabled}>Remove</button></div>
+      <div class="muted small">id <code>${esc(id)}</code> · currency ${esc(limit.currency || currency)} · timezone ${esc(limit.resetTimezone || 'not reported')} · warning at ${esc(typeof limit.softWarnRatio === 'number' ? `${Math.round(limit.softWarnRatio * 100)}%` : 'not reported')}${limit.maxChargeMinor !== undefined ? ` · per-charge max ${esc(v7FmtDimension(limit.maxChargeMinor, 'amountMinor', limit.currency || currency))}` : ''}</div>
+      ${facts.join('')}
+    </article>`;
+}
+function v7OutstandingHtml(budget) {
+  const items = Array.isArray(budget?.outstanding) ? budget.outstanding : [];
+  if (!items.length) return '<p class="muted small" data-v7-no-outstanding="1">No outstanding reservations are reported by the ledger.</p>';
+  const currency = budget.currency || '';
+  return `<div class="v7-list">${items.map((item) => {
+    if (!v7IsRecord(item)) return '';
+    const reserved = v7IsRecord(item.reserved) ? item.reserved : {};
+    const scope = v7ScopeEntriesText(item.scope);
+    const expired = item.expired === true;
+    return `<article class="v7-row" data-v7-reservation="${esc(item.id)}">
+        <div class="v7-row-head"><strong><code>${esc(item.id)}</code></strong> <span class="badge ${expired ? 'red' : 'green'}">${expired ? 'expired · still held' : 'held'}</span> ${item.pricing ? `<span class="badge neutral">${esc(item.pricing)}</span>` : ''} ${item.category ? `<span class="badge neutral">${esc(item.category)}</span>` : ''}</div>
+        <div class="muted small">scope ${esc(scope)} · reserved ${esc(v7FmtDimension(reserved.amountMinor, 'amountMinor', item.currency || currency))} · ${esc(v7FmtDimension(reserved.tokens, 'tokens', currency))} · ${esc(v7FmtDimension(reserved.timeMs, 'timeMs', currency))}</div>
+        <div class="muted small">created ${esc(v7FmtWhen(item.createdAt))} · expires ${esc(v7FmtWhen(item.expiresAt))} · age ${esc(v7FmtDuration(item.ageMs))}${item.expiresAt !== undefined && item.ageMs !== undefined && !expired ? ` · ${esc(v7FmtDuration(Number(item.expiresAt) - (Number(item.createdAt) + Number(item.ageMs))))} remaining` : ''}</div>
+      </article>`;
+  }).join('')}</div>`;
+}
+function v7BudgetLimitFormHtml(budget) {
+  const ui = settingsV7Ui;
+  const form = ui.form;
+  const currency = form.currency || budget?.currency || '';
+  const scope = V7_LIMIT_SCOPE_TYPES.includes(form.scope) ? form.scope : 'workspace';
+  const metric = ['amount', 'tokens', 'time'].includes(form.metric) ? form.metric : 'amount';
+  const windowId = ['daily', 'monthly'].includes(form.window) ? form.window : 'daily';
+  const busy = ui.busy === 'limit-create' || ui.loading;
+  const scopeOptions = V7_LIMIT_SCOPE_TYPES.map((id) => `<option value="${esc(id)}"${scope === id ? ' selected' : ''}>${esc(id.replace(/_/g, ' '))}</option>`).join('');
+  const metricOptions = [['amount', 'Amount (minor units)'], ['tokens', 'Tokens'], ['time', 'Time (ms)']]
+    .map(([id, label]) => `<option value="${id}"${metric === id ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  const windowOptions = [['daily', 'Daily'], ['monthly', 'Monthly']]
+    .map(([id, label]) => `<option value="${id}"${windowId === id ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  return `<form class="v7-limit-form" id="v3-v7-limit-form" data-v7-limit-form novalidate autocomplete="off" aria-label="Create a hard budget limit">
+      <div class="v7-form-title"><strong>Create hard limit</strong><span class="muted small">POST ${esc(V7_CONTROLS.limitsPath)} · set a new cap; it never grants paid-API permission.</span></div>
+      <div class="v7-field"><label for="v3-v7-limit-scope">Scope type</label><select class="select" id="v3-v7-limit-scope" data-v7-field="scope"${busy ? ' disabled' : ''}>${scopeOptions}</select></div>
+      <div class="v7-field"><label for="v3-v7-limit-scope-id">Scope ID</label><input class="input" id="v3-v7-limit-scope-id" data-v7-field="scopeId" type="text" value="${esc(form.scopeId || '')}" maxlength="200" placeholder="real workspace / project / task id"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field"><label for="v3-v7-limit-metric">Metric</label><select class="select" id="v3-v7-limit-metric" data-v7-field="metric"${busy ? ' disabled' : ''}>${metricOptions}</select></div>
+      <div class="v7-field"><label for="v3-v7-limit-window">Window</label><select class="select" id="v3-v7-limit-window" data-v7-field="window"${busy ? ' disabled' : ''}>${windowOptions}</select></div>
+      <div class="v7-field"><label for="v3-v7-limit-value">Limit value</label><input class="input" id="v3-v7-limit-value" data-v7-field="value" type="number" inputmode="numeric" min="0" step="1" value="${esc(form.value || '')}" placeholder="whole number"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field"><label for="v3-v7-limit-currency">Currency</label><input class="input" id="v3-v7-limit-currency" data-v7-field="currency" type="text" value="${esc(currency)}" maxlength="8" placeholder="USD"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field"><label for="v3-v7-limit-label">Label (optional)</label><input class="input" id="v3-v7-limit-label" data-v7-field="label" type="text" value="${esc(form.label || '')}" maxlength="200" placeholder="e.g. Daily workspace cap"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-form-actions"><button type="submit" class="btn primary" id="v3-v7-limit-save" data-v7-limit-save${busy ? ' disabled' : ''}>${busy ? 'Saving…' : 'Save hard limit'}</button><span class="muted small" id="v3-v7-limit-help">Integers only. Amount is in the ledger's minor units (no FX conversion). Currency must equal the ledger currency. ${esc(budget?.currency || '')}${budget?.timezone ? ` · reset timezone ${esc(budget.timezone)}` : ''}.</span></div>
+    </form>`;
+}
+function v7BudgetHtml(budget) {
+  const snapshot = v7IsRecord(budget.snapshot) ? budget.snapshot : {};
+  const currency = budget.currency || snapshot.currency || '';
+  const limits = Array.isArray(budget.limits) ? budget.limits : [];
+  const index = v7BudgetIndex(snapshot);
+  const warnings = v7BudgetWarningList(snapshot, index);
+  const totals = v7IsRecord(snapshot.totals) ? snapshot.totals : {};
+  const limitRows = limits.length
+    ? `<div class="v7-list">${limits.map((limit) => v7LimitRowHtml(limit, index.get(limit.id), currency)).join('')}</div>`
+    : '<p class="muted small" data-v7-no-limits="1">No hard limits are configured. Create one below to give the ledger a cap for a real scope.</p>';
+  const warningHtml = warnings.length
+    ? `<div class="v7-list">${warnings.map((warning) => `<div class="v7-alert" role="status" data-v7-budget-warning="1"><span class="badge ${esc(warning.severity)}">${esc(warning.severity === 'red' ? 'critical' : 'warning')}</span> ${esc(warning.text)}</div>`).join('')}</div>`
+    : '<p class="muted small" data-v7-no-budget-warnings="1">No budget warnings are reported by the snapshot (no soft-limit, exhausted or overrun state).</p>';
+  return `<div class="v7-summary-row"><span class="badge neutral">currency ${esc(currency || 'not reported')}</span> <span class="badge neutral">timezone ${esc(budget.timezone || 'not reported')}</span> <span class="badge neutral">revision ${esc(v7FmtInt(budget.revision))}</span> <span class="badge ${snapshot.complete === false ? 'orange' : 'green'}">${snapshot.complete === false ? 'accounting incomplete' : snapshot.complete === true ? 'accounting complete' : 'completeness not reported'}</span></div>
+    <div class="v7-kpi-grid">
+      <div class="v7-kpi"><span class="muted small">Known committed amount</span><strong>${esc(v7FmtDimension(totals.amountMinor, 'amountMinor', currency))}</strong><span class="muted small">measured ${esc(v7FmtDimension(totals.measuredMinor, 'amountMinor', currency))} · estimated ${esc(v7FmtDimension(totals.estimatedMinor, 'amountMinor', currency))} · included ${esc(v7FmtDimension(totals.includedMinor, 'amountMinor', currency))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Tokens / time</span><strong>${esc(v7FmtDimension(totals.tokens, 'tokens', currency))}</strong><span class="muted small">${esc(v7FmtDimension(totals.timeMs, 'timeMs', currency))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Unknown usage entries</span><strong>${esc(v7FmtInt(totals.unknownCount ?? 0))}</strong><span class="muted small">Unknown is never counted as zero; resolved ${esc(v7FmtInt(totals.unknownResolvedCount ?? 0))}.</span></div>
+    </div>
+    ${warningHtml}
+    <h5 class="v7-subhead">Configured hard limits</h5>
+    ${limitRows}
+    <h5 class="v7-subhead">Outstanding reservations</h5>
+    ${v7OutstandingHtml(budget)}
+    ${v7BudgetLimitFormHtml(budget)}`;
+}
+
+function v7HardwareMetricValueHtml(hardware, key) {
+  const host = v7IsRecord(hardware.host) ? hardware.host : {};
+  const yesNo = (value) => value === true ? 'yes' : value === false ? 'no' : 'not reported';
+  if (key === 'cpu') return `${v7FmtInt(host.cpu?.cores)} cores`;
+  if (key === 'load') return `1m ${host.cpu?.loadAverage1m === null || host.cpu?.loadAverage1m === undefined ? 'not reported' : host.cpu.loadAverage1m} · per core ${host.cpu?.loadPerCore === null || host.cpu?.loadPerCore === undefined ? 'not reported' : host.cpu.loadPerCore}`;
+  if (key === 'memory') return `free ${v7FmtBytes(host.memory?.freeBytes)} of ${v7FmtBytes(host.memory?.totalBytes)}${host.memory?.freePercent === null || host.memory?.freePercent === undefined ? '' : ` (${Math.round(host.memory.freePercent)}% free)`} · pressure ${host.memory?.pressure || 'not reported'}`;
+  if (key === 'memoryPressure') return host.memory?.pressure || 'not reported';
+  if (key === 'swap') return `${v7FmtBytes(host.swap?.usedBytes)} used of ${v7FmtBytes(host.swap?.totalBytes)}${host.swap?.usedPercent === null || host.swap?.usedPercent === undefined ? '' : ` (${Math.round(host.swap.usedPercent)}% used)`}`;
+  if (key === 'thermal') return host.thermal || 'not reported';
+  if (key === 'disk') return `free ${v7FmtBytes(host.disk?.freeBytes)} of ${v7FmtBytes(host.disk?.totalBytes)}${host.disk?.freePercent === null || host.disk?.freePercent === undefined ? '' : ` (${Math.round(host.disk.freePercent)}% free)`}`;
+  if (key === 'power') return `on AC: ${yesNo(host.power?.onAc)} · low power mode: ${yesNo(host.power?.lowPowerMode)}`;
+  if (key === 'battery') {
+    if (!v7IsRecord(host.battery) || host.battery.present === null || host.battery.present === undefined) return 'present: not reported';
+    if (host.battery.present === false) return 'no battery reported';
+    return `present · ${host.battery.percent === null || host.battery.percent === undefined ? 'percent not reported' : `${host.battery.percent}%`} · charging: ${yesNo(host.battery.charging)}`;
+  }
+  if (key === 'gpu') {
+    const gpu = host.gpu;
+    if (!v7IsRecord(gpu)) return 'Available, no GPU detail returned';
+    return `${gpu.name || 'GPU name not reported'}${gpu.cores !== null && gpu.cores !== undefined ? ` · ${v7FmtInt(gpu.cores)} cores` : ''}${gpu.memoryBytes !== null && gpu.memoryBytes !== undefined ? ` · ${v7FmtBytes(gpu.memoryBytes)}` : ''}`;
+  }
+  if (key === 'modelResidency') {
+    const mr = v7IsRecord(host.modelResidency) ? host.modelResidency : {};
+    return `${v7FmtInt(mr.loaded ?? 0)} loaded · ${v7FmtInt(mr.managed ?? 0)} managed · ${v7FmtInt(mr.idleManaged ?? 0)} idle managed · ${v7FmtBytes(mr.loadedBytes ?? 0)}`;
+  }
+  if (key === 'activeBuilds') {
+    const ab = v7IsRecord(host.activeBuilds) ? host.activeBuilds : {};
+    const ids = Array.isArray(ab.activeJobIds) && ab.activeJobIds.length ? ` · active ids: ${ab.activeJobIds.join(', ')}` : '';
+    return `${v7FmtInt(ab.active ?? 0)} active · ${v7FmtInt(ab.queued ?? 0)} queued${ids}`;
+  }
+  return 'Reported available (no display helper for this metric).';
+}
+function v7HardwareMetricsHtml(hardware) {
+  const availability = v7IsRecord(hardware.availability) ? hardware.availability : {};
+  const rows = V7_HARDWARE_METRIC_ROWS.map((metric) => {
+    const raw = availability[metric.key];
+    const status = raw === 'available' || raw === 'unknown' || raw === 'unavailable' ? raw : 'not reported';
+    const badgeClass = status === 'available' ? 'green' : status === 'unknown' ? 'orange' : 'neutral';
+    let detail;
+    if (status === 'available') detail = v7HardwareMetricValueHtml(hardware, metric.key);
+    else if (status === 'unknown') detail = 'Unknown — the probe supplied an invalid or incomplete value. Required unknown metrics hold new work; optional unknown metrics block only their own operations.';
+    else if (status === 'unavailable') detail = 'Unavailable — this host or probe did not expose the metric. Nothing is assumed or fabricated.';
+    else detail = 'Not reported by the runtime availability map.';
+    return `<div class="v7-metric" data-v7-hardware-metric="${esc(metric.key)}" data-v7-availability="${esc(status)}">
+        <div class="v7-metric-head"><strong>${esc(metric.label)}</strong> <span class="badge ${badgeClass}">${esc(status)}</span></div>
+        <div class="muted small">${esc(detail)}</div>
+      </div>`;
+  }).join('');
+  return `<div class="v7-grid">${rows}</div>`;
+}
+function v7HardwareExplanationsHtml(hardware) {
+  const list = Array.isArray(hardware.explanations) ? hardware.explanations : [];
+  if (!list.length) return '<p class="muted small" data-v7-no-explanations="1">No throttle, recovery or profile explanations were reported for this evaluation.</p>';
+  return `<div class="v7-list">${list.map((item, i) => {
+    if (!v7IsRecord(item)) return '';
+    const severity = String(item.severity || 'info');
+    const badge = severity === 'critical' || severity === 'warning' ? 'red' : severity === 'caution' ? 'orange' : 'neutral';
+    return `<div class="v7-note-row" data-v7-explanation="${esc(item.code || i)}"><span class="badge ${badge}">${esc(severity)}</span> <span class="badge neutral">${esc(item.kind || 'note')}</span> <code>${esc(item.code || 'explanation')}</code><div>${esc(item.message || 'No explanation text was returned.')}</div></div>`;
+  }).join('')}</div>`;
+}
+function v7HardwareHtml(hardware) {
+  const profile = v7IsRecord(hardware.profile) ? hardware.profile : {};
+  const requested = profile.requested || profile.effective || 'balanced';
+  const limits = v7IsRecord(hardware.limits) ? hardware.limits : {};
+  const availability = v7IsRecord(hardware.availability) ? hardware.availability : {};
+  const disabled = settingsV7Ui.busy || settingsV7Ui.loading ? ' disabled' : '';
+  const profiles = [['eco', 'Eco', 'Favor light work, fewer workers and battery preservation.'], ['balanced', 'Balanced', 'Default; protect foreground responsiveness and adapt to measured pressure.'], ['performance', 'Performance', 'Increase parallelism only with safe resource headroom.']];
+  const buttons = profiles.map(([id, label, desc]) => `<button type="button" class="btn v7-profile-btn${requested === id ? ' primary' : ''}" data-v7-hardware-profile="${id}" aria-pressed="${requested === id ? 'true' : 'false'}" title="${esc(desc)}"${disabled}>${esc(label)}</button>`).join('');
+  const failSafe = v7IsRecord(hardware.failSafe) ? hardware.failSafe : {};
+  const unavailable = Array.isArray(hardware.unavailableMetrics) ? hardware.unavailableMetrics : [];
+  const unknown = Array.isArray(hardware.unknownMetrics) ? hardware.unknownMetrics : [];
+  const missingRequired = Array.isArray(hardware.missingRequiredMetrics) ? hardware.missingRequiredMetrics : [];
+  const context = v7IsRecord(hardware.context) ? hardware.context : {};
+  const policy = v7IsRecord(hardware.policy) ? hardware.policy : {};
+  const note = profile.description ? `<p class="muted small" data-v7-profile-description="1">${esc(profile.description)}</p>` : '';
+  return `<div class="v7-summary-row"><span class="badge blue">requested profile ${esc(requested)}</span> <span class="badge ${hardware.pressureLevel && hardware.pressureLevel !== 'nominal' ? 'orange' : 'neutral'}">pressure ${esc(hardware.pressureLevel || 'not reported')}</span> <span class="badge ${failSafe.active === true ? 'red' : failSafe.active === false ? 'green' : 'neutral'}">${failSafe.active === true ? 'fail-safe active' : failSafe.active === false ? 'fail-safe inactive' : 'fail-safe not reported'}</span> <span class="badge ${policy.advisoryOnly === true ? 'orange' : 'neutral'}">${policy.advisoryOnly === true ? 'advisory only' : 'enforcement not reported'}</span></div>
+    ${note}
+    <div class="v7-profile-selector" role="group" aria-label="Hardware profile"><span class="muted small">Profile</span>${buttons}</div>
+    ${failSafe.active === true ? `<div class="v7-alert" role="alert" data-v7-failsafe="1"><strong>Fail-safe active.</strong> ${esc(failSafe.message || 'Required host facts are incomplete. No new job is admitted and no model is released.')}</div>` : ''}
+    <div class="v7-kpi-grid">
+      <div class="v7-kpi"><span class="muted small">Effective concurrency cap</span><strong>${esc(v7FmtInt(limits.maxConcurrency))}</strong><span class="muted small">profile cap ${esc(v7FmtInt(limits.profileMaxConcurrency))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Effective CPU share</span><strong>${esc(limits.cpuShare === undefined || limits.cpuShare === null ? 'not reported' : `${Math.round(Number(limits.cpuShare) * 100)}%`)}</strong><span class="muted small">profile share ${esc(limits.profileCpuShare === undefined || limits.profileCpuShare === null ? 'not reported' : `${Math.round(Number(limits.profileCpuShare) * 100)}%`)}</span></div>
+      <div class="v7-kpi"><span class="muted small">Effective loaded-model budget</span><strong>${esc(v7FmtInt(limits.maxLoadedModels))}</strong><span class="muted small">profile budget ${esc(v7FmtInt(limits.profileMaxLoadedModels))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Active / queued</span><strong>${esc(v7FmtInt(hardware.concurrency?.active ?? 0))} / ${esc(v7FmtInt(hardware.concurrency?.queued ?? 0))}</strong><span class="muted small">available slots ${esc(v7FmtInt(hardware.concurrency?.availableSlots ?? 0))}</span></div>
+    </div>
+    <p class="muted small" data-v7-hardware-metric-summary="1">Availability: available ${esc(v7FmtInt(Object.values(availability).filter((value) => value === 'available').length))} · unknown ${esc(v7FmtInt(unknown.length))} · unavailable ${esc(v7FmtInt(unavailable.length))} · missing required ${esc(v7FmtInt(missingRequired.length))}.${unknown.length ? ` Unknown: ${esc(unknown.join(', '))}.` : ''}${unavailable.length ? ` Unavailable: ${esc(unavailable.join(', '))}.` : ''}${missingRequired.length ? ` Missing required: ${esc(missingRequired.join(', '))}.` : ''}</p>
+    ${v7HardwareMetricsHtml(hardware)}
+    <h5 class="v7-subhead">Throttle and recovery explanations</h5>
+    ${v7HardwareExplanationsHtml(hardware)}
+    <p class="muted small" data-v7-hardware-context="1">Evaluation context: source ${esc(context.source || 'not reported')} · jobs ${esc(context.jobs === null || context.jobs === undefined ? 'not reported' : String(context.jobs))} · model residency list ${context.loadedModelsProvided === true ? 'provided' : context.loadedModelsProvided === false ? 'not provided' : 'not reported'}${context.lastError ? ` · last error ${esc(String(context.lastError))}` : ''}. Profile auto-adjusted: ${esc(profile.autoAdjusted === true ? 'yes' : profile.autoAdjusted === false ? 'no' : 'not reported')}.</p>`;
+}
+
+function v7WatchdogConditionBadge(condition) {
+  if (condition === 'healthy') return 'green';
+  if (condition === 'stalled' || condition === 'long_build') return 'orange';
+  if (condition === 'failed' || condition === 'loop' || condition === 'token_cap') return 'red';
+  return 'neutral';
+}
+function v7WatchdogEventDetail(event) {
+  const data = v7IsRecord(event?.data) ? event.data : null;
+  if (!data) return '';
+  const picked = [];
+  for (const key of ['condition', 'action', 'reason', 'message', 'from', 'to', 'attempt', 'budget', 'provider']) {
+    if (data[key] !== undefined && data[key] !== null && data[key] !== '') picked.push(`${key}: ${typeof data[key] === 'object' ? JSON.stringify(data[key]) : String(data[key])}`);
+  }
+  let text = picked.length ? picked.join(' · ') : '';
+  if (!text) {
+    try { text = JSON.stringify(data); } catch { text = ''; }
+  }
+  return text.length > 260 ? `${text.slice(0, 260)}…` : text;
+}
+function v7PolicyValue(value) {
+  if (value === null || value === undefined) return 'not reported';
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value === 'object') {
+    try { return JSON.stringify(value); } catch { return 'object'; }
+  }
+  return String(value);
+}
+function v7WatchdogHtml(watchdog) {
+  const runs = Array.isArray(watchdog.runs) ? watchdog.runs.slice() : [];
+  const events = Array.isArray(watchdog.events) ? watchdog.events.slice() : [];
+  const retry = v7IsRecord(watchdog.retryBudget) ? watchdog.retryBudget : {};
+  const policy = v7IsRecord(watchdog.policy) ? watchdog.policy : {};
+  const circuits = v7IsRecord(watchdog.providerCircuits) ? watchdog.providerCircuits : {};
+  const sortedRuns = runs.slice().sort((a, b) => new Date(b?.lastAt || 0).getTime() - new Date(a?.lastAt || 0).getTime()).slice(0, 20);
+  const recentEvents = events.slice(-20).reverse();
+  const runRows = sortedRuns.length ? sortedRuns.map((run) => {
+    const condition = run.lastCondition || 'not evaluated';
+    return `<article class="v7-row" data-v7-run="${esc(run.runId)}">
+        <div class="v7-row-head"><strong><code>${esc(run.runId)}</code></strong> <span class="badge ${v7WatchdogConditionBadge(run.lastCondition)}" data-v7-run-condition="${esc(condition)}">${esc(condition)}</span> ${run.lastAction ? `<span class="badge neutral">action ${esc(run.lastAction)}</span>` : ''} <span class="badge neutral">side effects ${esc(run.sideEffectState || 'not reported')}</span></div>
+        <div class="muted small">provider ${esc(run.provider || 'not reported')} · seq ${esc(v7FmtInt(run.lastSeq))} · last ${esc(v7FmtWhen(run.lastAt))} · heartbeat ${esc(v7FmtWhen(run.lastHeartbeatAt))} · progress ${esc(v7FmtWhen(run.lastProgressAt))} (${esc(v7FmtInt(run.lastProgressTokens ?? 0))} tokens)</div>
+        <div class="muted small">retries ${esc(v7FmtInt(run.retriesUsed ?? 0))} · reassignments ${esc(v7FmtInt(run.reassignmentsUsed ?? 0))} · reassign allowed: ${esc(run.reassignAllowed === true ? 'true' : run.reassignAllowed === false ? 'false' : 'not reported')} · checkpoint ${run.checkpoint ? 'recorded' : 'none'} · ownership epoch ${esc(v7FmtInt(run.ownershipEpoch))}</div>
+      </article>`;
+  }).join('') : '<p class="muted small" data-v7-no-runs="1">No watchdog runs have been observed yet.</p>';
+  const eventRows = recentEvents.length ? recentEvents.map((event) => {
+    const detail = v7WatchdogEventDetail(event);
+    return `<li class="v7-event" data-v7-event="${esc(event.type || 'event')}" data-v7-event-seq="${esc(event.seq ?? '')}"><div class="v7-row-head"><span class="badge neutral"><code>${esc(event.type || 'event')}</code></span> <span class="muted small">${esc(v7FmtWhen(event.at))} · run ${esc(event.runId || '—')} · seq ${esc(v7FmtInt(event.seq))}${event.provider ? ` · provider ${esc(event.provider)}` : ''}</span></div>${detail ? `<div class="muted small">${esc(detail)}</div>` : ''}</li>`;
+  }).join('') : '<li class="muted small" data-v7-no-events="1">No watchdog events are recorded.</li>';
+  const circuitEntries = Object.entries(circuits);
+  const circuitRows = circuitEntries.length
+    ? `<ul class="v7-compact-list">${circuitEntries.map(([provider, circuit]) => `<li><code>${esc(provider)}</code> — ${esc(v7PolicyValue(circuit?.state || circuit?.failures !== undefined ? `failures ${circuit.failures}, openedAt ${circuit.openedAt ?? 'not reported'}` : circuit))}</li>`).join('')}</ul>`
+    : '<p class="muted small">No provider circuits are reported.</p>';
+  const policyEntries = Object.entries(policy).filter(([, value]) => value !== null && typeof value !== 'object');
+  const policyHtml = policyEntries.length
+    ? `<details class="v7-details" data-v7-watchdog-policy><summary>Watchdog policy (read-only)</summary><dl class="v7-dl">${policyEntries.map(([key, value]) => `<dt>${esc(key)}</dt><dd>${esc(v7PolicyValue(value))}</dd>`).join('')}</dl></details>`
+    : '';
+  return `<div class="v7-summary-row"><span class="badge neutral">run count ${esc(v7FmtInt(watchdog.runCount ?? runs.length))}</span> <span class="badge neutral">event count ${esc(v7FmtInt(watchdog.eventCount ?? events.length))}</span> <span class="badge neutral">retry budget ${esc(v7FmtInt(retry.used ?? 0))} used / ${esc(v7FmtInt(retry.limit ?? 0))} limit / ${esc(v7FmtInt(retry.remaining ?? 0))} remaining</span></div>
+    ${watchdog.lastError ? `<div class="v7-alert" role="alert" data-v7-watchdog-last-error="1"><strong>Last watchdog error.</strong> ${esc(String(watchdog.lastError))}</div>` : ''}
+    ${watchdog.lastPromptObservationProblem ? `<div class="v7-alert" role="status" data-v7-watchdog-observation-problem="1"><strong>Last prompt observation problem.</strong> ${esc(String(watchdog.lastPromptObservationProblem))}</div>` : ''}
+    <h5 class="v7-subhead">Active / tracked runs${runs.length > 20 ? ` (showing 20 of ${esc(v7FmtInt(runs.length))})` : ''}</h5>
+    <div class="v7-list">${runRows}</div>
+    <h5 class="v7-subhead">Recent events${events.length > 20 ? ` (showing last 20 of ${esc(v7FmtInt(events.length))})` : ''}</h5>
+    <ul class="v7-event-list">${eventRows}</ul>
+    <div class="v7-grid"><div class="v7-metric"><div class="v7-metric-head"><strong>Provider circuits</strong></div>${circuitRows}</div><div class="v7-metric"><div class="v7-metric-head"><strong>Read-only policy</strong></div>${policyHtml || '<p class="muted small">No scalar policy fields were returned.</p>'}</div></div>`;
+}
+
+function v7EnforcementBadge(advisory, enforced) {
+  if (advisory === true) return { badge: 'orange', label: 'Advisory only (runtime field)' };
+  if (enforced === true || advisory === false) return { badge: 'green', label: 'Reported as enforced (runtime field)' };
+  if (enforced === false) return { badge: 'orange', label: 'Reported as not enforced (runtime field)' };
+  return { badge: 'neutral', label: 'Not reported by the runtime API' };
+}
+function v7EnforcementHtml() {
+  const ui = settingsV7Ui;
+  if (!ui.status && !ui.hardware && !ui.watchdog) return '';
+  const budgetAdvisory = v7FirstBoolean(ui.status?.budget?.advisoryOnly, ui.budget?.advisoryOnly, ui.budget?.snapshot?.advisoryOnly);
+  const budgetEnforced = v7FirstBoolean(ui.status?.budget?.enforced, ui.budget?.enforced, ui.budget?.snapshot?.enforced);
+  const hardwareAdvisory = v7FirstBoolean(ui.hardware?.policy?.advisoryOnly, ui.hardware?.advisoryOnly);
+  const hardwareEnforced = v7FirstBoolean(ui.hardware?.policy?.enforced, ui.hardware?.enforced);
+  const watchdogAdvisory = v7FirstBoolean(ui.watchdog?.advisoryOnly, ui.watchdog?.policy?.advisoryOnly, ui.watchdog?.state?.advisoryOnly);
+  const watchdogEnforced = v7FirstBoolean(ui.watchdog?.enforced, ui.watchdog?.policy?.enforced);
+  const budget = v7EnforcementBadge(budgetAdvisory, budgetEnforced);
+  const hardware = v7EnforcementBadge(hardwareAdvisory, hardwareEnforced);
+  const watchdog = v7EnforcementBadge(watchdogAdvisory, watchdogEnforced);
+  const hardwareNote = hardwareAdvisory === true && ui.hardware?.policy?.note
+    ? ` Runtime policy note: ${esc(String(ui.hardware.policy.note))}` : '';
+  return `<div class="v7-list">
+      <div class="v7-note-row" data-v7-enforcement="budget"><strong>Budget caps</strong> <span class="badge ${budget.badge}">${esc(budget.label)}</span><div class="muted small">${budgetAdvisory === null && budgetEnforced === null ? 'No enforcement field is returned by the status or budget routes. The limits above are ledger-reported caps; this panel does not claim scheduler enforcement.' : 'Only the runtime-reported field is shown.'}</div></div>
+      <div class="v7-note-row" data-v7-enforcement="hardware"><strong>Hardware limits</strong> <span class="badge ${hardware.badge}">${esc(hardware.label)}</span><div class="muted small">${hardwareAdvisory === null && hardwareEnforced === null ? 'No enforcement field is returned by the hardware route.' : 'Reported by the hardware report policy.'}${hardwareNote}</div></div>
+      <div class="v7-note-row" data-v7-enforcement="watchdog"><strong>Watchdog decisions</strong> <span class="badge ${watchdog.badge}">${esc(watchdog.label)}</span><div class="muted small">${watchdogAdvisory === null && watchdogEnforced === null ? 'No enforcement field is returned by the watchdog route. Conditions and events are shown as reported.' : 'Only the runtime-reported field is shown.'}</div></div>
+    </div>
+    <p class="muted small" data-v7-enforcement-note="1">Only fields returned by the runtime are shown. “Not reported” is not evidence of enforcement; no missing field is guessed.</p>`;
+}
+
+function settingsV7ControlsBodyHtml() {
+  const ui = settingsV7Ui;
+  if (ui.blocked) {
+    return `<div class="v7-alert" role="alert" data-v7-blocked="1" data-v7-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'This account cannot read or change V7 controls.')} <button type="button" class="btn small" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const overview = v7SectionShell('status', 'Runtime overview', 'GET /api/v1/v7/status — consolidated wiring counts only; no host probe is run by this route.', v7SectionContentHtml('status', 'runtime overview', v7StatusOverviewHtml));
+  const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml));
+  const hardware = v7SectionShell('hardware', 'Hardware intelligence', 'GET /api/v1/v7/hardware — posted profile, effective cap, real host metrics and throttle explanations. POST /api/v1/v7/hardware/profile changes the profile and re-evaluates immediately.', v7SectionContentHtml('hardware', 'hardware intelligence', v7HardwareHtml));
+  const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
+  const enforcement = v7EnforcementHtml();
+  const enforcementSection = enforcement ? v7SectionShell('enforcement', 'Enforcement status', 'Only explicit runtime fields are shown; absent fields remain “not reported”.', enforcement) : '';
+  return `${toolbar}${action}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
+}
+function settingsV7ControlsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-controls" data-settings-card="v7-controls"${settingsPanelHiddenAttr('v7-controls', filter)} aria-labelledby="v3-settings-v7-title">
+      <div class="v7-head"><div><h3 id="v3-settings-v7-title">V7 Controls</h3><p class="muted small">Live owner-only status from the wired V7 runtime: budget ledger, hardware intelligence and run watchdog. No credentials, provider keys or prompt text are read or shown.</p></div></div>
+      <p class="v7-owner-note muted small" data-v7-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state.</p>
+      <div id="v3-settings-v7-body" class="v7-body" aria-live="polite">${settingsV7ControlsBodyHtml()}</div>
+    </section>`;
+}
+function paintSettingsV7ControlsPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-settings-v7-body');
+  if (!body) return false;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? active.id : null;
+  const activeValue = active && typeof active.value === 'string' ? active.value : null;
+  body.innerHTML = settingsV7ControlsBodyHtml();
+  if (activeId) {
+    let el = null;
+    try { el = document.getElementById(activeId); } catch { el = null; }
+    if (el) {
+      if (activeValue !== null && el !== active && 'value' in el) { try { el.value = activeValue; } catch { /* focus restoration is best effort */ } }
+      try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* best effort */ }
+    }
+  }
+  return true;
+}
+function stopSettingsV7Polling() {
+  const ui = settingsV7Ui;
+  if (ui.pollTimer !== null && ui.pollTimer !== undefined) {
+    try { clearTimeout(ui.pollTimer); } catch { /* no-op */ }
+  }
+  ui.pollTimer = null;
+}
+function scheduleSettingsV7Polling() {
+  const ui = settingsV7Ui;
+  stopSettingsV7Polling();
+  if (ui.blocked || state.view !== 'settings' || typeof setTimeout !== 'function') return;
+  ui.pollTimer = setTimeout(() => {
+    ui.pollTimer = null;
+    if (state.view !== 'settings' || ui.blocked) return;
+    if (typeof document !== 'undefined' && document.hidden === true) { scheduleSettingsV7Polling(); return; }
+    return loadSettingsV7({ reason: 'poll' }).catch(() => {});
+  }, 15000);
+  if (ui.pollTimer && typeof ui.pollTimer.unref === 'function') ui.pollTimer.unref();
+}
+
+function v7CheckedPayload(key, raw) {
+  if (key === 'status') {
+    if (!v7IsRecord(raw)) return { error: v7ShapeError('Status') };
+    if (raw.ok === false) {
+      return { error: { kind: 'unavailable', status: 503, code: String(raw.code || 'v7/state-unreadable'), message: `Status reports the V7 runtime state is unreadable${raw.code ? ` (${String(raw.code)})` : ''}. ${raw.error ? String(raw.error) : ''}`.trim() } };
+    }
+    if (raw.ok !== true || !v7IsRecord(raw.budget) || !v7IsRecord(raw.watchdog) || !v7IsRecord(raw.hardware)) return { error: v7ShapeError('Status') };
+    return { value: raw };
+  }
+  if (key === 'budget') {
+    const budget = raw?.budget;
+    if (!v7IsRecord(budget) || !v7IsRecord(budget.snapshot) || !Array.isArray(budget.limits)) return { error: v7ShapeError('Budget') };
+    return { value: budget };
+  }
+  if (key === 'hardware') {
+    const hardware = raw?.hardware;
+    if (!v7IsRecord(hardware) || !v7IsRecord(hardware.profile) || !v7IsRecord(hardware.host) || !v7IsRecord(hardware.availability)) return { error: v7ShapeError('Hardware') };
+    return { value: hardware };
+  }
+  if (key === 'watchdog') {
+    const watchdog = raw?.watchdog;
+    if (!v7IsRecord(watchdog) || !Array.isArray(watchdog.runs) || !Array.isArray(watchdog.events)) return { error: v7ShapeError('Watchdog') };
+    return { value: watchdog };
+  }
+  return { error: v7ShapeError('V7') };
+}
+async function loadSettingsV7(options = {}) {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) {
+    stopSettingsV7Polling();
+    ui.loading = false; ui.loaded = true; ui.blocked = true; ui.blockedKind = 'owner';
+    ui.blockedMessage = 'This account is signed in but is not the instance owner. V7 controls cannot be read or changed; no request was sent.';
+    ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  stopSettingsV7Polling();
+  const seq = ++ui.loadSeq;
+  ui.loading = true;
+  paintSettingsV7ControlsPanel();
+  const requests = [
+    { key: 'status', path: V7_CONTROLS.statusPath, label: 'Status' },
+    { key: 'budget', path: V7_CONTROLS.budgetPath, label: 'Budget ledger' },
+    { key: 'hardware', path: V7_CONTROLS.hardwarePath, label: 'Hardware intelligence' },
+    { key: 'watchdog', path: V7_CONTROLS.watchdogPath, label: 'Run watchdog' },
+  ];
+  const results = await Promise.all(requests.map(async (request) => {
+    try { return { ...request, value: await api(request.path), error: null }; }
+    catch (error) { return { ...request, value: null, error: v7UiError(error, request.label) }; }
+  }));
+  if (seq !== ui.loadSeq) return false;
+  const byKey = {};
+  for (const result of results) byKey[result.key] = result;
+  const ownerError = results.find((result) => result.error && result.error.kind === 'owner');
+  if (ownerError) {
+    stopSettingsV7Polling();
+    ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+    ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = ownerError.error.message;
+    ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  const next = { status: null, budget: null, hardware: null, watchdog: null };
+  const errors = {};
+  for (const key of ['status', 'budget', 'hardware', 'watchdog']) {
+    const result = byKey[key];
+    if (!result) { errors[key] = v7ShapeError(key); continue; }
+    if (result.error) { errors[key] = result.error; continue; }
+    const checked = v7CheckedPayload(key, result.value);
+    if (checked.error) { errors[key] = checked.error; continue; }
+    next[key] = checked.value;
+  }
+  ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null;
+  ui.status = next.status; ui.budget = next.budget; ui.hardware = next.hardware; ui.watchdog = next.watchdog;
+  ui.sectionErrors = errors;
+  ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+  if (ui.budget) {
+    if (!ui.form.currency) ui.form.currency = String(ui.budget.currency || '');
+    if (!ui.form.scopeId && ui.form.scope === 'workspace' && state.workspaceId) ui.form.scopeId = String(state.workspaceId);
+  }
+  paintSettingsV7ControlsPanel();
+  scheduleSettingsV7Polling();
+  return Object.keys(errors).length === 0;
+}
+function refreshSettingsV7() {
+  const ui = settingsV7Ui;
+  ui.actionError = null; ui.actionNotice = null;
+  return loadSettingsV7({ reason: 'manual-refresh' });
+}
+function v7LimitPayloadFromForm(form) {
+  const scope = String(form?.scope || '');
+  const scopeId = String(form?.scopeId || '').trim();
+  if (!V7_LIMIT_SCOPE_TYPES.includes(scope)) return { ok: false, error: 'Choose a valid scope type before saving.' };
+  if (!scopeId) return { ok: false, error: 'Enter the scope ID before saving.' };
+  const metric = String(form?.metric || '');
+  const windowId = String(form?.window || '');
+  if (!['amount', 'tokens', 'time'].includes(metric) || !['daily', 'monthly'].includes(windowId)) return { ok: false, error: 'Choose a metric (amount, tokens or time) and window (daily or monthly).' };
+  const rawValue = String(form?.value ?? '').trim();
+  if (!/^\d+$/.test(rawValue)) return { ok: false, error: 'Enter a whole non-negative number for the limit value.' };
+  const value = Number(rawValue);
+  if (!Number.isSafeInteger(value)) return { ok: false, error: 'The limit value is too large; use a safe whole number.' };
+  const currency = String(form?.currency ?? '').trim().toUpperCase();
+  if (!currency) return { ok: false, error: 'Enter the ledger currency before saving.' };
+  const suffix = metric === 'amount' ? 'Minor' : metric === 'tokens' ? 'Tokens' : 'TimeMs';
+  const body = { scope, scopeId, [`${windowId}${suffix}`]: value, currency };
+  const label = String(form?.label ?? '').trim().slice(0, 200);
+  if (label) body.label = label;
+  return { ok: true, body };
+}
+function handleSettingsV7FieldInput(target) {
+  const field = target && target.dataset ? target.dataset.v7Field : '';
+  if (!field || !Object.prototype.hasOwnProperty.call(settingsV7Ui.form, field)) return false;
+  settingsV7Ui.form[field] = String(target.value ?? '');
+  return true;
+}
+async function saveSettingsV7Limit() {
+  const ui = settingsV7Ui;
+  if (!ui.budget) { ui.actionError = 'Budget state is not loaded; the limit was not saved.'; ui.actionNotice = null; paintSettingsV7ControlsPanel(); return false; }
+  if (ui.loading || ui.busy) return false;
+  const payload = v7LimitPayloadFromForm(ui.form);
+  if (!payload.ok) { ui.actionError = payload.error; ui.actionNotice = null; paintSettingsV7ControlsPanel(); return false; }
+  stopSettingsV7Polling();
+  ui.busy = 'limit-create'; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7ControlsPanel();
+  let created = false;
+  let limitId = '';
+  try {
+    const result = await post(V7_CONTROLS.limitsPath, payload.body);
+    if (!v7IsRecord(result?.limit) || !result.limit.id) {
+      const error = new Error('The runtime returned an unexpected limit payload.');
+      error.code = 'ui/unexpected-shape'; error.status = 200; throw error;
+    }
+    created = true; limitId = String(result.limit.id);
+    ui.actionNotice = `Hard limit saved (${limitId}). Re-reading the live runtime state…`;
+  } catch (error) {
+    ui.actionError = v7UiError(error, 'Hard limit creation').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7({ reason: 'after-limit-create' });
+  if (created) {
+    ui.actionNotice = `Hard limit saved (${limitId}).`;
+    ui.form.value = ''; ui.form.label = '';
+    paintSettingsV7ControlsPanel();
+  }
+  return created;
+}
+async function removeSettingsV7Limit(id) {
+  const ui = settingsV7Ui;
+  if (!id || !ui.budget || ui.loading || ui.busy) return false;
+  const limit = (Array.isArray(ui.budget.limits) ? ui.budget.limits : []).find((entry) => entry && entry.id === id);
+  if (!limit) { ui.actionError = 'That limit is not in the loaded budget state. Refresh to re-read the ledger.'; ui.actionNotice = null; paintSettingsV7ControlsPanel(); return false; }
+  let confirmed = true;
+  try {
+    if (typeof confirm === 'function') confirmed = confirm(`Remove the hard limit "${limit.label || id}" for ${limit.scope} ${limit.scopeId}? This does not reverse recorded usage.`);
+  } catch { confirmed = false; }
+  if (!confirmed) return false;
+  stopSettingsV7Polling();
+  ui.busy = `limit-remove:${id}`; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7ControlsPanel();
+  let removed = false;
+  try {
+    const result = await api(`${V7_CONTROLS.limitsPath}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (!v7IsRecord(result) || result.removed !== true) {
+      const error = new Error('The runtime did not confirm the limit removal.');
+      error.code = 'ui/unexpected-shape'; error.status = 200; throw error;
+    }
+    removed = true;
+    ui.actionNotice = `Hard limit removed (${id}). Re-reading the live runtime state…`;
+  } catch (error) {
+    ui.actionError = v7UiError(error, 'Limit removal').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7({ reason: 'after-limit-remove' });
+  if (removed) {
+    ui.actionNotice = `Hard limit removed (${id}).`;
+    paintSettingsV7ControlsPanel();
+  }
+  return removed;
+}
+async function setSettingsV7HardwareProfile(profile) {
+  const ui = settingsV7Ui;
+  const allowed = ['eco', 'balanced', 'performance'];
+  if (!allowed.includes(profile)) return false;
+  if (!ui.hardware) { ui.actionError = 'Hardware state is not loaded; the profile was not changed.'; ui.actionNotice = null; paintSettingsV7ControlsPanel(); return false; }
+  if (ui.loading || ui.busy) return false;
+  if (ui.hardware.profile && ui.hardware.profile.requested === profile) return false;
+  stopSettingsV7Polling();
+  ui.busy = `profile:${profile}`; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7ControlsPanel();
+  let changed = false;
+  try {
+    const result = await post(V7_CONTROLS.hardwareProfilePath, { profile });
+    if (!v7IsRecord(result?.hardware) || !v7IsRecord(result.hardware.profile)) {
+      const error = new Error('The runtime returned an unexpected hardware payload.');
+      error.code = 'ui/unexpected-shape'; error.status = 200; throw error;
+    }
+    changed = true;
+    ui.actionNotice = `Hardware profile set to ${profile}. Re-reading the live runtime state…`;
+  } catch (error) {
+    ui.actionError = v7UiError(error, 'Hardware profile change').message;
+  } finally {
+    ui.busy = null;
+  }
+  await loadSettingsV7({ reason: 'after-profile-change' });
+  if (changed) {
+    ui.actionNotice = `Hardware profile set to ${profile}.`;
+    paintSettingsV7ControlsPanel();
+  }
+  return changed;
 }
 
 // ---------------------------------------------------------------------------
@@ -13914,6 +14734,7 @@ async function openAccountSettings() {
       const result = await navigateAction({ type: 'navigate', view: 'settings', source: 'account-menu' });
       if (result && !result.changed) renderSettings();
     }
+    if (state.view === 'settings') loadSettingsV7({ reason: 'account-menu' }).catch(() => {});
     const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
     a.settingsOpen = true;
   }
@@ -14965,6 +15786,11 @@ function handleViewClick(e) {
   if (state.view === 'settings' || state.auth.settingsOpen) {
     if (t.id === 'v3-settings-nav-toggle') { toggleSettingsNavCompact(); return; }
     if (t.dataset && t.dataset.settingsNav) { selectSettingsNav(t.dataset.settingsNav); return; }
+    if (t.dataset && t.dataset.v7SettingsNav) { selectSettingsNav(t.dataset.v7SettingsNav); return; }
+    if (t.dataset && t.dataset.v7Refresh !== undefined) { refreshSettingsV7().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7HardwareProfile) { setSettingsV7HardwareProfile(t.dataset.v7HardwareProfile).catch(() => {}); return; }
     if (t.dataset && t.dataset.settingsGoto) { selectSettingsNav(t.dataset.settingsGoto); return; }
     if (t.id === 'v3-sync-local-models' || (t.dataset && t.dataset.modelsRefresh !== undefined)) { syncSettingsModels(); return; }
     if (t.dataset && t.dataset.modelToggle) { toggleSettingsModel(t.dataset.modelToggle); return; }
@@ -15001,6 +15827,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t && handleSettingsModelsFilter(t)) return;
   if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
@@ -15482,6 +16309,7 @@ function bindStatic() {
     if (state.view === 'settings' && updatesController && e.key === 'Escape' && updatesController.handleKey(e.key)) e.preventDefault();
   });
   viewEl.addEventListener('input', (e) => {
+    if (state.view === 'settings' && handleSettingsV7FieldInput(e.target)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
@@ -15506,6 +16334,12 @@ function bindStatic() {
           }
         }
       }, 180);
+    }
+  });
+  viewEl.addEventListener('submit', (e) => {
+    if (state.view === 'settings' && e.target && e.target.id === 'v3-v7-limit-form') {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      saveSettingsV7Limit().catch(() => {});
     }
   });
   // Bundled plugin icon probe images: capture-phase load failures fall back to
