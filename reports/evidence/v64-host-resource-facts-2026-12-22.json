@@ -13,7 +13,7 @@
   "arch": "arm64",
   "kernelRelease": "27.0.0",
   "macosProductVersion": "27.0.1",
-  "evidenceClass": "LIVE_READ_ONLY_PROBE + FIXTURE_TESTED (no app.js wiring in this workstream)",
+  "evidenceClass": "LIVE_READ_ONLY_PROBE + LIVE_ENABLED_APP_CHECK + FIXTURE_TESTED (wired in app.js behind SHALL_RESOURCE_PROFILE_AWARE=1)",
   "probeContract": {
     "runner": "execFileSync (fixed absolute binaries, argv array, shell:false)",
     "perCommandTimeoutMs": 1500,
@@ -184,37 +184,31 @@
         "packages/shall-execute/test/resource-profile.test.js",
         "packages/shall-product/test/resourceProfiles.test.js"
       ],
-      "tests": 47,
-      "pass": 47,
+      "tests": 48,
+      "pass": 48,
       "fail": 0,
       "skipped": 0
     },
     "localRuntimeSuite": {
       "command": "node --test apps/local-runtime/test/*.test.js",
-      "tests": 770,
-      "pass": 756,
+      "tests": 779,
+      "pass": 764,
       "fail": 0,
       "cancelled": 0,
-      "skipped": 14,
-      "exitCode": 0
+      "skipped": 15,
+      "exitCode": 0,
+      "durationMs": 40741.22
     },
     "fullSuite": {
       "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
-      "tests": 1677,
-      "pass": 1661,
+      "tests": 1686,
+      "pass": 1669,
       "fail": 0,
       "cancelled": 0,
-      "skipped": 16,
+      "skipped": 17,
       "todo": 0,
-      "durationMs": 47218.87,
+      "durationMs": 41575.2,
       "exitCode": 0
-    },
-    "wiringDryRun": {
-      "method": "temporary copies of app.js + v65-resource-wire.test.js with createHostResourceFacts wired; copies removed after the run, committed app.js unchanged",
-      "tests": 7,
-      "pass": 7,
-      "fail": 0,
-      "note": "confirms the existing injected-sample app test seam still passes with hostResourceFacts = createHostResourceFacts()"
     }
   },
   "limits": [
@@ -223,5 +217,91 @@
     "No app.js/scheduler wiring and no observed claim-count/model-unload/indexing behaviour from the real probe; O02 is not claimed Passed.",
     "NSProcessInfo is read via osascript JXA; pmset -g therm is deliberately not used for thermal state (it reports CPU speed-limit/warning records, not the four-state thermal enum).",
     "sample-supplied power/battery/thermal facts bypass probing (existing test seam / authoritative sample); partial injected facts stay partial and fail safe."
-  ]
+  ],
+  "updatedAt": "2026-12-22T03:03:16.861Z",
+  "mergedMain": "d201aec (main: v64 host facts + v65 goals lifecycle from w119)",
+  "appWiring": {
+    "status": "WIRED · env-gated SHALL_RESOURCE_PROFILE_AWARE=1 (default OFF)",
+    "files": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/test/v65-resource-wire.test.js"
+    ],
+    "envFlagDefault": "off: createHostResourceFacts() is only created when SHALL_RESOURCE_PROFILE_AWARE=1; the factory itself does not probe",
+    "sampleSeam": "sample-supplied power/battery/thermal are forwarded unchanged and no OS probe runs; partial injected facts stay partial",
+    "provider": "createHostResourceFacts() default 5000 ms TTL; facts provider called synchronously by resourceSchedulerAdapter",
+    "recordedAt": "2026-12-22T03:01:11.716Z",
+    "liveEnabledRun": {
+      "method": "createApp with SHALL_RESOURCE_PROFILE_AWARE=1, SHALL_RESOURCE_PROFILE=balanced, SHALL_RESOURCE_AWARE unset; temp dataDir + :memory: SQLite; autoStartScheduler:false then scheduler.start(); GET /api/v1/execution/resources",
+      "httpStatus": 200,
+      "resourceProfileEnabled": true,
+      "requestedProfile": "balanced",
+      "effectiveProfile": "balanced",
+      "lastError": null,
+      "evaluationCount": 1,
+      "resources": null,
+      "sampledAt": null,
+      "stateFileWritten": true,
+      "report": {
+        "factsComplete": true,
+        "missingFacts": [],
+        "invalidFacts": [],
+        "pressure": {
+          "level": "caution",
+          "reasonCodes": [
+            "memory-warning"
+          ]
+        },
+        "limits": {
+          "maxConcurrency": 1,
+          "cpuShare": 0.5,
+          "maxLoadedModels": 2,
+          "postponeIndexing": false
+        },
+        "facts": {
+          "power": {
+            "onAc": true,
+            "lowPowerMode": false
+          },
+          "battery": {
+            "present": true,
+            "percent": 100,
+            "charging": false
+          },
+          "thermal": "nominal",
+          "cpu": {
+            "count": 18,
+            "loadAverage1m": 10.89
+          },
+          "memory": {
+            "pressure": "warning"
+          },
+          "swap": {
+            "usedBytes": 8066894397.44,
+            "totalBytes": 9663676416,
+            "usedPercent": 83.47645399305556,
+            "growthBytes": null
+          },
+          "disk": {
+            "freeBytes": 278518599680,
+            "totalBytes": 994610155520,
+            "freePercent": 28.00279065463448
+          },
+          "compilation": {
+            "active": false,
+            "queued": null,
+            "owner": null
+          },
+          "loadedModels": []
+        }
+      }
+    },
+    "appLevelTests": {
+      "file": "apps/local-runtime/test/v65-resource-wire.test.js",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "injectedSampleTest": "existing app-level synthetic sample test now also asserts report.facts battery.percent 80, power.lowPowerMode false, thermal nominal (not overridden by the live probe) and missing thermal still fails safe",
+      "realProbeTest": "flag on with no injected sample: waits for the real probe-filled report, asserts missingFacts []/invalidFacts []/factsComplete true, valid power/battery/thermal/cpu/memory/swap/disk shapes, and stable cross-checks (cpu.count == direct probe cpuCount == os.cpus().length, disk.totalBytes == direct probe diskTotalBytes); no exact live magnitudes pinned and /resources stays null"
+    }
+  }
 }
