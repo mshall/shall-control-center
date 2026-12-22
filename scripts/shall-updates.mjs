@@ -26,7 +26,13 @@
 //     backup); a rollback that would cross a data-schema change is refused;
 //   - automatic installation does not exist: autoInstall is literally false and
 //     any other stored value is rejected;
-//   - consent is a keyless local accident-guard, not an authentication boundary.
+//   - consent is a keyless local accident-guard, not an authentication boundary;
+//   - macOS app bundles are refused (unsupported_app_bundle, V6.4 §8 D08): the
+//     engine cannot verify or replace an app's code signature/re-seal it and
+//     there is no signed app-bundle updater path, so a bundle-shaped managed
+//     tree or a candidate target inside bundle/signed metadata is blocked at
+//     preview and apply before consent or any file is written. This module is a
+//     plain content-file updater, NOT an app-bundle updater.
 //
 // `__faultAt` / `__simulateCrashAt` options are test-only hooks (never exposed by
 // the CLI) used to prove staged rollback and journal recovery.
@@ -224,6 +230,148 @@ function copyTree(src, dst) {
     }
   }
   fsyncDir(dst);
+}
+
+// ---------------------------------------------------------------------------
+// macOS app-bundle safety gate (V6.4 §8 D08)
+//
+// The content updater cannot verify an .app code signature, replace
+// Contents/_CodeSignature, or re-sign the bundle after changing a file. A
+// content-only apply to a signed bundle therefore invalidates its seal while
+// leaving Info.plist/version and the signature untouched. No signed app-bundle
+// updater path exists in this module, so bundle-shaped installs or candidate
+// targets are refused at preview and (again, defensively) at apply before any
+// consent record, backup, staging copy or installed file is touched.
+// ---------------------------------------------------------------------------
+
+const APP_BUNDLE_REFUSAL_CODE = 'unsupported_app_bundle';
+const APP_BUNDLE_REQUIRED_CAPABILITY = 'signed_app_bundle_updater';
+const BUNDLE_PATH_RE = /\.(?:app|framework|bundle|dylib|xpc|appex)$/i;
+const BUNDLE_CONTENTS_MARKERS = new Set(['macos', 'frameworks', 'helpers', 'library']);
+
+/**
+ * Return a marker when a managed-relative path is (or enters) a macOS app
+ * bundle, framework/library or code-signature area. Used for both the managed
+ * `<root>/app` tree and candidate artifact targets.
+ */
+function bundlePathMarker(value) {
+  if (typeof value !== 'string' || value.length === 0) return null;
+  const parts = value.split('/');
+  const lower = parts.map((part) => part.toLowerCase());
+  for (let index = 0; index < lower.length; index += 1) {
+    const part = lower[index];
+    if (part === 'info.plist') return { reason: 'info_plist', path: parts.slice(0, index + 1).join('/') };
+    if (part === '_codesignature') return { reason: 'code_signature_directory', path: parts.slice(0, index + 1).join('/') };
+    if (BUNDLE_PATH_RE.test(part)) return { reason: 'bundle_or_library_path', path: parts.slice(0, index + 1).join('/') };
+    if (part === 'contents' && index + 1 < lower.length && BUNDLE_CONTENTS_MARKERS.has(lower[index + 1])) {
+      return { reason: `contents_${lower[index + 1]}`, path: parts.slice(0, index + 2).join('/') };
+    }
+  }
+  return null;
+}
+
+/**
+ * Scan the managed app tree for bundle markers without following symlinks.
+ * A scan that cannot complete fails closed (reason bundle_scan_failed).
+ */
+function scanAppTreeForBundle(appDir) {
+  let rootStat;
+  try { rootStat = lstatSync(appDir); } catch { return null; }
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) return null;
+  let found = null;
+  const visit = (abs, rel) => {
+    if (found) return;
+    let names;
+    try {
+      names = readdirSync(abs).sort();
+    } catch (error) {
+      found = { reason: 'bundle_scan_failed', path: rel || '.', error: error.code ?? error.message };
+      return;
+    }
+    for (const name of names) {
+      if (found) return;
+      const childAbs = join(abs, name);
+      const childRel = rel ? `${rel}/${name}` : name;
+      const marker = bundlePathMarker(childRel);
+      if (marker) { found = marker; return; }
+      let st;
+      try {
+        st = lstatSync(childAbs);
+      } catch (error) {
+        found = { reason: 'bundle_scan_failed', path: childRel, error: error.code ?? error.message };
+        return;
+      }
+      if (st.isSymbolicLink()) continue; // never follow; the inventory gate refuses symlinks in plain trees
+      if (st.isDirectory()) visit(childAbs, childRel);
+    }
+  };
+  visit(appDir, '');
+  return found;
+}
+
+/** Markers in the managed root itself: a .app path or a bundle at <root>/Contents. */
+function managedRootBundleMarker(l) {
+  const rootParts = resolve(l.root).split(sep).filter(Boolean);
+  const appPart = rootParts.find((part) => /\.app$/i.test(part));
+  if (appPart) return { scope: 'managed_root', reason: 'root_path_is_app_bundle', path: appPart };
+  for (const rel of ['Contents/Info.plist', 'Contents/MacOS', 'Contents/_CodeSignature', 'Contents/Frameworks']) {
+    let st;
+    try { st = lstatSync(join(l.root, ...rel.split('/'))); } catch { continue; }
+    if (!st.isSymbolicLink()) return { scope: 'managed_root', reason: 'root_has_bundle_contents', path: rel };
+  }
+  let names = [];
+  try { names = readdirSync(l.root); } catch { /* the workspace check already requires a readable root */ }
+  for (const name of names.sort()) {
+    if (/\.app$/i.test(name)) return { scope: 'managed_root', reason: 'root_contains_app_bundle_directory', path: name };
+  }
+  return null;
+}
+
+/**
+ * The single safety decision used by preview and apply. Returns null for plain
+ * managed content, or an explicit unsupported_app_bundle refusal object.
+ */
+function detectAppBundleRefusal(l, manifest) {
+  const rootMarker = managedRootBundleMarker(l) ?? (() => {
+    const marker = scanAppTreeForBundle(l.app);
+    return marker ? { scope: 'managed_app_tree', ...marker } : null;
+  })();
+  if (rootMarker) {
+    const where = rootMarker.path ? ` (${rootMarker.reason}: ${rootMarker.path})` : '';
+    const cannotScan = rootMarker.reason === 'bundle_scan_failed';
+    return {
+      code: APP_BUNDLE_REFUSAL_CODE,
+      scope: rootMarker.scope,
+      reason: rootMarker.reason,
+      path: rootMarker.path ?? null,
+      target: null,
+      requiredCapability: APP_BUNDLE_REQUIRED_CAPABILITY,
+      message: cannotScan
+        ? `the app-bundle safety scan of the managed install could not complete${where}; refusing the update before consent or any file change because an app bundle cannot be ruled out`
+        : `macOS app bundle detected in the managed install${where}; this updater only handles plain content files and has no signed app-bundle path (it cannot verify or re-sign the code signature), so the update is refused before consent or any file change`,
+    };
+  }
+  for (const artifact of manifest.artifacts) {
+    const marker = bundlePathMarker(artifact.target);
+    if (!marker) continue;
+    return {
+      code: APP_BUNDLE_REFUSAL_CODE,
+      scope: 'candidate_target',
+      reason: marker.reason,
+      path: artifact.target,
+      target: artifact.target,
+      requiredCapability: APP_BUNDLE_REQUIRED_CAPABILITY,
+      message: `candidate target "${artifact.target}" is inside or names a macOS app-bundle/signed area (${marker.reason}); this updater cannot verify or re-sign an app bundle and has no signed app-bundle path, so the update is refused before consent or any file change`,
+    };
+  }
+  return null;
+}
+
+function appBundleSafetyView(refusal) {
+  return {
+    ok: false, code: refusal.code, scope: refusal.scope, reason: refusal.reason,
+    path: refusal.path, target: refusal.target, requiredCapability: refusal.requiredCapability,
+  };
 }
 
 function readInstall(l) {
@@ -738,6 +886,18 @@ export function previewUpdate({ root, candidateId, activeTasks, now, reserveByte
         blockers: [{ gate: 'compatibility', code: compatibility.code, message: compatibility.message }],
       };
     }
+    const bundleRefusal = detectAppBundleRefusal(l, manifest);
+    if (bundleRefusal) {
+      recordAuditSafe(l, { at, action: 'preview', outcome: 'blocked', code: bundleRefusal.code, candidateId: id, ...auditFields(install, { toVersion: manifest.version }) });
+      return {
+        ok: false, code: bundleRefusal.code, message: bundleRefusal.message, candidateId: id,
+        channel: install.channel, fromVersion: install.version, toVersion: manifest.version,
+        kind: compatibility.kind ?? null, consent: null, autoInstall: false,
+        gates: [{ id: 'appBundleSafety', ok: false, code: bundleRefusal.code, message: bundleRefusal.message }],
+        blockers: [{ gate: 'appBundleSafety', code: bundleRefusal.code, message: bundleRefusal.message }],
+        appBundleSafety: appBundleSafetyView(bundleRefusal),
+      };
+    }
     if (budget.blocked) {
       recordAuditSafe(l, { at, action: 'preview', outcome: 'blocked', code: 'too_many_failures', candidateId: id, ...auditFields(install, { toVersion: manifest.version }) });
       return {
@@ -861,6 +1021,16 @@ export function applyUpdate({ root, candidateId, consentToken, activeTasks, now,
     // 2. Compatibility / downgrade refusal is re-evaluated at apply time.
     const compatibility = evaluateCompatibility({ manifest, currentVersion: install.version, dataSchemaVersion: install.dataSchemaVersion });
     if (!compatibility.ok) return failAttempt(compatibility.code, compatibility.message, { toVersion: manifest.version });
+
+    // 2b. macOS app-bundle safety is re-checked at apply time (the tree may
+    // have changed since preview, and a pre-existing pending consent from an
+    // older engine must not be able to sign-invalidating content into a bundle).
+    const bundleRefusal = detectAppBundleRefusal(l, manifest);
+    if (bundleRefusal) {
+      return failAttempt(bundleRefusal.code, bundleRefusal.message, {
+        toVersion: manifest.version, appBundleSafety: appBundleSafetyView(bundleRefusal),
+      });
+    }
 
     // 3. Active-task gate is required again at apply time (unknown fails closed).
     if (!(typeof activeTasks === 'number' && Number.isInteger(activeTasks) && activeTasks >= 0)) {
@@ -1112,6 +1282,11 @@ Options:
   --help                 this text
 
 Exit codes: 0 ok, 1 policy/validation failure (JSON has code), 2 usage error.
+
+macOS app bundles: refused (code unsupported_app_bundle). This content updater
+cannot verify or re-sign an app bundle, so a bundle-shaped managed app tree or
+candidate target inside a bundle/signed area is blocked at preview and apply
+before consent or any file change. There is no signed app-bundle updater path.
 
 Flow: check validates a local candidate manifest (schema/schemaVersion/channel/
 artifact sha256) and stages a verified copy per channel. preview re-verifies the
