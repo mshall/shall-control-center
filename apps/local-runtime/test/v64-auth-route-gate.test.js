@@ -452,12 +452,19 @@ test('V6.4 route gate: a second account is denied owner workspace/project/prompt
         ['GET', '/api/v1/plugins'],
         ['POST', '/api/v1/plugins/anything/action'],
         ['GET', '/api/v1/updates/status'],
-        ['GET', '/api/v1/state/summary'],
       ]) {
         const res = await requestWithCookie(runtime.app, method, path, { cookie: other.cookie, body: method === 'POST' ? {} : undefined });
         assert.equal(res.status, 403, `${method} ${path} → ${res.status}`);
         assert.equal((await res.json()).code, 'authz/route-not-wired');
       }
+      // V6.5 A09 D2: state/summary is now a w58-scoped read for any session;
+      // the second account sees only its own accessible project(s), not the
+      // owner's globally counted row.
+      const otherSummary = await getWithCookie(runtime.app, '/api/v1/state/summary', other.cookie);
+      assert.equal(otherSummary.status, 200);
+      const otherSummaryBody = await otherSummary.json();
+      assert.equal(otherSummaryBody.projects, 1, 'state summary counts only the second account\'s own project');
+      assert.equal(otherSummaryBody.pendingApprovals, 0, 'state summary excludes the owner\'s approvals');
       // A wired resource route with an unknown id answers with the authz
       // not-found denial (no existence oracle beyond the 404 code).
       const missingProject = await getWithCookie(runtime.app, '/api/v1/projects/p_missing/context', other.cookie);
