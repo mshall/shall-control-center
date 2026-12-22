@@ -1,0 +1,891 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-help-ui-wire-2026-12-23",
+  "kind": "v10-help-ui-wire",
+  "workstream": "V10 H01/H04/H05/H08 in-app Help Center UI + contextual ? wiring",
+  "task": "SW-330 / H01 / H04 / H05 / H08",
+  "worker": "w330-help-ui-wire",
+  "branch": "swarm/v10-h01-h04-help-ui-wire",
+  "baseCommit": "a24925f",
+  "worktree": ".worktrees/worker-330-help-ui-wire",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-330",
+      "H01",
+      "H04",
+      "H05",
+      "H08"
+    ]
+  },
+  "startedAt": "2026-12-22T23:51:37.850Z",
+  "finishedAt": "2026-12-22T23:52:04.658Z",
+  "ok": true,
+  "optInEnv": "SHALL_V10_HELP_UI_LIVE=1",
+  "command": "SHALL_V10_HELP_UI_LIVE=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_UI_EVIDENCE=reports/evidence/v10-help-ui-wire-2026-12-23.json SHALL_V10_HELP_UI_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-help-ui-wire.test.js",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4",
+    "primaryViewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "colorScheme": "light",
+    "also": [
+      "first snapshot/search/article flow at 1440x560 so #v3-view is scrollable",
+      "restored to 1440x900 for contextual/RTL/503/403/settings screenshots",
+      "390x844 mobile",
+      "dark theme"
+    ]
+  },
+  "runtime": {
+    "port": 51754,
+    "db": "temp SQLite file (real migrations)",
+    "dbIsTemp": true,
+    "dataDirIsTemp": true,
+    "schedulerStarted": false,
+    "auth": "gated loopback test IdP only; real Google never contacted",
+    "helpSource": "docs/help/shall-help.v1.json served by the owner-only GET /api/v1/help runtime routes"
+  },
+  "owner": {
+    "name": "W330 Help UI Owner",
+    "email": "w330-help-ui-owner@example.invalid",
+    "subject": "google-sub-w330-help-ui-owner"
+  },
+  "fixture": {
+    "syntheticOnly": true,
+    "projectId": "prj_w330_synthetic_help_ui",
+    "projectName": "W330 Synthetic Help UI Project",
+    "goalId": "goal_d864491e70e902dddb",
+    "queuedPromptId": "pr_0b713958",
+    "seededVia": "same-origin fetch with the signed-in owner cookie",
+    "queuedPromptStatus": "queued"
+  },
+  "checks": {
+    "signedInOwnerThroughLoopbackIdP": true,
+    "ownerSessionCookieIssued": true,
+    "syntheticGoalSeeded": true,
+    "syntheticQueuedPromptSeeded": true,
+    "threeHelpCenterOpenersRendered": true,
+    "openerAriaKeyShortcutsF1": true,
+    "renderedDataHelpIdHooksPositive": true,
+    "composerHooksModelPermissionEmergency": true,
+    "queueRowHooksSendNowEditDelete": true,
+    "chatViewScrollableForSnapshotTest": true,
+    "helpDialogRoleAndAriaModal": true,
+    "helpDialogAccessibleName": true,
+    "focusMovedIntoDialogAndBackgroundInert": true,
+    "homeShowsAll23ArticlesAndNav": true,
+    "honestyUnreviewedBaseline18PendingCoverageRedNotOfflinePackaged": true,
+    "honestyCopyVisible": true,
+    "honestyNeverClaimsFullyReviewed": true,
+    "draftAndSelectionPreservedWhileHelpOpen": true,
+    "searchHasResultsSnippetsHighlights": true,
+    "searchHasCategoryFilter": true,
+    "searchUsesHelpSearchRoute": true,
+    "articleOpenedAtExactDeepLinkSection": true,
+    "articleShowsAnchorsAndUnreviewedStatus": true,
+    "articleHashDeepLinkUpdated": true,
+    "anchorChipJumpsToRealSectionAndFocusesIt": true,
+    "backRestoresSearchStateWithoutRequery": true,
+    "clearSearchReturnsHome": true,
+    "escapeRestoresDraft": true,
+    "escapeRestoresSelection": true,
+    "escapeRestoresScroll": true,
+    "escapeReturnsFocusToOpenerAndUninertsApp": true,
+    "helpContentClearedFromDomOnClose": true,
+    "contextualPermissionHelpShowsPlainAnswerAndExactRef": true,
+    "contextualHelpNeverChangesTheControl": true,
+    "contextualReadMoreOpensExactSection": true,
+    "backFromContextualArticleReturnsToContextualAnswer": true,
+    "contextualCloseReturnsFocusToItsQuestionMark": true,
+    "contextualModelDestinationMapsToRealModelSection": true,
+    "contextualQueueSendNowShowsPlainAnswerBeforeConfirm": true,
+    "helpNeverExecutedTheQueuedPromptOrChangedIt": true,
+    "zeroResultsShowsRecoveryRelatedTopics": true,
+    "recoveryTopicOpensArticle": true,
+    "closeReturnsFocusToHeaderHelpButton": true,
+    "arabicHelpDialogIsRtlAndLocalized": true,
+    "arabicHonestyStillShows18PendingRedNotPackaged": true,
+    "arabicNamedQueryReturnsArabicResultsInRtl": true,
+    "arabicArticleRendersRtl": true,
+    "mobileDialogFitsViewportNoHorizontalOverflow": true,
+    "mobileNavCollapsesToHomeCategoryList": true,
+    "darkThemeUsesDifferentSurfaceToken": true,
+    "shareableHelpHashDeepLinkOpensExactSection": true,
+    "503ShowsStructuredUnavailableWithCodeReasonRemedy": true,
+    "503FailsClosedNoHelpContentShown": true,
+    "retryAfter503RecoversRealBundle": true,
+    "403FailsClosedWithOwnerOnlyMessageAndNoContent": true,
+    "401FailsClosedWithSignInMessage": true,
+    "settingsHook_settings.permissions.mode": true,
+    "settingsHook_settings.permissions.full-admin": true,
+    "settingsHook_settings.plugins.grant": true,
+    "settingsHook_workspace.isolation": true,
+    "settingsHook_workspace.delete": true,
+    "settingsHook_backup.restore": true,
+    "settingsHook_schedules.executor": true,
+    "settingsHook_remote.revoke-device": true,
+    "contextualFullAdminBoundariesUsesRealSection": true,
+    "fixtureGoalAndPromptUnchangedAfterHelpUsage": true,
+    "everyHelpRequestWasGet": true,
+    "allFourHelpRoutesExercised": true,
+    "helpInteractionsIssuedNoMutatingRequest": true,
+    "zeroPageErrors": true,
+    "noUnexpectedConsoleErrors": true
+  },
+  "checkCount": 71,
+  "checksPassed": 71,
+  "checkLog": [
+    {
+      "name": "signedInOwnerThroughLoopbackIdP",
+      "ok": true,
+      "detail": "{\"email\":\"w330-help-ui-owner@example.invalid\",\"platformRole\":\"org_owner\"}"
+    },
+    {
+      "name": "ownerSessionCookieIssued",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "syntheticGoalSeeded",
+      "ok": true,
+      "detail": "{\"goalStatus\":201,\"goalId\":\"goal_d864491e70e902dddb\",\"activateStatus\":200,\"promptStatus\":201,\"promptId\":\"pr_0b713958\",\"promptRunStatus\":\"queued\"}"
+    },
+    {
+      "name": "syntheticQueuedPromptSeeded",
+      "ok": true,
+      "detail": "{\"goalStatus\":201,\"goalId\":\"goal_d864491e70e902dddb\",\"activateStatus\":200,\"promptStatus\":201,\"promptId\":\"pr_0b713958\",\"promptRunStatus\":\"queued\"}"
+    },
+    {
+      "name": "threeHelpCenterOpenersRendered",
+      "ok": true,
+      "detail": "{\"header\":true,\"footer\":true,\"nav\":true}"
+    },
+    {
+      "name": "openerAriaKeyShortcutsF1",
+      "ok": true,
+      "detail": "[\"F1\",\"F1\",\"F1\"]"
+    },
+    {
+      "name": "renderedDataHelpIdHooksPositive",
+      "ok": true,
+      "detail": "data-help-id=15 triggers=6"
+    },
+    {
+      "name": "composerHooksModelPermissionEmergency",
+      "ok": true,
+      "detail": "{\"m\":\"chat.model\",\"p\":\"settings.permissions.mode\",\"e\":\"chat.emergency-stop\"}"
+    },
+    {
+      "name": "queueRowHooksSendNowEditDelete",
+      "ok": true,
+      "detail": "{\"sendNow\":1,\"edit\":1,\"delete\":1,\"triggers\":[true,true,true]}"
+    },
+    {
+      "name": "chatViewScrollableForSnapshotTest",
+      "ok": true,
+      "detail": "{\"sh\":427,\"ch\":178,\"st\":80}"
+    },
+    {
+      "name": "helpDialogRoleAndAriaModal",
+      "ok": true,
+      "detail": "{\"role\":\"dialog\",\"modal\":\"true\"}"
+    },
+    {
+      "name": "helpDialogAccessibleName",
+      "ok": true,
+      "detail": "{\"labelText\":\"Help Center\",\"describedBy\":\"v3-help-honesty\"}"
+    },
+    {
+      "name": "focusMovedIntoDialogAndBackgroundInert",
+      "ok": true,
+      "detail": "{\"active\":\"v3-help-title\",\"inert\":true}"
+    },
+    {
+      "name": "homeShowsAll23ArticlesAndNav",
+      "ok": true,
+      "detail": "{\"home\":23,\"nav\":23}"
+    },
+    {
+      "name": "honestyUnreviewedBaseline18PendingCoverageRedNotOfflinePackaged",
+      "ok": true,
+      "detail": "{\"text\":\"Unreviewed baseline\\n18 critical articles pending review\\nCoverage red\\nNot offline-packaged\\nv1.2.0\",\"reviewed\":\"false\",\"pending\":\"18\",\"coverage\":\"red\",\"offline\":\"false\"}"
+    },
+    {
+      "name": "honestyCopyVisible",
+      "ok": true,
+      "detail": "Unreviewed baseline\n18 critical articles pending review\nCoverage red\nNot offline-packaged\nv1.2.0"
+    },
+    {
+      "name": "honestyNeverClaimsFullyReviewed",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "draftAndSelectionPreservedWhileHelpOpen",
+      "ok": true,
+      "detail": "{\"value\":\"Synthetic draft — keep my selection and scroll. W330\",\"start\":6,\"end\":17}"
+    },
+    {
+      "name": "searchHasResultsSnippetsHighlights",
+      "ok": true,
+      "detail": "{\"total\":14,\"results\":8,\"marks\":13,\"firstTitle\":\"Backup, verify and restore safely\",\"firstLink\":\"backup-restore#restore\",\"categoryOptions\":8,\"snippets\":8}"
+    },
+    {
+      "name": "searchHasCategoryFilter",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "name": "searchUsesHelpSearchRoute",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "articleOpenedAtExactDeepLinkSection",
+      "ok": true,
+      "detail": "{\"slug\":\"backup-restore\",\"locale\":\"en\",\"title\":\"Backup, verify and restore safely\",\"anchors\":4,\"sections\":4,\"targetId\":\"restore\",\"targetDomId\":\"help-section-backup-restore-restore\",\"targetInViewport\":true,\"hash\":\"#help=backup-restore%23restore\",\"status\":\"baseline-authored-unreviewed\",\"activeId\":\"help-section-backup-restore-restore\"}"
+    },
+    {
+      "name": "articleShowsAnchorsAndUnreviewedStatus",
+      "ok": true,
+      "detail": "{\"anchors\":4,\"sections\":4,\"status\":\"baseline-authored-unreviewed\"}"
+    },
+    {
+      "name": "articleHashDeepLinkUpdated",
+      "ok": true,
+      "detail": "#help=backup-restore%23restore"
+    },
+    {
+      "name": "anchorChipJumpsToRealSectionAndFocusesIt",
+      "ok": true,
+      "detail": "{\"anchorWanted\":\"create\",\"targetId\":\"create\",\"hash\":\"#help=backup-restore%23create\",\"activeId\":\"help-section-backup-restore-create\"}"
+    },
+    {
+      "name": "backRestoresSearchStateWithoutRequery",
+      "ok": true,
+      "detail": "{\"input\":\"restore backup\",\"results\":8,\"total\":\"14\",\"hash\":\"\",\"backTopHidden\":true}"
+    },
+    {
+      "name": "clearSearchReturnsHome",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "escapeRestoresDraft",
+      "ok": true,
+      "detail": "Synthetic draft — keep my selection and scroll. W330"
+    },
+    {
+      "name": "escapeRestoresSelection",
+      "ok": true,
+      "detail": "{\"start\":6,\"end\":17}"
+    },
+    {
+      "name": "escapeRestoresScroll",
+      "ok": true,
+      "detail": "80"
+    },
+    {
+      "name": "escapeReturnsFocusToOpenerAndUninertsApp",
+      "ok": true,
+      "detail": "{\"active\":\"v3-input\",\"inert\":false}"
+    },
+    {
+      "name": "helpContentClearedFromDomOnClose",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "contextualPermissionHelpShowsPlainAnswerAndExactRef",
+      "ok": true,
+      "detail": "{\"title\":\"Permission mode\",\"ref\":\"full-admin-access#what\"}"
+    },
+    {
+      "name": "contextualHelpNeverChangesTheControl",
+      "ok": true,
+      "detail": "{\"before\":\"auto\",\"after\":\"auto\"}"
+    },
+    {
+      "name": "contextualReadMoreOpensExactSection",
+      "ok": true,
+      "detail": "{\"slug\":\"full-admin-access\",\"target\":\"what\",\"title\":\"Full Admin Access: what the grant allows and what it never overrides\"}"
+    },
+    {
+      "name": "backFromContextualArticleReturnsToContextualAnswer",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "contextualCloseReturnsFocusToItsQuestionMark",
+      "ok": true,
+      "detail": "settings.permissions.mode"
+    },
+    {
+      "name": "contextualModelDestinationMapsToRealModelSection",
+      "ok": true,
+      "detail": "{\"title\":\"Model and data destination\",\"ref\":\"models-privacy-budget#model-selection\"}"
+    },
+    {
+      "name": "contextualQueueSendNowShowsPlainAnswerBeforeConfirm",
+      "ok": true,
+      "detail": "{\"title\":\"Send now\",\"answer\":\"Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run.\",\"ref\":\"queue-actions#send-now\"}"
+    },
+    {
+      "name": "helpNeverExecutedTheQueuedPromptOrChangedIt",
+      "ok": true,
+      "detail": "queued"
+    },
+    {
+      "name": "zeroResultsShowsRecoveryRelatedTopics",
+      "ok": true,
+      "detail": "{\"related\":3}"
+    },
+    {
+      "name": "recoveryTopicOpensArticle",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "closeReturnsFocusToHeaderHelpButton",
+      "ok": true,
+      "detail": "v3-help-open-header"
+    },
+    {
+      "name": "arabicHelpDialogIsRtlAndLocalized",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\",\"title\":\"مركز المساعدة\",\"honesty\":\"أساس غير مُراجع\\n18 مقالاً حرجاً بانتظار المراجعة\\nالتغطية حمراء\\nغير مُضمَّن للعمل دون اتصال\\nv1.2.0\",\"pending\":\"18\",\"homeArticles\":23}"
+    },
+    {
+      "name": "arabicHonestyStillShows18PendingRedNotPackaged",
+      "ok": true,
+      "detail": "أساس غير مُراجع\n18 مقالاً حرجاً بانتظار المراجعة\nالتغطية حمراء\nغير مُضمَّن للعمل دون اتصال\nv1.2.0"
+    },
+    {
+      "name": "arabicNamedQueryReturnsArabicResultsInRtl",
+      "ok": true,
+      "detail": "{\"total\":10,\"results\":8,\"dir\":\"rtl\"}"
+    },
+    {
+      "name": "arabicArticleRendersRtl",
+      "ok": true,
+      "detail": "{\"dir\":\"rtl\",\"locale\":\"ar\",\"title\":\"إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال\"}"
+    },
+    {
+      "name": "mobileDialogFitsViewportNoHorizontalOverflow",
+      "ok": true,
+      "detail": "{\"viewport\":{\"w\":390,\"h\":844},\"dialogRect\":{\"left\":0,\"right\":390,\"top\":0,\"bottom\":844,\"width\":390,\"height\":844},\"html\":{\"clientWidth\":390,\"scrollWidth\":390},\"body\":{\"clientWidth\":390,\"scrollWidth\":390},\"host\":{\"clientWidth\":390,\"scrollWidth\":390},\"dialog\":{\"clientWidth\":390,\"scrollWidth\":390},\"content\":{\"clientWidth\":390,\"scrollWidth\":390},\"docDir\":\"rtl\",\"navDisplay\":\"none\"}"
+    },
+    {
+      "name": "mobileNavCollapsesToHomeCategoryList",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "darkThemeUsesDifferentSurfaceToken",
+      "ok": true,
+      "detail": "rgb(255, 253, 248) -> rgb(33, 30, 26)"
+    },
+    {
+      "name": "shareableHelpHashDeepLinkOpensExactSection",
+      "ok": true,
+      "detail": "{\"slug\":\"queue-actions\",\"target\":\"send-now\",\"hash\":\"#help=queue-actions%23send-now\",\"activeId\":\"help-section-queue-actions-send-now\"}"
+    },
+    {
+      "name": "503ShowsStructuredUnavailableWithCodeReasonRemedy",
+      "ok": true,
+      "detail": "{\"status\":\"503\",\"code\":\"help/source-unavailable\",\"reason\":\"source-missing\"}"
+    },
+    {
+      "name": "503FailsClosedNoHelpContentShown",
+      "ok": true,
+      "detail": "{\"nav\":0,\"home\":0,\"honestyHidden\":true}"
+    },
+    {
+      "name": "retryAfter503RecoversRealBundle",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "403FailsClosedWithOwnerOnlyMessageAndNoContent",
+      "ok": true,
+      "detail": "{\"status\":\"403\",\"nav\":0}"
+    },
+    {
+      "name": "401FailsClosedWithSignInMessage",
+      "ok": true,
+      "detail": "{\"status\":\"401\"}"
+    },
+    {
+      "name": "settingsHook_settings.permissions.mode",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "settingsHook_settings.permissions.full-admin",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "settingsHook_settings.plugins.grant",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "settingsHook_workspace.isolation",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "settingsHook_workspace.delete",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "settingsHook_backup.restore",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "settingsHook_schedules.executor",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "settingsHook_remote.revoke-device",
+      "ok": true,
+      "detail": "[\"workspace.isolation\",\"workspace.delete\",\"settings.permissions.mode\",\"settings.permissions.full-admin\",\"settings.plugins.grant\",\"backup.restore\",\"schedules.executor\",\"remote.revoke-device\"]"
+    },
+    {
+      "name": "contextualFullAdminBoundariesUsesRealSection",
+      "ok": true,
+      "detail": "{\"title\":\"Full Admin hard boundaries\",\"ref\":\"full-admin-access#boundaries\"}"
+    },
+    {
+      "name": "fixtureGoalAndPromptUnchangedAfterHelpUsage",
+      "ok": true,
+      "detail": "{\"goalAfter\":\"active\",\"promptAfter\":\"queued\"}"
+    },
+    {
+      "name": "everyHelpRequestWasGet",
+      "ok": true,
+      "detail": "[\"GET\"]"
+    },
+    {
+      "name": "allFourHelpRoutesExercised",
+      "ok": true,
+      "detail": "[\"/api/v1/help/article\",\"/api/v1/help/bundle\",\"/api/v1/help/search\",\"/api/v1/help/status\"]"
+    },
+    {
+      "name": "helpInteractionsIssuedNoMutatingRequest",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "zeroPageErrors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "noUnexpectedConsoleErrors",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "helpRequests": [
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/search?q=restore+backup&locale=en&limit=8",
+    "GET /api/v1/help/article?slug=backup-restore&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/article?slug=full-admin-access&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/search?q=zzzzqqq&locale=en&limit=8",
+    "GET /api/v1/help/article?slug=launch-close-quit&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=ar",
+    "GET /api/v1/help/search?q=%D8%A7%D8%B2%D8%A7%D9%8A+%D8%A3%D9%88%D9%82%D9%81+%D8%A7%D9%84%D9%88%D9%83%D9%8A%D9%84%D8%9F&locale=ar&limit=8",
+    "GET /api/v1/help/article?slug=emergency-stop&locale=ar",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=ar",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/article?slug=queue-actions&locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en",
+    "GET /api/v1/help/status",
+    "GET /api/v1/help/bundle?locale=en"
+  ],
+  "mutatingRequests": [
+    "POST /api/v1/auth/google/start",
+    "POST /api/v1/goals",
+    "POST /api/v1/goals/goal_d864491e70e902dddb/activate",
+    "POST /api/v1/prompts"
+  ],
+  "hooks": {
+    "openers": {
+      "header": true,
+      "footer": true,
+      "nav": true
+    },
+    "openerShortcuts": [
+      "F1",
+      "F1",
+      "F1"
+    ],
+    "dataHelpIdCount": 15,
+    "triggerCount": 6,
+    "triggerIds": [
+      "chat.emergency-stop",
+      "queue.edit",
+      "queue.send-now",
+      "queue.delete",
+      "chat.model",
+      "settings.permissions.mode"
+    ],
+    "model": "chat.model",
+    "permission": "settings.permissions.mode",
+    "emergency": "chat.emergency-stop",
+    "queue": {
+      "sendNow": 1,
+      "edit": 1,
+      "delete": 1,
+      "triggers": [
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "honesty": {
+    "text": "Unreviewed baseline\n18 critical articles pending review\nCoverage red\nNot offline-packaged\nv1.2.0",
+    "reviewed": "false",
+    "pending": "18",
+    "coverage": "red",
+    "offline": "false"
+  },
+  "snapshot": null,
+  "search": {
+    "total": 14,
+    "results": 8,
+    "marks": 13,
+    "firstTitle": "Backup, verify and restore safely",
+    "firstLink": "backup-restore#restore",
+    "categoryOptions": 8,
+    "snippets": 8
+  },
+  "article": {
+    "slug": "backup-restore",
+    "locale": "en",
+    "title": "Backup, verify and restore safely",
+    "anchors": 4,
+    "sections": 4,
+    "targetId": "restore",
+    "targetDomId": "help-section-backup-restore-restore",
+    "targetInViewport": true,
+    "hash": "#help=backup-restore%23restore",
+    "status": "baseline-authored-unreviewed",
+    "activeId": "help-section-backup-restore-restore"
+  },
+  "contextual": {
+    "permission": {
+      "id": "settings.permissions.mode",
+      "title": "Permission mode",
+      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions.",
+      "boundary": "Help only — nothing was run, sent, approved or changed.",
+      "ref": "full-admin-access#what",
+      "permission": "auto",
+      "inert": true
+    }
+  },
+  "failClosed": {
+    "unavailable503": {
+      "status": "503",
+      "code": "help/source-unavailable",
+      "reason": "source-missing",
+      "text": "Help is unavailable\n\nhelp source unavailable\n\nHTTP\n503\nCode\nhelp/source-unavailable\nReason\nsource-missing\n\nRemedy: Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.\n\nRetry\nAll help",
+      "navItems": 0,
+      "homeArticles": 0,
+      "retry": true,
+      "honestyHidden": true
+    },
+    "forbidden403": {
+      "status": "403",
+      "text": "Help is restricted to the instance owner\n\nhelp is read-only and restricted to the instance owner\n\nHTTP\n403\nCode\nauthz/forbidden\n\nRemedy: Only the instance owner can read help on this runtime. Sign in with the owner account.\n\nRetry\nAll help",
+      "navItems": 0,
+      "homeArticles": 0
+    },
+    "unauthorized401": {
+      "status": "401",
+      "text": "Sign in again to read help\n\nsign in required\n\nHTTP\n401\nCode\nhelp/request-failed\n\nRemedy: Sign in again as the instance owner, then retry.\n\nRetry\nAll help",
+      "navItems": 0
+    }
+  },
+  "rtl": {
+    "chrome": {
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "مركز المساعدة",
+      "honesty": "أساس غير مُراجع\n18 مقالاً حرجاً بانتظار المراجعة\nالتغطية حمراء\nغير مُضمَّن للعمل دون اتصال\nv1.2.0",
+      "pending": "18",
+      "homeArticles": 23
+    },
+    "search": {
+      "total": 10,
+      "results": 8,
+      "dir": "rtl"
+    },
+    "article": {
+      "dir": "rtl",
+      "locale": "ar",
+      "title": "إيقاف الطوارئ: يجمّد الشغل الجديد الأول، وبعدين يراجع اللي كان شغّال"
+    }
+  },
+  "mobile": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "dialogRect": {
+      "left": 0,
+      "right": 390,
+      "top": 0,
+      "bottom": 844,
+      "width": 390,
+      "height": 844
+    },
+    "html": {
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    "body": {
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    "host": {
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    "dialog": {
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    "content": {
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    "docDir": "rtl",
+    "navDisplay": "none"
+  },
+  "deepLink": {
+    "slug": "queue-actions",
+    "target": "send-now",
+    "hash": "#help=queue-actions%23send-now",
+    "activeId": "help-section-queue-actions-send-now"
+  },
+  "settingsHooks": {
+    "ids": [
+      "workspace.isolation",
+      "workspace.delete",
+      "settings.permissions.mode",
+      "settings.permissions.full-admin",
+      "settings.plugins.grant",
+      "backup.restore",
+      "schedules.executor",
+      "remote.revoke-device"
+    ],
+    "triggers": [
+      "workspace.isolation",
+      "workspace.delete",
+      "settings.permissions.mode",
+      "settings.permissions.full-admin",
+      "settings.plugins.grant",
+      "backup.restore",
+      "schedules.executor",
+      "remote.revoke-device"
+    ],
+    "count": 10
+  },
+  "diagnostics": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "httpErrors": [
+      "503 GET /api/v1/help/status",
+      "503 GET /api/v1/help/bundle",
+      "403 GET /api/v1/help/status",
+      "403 GET /api/v1/help/bundle",
+      "401 GET /api/v1/help/status",
+      "401 GET /api/v1/help/bundle",
+      "503 GET /api/v1/updates/status"
+    ],
+    "unexpectedConsoleErrors": []
+  },
+  "screenshots": [
+    {
+      "slug": "help-home-desktop",
+      "filename": "v10-help-ui-wire-01-help-home-desktop.png"
+    },
+    {
+      "slug": "help-search-en",
+      "filename": "v10-help-ui-wire-02-help-search-en.png"
+    },
+    {
+      "slug": "help-article-deeplink-en",
+      "filename": "v10-help-ui-wire-03-help-article-deeplink-en.png"
+    },
+    {
+      "slug": "help-contextual-permission",
+      "filename": "v10-help-ui-wire-04-help-contextual-permission.png"
+    },
+    {
+      "slug": "help-contextual-article",
+      "filename": "v10-help-ui-wire-05-help-contextual-article.png"
+    },
+    {
+      "slug": "help-contextual-queue-send-now",
+      "filename": "v10-help-ui-wire-06-help-contextual-queue-send-now.png"
+    },
+    {
+      "slug": "help-empty-recovery",
+      "filename": "v10-help-ui-wire-07-help-empty-recovery.png"
+    },
+    {
+      "slug": "help-search-ar-rtl",
+      "filename": "v10-help-ui-wire-08-help-search-ar-rtl.png"
+    },
+    {
+      "slug": "help-article-ar-rtl",
+      "filename": "v10-help-ui-wire-09-help-article-ar-rtl.png"
+    },
+    {
+      "slug": "help-mobile-390-rtl",
+      "filename": "v10-help-ui-wire-10-help-mobile-390-rtl.png"
+    },
+    {
+      "slug": "help-home-dark",
+      "filename": "v10-help-ui-wire-11-help-home-dark.png"
+    },
+    {
+      "slug": "help-deeplink-queue-send-now",
+      "filename": "v10-help-ui-wire-12-help-deeplink-queue-send-now.png"
+    },
+    {
+      "slug": "help-unavailable-503",
+      "filename": "v10-help-ui-wire-13-help-unavailable-503.png"
+    },
+    {
+      "slug": "help-owner-only-403",
+      "filename": "v10-help-ui-wire-14-help-owner-only-403.png"
+    },
+    {
+      "slug": "help-settings-hooks",
+      "filename": "v10-help-ui-wire-15-help-settings-hooks.png"
+    }
+  ],
+  "limits": [
+    "Headless Chromium only: no physical screen reader, native WKWebView or macOS F1 menu-focus audit; ARIA attributes, focus moves and live regions are asserted in the DOM.",
+    "Light, dark, Arabic RTL and mobile 390x844 checks are automated DOM/screenshot checks; zoom and reduced-motion are covered by CSS/static checks, not a manual a11y audit.",
+    "403/401/503 fail-closed is exercised by intercepting the real help routes in the browser; the real owner/non-owner/signed-out auth gate is covered by apps/local-runtime/test/v10-h01-help-runtime.test.js (w324).",
+    "Coverage is a deliberate partial: only the principal high-risk surfaces named in the task get helpId hooks. The full 824-control inventory remains RED overall (see w303 inventory after the opt-in baseline adjustment for real hook counts > 0).",
+    "Help content is the unreviewed baseline (reviewed=false, 18 critical articles pending review, coverage red, offlinePackaged=false). Tests passing is not independent content review.",
+    "No real project/user/model data: synthetic ids/titles only; no external network; no provider calls.",
+    "Zero page errors is for this seeded Chromium journey; console errors from the isolated temp profile include the expected /api/v1/updates/status 503 and the intercepted help 503/403/401 responses."
+  ],
+  "snapshotBefore": {
+    "value": "Synthetic draft — keep my selection and scroll. W330",
+    "start": 6,
+    "end": 17,
+    "dir": "forward",
+    "scrollTop": 80,
+    "scrollHeight": 427,
+    "clientHeight": 178
+  },
+  "dialog": {
+    "dir": "ltr",
+    "lang": "en",
+    "role": "dialog",
+    "ariaModal": "true",
+    "labelledBy": "v3-help-title",
+    "labelText": "Help Center",
+    "describedBy": "v3-help-honesty",
+    "describedExists": true,
+    "activeInDialog": true,
+    "activeId": "v3-help-title",
+    "appInert": true,
+    "navItems": 23,
+    "homeArticles": 23
+  },
+  "snapshotAfter": {
+    "value": "Synthetic draft — keep my selection and scroll. W330",
+    "start": 6,
+    "end": 17,
+    "scrollTop": 80,
+    "activeId": "v3-input",
+    "appInert": false,
+    "hostHtml": 0
+  },
+  "helpPathsHit": [
+    "/api/v1/help/article",
+    "/api/v1/help/bundle",
+    "/api/v1/help/search",
+    "/api/v1/help/status"
+  ],
+  "nonHelpMutationRequests": [],
+  "counts": {
+    "helpRequests": 36,
+    "checks": 71,
+    "screenshots": 15,
+    "renderedDataHelpIdAtStart": 15,
+    "renderedTriggersAtStart": 6,
+    "settingsTriggers": 10
+  },
+  "partialCoverage": {
+    "statement": "Coherent partial H04 coverage: principal high-risk controls/sections get a contextual ? or data-help-id hook; this is NOT 824/824 coverage.",
+    "helpIdsHooked": [
+      "backup.restore",
+      "chat.emergency-stop",
+      "chat.model",
+      "queue.delete",
+      "queue.edit",
+      "queue.send-now",
+      "remote.revoke-device",
+      "schedules.executor",
+      "settings.permissions.full-admin",
+      "settings.permissions.mode",
+      "settings.plugins.grant",
+      "workspace.delete",
+      "workspace.isolation"
+    ],
+    "runtimeCoverageEvidence": "see re-run of apps/local-runtime/test/v10-h08-help-ui-inventory.test.js for the retained full 824-control inventory (baseline still RED overall because most controls are intentionally unhooked)."
+  },
+  "tests": {
+    "file": "apps/local-runtime/test/v10-help-ui-wire.test.js",
+    "optIn": true,
+    "defaultRun": "VM/static tests run; live Chromium E2E is skipped unless SHALL_V10_HELP_UI_LIVE=1",
+    "thisRun": "live Chromium E2E (SHALL_V10_HELP_UI_LIVE=1)"
+  }
+}

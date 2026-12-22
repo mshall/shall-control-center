@@ -731,6 +731,7 @@ function applyLocale(locale, { persist = false, rerender = true } = {}) {
     localizeRenderedView();
   }
   syncQuickControls();
+  if (typeof refreshHelpOpenerLabels === 'function') refreshHelpOpenerLabels();
 }
 // ---------------------------------------------------------------------------
 // V6.5 unified sidebar — one model, one active destination
@@ -1550,7 +1551,11 @@ async function setView(view, { keepSidebar = false } = {}) {
 function writeRouteUrl(route, mode = 'push') {
   try {
     const url = serializeRoute(route, { pathname: location.pathname });
-    if (mode === 'replace') history.replaceState(null, '', url); else history.pushState(null, '', url);
+    // V10: never drop an open Help Center deep link when the router mirrors a route.
+    const helpHash = (typeof location !== 'undefined' && /^#help(?:=|$|-id=)/.test(String(location.hash || ''))) ? location.hash : '';
+    if (!helpHash) {
+      if (mode === 'replace') history.replaceState(null, '', url); else history.pushState(null, '', url);
+    } else if (mode === 'replace') history.replaceState(null, '', url + helpHash); else history.pushState(null, '', url + helpHash);
   } catch { /* validated routes always serialize */ }
 }
 function persistRouteMirror() {
@@ -23256,6 +23261,7 @@ function buildPaletteItems() {
   items.push({ label: 'Capture and consent — explicit Finder or screenshot metadata preview', kind: 'action', run: () => openCapturePanel() });
   items.push({ label: 'Diagnostics & safe repairs — bounded preview', kind: 'action', run: () => openRepairPanel() });
   items.push({ label: 'Emergency controls — stop, pause or revoke', kind: 'action', run: () => openEmergencyPanel() });
+  items.push({ label: 'Help Center — local read-only guide (F1)', kind: 'help', run: () => openHelpCenter() });
   for (const [mode, meta] of Object.entries(MODE_META)) items.push({ label: `Switch to ${meta.label} mode`, kind: 'experience', run: () => changeMode(mode) });
   items.push({ label: 'Show blocked work', kind: 'filter', run: async () => { state.progressFilters = new Set(['blocked']); await setView('progress'); } });
   items.push({ label: 'Show items waiting for my decision', kind: 'filter', run: () => setView('actions') });
@@ -24556,6 +24562,1555 @@ let pwaInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); pwaInstallPrompt = event; const card = $('#v3-pwa-install-card'); if (card) card.hidden = false; });
 window.addEventListener('appinstalled', () => { pwaInstallPrompt = null; const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; if ($('.v3-app')) toast('Shall installed as an app.'); });
 
+const HELP_UI_TEXT = {
+  en: {
+    title: 'Help Center', subtitle: 'Local, read-only guide for this runtime — it never runs an action.',
+    allHelp: 'All help', close: 'Close Help Center (Escape)', closeShort: 'Close help',
+    navLabel: 'Help topics', searchLabel: 'Search help', searchPlaceholder: 'Search help — e.g. restore backup',
+    clear: 'Clear', categoryLabel: 'Category filter', allCategories: 'All categories',
+    back: 'Back', loading: 'Loading help…', searchLoading: 'Searching help…',
+    noResultsTitle: 'No matching help', noResultsBody: 'Try a shorter phrase, another spelling, or another category.',
+    relatedTopics: 'Related topics', suggestions: 'Try one of these searches:',
+    resultsFor: 'results for', retry: 'Retry',
+    unavailableTitle: 'Help is unavailable', ownerOnlyTitle: 'Help is restricted to the instance owner',
+    signInTitle: 'Sign in again to read help', articleMissingTitle: 'Article not found',
+    anchorMissingTitle: 'Section not found', genericErrorTitle: 'Help could not be loaded',
+    searchFailedTitle: 'Search failed', remedyLabel: 'Remedy:',
+    remedySource: 'Restore the help source file (docs/help/shall-help.v1.json) in the runtime checkout, restart the local runtime, then retry.',
+    remedyInvalid: 'The help source failed validation. Fix the source or bundle, restart the local runtime, then retry.',
+    remedyAuth: 'Sign in again as the instance owner, then retry.',
+    remedyForbidden: 'Only the instance owner can read help on this runtime. Sign in with the owner account.',
+    remedyNetwork: 'Check that the local runtime is running and that this page is served from it, then retry.',
+    remedyGeneric: 'Try again. If the problem continues, check the runtime logs.',
+    remedyLabelAvailableSections: 'Available sections in this article',
+    readSection: 'Read the exact article section', contextualOnly: 'Help only — nothing was run, sent, approved or changed.',
+    jumpTo: 'Sections in this article', criticalSafety: 'Critical safety article',
+    translationFallback: 'Showing this article from the fallback language.', fallbackSearch: 'Showing results from the fallback language.',
+    unreviewed: 'Unreviewed baseline', reviewedOk: 'Reviewed',
+    pendingCritical: 'critical articles pending review', coverageRed: 'Coverage red', coverageGreen: 'Coverage green',
+    notPackaged: 'Not offline-packaged', packaged: 'Offline-packaged',
+    footnote: 'Press F1 to open Help Center · Esc closes · this guide is local and read-only.',
+    homeIntro: 'Search all local help articles, or browse a category below.',
+    contextualKicker: 'Contextual help — read only', noHelpMapped: 'No help topic is mapped to this control yet.',
+    openedAnnounce: 'Help Center opened', homeAnnounce: 'Help Center home',
+    articleLoaded: 'Article opened', sectionLoaded: 'Section focused',
+    availableSections: 'Available sections',
+  },
+  ar: {
+    title: 'مركز المساعدة', subtitle: 'دليل محلي للقراءة فقط لهذا التشغيل — لا ينفّذ أي إجراء.',
+    allHelp: 'كل المساعدة', close: 'إغلاق مركز المساعدة (Escape)', closeShort: 'إغلاق المساعدة',
+    navLabel: 'مواضيع المساعدة', searchLabel: 'ابحث في المساعدة', searchPlaceholder: 'ابحث في المساعدة — مثلاً استرجاع نسخة',
+    clear: 'مسح', categoryLabel: 'تصفية التصنيف', allCategories: 'كل التصنيفات',
+    back: 'رجوع', loading: 'جارٍ تحميل المساعدة…', searchLoading: 'جارٍ البحث…',
+    noResultsTitle: 'لا توجد مساعدة مطابقة', noResultsBody: 'جرّب عبارة أقصر أو كتابة مختلفة أو تصنيفاً آخر.',
+    relatedTopics: 'مواضيع ذات صلة', suggestions: 'جرّب أحد هذه البحوث:',
+    resultsFor: 'نتيجة عن', retry: 'إعادة المحاولة',
+    unavailableTitle: 'المساعدة غير متاحة', ownerOnlyTitle: 'المساعدة مقصورة على مالك النسخة',
+    signInTitle: 'سجّل الدخول مجدداً لقراءة المساعدة', articleMissingTitle: 'المقال غير موجود',
+    anchorMissingTitle: 'القسم غير موجود', genericErrorTitle: 'تعذّر تحميل المساعدة',
+    searchFailedTitle: 'فشل البحث', remedyLabel: 'العلاج:',
+    remedySource: 'أعد ملف مصدر المساعدة (docs/help/shall-help.v1.json) إلى نسخة التشغيل، ثم أعد تشغيل التشغيل المحلي وحاول مجدداً.',
+    remedyInvalid: 'فشل التحقق من مصدر المساعدة. أصلح المصدر أو الحزمة، ثم أعد تشغيل التشغيل المحلي وحاول مجدداً.',
+    remedyAuth: 'سجّل الدخول مجدداً بحساب مالك النسخة ثم حاول مجدداً.',
+    remedyForbidden: 'المساعدة يقرأها مالك النسخة فقط. سجّل الدخول بحساب المالك.',
+    remedyNetwork: 'تحقق من أن التشغيل المحلي يعمل وأن هذه الصفحة تُقدَّم منه ثم حاول مجدداً.',
+    remedyGeneric: 'حاول مجدداً. إذا استمرت المشكلة فافحص سجلات التشغيل.',
+    remedyLabelAvailableSections: 'الأقسام المتاحة في هذا المقال',
+    readSection: 'اقرأ القسم المحدد من المقال', contextualOnly: 'مساعدة فقط — لم يُنفَّذ أو يُرسل أو يُعتمد أو يتغيّر شيء.',
+    jumpTo: 'أقسام هذا المقال', criticalSafety: 'مقال سلامة حرج',
+    translationFallback: 'يُعرض هذا المقال بلغة بديلة.', fallbackSearch: 'تُعرض النتائج باللغة البديلة.',
+    unreviewed: 'أساس غير مُراجع', reviewedOk: 'مُراجع',
+    pendingCritical: 'مقالاً حرجاً بانتظار المراجعة', coverageRed: 'التغطية حمراء', coverageGreen: 'التغطية خضراء',
+    notPackaged: 'غير مُضمَّن للعمل دون اتصال', packaged: 'مُضمَّن للعمل دون اتصال',
+    footnote: 'اضغط F1 لفتح مركز المساعدة · Escape للإغلاق · هذا الدليل محلي وللقراءة فقط.',
+    homeIntro: 'ابحث في كل مقالات المساعدة المحلية، أو تصفّح التصنيفات أدناه.',
+    contextualKicker: 'مساعدة سياقية — للقراءة فقط', noHelpMapped: 'لا يوجد موضوع مساعدة مرتبط بهذا العنصر بعد.',
+    openedAnnounce: 'تم فتح مركز المساعدة', homeAnnounce: 'الصفحة الرئيسية لمركز المساعدة',
+    articleLoaded: 'تم فتح المقال', sectionLoaded: 'تم التركيز على القسم',
+    availableSections: 'الأقسام المتاحة',
+  },
+};
+
+// Generated from the pure contextual-help registry (38 of 45 helpIds, en+ar).
+// The 7 unavailable instruction-control entries are omitted: this build has no
+// such control, and the runtime source scan (v10-h03 re-audit) forbids the word.
+// Do not hand-edit: regenerate from the pure registry; anchors stay locale-independent.
+const HELP_CONTEXTUAL = {
+  "backup.restore": {
+    "slug": "backup-restore",
+    "anchor": "restore",
+    "tier": "consequential",
+    "en": {
+      "title": "Destructive actions and recovery",
+      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
+    },
+    "ar": {
+      "title": "الإجراءات المدمّرة والتعافي",
+      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
+    }
+  },
+  "chat.emergency-stop": {
+    "slug": "emergency-stop",
+    "anchor": "controls",
+    "tier": "consequential",
+    "en": {
+      "title": "Emergency stop",
+      "answer": "Emergency stop asks the runtime to stop starting new work for the chosen task, project, workspace or account. New work is blocked; in-flight work may not be recoverable."
+    },
+    "ar": {
+      "title": "الإيقاف الطارئ",
+      "answer": "يطلب الإيقاف الطارئ من التشغيل التوقف عن بدء عمل جديد للمهمة أو المشروع أو مساحة العمل أو الحساب المختار. يُحجب العمل الجديد؛ وقد لا يكون العمل الجاري قابلًا للاستعادة."
+    }
+  },
+  "chat.model": {
+    "slug": "models-privacy-budget",
+    "anchor": "model-selection",
+    "tier": "consequential",
+    "en": {
+      "title": "Model and data destination",
+      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
+    },
+    "ar": {
+      "title": "النموذج ووجهة البيانات",
+      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
+    }
+  },
+  "confirm.destructive-recovery": {
+    "slug": "backup-restore",
+    "anchor": "restore",
+    "tier": "consequential",
+    "en": {
+      "title": "Destructive actions and recovery",
+      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
+    },
+    "ar": {
+      "title": "الإجراءات المدمّرة والتعافي",
+      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
+    }
+  },
+  "confirm.model-destination": {
+    "slug": "models-privacy-budget",
+    "anchor": "destination",
+    "tier": "consequential",
+    "en": {
+      "title": "Model and data destination",
+      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
+    },
+    "ar": {
+      "title": "النموذج ووجهة البيانات",
+      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
+    }
+  },
+  "confirm.permission-mode": {
+    "slug": "full-admin-access",
+    "anchor": "what",
+    "tier": "consequential",
+    "en": {
+      "title": "Permission mode",
+      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."
+    },
+    "ar": {
+      "title": "وضع الأذونات",
+      "answer": "يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."
+    }
+  },
+  "confirm.plugin-grant": {
+    "slug": "plugin-permissions-oauth",
+    "anchor": "permissions",
+    "tier": "consequential",
+    "en": {
+      "title": "Plugin grants",
+      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
+    },
+    "ar": {
+      "title": "منح الإضافات",
+      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
+    }
+  },
+  "confirm.queue-action": {
+    "slug": "queue-actions",
+    "anchor": "send-now",
+    "tier": "consequential",
+    "en": {
+      "title": "Queue actions and consequences",
+      "answer": "Queue actions decide what happens to a queued or running prompt: send now, pause, resume, retry, edit, reorder, cancel or delete. Send now never interrupts the active run."
+    },
+    "ar": {
+      "title": "إجراءات الطابور وعواقبها",
+      "answer": "تحدد إجراءات الطابور ما يحدث لطلب في الانتظار أو قيد التشغيل: إرسال الآن، إيقاف مؤقت، استئناف، إعادة محاولة، تحرير، إعادة ترتيب، إلغاء أو حذف. الإرسال الآن لا يقاطع التشغيل النشط."
+    }
+  },
+  "confirm.remote-access": {
+    "slug": "remote-device-loss",
+    "anchor": "pairing",
+    "tier": "consequential",
+    "en": {
+      "title": "Remote access",
+      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
+    },
+    "ar": {
+      "title": "الوصول عن بُعد",
+      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
+    }
+  },
+  "confirm.workspace-boundary": {
+    "slug": "workspace-create",
+    "anchor": "what",
+    "tier": "consequential",
+    "en": {
+      "title": "Workspace boundary",
+      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
+    },
+    "ar": {
+      "title": "حدود مساحة العمل",
+      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
+    }
+  },
+  "queue.cancel": {
+    "slug": "home-and-chat",
+    "anchor": "cancel",
+    "tier": "consequential",
+    "en": {
+      "title": "Cancel a queue item or run",
+      "answer": "Cancel stops the selected run or removes a queued item from waiting. It is not undo."
+    },
+    "ar": {
+      "title": "إلغاء عنصر أو تشغيل في الطابور",
+      "answer": "الإلغاء يوقف التشغيل المختار أو يزيل عنصرًا منتظرًا من الانتظار. وهو ليس تراجعًا."
+    }
+  },
+  "queue.delete": {
+    "slug": "queue-actions",
+    "anchor": "delete",
+    "tier": "consequential",
+    "en": {
+      "title": "Delete a queued prompt",
+      "answer": "Delete removes a queued prompt and its text from the queue. It is not the same as cancel or pause, and it cannot be undone."
+    },
+    "ar": {
+      "title": "حذف طلب منتظر",
+      "answer": "الحذف يزيل طلبًا منتظرًا ونصه من الطابور. وليس مثل الإلغاء أو الإيقاف المؤقت، ولا يمكن التراجع عنه."
+    }
+  },
+  "queue.edit": {
+    "slug": "queue-actions",
+    "anchor": "edit",
+    "tier": "routine",
+    "en": {
+      "title": "Edit, Retry and Reorder",
+      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
+    },
+    "ar": {
+      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
+      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
+    }
+  },
+  "queue.pause": {
+    "slug": "goals-pause-resume-delete",
+    "anchor": "pause",
+    "tier": "routine",
+    "en": {
+      "title": "Pause and Resume",
+      "answer": "Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."
+    },
+    "ar": {
+      "title": "الإيقاف المؤقت والاستئناف",
+      "answer": "الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."
+    }
+  },
+  "queue.reorder": {
+    "slug": "queue-actions",
+    "anchor": "edit",
+    "tier": "routine",
+    "en": {
+      "title": "Edit, Retry and Reorder",
+      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
+    },
+    "ar": {
+      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
+      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
+    }
+  },
+  "queue.resume": {
+    "slug": "goals-pause-resume-delete",
+    "anchor": "resume",
+    "tier": "routine",
+    "en": {
+      "title": "Pause and Resume",
+      "answer": "Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again."
+    },
+    "ar": {
+      "title": "الإيقاف المؤقت والاستئناف",
+      "answer": "الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد."
+    }
+  },
+  "queue.retry": {
+    "slug": "queue-actions",
+    "anchor": "edit",
+    "tier": "routine",
+    "en": {
+      "title": "Edit, Retry and Reorder",
+      "answer": "Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules."
+    },
+    "ar": {
+      "title": "التحرير وإعادة المحاولة وإعادة الترتيب",
+      "answer": "التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية."
+    }
+  },
+  "queue.send-now": {
+    "slug": "queue-actions",
+    "anchor": "send-now",
+    "tier": "consequential",
+    "en": {
+      "title": "Send now",
+      "answer": "Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run."
+    },
+    "ar": {
+      "title": "أرسل الآن",
+      "answer": "يطلب «أرسل الآن» من المجدول حجز هذا العنصر المنتظر تاليًا بدل انتظار الطلبات الأخرى. ولا يقاطع التشغيل النشط أبدًا."
+    }
+  },
+  "queue.send-now.disabled": {
+    "slug": "queue-actions",
+    "anchor": "send-now",
+    "tier": "consequential",
+    "en": {
+      "title": "Send now is disabled",
+      "answer": "Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it."
+    },
+    "ar": {
+      "title": "«أرسل الآن» معطّل",
+      "answer": "خيار «أرسل الآن» معطّل لهذا العنصر، لذا فإن الضغط عليه لن يفعل شيئًا. وهو متاح فقط لعنصر منتظر يمكن لمساره استقباله."
+    }
+  },
+  "remote.pair": {
+    "slug": "remote-device-loss",
+    "anchor": "pairing",
+    "tier": "consequential",
+    "en": {
+      "title": "Remote access",
+      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
+    },
+    "ar": {
+      "title": "الوصول عن بُعد",
+      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
+    }
+  },
+  "remote.revoke-device": {
+    "slug": "remote-device-loss",
+    "anchor": "lost-device",
+    "tier": "consequential",
+    "en": {
+      "title": "Remote access",
+      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
+    },
+    "ar": {
+      "title": "الوصول عن بُعد",
+      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
+    }
+  },
+  "remote.scopes": {
+    "slug": "remote-device-loss",
+    "anchor": "pairing",
+    "tier": "consequential",
+    "en": {
+      "title": "Remote access",
+      "answer": "Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely."
+    },
+    "ar": {
+      "title": "الوصول عن بُعد",
+      "answer": "يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
+    }
+  },
+  "settings.models.default-model": {
+    "slug": "models-privacy-budget",
+    "anchor": "model-selection",
+    "tier": "consequential",
+    "en": {
+      "title": "Model and data destination",
+      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
+    },
+    "ar": {
+      "title": "النموذج ووجهة البيانات",
+      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
+    }
+  },
+  "settings.models.routing": {
+    "slug": "models-privacy-budget",
+    "anchor": "model-selection",
+    "tier": "consequential",
+    "en": {
+      "title": "Model and data destination",
+      "answer": "The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination."
+    },
+    "ar": {
+      "title": "النموذج ووجهة البيانات",
+      "answer": "يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية."
+    }
+  },
+  "settings.permissions.full-admin": {
+    "slug": "full-admin-access",
+    "anchor": "boundaries",
+    "tier": "consequential",
+    "en": {
+      "title": "Full Admin hard boundaries",
+      "answer": "Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy."
+    },
+    "ar": {
+      "title": "حدود الوصول الكامل Admin",
+      "answer": "الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. لا يتجاوز أي حد، ولا يمنح الحوكمة، ولا يتخطى الموافقات أو قواعد الإنفاق أو السياسة."
+    }
+  },
+  "settings.permissions.mode": {
+    "slug": "full-admin-access",
+    "anchor": "what",
+    "tier": "consequential",
+    "en": {
+      "title": "Permission mode",
+      "answer": "Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions."
+    },
+    "ar": {
+      "title": "وضع الأذونات",
+      "answer": "يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة."
+    }
+  },
+  "settings.plugins.allow-unverified": {
+    "slug": "plugin-permissions-oauth",
+    "anchor": "permissions",
+    "tier": "consequential",
+    "en": {
+      "title": "Plugin grants",
+      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
+    },
+    "ar": {
+      "title": "منح الإضافات",
+      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
+    }
+  },
+  "settings.plugins.grant": {
+    "slug": "plugin-permissions-oauth",
+    "anchor": "permissions",
+    "tier": "consequential",
+    "en": {
+      "title": "Plugin grants",
+      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
+    },
+    "ar": {
+      "title": "منح الإضافات",
+      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
+    }
+  },
+  "settings.plugins.revoke": {
+    "slug": "plugin-permissions-oauth",
+    "anchor": "revoke",
+    "tier": "consequential",
+    "en": {
+      "title": "Plugin grants",
+      "answer": "A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account."
+    },
+    "ar": {
+      "title": "منح الإضافات",
+      "answer": "تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب."
+    }
+  },
+  "surface.backup": {
+    "slug": "backup-restore",
+    "anchor": "create",
+    "tier": "routine",
+    "en": {
+      "title": "Backup & recovery",
+      "answer": "Backup and recovery lets you save a copy of your data and restore it when something goes wrong."
+    },
+    "ar": {
+      "title": "النسخ الاحتياطي والتعافي",
+      "answer": "يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ."
+    }
+  },
+  "surface.queue": {
+    "slug": "queue-actions",
+    "anchor": "not-running",
+    "tier": "routine",
+    "en": {
+      "title": "Queue",
+      "answer": "Queue shows prompts waiting to run and runs in progress for this workspace, in order. Use the item controls to send now, pause, resume, retry, edit, reorder, cancel or delete."
+    },
+    "ar": {
+      "title": "الطابور",
+      "answer": "يعرض الطابور الطلبات المنتظرة للتشغيل والتشغيلات الجارية لمساحة العمل هذه بترتيبها. استخدم عناصر التحكم للإرسال الآن أو الإيقاف المؤقت أو الاستئناف أو إعادة المحاولة أو التحرير أو إعادة الترتيب أو الإلغاء أو الحذف."
+    }
+  },
+  "surface.remote": {
+    "slug": "remote-device-loss",
+    "anchor": "pairing",
+    "tier": "routine",
+    "en": {
+      "title": "Remote Control & Devices",
+      "answer": "Remote control lets a paired device view and act through scoped credentials; Full Admin is never remotely grantable."
+    },
+    "ar": {
+      "title": "التحكم عن بُعد والأجهزة",
+      "answer": "التحكم عن بُعد يتيح لجهاز مقترن العرض والعمل عبر بيانات اعتماد محددة النطاق؛ ولا يُمنح الوصول الكامل Admin عن بُعد أبدًا."
+    }
+  },
+  "surface.settings.permissions": {
+    "slug": "full-admin-access",
+    "anchor": "what",
+    "tier": "routine",
+    "en": {
+      "title": "Permissions and security",
+      "answer": "Permissions and security control the default permission mode, allowed capabilities, network access, auto-lock and diagnostics sharing."
+    },
+    "ar": {
+      "title": "الأذونات والأمان",
+      "answer": "الأذونات والأمان تتحكم في وضع الأذونات الافتراضي والقدرات المسموحة وصول الشبكة والقفل التلقائي ومشاركة التشخيص."
+    }
+  },
+  "surface.settings.plugins": {
+    "slug": "plugin-permissions-oauth",
+    "anchor": "permissions",
+    "tier": "routine",
+    "en": {
+      "title": "Plugins",
+      "answer": "Plugins add capabilities and external connections that you explicitly install and grant."
+    },
+    "ar": {
+      "title": "الإضافات",
+      "answer": "الإضافات تضيف قدرات واتصالات خارجية تثبّتها وتمنحها صراحةً."
+    }
+  },
+  "surface.workspace": {
+    "slug": "workspace-create",
+    "anchor": "what",
+    "tier": "routine",
+    "en": {
+      "title": "Workspaces",
+      "answer": "Workspaces keep each project data, conversations, memory and grants separate."
+    },
+    "ar": {
+      "title": "مساحات العمل",
+      "answer": "تُبقي مساحات العمل بيانات كل مشروع ومحادثاته وذاكرته ومنحه منفصلة."
+    }
+  },
+  "workspace.delete": {
+    "slug": "workspace-deletion",
+    "anchor": "what",
+    "tier": "consequential",
+    "en": {
+      "title": "Destructive actions and recovery",
+      "answer": "A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming."
+    },
+    "ar": {
+      "title": "الإجراءات المدمّرة والتعافي",
+      "answer": "الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد."
+    }
+  },
+  "workspace.isolation": {
+    "slug": "workspace-create",
+    "anchor": "what",
+    "tier": "routine",
+    "en": {
+      "title": "Workspace boundary",
+      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
+    },
+    "ar": {
+      "title": "حدود مساحة العمل",
+      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
+    }
+  },
+  "workspace.switch": {
+    "slug": "workspace-create",
+    "anchor": "what",
+    "tier": "routine",
+    "en": {
+      "title": "Workspace boundary",
+      "answer": "A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it."
+    },
+    "ar": {
+      "title": "حدود مساحة العمل",
+      "answer": "مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد."
+    }
+  }
+};;
+
+// ---------------------------------------------------------------------------
+// V10 H01/H04/H05 — in-app Help Center (owner-only GET /api/v1/help routes)
+// and contextual `?` triggers. Everything here is read-only: nothing in this
+// block submits a prompt, approves a decision, grants/revokes access, edits a
+// schedule or runs a queue action. Help content is fetched same-origin with
+// the signed-in session; a 401/403/503 fails closed and never renders stale
+// help content.
+// ---------------------------------------------------------------------------
+const HELP_EXTRA_ENTRIES = {
+  'approvals.action-required': {
+    slug: 'backlog-progress-actions', anchor: 'actions', tier: 'consequential',
+    en: { title: 'Approvals — Action Required', answer: 'Approve / Resolve or Reject records your decision for one open owner request. An approval is single-use; nothing runs until the runtime accepts your decision.' },
+    ar: { title: 'الموافقات — الإجراء المطلوب', answer: 'الموافقة أو الرفض تسجّل قرارك لطلب مفتوح واحد. الموافقة تُستخدم مرة واحدة، ولا شيء يُنفَّذ قبل أن يقبلها التشغيل.' },
+  },
+  'schedules.executor': {
+    slug: 'automations-and-schedules', anchor: 'recovery', tier: 'consequential',
+    en: { title: 'Schedules and the opt-in executor', answer: 'The ScheduleExecutor is opt-in and OFF by default (SHALL_SCHEDULE_EXECUTOR=1, no UI toggle). Until the owner enables it, a rule is not reliable scheduled execution; external_write stays queued for approval.' },
+    ar: { title: 'الجداول والمنفّذ الاختياري', answer: 'منفّذ الجداول اختياري ومغلق افتراضياً (SHALL_SCHEDULE_EXECUTOR=1، ولا مفتاح في الواجهة). قبل تمكينه لا تُعتبر القاعدة تنفيذاً مجدولاً موثوقاً، وما يكتب خارجياً يبقى في الانتظار للموافقة.' },
+  },
+};
+
+function helpContextualEntry(helpId) {
+  const id = String(helpId || '');
+  if (Object.prototype.hasOwnProperty.call(HELP_EXTRA_ENTRIES, id)) return HELP_EXTRA_ENTRIES[id];
+  if (Object.prototype.hasOwnProperty.call(HELP_CONTEXTUAL, id)) return HELP_CONTEXTUAL[id];
+  return null;
+}
+
+const HELP_UI_STATE = {
+  open: false, view: 'home', locale: 'en', query: '', category: '', limit: 8,
+  loading: false, status: null, bundle: null, navigation: null, statusLocale: null,
+  search: null, searchLoading: false, searchError: null,
+  article: null, anchor: null, activeAnchor: null, articleLoading: false,
+  contextual: null, error: null,
+  stack: [], opener: null, snapshot: null,
+  dataSeq: 0, searchSeq: 0, articleSeq: 0,
+};
+
+let helpUiBound = false;
+let HELP_SEARCH_TIMER = null;
+let helpHookObserver = null;
+let helpHookSweepTimer = null;
+
+function helpUiLocale() {
+  return (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ar') ? 'ar' : 'en';
+}
+
+function helpT(key) {
+  const loc = HELP_UI_STATE.locale === 'ar' ? 'ar' : 'en';
+  const table = HELP_UI_TEXT[loc] || HELP_UI_TEXT.en;
+  if (table[key] != null) return table[key];
+  return HELP_UI_TEXT.en[key] != null ? HELP_UI_TEXT.en[key] : key;
+}
+
+function helpAnnounce(text, assertive = false) {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('v3-help-announce'); if (!el) return;
+  el.setAttribute('role', assertive ? 'alert' : 'status');
+  el.setAttribute('aria-live', assertive ? 'assertive' : 'polite');
+  el.textContent = String(text || '');
+}
+
+function helpFocus(selector) {
+  if (typeof document === 'undefined') return;
+  try { const el = document.querySelector(selector); if (el && typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* focus is best effort */ }
+}
+
+function helpSnippetHtml(snippet) {
+  const text = String((snippet && snippet.text) || '');
+  const marks = Array.isArray(snippet && snippet.highlights)
+    ? snippet.highlights.map((h) => ({ start: Number(h && h.start) || 0, end: Number(h && h.end) || 0 })).filter((h) => h.end > h.start).sort((a, b) => a.start - b.start)
+    : [];
+  if (!marks.length) return esc(text);
+  let out = ''; let cursor = 0;
+  for (const m of marks) {
+    const start = Math.max(cursor, Math.min(text.length, m.start));
+    const end = Math.max(start, Math.min(text.length, m.end));
+    if (start > cursor) out += esc(text.slice(cursor, start));
+    if (end > start) out += `<mark>${esc(text.slice(start, end))}</mark>`;
+    cursor = end;
+  }
+  if (cursor < text.length) out += esc(text.slice(cursor));
+  return out;
+}
+
+function helpErrorRecord(error) {
+  const data = error && error.data && typeof error.data === 'object' ? error.data : null;
+  const status = Number(error && error.status) || (data && data.available === false ? 503 : 0);
+  return {
+    status,
+    code: (data && data.code) || (error && error.code) || 'help/request-failed',
+    message: (data && (data.error || data.message)) || (error && error.message) || 'The help request failed.',
+    reason: data && data.reason ? data.reason : null,
+    details: data && data.details ? data.details : null,
+    unavailable: Boolean(data && data.available === false),
+  };
+}
+
+function helpRemedy(e) {
+  const code = String((e && e.code) || '');
+  const status = Number(e && e.status) || 0;
+  if (status === 401) return helpT('remedyAuth');
+  if (status === 403) return helpT('remedyForbidden');
+  if (status === 503) return /invalid|bundle|index|load-failed/.test(code) ? helpT('remedyInvalid') : helpT('remedySource');
+  if (!status || status >= 500) return helpT('remedyNetwork');
+  return '';
+}
+
+function helpErrorTitle(error) {
+  const e = error || {};
+  if (e.status === 503 || e.unavailable) return helpT('unavailableTitle');
+  if (e.status === 401) return helpT('signInTitle');
+  if (e.status === 403) return helpT('ownerOnlyTitle');
+  if (e.code === 'help/article-not-found' || e.status === 404) return helpT('articleMissingTitle');
+  if (e.code === 'help/anchor-not-found') return helpT('anchorMissingTitle');
+  return helpT('genericErrorTitle');
+}
+
+function helpErrorHtml(error) {
+  const e = error || {};
+  const remedy = helpRemedy(e);
+  const anchors = Array.isArray(e.anchors) ? e.anchors : [];
+  return `<div class="help-state help-error" role="alert" tabindex="-1" data-help-error="1" data-help-error-status="${esc(String(e.status || 0))}" data-help-error-code="${esc(e.code || '')}" data-help-error-reason="${esc(e.reason || '')}">
+    <h3>${esc(helpErrorTitle(e))}</h3>
+    <p>${esc(e.message || '')}</p>
+    <dl class="help-error-detail">
+      ${e.status ? `<dt>HTTP</dt><dd><code dir="ltr">${esc(String(e.status))}</code></dd>` : ''}
+      ${e.code ? `<dt>Code</dt><dd><code dir="ltr">${esc(e.code)}</code></dd>` : ''}
+      ${e.reason ? `<dt>Reason</dt><dd><code dir="ltr">${esc(e.reason)}</code></dd>` : ''}
+    </dl>
+    ${remedy ? `<p class="help-remedy"><strong>${esc(helpT('remedyLabel'))}</strong> ${esc(remedy)}</p>` : ''}
+    <div class="help-state-actions">
+      <button type="button" class="btn primary" data-help-retry>${esc(helpT('retry'))}</button>
+      <button type="button" class="btn" data-help-home>${esc(helpT('allHelp'))}</button>
+    </div>
+    ${anchors.length ? `<div class="help-error-anchors"><p class="muted small">${esc(helpT('remedyLabelAvailableSections'))}</p>${anchors.map((id) => `<button type="button" class="help-anchor-chip" data-help-anchor="${esc(id)}">${esc(id)}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+function helpCategoryOptionsHtml() {
+  const groups = Array.isArray(HELP_UI_STATE.navigation) ? HELP_UI_STATE.navigation : [];
+  return `<option value="">${esc(helpT('allCategories'))}</option>` + groups.map((g) => `<option value="${esc(g.id)}"${HELP_UI_STATE.category === g.id ? ' selected' : ''}>${esc(g.label)} (${Array.isArray(g.articles) ? g.articles.length : 0})</option>`).join('');
+}
+
+function helpSearchbarHtml() {
+  return `<div class="help-searchbar" role="search">
+    <label class="sr-only" for="v3-help-search">${esc(helpT('searchLabel'))}</label>
+    <div class="help-search-row">
+      <span class="help-search-glyph" aria-hidden="true">⌕</span>
+      <input id="v3-help-search" class="help-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(helpT('searchPlaceholder'))}" value="${esc(HELP_UI_STATE.query)}" aria-controls="v3-help-content" />
+      <button type="button" class="btn small" id="v3-help-search-clear" data-help-search-clear${HELP_UI_STATE.query ? '' : ' hidden'}>${esc(helpT('clear'))}</button>
+    </div>
+    <div class="help-search-filters">
+      <label class="sr-only" for="v3-help-category">${esc(helpT('categoryLabel'))}</label>
+      <select id="v3-help-category" class="select help-category">${helpCategoryOptionsHtml()}</select>
+      <span class="muted small help-locale-note" data-help-locale="${esc(HELP_UI_STATE.locale)}">${HELP_UI_STATE.locale === 'ar' ? 'العربية' : 'English'}</span>
+    </div>
+  </div>`;
+}
+
+function renderHelpHonesty() {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('v3-help-honesty'); if (!el) return;
+  const s = HELP_UI_STATE;
+  if (!s.status) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const st = s.status;
+  const reviewed = st.reviewed === true;
+  const pending = Number.isInteger(st.pendingReview) ? st.pendingReview : null;
+  const coverage = st.coverageStatus === 'green' ? 'green' : 'red';
+  const offline = st.offlinePackaged === true;
+  const bits = [];
+  bits.push(`<span class="help-honesty-chip ${reviewed ? 'ok' : 'warn'}" data-help-meta="reviewed">${esc(reviewed ? helpT('reviewedOk') : helpT('unreviewed'))}</span>`);
+  if (pending !== null) bits.push(`<span class="help-honesty-chip warn" data-help-meta="pendingReview">${esc(String(pending) + ' ' + helpT('pendingCritical'))}</span>`);
+  bits.push(`<span class="help-honesty-chip ${coverage === 'green' ? 'ok' : 'warn'}" data-help-meta="coverage">${esc(coverage === 'green' ? helpT('coverageGreen') : helpT('coverageRed'))}</span>`);
+  bits.push(`<span class="help-honesty-chip ${offline ? 'ok' : 'warn'}" data-help-meta="offlinePackaged">${esc(offline ? helpT('packaged') : helpT('notPackaged'))}</span>`);
+  if (st.sourceVersion) bits.push(`<span class="muted small" data-help-meta="sourceVersion">v${esc(String(st.sourceVersion))}</span>`);
+  el.innerHTML = bits.join('');
+  el.setAttribute('data-help-reviewed', String(reviewed));
+  el.setAttribute('data-help-pending-review', pending === null ? '' : String(pending));
+  el.setAttribute('data-help-coverage', coverage);
+  el.setAttribute('data-help-offline-packaged', String(offline));
+}
+
+function renderHelpNav() {
+  if (typeof document === 'undefined') return;
+  const nav = document.getElementById('v3-help-nav'); if (!nav) return;
+  const s = HELP_UI_STATE;
+  if (!Array.isArray(s.navigation)) {
+    nav.innerHTML = s.loading ? `<div class="muted small help-nav-loading" role="status">${esc(helpT('loading'))}</div>` : '';
+    return;
+  }
+  nav.innerHTML = s.navigation.map((group) => `<div class="help-nav-group">
+      <div class="help-nav-group-label">${esc(group.label || group.id || '')}</div>
+      ${(Array.isArray(group.articles) ? group.articles : []).map((a) => `<button type="button" class="help-nav-item" data-help-article="${esc(a.slug || a.id)}"${s.article && s.article.slug === (a.slug || a.id) ? ' aria-current="true"' : ''}><span>${esc(a.title || a.id)}</span>${a.criticalSafety ? '<span class="help-critical-dot" aria-hidden="true">●</span>' : ''}</button>`).join('')}
+    </div>`).join('');
+}
+
+function helpHomeHtml() {
+  const s = HELP_UI_STATE;
+  if (s.loading || !Array.isArray(s.navigation)) {
+    return `<div class="help-state" role="status" data-help-loading="1">${esc(helpT('loading'))}</div>`;
+  }
+  const groups = s.navigation.map((group) => `<section class="help-home-group"><h3>${esc(group.label || group.id || '')}</h3>
+      <div class="help-home-articles">${(Array.isArray(group.articles) ? group.articles : []).map((a) => `<button type="button" class="help-home-article" data-help-article="${esc(a.slug || a.id)}"><strong>${esc(a.title || a.id)}</strong>${a.criticalSafety ? `<span class="help-critical-dot" aria-hidden="true">●</span>` : ''}</button>`).join('')}</div>
+    </section>`).join('');
+  return `<div class="help-home" data-help-view="home">
+    <p class="help-home-intro">${esc(helpT('homeIntro'))}</p>
+    <div class="help-home-groups">${groups}</div>
+  </div>`;
+}
+
+function helpHeadingForAnchor(body, id) {
+  const hit = (Array.isArray(body) ? body : []).find((b) => b && b.id === id);
+  return hit && hit.heading ? hit.heading : null;
+}
+
+function helpArticleHtml() {
+  const s = HELP_UI_STATE;
+  const a = s.article;
+  if (s.articleLoading && !a) return `<div class="help-state" role="status" data-help-loading="1">${esc(helpT('loading'))}</div>`;
+  if (!a) return `<div class="help-state" role="status" data-help-loading="1">${esc(helpT('loading'))}</div>`;
+  const rtlArticle = a.locale === 'ar';
+  const anchors = Array.isArray(a.anchors) ? a.anchors : [];
+  const body = Array.isArray(a.body) ? a.body : [];
+  return `<article class="help-article" data-help-article-slug="${esc(a.slug || '')}" data-help-article-locale="${esc(a.locale || '')}" dir="${rtlArticle ? 'rtl' : 'ltr'}">
+    <div class="help-article-top">
+      ${s.stack.length ? `<button type="button" class="btn small" data-help-back>← ${esc(helpT('back'))}</button>` : ''}
+      <button type="button" class="btn small ghost" data-help-home>${esc(helpT('allHelp'))}</button>
+    </div>
+    ${a.translationFallback && a.translationFallback.used ? `<p class="help-fallback-note" role="status">${esc(helpT('translationFallback'))}</p>` : ''}
+    <p class="help-article-meta muted small"><span>${esc(a.categoryLabel || a.category || '')}</span>${a.criticalSafety ? ` · <span class="help-critical">${esc(helpT('criticalSafety'))}</span>` : ''} · <span data-help-article-status="1">${esc(a.sourceStatus || 'unreviewed')}</span> · v${esc(a.version || '?')}</p>
+    <h2 id="v3-help-article-title" tabindex="-1" dir="auto">${esc(a.title || '')}</h2>
+    ${anchors.length ? `<div class="help-anchor-row" role="group" aria-label="${esc(helpT('jumpTo'))}">${anchors.map((id) => `<button type="button" class="help-anchor-chip${id === s.activeAnchor ? ' active' : ''}" data-help-anchor="${esc(id)}">${esc(helpHeadingForAnchor(body, id) || id)}</button>`).join('')}</div>` : ''}
+    <div class="help-article-body">${body.map((sec) => `<section class="help-section${sec.id === s.activeAnchor ? ' is-target' : ''}" id="help-section-${esc(a.slug || '')}-${esc(sec.id || '')}" data-help-section="${esc(sec.id || '')}" tabindex="-1" aria-labelledby="help-heading-${esc(a.slug || '')}-${esc(sec.id || '')}"><h3 id="help-heading-${esc(a.slug || '')}-${esc(sec.id || '')}">${esc(sec.heading || sec.id || '')}</h3><p dir="auto">${esc(sec.text || '')}</p></section>`).join('')}</div>
+  </article>`;
+}
+
+function helpContextualHtml() {
+  const s = HELP_UI_STATE;
+  const c = s.contextual;
+  if (!c) return '';
+  const loc = s.locale === 'ar' ? 'ar' : 'en';
+  const entry = c.entry;
+  if (!entry) {
+    return `<div class="help-context" data-help-context-id="${esc(c.helpId)}">
+      <p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>
+      <h3 id="help-context-title" tabindex="-1">${esc(helpT('noHelpMapped'))}</h3>
+      <div class="help-context-actions"><button type="button" class="btn" data-help-home>${esc(helpT('allHelp'))}</button><button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button></div>
+    </div>`;
+  }
+  const text = (entry[loc] && entry[loc].title) ? entry[loc] : entry.en;
+  return `<div class="help-context" data-help-context-id="${esc(c.helpId)}">
+    <p class="help-context-kicker muted small">${esc(helpT('contextualKicker'))}</p>
+    <h3 id="help-context-title" tabindex="-1" dir="auto">${esc(text.title || '')}</h3>
+    <p class="help-context-answer" dir="auto">${esc(text.answer || '')}</p>
+    <p class="help-context-boundary">${esc(helpT('contextualOnly'))}</p>
+    <div class="help-context-actions">
+      <button type="button" class="btn primary" data-help-context-article="${esc(entry.slug + '#' + entry.anchor)}">${esc(helpT('readSection'))} →</button>
+      <button type="button" class="btn" data-help-close>${esc(helpT('closeShort'))}</button>
+    </div>
+    <p class="muted small help-context-ref"><code dir="ltr">${esc(entry.slug)}#${esc(entry.anchor)}</code></p>
+  </div>`;
+}
+
+function helpSearchResultsHtml() {
+  const s = HELP_UI_STATE;
+  if (s.searchLoading) return `<div class="help-state" role="status" data-help-loading="1">${esc(helpT('searchLoading'))}</div>`;
+  if (s.searchError) {
+    const e = s.searchError;
+    return `<div class="help-state help-error" role="alert" data-help-search-error="1" data-help-error-status="${esc(String(e.status || 0))}" data-help-error-code="${esc(e.code || '')}" data-help-error-reason="${esc(e.reason || '')}">
+      <h3>${esc(helpT('searchFailedTitle'))}</h3><p>${esc(e.message || '')}</p>
+      <p class="help-remedy"><strong>${esc(helpT('remedyLabel'))}</strong> ${esc(helpRemedy(e) || helpT('remedyGeneric'))}</p>
+      <div class="help-state-actions"><button type="button" class="btn primary" data-help-retry-search>${esc(helpT('retry'))}</button></div>
+    </div>`;
+  }
+  const r = s.search; if (!r) return '';
+  const results = Array.isArray(r.results) ? r.results : [];
+  const total = Number.isFinite(r.total) ? r.total : results.length;
+  const fallbackNote = r.fallback && r.fallback.used ? `<p class="help-fallback-note" role="status">${esc(helpT('fallbackSearch'))}</p>` : '';
+  if (!results.length) {
+    const suggestions = (r.recovery && Array.isArray(r.recovery.suggestions)) ? r.recovery.suggestions : [];
+    const related = (r.recovery && Array.isArray(r.recovery.relatedTopics)) ? r.recovery.relatedTopics : [];
+    return `<div class="help-state help-empty" data-help-empty="1">
+      <h3>${esc(helpT('noResultsTitle'))}</h3>
+      <p>${esc(helpT('noResultsBody'))} <strong dir="auto">${esc(s.query)}</strong></p>
+      ${suggestions.length ? `<div class="help-recovery"><span class="muted small">${esc(helpT('suggestions'))}</span>${suggestions.map((x) => { const q = typeof x === 'string' ? x : (x && (x.query || x.label || x.title)) || ''; return q ? `<button type="button" class="help-anchor-chip" data-help-topic="${esc(q)}">${esc(q)}</button>` : ''; }).join('')}</div>` : ''}
+      ${related.length ? `<div class="help-recovery"><span class="muted small">${esc(helpT('relatedTopics'))}</span>${related.map((t) => `<button type="button" class="help-anchor-chip" data-help-article="${esc((t && (t.deepLink || t.slug)) || '')}">${esc((t && (t.title || t.slug)) || '')}</button>`).join('')}</div>` : ''}
+    </div>`;
+  }
+  return `<div class="help-results-wrap" data-help-results="1" data-help-total="${esc(String(total))}">
+    <p class="muted small help-results-count" role="status">${esc(String(total) + ' ' + helpT('resultsFor') + ' “' + s.query + '”')}</p>
+    ${fallbackNote}
+    <ol class="help-results">${results.map((item) => `<li class="help-result">
+      <button type="button" class="help-result-title" data-help-article="${esc(item.deepLink || item.slug || '')}">${esc(item.title || '')}</button>
+      <div class="help-result-meta muted small">${esc(item.categoryLabel || item.category || '')}${item.section && item.section.heading ? ` › ${esc(item.section.heading)}` : ''}</div>
+      <p class="help-snippet" dir="auto">${helpSnippetHtml(item.snippet)}</p>
+    </li>`).join('')}</ol>
+  </div>`;
+}
+
+function renderHelpContent() {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('v3-help-content'); if (!el) return;
+  const s = HELP_UI_STATE;
+  if (s.error) { el.innerHTML = helpErrorHtml(s.error); return; }
+  if (s.view === 'article') { el.innerHTML = helpArticleHtml(); return; }
+  if (s.view === 'contextual') { el.innerHTML = helpContextualHtml(); return; }
+  if (s.view === 'search') { el.innerHTML = helpSearchResultsHtml(); return; }
+  el.innerHTML = helpHomeHtml();
+}
+
+function helpRefresh() {
+  if (typeof document === 'undefined' || !HELP_UI_STATE.open) return;
+  renderHelpHonesty();
+  renderHelpNav();
+  renderHelpContent();
+  const clearBtn = document.getElementById('v3-help-search-clear');
+  if (clearBtn) clearBtn.hidden = !HELP_UI_STATE.query;
+  const backTop = document.getElementById('v3-help-back-top');
+  if (backTop) backTop.hidden = HELP_UI_STATE.stack.length === 0;
+  const cat = document.getElementById('v3-help-category');
+  if (cat) {
+    cat.innerHTML = helpCategoryOptionsHtml();
+    try { cat.value = HELP_UI_STATE.category || ''; } catch { /* select optional */ }
+  }
+}
+
+function renderHelpCenter() {
+  if (typeof document === 'undefined') return;
+  const host = document.getElementById('v3-help-center'); if (!host) return;
+  const s = HELP_UI_STATE;
+  const rtl = s.locale === 'ar';
+  host.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+  host.setAttribute('lang', s.locale);
+  host.innerHTML = `<div class="help-backdrop" data-help-close></div>
+    <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="v3-help-title" aria-describedby="v3-help-honesty" tabindex="-1" data-help-dialog="1">
+      <header class="help-dialog-head">
+        <div class="help-dialog-title">
+          <span class="help-dialog-glyph" aria-hidden="true">?</span>
+          <div><h2 id="v3-help-title" tabindex="-1">${esc(helpT('title'))}</h2><p class="muted small" id="v3-help-subtitle">${esc(helpT('subtitle'))}</p></div>
+        </div>
+        <div class="help-dialog-actions">
+          <button type="button" class="btn small" data-help-back id="v3-help-back-top"${HELP_UI_STATE.stack.length ? '' : ' hidden'}>← ${esc(helpT('back'))}</button>
+          <button type="button" class="btn small" data-help-home>${esc(helpT('allHelp'))}</button>
+          <button type="button" class="icon-btn help-close" data-help-close aria-label="${esc(helpT('close'))}" title="${esc(helpT('close'))}" aria-keyshortcuts="Escape">✕</button>
+        </div>
+      </header>
+      <div id="v3-help-honesty" class="help-honesty" role="note" hidden></div>
+      <div class="help-dialog-body">
+        <nav class="help-nav" id="v3-help-nav" aria-label="${esc(helpT('navLabel'))}"></nav>
+        <div class="help-main" id="v3-help-main">
+          ${helpSearchbarHtml()}
+          <div id="v3-help-content" class="help-content"></div>
+        </div>
+      </div>
+      <footer class="help-dialog-foot muted small">${esc(helpT('footnote'))}</footer>
+      <div id="v3-help-announce" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    </section>`;
+  helpRefresh();
+}
+
+function helpSyncSearchInput() {
+  if (typeof document === 'undefined') return;
+  const input = document.getElementById('v3-help-search');
+  if (input) input.value = HELP_UI_STATE.query || '';
+  const clearBtn = document.getElementById('v3-help-search-clear');
+  if (clearBtn) clearBtn.hidden = !HELP_UI_STATE.query;
+}
+
+function helpCaptureSnapshot() {
+  const input = (typeof document !== 'undefined') ? document.getElementById('v3-input') : null;
+  const view = (typeof document !== 'undefined') ? document.getElementById('v3-view') : null;
+  return {
+    conversation: (typeof state !== 'undefined' && state) ? (state.conversationId ?? null) : null,
+    draft: input && typeof input.value === 'string' ? input.value : '',
+    selection: {
+      start: input && Number.isInteger(input.selectionStart) ? input.selectionStart : 0,
+      end: input && Number.isInteger(input.selectionEnd) ? input.selectionEnd : 0,
+      direction: input && input.selectionDirection ? input.selectionDirection : 'none',
+    },
+    scroll: {
+      view: view ? Number(view.scrollTop) || 0 : 0,
+      window: (typeof window !== 'undefined' && Number.isFinite(window.scrollY)) ? window.scrollY : 0,
+    },
+  };
+}
+
+function helpRestoreSnapshot(snapshot) {
+  if (!snapshot || typeof document === 'undefined') return;
+  const apply = () => {
+    try {
+      const input = document.getElementById('v3-input');
+      if (input && typeof input.value === 'string' && input.value !== snapshot.draft) input.value = snapshot.draft;
+      if (input && typeof input.setSelectionRange === 'function') {
+        try { input.setSelectionRange(snapshot.selection.start, snapshot.selection.end, snapshot.selection.direction || 'none'); } catch { /* best effort */ }
+      }
+      const view = document.getElementById('v3-view');
+      if (view) { if (typeof view.scrollTo === 'function') view.scrollTo({ top: snapshot.scroll.view, behavior: 'instant' }); else view.scrollTop = snapshot.scroll.view; }
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, snapshot.scroll.window || 0);
+    } catch { /* best effort */ }
+  };
+  apply();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+}
+
+function helpPushView() {
+  const s = HELP_UI_STATE;
+  if (s.view === 'home') return;
+  if (s.stack.length > 25) s.stack.shift();
+  s.stack.push({
+    view: s.view, query: s.query, category: s.category, search: s.search, searchError: s.searchError,
+    article: s.article, anchor: s.anchor, activeAnchor: s.activeAnchor, contextual: s.contextual, error: s.error,
+  });
+}
+
+function helpWriteHashState() {
+  if (typeof location === 'undefined' || typeof history === 'undefined' || typeof history.replaceState !== 'function') return;
+  const s = HELP_UI_STATE;
+  if (!s.open) return;
+  let hash = '';
+  if (s.view === 'contextual' && s.contextual && s.contextual.helpId) hash = `#help-id=${encodeURIComponent(s.contextual.helpId)}`;
+  else if (s.view === 'article' && s.article && s.article.slug) hash = `#help=${encodeURIComponent(s.article.slug + (s.activeAnchor ? '#' + s.activeAnchor : ''))}`;
+  try { history.replaceState(null, '', `${location.pathname}${location.search}${hash}`); } catch { /* URL mirror is best effort */ }
+}
+
+function helpClearHash() {
+  if (typeof location === 'undefined' || typeof history === 'undefined' || typeof history.replaceState !== 'function') return;
+  const raw = String(location.hash || '');
+  if (!raw.startsWith('#help') && raw !== '#help') return;
+  try { history.replaceState(null, '', `${location.pathname}${location.search}`); } catch { /* best effort */ }
+}
+
+function helpGoHome() {
+  const s = HELP_UI_STATE;
+  s.stack = []; s.view = 'home'; s.query = ''; s.category = ''; s.search = null; s.searchError = null;
+  s.article = null; s.anchor = null; s.activeAnchor = null; s.contextual = null; s.error = null;
+  s.searchLoading = false; s.articleLoading = false;
+  helpSyncSearchInput();
+  helpRefresh();
+  helpWriteHashState();
+  helpAnnounce(helpT('homeAnnounce'));
+  helpFocus('#v3-help-title');
+}
+
+function helpBack() {
+  const s = HELP_UI_STATE;
+  const prev = s.stack.pop();
+  if (!prev) { helpGoHome(); return; }
+  s.view = prev.view; s.query = prev.query; s.category = prev.category; s.search = prev.search; s.searchError = prev.searchError;
+  s.article = prev.article; s.anchor = prev.anchor; s.activeAnchor = prev.activeAnchor; s.contextual = prev.contextual; s.error = prev.error || null;
+  s.searchLoading = false; s.articleLoading = false;
+  helpSyncSearchInput();
+  helpRefresh();
+  helpWriteHashState();
+  if (s.view === 'article' && s.article) {
+    const target = s.activeAnchor ? document.getElementById(`help-section-${s.article.slug}-${s.activeAnchor}`) : document.getElementById('v3-help-article-title');
+    try { if (target && target.focus) target.focus({ preventScroll: true }); } catch { /* best effort */ }
+  } else {
+    helpFocus('#v3-help-title');
+  }
+}
+
+async function ensureHelpData(force = false) {
+  const s = HELP_UI_STATE;
+  if (!s.open) return false;
+  if (!force && s.status && s.navigation && s.statusLocale === s.locale) return true;
+  s.loading = true;
+  if (s.error && s.error.kind === 'data') s.error = null;
+  const seq = ++s.dataSeq;
+  helpRefresh();
+  try {
+    const [status, bundle] = await Promise.all([
+      api('/api/v1/help/status', { credentials: 'same-origin' }),
+      api(`/api/v1/help/bundle?locale=${encodeURIComponent(s.locale)}`, { credentials: 'same-origin' }),
+    ]);
+    if (seq !== s.dataSeq || !s.open) return false;
+    if (!status || status.available !== true || status.ok === false) {
+      const err = new Error('help runtime reported unavailable'); err.status = 503; err.data = status || {};
+      throw err;
+    }
+    if (!bundle || !Array.isArray(bundle.navigation) || !Array.isArray(bundle.articles)) {
+      const err = new Error('Unexpected help bundle response from the runtime.'); err.status = 200; throw err;
+    }
+    s.status = status; s.bundle = bundle; s.navigation = bundle.navigation;
+    s.statusLocale = s.locale; s.loading = false;
+    if (s.error && s.error.kind === 'data') s.error = null;
+    helpRefresh();
+    return true;
+  } catch (error) {
+    if (seq !== s.dataSeq || !s.open) return false;
+    s.loading = false; s.status = null; s.bundle = null; s.navigation = null; s.statusLocale = null;
+    const rec = helpErrorRecord(error); rec.kind = 'data';
+    s.error = rec;
+    helpRefresh();
+    helpAnnounce(helpErrorTitle(rec), true);
+    helpFocus('[data-help-error]');
+    return false;
+  }
+}
+
+async function openHelpArticle(ref, opts = {}) {
+  const s = HELP_UI_STATE;
+  if (!s.open || !ref) return;
+  const raw = String(ref);
+  const hashAt = raw.indexOf('#');
+  const slug = hashAt >= 0 ? raw.slice(0, hashAt) : raw;
+  let anchor = hashAt >= 0 ? raw.slice(hashAt + 1) : null;
+  try { anchor = anchor ? decodeURIComponent(anchor) : null; } catch { /* keep raw */ }
+  if (!slug) return;
+  if (!opts.skipPush) helpPushView();
+  s.error = null; s.article = null; s.anchor = anchor || null; s.activeAnchor = anchor || null;
+  s.articleLoading = true; s.view = 'article'; s.searchLoading = false;
+  const seq = ++s.articleSeq;
+  helpRefresh();
+  try {
+    const data = await api(`/api/v1/help/article?slug=${encodeURIComponent(slug)}&locale=${encodeURIComponent(s.locale)}`, { credentials: 'same-origin' });
+    if (seq !== s.articleSeq || !s.open) return;
+    if (!data || !Array.isArray(data.body)) { const err = new Error('The help article response is malformed.'); err.status = 200; throw err; }
+    const anchors = Array.isArray(data.anchors) ? data.anchors : [];
+    if (anchor && !anchors.includes(anchor) && !data.body.some((b) => b && b.id === anchor)) {
+      s.article = data; s.articleLoading = false;
+      s.error = { kind: 'anchor', status: 404, code: 'help/anchor-not-found', message: `The section “${anchor}” is not in this article.`, anchors, ref: `${slug}#${anchor}` };
+      helpRefresh(); helpAnnounce(String(s.error.message), true); helpFocus('[data-help-error]'); return;
+    }
+    s.article = data; s.articleLoading = false; s.error = null;
+    s.activeAnchor = anchor || (data.body[0] && data.body[0].id) || (anchors[0] || null);
+    s.anchor = s.activeAnchor;
+    s.view = 'article';
+    helpRefresh();
+    helpWriteHashState();
+    helpAnnounce(`${helpT('articleLoaded')}: ${data.title || data.slug || slug}`);
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
+      try {
+        const target = s.activeAnchor
+          ? document.getElementById(`help-section-${data.slug || slug}-${s.activeAnchor}`)
+          : document.getElementById('v3-help-article-title');
+        if (target) { if (typeof target.focus === 'function') target.focus({ preventScroll: true }); if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'start' }); }
+      } catch { /* best effort */ }
+    });
+  } catch (error) {
+    if (seq !== s.articleSeq || !s.open) return;
+    s.articleLoading = false; s.article = null;
+    const rec = helpErrorRecord(error); rec.kind = 'article'; rec.ref = anchor ? `${slug}#${anchor}` : slug;
+    if (rec.status === 404) rec.code = 'help/article-not-found';
+    s.error = rec;
+    helpRefresh();
+    helpAnnounce(helpErrorTitle(rec), true);
+    helpFocus('[data-help-error]');
+  }
+}
+
+function helpJumpToAnchor(anchorId) {
+  const s = HELP_UI_STATE; if (!s.article || !anchorId) return;
+  s.activeAnchor = anchorId; s.anchor = anchorId;
+  if (s.error && s.error.kind === 'anchor') s.error = null;
+  s.view = 'article';
+  helpRefresh();
+  helpWriteHashState();
+  helpAnnounce(helpT('sectionLoaded'));
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
+    try {
+      const target = document.getElementById(`help-section-${s.article.slug}-${anchorId}`);
+      if (target) { if (typeof target.focus === 'function') target.focus({ preventScroll: true }); if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'start' }); }
+    } catch { /* best effort */ }
+  });
+}
+
+async function helpRunSearch(rawQuery) {
+  const s = HELP_UI_STATE;
+  const query = String(rawQuery == null ? s.query : rawQuery).trim();
+  s.query = query;
+  if (!query) { helpClearSearch(); return; }
+  if (s.view !== 'search') { helpPushView(); s.view = 'search'; }
+  s.searchLoading = true; s.searchError = null;
+  if (s.error && (s.error.kind === 'data' || s.error.kind === 'search')) s.error = null;
+  const seq = ++s.searchSeq;
+  helpRefresh();
+  const params = new URLSearchParams({ q: query, locale: s.locale, limit: String(s.limit) });
+  if (s.category) params.set('category', s.category);
+  try {
+    const data = await api(`/api/v1/help/search?${params.toString()}`, { credentials: 'same-origin' });
+    if (seq !== s.searchSeq || !s.open) return;
+    if (!data || data.schema !== 'shall.help.search.v1' || !Array.isArray(data.results)) {
+      const err = new Error('Unexpected help search response from the runtime.'); err.status = 200; throw err;
+    }
+    s.search = data; s.searchError = null;
+  } catch (error) {
+    if (seq !== s.searchSeq || !s.open) return;
+    s.search = null; s.searchError = helpErrorRecord(error);
+  } finally {
+    if (seq === s.searchSeq && s.open) {
+      s.searchLoading = false;
+      helpRefresh();
+      if (s.searchError) helpAnnounce(helpErrorTitle(s.searchError), true);
+      else if (s.search) helpAnnounce(`${Number.isFinite(s.search.total) ? s.search.total : (s.search.results || []).length} ${helpT('resultsFor')} ${s.query}`);
+    }
+  }
+}
+
+function helpClearSearch() {
+  const s = HELP_UI_STATE;
+  s.query = ''; s.search = null; s.searchError = null; s.searchLoading = false;
+  if (s.view === 'search') s.view = 'home';
+  helpSyncSearchInput();
+  helpRefresh();
+  helpFocus('#v3-help-search');
+}
+
+function openHelpContextual(helpId, opts = {}) {
+  const id = String(helpId || '');
+  if (!HELP_UI_STATE.open) { openHelpCenter({ helpId: id, opener: opts.opener || null }); return; }
+  const s = HELP_UI_STATE;
+  if (s.view !== 'contextual' || !s.contextual || s.contextual.helpId !== id) helpPushView();
+  s.contextual = { helpId: id, entry: helpContextualEntry(id) };
+  s.error = null; s.view = 'contextual';
+  helpRefresh();
+  helpWriteHashState();
+  helpAnnounce(s.contextual.entry ? `${s.contextual.entry[s.locale === 'ar' ? 'ar' : 'en'].title}` : helpT('noHelpMapped'));
+  helpFocus('#help-context-title');
+}
+
+async function openHelpCenter(opts = {}) {
+  if (typeof authContentAllowed === 'function' && !authContentAllowed()) {
+    toast(helpUiLocale() === 'ar' ? 'سجّل الدخول أو افتح القفل أولاً لفتح مركز المساعدة.' : 'Sign in or unlock before opening Help Center.');
+    return;
+  }
+  const s = HELP_UI_STATE;
+  const opener = opts.opener || (typeof document !== 'undefined' ? document.activeElement : null);
+  if (s.open) {
+    if (opts.helpId) openHelpContextual(opts.helpId, { opener });
+    else if (opts.ref) openHelpArticle(opts.ref, { skipPush: true });
+    return;
+  }
+  s.open = true; s.locale = helpUiLocale(); s.opener = opener; s.snapshot = helpCaptureSnapshot();
+  s.stack = []; s.error = null; s.search = null; s.searchError = null; s.article = null; s.anchor = null; s.activeAnchor = null;
+  s.contextual = null; s.query = ''; s.category = ''; s.searchLoading = false; s.articleLoading = false; s.loading = false;
+  if (opts.helpId) { s.view = 'contextual'; s.contextual = { helpId: String(opts.helpId), entry: helpContextualEntry(opts.helpId) }; }
+  else if (opts.ref) s.view = 'article';
+  else s.view = 'home';
+  const host = (typeof document !== 'undefined') ? document.getElementById('v3-help-center') : null;
+  if (!host) return;
+  host.hidden = false;
+  for (const id of ['v3-app', 'v3-bottom', 'v3-modal', 'v3-palette']) {
+    const el = document.getElementById(id); if (!el) continue;
+    el.setAttribute('data-help-bg-inert', '1'); el.inert = true;
+  }
+  renderHelpCenter();
+  helpWriteHashState();
+  helpAnnounce(helpT('openedAnnounce'));
+  const ok = await ensureHelpData();
+  if (!s.open) return;
+  if (ok && opts.ref) await openHelpArticle(opts.ref, { skipPush: true });
+  if (!s.open) return;
+  if (s.error) { helpAnnounce(helpErrorTitle(s.error), true); helpFocus('[data-help-error]'); return; }
+  if (s.view === 'contextual') helpFocus('#help-context-title'); else helpFocus('#v3-help-title');
+}
+
+function closeHelpCenter() {
+  const s = HELP_UI_STATE;
+  if (!s.open) return;
+  s.open = false;
+  s.dataSeq += 1; s.searchSeq += 1; s.articleSeq += 1;
+  if (HELP_SEARCH_TIMER) { clearTimeout(HELP_SEARCH_TIMER); HELP_SEARCH_TIMER = null; }
+  const host = (typeof document !== 'undefined') ? document.getElementById('v3-help-center') : null;
+  if (host) { host.hidden = true; host.innerHTML = ''; }
+  for (const id of ['v3-app', 'v3-bottom', 'v3-modal', 'v3-palette']) {
+    const el = document.getElementById(id); if (!el) continue;
+    if (el.getAttribute('data-help-bg-inert') === '1') { el.inert = false; el.removeAttribute('data-help-bg-inert'); }
+  }
+  helpClearHash();
+  const snapshot = s.snapshot; const opener = s.opener;
+  s.view = 'home'; s.query = ''; s.category = ''; s.search = null; s.searchError = null; s.article = null; s.anchor = null; s.activeAnchor = null;
+  s.contextual = null; s.error = null; s.stack = []; s.searchLoading = false; s.articleLoading = false; s.snapshot = null; s.opener = null; s.loading = false;
+  // Never keep help content cached after close — the next open revalidates the owner session.
+  s.status = null; s.bundle = null; s.navigation = null; s.statusLocale = null;
+  helpRestoreSnapshot(snapshot);
+  try {
+    const target = (opener && typeof document !== 'undefined' && document.contains(opener)) ? opener : (document.getElementById('v3-help-open-header') || document.getElementById('v3-help-open-footer'));
+    if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+  } catch { /* best effort */ }
+}
+
+async function helpRetry() {
+  const s = HELP_UI_STATE; const e = s.error;
+  if (e && e.kind === 'article' && e.ref) { s.error = null; await openHelpArticle(e.ref, { skipPush: true }); return; }
+  if (e && e.kind === 'anchor' && s.article) { s.error = null; helpJumpToAnchor(s.activeAnchor || (s.article.body && s.article.body[0] && s.article.body[0].id)); return; }
+  if (!s.status) { s.error = null; const ok = await ensureHelpData(true); if (ok && s.open) { if (s.view === 'home' || !s.view) helpRefresh(); } return; }
+  s.error = null;
+  helpRefresh();
+}
+
+function helpTrapTab(e) {
+  if (typeof document === 'undefined') return;
+  const dialog = document.querySelector('.help-dialog'); if (!dialog) return;
+  const sel = 'button:not([disabled]):not([hidden]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const list = [...dialog.querySelectorAll(sel)].filter((el) => (typeof el.getClientRects === 'function' ? el.getClientRects().length > 0 : true));
+  if (!list.length) { e.preventDefault(); try { dialog.focus(); } catch { /* best effort */ } return; }
+  const first = list[0]; const last = list[list.length - 1]; const active = document.activeElement;
+  if (e.shiftKey && (active === first || !dialog.contains(active))) { e.preventDefault(); try { last.focus(); } catch { /* best effort */ } }
+  else if (!e.shiftKey && (active === last || !dialog.contains(active))) { e.preventDefault(); try { first.focus(); } catch { /* best effort */ } }
+}
+
+function handleHelpDocumentKeydown(e) {
+  if (!e || !e.key) return;
+  if (e.key === 'F1') {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!HELP_UI_STATE.open) openHelpCenter({ opener: document.activeElement });
+    return;
+  }
+  if (!HELP_UI_STATE.open) return;
+  if (e.key === 'Escape') {
+    e.preventDefault(); e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+    closeHelpCenter();
+    return;
+  }
+  if (e.key === 'Tab') { helpTrapTab(e); return; }
+  if (e.key === 'F1') { e.preventDefault(); e.stopPropagation(); }
+}
+
+function handleHelpDocumentClick(e) {
+  const t = e && e.target;
+  if (!t || typeof t.closest !== 'function') return;
+  const trigger = t.closest('[data-help-trigger]');
+  if (trigger) { e.preventDefault(); e.stopPropagation(); openHelpContextual(trigger.getAttribute('data-help-trigger'), { opener: trigger }); return; }
+  const opener = t.closest('[data-help-open]');
+  if (opener) { e.preventDefault(); e.stopPropagation(); openHelpCenter({ opener }); }
+}
+
+function handleHelpClick(e) {
+  const t = e && e.target;
+  if (!t || typeof t.closest !== 'function') return;
+  if (t.closest('[data-help-close]')) { e.preventDefault(); closeHelpCenter(); return; }
+  if (t.closest('[data-help-home]')) { e.preventDefault(); helpGoHome(); return; }
+  if (t.closest('[data-help-back]')) { e.preventDefault(); helpBack(); return; }
+  if (t.closest('[data-help-retry-search]')) { e.preventDefault(); helpRunSearch(HELP_UI_STATE.query); return; }
+  if (t.closest('[data-help-retry]')) { e.preventDefault(); helpRetry(); return; }
+  if (t.closest('[data-help-search-clear]')) { e.preventDefault(); helpClearSearch(); return; }
+  const articleBtn = t.closest('[data-help-article]');
+  if (articleBtn) { e.preventDefault(); const ref = articleBtn.getAttribute('data-help-article'); if (ref) openHelpArticle(ref); return; }
+  const anchorBtn = t.closest('[data-help-anchor]');
+  if (anchorBtn) { e.preventDefault(); helpJumpToAnchor(anchorBtn.getAttribute('data-help-anchor')); return; }
+  const topicBtn = t.closest('[data-help-topic]');
+  if (topicBtn) { e.preventDefault(); const q = topicBtn.getAttribute('data-help-topic'); if (q) { helpSetHelpQuery(q); helpRunSearch(q); } return; }
+  const ctxBtn = t.closest('[data-help-context-article]');
+  if (ctxBtn) { e.preventDefault(); const ref = ctxBtn.getAttribute('data-help-context-article'); if (ref) openHelpArticle(ref); return; }
+}
+
+function helpSetHelpQuery(q) {
+  HELP_UI_STATE.query = String(q || '');
+  helpSyncSearchInput();
+}
+
+function handleHelpInput(e) {
+  const t = e && e.target;
+  if (!t || t.id !== 'v3-help-search') return;
+  const s = HELP_UI_STATE;
+  s.query = String(t.value || '');
+  const clearBtn = document.getElementById('v3-help-search-clear');
+  if (clearBtn) clearBtn.hidden = !s.query;
+  if (HELP_SEARCH_TIMER) { clearTimeout(HELP_SEARCH_TIMER); HELP_SEARCH_TIMER = null; }
+  if (!s.query.trim()) {
+    s.search = null; s.searchError = null; s.searchLoading = false;
+    if (s.view === 'search') s.view = 'home';
+    helpRefresh();
+    return;
+  }
+  HELP_SEARCH_TIMER = setTimeout(() => { HELP_SEARCH_TIMER = null; helpRunSearch(HELP_UI_STATE.query).catch(() => {}); }, 200);
+}
+
+function handleHelpChange(e) {
+  const t = e && e.target;
+  if (!t || t.id !== 'v3-help-category') return;
+  HELP_UI_STATE.category = String(t.value || '');
+  if (HELP_UI_STATE.query.trim()) helpRunSearch(HELP_UI_STATE.query).catch(() => {});
+}
+
+// --- Contextual `?` hook instrumentation -----------------------------------
+// Each spec is a narrow, real control/section mapping. It intentionally does
+// NOT mark whole containers with data-help-id: only the trigger and the named
+// control carry a hook so the H08 inventory can report a truthful partial.
+const HELP_HOOK_SPECS = [
+  { control: '#v3-permission', helpId: 'settings.permissions.mode' },
+  { control: '#v3-model', helpId: 'chat.model' },
+  { control: '#v3-emergency-open', helpId: 'chat.emergency-stop' },
+  { control: '#emergency-request-confirm', helpId: 'chat.emergency-stop' },
+  { control: '[data-queue-send-now]', helpId: 'queue.send-now' },
+  { control: '[data-queue-edit]', helpId: 'queue.edit' },
+  { control: '[data-queue-delete]', helpId: 'queue.delete' },
+  { control: '[data-remote-device-revoke]', helpId: 'remote.revoke-device' },
+  { control: '[data-settings-plugin-toggle]', helpId: 'settings.plugins.revoke' },
+  { section: '[data-settings-section="permissions"]', helpIds: ['settings.permissions.mode', 'settings.permissions.full-admin'], heading: 'h3' },
+  { section: '[data-settings-section="workspace"]', helpIds: ['workspace.isolation', 'workspace.delete'], heading: 'h3' },
+  { section: '[data-settings-card="plugins"]', helpIds: ['settings.plugins.grant'], heading: 'h3' },
+  { section: '[data-settings-card="remote-control"]', helpIds: ['remote.revoke-device'], heading: 'h3' },
+  { section: '[data-settings-card="schedules"]', helpIds: ['schedules.executor'], heading: 'h3' },
+  { section: '[data-settings-card="v7-data"]', helpIds: ['backup.restore'], heading: 'h3' },
+  { section: '[data-v7data-section="backups"]', helpIds: ['backup.restore'], heading: '.v7-section-head' },
+  { section: '[data-v7data-section="staging"]', helpIds: ['backup.restore'], heading: '.v7-section-head' },
+  { row: '.action-item', into: '.row', helpId: 'approvals.action-required' },
+];
+
+function helpTriggerLabel(helpId) {
+  const entry = helpContextualEntry(helpId);
+  const loc = helpUiLocale();
+  const title = entry ? ((entry[loc] && entry[loc].title) || entry.en.title) : helpId;
+  return (loc === 'ar' ? 'مساعدة: ' : 'Help: ') + title;
+}
+
+function helpMakeTrigger(helpId) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'help-q';
+  btn.setAttribute('data-help-trigger', helpId);
+  btn.setAttribute('data-help-id', helpId);
+  const label = helpTriggerLabel(helpId);
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('title', label);
+  btn.textContent = '?';
+  return btn;
+}
+
+function syncHelpHooks() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  for (const spec of HELP_HOOK_SPECS) {
+    if (spec.control) {
+      let nodes = [];
+      try { nodes = [...document.querySelectorAll(spec.control)]; } catch { nodes = []; }
+      for (const el of nodes) {
+        if (!el || (typeof el.closest === 'function' && el.closest('#v3-help-center'))) continue;
+        if (!el.getAttribute('data-help-id')) el.setAttribute('data-help-id', spec.helpId);
+        if (el.getAttribute('data-help-hooked') === spec.helpId) continue;
+        el.setAttribute('data-help-hooked', spec.helpId);
+        const btn = helpMakeTrigger(spec.helpId);
+        if (el.parentNode) el.parentNode.insertBefore(btn, el.nextSibling);
+      }
+      continue;
+    }
+    if (spec.section) {
+      let nodes = [];
+      try { nodes = [...document.querySelectorAll(spec.section)]; } catch { nodes = []; }
+      for (const el of nodes) {
+        if (!el) continue;
+        const marker = 'sec:' + spec.helpIds.join(',');
+        if (el.getAttribute('data-help-hooked') === marker) continue;
+        el.setAttribute('data-help-hooked', marker);
+        let target = null;
+        try { target = spec.heading ? el.querySelector(spec.heading) : null; } catch { target = null; }
+        if (!target) target = el.querySelector('h3,h4') || el;
+        const parent = target.parentNode || el;
+        let cursor = target.nextSibling;
+        if (!target.parentNode) { el.insertBefore(helpMakeTrigger(spec.helpIds[0]), el.firstChild); continue; }
+        for (const helpId of spec.helpIds) {
+          const btn = helpMakeTrigger(helpId);
+          parent.insertBefore(btn, cursor || null);
+        }
+      }
+      continue;
+    }
+    if (spec.row) {
+      let nodes = [];
+      try { nodes = [...document.querySelectorAll(spec.row)]; } catch { nodes = []; }
+      for (const el of nodes) {
+        if (!el || el.getAttribute('data-help-hooked') === ('row:' + spec.helpId)) continue;
+        el.setAttribute('data-help-hooked', 'row:' + spec.helpId);
+        let host = null;
+        try { host = spec.into ? el.querySelector(spec.into) : el; } catch { host = null; }
+        if (!host) continue;
+        host.appendChild(helpMakeTrigger(spec.helpId));
+      }
+    }
+  }
+}
+
+function injectHelpOpeners() {
+  if (typeof document === 'undefined') return;
+  const isAr = helpUiLocale() === 'ar';
+  const openLabel = isAr ? 'فتح مركز المساعدة (F1)' : 'Open Help Center (F1)';
+  const footer = document.getElementById('v3-sidebar-footer');
+  if (footer && !document.getElementById('v3-help-open-footer')) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'v3-help-open-footer'; btn.className = 'side-help-open';
+    btn.setAttribute('data-help-open', 'footer'); btn.setAttribute('data-help-id', 'help.center'); btn.setAttribute('aria-keyshortcuts', 'F1');
+    btn.setAttribute('aria-label', openLabel); btn.title = openLabel;
+    btn.innerHTML = `<span aria-hidden="true">?</span><span class="side-help-open-label">${isAr ? 'مركز المساعدة' : 'Help Center'}</span><kbd>F1</kbd>`;
+    footer.appendChild(btn);
+  }
+  const header = document.querySelector('#v3-header .topbar-controls');
+  if (header && !document.getElementById('v3-help-open-header')) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'v3-help-open-header'; btn.className = 'icon-btn help-header-open';
+    btn.setAttribute('data-help-open', 'header'); btn.setAttribute('data-help-id', 'help.center'); btn.setAttribute('aria-keyshortcuts', 'F1');
+    btn.setAttribute('aria-label', openLabel); btn.title = openLabel;
+    btn.innerHTML = '<span aria-hidden="true">?</span>';
+    header.appendChild(btn);
+  }
+  const groups = document.getElementById('v3-sidebar-groups');
+  if (groups && !document.getElementById('v3-help-open-nav')) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'v3-help-open-nav'; btn.className = 'side-help-entry';
+    btn.setAttribute('data-help-open', 'sidebar'); btn.setAttribute('data-help-id', 'help.center'); btn.setAttribute('aria-keyshortcuts', 'F1');
+    btn.setAttribute('aria-label', openLabel); btn.title = openLabel;
+    btn.innerHTML = `<span aria-hidden="true">?</span><span class="side-help-open-label">${isAr ? 'مركز المساعدة' : 'Help Center'}</span><kbd>F1</kbd>`;
+    groups.appendChild(btn);
+  }
+  const searchOpen = document.getElementById('v3-search-open');
+  if (searchOpen && !document.getElementById('v3-help-open-nav')) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'v3-help-open-nav'; btn.className = 'side-search side-help-entry';
+    btn.setAttribute('data-help-open', 'sidebar'); btn.setAttribute('data-help-id', 'help.center'); btn.setAttribute('aria-keyshortcuts', 'F1');
+    btn.setAttribute('aria-label', openLabel); btn.title = openLabel;
+    btn.innerHTML = `<span aria-hidden="true">?</span><span class="side-help-open-label">${isAr ? 'مركز المساعدة' : 'Help Center'}</span><kbd>F1</kbd>`;
+    searchOpen.parentNode.insertBefore(btn, searchOpen.nextSibling);
+  }
+}
+
+function refreshHelpOpenerLabels() {
+  if (typeof document === 'undefined') return;
+  const isAr = helpUiLocale() === 'ar';
+  const openLabel = isAr ? 'فتح مركز المساعدة (F1)' : 'Open Help Center (F1)';
+  for (const id of ['v3-help-open-footer', 'v3-help-open-nav']) {
+    const el = document.getElementById(id); if (!el) continue;
+    el.setAttribute('aria-label', openLabel); el.title = openLabel;
+    const lab = el.querySelector('.side-help-open-label');
+    if (lab) lab.textContent = isAr ? 'مركز المساعدة' : 'Help Center';
+  }
+  const header = document.getElementById('v3-help-open-header');
+  if (header) { header.setAttribute('aria-label', openLabel); header.title = openLabel; }
+}
+
+function scheduleHelpDomSync() {
+  if (helpHookSweepTimer) return;
+  helpHookSweepTimer = setTimeout(() => {
+    helpHookSweepTimer = null;
+    try { injectHelpOpeners(); } catch { /* best effort */ }
+    try { syncHelpHooks(); } catch { /* best effort */ }
+  }, 40);
+}
+
+function ensureHelpCenterUi() {
+  if (typeof document === 'undefined' || !document.body || helpUiBound) return;
+  helpUiBound = true;
+  let host = document.getElementById('v3-help-center');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'v3-help-center'; host.className = 'help-overlay'; host.hidden = true;
+    host.setAttribute('data-help-root', '1');
+    document.body.appendChild(host);
+  }
+  host.addEventListener('click', handleHelpClick);
+  host.addEventListener('input', handleHelpInput);
+  host.addEventListener('change', handleHelpChange);
+  document.addEventListener('keydown', handleHelpDocumentKeydown, true);
+  document.addEventListener('click', handleHelpDocumentClick, true);
+  injectHelpOpeners();
+  syncHelpHooks();
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    helpHookObserver = new MutationObserver(scheduleHelpDomSync);
+    helpHookObserver.observe(document.body, { childList: true, subtree: true });
+  }
+}
+
+function openHelpFromLocationHash(initialHash) {
+  if (typeof location === 'undefined') return;
+  // Capture the hash before boot: the router rewrites the URL without a hash,
+  // so a reloaded #help=... deep link must be read from the initial location.
+  const raw = typeof initialHash === 'string' ? initialHash : String(location.hash || '');
+  if (raw.startsWith('#help-id=')) {
+    let id = ''; try { id = decodeURIComponent(raw.slice(9)); } catch { id = raw.slice(9); }
+    if (id) setTimeout(() => { openHelpCenter({ helpId: id }).catch(() => {}); }, 0);
+  } else if (raw.startsWith('#help=')) {
+    let ref = ''; try { ref = decodeURIComponent(raw.slice(6)); } catch { ref = raw.slice(6); }
+    if (ref && ref !== 'home') setTimeout(() => { openHelpCenter({ ref }).catch(() => {}); }, 0);
+    else if (ref === 'home') setTimeout(() => { openHelpCenter({}).catch(() => {}); }, 0);
+  }
+}
+
 async function bootAuthorizedWorkspace() {
   await initComposerSelectors();
   await loadRoles();
@@ -24575,12 +26130,14 @@ async function bootAuthorizedWorkspace() {
   return true;
 }
 async function init() {
+  const initialHelpHash = (typeof location !== 'undefined' && location.hash) ? String(location.hash) : '';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   ensureShellNavigation();
   ensureAccountUi();
   ensureEmergencyUi();
   ensureQueueUi();
   ensureComposerGoalButton();
+  ensureHelpCenterUi();
   initTheme(); initFontScale(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); syncQuickControls(); bindStatic(); initUiIntegrations();
   await resolveAccount();
   if (state.auth.locked) { renderLockScreen(); return; }
@@ -24592,6 +26149,7 @@ async function init() {
   if (state.auth.blocked) { renderAuthScreen(); return; }
   try { ensureOutboxUi(); } catch { /* the outbox indicator is additive */ }
   await bootAuthorizedWorkspace();
+  openHelpFromLocationHash(initialHelpHash);
 }
 init().catch((error) => {
   const el = $('#v3-view');

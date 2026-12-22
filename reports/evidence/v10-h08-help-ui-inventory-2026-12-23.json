@@ -2,12 +2,12 @@
   "schema": "shall.evidence.v1",
   "id": "v10-h08-help-ui-inventory-2026-12-23",
   "kind": "v10-h08-help-ui-inventory",
-  "workstream": "V10 H08 rendered-UI help-hook inventory + H04 contextual-help baseline (no source edits)",
+  "workstream": "V10 H08 rendered-UI help-hook inventory — post-wiring re-run after SW-330 in-app Help Center + contextual hooks",
   "task": "SW-303 / H08 / H04",
-  "worker": "w303-help-ui-inventory",
-  "branch": "swarm/v10-h08-ui-help-inventory",
-  "baseCommit": "9d05ae90e17e94c3a0130282b73420cdce9400e3",
-  "worktree": ".worktrees/worker-303-help-ui-inventory",
+  "worker": "w330-help-ui-wire (re-run of w303 inventory)",
+  "branch": "swarm/v10-h01-h04-help-ui-wire",
+  "baseCommit": "a24925f",
+  "worktree": ".worktrees/worker-330-help-ui-wire",
   "timeline": {
     "treeId": "tree-5b69afa374319480",
     "tasks": [
@@ -16,8 +16,8 @@
       "H04"
     ]
   },
-  "startedAt": "2026-12-22T23:00:33.483Z",
-  "finishedAt": "2026-12-22T23:01:33.587Z",
+  "startedAt": "2026-12-22T23:52:07.013Z",
+  "finishedAt": "2026-12-22T23:53:06.480Z",
   "ok": true,
   "optInEnv": "SHALL_V10_HELP_UI_INVENTORY=1",
   "command": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json SHALL_V10_HELP_UI_INVENTORY_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
@@ -32,7 +32,7 @@
     "colorScheme": "light"
   },
   "runtime": {
-    "port": 55623,
+    "port": 52541,
     "db": "temp SQLite file (real migrations)",
     "dbIsTemp": true,
     "dataDirIsTemp": true,
@@ -50,27 +50,23 @@
     "syntheticOnly": true,
     "projectId": "prj_w303_synthetic_help_inventory",
     "projectName": "W303 Synthetic Inventory Project",
-    "goalId": "goal_b28191efefe7503459",
-    "queuedPromptId": "pr_41030730",
+    "goalId": "goal_f0b545d5173b9a1d5b",
+    "queuedPromptId": "pr_65f7cdfd",
     "seededVia": "same-origin fetch with the signed-in owner cookie",
     "queuedPromptStatus": "queued"
   },
   "counts": {
-    "totalControls": 824,
-    "withHelpHook": 0,
-    "missingHelpHooks": 824,
-    "helpHookCoveragePercent": 0,
+    "totalControls": 844,
+    "withHelpHook": 27,
+    "missingHelpHooks": 817,
+    "helpHookCoveragePercent": 3.2,
     "helpHookKinds": {
-      "dataHelpId": 0,
+      "dataHelpId": 27,
       "ariaDescribedByToHelp": 0
     },
-    "surfacesWithControls": 72,
-    "surfacesWithAnyHelpHook": 0,
+    "surfacesWithControls": 73,
+    "surfacesWithAnyHelpHook": 11,
     "surfacesAllMissing": [
-      "sidebar",
-      "shell:header",
-      "shell:composer",
-      "shell:queue-tray",
       "view:chat",
       "view:code",
       "view:code-files",
@@ -98,12 +94,10 @@
       "view:artifacts",
       "settings:nav",
       "settings:account",
-      "settings:workspace",
       "settings:experience-mode",
       "settings:language",
       "settings:appearance",
       "settings:themes",
-      "settings:plugins",
       "settings:system-permissions",
       "settings:sharing",
       "settings:capture",
@@ -115,17 +109,13 @@
       "settings:diagnostics",
       "settings:build",
       "settings:v7-controls",
-      "settings:v7-data",
       "settings:v7-mission",
-      "settings:schedules",
-      "settings:remote-control",
       "settings:v7-routing",
       "settings:canonical-index",
       "settings:canonical-registry",
       "dialog:account-menu",
       "dialog:sessions",
       "dialog:emergency",
-      "dialog:emergency-review",
       "dialog:goal-detail",
       "dialog:goal-history",
       "dialog:goal-progress",
@@ -214,14 +204,14 @@
       "dialog:runtime-diagnostics",
       "dialog:safe-repairs"
     ],
-    "consequential": 89,
-    "disabled": 19,
+    "consequential": 94,
+    "disabled": 18,
     "ok": false,
     "status": "RED"
   },
   "inventory": {
     "schema": "shall.v10.help-ui-inventory.v1",
-    "generatedAt": "2026-12-22T23:01:33.483Z",
+    "generatedAt": "2026-12-22T23:53:06.258Z",
     "fields": [
       "surfaceId",
       "label",
@@ -241,23 +231,19 @@
       "disabled": "HTML disabled or aria-disabled=true"
     },
     "surfaceCount": 74,
-    "controlCount": 824,
+    "controlCount": 844,
     "coverage": {
-      "totalControls": 824,
-      "withHelpHook": 0,
-      "missingHelpHooks": 824,
-      "helpHookCoveragePercent": 0,
+      "totalControls": 844,
+      "withHelpHook": 27,
+      "missingHelpHooks": 817,
+      "helpHookCoveragePercent": 3.2,
       "helpHookKinds": {
-        "dataHelpId": 0,
+        "dataHelpId": 27,
         "ariaDescribedByToHelp": 0
       },
-      "surfacesWithControls": 72,
-      "surfacesWithAnyHelpHook": 0,
+      "surfacesWithControls": 73,
+      "surfacesWithAnyHelpHook": 11,
       "surfacesAllMissing": [
-        "sidebar",
-        "shell:header",
-        "shell:composer",
-        "shell:queue-tray",
         "view:chat",
         "view:code",
         "view:code-files",
@@ -285,12 +271,10 @@
         "view:artifacts",
         "settings:nav",
         "settings:account",
-        "settings:workspace",
         "settings:experience-mode",
         "settings:language",
         "settings:appearance",
         "settings:themes",
-        "settings:plugins",
         "settings:system-permissions",
         "settings:sharing",
         "settings:capture",
@@ -302,17 +286,13 @@
         "settings:diagnostics",
         "settings:build",
         "settings:v7-controls",
-        "settings:v7-data",
         "settings:v7-mission",
-        "settings:schedules",
-        "settings:remote-control",
         "settings:v7-routing",
         "settings:canonical-index",
         "settings:canonical-registry",
         "dialog:account-menu",
         "dialog:sessions",
         "dialog:emergency",
-        "dialog:emergency-review",
         "dialog:goal-detail",
         "dialog:goal-history",
         "dialog:goal-progress",
@@ -401,8 +381,8 @@
         "dialog:runtime-diagnostics",
         "dialog:safe-repairs"
       ],
-      "consequential": 89,
-      "disabled": 19,
+      "consequential": 94,
+      "disabled": 18,
       "ok": false,
       "status": "RED"
     },
@@ -416,8 +396,8 @@
         "tab": null,
         "settingsKey": null,
         "screenshot": null,
-        "controlCount": 31,
-        "withHelpHook": 0,
+        "controlCount": 33,
+        "withHelpHook": 2,
         "missingHelpHooks": 31,
         "consequential": 1,
         "disabled": 0
@@ -431,10 +411,10 @@
         "tab": null,
         "settingsKey": null,
         "screenshot": null,
-        "controlCount": 6,
-        "withHelpHook": 0,
-        "missingHelpHooks": 6,
-        "consequential": 1,
+        "controlCount": 8,
+        "withHelpHook": 3,
+        "missingHelpHooks": 5,
+        "consequential": 2,
         "disabled": 0
       },
       {
@@ -446,9 +426,9 @@
         "tab": null,
         "settingsKey": null,
         "screenshot": null,
-        "controlCount": 7,
-        "withHelpHook": 0,
-        "missingHelpHooks": 7,
+        "controlCount": 9,
+        "withHelpHook": 4,
+        "missingHelpHooks": 5,
         "consequential": 0,
         "disabled": 0
       },
@@ -461,10 +441,10 @@
         "tab": null,
         "settingsKey": null,
         "screenshot": null,
-        "controlCount": 5,
-        "withHelpHook": 0,
-        "missingHelpHooks": 5,
-        "consequential": 2,
+        "controlCount": 8,
+        "withHelpHook": 6,
+        "missingHelpHooks": 2,
+        "consequential": 4,
         "disabled": 0
       },
       {
@@ -750,7 +730,7 @@
         "withHelpHook": 0,
         "missingHelpHooks": 139,
         "consequential": 1,
-        "disabled": 3
+        "disabled": 2
       },
       {
         "surfaceId": "view:plugins:health",
@@ -881,8 +861,8 @@
         "tab": null,
         "settingsKey": "workspace",
         "screenshot": null,
-        "controlCount": 2,
-        "withHelpHook": 0,
+        "controlCount": 4,
+        "withHelpHook": 2,
         "missingHelpHooks": 2,
         "consequential": 0,
         "disabled": 0
@@ -956,10 +936,10 @@
         "tab": null,
         "settingsKey": "plugins",
         "screenshot": null,
-        "controlCount": 3,
-        "withHelpHook": 0,
+        "controlCount": 4,
+        "withHelpHook": 1,
         "missingHelpHooks": 3,
-        "consequential": 2,
+        "consequential": 3,
         "disabled": 0
       },
       {
@@ -986,8 +966,8 @@
         "tab": null,
         "settingsKey": "permissions",
         "screenshot": null,
-        "controlCount": 0,
-        "withHelpHook": 0,
+        "controlCount": 2,
+        "withHelpHook": 2,
         "missingHelpHooks": 0,
         "consequential": 0,
         "disabled": 0
@@ -1166,8 +1146,8 @@
         "tab": null,
         "settingsKey": "v7-data",
         "screenshot": "v10-help-ui-inventory-11-settings-v7-data.png",
-        "controlCount": 38,
-        "withHelpHook": 0,
+        "controlCount": 41,
+        "withHelpHook": 3,
         "missingHelpHooks": 38,
         "consequential": 2,
         "disabled": 4
@@ -1196,8 +1176,8 @@
         "tab": null,
         "settingsKey": "schedules",
         "screenshot": "v10-help-ui-inventory-13-settings-schedules.png",
-        "controlCount": 27,
-        "withHelpHook": 0,
+        "controlCount": 28,
+        "withHelpHook": 1,
         "missingHelpHooks": 27,
         "consequential": 2,
         "disabled": 0
@@ -1211,8 +1191,8 @@
         "tab": null,
         "settingsKey": "remote-control",
         "screenshot": "v10-help-ui-inventory-14-settings-remote-control.png",
-        "controlCount": 17,
-        "withHelpHook": 0,
+        "controlCount": 18,
+        "withHelpHook": 1,
         "missingHelpHooks": 17,
         "consequential": 3,
         "disabled": 0
@@ -1316,10 +1296,10 @@
         "tab": null,
         "settingsKey": null,
         "screenshot": "v10-help-ui-inventory-17-dialog-emergency-review.png",
-        "controlCount": 5,
-        "withHelpHook": 0,
-        "missingHelpHooks": 5,
-        "consequential": 5,
+        "controlCount": 6,
+        "withHelpHook": 2,
+        "missingHelpHooks": 4,
+        "consequential": 6,
         "disabled": 0
       },
       {
@@ -2027,7 +2007,7 @@
         "surfaceId": "sidebar",
         "label": "W303 synthetic queued prompt",
         "role": "button",
-        "action": "data-sidebar-id=conversation:conv_39a96a54-300",
+        "action": "data-sidebar-id=conversation:conv_fbfb2ca6-09e",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -2043,7 +2023,7 @@
         "className": "sidebar-entry",
         "href": null,
         "dataAttributes": {
-          "data-sidebar-id": "conversation:conv_39a96a54-300",
+          "data-sidebar-id": "conversation:conv_fbfb2ca6-09e",
           "data-sidebar-kind": "conversation"
         },
         "consequentialSignals": []
@@ -2052,7 +2032,7 @@
         "surfaceId": "sidebar",
         "label": "Conversation actions",
         "role": "button",
-        "action": "data-sidebar-conversation-menu=conv_39a96a54-300",
+        "action": "data-sidebar-conversation-menu=conv_fbfb2ca6-09e",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -2068,7 +2048,7 @@
         "className": "conv-more sidebar-conversation-more",
         "href": null,
         "dataAttributes": {
-          "data-sidebar-conversation-menu": "conv_39a96a54-300"
+          "data-sidebar-conversation-menu": "conv_fbfb2ca6-09e"
         },
         "consequentialSignals": []
       },
@@ -2228,6 +2208,31 @@
       },
       {
         "surfaceId": "sidebar",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=sidebar",
+        "helpId": "help.center",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": "v3-help-open-nav",
+        "ariaLabel": "Open Help Center (F1)",
+        "title": "Open Help Center (F1)",
+        "name": null,
+        "className": "side-help-entry",
+        "href": null,
+        "dataAttributes": {
+          "data-help-open": "sidebar",
+          "data-help-id": "help.center"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "sidebar",
         "label": "Offline outbox: Outbox clear. 0 pending, 0 failed, 0 conflict.",
         "role": "button",
         "action": "data-state=clear",
@@ -2299,15 +2304,40 @@
         "consequentialSignals": []
       },
       {
+        "surfaceId": "sidebar",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=footer",
+        "helpId": "help.center",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": "v3-help-open-footer",
+        "ariaLabel": "Open Help Center (F1)",
+        "title": "Open Help Center (F1)",
+        "name": null,
+        "className": "side-help-open",
+        "href": null,
+        "dataAttributes": {
+          "data-help-open": "footer",
+          "data-help-id": "help.center"
+        },
+        "consequentialSignals": []
+      },
+      {
         "surfaceId": "shell:header",
         "label": "Open emergency controls",
         "role": "button",
         "action": "data-emergency-open=topbar",
-        "helpId": null,
+        "helpId": "chat.emergency-stop",
         "consequential": true,
         "disabled": false,
-        "helpHookKind": null,
-        "helpHookVia": null,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "button",
@@ -2318,11 +2348,40 @@
         "className": "emergency-trigger",
         "href": null,
         "dataAttributes": {
-          "data-emergency-open": "topbar"
+          "data-emergency-open": "topbar",
+          "data-help-id": "chat.emergency-stop",
+          "data-help-hooked": "chat.emergency-stop"
         },
         "consequentialSignals": [
           "data:data-emergency-open",
           "id",
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "shell:header",
+        "label": "Help: Emergency stop",
+        "role": "button",
+        "action": "data-help-trigger=chat.emergency-stop",
+        "helpId": "chat.emergency-stop",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Emergency stop",
+        "title": "Help: Emergency stop",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "chat.emergency-stop",
+          "data-help-id": "chat.emergency-stop"
+        },
+        "consequentialSignals": [
           "label"
         ]
       },
@@ -2437,6 +2496,31 @@
         "consequentialSignals": []
       },
       {
+        "surfaceId": "shell:header",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=header",
+        "helpId": "help.center",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": "v3-help-open-header",
+        "ariaLabel": "Open Help Center (F1)",
+        "title": "Open Help Center (F1)",
+        "name": null,
+        "className": "icon-btn help-header-open",
+        "href": null,
+        "dataAttributes": {
+          "data-help-open": "header",
+          "data-help-id": "help.center"
+        },
+        "consequentialSignals": []
+      },
+      {
         "surfaceId": "shell:composer",
         "label": "Message Shall",
         "role": "textbox",
@@ -2509,12 +2593,12 @@
         "surfaceId": "shell:composer",
         "label": "Model",
         "role": "combobox",
-        "action": "id=v3-model",
-        "helpId": null,
+        "action": "data-help-id=chat.model",
+        "helpId": "chat.model",
         "consequential": false,
         "disabled": false,
-        "helpHookKind": null,
-        "helpHookVia": null,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "select",
@@ -2524,19 +2608,47 @@
         "name": null,
         "className": "plain-select",
         "href": null,
-        "dataAttributes": {},
+        "dataAttributes": {
+          "data-help-id": "chat.model",
+          "data-help-hooked": "chat.model"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "shell:composer",
+        "label": "Help: Model and data destination",
+        "role": "button",
+        "action": "data-help-trigger=chat.model",
+        "helpId": "chat.model",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Model and data destination",
+        "title": "Help: Model and data destination",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "chat.model",
+          "data-help-id": "chat.model"
+        },
         "consequentialSignals": []
       },
       {
         "surfaceId": "shell:composer",
         "label": "Permissions",
         "role": "combobox",
-        "action": "id=v3-permission",
-        "helpId": null,
+        "action": "data-help-id=settings.permissions.mode",
+        "helpId": "settings.permissions.mode",
         "consequential": false,
         "disabled": false,
-        "helpHookKind": null,
-        "helpHookVia": null,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "select",
@@ -2546,7 +2658,35 @@
         "name": null,
         "className": "plain-select permission-select",
         "href": null,
-        "dataAttributes": {},
+        "dataAttributes": {
+          "data-help-id": "settings.permissions.mode",
+          "data-help-hooked": "settings.permissions.mode"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "shell:composer",
+        "label": "Help: Permission mode",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.mode",
+        "helpId": "settings.permissions.mode",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Permission mode",
+        "title": "Help: Permission mode",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "settings.permissions.mode",
+          "data-help-id": "settings.permissions.mode"
+        },
         "consequentialSignals": []
       },
       {
@@ -2621,7 +2761,7 @@
         "surfaceId": "shell:queue-tray",
         "label": "W303 synthetic queued prompt",
         "role": "button",
-        "action": "data-queue-expand=pr_41030730",
+        "action": "data-queue-expand=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -2637,7 +2777,7 @@
         "className": "queue-row-toggle",
         "href": null,
         "dataAttributes": {
-          "data-queue-expand": "pr_41030730"
+          "data-queue-expand": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -2645,12 +2785,12 @@
         "surfaceId": "shell:queue-tray",
         "label": "Edit",
         "role": "button",
-        "action": "data-queue-edit=pr_41030730",
-        "helpId": null,
+        "action": "data-queue-edit=pr_65f7cdfd",
+        "helpId": "queue.edit",
         "consequential": false,
         "disabled": false,
-        "helpHookKind": null,
-        "helpHookVia": null,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "button",
@@ -2661,7 +2801,34 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-queue-edit": "pr_41030730"
+          "data-queue-edit": "pr_65f7cdfd",
+          "data-help-id": "queue.edit",
+          "data-help-hooked": "queue.edit"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Edit, Retry and Reorder",
+        "role": "button",
+        "action": "data-help-trigger=queue.edit",
+        "helpId": "queue.edit",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Edit, Retry and Reorder",
+        "title": "Help: Edit, Retry and Reorder",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "queue.edit",
+          "data-help-id": "queue.edit"
         },
         "consequentialSignals": []
       },
@@ -2669,12 +2836,12 @@
         "surfaceId": "shell:queue-tray",
         "label": "Send now",
         "role": "button",
-        "action": "data-queue-send-now=pr_41030730",
-        "helpId": null,
+        "action": "data-queue-send-now=pr_65f7cdfd",
+        "helpId": "queue.send-now",
         "consequential": true,
         "disabled": false,
-        "helpHookKind": null,
-        "helpHookVia": null,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "button",
@@ -2685,7 +2852,36 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-queue-send-now": "pr_41030730"
+          "data-queue-send-now": "pr_65f7cdfd",
+          "data-help-id": "queue.send-now",
+          "data-help-hooked": "queue.send-now"
+        },
+        "consequentialSignals": [
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Send now",
+        "role": "button",
+        "action": "data-help-trigger=queue.send-now",
+        "helpId": "queue.send-now",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Send now",
+        "title": "Help: Send now",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "queue.send-now",
+          "data-help-id": "queue.send-now"
         },
         "consequentialSignals": [
           "label"
@@ -2695,12 +2891,12 @@
         "surfaceId": "shell:queue-tray",
         "label": "Delete",
         "role": "button",
-        "action": "data-queue-delete=pr_41030730",
-        "helpId": null,
+        "action": "data-queue-delete=pr_65f7cdfd",
+        "helpId": "queue.delete",
         "consequential": true,
         "disabled": false,
-        "helpHookKind": null,
-        "helpHookVia": null,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "button",
@@ -2711,11 +2907,40 @@
         "className": "btn small danger",
         "href": null,
         "dataAttributes": {
-          "data-queue-delete": "pr_41030730"
+          "data-queue-delete": "pr_65f7cdfd",
+          "data-help-id": "queue.delete",
+          "data-help-hooked": "queue.delete"
         },
         "consequentialSignals": [
           "class:danger",
           "data:data-queue-delete",
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Delete a queued prompt",
+        "role": "button",
+        "action": "data-help-trigger=queue.delete",
+        "helpId": "queue.delete",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Delete a queued prompt",
+        "title": "Help: Delete a queued prompt",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "queue.delete",
+          "data-help-id": "queue.delete"
+        },
+        "consequentialSignals": [
           "label"
         ]
       },
@@ -3035,7 +3260,7 @@
         "surfaceId": "view:code",
         "label": "Progress",
         "role": "button",
-        "action": "data-open-progress=pr_41030730",
+        "action": "data-open-progress=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -3051,7 +3276,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_41030730"
+          "data-open-progress": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -3107,7 +3332,7 @@
         "surfaceId": "view:code-changes",
         "label": "Progress & evidence",
         "role": "button",
-        "action": "data-open-progress=pr_41030730",
+        "action": "data-open-progress=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -3123,7 +3348,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_41030730"
+          "data-open-progress": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -3559,7 +3784,7 @@
         "surfaceId": "view:goals",
         "label": "Open goal",
         "role": "button",
-        "action": "data-goal-open=goal_b28191efefe7503459",
+        "action": "data-goal-open=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -3575,7 +3800,7 @@
         "className": "btn small",
         "href": null,
         "dataAttributes": {
-          "data-goal-open": "goal_b28191efefe7503459"
+          "data-goal-open": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -3583,7 +3808,7 @@
         "surfaceId": "view:goals",
         "label": "Progress & proof",
         "role": "button",
-        "action": "data-goal-progress=goal_b28191efefe7503459",
+        "action": "data-goal-progress=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -3599,7 +3824,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-progress": "goal_b28191efefe7503459"
+          "data-goal-progress": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -3607,7 +3832,7 @@
         "surfaceId": "view:goals",
         "label": "History",
         "role": "button",
-        "action": "data-goal-history=goal_b28191efefe7503459",
+        "action": "data-goal-history=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -3623,7 +3848,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_b28191efefe7503459"
+          "data-goal-history": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -3631,7 +3856,7 @@
         "surfaceId": "view:goals",
         "label": "Archive…",
         "role": "button",
-        "action": "data-goal-archive=goal_b28191efefe7503459",
+        "action": "data-goal-archive=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": true,
         "disabled": false,
@@ -3647,7 +3872,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-archive": "goal_b28191efefe7503459"
+          "data-goal-archive": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": [
           "data:data-goal-archive",
@@ -3658,7 +3883,7 @@
         "surfaceId": "view:goals",
         "label": "Edit",
         "role": "button",
-        "action": "data-goal-edit=goal_b28191efefe7503459",
+        "action": "data-goal-edit=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -3674,7 +3899,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-edit": "goal_b28191efefe7503459"
+          "data-goal-edit": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -3706,7 +3931,7 @@
         "surfaceId": "view:queue",
         "label": "Progress & evidence",
         "role": "button",
-        "action": "data-open-progress=pr_41030730",
+        "action": "data-open-progress=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -3722,7 +3947,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-progress": "pr_41030730"
+          "data-open-progress": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -4016,7 +4241,7 @@
         "surfaceId": "view:backlog",
         "label": "Select W303 synthetic queued prompt",
         "role": "checkbox",
-        "action": "data-select-prompt=pr_41030730",
+        "action": "data-select-prompt=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -4032,7 +4257,7 @@
         "className": "backlog-check",
         "href": null,
         "dataAttributes": {
-          "data-select-prompt": "pr_41030730"
+          "data-select-prompt": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -4040,7 +4265,7 @@
         "surfaceId": "view:backlog",
         "label": "Open chat",
         "role": "button",
-        "action": "data-open-conversation=conv_39a96a54-300",
+        "action": "data-open-conversation=conv_fbfb2ca6-09e",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -4056,7 +4281,7 @@
         "className": "btn small ghost",
         "href": null,
         "dataAttributes": {
-          "data-open-conversation": "conv_39a96a54-300"
+          "data-open-conversation": "conv_fbfb2ca6-09e"
         },
         "consequentialSignals": []
       },
@@ -4064,7 +4289,7 @@
         "surfaceId": "view:backlog",
         "label": "Move to backlog",
         "role": "combobox",
-        "action": "data-move-prompt=pr_41030730",
+        "action": "data-move-prompt=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -4080,7 +4305,7 @@
         "className": "plain-select",
         "href": null,
         "dataAttributes": {
-          "data-move-prompt": "pr_41030730"
+          "data-move-prompt": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -4088,7 +4313,7 @@
         "surfaceId": "view:backlog",
         "label": "Priority",
         "role": "combobox",
-        "action": "data-priority-prompt=pr_41030730",
+        "action": "data-priority-prompt=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -4104,7 +4329,7 @@
         "className": "plain-select",
         "href": null,
         "dataAttributes": {
-          "data-priority-prompt": "pr_41030730"
+          "data-priority-prompt": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -7703,27 +7928,27 @@
       },
       {
         "surfaceId": "view:plugins:discover",
-        "label": "Unavailable for this connection: Git",
+        "label": "Retry health check: Git",
         "role": "button",
         "action": "data-pd-action=primary",
         "helpId": null,
         "consequential": false,
-        "disabled": true,
+        "disabled": false,
         "helpHookKind": null,
         "helpHookVia": null,
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "button",
         "elementId": null,
-        "ariaLabel": "Unavailable for this connection: Git",
+        "ariaLabel": "Retry health check: Git",
         "title": null,
         "name": null,
-        "className": "shall-pd-cta shall-pd-cta--blocked",
+        "className": "shall-pd-cta shall-pd-cta--retry",
         "href": null,
         "dataAttributes": {
           "data-pd-action": "primary",
           "data-plugin-id": "git",
-          "data-pd-intent": "blocked",
+          "data-pd-intent": "retry",
           "data-action-id": "status"
         },
         "consequentialSignals": []
@@ -8255,7 +8480,7 @@
       },
       {
         "surfaceId": "view:plugins:health",
-        "label": "Available 3",
+        "label": "Available 2",
         "role": "button",
         "action": "data-plugin-health-action=set-state",
         "helpId": null,
@@ -8430,7 +8655,7 @@
       },
       {
         "surfaceId": "view:plugins:health",
-        "label": "Unavailable 4",
+        "label": "Unavailable 5",
         "role": "button",
         "action": "data-plugin-health-action=set-state",
         "helpId": null,
@@ -12991,7 +13216,7 @@
         "href": null,
         "dataAttributes": {
           "data-auth-action": "migration-rollback",
-          "data-migration-claim": "claim_4e430df96b523de3"
+          "data-migration-claim": "claim_f7a6dd6b8afed1d9"
         },
         "consequentialSignals": [
           "class:danger"
@@ -13018,6 +13243,56 @@
         "href": null,
         "dataAttributes": {
           "data-auth-action": "migration-status"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:workspace",
+        "label": "Help: Workspace boundary",
+        "role": "button",
+        "action": "data-help-trigger=workspace.isolation",
+        "helpId": "workspace.isolation",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Workspace boundary",
+        "title": "Help: Workspace boundary",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "workspace.isolation",
+          "data-help-id": "workspace.isolation"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:workspace",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=workspace.delete",
+        "helpId": "workspace.delete",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Destructive actions and recovery",
+        "title": "Help: Destructive actions and recovery",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "workspace.delete",
+          "data-help-id": "workspace.delete"
         },
         "consequentialSignals": []
       },
@@ -13661,6 +13936,33 @@
       },
       {
         "surfaceId": "settings:plugins",
+        "label": "Help: Plugin grants",
+        "role": "button",
+        "action": "data-help-trigger=settings.plugins.grant",
+        "helpId": "settings.plugins.grant",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Plugin grants",
+        "title": "Help: Plugin grants",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "settings.plugins.grant",
+          "data-help-id": "settings.plugins.grant"
+        },
+        "consequentialSignals": [
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "settings:plugins",
         "label": "Refresh installed plugins",
         "role": "button",
         "action": "data-settings-plugins-retry=1",
@@ -14070,6 +14372,56 @@
         "consequentialSignals": []
       },
       {
+        "surfaceId": "settings:permissions",
+        "label": "Help: Permission mode",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.mode",
+        "helpId": "settings.permissions.mode",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Permission mode",
+        "title": "Help: Permission mode",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "settings.permissions.mode",
+          "data-help-id": "settings.permissions.mode"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:permissions",
+        "label": "Help: Full Admin hard boundaries",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.full-admin",
+        "helpId": "settings.permissions.full-admin",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Full Admin hard boundaries",
+        "title": "Help: Full Admin hard boundaries",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "settings.permissions.full-admin",
+          "data-help-id": "settings.permissions.full-admin"
+        },
+        "consequentialSignals": []
+      },
+      {
         "surfaceId": "settings:sharing",
         "label": "Shares I manage",
         "role": "tab",
@@ -14176,7 +14528,7 @@
         "tag": "button",
         "elementId": null,
         "ariaLabel": null,
-        "title": "w_e65f4ea1ac3426bf",
+        "title": "w_71666d239928f638",
         "name": null,
         "className": "btn small",
         "href": null,
@@ -15599,6 +15951,31 @@
       },
       {
         "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore",
+        "helpId": "backup.restore",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Destructive actions and recovery",
+        "title": "Help: Destructive actions and recovery",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "backup.restore",
+          "data-help-id": "backup.restore"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:v7-data",
         "label": "Refresh",
         "role": "button",
         "action": "data-v7data-refresh",
@@ -16191,6 +16568,31 @@
       },
       {
         "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore",
+        "helpId": "backup.restore",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Destructive actions and recovery",
+        "title": "Help: Destructive actions and recovery",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "backup.restore",
+          "data-help-id": "backup.restore"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:v7-data",
         "label": "profile/attachments/welcome.txt",
         "role": "textbox",
         "action": "data-v7data-field=backup.selection",
@@ -16431,6 +16833,31 @@
         "className": "btn primary",
         "href": null,
         "dataAttributes": {},
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore",
+        "helpId": "backup.restore",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Destructive actions and recovery",
+        "title": "Help: Destructive actions and recovery",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "backup.restore",
+          "data-help-id": "backup.restore"
+        },
         "consequentialSignals": []
       },
       {
@@ -16983,6 +17410,31 @@
         "className": "",
         "href": null,
         "dataAttributes": {},
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:schedules",
+        "label": "Help: Schedules and the opt-in executor",
+        "role": "button",
+        "action": "data-help-trigger=schedules.executor",
+        "helpId": "schedules.executor",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Schedules and the opt-in executor",
+        "title": "Help: Schedules and the opt-in executor",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "schedules.executor",
+          "data-help-id": "schedules.executor"
+        },
         "consequentialSignals": []
       },
       {
@@ -17635,6 +18087,31 @@
         "href": null,
         "dataAttributes": {
           "data-schedules-preview": "1"
+        },
+        "consequentialSignals": []
+      },
+      {
+        "surfaceId": "settings:remote-control",
+        "label": "Help: Remote access",
+        "role": "button",
+        "action": "data-help-trigger=remote.revoke-device",
+        "helpId": "remote.revoke-device",
+        "consequential": false,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Remote access",
+        "title": "Help: Remote access",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "remote.revoke-device",
+          "data-help-id": "remote.revoke-device"
         },
         "consequentialSignals": []
       },
@@ -19938,11 +20415,11 @@
         "label": "Confirm and request this stop",
         "role": "button",
         "action": "data-emergency-action=request",
-        "helpId": null,
+        "helpId": "chat.emergency-stop",
         "consequential": true,
         "disabled": false,
-        "helpHookKind": null,
-        "helpHookVia": null,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
         "ariaDescribedBy": [],
         "ariaDescribedByHelpIds": [],
         "tag": "button",
@@ -19953,12 +20430,41 @@
         "className": "btn danger",
         "href": null,
         "dataAttributes": {
-          "data-emergency-action": "request"
+          "data-emergency-action": "request",
+          "data-help-id": "chat.emergency-stop",
+          "data-help-hooked": "chat.emergency-stop"
         },
         "consequentialSignals": [
           "class:danger",
           "data:data-emergency-action",
           "id",
+          "label"
+        ]
+      },
+      {
+        "surfaceId": "dialog:emergency-review",
+        "label": "Help: Emergency stop",
+        "role": "button",
+        "action": "data-help-trigger=chat.emergency-stop",
+        "helpId": "chat.emergency-stop",
+        "consequential": true,
+        "disabled": false,
+        "helpHookKind": "data-help-id",
+        "helpHookVia": "self",
+        "ariaDescribedBy": [],
+        "ariaDescribedByHelpIds": [],
+        "tag": "button",
+        "elementId": null,
+        "ariaLabel": "Help: Emergency stop",
+        "title": "Help: Emergency stop",
+        "name": null,
+        "className": "help-q",
+        "href": null,
+        "dataAttributes": {
+          "data-help-trigger": "chat.emergency-stop",
+          "data-help-id": "chat.emergency-stop"
+        },
+        "consequentialSignals": [
           "label"
         ]
       },
@@ -20009,7 +20515,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "verifying",
-          "data-goal-id": "goal_b28191efefe7503459"
+          "data-goal-id": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20034,7 +20540,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "waiting",
-          "data-goal-id": "goal_b28191efefe7503459"
+          "data-goal-id": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20059,7 +20565,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "blocked",
-          "data-goal-id": "goal_b28191efefe7503459"
+          "data-goal-id": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20084,7 +20590,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "needs_action",
-          "data-goal-id": "goal_b28191efefe7503459"
+          "data-goal-id": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20109,7 +20615,7 @@
         "href": null,
         "dataAttributes": {
           "data-goal-workflow": "cancelled",
-          "data-goal-id": "goal_b28191efefe7503459"
+          "data-goal-id": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": [
           "class:danger",
@@ -20120,7 +20626,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Pause goal",
         "role": "button",
-        "action": "data-goal-pause=goal_b28191efefe7503459",
+        "action": "data-goal-pause=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": true,
         "disabled": false,
@@ -20136,7 +20642,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-pause": "goal_b28191efefe7503459"
+          "data-goal-pause": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": [
           "data:data-goal-pause",
@@ -20147,7 +20653,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Archive goal…",
         "role": "button",
-        "action": "data-goal-archive=goal_b28191efefe7503459",
+        "action": "data-goal-archive=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": true,
         "disabled": false,
@@ -20163,7 +20669,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-archive": "goal_b28191efefe7503459"
+          "data-goal-archive": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": [
           "data:data-goal-archive",
@@ -20174,7 +20680,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Edit goal",
         "role": "button",
-        "action": "data-goal-edit=goal_b28191efefe7503459",
+        "action": "data-goal-edit=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -20190,7 +20696,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-edit": "goal_b28191efefe7503459"
+          "data-goal-edit": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20198,7 +20704,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "View progress & proof",
         "role": "button",
-        "action": "data-goal-progress=goal_b28191efefe7503459",
+        "action": "data-goal-progress=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -20214,7 +20720,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-progress": "goal_b28191efefe7503459"
+          "data-goal-progress": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20222,7 +20728,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "History & revisions",
         "role": "button",
-        "action": "data-goal-history=goal_b28191efefe7503459",
+        "action": "data-goal-history=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -20238,7 +20744,7 @@
         "className": "btn ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_b28191efefe7503459"
+          "data-goal-history": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20246,7 +20752,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Use for next prompt",
         "role": "button",
-        "action": "data-goal-use=goal_b28191efefe7503459",
+        "action": "data-goal-use=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -20262,7 +20768,7 @@
         "className": "btn ghost",
         "href": null,
         "dataAttributes": {
-          "data-goal-use": "goal_b28191efefe7503459"
+          "data-goal-use": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -20270,7 +20776,7 @@
         "surfaceId": "dialog:goal-detail",
         "label": "Delete goal",
         "role": "button",
-        "action": "data-goal-delete=goal_b28191efefe7503459",
+        "action": "data-goal-delete=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": true,
         "disabled": false,
@@ -20286,7 +20792,7 @@
         "className": "btn danger",
         "href": null,
         "dataAttributes": {
-          "data-goal-delete": "goal_b28191efefe7503459"
+          "data-goal-delete": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": [
           "class:danger",
@@ -20318,9 +20824,9 @@
       },
       {
         "surfaceId": "dialog:goal-history",
-        "label": "Revision 1 current Dec 23, 03:00 AM · Initial revision",
+        "label": "Revision 1 current Dec 23, 03:52 AM · Initial revision",
         "role": "disclosure-summary",
-        "action": "role=disclosure-summary|label=Revision 1 current Dec 23, 03:00 AM · Initial revision",
+        "action": "role=disclosure-summary|label=Revision 1 current Dec 23, 03:52 AM · Initial revision",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -20408,7 +20914,7 @@
         "surfaceId": "dialog:goal-progress",
         "label": "History & revisions",
         "role": "button",
-        "action": "data-goal-history=goal_b28191efefe7503459",
+        "action": "data-goal-history=goal_f0b545d5173b9a1d5b",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -20424,7 +20930,7 @@
         "className": "btn",
         "href": null,
         "dataAttributes": {
-          "data-goal-history": "goal_b28191efefe7503459"
+          "data-goal-history": "goal_f0b545d5173b9a1d5b"
         },
         "consequentialSignals": []
       },
@@ -21307,7 +21813,7 @@
         "surfaceId": "inline:queue-edit",
         "label": "Save",
         "role": "button",
-        "action": "data-queue-edit-save=pr_41030730",
+        "action": "data-queue-edit-save=pr_65f7cdfd",
         "helpId": null,
         "consequential": false,
         "disabled": false,
@@ -21323,7 +21829,7 @@
         "className": "btn small primary",
         "href": null,
         "dataAttributes": {
-          "data-queue-edit-save": "pr_41030730"
+          "data-queue-edit-save": "pr_65f7cdfd"
         },
         "consequentialSignals": []
       },
@@ -21750,11 +22256,11 @@
     ]
   },
   "helpUi": {
-    "dataHelpIdControls": 0,
+    "dataHelpIdControls": 27,
     "ariaDescribedByControls": 4,
     "ariaDescribedByHelpControls": 0,
-    "dataHelpIdElementsInFinalDom": 0,
-    "dataHelpIdSourceOccurrences": 0,
+    "dataHelpIdElementsInFinalDom": 25,
+    "dataHelpIdSourceOccurrences": 8,
     "ariaDescribedByInlineHintExamples": [
       {
         "surfaceId": "settings:v7-data",
@@ -21764,32 +22270,275 @@
         ]
       }
     ],
-    "helpNamedControls": [],
-    "questionMarkHelpTriggers": [],
-    "helpCenterNavigationCandidates": [],
-    "helpCenterNavigation": false,
-    "helpCenterNameSourceOccurrences": 0,
-    "questionMarkTriggerCount": 0,
-    "noHelpCenterNavigationCurrently": true,
-    "noQuestionMarkHelpTriggerCurrently": true
+    "helpNamedControls": [
+      {
+        "surfaceId": "sidebar",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=sidebar"
+      },
+      {
+        "surfaceId": "sidebar",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=footer"
+      },
+      {
+        "surfaceId": "shell:header",
+        "label": "Help: Emergency stop",
+        "role": "button",
+        "action": "data-help-trigger=chat.emergency-stop"
+      },
+      {
+        "surfaceId": "shell:header",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=header"
+      },
+      {
+        "surfaceId": "shell:composer",
+        "label": "Help: Model and data destination",
+        "role": "button",
+        "action": "data-help-trigger=chat.model"
+      },
+      {
+        "surfaceId": "shell:composer",
+        "label": "Help: Permission mode",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.mode"
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Edit, Retry and Reorder",
+        "role": "button",
+        "action": "data-help-trigger=queue.edit"
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Send now",
+        "role": "button",
+        "action": "data-help-trigger=queue.send-now"
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Delete a queued prompt",
+        "role": "button",
+        "action": "data-help-trigger=queue.delete"
+      },
+      {
+        "surfaceId": "settings:workspace",
+        "label": "Help: Workspace boundary",
+        "role": "button",
+        "action": "data-help-trigger=workspace.isolation"
+      },
+      {
+        "surfaceId": "settings:workspace",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=workspace.delete"
+      },
+      {
+        "surfaceId": "settings:plugins",
+        "label": "Help: Plugin grants",
+        "role": "button",
+        "action": "data-help-trigger=settings.plugins.grant"
+      },
+      {
+        "surfaceId": "settings:permissions",
+        "label": "Help: Permission mode",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.mode"
+      },
+      {
+        "surfaceId": "settings:permissions",
+        "label": "Help: Full Admin hard boundaries",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.full-admin"
+      },
+      {
+        "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore"
+      },
+      {
+        "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore"
+      },
+      {
+        "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore"
+      },
+      {
+        "surfaceId": "settings:schedules",
+        "label": "Help: Schedules and the opt-in executor",
+        "role": "button",
+        "action": "data-help-trigger=schedules.executor"
+      },
+      {
+        "surfaceId": "settings:remote-control",
+        "label": "Help: Remote access",
+        "role": "button",
+        "action": "data-help-trigger=remote.revoke-device"
+      },
+      {
+        "surfaceId": "dialog:emergency-review",
+        "label": "Help: Emergency stop",
+        "role": "button",
+        "action": "data-help-trigger=chat.emergency-stop"
+      }
+    ],
+    "questionMarkHelpTriggers": [
+      {
+        "surfaceId": "shell:header",
+        "label": "Help: Emergency stop",
+        "role": "button",
+        "action": "data-help-trigger=chat.emergency-stop"
+      },
+      {
+        "surfaceId": "shell:composer",
+        "label": "Help: Model and data destination",
+        "role": "button",
+        "action": "data-help-trigger=chat.model"
+      },
+      {
+        "surfaceId": "shell:composer",
+        "label": "Help: Permission mode",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.mode"
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Edit, Retry and Reorder",
+        "role": "button",
+        "action": "data-help-trigger=queue.edit"
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Send now",
+        "role": "button",
+        "action": "data-help-trigger=queue.send-now"
+      },
+      {
+        "surfaceId": "shell:queue-tray",
+        "label": "Help: Delete a queued prompt",
+        "role": "button",
+        "action": "data-help-trigger=queue.delete"
+      },
+      {
+        "surfaceId": "settings:workspace",
+        "label": "Help: Workspace boundary",
+        "role": "button",
+        "action": "data-help-trigger=workspace.isolation"
+      },
+      {
+        "surfaceId": "settings:workspace",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=workspace.delete"
+      },
+      {
+        "surfaceId": "settings:plugins",
+        "label": "Help: Plugin grants",
+        "role": "button",
+        "action": "data-help-trigger=settings.plugins.grant"
+      },
+      {
+        "surfaceId": "settings:permissions",
+        "label": "Help: Permission mode",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.mode"
+      },
+      {
+        "surfaceId": "settings:permissions",
+        "label": "Help: Full Admin hard boundaries",
+        "role": "button",
+        "action": "data-help-trigger=settings.permissions.full-admin"
+      },
+      {
+        "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore"
+      },
+      {
+        "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore"
+      },
+      {
+        "surfaceId": "settings:v7-data",
+        "label": "Help: Destructive actions and recovery",
+        "role": "button",
+        "action": "data-help-trigger=backup.restore"
+      },
+      {
+        "surfaceId": "settings:schedules",
+        "label": "Help: Schedules and the opt-in executor",
+        "role": "button",
+        "action": "data-help-trigger=schedules.executor"
+      },
+      {
+        "surfaceId": "settings:remote-control",
+        "label": "Help: Remote access",
+        "role": "button",
+        "action": "data-help-trigger=remote.revoke-device"
+      },
+      {
+        "surfaceId": "dialog:emergency-review",
+        "label": "Help: Emergency stop",
+        "role": "button",
+        "action": "data-help-trigger=chat.emergency-stop"
+      }
+    ],
+    "helpCenterNavigationCandidates": [
+      {
+        "surfaceId": "sidebar",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=sidebar"
+      },
+      {
+        "surfaceId": "sidebar",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=footer"
+      },
+      {
+        "surfaceId": "shell:header",
+        "label": "Open Help Center (F1)",
+        "role": "button",
+        "action": "data-help-open=header"
+      }
+    ],
+    "helpCenterNavigation": true,
+    "helpCenterNameSourceOccurrences": 42,
+    "questionMarkTriggerCount": 17,
+    "noHelpCenterNavigationCurrently": false,
+    "noQuestionMarkHelpTriggerCurrently": false
   },
   "negativeControl": {
-    "description": "live negative control: clone one real missing record and add a synthetic data-help-id; then hook all",
+    "description": "live negative control: clone one real currently-unhooked record and add a synthetic data-help-id (count must rise by exactly one); then hook all",
     "baseline": {
-      "total": 824,
-      "withHelpHook": 0,
-      "missingHelpHooks": 824,
+      "total": 844,
+      "withHelpHook": 27,
+      "missingHelpHooks": 817,
       "status": "RED"
     },
     "oneSyntheticHook": {
-      "total": 824,
-      "withHelpHook": 1,
-      "missingHelpHooks": 823,
+      "total": 844,
+      "withHelpHook": 28,
+      "missingHelpHooks": 816,
       "status": "RED"
     },
     "allSyntheticHooks": {
-      "total": 824,
-      "withHelpHook": 824,
+      "total": 844,
+      "withHelpHook": 844,
       "missingHelpHooks": 0,
       "status": "GREEN"
     },
@@ -21929,13 +22678,13 @@
     "seededGoalStateAfterDialogInventory": "active",
     "seededPromptStatusAfterDialogInventory": "queued",
     "inventoryNonEmpty": true,
-    "visibleControlCount": 824,
-    "renderedDisabledControlCount": 19,
-    "renderedConsequentialControlCount": 89,
-    "questionMarkHelpTriggerCount": 0,
-    "helpCenterNavigationCandidateCount": 0,
-    "dataHelpIdElementsInFinalDom": 0,
-    "finalUrl": "http://127.0.0.1:<port>/v3?workspaceId=w_e65f4ea1ac3426bf&experience=chat&view=settings&projectId=prj_w303_synthetic_help_inventory",
+    "visibleControlCount": 844,
+    "renderedDisabledControlCount": 18,
+    "renderedConsequentialControlCount": 94,
+    "questionMarkHelpTriggerCount": 17,
+    "helpCenterNavigationCandidateCount": 3,
+    "dataHelpIdElementsInFinalDom": 25,
+    "finalUrl": "http://127.0.0.1:<port>/v3?workspaceId=w_71666d239928f638&experience=chat&view=settings&projectId=prj_w303_synthetic_help_inventory",
     "pageErrorCount": 0,
     "consoleErrorCount": 2,
     "expectedOfflineUpdate503Count": 2,
@@ -21949,8 +22698,8 @@
       "apps/local-runtime/src/updateCenter.js",
       "apps/local-runtime/src/sidebarModel.js"
     ],
-    "dataHelpIdOccurrences": 0,
-    "helpCenterNameOccurrences": 0
+    "dataHelpIdOccurrences": 8,
+    "helpCenterNameOccurrences": 42
   },
   "diagnostics": {
     "consoleErrors": [
@@ -22062,14 +22811,14 @@
     "consequential is a heuristic flag (side-effect verb in label/action/id or danger class), not a semantic proof of impact.",
     "The main surface set is DOM-discovered from the sidebar (all modes, mode views, work/tool entries) plus all DOM-discovered Settings nav destinations and the canonical registry. Links to views outside the sidebar (e.g. Missions, Reality) are not traversed as separate surfaces.",
     "Source scan is supporting evidence only (five runtime client files) and is not a substitute for the rendered inventory.",
-    "No Help Center UI exists at this commit, so the baseline gate is RED by construction. There is no ? help trigger and no Help Center navigation to click.",
+    "Post-wiring re-run: Help Center UI, ? triggers and partial data-help-id hooks exist (real counts above). The overall gate stays RED because most controls remain unhooked; this is not full H04/H08 coverage.",
     "The signed-out/local \"Help & connection diagnostics\" dialog (diagnostics, not a Help Center) is outside this signed-in owner inventory.",
     "Evidence contains synthetic fixture names/emails only; no real owner data, credentials, screenshots of real content, or external calls."
   ],
   "gaps": {
     "baselineStatus": "RED",
     "baselineRed": true,
-    "missingHelpHooks": 824,
+    "missingHelpHooks": 817,
     "missingHelpHookSurfaceIds": [
       "sidebar",
       "shell:header",
@@ -22145,10 +22894,6 @@
       "dialog:safe-repairs"
     ],
     "surfacesAllMissing": [
-      "sidebar",
-      "shell:header",
-      "shell:composer",
-      "shell:queue-tray",
       "view:chat",
       "view:code",
       "view:code-files",
@@ -22176,12 +22921,10 @@
       "view:artifacts",
       "settings:nav",
       "settings:account",
-      "settings:workspace",
       "settings:experience-mode",
       "settings:language",
       "settings:appearance",
       "settings:themes",
-      "settings:plugins",
       "settings:system-permissions",
       "settings:sharing",
       "settings:capture",
@@ -22193,17 +22936,13 @@
       "settings:diagnostics",
       "settings:build",
       "settings:v7-controls",
-      "settings:v7-data",
       "settings:v7-mission",
-      "settings:schedules",
-      "settings:remote-control",
       "settings:v7-routing",
       "settings:canonical-index",
       "settings:canonical-registry",
       "dialog:account-menu",
       "dialog:sessions",
       "dialog:emergency",
-      "dialog:emergency-review",
       "dialog:goal-detail",
       "dialog:goal-history",
       "dialog:goal-progress",
@@ -22218,58 +22957,16 @@
       "dialog:runtime-diagnostics",
       "dialog:safe-repairs"
     ],
-    "helpUiExists": false,
-    "helpCenterNavigationExists": false,
-    "questionMarkHelpTriggerExists": false,
-    "statement": "Baseline RED: rendered UI has 0 stable help hooks, 0 \"?\" help triggers and no Help Center navigation. This is an inventory only; no UI was invented or changed."
+    "helpUiExists": true,
+    "helpCenterNavigationExists": true,
+    "questionMarkHelpTriggerExists": true,
+    "partialCoverage": true,
+    "statement": "Post-wiring (SW-323/SW-330): the rendered UI now has Help Center navigation, contextual \"?\" triggers and a partial set of real data-help-id hooks. The overall gate stays RED because most controls are still intentionally unhooked. Negative controls below are unchanged."
   },
   "tests": {
     "file": "apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
     "optIn": true,
-    "defaultRun": {
-      "command": "node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
-      "exitCode": 0,
-      "tests": 2,
-      "pass": 1,
-      "fail": 0,
-      "skipped": 1,
-      "note": "pure classifier negative control passes; live Chromium inventory skipped unless SHALL_V10_HELP_UI_INVENTORY=1"
-    },
-    "thisRun": "live Chromium inventory (SHALL_V10_HELP_UI_INVENTORY=1)",
-    "liveRun": {
-      "command": "SHALL_V10_HELP_UI_INVENTORY=1 SHALL_PLAYWRIGHT_CORE_PATH=/tmp/w47-pw/node_modules/playwright-core SHALL_V10_HELP_UI_INVENTORY_EVIDENCE=reports/evidence/v10-h08-help-ui-inventory-2026-12-23.json SHALL_V10_HELP_UI_INVENTORY_SCREENSHOT_DIR=reports/screenshots node --test --test-reporter=spec apps/local-runtime/test/v10-h08-help-ui-inventory.test.js",
-      "exitCode": 0,
-      "tests": 2,
-      "pass": 2,
-      "fail": 0,
-      "skipped": 0,
-      "durationMs": 60953.45
-    },
-    "fullSuite": {
-      "command": "npm test",
-      "exitCode": 0,
-      "workspaceTestBlocks": 26,
-      "tests": 2860,
-      "pass": 2812,
-      "fail": 0,
-      "skipped": 48,
-      "cancelled": 0,
-      "todo": 0,
-      "note": "includes this file: pure help-hook test passes, live opt-in Chromium test skipped in the default run"
-    },
-    "secretScan": {
-      "command": "npm run secret-scan",
-      "exitCode": 0,
-      "result": "secret scan passed: 1442 tracked text files, 0 findings (current tree only)"
-    }
-  },
-  "verification": {
-    "annotatedAt": "2026-12-22T23:05:27.784Z",
-    "by": "w303-help-ui-inventory",
-    "note": "Inventory/evidence content is produced by the opt-in Chromium test; this verification block was appended by the worker after running the commands listed in tests.",
-    "filesSha256": {
-      "apps/local-runtime/test/v10-h08-help-ui-inventory.test.js": "53a7f40730bc6634952b7095aa90499e822cb559b980dcad7830edfd6ef00972",
-      "docs/implementation/workstreams/v10-h08-help-ui-inventory.md": "69b0aad01fe557c41837b54551bdc062296dcf50351274424fec7eb2f23c69f4"
-    }
+    "defaultRun": "pure classifier negative control runs; live Chromium inventory is skipped unless SHALL_V10_HELP_UI_INVENTORY=1",
+    "thisRun": "live Chromium inventory (SHALL_V10_HELP_UI_INVENTORY=1)"
   }
 }
