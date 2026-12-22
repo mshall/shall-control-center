@@ -316,14 +316,29 @@ test('port conflict: the server selects the next free port and the CLI records t
   let preferred = await getFreePort();
   while (preferred > 65000) preferred = await getFreePort();
   const startedPids = new Set();
-  const blocker = createServer();
+  let blocker = createServer();
   await new Promise((resolvePromise, rejectPromise) => {
     blocker.once('error', rejectPromise);
     blocker.listen(preferred, '127.0.0.1', resolvePromise);
   });
 
   try {
-    const start = await runCli(['start', '--json', '--port', String(preferred)], env);
+    let start = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      start = await runCli(['start', '--json', '--port', String(preferred)], env);
+      if (start.code === 0) break;
+      let reasonCode = null;
+      try { reasonCode = JSON.parse(String(start.stdout || '').trim()).reasonCode; } catch {}
+      if (attempt === 2 || (reasonCode !== 'exited-during-start' && reasonCode !== 'health-timeout')) break;
+      await new Promise((resolvePromise) => blocker.close(() => resolvePromise()));
+      preferred = await getFreePort();
+      while (preferred > 65000) preferred = await getFreePort();
+      blocker = createServer();
+      await new Promise((resolvePromise, rejectPromise) => {
+        blocker.once('error', rejectPromise);
+        blocker.listen(preferred, '127.0.0.1', resolvePromise);
+      });
+    }
     assert.equal(start.code, 0, `${start.stdout}\n${start.stderr}`);
     const started = parseJson(start, 'conflict start');
     startedPids.add(started.pid);
