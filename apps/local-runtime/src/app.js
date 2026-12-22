@@ -41,6 +41,7 @@ import { createV7Orchestration, v7OrchestrationErrorStatus, V7_NIGHT_SHIFT_STATE
 import { createV7RemoteRuntime, V7RemoteRuntimeError, v7CommandInboxPromptCommandId } from './v7RemoteRuntime.js';
 import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
+import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError } from './lifecycleRuntime.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
@@ -715,6 +716,10 @@ export function createApp({
   // (allow-list) models are passed to the existing Ollama runtime client's
   // unloadModel(name) (warm eviction only) with a bounded timeout. See
   // docs/implementation/workstreams/v7-hardware-unload.md.
+  // V7.1 P0-01 lifecycle coordinator dispatch-lease deadline (max time a
+  // persisted task/review attempt may wait for the existing scheduler to claim
+  // it before admission fails closed). Default 10 minutes.
+  v7LifecycleLeaseMs = Number(process.env.SHALL_V7_LIFECYCLE_LEASE_MS ?? 600000),
   v7HardwareUnload = process.env.SHALL_V7_HARDWARE_UNLOAD === '1',
   v7HardwareUnloadTimeoutMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_TIMEOUT_MS ?? 5000),
   v7HardwareUnloadCooldownMs = Number(process.env.SHALL_V7_HARDWARE_UNLOAD_COOLDOWN_MS ?? 30000),
@@ -6899,6 +6904,20 @@ export function createApp({
       pushStep(run.id, 'Goal gate', `dispatch held: ${blockers.map((blocker) => blocker.code).join(', ')}`.slice(0, 1000));
       return { status: 'waiting', error: `dispatch blocked: ${blockers.map((blocker) => blocker.code).join(', ')}` };
     }
+    // V7.1 P0-01 lifecycle admission: a claimed lifecycle prompt must still
+    // match the persisted authorization/attempt/lease (and current owner
+    // account/workspace scope) immediately before any worker side effect.
+    // Non-lifecycle prompts are untouched ({linked:false}); a lifecycle state
+    // fault fails closed (blocked) rather than silently running.
+    let v7LifecycleAdmission = null;
+    if (v7Lifecycle) {
+      try { v7LifecycleAdmission = v7Lifecycle.admitPromptClaim(restored, ctx); }
+      catch (error) { v7LifecycleAdmission = { linked: true, allowed: false, code: 'lifecycle/admission-error', reason: error?.message ?? 'lifecycle admission failed' }; }
+    }
+    if (v7LifecycleAdmission && v7LifecycleAdmission.allowed === false) {
+      pushStep(run.id, 'Lifecycle admission', `blocked: ${v7LifecycleAdmission.code} · ${v7LifecycleAdmission.reason ?? ''}`.slice(0, 1000));
+      return { status: 'blocked', error: `lifecycle admission blocked: ${v7LifecycleAdmission.reason ?? v7LifecycleAdmission.code}`, code: v7LifecycleAdmission.code };
+    }
     // V7 B4 (opt-in): a watchdog escalation blocks ONLY admission — never a
     // kill, cancel or reassignment. The owner can acknowledge it explicitly.
     let v7WatchdogGate = null;
@@ -6944,6 +6963,9 @@ export function createApp({
           status: 'failed', error: error?.message ?? String(error), code: error?.code,
         }, { aborted: Boolean(ctx?.signal?.aborted), shutdown: ctx?.signal?.reason === 'shutdown' });
       } catch { /* never mask the worker error */ }
+      // V7.1 P0-01: record the failed real worker outcome for a lifecycle task
+      // (only from the actual worker result path; never invents artifacts).
+      try { v7Lifecycle?.recordPromptOutcome?.(restored, ctx, { status: 'failed', error: error?.message ?? String(error), code: error?.code }); } catch { /* bookkeeping must not mask the worker error */ }
       throw error;
     }
     // V7 C1: settle the reservation (reconcile or release) from the real outcome.
@@ -6953,10 +6975,20 @@ export function createApp({
     // V7 B4: record the terminal outcome (success or bounded failure signature)
     // with a truthful side-effect state. Nothing here acts on the decision.
     try { v7Runtime?.observePromptOutcome?.(restored.id, outcome); } catch { /* observation must never change the outcome */ }
+    // V7.1 P0-01: record attempt/event/artifact/receipt only from the actual
+    // scheduler worker result, validating the persisted attempt and lease.
+    // Only lifecycle-linked prompt rows are affected; all others are no-ops.
+    if (v7Lifecycle) {
+      try { v7Lifecycle.recordPromptOutcome(restored, ctx, outcome); }
+      catch (error) { pushStep(run.id, 'Lifecycle outcome', `bookkeeping error: ${error?.message ?? error}`.slice(0, 1000)); }
+    }
     return outcome;
   };
   const { worker: injectedPromptWorker, ...schedulerRestOptions } = schedulerOptions ?? {};
   const promptWorker = typeof injectedPromptWorker === 'function' ? injectedPromptWorker : runPromptRun;
+  // V7.1 P0-01: assigned after the V7 routing/team runtime below; the scheduler
+  // worker closure only reads it at claim/outcome time (after initialization).
+  let v7Lifecycle = null;
   const scheduler = new DurablePromptScheduler({
     db, worker: (run, ctx) => goalAwarePromptWorker(run, ctx, promptWorker),
     concurrency: Number(process.env.SHALL_PROMPT_CONCURRENCY ?? 2),
@@ -7284,6 +7316,17 @@ export function createApp({
     db,
     ownerUserId: bootstrap.owner.id,
     now: v7NowFn,
+  });
+
+  // V7.1 P0-01 — durable lifecycle coordinator. State lives in additive
+  // workforce_settings rows ('v7.lifecycle.run.<runId>', no migration). It
+  // creates prompts only through the existing owner /api/v1/prompts route and
+  // is driven by the existing DurablePromptScheduler worker claims/outcomes.
+  v7Lifecycle = createV7LifecycleRuntime({
+    db,
+    ownerUserId: bootstrap.owner.id,
+    now: v7NowFn,
+    leaseMs: v7LifecycleLeaseMs,
   });
 
   // =========================================================================
@@ -8908,6 +8951,119 @@ export function createApp({
   app.post('/api/v1/v7/team/reviews/:reviewId/resubmit', (c) => v7RtPost(c, (body) => v7RoutingTeam.resubmitReview(c.req.param('reviewId'), body)));
   app.post('/api/v1/v7/team/reviews/:reviewId/decision', (c) => v7RtPost(c, (body) => v7RoutingTeam.decideReview(c.req.param('reviewId'), body)));
 
+  // =========================================================================
+  // V7.1 P0-01 — lifecycle coordinator owner HTTP surface.
+  // Owner-only through the existing central auth gate (signed-out 401; a
+  // signed-in non-owner stays 403 authz/route-not-wired). Planning calls are
+  // side-effect free. Only the explicit owner Run (confirm:true) / advance
+  // dispatch real prompt_runs rows via the existing owner prompt route and
+  // DurablePromptScheduler — there is no second scheduler or queue.
+  // =========================================================================
+  const v7LcActor = (c) => {
+    const authContext = c.get('authContext') ?? null;
+    if (authContext && !authIsInstanceOwner(authContext)) return null;
+    return { userId: authContext?.principal?.userId ?? bootstrap.owner.id, accountId: authContext?.principal?.accountId ?? null };
+  };
+  const v7LcError = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'lifecycle/error';
+    if (error instanceof V7LifecycleError) {
+      return c.json({ error: error.message, code, ...(error.details && Object.keys(error.details).length ? { details: error.details } : {}) }, v7LifecycleErrorStatus(error));
+    }
+    return c.json({ error: error?.message ?? 'lifecycle error', code }, 500);
+  };
+  const v7LcBody = async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return { error: v7BadBody(c) };
+    return { body: parsed.body };
+  };
+  // In-process call to the SAME owner POST /api/v1/prompts route (same
+  // validation, atomic transaction, conversation/context, commandId idempotency
+  // and scheduler.kick). The caller's first-party credentials are forwarded;
+  // no self-asserted identity header is created.
+  const v7LcDispatchPrompt = (c) => async (payload) => {
+    const headers = { 'content-type': 'application/json' };
+    for (const name of ['cookie', 'authorization', 'x-shall-token']) {
+      const value = c.req.header(name);
+      if (value) headers[name] = value;
+    }
+    const res = await app.request('http://localhost/api/v1/prompts', {
+      method: 'POST', headers, body: JSON.stringify(payload),
+    });
+    let data = null;
+    try { data = await res.json(); } catch { /* non-JSON failure body */ }
+    return { status: res.status, body: data };
+  };
+  const v7LcCancelPrompt = (promptId, reason) => scheduler.cancel(promptId, reason);
+
+  app.get('/api/v1/v7/lifecycle/status', (c) => {
+    try { return c.json(v7Lifecycle.lifecycleStatus()); } catch (error) { return v7LcError(c, error); }
+  });
+  app.get('/api/v1/v7/lifecycle/runs', (c) => {
+    try { return c.json(v7Lifecycle.listRuns()); } catch (error) { return v7LcError(c, error); }
+  });
+  app.post('/api/v1/v7/lifecycle/runs', async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try { return c.json(v7Lifecycle.createRun(parsed.body, { actor }), 201); } catch (error) { return v7LcError(c, error); }
+  });
+  app.get('/api/v1/v7/lifecycle/runs/:runId', (c) => {
+    try { return c.json(v7Lifecycle.getRun(c.req.param('runId'))); } catch (error) { return v7LcError(c, error); }
+  });
+  const v7LcEditPlan = async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try { return c.json(v7Lifecycle.editPlan(c.req.param('runId'), parsed.body, { actor })); } catch (error) { return v7LcError(c, error); }
+  };
+  app.post('/api/v1/v7/lifecycle/runs/:runId/plan', v7LcEditPlan);
+  app.patch('/api/v1/v7/lifecycle/runs/:runId/plan', v7LcEditPlan);
+  const v7LcRun = async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try {
+      return c.json(await v7Lifecycle.authorizeRun(c.req.param('runId'), parsed.body, { actor, dispatchPrompt: v7LcDispatchPrompt(c) }));
+    } catch (error) { return v7LcError(c, error); }
+  };
+  app.post('/api/v1/v7/lifecycle/runs/:runId/run', v7LcRun);
+  app.post('/api/v1/v7/lifecycle/runs/:runId/authorize', v7LcRun);
+  app.post('/api/v1/v7/lifecycle/runs/:runId/advance', async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try {
+      return c.json(await v7Lifecycle.advance(c.req.param('runId'), parsed.body, { actor, dispatchPrompt: v7LcDispatchPrompt(c) }));
+    } catch (error) { return v7LcError(c, error); }
+  });
+  app.post('/api/v1/v7/lifecycle/runs/:runId/stop', async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try { return c.json(v7Lifecycle.stop(c.req.param('runId'), parsed.body, { actor, cancelPrompt: v7LcCancelPrompt })); } catch (error) { return v7LcError(c, error); }
+  });
+  const v7LcRevoke = async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try { return c.json(v7Lifecycle.revoke(c.req.param('runId'), parsed.body, { actor, cancelPrompt: v7LcCancelPrompt })); } catch (error) { return v7LcError(c, error); }
+  };
+  app.post('/api/v1/v7/lifecycle/runs/:runId/revoke', v7LcRevoke);
+  app.post('/api/v1/v7/lifecycle/runs/:runId/authorization/revoke', v7LcRevoke);
+  app.post('/api/v1/v7/lifecycle/runs/:runId/resume', async (c) => {
+    const actor = v7LcActor(c);
+    if (!actor) return c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+    const parsed = await v7LcBody(c);
+    if (parsed.error) return parsed.error;
+    try { return c.json(v7Lifecycle.resume(c.req.param('runId'), parsed.body, { actor })); } catch (error) { return v7LcError(c, error); }
+  });
+
   // Live, project-relative queue ranks in the scheduler's within-project claim
   // order: priority band, then created_at, then rowid. Cross-project fairness,
   // dependencies, scheduled_for and per-project concurrency can still change
@@ -9150,9 +9306,12 @@ export function createApp({
     // V6.5 local tools — persist the validated selection in metadata_json
     // (no schema migration needed). Keep the legacy commandId/metadata
     // behaviour; an unvalidated body.metadata.toolSelection is never written.
+    // V7.1 P0-01: keep caller metadata (e.g. the lifecycle link) alongside the
+    // commandId idempotency marker. contextInjection is still stripped below.
+    const suppliedPromptMetadata = body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata) ? body.metadata : null;
     const storedPromptMetadata = commandId
-      ? { commandId }
-      : (body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata) ? { ...body.metadata } : {});
+      ? { ...(suppliedPromptMetadata ?? {}), commandId }
+      : (suppliedPromptMetadata ? { ...suppliedPromptMetadata } : {});
     // V7 C3: only the prompt worker may record a Context Manager injection.
     // A caller-supplied value is never trusted as injection provenance.
     delete storedPromptMetadata.contextInjection;
@@ -16261,7 +16420,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer, scheduleExecutor,
-    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam,
+    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle,
     nightShiftExecutor,
     emergencyControl,
     offlineOutbox,
