@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-300 — Schedules UI + owner-authenticated remote-control runtime wired; 2347 tests
+
+**Status: active; full suite 2347/2308/0/39 skip; no workers.**
+
+- w231 merged (873d289/c3d2353): Settings→Schedules searchable card/sidebar using real /api/v1/schedules routes; list/form daily|weekly, preview next3, pause/resume/skip/delete confirm, history, fail closed owner-only; VM 7 + live Chromium 1/1 6 shots; limits daily/weekly only no executor/webhook history first20 no pagination.
+- w230 merged (fd23bbc/d21ff69): v7RemoteRuntime.js + app.js 22 owner-authenticated /api/v1/remote-control routes; durable journal replay state v7.remoteControl.state.v1 + 0600 seed file, capabilities hashed; pairing create/claim/confirm, devices/revoke, strong-confirm ticket, commands dedupe/ack receipt, replay/gap snapshot, 429; emergency mapping to real EmergencyControlService stop_current_task/pause_workspace etc with persisted stop before signals, command executed only with receipt; travel readiness uninstrumented Untested honesty; 8 tests. Limits: no mobile transport/relay/push/WebSocket/PWA/phone UI/QR renderer; owner-session ticket not WebAuthn; no off-LAN/Tailscale; single-process journal cap 5000; commands submit_prompt/approve_scoped not executed. Full suite green.
+
 ## CP-2026-12-22-299 — Authenticated approvals + actionable inbox + E2 row4 real local model verified; 2331 tests
 
 **Status: active; full suite 2331/2293/0/38; no workers.**
