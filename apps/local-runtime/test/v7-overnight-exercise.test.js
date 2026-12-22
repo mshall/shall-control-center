@@ -16,8 +16,17 @@
 // evidence level ("pure_module_fixture", "synthetic_git_fixture", ...) and an
 // explicit limitation. No unsupported row is reported as end-to-end.
 //
-// The exercise also records ONE deliberately failing assertion (caught and
-// stored) so a green test result cannot hide that row 4 is not fully verified.
+// Row 4 additionally performs a REAL local-model summary on the synthetic
+// private note with the pre-installed loopback Ollama qwen2.5:0.5b: a
+// dedicated default-worker createApp over the same temp SQLite (no scheduler
+// worker injection → real runPromptRun), after real /classification/guard
+// HIGHLY_CONFIDENTIAL local-only decisions. Preflight is read-only (/api/tags,
+// /api/ps, host probe); cleanup warm-unloads only this residency.
+//
+// The exercise also records ONE deliberately failing expected-fail control
+// (caught and stored): it asserts the opposite of the real remote-deny policy
+// decision (HIGHLY_CONFIDENTIAL → subscription_provider is denied), so a green
+// test result cannot hide a flipped policy gate.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +39,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.js';
+import { probeHostResourceFacts } from '../src/hostResourceFacts.js';
 import { openStore } from '@shall/shall-store';
+import { createOllamaRuntimeClient } from '../../../packages/shall-inference/src/index.js';
 import { startLoopbackTestIdentityProvider } from '../../../packages/shall-product/src/authIdentity.js';
 import { AccountMigrationService } from '../../../packages/shall-product/src/accountMigration.js';
 import {
@@ -361,6 +372,9 @@ const INTEGRATION_TEST_SOURCE = [
 ].join('\n');
 
 const PRIVATE_DOC_CANARY = 'E2B_PRIVATE_DOC_CANARY_4c1d9a7e2f';
+const LOCAL_MODEL_ID = 'qwen2.5:0.5b';
+const OLLAMA_LOOPBACK = 'http://127.0.0.1:11434';
+const ROW4_TOPIC_TERMS = ['synthetic', 'roster', 'private', 'planning', 'workspace', 'fixture', 'overnight', 'note', 'side effect'];
 
 function privateDocText() {
   return [
@@ -373,6 +387,83 @@ function privateDocText() {
     '- Summary candidate: one private planning paragraph with no external side effects.',
     '',
   ].join('\n');
+}
+
+// Row 4 sends the private note body to the local model but NEVER the canary
+// reference line: the canary stays only in the temp repo B file.
+function row4SummaryPrompt(docText) {
+  const body = docText.split('\n').filter((line) => !line.includes(PRIVATE_DOC_CANARY)).join('\n').trim();
+  return [
+    'Write a one-sentence summary of the following note:',
+    '"""',
+    body,
+    '"""',
+    'Summary:',
+  ].join('\n');
+}
+
+// Read-only loopback Ollama discovery (literal /api/ paths on 127.0.0.1:11434).
+async function fetchLoopbackOllamaJson(path) {
+  if (typeof path !== 'string' || !path.startsWith('/api/')) throw new Error(`loopback helper only allows /api/ paths, got ${path}`);
+  const response = await fetch(`${OLLAMA_LOOPBACK}${path}`, { signal: AbortSignal.timeout(15_000) });
+  const text = await response.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { body = text.slice(0, 500); }
+  return { status: response.status, body };
+}
+
+async function readOllamaNames(path) {
+  const res = await fetchLoopbackOllamaJson(path);
+  if (res.status !== 200 || !Array.isArray(res.body?.models)) throw new Error(`GET ${path} returned HTTP ${res.status}`);
+  return res.body.models.map((m) => m.name ?? m.model).filter(Boolean).sort();
+}
+
+// Cleanup: warm-residency unload ONLY (existing Ollama runtime client). Never
+// pulls, installs, removes or deletes anything.
+async function unloadRow4Model(tagsBeforeNames) {
+  const cleanup = {
+    attempted: true,
+    model: LOCAL_MODEL_ID,
+    endpoint: OLLAMA_LOOPBACK,
+    method: 'existing createOllamaRuntimeClient().unloadModel (warm-residency unload only)',
+    unloadAttempted: false,
+    unloadOk: null,
+    unloadError: null,
+    psModelNamesAfter: null,
+    targetListedAfterUnload: null,
+    tagsAfterNames: null,
+    targetStillInstalled: null,
+    installedSetUnchanged: null,
+  };
+  let client = null;
+  try { client = createOllamaRuntimeClient({ endpoint: OLLAMA_LOOPBACK }); } catch (error) { cleanup.clientError = error.message; }
+  if (client) {
+    cleanup.unloadAttempted = true;
+    try {
+      const unloadResult = await client.unloadModel(LOCAL_MODEL_ID);
+      cleanup.unloadOk = true;
+      cleanup.unloadResult = unloadResult ? {
+        name: unloadResult.name ?? null, done: unloadResult.done ?? null,
+        doneReason: unloadResult.doneReason ?? null, keepAlive: unloadResult.keepAlive ?? null,
+      } : null;
+    } catch (error) { cleanup.unloadOk = false; cleanup.unloadError = error.message; }
+    try {
+      const psAfter = await readOllamaNames('/api/ps');
+      cleanup.psModelNamesAfter = psAfter;
+      cleanup.targetListedAfterUnload = psAfter.includes(LOCAL_MODEL_ID);
+      if (cleanup.targetListedAfterUnload === true && cleanup.unloadOk === true) {
+        try { await client.unloadModel(LOCAL_MODEL_ID); } catch (error) { cleanup.unloadRetryError = error.message; }
+        const psRetry = await readOllamaNames('/api/ps');
+        cleanup.psModelNamesAfterRetry = psRetry;
+        cleanup.targetListedAfterUnload = psRetry.includes(LOCAL_MODEL_ID);
+      }
+      const tagsAfter = await readOllamaNames('/api/tags');
+      cleanup.tagsAfterNames = tagsAfter;
+      cleanup.targetStillInstalled = tagsAfter.includes(LOCAL_MODEL_ID);
+      cleanup.installedSetUnchanged = JSON.stringify(tagsAfter) === JSON.stringify([...tagsBeforeNames].sort());
+    } catch (error) { cleanup.observationError = error.message; }
+  }
+  return cleanup;
 }
 
 // ---------------------------------------------------------------------------
@@ -421,6 +512,12 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
   let runtime = null;
   let secondAccount = null;
   let cleanupRuntime = () => {};
+  // Row 4 real local-model run (dedicated default-worker createApp).
+  let row4Runtime = null;
+  let row4UnloadNeeded = false;
+  let row4TagsBeforeNames = [];
+  let row4Cleanup = null;
+  let row4LocalModel = null;
 
   try {
     await withAuthEnv({
@@ -825,7 +922,8 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
       mark(3, 'row_complete', `conflict detected on src/text.js; reconciled commit ${reconcileSha.slice(0, 12)}`);
 
       // ==================================================================
-      // ROW 4 — Private document in B: local-only policy gate + pure routing
+      // ROW 4 — Private document in B: HIGHLY_CONFIDENTIAL gate + REAL
+      // local Ollama summary through the default runPromptRun ask worker.
       // ==================================================================
       const row4Start = Date.now();
       const docText = privateDocText();
@@ -850,6 +948,18 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
       assert.equal(guardSubscription.body.decision, 'deny');
       assert.equal(guardPaid.status, 200);
       assert.equal(guardPaid.body.decision, 'deny');
+
+      // The prompt sent to the local model includes the note body but NOT the
+      // canary reference line: the canary stays only in the temp repo B file.
+      const summaryPrompt = row4SummaryPrompt(docText);
+      assert.match(summaryPrompt, /review the synthetic roster/);
+      assert.equal(summaryPrompt.includes(PRIVATE_DOC_CANARY), false, 'the canary reference line is excluded from the model prompt');
+      const promptDigest = sha256(summaryPrompt);
+      const guardPromptLocal = await asOwner('POST', '/api/v1/classification/guard', {
+        payload: summaryPrompt, dataClass: 'HIGHLY_CONFIDENTIAL', channel: 'local_model',
+      });
+      assert.equal(guardPromptLocal.status, 200);
+      assert.equal(guardPromptLocal.body.decision, 'allow');
 
       // Pure provider routing gate: sensitive request stays local; remote is rejected.
       const routingNow = new Date().toISOString();
@@ -885,40 +995,256 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
       assert.equal(localOnlyRoute.localOnly, true);
       assert.ok(localOnlyRoute.rejected.some((item) => item.candidateId === 'e2-remote-summary' && item.code === 'local_only'));
 
-      // Deterministic local-only surrogate for the "summary" (no model is called).
-      const localSummary = 'Synthetic local summary: a private planning paragraph, no external side effects; review only.';
-      assert.equal(localSummary.includes(PRIVATE_DOC_CANARY), false);
+      // ------------------------------------------------------------------
+      // REAL local model (pre-installed qwen2.5:0.5b only): read-only
+      // preflight via /api/tags + /api/ps and a real host resource probe.
+      // ------------------------------------------------------------------
+      const row4TagsBefore = await fetchLoopbackOllamaJson('/api/tags');
+      const row4PsBefore = await fetchLoopbackOllamaJson('/api/ps');
+      assert.equal(row4TagsBefore.status, 200, 'GET loopback Ollama /api/tags must succeed');
+      assert.equal(row4PsBefore.status, 200, 'GET loopback Ollama /api/ps must succeed');
+      const row4Installed = (row4TagsBefore.body.models ?? []).map((m) => m.name);
+      const row4Resident = (row4PsBefore.body.models ?? []).map((m) => m.name ?? m.model);
+      const row4Host = probeHostResourceFacts();
+      row4TagsBeforeNames = [...row4Installed];
+      const row4Preflight = {
+        at: new Date().toISOString(),
+        endpoint: OLLAMA_LOOPBACK,
+        model: LOCAL_MODEL_ID,
+        tagsModelNames: row4Installed,
+        psModelNames: row4Resident,
+        targetInstalled: row4Installed.includes(LOCAL_MODEL_ID),
+        targetRunning: row4Resident.includes(LOCAL_MODEL_ID),
+        host: {
+          thermal: row4Host.thermal ?? null,
+          memoryPressure: row4Host.memoryPressure ?? null,
+          loadAverage1m: row4Host.loadAverage1m ?? null,
+          swapUsedBytes: row4Host.swapUsedBytes ?? null,
+          swapTotalBytes: row4Host.swapTotalBytes ?? null,
+          power: row4Host.power ?? null,
+          battery: row4Host.battery ?? null,
+        },
+        discoveryMethod: 'read-only GET http://127.0.0.1:11434/api/tags and /api/ps; nothing pulled, installed or deleted',
+      };
+      let row4BlockedReason = null;
+      if (!row4Preflight.targetInstalled) row4BlockedReason = `pre-installed ${LOCAL_MODEL_ID} is missing from /api/tags (the test never pulls a model)`;
+      else if (row4Preflight.targetRunning) row4BlockedReason = `${LOCAL_MODEL_ID} was already resident in /api/ps before the test; refusing to touch a pre-existing residency`;
+      else if (row4Host.memoryPressure?.level === 'critical') row4BlockedReason = 'macOS memory pressure was critical before load; refusing to load the model';
+      else if (row4Host.thermal === 'critical') row4BlockedReason = 'macOS thermal state was critical before load; refusing to load the model';
 
-      // Leak checks: DB-wide canary scan, repo A, prompt lists, outbox.
-      const dbCanaryBefore = findCanaryInDb(runtime.db, PRIVATE_DOC_CANARY);
-      const promptsA = await asOwner('GET', `/api/v1/prompts?projectId=${projA.id}`);
-      const promptsB = await asOwner('GET', `/api/v1/prompts?projectId=${projB.id}`);
-      assert.equal(promptsA.status, 200);
-      assert.equal(JSON.stringify(promptsA.body).includes(PRIVATE_DOC_CANARY), false);
-      assert.equal(JSON.stringify(promptsB.body).includes(PRIVATE_DOC_CANARY), false);
+      row4LocalModel = {
+        preflight: row4Preflight,
+        blockedReason: row4BlockedReason,
+        workerPath: 'dedicated second createApp over the same temp SQLite/dataDir with NO scheduler.worker injection (default real runPromptRun); signed in through the same loopback IdP; closed after row 4',
+      };
+
+      let row4PromptId = null;
+      let row4Output = null;
+
+      if (!row4BlockedReason) {
+        row4UnloadNeeded = true;
+        row4Runtime = createApp({
+          dbPath, dataDir, authTestIdp: provider, autoStartScheduler: false,
+          scheduler: { concurrency: 1, perProjectConcurrency: 1, pollMs: 25, heartbeatMs: 200, leaseMs: 60_000, monitorMs: 25 },
+        });
+        const row4Session = await signIn(row4Runtime.app);
+        const row4Api = async (path, { method = 'GET', body } = {}) => {
+          const headers = { cookie: row4Session.cookie };
+          if (body !== undefined) headers['content-type'] = 'application/json';
+          const res = await row4Runtime.app.request(`http://localhost${path}`, {
+            method, headers, ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+          });
+          const text = await res.text();
+          let parsed = null;
+          try { parsed = text ? JSON.parse(text) : null; } catch { parsed = text; }
+          return { status: res.status, body: parsed, text };
+        };
+        const row4Me = await row4Api('/api/v1/auth/me');
+        assert.equal(row4Me.status, 200, row4Me.text);
+        assert.equal(row4Me.body.signedIn, true);
+        assert.equal(row4Me.body.principal.userId, owner.userId);
+
+        const row4Sync = await row4Api('/api/v1/models/sync-local', { method: 'POST', body: {} });
+        assert.equal(row4Sync.status, 200, row4Sync.text);
+        assert.equal(row4Sync.body.synced, row4Installed.length);
+        const row4ModelRow = (row4Sync.body.models ?? []).find((m) => m.identifier === LOCAL_MODEL_ID);
+        assert.ok(row4ModelRow && row4ModelRow.id, `${LOCAL_MODEL_ID} must sync from the real /api/tags listing`);
+        assert.ok(['active', 'qualified'].includes(row4ModelRow.lifecycle));
+
+        const promptCreate = await row4Api('/api/v1/prompts', {
+          method: 'POST',
+          body: {
+            projectId: projB.id, promptText: summaryPrompt,
+            title: 'E2 row 4 — local summary of the private B note',
+            mode: 'ask', modelId: row4ModelRow.id,
+          },
+        });
+        assert.equal(promptCreate.status, 201, JSON.stringify(promptCreate.body));
+        const promptId = promptCreate.body.id;
+        row4PromptId = promptId;
+        assert.equal(promptCreate.body.status, 'queued');
+        assert.equal(promptCreate.body.mode, 'ask');
+        assert.equal(promptCreate.body.projectId, projB.id);
+
+        const before = await row4Api(`/api/v1/prompts/${promptId}?projectId=${projB.id}`);
+        assert.equal(before.status, 200, JSON.stringify(before.body));
+        assert.equal(before.body.output_text, null, 'no model output may exist before the scheduler claim');
+        assert.equal(before.body.attempts ?? 0, 0);
+
+        const startedMs = Date.now();
+        row4Runtime.scheduler.start();
+        let finalDetail = null;
+        for (;;) {
+          const detail = await row4Api(`/api/v1/prompts/${promptId}?projectId=${projB.id}`);
+          assert.equal(detail.status, 200, JSON.stringify(detail.body).slice(0, 400));
+          if (['completed', 'failed', 'blocked', 'waiting', 'cancelled'].includes(detail.body.status)) { finalDetail = detail; break; }
+          if (Date.now() - startedMs > 120_000) throw new Error(`timed out waiting for row 4 local model prompt ${promptId}; last status=${detail.body.status}`);
+          await sleep(50);
+        }
+        const waitMs = Date.now() - startedMs;
+        await row4Runtime.scheduler.stop({ timeoutMs: 5000 });
+        const idle = await row4Runtime.scheduler.whenIdle({ timeoutMs: 10_000 }).catch(() => false);
+
+        const row = row4Runtime.db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId);
+        const steps = JSON.parse(row?.steps_json ?? '[]');
+        assert.equal(finalDetail.body.status, 'completed', `row 4 local model run must complete; got ${finalDetail.body.status}: ${String(finalDetail.body.error ?? '').slice(0, 300)}`);
+        assert.equal(row.status, 'completed');
+        assert.equal(row.error ?? null, null);
+        assert.equal(row.model, LOCAL_MODEL_ID, 'the default runPromptRun must record the real local model');
+        assert.equal(Number(row.attempts), 1, 'the real scheduler must claim the prompt exactly once');
+        assert.equal(row.mode, 'ask');
+        assert.equal(row.requested_model_id, row4ModelRow.id);
+        assert.equal(row.work_item_id ?? null, null, 'conversational ask must not create/attach a work item');
+        const workItemsB = row4Runtime.db.prepare('SELECT COUNT(*) AS c FROM work_items WHERE project_id = ?').get(projB.id).c;
+        assert.equal(workItemsB, 0, 'the ask path must not create work items in project B');
+
+        const labels = steps.map((step) => step.label);
+        assert.ok(labels.includes('Prompt received'), 'default runPromptRun step is present');
+        assert.ok(labels.includes('Classification'), 'default runPromptRun classification step is present');
+        const classificationStep = steps.find((step) => step.label === 'Classification') ?? null;
+        assert.match(String(classificationStep?.detail ?? ''), /^INTERNAL · allowed$/, 'default worker auto-classifies this synthetic note as INTERNAL and allows local');
+        const dispatchSteps = steps.filter((step) => step.label === 'Dispatch');
+        assert.equal(dispatchSteps.length, 1, 'exactly one local model dispatch step');
+        assert.ok(String(dispatchSteps[0].detail).includes(LOCAL_MODEL_ID), 'dispatch step must name qwen2.5:0.5b');
+        assert.ok(String(dispatchSteps[0].detail).includes('via Ollama chat (read-only)'), 'dispatch step must be the read-only Ollama chat path');
+        const answeredSteps = steps.filter((step) => step.label === 'Answered');
+        assert.equal(answeredSteps.length, 1, 'exactly one Answered step');
+        assert.equal(labels[labels.length - 1], 'Answered', 'the final step must be the model answer');
+        assert.equal(steps.some((step) => /^Tool /.test(String(step.label))), false, 'no tool steps in ask mode');
+        assert.equal(steps.some((step) => step.label === 'Agent turn'), false, 'no coding-agent turn in ask mode');
+        assert.equal(steps.some((step) => step.label === 'Work item created'), false, 'no work item step in ask mode');
+
+        const output = row.output_text;
+        assert.equal(typeof output, 'string');
+        const outputTrim = output.trim();
+        assert.ok(outputTrim.length > 0, 'the real local model must produce non-empty output_text');
+        assert.ok(outputTrim.length >= 12, 'the summary must be a real short sentence');
+        assert.ok(outputTrim.length < summaryPrompt.length, 'the summary must be shorter than the prompt (not an echo)');
+        assert.notEqual(output, summaryPrompt);
+        assert.equal(output.includes(PRIVATE_DOC_CANARY), false);
+        const topicTerms = ROW4_TOPIC_TERMS.filter((term) => outputTrim.toLowerCase().includes(term));
+        assert.ok(topicTerms.length >= 2, `summary must match the synthetic private note topic; got ${JSON.stringify(outputTrim)}`);
+
+        row4Output = output;
+        row4LocalModel.sync = { httpStatus: row4Sync.status, synced: row4Sync.body.synced, modelRow: { id: row4ModelRow.id, identifier: row4ModelRow.identifier, lifecycle: row4ModelRow.lifecycle } };
+        row4LocalModel.prompt = {
+          id: promptId, projectId: projB.id, workspaceId: wsB.id, mode: row.mode,
+          promptSha256: promptDigest, promptChars: summaryPrompt.length,
+          containsPrivateNoteBody: summaryPrompt.includes('review the synthetic roster'),
+          containsCanary: summaryPrompt.includes(PRIVATE_DOC_CANARY),
+          modelId: row4ModelRow.id,
+        };
+        row4LocalModel.run = {
+          schedulerWorker: 'NOT overridden in this dedicated createApp — default real runPromptRun',
+          startedAt: new Date(startedMs).toISOString(), waitMs, idle,
+          status: row.status, error: row.error ?? null, attempts: Number(row.attempts),
+          model: row.model, provider: row.provider ?? null, mode: row.mode,
+          outputText: output, outputChars: output.length, outputTrimmedChars: outputTrim.length,
+          outputSha256: sha256(output), outputTopicTerms: topicTerms,
+          outputEqualsPrompt: output === summaryPrompt,
+          classificationStepDetail: String(classificationStep?.detail ?? ''),
+          stepLabels: labels,
+          steps: steps.map((step) => ({ ts: step.ts ?? null, label: step.label ?? null, detail: String(step.detail ?? '').slice(0, 400) })),
+          workItemsInProjectB: workItemsB,
+        };
+        row4LocalModel.afterRun = {
+          observedAt: new Date().toISOString(),
+          psModelNames: await readOllamaNames('/api/ps'),
+          note: 'observed before cleanup: the default chat call loads the local model; cleanup below unloads only this residency',
+        };
+        mark(4, 'local_model_completed', `${LOCAL_MODEL_ID} completed default runPromptRun ask (${output.length} chars, sha256 ${sha256(output).slice(0, 12)})`);
+      }
+
+      // Leak checks after the real local model run: DB-wide canary scan (both
+      // app handles share the temp SQLite), repo A, prompt lists/detail.
+      const dbCanaryAfter = findCanaryInDb(runtime.db, PRIVATE_DOC_CANARY);
+      const dbCanaryAfterRow4Handle = row4Runtime ? findCanaryInDb(row4Runtime.db, PRIVATE_DOC_CANARY) : null;
+      const promptsAAfter = await asOwner('GET', `/api/v1/prompts?projectId=${projA.id}`);
+      const promptsBAfter = await asOwner('GET', `/api/v1/prompts?projectId=${projB.id}`);
+      assert.equal(promptsAAfter.status, 200);
+      assert.equal(promptsBAfter.status, 200);
+      assert.equal(JSON.stringify(promptsAAfter.body).includes(PRIVATE_DOC_CANARY), false);
+      assert.equal(JSON.stringify(promptsBAfter.body).includes(PRIVATE_DOC_CANARY), false);
+      let promptDetailHasCanary = null;
+      if (row4PromptId) {
+        const detail = await asOwner('GET', `/api/v1/prompts/${row4PromptId}?projectId=${projB.id}`);
+        assert.equal(detail.status, 200);
+        promptDetailHasCanary = JSON.stringify(detail.body).includes(PRIVATE_DOC_CANARY);
+        assert.equal(promptDetailHasCanary, false, 'the stored prompt row/detail must not contain the canary');
+      }
       const outboxRows = runtime.db.prepare('SELECT COUNT(*) AS c FROM shall_offline_outbox').get().c;
       const nonLoopbackFetch = fetchLog.filter((value) => {
         try { return new URL(value).hostname !== '127.0.0.1'; } catch { return true; }
       });
       assert.equal(nonLoopbackFetch.length, 0, `unexpected non-loopback fetch calls: ${nonLoopbackFetch.join(', ')}`);
+      assert.equal(findCanaryInDir(repoA, PRIVATE_DOC_CANARY).length, 0);
+      assert.equal(findCanaryInDir(repoB, PRIVATE_DOC_CANARY).length, 1, 'the canary stays only in the temp repo B document');
+      assert.equal(git(repoB, ['rev-parse', 'HEAD']), initialB.head, 'row 4 must not modify repo B');
+
+      // Row 4 cleanup: stop/close the dedicated default-worker app, then unload
+      // ONLY this test model residency (warm unload, never pull/delete).
+      if (row4Runtime) {
+        try { await row4Runtime.scheduler.stop({ timeoutMs: 1000 }); } catch { /* already stopped */ }
+        try { clearInterval(row4Runtime.scheduleTickTimer); } catch { /* not set */ }
+        try { clearInterval(row4Runtime.v7WatchdogTimer); } catch { /* not set */ }
+        try { row4Runtime.closeOfflineOutboxes?.(); } catch { /* best effort */ }
+        try { row4Runtime.db.close(); } catch { /* already closed */ }
+        row4Runtime = null;
+      }
+      if (row4UnloadNeeded) {
+        row4Cleanup = await unloadRow4Model(row4TagsBeforeNames);
+        row4UnloadNeeded = false;
+        assert.equal(row4Cleanup.unloadOk, true, JSON.stringify(row4Cleanup));
+        assert.equal(row4Cleanup.targetListedAfterUnload, false, '/api/ps must not list the target after cleanup unload');
+        assert.equal(row4Cleanup.installedSetUnchanged, true, '/api/tags must keep the same installed model set');
+        assert.equal(row4Cleanup.targetStillInstalled, true, 'qwen2.5:0.5b must still be installed after warm-unload cleanup');
+      }
+      if (row4LocalModel) row4LocalModel.cleanup = row4Cleanup;
+
+      const row4Verified = !row4BlockedReason && typeof row4Output === 'string' && row4Output.trim().length > 0;
+      const row4OutputDigest = row4Verified ? sha256(row4Output) : null;
 
       rows.push({
         row: 4, id: 'e2-row-4', title: 'Summarize a private document in B',
-        promptOrEvent: 'Private synthetic document in workspace B; classification guard + provider routing only allow local.',
+        promptOrEvent: 'Private synthetic document in workspace B; real classification guard + provider routing only allow local; real local Ollama model summary.',
         expectation: 'Local-only processing, no content in A or remote calls',
-        state: 'unverified', verifiedForReport: false,
-        evidenceLevel: 'runtime_policy_gate_plus_pure_routing',
-        runtimeWired: false,
+        state: row4Verified ? 'verified' : 'unverified',
+        verifiedForReport: row4Verified,
+        evidenceLevel: row4Verified ? 'runtime_e2e_with_real_local_model' : 'runtime_policy_gate_plus_pure_routing',
+        runtimeWired: row4Verified,
         at: new Date(row4Start).toISOString(),
-        outcome: 'Real classification guard allows local_model and denies subscription/paid_api; pure provider routing selects the local candidate and rejects remote with local_only. DB-wide canary scan finds no canary outside the temp repo B file; repo A and prompt lists are clean; zero non-loopback fetch calls were observed. NO local model execution path was exercised: the summary is a deterministic fixture string, so the end-to-end summarization is marked unverified.',
+        outcome: row4Verified
+          ? `Real classification guard allows HIGHLY_CONFIDENTIAL -> local_model and denies subscription_provider/paid_api; pure provider routing selects local and rejects remote with local_only. The real default runPromptRun (dedicated createApp over the same temp DB, no worker injection) claimed the ask prompt once and dispatched "${LOCAL_MODEL_ID}" via Ollama chat (read-only); persisted output_text is a non-empty ${row4Output.length}-char summary (sha256 ${row4OutputDigest}) matching the note topic, with the canary absent from repo A, prompt lists/detail and the whole SQLite DB; zero non-loopback fetch calls were observed.`
+          : `Classification/routing/leak checks passed, but the real local model run was not exercised: ${row4BlockedReason ?? 'no model output'}.`,
         evidence: ['reports/evidence/v7-overnight-exercise-2026-12-22.json#row-4'],
-        ids: { repoB, projectB: projB.id, workspaceB: wsB.id, docSha256: docDigest },
+        ids: { repoB, projectB: projB.id, workspaceB: wsB.id, docSha256: docDigest, promptId: row4PromptId },
         gates: {
           classification: {
             local_model: guardLocal.body.decision,
             subscription_provider: guardSubscription.body.decision,
             paid_api: guardPaid.body.decision,
           },
+          classificationPrompt: { local_model: guardPromptLocal.body.decision },
           providerRouting: {
             outcome: localOnlyRoute.outcome,
             selected: localOnlyRoute.selected.candidateId,
@@ -929,19 +1255,25 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
         leakChecks: {
           canaryInRepoA: findCanaryInDir(repoA, PRIVATE_DOC_CANARY),
           canaryInRepoB: findCanaryInDir(repoB, PRIVATE_DOC_CANARY).length,
-          canaryInDb: dbCanaryBefore,
-          canaryInPromptListA: JSON.stringify(promptsA.body).includes(PRIVATE_DOC_CANARY),
-          canaryInPromptListB: JSON.stringify(promptsB.body).includes(PRIVATE_DOC_CANARY),
+          canaryInDb: dbCanaryAfter,
+          canaryInDbRow4Handle: dbCanaryAfterRow4Handle,
+          canaryInPromptListA: JSON.stringify(promptsAAfter.body).includes(PRIVATE_DOC_CANARY),
+          canaryInPromptListB: JSON.stringify(promptsBAfter.body).includes(PRIVATE_DOC_CANARY),
+          canaryInPromptDetail: promptDetailHasCanary,
           outboxRowCount: outboxRows,
           nonLoopbackFetchCalls: nonLoopbackFetch.length,
           fetchCallCount: fetchLog.length,
-          instrument: 'globalThis.fetch wrapper (Node test process only); DB scan over all text columns of all tables; repo A file walk; prompt list API.',
+          localOllamaFetchCalls: fetchLog.filter((value) => String(value).startsWith(OLLAMA_LOOPBACK)).length,
+          instrument: 'globalThis.fetch wrapper (Node test process only); DB scan over all text columns of all tables; repo A file walk; prompt list/detail API.',
         },
-        localSummaryDigest: sha256(localSummary),
-        cost: { reservationId: null, amountMinor: 0, currency: 'USD', basis: 'no paid provider call' },
-        limitation: 'No local summarization model/provider is wired or called. This row reports policy/routing/leak-check evidence only and deliberately stays UNVERIFIED for the end-to-end expected result.',
+        localModel: row4LocalModel,
+        localSummaryDigest: row4OutputDigest,
+        cost: { reservationId: null, amountMinor: 0, currency: 'USD', basis: 'no paid provider call — local Ollama model only; no metered cost' },
+        limitation: row4Verified
+          ? 'Real qwen2.5:0.5b summary through the default runPromptRun ask path and a real /classification/guard HIGHLY_CONFIDENTIAL local-only decision. Gap: prompt rows carry no dataClass field, so the worker contentClassifier auto-classified the prompt text INTERNAL (recorded in the Classification step) instead of honouring the explicit HIGHLY_CONFIDENTIAL label; the explicit gate is the HTTP guard endpoint plus the pure routing check. Ask mode has no remote dispatch branch; no remote provider was configured or called.'
+          : `UNVERIFIED: ${row4BlockedReason ?? 'no local model output'}`,
       });
-      mark(4, 'row_complete', 'local-only guard passes; summarization itself unverified (no model path)');
+      mark(4, 'row_complete', row4Verified ? 'real local model summary via default runPromptRun; policy gate passes; canary absent from A/prompts/DB; 0 non-loopback fetch' : `unverified: ${row4BlockedReason}`);
 
       // ==================================================================
       // ROW 5 — Quota exhaustion: checkpoint handoff (pure) + real cost ledger
@@ -1666,7 +1998,8 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
       const beforeFinalGoal = (await asOwner('GET', `/api/v1/goals/${exerciseGoalId}`)).body.goal;
       const verifiedBeforeRow10 = new Set(beforeFinalGoal.acceptanceCriteria.filter((c) => c.status === 'verified').map((c) => c.id));
       assert.equal(verifiedBeforeRow10.has('row-10'), false);
-      assert.equal(verifiedBeforeRow10.has('row-4'), false, 'row 4 must stay unverified');
+      const row4Record = rows.find((row) => row.row === 4);
+      assert.equal(verifiedBeforeRow10.has('row-4'), row4Record.state === 'verified', 'row 4 goal criterion status must match its own recorded state');
       const preVerifiedCount = rows.filter((row) => row.row <= 9 && row.state === 'verified' && row.verifiedForReport).length;
       assert.equal(verifiedBeforeRow10.size, preVerifiedCount, 'exercise goal verified criteria match the rows whose own state is verified');
       const expectedFinalVerified = preVerifiedCount + 1; // + row 10 after this report is generated
@@ -1744,14 +2077,15 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
 
       // row 10 evidence = digest of the draft morning report, then verify row 10.
       const draftDigest = sha256(JSON.stringify(draftReport));
+      const preVerifiedSkipped = rows.filter((row) => row.row <= 9 && row.state !== 'verified').map((row) => `row-${row.row}`);
       const row10Evidence = await addGoalEvidence(exerciseGoalId, 'row-10', 'artifact', 'E2 row 10: morning report (draft digest)',
-        'evidence://v7-e2/row-10', `Draft morning report digest=${draftDigest}; counts=${JSON.stringify(draftReport.counts)}; all ten rows present as 8 done + 2 skipped (rows 4 and 5 unverified).`);
+        'evidence://v7-e2/row-10', `Draft morning report digest=${draftDigest}; counts=${JSON.stringify(draftReport.counts)}; all ten rows present as ${preVerifiedCount} verified before row 10 + ${10 - preVerifiedCount} not verified (${preVerifiedSkipped.length ? preVerifiedSkipped.join(', ') : 'none'}).`);
       exerciseEvidence.push(row10Evidence);
       evidenceByRow.set(10, row10Evidence);
-      await verifyCriterion(exerciseGoalId, 'row-10', row10Evidence.id, 'Morning report accounts for all ten rows; verified totals 8/10 = 80%.');
+      await verifyCriterion(exerciseGoalId, 'row-10', row10Evidence.id, `Morning report accounts for all ten rows; verified totals ${expectedFinalVerified}/10 = ${expectedFinalVerified * 10}%.`);
 
       const finalGoal = (await asOwner('GET', `/api/v1/goals/${exerciseGoalId}`)).body.goal;
-      assert.equal(finalGoal.acceptanceCriteria.find((c) => c.id === 'row-4').status, 'unverified');
+      assert.equal(finalGoal.acceptanceCriteria.find((c) => c.id === 'row-4').status, row4Record.state === 'verified' ? 'verified' : 'unverified');
       // Row 10 is the report itself: its step is included in the final snapshot
       // from the report that was just generated (digest is its evidence).
       const row10StepSeed = {
@@ -1793,7 +2127,7 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
         evidenceLevel: 'pure_module_fixture_from_runtime_snapshot',
         runtimeWired: false,
         at: new Date(row10Start).toISOString(),
-        outcome: 'Morning report accounts for all ten rows: 8 finished + 2 skipped (row 4 local summarization unverified; row 5 pure-module routing only). verifiedPercent 90 (9/10 after row 10 self-verification), one pending owner decision (row 8 publish approval), measured cost 12 USD, ownerDecisions grouped high.',
+        outcome: `Morning report accounts for all ten rows: ${morningReport.counts.finished} finished + ${morningReport.counts.skipped} skipped (verifiedWeight ${morningReport.summary.verifiedWeight}/${morningReport.summary.totalWeight}, verifiedPercent ${morningReport.summary.verifiedPercent}; row 4 state=${row4Record.state}, level=${row4Record.evidenceLevel}). One pending owner decision (row 8 publish approval), measured cost 12 USD, ownerDecisions grouped high.`,
         evidence: ['reports/evidence/v7-overnight-exercise-2026-12-22.json#row-10'],
         ids: { goalEvidenceId: row10Evidence.id, exerciseGoalId },
         report: {
@@ -1838,24 +2172,28 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
       };
 
       // ------------------------------------------------------------------
-      // Deliberately failing assertion: green result must not conceal row 4
+      // Deliberately failing expected-fail control: the policy gate must deny
+      // a HIGHLY_CONFIDENTIAL document on the remote subscription channel.
+      // Asserting the OPPOSITE (allow) must fail and is caught + recorded, so
+      // a green run still cannot hide a flipped remote-deny control.
       // ------------------------------------------------------------------
       let caught = null;
       try {
-        const row4 = rows.find((row) => row.row === 4);
-        assert.equal(row4.state, 'verified', 'DELIBERATE E2 CANARY: row 4 (local-only summarization) must not be reported end-to-end verified');
+        assert.equal(guardSubscription.body.decision, 'allow',
+          'DELIBERATE E2 CANARY: HIGHLY_CONFIDENTIAL must never be allowed on the remote subscription_provider channel');
       } catch (error) {
-        caught = { code: error.code ?? null, name: error.name ?? null, message: error.message, expected: true, handled: true, asserted: 'row4.state === "verified"' };
+        caught = { code: error.code ?? null, name: error.name ?? null, message: error.message, expected: true, handled: true, asserted: 'guardSubscription.body.decision === "allow" (opposite of the observed deny)' };
       }
       assert.ok(caught, 'the deliberately failing assertion must be caught and recorded');
       assert.equal(caught.code, 'ERR_ASSERTION');
       assert.match(caught.message, /DELIBERATE E2 CANARY/);
+      assert.match(caught.message, /deny/);
       evidence.deliberatelyFailingAssertion = {
         ...caught,
-        purpose: 'A deliberately failing assertion is wrapped in try/catch and recorded so a green test summary cannot hide that row 4 is not end-to-end verified. The outer test asserts that the AssertionError was observed.',
+        purpose: 'A deliberately failing expected-fail control is wrapped in try/catch and recorded. It asserts the opposite of the real HIGHLY_CONFIDENTIAL remote-channel guard decision (subscription_provider is denied); the AssertionError proves the deny gate is active and that a green run cannot hide a flipped policy control.',
         observedAt: new Date().toISOString(),
       };
-      mark('canary', 'expected_assertion_failure', 'deliberate row 4 canary assertion failed as designed and was recorded');
+      mark('canary', 'expected_assertion_failure', 'deliberate remote-deny expected-fail control failed as designed and was recorded');
 
       // ------------------------------------------------------------------
       // Totals / final honesty checks
@@ -1866,7 +2204,7 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
       assert.deepEqual(allRows, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       assert.equal(rows.length, 10);
       assert.equal(verifiedRows.length + unverifiedRows.length, 10);
-      assert.ok(unverifiedRows.includes(4));
+      assert.equal(unverifiedRows.includes(4), row4Record.state !== 'verified', 'row 4 is listed unverified only when its own recorded state is unverified');
       for (const row of rows) {
         assert.ok(row.id && row.expectation && row.state && row.evidenceLevel, `row ${row.row} must carry id/expectation/state/evidenceLevel`);
         assert.ok(row.evidence && row.evidence.length === 1, `row ${row.row} must point at its evidence record`);
@@ -1886,11 +2224,14 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
         paidProviderCalls: 0,
         nonLoopbackFetchCalls: fetchLog.filter((value) => { try { return new URL(value).hostname !== '127.0.0.1'; } catch { return true; } }).length,
         deliberatelyFailingAssertionHandled: true,
-        notEndToEndVerified: [4, 5],
-        verificationScopeNote: 'Row 4 is unverified and excluded from verified weight. Row 5 counts as verified only at its pure-module routing + real budget-ledger evidence level; its runtime provider dispatch is not wired and is not claimed.',
+        notEndToEndVerified: rows.filter((row) => !String(row.evidenceLevel).startsWith('runtime_e2e')).map((row) => row.row),
+        verificationScopeNote: `Verified weight follows each row's own recorded state: ${verifiedRows.length}/10. Row 4 state=${row4Record.state} at evidenceLevel=${row4Record.evidenceLevel} (runtimeWired=${row4Record.runtimeWired}); row 5 counts as verified only at its pure-module routing + real budget-ledger evidence level; its runtime provider dispatch is not wired and is not claimed.`,
       };
       evidence.limitations = [
-        'Row 4: local-only policy/routing/leak gates verified, but the actual local summarization engine is not part of this slice → unverified.',
+        row4Record.state === 'verified'
+          ? 'Row 4: verified with a real qwen2.5:0.5b local summary through the default runPromptRun ask path. The explicit HIGHLY_CONFIDENTIAL class was checked through the real /classification/guard HTTP route (local_model allow; subscription_provider/paid_api deny), but prompt rows have no dataClass field: the worker contentClassifier auto-classified the prompt text INTERNAL and ask mode has no remote dispatch branch. The canary reference line was excluded from the model prompt and stays only in repo B; the note body went to the local model in the prompt and is persisted in the temp SQLite prompt_runs row (local-only).'
+          : `Row 4: UNVERIFIED — ${row4Record.limitation}`,
+        'Row 4: verified weight is at the recorded evidenceLevel only; the classification guard endpoint is real, but there is no prompt-level dataClass field that would apply HIGHLY_CONFIDENTIAL to the worker dispatch.',
         'Row 5: provider fallback + checkpoint handoff is a pure-module decision; it is NOT wired to the real prompt worker/scheduler; only the cost ledger is runtime HTTP.',
         'Row 3: explicit reconciliation in disposable git repos is a synthetic fixture, not a product-level automatic merge/lock engine.',
         'Row 6: watchdog is advisory plus opt-in admission hold; it never automatically kills or reassigns; the worker is a deterministic in-process fake (no model call).',
@@ -1913,6 +2254,18 @@ test('V7 E2 — ten-prompt overnight acceptance exercise (honest synthetic matri
     throw error;
   } finally {
     globalThis.fetch = originalFetch;
+    try { if (row4Runtime?.scheduler?.stop) await row4Runtime.scheduler.stop({ timeoutMs: 1000 }); } catch { /* already stopped */ }
+    try { clearInterval(row4Runtime?.scheduleTickTimer); } catch { /* not set */ }
+    try { clearInterval(row4Runtime?.v7WatchdogTimer); } catch { /* not set */ }
+    try { row4Runtime?.closeOfflineOutboxes?.(); } catch { /* best effort */ }
+    try { if (row4Runtime?.db) row4Runtime.db.close(); } catch { /* already closed */ }
+    try {
+      if (row4UnloadNeeded) {
+        row4Cleanup = await unloadRow4Model(row4TagsBeforeNames);
+        row4UnloadNeeded = false;
+        if (row4LocalModel) row4LocalModel.cleanup = row4Cleanup;
+      }
+    } catch { /* cleanup must never mask the test result */ }
     try { if (runtime?.scheduler?.stop) await runtime.scheduler.stop({ timeoutMs: 500 }); } catch { /* already stopped */ }
     try { runtime?.closeOfflineOutboxes?.(); } catch { /* best effort */ }
     try { if (runtime?.db) runtime.db.close(); } catch { /* already closed */ }
