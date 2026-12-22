@@ -3,6 +3,7 @@
 **Status:** CHARACTERIZATION BUILT · FIXTURE_TESTED · **D08 NOT COMPLETE — the existing update engine is not an app-bundle updater**
 **Worker:** `w138-app-bundle-update` · **Branch:** `swarm/v64-app-bundle-update` · **Base:** `625aeed9503dcd52ba7e42373713be5f82730cd5`
 **Timeline:** tree `tree-4f4d64d567ae884a` · task `v64-app-bundle-update`
+**Commit:** `79d24d59d401b8d90bbf5b227a29ae4df99f5a11` (test + evidence + this handoff)
 **As of:** 2026-12-22 08:56 GST (Asia/Dubai)
 
 > **Verdict (honest):** the current `scripts/shall-updates.mjs` engine + `/api/v1/updates/*` routes are a **content-file updater for a synthetic `<root>/app` tree**, not an app-bundle updater. A real installed `Shall Control Center.app` copy cannot be used as a root (`not_initialized`), and when its bundle tree is staged as `<root>/app` the preview is refused **`unsupported_symlink`** (30 symlinks: `node_modules/.bin`, workspace links). A symlink-free, ad-hoc-signed **minimal `.app`** can pass check → preview → apply for allowed `.js` content, but that **invalidates the code signature** (engine never re-signs and never refuses because the bundle is signed) and **never updates `Contents/Info.plist`/version**. Rollback restores the signed tree byte-identically and `codesign --verify` passes again; owner data is untouched throughout. **D08 cannot be marked complete; no product code was changed.**
