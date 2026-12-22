@@ -2,6 +2,7 @@ import AppKit
 import WebKit
 import Carbon
 import UserNotifications
+import ServiceManagement
 
 // Shall Control Center — native macOS host.
 //
@@ -625,6 +626,15 @@ private enum NativeNotificationAuthorization: Equatable {
     }
 }
 
+/// Observed macOS login-item registration for the main app bundle
+/// (SMAppService.mainApp.status). Never inferred from the stored opt-in flag.
+private enum LaunchAtLoginStatus: Equatable {
+    case notRegistered
+    case enabled
+    case needsApproval
+    case unavailable
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     WKNavigationDelegate, WKUIDelegate, NSMenuDelegate, WKHTTPCookieStoreObserver,
     UNUserNotificationCenterDelegate {
@@ -676,6 +686,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private var statusQuitItem: NSMenuItem?
     private var statusNotificationsItem: NSMenuItem?
     private var statusTestNotificationItem: NSMenuItem?
+    private var statusLaunchAtLoginItem: NSMenuItem?
+    private var statusRecoveryItem: NSMenuItem?
     private var menuBarHealth: MenuBarHealth = .unknown {
         didSet { refreshMenuBarPresentation() }
     }
@@ -749,6 +761,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         installQuickChatObservers()
         applyQuickChatHotKeyPreference()
         configureNativeNotifications()
+        configureLaunchAtLogin()
         showMainWindow()
         beginEnsure(reloadConfiguration: true)
     }
@@ -1013,6 +1026,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         )
         stateItem.isEnabled = false
         menu.addItem(stateItem)
+
+        // Honest automatic-recovery readout; hidden unless a bounded recovery
+        // is scheduled, running, paused or has stopped after its attempt limit.
+        let recoveryItem = NSMenuItem(
+            title: "",
+            action: nil,
+            keyEquivalent: ""
+        )
+        recoveryItem.isEnabled = false
+        recoveryItem.isHidden = true
+        menu.addItem(recoveryItem)
         menu.addItem(.separator())
 
         let openItem = NSMenuItem(
@@ -1046,6 +1070,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         )
         testNotificationItem.target = self
         menu.addItem(testNotificationItem)
+
+        let launchAtLoginItem = NSMenuItem(
+            title: "Launch at Login",
+            action: #selector(launchAtLoginMenuAction(_:)),
+            keyEquivalent: ""
+        )
+        launchAtLoginItem.target = self
+        menu.addItem(launchAtLoginItem)
         menu.addItem(.separator())
 
         let hostLogItem = NSMenuItem(
@@ -1101,6 +1133,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         statusQuitItem = quitItem
         statusNotificationsItem = notificationsItem
         statusTestNotificationItem = testNotificationItem
+        statusLaunchAtLoginItem = launchAtLoginItem
+        statusRecoveryItem = recoveryItem
         statusItem = item
         refreshMenuBarPresentation()
     }
@@ -1125,8 +1159,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard phase == .ready || phase == .failed else { return }
         guard !menuBarProbeInFlight, let config else { return }
         menuBarProbeInFlight = true
-        probeHealth(config, timeout: 1.0) { [weak self] _ in
-            self?.menuBarProbeInFlight = false
+        let probeEpoch = menuBarHealthEpoch
+        probeHealth(config, timeout: 1.0) { [weak self] result in
+            guard let self else { return }
+            self.menuBarProbeInFlight = false
+            // Ignore a probe that started before a lifecycle epoch change.
+            guard self.menuBarHealthEpoch == probeEpoch else { return }
+            self.observeHealthForRecovery(result)
         }
         pollNativeNotificationsIfNeeded()
     }
@@ -1137,6 +1176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         refreshMenuBarHealthFromProbe()
         refreshQuickChatContext()
         refreshNativeNotificationPermissionStatus()
+        refreshLaunchAtLoginStatus()
     }
 
     private func currentRuntimeReadout() -> RuntimeReadout {
@@ -1185,6 +1225,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         statusTestNotificationItem?.isEnabled = didFinishLaunching && !allowTermination
             && !pendingTermination && !isStopping && nativeNotificationsOptIn
             && nativeNotificationAuthorization.allowsDelivery
+        statusLaunchAtLoginItem?.title = launchAtLoginMenuTitle()
+        statusLaunchAtLoginItem?.state = launchAtLoginMenuState()
+        statusLaunchAtLoginItem?.isEnabled = didFinishLaunching && !allowTermination
+            && !pendingTermination && !isStopping && !launchAtLoginActionInFlight
+            && (launchAtLoginStatus != .unavailable || launchAtLoginError != nil)
+        let recoveryTitle = automaticRecoveryMenuTitle()
+        statusRecoveryItem?.title = recoveryTitle ?? ""
+        statusRecoveryItem?.isHidden = recoveryTitle == nil
     }
 
     // MARK: - Menu bar actions
@@ -1241,6 +1289,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private func beginRestart(config: RuntimeConfig) {
         guard canRestartRuntime, !isStopping, !pendingTermination,
               !allowTermination, !alertIsVisible, operationToken == nil else { return }
+        resetAutomaticRecoveryState(forgetHealthyRuntime: true)
         HostLog.shared.write("menu bar restart requested")
         resetQuickChatContextReads()
         menuBarHealthEpoch += 1
@@ -1454,6 +1503,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case .unhealthy:
             menuBarHealth = .unavailable
         }
+        if case .healthy(_) = result, phase == .ready {
+            automaticRecoveryHadHealthyRuntime = true
+        }
     }
 
     private func validateHealth(data: Data?, http: HTTPURLResponse, config: RuntimeConfig) -> HealthResult {
@@ -1495,6 +1547,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard !allowTermination, !isStopping, !pendingTermination else { return }
         guard phase != .ensuring, !alertIsVisible else { return }
         resetQuickChatContextReads()
+        if automaticRecoveryWaiting {
+            // An explicit Open Shall / activation during backoff runs the
+            // pending attempt now; the same bounded budget still applies.
+            automaticRecoveryGeneration += 1
+            automaticRecoveryWaiting = false
+            automaticRecoveryInFlight = true
+            automaticRecoveryPausedBySession = false
+        } else if automaticRecoveryPausedBySession {
+            // Unlock/activation resumes the paused bounded recovery instead of
+            // starting a fresh budget or a modal failure path. Still locked:
+            // do not start anything.
+            guard !systemSessionIsLocked() else {
+                automaticRecoverySuspendedForSession = true
+                return
+            }
+            automaticRecoveryGeneration += 1
+            automaticRecoveryPausedBySession = false
+            automaticRecoverySuspendedForSession = false
+            automaticRecoveryInFlight = true
+        } else if !automaticRecoveryInFlight {
+            resetAutomaticRecoveryForManualEnsure()
+        }
 
         if reloadConfiguration {
             config = nil
@@ -1670,6 +1744,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
         operationToken = nil
         lastStartupFailureMessage = nil
+        if automaticRecoveryInFlight || automaticRecoveryWaiting || automaticRecoveryFailures > 0 {
+            noteAutomaticRecoveryRecovered()
+        }
+        automaticRecoveryHadHealthyRuntime = true
         if reloadWorkspace || !hasLoadedWorkspace {
             loadWorkspace()
         } else {
@@ -1698,6 +1776,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             beginStop(config: config)
             return
         }
+        if automaticRecoveryInFlight {
+            // The bounded automatic retry loop owns this failure: no modal
+            // alert, no unbounded retry. It schedules the next backoff or stops.
+            operationToken = nil
+            noteAutomaticRecoveryAttemptFailed(message)
+            return
+        }
         operationToken = nil
         phase = .failed
         HostLog.shared.write("ensure failure: \(clipped(message, limit: 800))")
@@ -1715,6 +1800,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             return .terminateNow
         }
         HostLog.shared.write("termination requested")
+        resetAutomaticRecoveryState(forgetHealthyRuntime: true)
         closeQuickChatPanel(restoreFocus: false)
         if isStopping {
             return .terminateLater
@@ -1755,6 +1841,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     private func beginStop(config: RuntimeConfig) {
         guard !isStopping else { return }
+        resetAutomaticRecoveryState(forgetHealthyRuntime: true)
         resetQuickChatContextReads()
         menuBarHealthEpoch += 1
         isStopping = true
@@ -2662,6 +2749,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
                 object: nil
             )
         }
+        // The same lock/sleep signals also pause pending automatic recovery.
+        for name in [
+            NSWorkspace.sessionDidResignActiveNotification,
+            NSWorkspace.screensDidSleepNotification,
+            NSWorkspace.willSleepNotification,
+            NSWorkspace.didWakeNotification,
+            NSWorkspace.sessionDidBecomeActiveNotification,
+        ] {
+            center.addObserver(
+                self,
+                selector: #selector(workspaceSessionActivityChangedForRecovery(_:)),
+                name: name,
+                object: nil
+            )
+        }
         WKWebsiteDataStore.default().httpCookieStore.add(self)
     }
 
@@ -3284,6 +3386,158 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         )
     }()
 
+    // MARK: - V6.4 D05 opt-in Launch at Login (ServiceManagement SMAppService.mainApp)
+
+    // Default off: a missing UserDefaults key is false and launch only reads
+    // the stored opt-in plus the OS status. Only the explicit status-bar menu
+    // action may register or unregister the main app as a login item.
+    private static let launchAtLoginOptInDefaultsKey = "shall.launchAtLogin.optIn"
+    private static let loginItemsSettingsURLString =
+        "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"
+
+    private var launchAtLoginOptIn = false
+    private var launchAtLoginStatus: LaunchAtLoginStatus = .notRegistered
+    private var launchAtLoginActionInFlight = false
+    private var launchAtLoginError: String?
+
+    /// Read-only at launch and on every menu open: stored opt-in default off,
+    /// then the real SMAppService.mainApp.status. Never registers or prompts.
+    private func configureLaunchAtLogin() {
+        launchAtLoginOptIn = UserDefaults.standard.bool(
+            forKey: Self.launchAtLoginOptInDefaultsKey
+        )
+        refreshLaunchAtLoginStatus()
+    }
+
+    private func currentLaunchAtLoginStatus() -> LaunchAtLoginStatus {
+        if #available(macOS 13.0, *) {
+            switch SMAppService.mainApp.status {
+            case .enabled:
+                return .enabled
+            case .requiresApproval:
+                return .needsApproval
+            case .notRegistered:
+                return .notRegistered
+            case .notFound:
+                return .unavailable
+            @unknown default:
+                return .unavailable
+            }
+        }
+        return .unavailable
+    }
+
+    private func refreshLaunchAtLoginStatus() {
+        launchAtLoginStatus = currentLaunchAtLoginStatus()
+        refreshMenuBarPresentation()
+    }
+
+    private func launchAtLoginMenuTitle() -> String {
+        if launchAtLoginError != nil { return "Launch at Login: Error — View…" }
+        switch launchAtLoginStatus {
+        case .enabled: return "Disable Launch at Login"
+        case .notRegistered: return "Launch at Login"
+        case .needsApproval: return "Launch at Login: Needs Approval — Open System Settings…"
+        case .unavailable: return "Launch at Login: Unavailable"
+        }
+    }
+
+    private func launchAtLoginMenuState() -> NSControl.StateValue {
+        if launchAtLoginError != nil { return .off }
+        switch launchAtLoginStatus {
+        case .enabled: return .on
+        case .needsApproval: return .mixed
+        case .notRegistered, .unavailable: return .off
+        }
+    }
+
+    /// The only control that can change the login-item registration. Every
+    /// state is read back from SMAppService.mainApp.status afterwards.
+    @objc private func launchAtLoginMenuAction(_ sender: Any?) {
+        guard didFinishLaunching, !allowTermination, !isStopping,
+              !pendingTermination, !launchAtLoginActionInFlight else { return }
+        if launchAtLoginError != nil {
+            presentLaunchAtLoginError()
+            return
+        }
+        switch launchAtLoginStatus {
+        case .enabled:
+            disableLaunchAtLogin()
+        case .notRegistered:
+            enableLaunchAtLogin()
+        case .needsApproval:
+            openLoginItemsSettings()
+        case .unavailable:
+            HostLog.shared.write("launch at login unavailable: SMAppService.mainApp status is notFound")
+        }
+    }
+
+    private func enableLaunchAtLogin() {
+        guard #available(macOS 13.0, *) else { return }
+        guard !launchAtLoginActionInFlight else { return }
+        launchAtLoginActionInFlight = true
+        launchAtLoginError = nil
+        HostLog.shared.write("launch at login register requested by explicit owner action")
+        do {
+            try SMAppService.mainApp.register()
+            launchAtLoginOptIn = true
+            UserDefaults.standard.set(true, forKey: Self.launchAtLoginOptInDefaultsKey)
+        } catch {
+            launchAtLoginError = error.localizedDescription
+            HostLog.shared.write(
+                "launch at login registration failed: \(clipped(error.localizedDescription, limit: 300))"
+            )
+        }
+        launchAtLoginActionInFlight = false
+        refreshLaunchAtLoginStatus()
+        if launchAtLoginError != nil { presentLaunchAtLoginError() }
+    }
+
+    private func disableLaunchAtLogin() {
+        guard #available(macOS 13.0, *) else { return }
+        guard !launchAtLoginActionInFlight else { return }
+        launchAtLoginActionInFlight = true
+        launchAtLoginError = nil
+        HostLog.shared.write("launch at login unregister requested by explicit owner action")
+        do {
+            try SMAppService.mainApp.unregister()
+            launchAtLoginOptIn = false
+            UserDefaults.standard.set(false, forKey: Self.launchAtLoginOptInDefaultsKey)
+        } catch {
+            launchAtLoginError = error.localizedDescription
+            HostLog.shared.write(
+                "launch at login unregistration failed: \(clipped(error.localizedDescription, limit: 300))"
+            )
+        }
+        launchAtLoginActionInFlight = false
+        refreshLaunchAtLoginStatus()
+        if launchAtLoginError != nil { presentLaunchAtLoginError() }
+    }
+
+    private func openLoginItemsSettings() {
+        guard let url = URL(string: Self.loginItemsSettingsURLString) else { return }
+        HostLog.shared.write("opening System Settings for login items")
+        _ = NSWorkspace.shared.open(url)
+    }
+
+    private func presentLaunchAtLoginError() {
+        guard let description = launchAtLoginError else { return }
+        HostLog.shared.write("launch at login error surfaced to the owner")
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Launch at Login could not be changed"
+        alert.informativeText = description +
+            "\n\nThe app did not change the login item. You can manage Login Items in " +
+            "System Settings → General → Login Items."
+        alert.addButton(withTitle: "Open Login Items…")
+        alert.addButton(withTitle: "OK")
+        if alert.runModal() == .alertFirstButtonReturn {
+            openLoginItemsSettings()
+        }
+        launchAtLoginError = nil
+        refreshLaunchAtLoginStatus()
+    }
+
     // MARK: - V6.4 native notifications (opt-in, generic title-only)
 
     // One fixed generic notification kind. Nothing from an in-app notification
@@ -3619,6 +3873,255 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private var nativeNotificationPrimed = false
     private var nativeNotificationSeenIds: Set<String> = []
     private var nativeNotificationProjectId: String?
+
+    // MARK: - V6.4 D07 bounded automatic runtime crash recovery
+
+    // Three canonical start attempts per outage, with 2 s / 4 s / 8 s backoff.
+    // Recovery only runs after a healthy runtime was verified in this app run
+    // and is cancelled by an intentional Quit/Stop, a manual Restart or a
+    // locked or inactive login session. No new timer, process or runtime is introduced:
+    // the single UI timer observes health loss and the existing ensure flow
+    // (health re-probe, then canonical CLI start) performs each attempt.
+    private static let automaticRecoveryMaxAttempts = 3
+    private static let automaticRecoveryBackoffSeconds: [TimeInterval] = [2.0, 4.0, 8.0]
+
+    private var automaticRecoveryFailures = 0
+    private var automaticRecoveryInFlight = false
+    private var automaticRecoveryWaiting = false
+    private var automaticRecoveryExhausted = false
+    private var automaticRecoveryHadHealthyRuntime = false
+    private var automaticRecoverySuspendedForSession = false
+    private var automaticRecoveryPausedBySession = false
+    private var automaticRecoveryLastFailure: String?
+    private var automaticRecoveryGeneration = 0
+
+    /// Called from the one existing 5-second UI timer's probe completion.
+    /// A loss is actionable only after this app run verified a healthy runtime
+    /// and only while the host is ready (not starting, stopping or quitting).
+    private func observeHealthForRecovery(_ result: HealthResult) {
+        guard case .unhealthy = result else {
+            if phase == .ready { automaticRecoveryHadHealthyRuntime = true }
+            return
+        }
+        guard phase == .ready, didFinishLaunching, !allowTermination, !isStopping,
+              !pendingTermination, !alertIsVisible else { return }
+        guard automaticRecoveryHadHealthyRuntime, !automaticRecoveryExhausted,
+              !automaticRecoveryWaiting, !automaticRecoveryInFlight else { return }
+        guard !automaticRecoverySuspendedForSession, !systemSessionIsLocked() else {
+            HostLog.shared.write("automatic recovery skipped: the session is locked or inactive")
+            return
+        }
+        HostLog.shared.write("health loss observed for a previously healthy runtime")
+        armAutomaticRecovery()
+    }
+
+    /// Honest status-bar readout: nil keeps the item hidden.
+    private func automaticRecoveryMenuTitle() -> String? {
+        if automaticRecoveryExhausted {
+            return "Recovery: stopped after \(Self.automaticRecoveryMaxAttempts) attempts — use Restart Shall"
+        }
+        if automaticRecoveryPausedBySession && !automaticRecoveryInFlight {
+            return "Recovery: paused while the session is locked"
+        }
+        if automaticRecoveryWaiting {
+            return "Recovery: attempt \(automaticRecoveryFailures + 1) of " +
+                "\(Self.automaticRecoveryMaxAttempts) scheduled…"
+        }
+        if automaticRecoveryInFlight {
+            return "Recovery: attempt \(automaticRecoveryFailures + 1) of " +
+                "\(Self.automaticRecoveryMaxAttempts) in progress…"
+        }
+        return nil
+    }
+
+    /// Schedules the next bounded attempt after 2 s, 4 s or 8 s. Uses the same
+    /// main queue already used by the bounded health retry; no new timer.
+    private func armAutomaticRecovery() {
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              !alertIsVisible, config != nil else { return }
+        guard automaticRecoveryHadHealthyRuntime, !automaticRecoveryExhausted,
+              !automaticRecoveryWaiting, !automaticRecoveryInFlight else { return }
+        guard automaticRecoveryFailures < Self.automaticRecoveryMaxAttempts else {
+            automaticRecoveryExhausted = true
+            refreshMenuBarPresentation()
+            return
+        }
+        guard !automaticRecoverySuspendedForSession, !systemSessionIsLocked() else {
+            HostLog.shared.write("automatic recovery not armed: the session is locked or inactive")
+            return
+        }
+        let delay = Self.automaticRecoveryBackoffSeconds[automaticRecoveryFailures]
+        automaticRecoveryGeneration += 1
+        let generation = automaticRecoveryGeneration
+        automaticRecoveryWaiting = true
+        // Moving to .failed makes the menu readout honest, keeps the existing
+        // Restart/Open menu gates available, and stops the timer from arming a
+        // second overlapping attempt. No alert sheet is presented here.
+        phase = .failed
+        showOverlay(
+            "The local runtime is unavailable. Automatic recovery attempt " +
+            "\(automaticRecoveryFailures + 1) of \(Self.automaticRecoveryMaxAttempts) " +
+            "starts in \(Int(delay)) seconds…",
+            busy: false
+        )
+        HostLog.shared.write(
+            "automatic recovery armed attempt=\(automaticRecoveryFailures + 1) delaySeconds=\(Int(delay))"
+        )
+        refreshMenuBarPresentation()
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            self?.runAutomaticRecoveryAttempt(generation: generation)
+        }
+    }
+
+    private func runAutomaticRecoveryAttempt(generation: Int) {
+        guard generation == automaticRecoveryGeneration, automaticRecoveryWaiting else { return }
+        automaticRecoveryWaiting = false
+        guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination,
+              !alertIsVisible, !automaticRecoveryExhausted,
+              automaticRecoveryHadHealthyRuntime, config != nil else {
+            HostLog.shared.write("automatic recovery cancelled: the host is no longer eligible")
+            refreshMenuBarPresentation()
+            return
+        }
+        if automaticRecoverySuspendedForSession || systemSessionIsLocked() {
+            automaticRecoveryPausedBySession = true
+            automaticRecoverySuspendedForSession = true
+            showOverlay(
+                "Automatic recovery is paused while the session is locked. " +
+                "It resumes after unlock.",
+                busy: false
+            )
+            HostLog.shared.write("automatic recovery paused: the session is locked or inactive")
+            refreshMenuBarPresentation()
+            return
+        }
+        guard phase != .ensuring, operationToken == nil, activeCLI == nil else { return }
+        automaticRecoveryInFlight = true
+        HostLog.shared.write(
+            "automatic recovery attempt \(automaticRecoveryFailures + 1) of " +
+            "\(Self.automaticRecoveryMaxAttempts): health re-check then canonical start"
+        )
+        // Reuse the one existing ensure flow. It re-probes health first, so a
+        // runtime that came back on its own is reused; only a still-unhealthy
+        // probe runs the canonical start CLI through startRuntime.
+        beginEnsure(reloadConfiguration: false)
+    }
+
+    private func noteAutomaticRecoveryAttemptFailed(_ message: String) {
+        automaticRecoveryInFlight = false
+        automaticRecoveryFailures += 1
+        automaticRecoveryLastFailure = clipped(message, limit: 400)
+        HostLog.shared.write(
+            "automatic recovery attempt \(automaticRecoveryFailures) failed; " +
+            "detail=\(clipped(message, limit: 400))"
+        )
+        guard automaticRecoveryFailures < Self.automaticRecoveryMaxAttempts else {
+            automaticRecoveryExhausted = true
+            automaticRecoveryWaiting = false
+            automaticRecoveryGeneration += 1
+            phase = .failed
+            showOverlay(
+                "Automatic recovery stopped after \(Self.automaticRecoveryMaxAttempts) attempts. " +
+                "Use Restart Shall or Open Shall from the menu bar to try again.",
+                busy: false
+            )
+            HostLog.shared.write("automatic recovery stopped after the bounded attempt limit")
+            refreshMenuBarPresentation()
+            return
+        }
+        if automaticRecoverySuspendedForSession || systemSessionIsLocked() {
+            automaticRecoveryPausedBySession = true
+            automaticRecoverySuspendedForSession = true
+            phase = .failed
+            showOverlay(
+                "Automatic recovery is paused while the session is locked. " +
+                "It resumes after unlock.",
+                busy: false
+            )
+            HostLog.shared.write("automatic recovery paused after a failed attempt: the session is locked")
+            refreshMenuBarPresentation()
+            return
+        }
+        phase = .failed
+        armAutomaticRecovery()
+    }
+
+    private func noteAutomaticRecoveryRecovered() {
+        let failedAttempts = automaticRecoveryFailures
+        automaticRecoveryGeneration += 1
+        automaticRecoveryWaiting = false
+        automaticRecoveryInFlight = false
+        automaticRecoveryExhausted = false
+        automaticRecoveryPausedBySession = false
+        automaticRecoverySuspendedForSession = false
+        automaticRecoveryFailures = 0
+        automaticRecoveryLastFailure = nil
+        HostLog.shared.write("automatic recovery succeeded after \(failedAttempts) failed attempt(s)")
+        refreshMenuBarPresentation()
+    }
+
+    private func resetAutomaticRecoveryState(forgetHealthyRuntime: Bool) {
+        automaticRecoveryGeneration += 1
+        automaticRecoveryWaiting = false
+        automaticRecoveryInFlight = false
+        automaticRecoveryExhausted = false
+        automaticRecoveryPausedBySession = false
+        automaticRecoverySuspendedForSession = false
+        automaticRecoveryFailures = 0
+        automaticRecoveryLastFailure = nil
+        if forgetHealthyRuntime { automaticRecoveryHadHealthyRuntime = false }
+        refreshMenuBarPresentation()
+    }
+
+    /// Explicit host actions get a fresh bounded budget; the healthy-runtime
+    /// precondition is unchanged because the runtime was already verified.
+    private func resetAutomaticRecoveryForManualEnsure() {
+        guard automaticRecoveryWaiting || automaticRecoveryExhausted || automaticRecoveryPausedBySession
+                || automaticRecoveryFailures > 0 else { return }
+        HostLog.shared.write("automatic recovery state reset by an explicit host action")
+        resetAutomaticRecoveryState(forgetHealthyRuntime: false)
+    }
+
+    /// Lock / display-sleep / session-resign cancels a pending backoff; no
+    /// automatic start happens while the session is locked or inactive.
+    @objc private func workspaceSessionActivityChangedForRecovery(_ notification: Notification) {
+        switch notification.name {
+        case NSWorkspace.sessionDidResignActiveNotification,
+             NSWorkspace.screensDidSleepNotification,
+             NSWorkspace.willSleepNotification:
+            automaticRecoverySuspendedForSession = true
+            if automaticRecoveryWaiting {
+                automaticRecoveryGeneration += 1
+                automaticRecoveryWaiting = false
+                automaticRecoveryPausedBySession = true
+                if !automaticRecoveryInFlight {
+                    showOverlay(
+                        "Automatic recovery is paused while the session is locked. " +
+                        "It resumes after unlock.",
+                        busy: false
+                    )
+                }
+                HostLog.shared.write(
+                    "automatic recovery paused: the session became locked or inactive"
+                )
+                refreshMenuBarPresentation()
+            }
+        case NSWorkspace.didWakeNotification,
+             NSWorkspace.sessionDidBecomeActiveNotification:
+            automaticRecoverySuspendedForSession = false
+            resumeAutomaticRecoveryAfterSessionReturns()
+        default:
+            break
+        }
+    }
+
+    private func resumeAutomaticRecoveryAfterSessionReturns() {
+        guard automaticRecoveryPausedBySession, !automaticRecoveryInFlight,
+              !systemSessionIsLocked() else { return }
+        automaticRecoveryPausedBySession = false
+        HostLog.shared.write("automatic recovery resuming after the session became active")
+        armAutomaticRecovery()
+    }
 }
 
 // --check-config is a pure configuration/validation entry point used for
