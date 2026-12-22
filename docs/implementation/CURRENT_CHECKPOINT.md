@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-286 — Round 83: real local Ollama queue/Goal E2E (Pong!, round 1/25, verified 100%); 1954 tests
+
+**Status: goal round 83; V6.5/V6.4 active; counts 11P/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w193 (`75d3973`): opt-in SHALL_V65_REAL_MODEL_QUEUE_E2E real run via default runPromptRun + real scheduler + temp auth runtime + loopback IdP; qwen2.5:0.5b installed synced tags; Goal draft→active 0/25; ask prompt queued→running→completed attempts1; output "Pong!" (real), steps Goal dispatch claimed round1/25 + local Ollama chat answered, no work_items/tools; goal roundsUsed1 remaining24 one event; explicit /evidence+/verify reaches 100% (test-attested not automatic); cleanup unloadModel→/api/ps [] tags4, temp removed. 1/1 pass in main 4.7s. Limits one run/model/no UI/ask only; execute/autonomous/tools not real-model; queue edit/delete/send-now not re-driven live. Full suite **1954 tests, 1925 pass, 0 fail, 29 skipped**. No active workers.
+
 ## CP-2026-12-22-285 — Round 82 final: draft race fix + registers + DMG + 26/26 opt-in sweep at c3dc762; 1953 tests
 
 **Status: goal round 82 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
