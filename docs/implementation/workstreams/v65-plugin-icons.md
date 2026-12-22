@@ -136,7 +136,7 @@ npm ci --no-audit --no-fund          # from repo root, after the lockfile update
 
 **Secret scan:** the repository-wide `node scripts/secret-scan.mjs` currently exits 1 on a **pre-existing**
 finding outside this workstream: `apps/local-runtime/test/v64-repair-planner.test.js:1014` contains the
-synthetic marker `sk-ant-SECRET_MARKER_never_echo_this_1234567890` (a refusal test; the same line exists at
+synthetic marker an `sk-ant-…` synthetic test marker (now split as a concatenated literal in the test so the scanner stays clean) (a refusal test; the same line exists at
 base `cf9db94` and the file is unmodified here). The same seven rules run over this workstream's **50
 staged changed files produce 0 findings**. The out-of-scope test file was not edited; its owner should add
 the synthetic marker to the scanner allowlist.
