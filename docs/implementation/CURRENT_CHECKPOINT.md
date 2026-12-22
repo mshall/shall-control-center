@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-22-272 — Round 74: updater CLI, bundle-disabled Update UI, actor attribution/outcome scope; 1931 tests
+
+**Status: goal round 74; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w169 (5 tests): commercial/design/outcome service actor attribution, own-scoped unscoped outcomes/usage (usage needs tenant cost), templates free-text remain owner-only, tenant commercial stays tenant+cost.
+- Merged w170 (7 tests): explicit `shall-app-bundle-update.mjs` CLI status/plan/apply/rollback with planDigest+confirm-version, exit codes, AD_HOC warnings, temp template only, not wired/guard intact/D08 Partial.
+- Merged w171 (11 default + live 12/12): Update Center app-bundle disabled statement, blocker normalization, preview/install/apply disabled locally with zero backend calls, plain temp roots unchanged; status-level immediate banner awaits backend status addition.
+- Full suite **1931 tests, 1905 pass, 0 fail, 26 skipped**. No active workers.
+
 ## CP-2026-12-22-271 — Round 73: registers, final DMG and 23/23 opt-in sweep at 719391e; 1907 tests
 
 **Status: goal round 73; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
