@@ -51,6 +51,25 @@ const sectionLines = (value) => Array.isArray(value) ? value.filter(Boolean) : t
 export class SpecService {
   constructor(db) { this.db = db; this.missions = new MissionService(db); }
   #row(id) { return this.db.prepare('SELECT * FROM specifications WHERE id = ?').get(id) ?? null; }
+  // APPROVE used to accept only the literal legacy actor sentinel `owner`.
+  // A verified session principal is now accepted when the HTTP authorization
+  // layer has already granted the w58 `approve` action on this row's own
+  // project and passes that decision as an explicit principal context:
+  //   { allowed: true, action: 'approve', projectId, userId, accountId }
+  // Without such a context the legacy sentinel rule is unchanged. The actor
+  // recorded as approved_by / changed_by is the verified user id, never a
+  // literal owner string supplied for a non-owner session.
+  #approvedBy(row, actor, approval) {
+    if (actor === 'owner') return 'owner';
+    if (!approval || typeof approval !== 'object' || Array.isArray(approval)) return null;
+    if (approval.allowed !== true || approval.action !== 'approve') return null;
+    if (typeof approval.projectId !== 'string' || approval.projectId !== row.project_id) return null;
+    if (typeof approval.userId !== 'string' || !approval.userId.trim()) return null;
+    if (actor !== approval.userId) return null;
+    if (approval.accountId !== undefined
+      && (typeof approval.accountId !== 'string' || !approval.accountId.trim())) return null;
+    return actor;
+  }
   #requirements(id) {
     return this.db.prepare('SELECT id, spec_id, project_id, requirement_key, wording, classification, section, created_at, updated_at FROM spec_requirements WHERE spec_id = ? ORDER BY created_at ASC, rowid ASC').all(id).map((r) => ({
       id: r.id, specId: r.spec_id, projectId: r.project_id, key: r.requirement_key, wording: r.wording, classification: r.classification, section: r.section ?? null, createdAt: r.created_at, updatedAt: r.updated_at,
@@ -126,20 +145,22 @@ export class SpecService {
     this.#snapshot(this.#row(id), actor || 'owner', 'edited');
     return this.get(id);
   }
-  transition(id, { to, actor = 'owner', note = null, evidence = null } = {}) {
+  transition(id, { to, actor = 'owner', note = null, evidence = null, approval = null } = {}) {
     const row = this.#row(id); if (!row) throw new Error('spec not found');
     if (!STATUSES.includes(to)) throw new Error(`invalid spec status: ${to}`);
     if (!TRANSITIONS[row.status]?.includes(to)) throw new Error(`invalid spec transition ${row.status} → ${to}`);
     const noteText = text(note, 'note', 2000); const evidenceText = text(evidence, 'evidence', 8000);
     const reqs = this.#requirements(id);
+    let approver = null;
     if (to === 'APPROVE') {
-      if (actor !== 'owner') throw new Error('specification approval requires the owner');
+      approver = this.#approvedBy(row, actor, approval);
+      if (!approver) throw new Error('specification approval requires the owner or an authorized project approver');
       if (reqs.filter((r) => r.classification === 'unresolved_decision').length) throw new Error('resolve all unresolved_decision requirements or move them out_of_scope before approval');
       if (!reqs.some((r) => r.classification === 'owner_requested')) throw new Error('approval requires at least one owner_requested requirement');
     }
     if (to === 'VERIFY' && !evidenceText) throw new Error('VERIFY requires evidence');
     const at = now(); const version = row.version + 1;
-    if (to === 'APPROVE') this.db.prepare('UPDATE specifications SET status=?, version=?, approved_by=?, approved_at=?, updated_at=? WHERE id=?').run(to, version, actor, at, at, id);
+    if (to === 'APPROVE') this.db.prepare('UPDATE specifications SET status=?, version=?, approved_by=?, approved_at=?, updated_at=? WHERE id=?').run(to, version, approver, at, at, id);
     else this.db.prepare('UPDATE specifications SET status=?, version=?, evidence=COALESCE(?, evidence), updated_at=? WHERE id=?').run(to, version, evidenceText, at, id);
     this.#snapshot(this.#row(id), actor || 'owner', noteText || `status ${row.status} → ${to}`);
     return this.get(id);

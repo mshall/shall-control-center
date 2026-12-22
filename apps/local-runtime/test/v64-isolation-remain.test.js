@@ -673,11 +673,11 @@ test('V6.4 A05 follow-up: knowledge routes require the owning project and attrib
 
 // ---------------------------------------------------------------------------
 // 4. Smart specs: explicit project read/write, unscoped list filtered before
-//    its LIMIT 300, and APPROVE still owner-only because the service requires
-//    the literal legacy actor sentinel `owner`.
+//    its LIMIT 300, and APPROVE through w58 project `approve` for a non-owner
+//    (org_owner B), recorded with B's verified user id.
 // ---------------------------------------------------------------------------
 
-test('V6.4 A05 follow-up: spec routes are project-authorized, the unscoped list is filtered before LIMIT, APPROVE stays owner-only', async () => {
+test('V6.4 A05 follow-up: spec routes are project-authorized, the unscoped list is filtered before LIMIT, APPROVE needs project approve', async () => {
   const provider = await startIdp();
   try {
     await withIsolationRuntime(provider, async (runtime) => {
@@ -744,7 +744,8 @@ test('V6.4 A05 follow-up: spec routes are project-authorized, the unscoped list 
       assert.equal(spoof.status, 404);
       assert.equal(db.prepare('SELECT title FROM specifications WHERE id = ?').get(specA.id).title, 'W120 A spec');
 
-      // B: DRAFT -> REVIEW (write), then APPROVE is 403 owner-only.
+      // B: DRAFT -> REVIEW (write), then APPROVE is allowed because B is
+      // org_owner and holds w58 project `approve` on its own project.
       const review = await requestWithCookie(runtime.app, 'POST', `/api/v1/specs/${specB.id}/transition`, {
         cookie: accounts.other.cookie, body: { projectId: secondProject, to: 'REVIEW' },
       });
@@ -753,11 +754,13 @@ test('V6.4 A05 follow-up: spec routes are project-authorized, the unscoped list 
       await assertAuthzDenied(await requestWithCookie(runtime.app, 'POST', `/api/v1/specs/${specA.id}/transition`, {
         cookie: accounts.other.cookie, body: { projectId: ownerProject, to: 'REVIEW' },
       }), 'B transitions A spec');
-      const approveDenied = await requestWithCookie(runtime.app, 'POST', `/api/v1/specs/${specB.id}/transition`, {
+      const approveOwn = await requestWithCookie(runtime.app, 'POST', `/api/v1/specs/${specB.id}/transition`, {
         cookie: accounts.other.cookie, body: { projectId: secondProject, to: 'APPROVE' },
       });
-      assert.equal(approveDenied.status, 403);
-      assert.equal((await approveDenied.json()).code, 'authz/forbidden');
+      assert.equal(approveOwn.status, 200, await approveOwn.clone().text());
+      const approvedB = await approveOwn.json();
+      assert.equal(approvedB.status, 'APPROVE');
+      assert.equal(approvedB.approvedBy, accounts.second.userId);
       assert.equal((await getWithCookie(runtime.app, `/api/v1/specs/${specB.id}`, accounts.other.cookie)).status, 200);
 
       // The instance owner keeps the legacy APPROVE path working.
