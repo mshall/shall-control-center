@@ -1,0 +1,313 @@
+{
+  "kind": "v7-schedules-ui-live-e2e",
+  "startedAt": "2026-12-22T15:34:49.099Z",
+  "finishedAt": "2026-12-22T15:34:55.320Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 50158,
+    "schedulerStarted": false
+  },
+  "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+  "seams": {
+    "scheduleNow": "injected clock (same clock as v7Now); tick() is invoked directly; autoStartScheduler is false",
+    "v7Now": "injected clock so the pre-existing V7 cards read cleanly",
+    "v7HostResourceFacts": "deterministic host facts so the pre-existing w220 V7 Controls card loads cleanly",
+    "v7HardwareJobs": "one queued fixture job seam",
+    "v7HardwareLoadedModels": "no loaded models seam",
+    "v7MissionTimezone": "UTC"
+  },
+  "checks": {
+    "signIn": {
+      "signedIn": true,
+      "workspaceIdFromRoute": "w_e22ede86dbe6f82d",
+      "testMode": true
+    },
+    "seed": {
+      "workspaceId": "w_e22ede86dbe6f82d",
+      "seedId": "sched_6c456f7ddbbab9499d877340",
+      "seedStart": "2026-12-22T15:39:49.128Z",
+      "tickSummary": {
+        "now": "2026-12-23T15:39:00.500Z",
+        "schedules": 1,
+        "scanned": 0,
+        "due": 1,
+        "queued": 1,
+        "missed": 0,
+        "expired": 0,
+        "skippedOverlap": 0,
+        "superseded": 0,
+        "catchUps": 0,
+        "runsQueued": 1,
+        "truncated": 0
+      },
+      "runCount": 1,
+      "runStatus": "queued",
+      "events": [
+        "created",
+        "queued"
+      ]
+    },
+    "searchAndNav": {
+      "legacy": 20,
+      "v7Controls": 1,
+      "v7Data": 1,
+      "v7Mission": 1,
+      "schedules": 1,
+      "canonicalCards": 15,
+      "group": true,
+      "ownerNote": "Owner-only. Only the instance owner can read or change schedules. Other signed-in accounts are shown the owner-only block and no request is sent once the account is identified as a non-owner; server 401/403 responses clear all schedule state.",
+      "search": {
+        "cardVisible": true,
+        "navVisible": true,
+        "accountHidden": true,
+        "status": "1 matching settings panel",
+        "navStatus": "1 of 21 matching",
+        "searchFocused": true
+      },
+      "navClickFocusedSchedules": true
+    },
+    "seededView": {
+      "rowCount": 1,
+      "status": "active",
+      "title": "W231 seeded nightly archive",
+      "timezone": "UTC",
+      "recurrence": "every 1 day(s) at 15:39 (schedule-local)",
+      "nextCount": 3,
+      "nextIds": [
+        "occ_97286ddf9e30f8bb5fc8ef8c8654fe2b",
+        "occ_f450b12bb9cf09c299e6cf60ebc2dc48",
+        "occ_e16e2b30a65e43bacbdbd94078de79e0"
+      ],
+      "hasPause": true,
+      "hasSkip": true,
+      "hasHistory": true,
+      "webhookInputs": 0,
+      "text": "\n      \n        active\n        W231 seeded nightly archive\n        sched_6c456f7ddbbab9499d877340\n        revision 1\n        safe\n      \n      \n        Workspacew_e22ede86dbe6f82d · workspace-scoped (no project)\n        TimezoneUTC\n        Recurrenceevery 1 day(s) at 15:39 (schedule-local)\n        StartsDec 22, 07:39 PM · 2026-12-22T15:39:49.128Z\n        Expiresno expiry\n        Quiet hoursnone\n        Overlap policyskip\n        Failure policyretry · max retries 2\n        Missed runscatch_up_once\n        Pause reason—\n        InstructionsW231 seeded schedule — read-only synthetic.\n        Webhooknot a field in this runtime's schedule API — no webhook destination is stored or shown\n      \n      \n        Next occurrences (3 returned)\n        \n      2026-12-24 15:39:00 UTC offset 0 min · UTC · persisted: pending\n      nominalAt 2026-12-24T15:39:00.000Z · scheduledFor 2026-12-24T15:39:00.000Z · local scheduled 2026-12-24 15:39:00\n    \n      2026-12-25 15:39:00 UTC offset 0 min · UTC · persisted: pending\n      nominalAt 2026-12-25T15:39:00.000Z · scheduledFor 2026-12-25T15:39:00.000Z · local scheduled 2026-12-25 15:39:00\n    \n      2026-12-26 15:39:00 UTC offset 0 min · UTC · persisted: pending\n      nominalAt 2026-12-26T15:39:00.000Z · scheduledFor 2026-12-26T15:39:00.000Z · local scheduled 2026-12-26 15:39:00\n    \n      \n      Pause…Skip next…EditHistoryDelete…\n    "
+    },
+    "seededHistory": {
+      "events": [
+        "queued",
+        "created"
+      ],
+      "runs": 1,
+      "runStatuses": [
+        "queued"
+      ],
+      "counts": "status active · revision 1 · events 2 · occurrences 4 · runs 1 · loaded Dec 22, 07:34 PM · newest first",
+      "occurrences": 4
+    },
+    "preview": {
+      "status": 200,
+      "request": {
+        "workspaceId": "w_e22ede86dbe6f82d",
+        "timezone": "UTC",
+        "recurrence": {
+          "freq": "daily",
+          "interval": 1,
+          "hour": 1,
+          "minute": 30
+        },
+        "startsAt": "2026-12-23T15:49:00.000Z",
+        "expiresAt": "2027-01-22T15:39:00.000Z",
+        "quietHours": {
+          "start": "01:00",
+          "end": "02:00"
+        },
+        "count": 3
+      },
+      "count": 3,
+      "quietDeferred": true,
+      "localScheduled": "\n      2026-12-24 01:30:00 UTC offset 0 min · UTC · quiet-deferred\n      nominalAt 2026-12-24T01:30:00.000Z · scheduledFor 2026-12-24T02:00:00.000Z · local scheduled 2026-12-24 02:00:00\n     \n      2026-12-25 01:30:00 UTC offset 0 min · UTC · quiet-deferred\n      nominalAt 2026-12-25T01:30:00.000Z · scheduledFor 2026-12-25T02:00:00.000Z · local scheduled 2026-12-25 02:00:00\n     \n      2026-12-26 01:30:00 UTC offset 0 min · UTC · quiet-deferred\n      nominalAt 2026-12-26T01:30:00.000Z · scheduledFor 2026-12-26T02:00:00.000Z · local scheduled 2026-12-26 02:00:00\n    ",
+      "rowsStill": 1,
+      "notice": "Preview computed 3 occurrence(s) for UTC. Nothing was created or changed.",
+      "totalAfterPreview": 1
+    },
+    "create": {
+      "status": 201,
+      "request": {
+        "workspaceId": "w_e22ede86dbe6f82d",
+        "title": "W231 live daily review",
+        "timezone": "UTC",
+        "recurrence": {
+          "freq": "daily",
+          "interval": 1,
+          "hour": 1,
+          "minute": 30
+        },
+        "startsAt": "2026-12-23T15:49:00.000Z",
+        "expiresAt": "2027-01-22T15:39:00.000Z",
+        "quietHours": {
+          "start": "01:00",
+          "end": "02:00"
+        },
+        "actionSafety": "safe",
+        "overlapPolicy": "queue",
+        "failurePolicy": "retry",
+        "failureMaxRetries": 2,
+        "missedRunPolicy": "catch_up_once",
+        "instructions": "W231 synthetic create via the UI."
+      },
+      "newId": "sched_75f3144600efed224d85a0dc",
+      "revision": 1,
+      "nextOccurrences": 3
+    },
+    "update": {
+      "status": 200,
+      "request": {
+        "title": "W231 live daily review (edited)",
+        "timezone": "UTC",
+        "recurrence": {
+          "freq": "daily",
+          "interval": 1,
+          "hour": 1,
+          "minute": 30
+        },
+        "startsAt": "2026-12-23T15:49:00.000Z",
+        "expiresAt": "2027-01-22T15:39:00.000Z",
+        "quietHours": {
+          "start": "01:00",
+          "end": "02:00"
+        },
+        "actionSafety": "safe",
+        "overlapPolicy": "queue",
+        "failurePolicy": "retry",
+        "failureMaxRetries": 2,
+        "missedRunPolicy": "catch_up_once",
+        "instructions": "W231 synthetic create via the UI.",
+        "expectedRevision": 1
+      },
+      "revision": 2,
+      "title": "W231 live daily review (edited)"
+    },
+    "pause": {
+      "status": 200,
+      "request": {
+        "expectedRevision": 2
+      },
+      "revision": 3,
+      "uiStatus": "paused"
+    },
+    "resume": {
+      "status": 200,
+      "request": {
+        "expectedRevision": 3
+      },
+      "revision": 4,
+      "uiStatus": "active"
+    },
+    "skip": {
+      "status": 200,
+      "request": {
+        "occurrenceId": "occ_4286c4889fc4e30c1d2915ff030fdabb",
+        "expectedRevision": 4
+      },
+      "revision": 4,
+      "skipped": "occ_4286c4889fc4e30c1d2915ff030fdabb",
+      "occurrenceStatus": "skipped"
+    },
+    "historyAfterMutations": {
+      "events": [
+        "skipped",
+        "resumed",
+        "paused",
+        "updated",
+        "created"
+      ],
+      "occurrenceStatuses": [
+        "pending",
+        "pending",
+        "pending",
+        "skipped"
+      ],
+      "runsText": "No runs have been queued for this schedule. The runtime does not execute schedule runs in this slice."
+    },
+    "delete": {
+      "status": 200,
+      "request": {
+        "expectedRevision": 4
+      },
+      "deleted": true,
+      "totalAfterDelete": 1,
+      "historyReadable": true
+    },
+    "includeDeleted": {
+      "status": "deleted",
+      "hasDelete": false,
+      "hasPause": false,
+      "hasResume": false,
+      "hasEdit": false,
+      "text": "\n      \n        deleted\n        W231 live daily review (edited)\n        sched_75f3144600efed224d85a0dc\n        revision 5\n        safe\n      \n      \n        Workspacew_e22ede86dbe6f82d · workspace-scoped (no project)\n        TimezoneUTC\n        Recurrenceevery 1 day(s) at 01:30 (schedule-local)\n        StartsDec 23, 07:49 PM · 2026-12-23T15:49:00.000Z\n        ExpiresJan 22, 07:39 PM · 2027-01-22T15:39:00.000Z\n        Quiet hours01:00–02:00 (schedule timezone)\n        Overlap policyqueue\n        Failure policyretry · max retries 2\n        Missed runscatch_up_once\n        Pause reason—\n        InstructionsW231 synthetic create via the UI.\n        Webhooknot a field in this runtime's schedule API — no webhook destination is stored or shown\n      \n      \n        Next occurrences (0 returned)\n        No next occurrences were returned (deleted schedule).\n      \n      Hide history\n    ",
+      "returnedToDefaultList": true
+    },
+    "mobile": {
+      "viewport": "390×844",
+      "collapsedByDefault": true,
+      "toggleOpened": true,
+      "navClickFocusedSchedules": true,
+      "overflow": {
+        "view": 0,
+        "document": 0,
+        "cardWidth": 366,
+        "viewportWidth": 390,
+        "widestCodeOverflow": 0
+      },
+      "formOverflow": {
+        "view": 0,
+        "document": 0,
+        "formWidth": 332,
+        "viewportWidth": 390
+      }
+    },
+    "baselineUpdatesStatus503": 2,
+    "noPageErrors": true,
+    "confirmDialogs": 4
+  },
+  "screenshots": [
+    "v7-schedules-ui-desktop.png",
+    "v7-schedules-ui-desktop-seed-history.png",
+    "v7-schedules-ui-desktop-preview.png",
+    "v7-schedules-ui-desktop-history.png",
+    "v7-schedules-ui-mobile.png",
+    "v7-schedules-ui-mobile-form.png"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Pause schedule “W231 live daily review (edited)” (sched_75f3144600efed224d85a0dc, revision 2)? No new occurrences are materialized until resumed; queued work is not cancelled."
+    },
+    {
+      "type": "confirm",
+      "message": "Resume schedule “W231 live daily review (edited)” (sched_75f3144600efed224d85a0dc, revision 3)? Occurrences that became due while paused are recorded as missed; no backlog is replayed."
+    },
+    {
+      "type": "confirm",
+      "message": "Skip the next occurrence of “W231 live daily review (edited)” at 2026-12-24T01:30:00 (UTC), occurrenceId occ_4286c4889fc4e30c1d2915ff030fdabb, revision 4? A queued run for it is cancelled; the rest of the schedule continues."
+    },
+    {
+      "type": "confirm",
+      "message": "Soft-delete schedule “W231 live daily review (edited)” (sched_75f3144600efed224d85a0dc, revision 4)? Pending and queued occurrences are cancelled, the schedule disappears from the default list and stops future ticks; its history stays readable."
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:50158/api/v1/updates/status",
+    "503 http://127.0.0.1:50158/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
+    "Temp in-memory SQLite + a fresh temp data dir + loopback test IdP. The seeded schedule and the UI-created schedule are synthetic; no real owner data, paid provider, external tool or notification delivery is involved.",
+    "The schedule API exposes no executor and no webhook: nothing here dispatches a prompt, sends a webhook or performs an external write. tick() only materializes a queued run for one real occurrence so history has runs/events to render.",
+    "The UI exposes daily/weekly editing only; hourly/monthly rules (API-supported) are listed/read/actioned but not editable in this simple form. Edit sends PATCH with expectedRevision.",
+    "Only Chromium desktop 1440×900 and mobile 390×844 viewport emulation are covered; no pixel-diff baseline is asserted.",
+    "Pre-existing baseline: Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in a temp runtime without an update root. Those known responses are counted and excluded from the zero-unexpected-error assertion; /api/v1/schedules routes add none."
+  ],
+  "browser": "161.0.8219.4"
+}
