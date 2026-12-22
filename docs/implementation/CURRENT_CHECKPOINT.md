@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-22-251 — Round 53: execution isolation, lock reload UI, resource scheduler wiring; 1662 tests
+
+**Status: goal round 53; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- w116 execution isolation: principal B attribution for execute/prompts/goals, context parent/active user revalidation, claim-time grant recheck blocks revoked/expired before side effects, no owner budget/permission escalation; default-off GoalService shared-actor hook; 3 new tests + 11 related pass. Limits instance provider/shell, no per-user budget, run-start revocation check.
+- w115 auth UI: reload locked overlay from server status, zero protected requests reloaded-lock document, reauth/unlock session rotation, 401/423 boundaries clear late paints, sessions tails/revoke/sign-out-everywhere, 2 UI fixes; 10 default tests (1 skip) + live Chromium 1/1 pass in main, 4 screenshots.
+- w117 resource profiles: scheduler core 14 tests + app env-gated wiring (SHALL_RESOURCE_PROFILE_AWARE=1 default off; adapter persists 0600 state; missing real thermal/power fails safe 1 slot; synthetic caps concurrency without abort); no real OS probe/unload/indexing worker; O02 still partial.
+- Full suite **1662 tests, 1646 pass, 0 fail, 16 skipped**. No active workers.
+
 ## CP-2026-12-22-250 — Full-shell icon Chromium E2E + Discover internal tab fix merged from w114; 1631 tests
 
 **Status: goal round 52; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
