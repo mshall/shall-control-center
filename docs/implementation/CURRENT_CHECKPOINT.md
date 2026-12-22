@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-307 - Owner mobile-command inbox executes submit_prompt once safely; full suite 2407 tests
+
+**Status: active; full suite 2407/2363/0/44; secret scan passed 1319 files 0 findings; no workers.**
+
+- w251 merged (8024b04/7602448): owner APIs GET /api/v1/remote-control/command-inbox, POST command-inbox/:deviceId/:clientCommandId/execute (confirm:true projectId workspaceId) and reject(reason); only pending unexpired size-valid submit_prompt active submit_prompts credential; explicit owner project/workspace/tenant validation; creates prompt through existing owner POST /api/v1/prompts in-process with stable commandId mobile:sha256(deviceId\0clientCommandId); settles receipt executed only after commit; reject receipt rejected not executed reason; approve_scoped/emergency_stop read-only 409; exactly-once concurrent lock + idempotent retry by prompt existence; failure no receipt; UI Command inbox pending owner action rows Execute once/Reject confirm/re-read. 5 fixture + live Chromium 1/1 4 shots. Limits single-process lock/stable idempotency recovery, 24h expiry read-side, newest 200 pending, redacted payload no auto-truncate, no goal/attachment/mode forwarding, phone UI unchanged, legacy owner ack route only blocked in-flight. Lead fixed secret scanner false-positive synthetic Bearer literal in v7-mobile-transport.test.js via split join; scan 0; installed apps rebuild pending latest code.
+
 ## CP-2026-12-22-306 - Remote Control Settings reflects paired transport/link; main suite 2401 tests
 
 **Status: active; full suite 2401/2358/0/43; all independent workers merged.**
