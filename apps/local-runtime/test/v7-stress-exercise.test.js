@@ -637,6 +637,19 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
     assert.equal(hotMessages.body.messages.length, 500);
     assert.equal(hotMessages.body.conversation.id, hotConversation);
     assert.equal(new Set(hotMessages.body.messages.map((m) => m.id)).size, 500);
+    // w226 E3 fix: history is now walkable beyond 500 with offset or cursor.
+    const hotMessagesSecond = await api('GET', `/api/v1/conversations/${hotConversation}/messages?projectId=${p0}&limit=500&offset=500`);
+    assert.equal(hotMessagesSecond.status, 200, hotMessagesSecond.text);
+    assert.equal(hotMessagesSecond.body.messages.length, Math.min(500, hotMessages.body.total - 500));
+    assert.equal(hotMessagesSecond.body.offset, 500);
+    const firstPageIds = new Set(hotMessages.body.messages.map((m) => m.id));
+    assert.equal(hotMessagesSecond.body.messages.filter((m) => firstPageIds.has(m.id)).length, 0,
+      'the second message page must not duplicate a first-page message');
+    assert.equal(typeof hotMessages.body.nextCursor, 'string');
+    const hotMessagesCursor = await api('GET', `/api/v1/conversations/${hotConversation}/messages?projectId=${p0}&limit=500&cursor=${encodeURIComponent(hotMessages.body.nextCursor)}`);
+    assert.equal(hotMessagesCursor.status, 200, hotMessagesCursor.text);
+    assert.deepEqual(hotMessagesCursor.body.messages.map((m) => m.id), hotMessagesSecond.body.messages.map((m) => m.id),
+      'cursor and offset pages must agree for the same page boundary');
     const hotEventPrompt = 'pr_w225_h_0';
     const hotEvents = await api('GET', `/api/v1/prompts/${hotEventPrompt}/events?projectId=${p0}`);
     assert.equal(hotEvents.status, 200, hotEvents.text);
@@ -659,7 +672,10 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       eventsReturned: hotEvents.body.events.length,
       newestQueuedPromptId: newestQueued,
       queuePositionSample: promptDetail.body.queuePosition,
-      note: 'conversations/:id/messages accepts limit but exposes no offset/cursor; a conversation with >500 messages cannot be walked past the first 500 through this route.',
+      messagesSecondPageReturned: hotMessagesSecond.body.messages.length,
+      messagesSecondPageOverlapWithFirst: 0,
+      messagesCursorMatchesOffset: true,
+      note: 'w226 E3 fix: conversations/:id/messages now accepts offset and an opaque keyset cursor beyond 500, preserving the legacy oldest-first ordering, message shape and limit<=500 cap.',
     };
 
     // Goal created before the benchmarks so its history read is included.
@@ -981,7 +997,9 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       residualTimeoutCountRightAfterStop: timeoutsRightAfterStop,
       bootTimeoutCount,
       clearedAfterMs: stopTimeoutClearWaitMs,
-      note: 'scheduler.stop() races settle() against a timeout; the losing timeout stays armed for timeoutMs then clears. scheduler.timer itself is null immediately after stop; this is not a leak but a short-lived residual timer observed in active resources.',
+      note: timeoutsRightAfterStop <= bootTimeoutCount
+        ? 'w226 E3 fix: scheduler.stop() cleared its settle-vs-timeout race timer before returning; no residual Timeout was observed in active resources.'
+        : 'scheduler.stop() races settle() against a timeout; the losing timeout stays armed for timeoutMs then clears. scheduler.timer itself is null immediately after stop; this is not a leak but a short-lived residual timer observed in active resources.',
     };
     evidence.memory.checkpoints.push(memorySnapshot('after_stop_race_timeout_cleared', scheduler));
     v7StateCheckpoints.after_stop_race_timeout_cleared = v7StateSummary();
@@ -1154,6 +1172,14 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
     const pressurePromptAfter = pCount('prompt_runs');
     const pressureConversationsAfter = pCount('conversations');
     assert.equal(pressurePromptAfter, pressurePromptBefore, 'the failed write must not persist a prompt row');
+    // w226 E3 fix: SQLITE_FULL is a safe JSON storage error and the
+    // conversation row created by the same request is rolled back too.
+    assert.ok([503, 507].includes(createUnderPressure.status),
+      `SQLITE_FULL must not surface as an unhandled 500 (got ${createUnderPressure.status}): ${createUnderPressure.text.slice(0, 200)}`);
+    assert.equal(createUnderPressure.body?.code, 'storage/full');
+    assert.equal(typeof createUnderPressure.body?.error, 'string');
+    assert.equal(pressureConversationsAfter, pressureConversationsBefore,
+      'the failed SQLITE_FULL prompt must roll back its conversation row (no orphan conversation)');
     pDb.exec('PRAGMA max_page_count = 1073741823');
     const createAfterRestore = await pApi('POST', '/api/v1/prompts', {
       projectId: pProjectId, promptText: 'w225 pressure recovery prompt after capacity restored',
@@ -1176,7 +1202,7 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       conversationsAfterFailedCreate: pressureConversationsAfter,
       observation: createUnderPressure.status === 500
         ? 'POST /api/v1/prompts surfaces an unhandled 500 Internal Server Error under SQLITE_FULL (no friendly disk-full error); no prompt row persisted. A conversation row created by the same request before the failed prompt insert may remain (see conversationBefore/After).'
-        : 'API returned a non-500 status under SQLITE_FULL; see recorded status.',
+        : 'w226 E3 fix: POST /api/v1/prompts returned a safe JSON storage/full error under SQLITE_FULL; the prompt+conversation transaction rolled back so no prompt or conversation row persisted. The restored-capacity retry succeeded.',
       apiCreateAfterRestoreStatus: createAfterRestore.status,
       createAfterRestoreId: createAfterRestore.body?.id ?? null,
       quickCheckAfterRestore: pressureQuickCheck,
@@ -1237,7 +1263,7 @@ test('V7 E3 — synthetic scale, scheduler, lease and pressure exercise (opt-in)
       schedulerTimerAfterStop: false,
       stopRaceTimeoutCleared: evidence.scheduler.stopRaceTimeout,
       v7WatchdogState: v7StateCheckpoints,
-      v7WatchdogStateObservation: `v7.runtime.state.v1 watchdog.runs grew from ${v7StateCheckpoints.after_createApp_boot.watchdogRunCount} at boot to ${v7StateCheckpoints.after_scheduler_stop.watchdogRunCount} after ${claimLog.length} claims; state JSON ${v7StateCheckpoints.after_createApp_boot.stateJsonBytes} -> ${v7StateCheckpoints.after_scheduler_stop.stateJsonBytes} bytes. This slice has no pruning/retention cap for watchdog.runs (only watchdogEvents is capped at 500), so retained state grows with the number of observed prompt runs. That is an unbounded-in-principle retention observation worth a follow-up; it is not a crash or a confirmed leak within this bounded run.`,
+      v7WatchdogStateObservation: `v7.runtime.state.v1 watchdog.runs grew from ${v7StateCheckpoints.after_createApp_boot.watchdogRunCount} at boot to ${v7StateCheckpoints.after_scheduler_stop.watchdogRunCount} after ${claimLog.length} claims; state JSON ${v7StateCheckpoints.after_createApp_boot.stateJsonBytes} -> ${v7StateCheckpoints.after_scheduler_stop.stateJsonBytes} bytes. w226 E3 fix: retained non-active watchdog runs are capped at V7_MAX_WATCHDOG_RUNS=200 (active queued/waiting/running runs are never pruned; watchdogEvents stays capped at 500), so this ${claimLog.length}-claim window stays below the cap. Bounded growth after many observations is covered by apps/local-runtime/test/v7-e3-fixes.test.js.`,
       peakObservedMemory: peakMemory,
       dbSizeAfterSeed: evidence.seed.dbSizeBytes,
       dbSizeAfterSchedulerStop: fileSizes(dbPath),

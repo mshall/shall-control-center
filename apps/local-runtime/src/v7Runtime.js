@@ -38,6 +38,11 @@ export const V7_RUNTIME_STATE_KEY = 'v7.runtime.state.v1';
 export const V7_RUNTIME_STATE_SCHEMA = 'shall.v7Runtime.state.v1';
 export const V7_RUNTIME_STATE_VERSION = 1;
 export const V7_MAX_WATCHDOG_EVENTS = 500;
+// V7 E3 fix — maximum retained *inactive* watchdog run records. A run whose
+// durable prompt_runs row is queued/waiting/running (or that the scheduler is
+// still executing) is active and is never pruned. Terminal rows and run ids
+// with no prompt_runs row are evicted oldest-lastAt first beyond this bound.
+export const V7_MAX_WATCHDOG_RUNS = 200;
 export const V7_PROMPT_RESERVATION_NOTE_PREFIX = 'v7:prompt:';
 export const V7_PROMPT_RESERVATION_DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const V7_ENFORCEMENT_STATUS_SCHEMA = 'shall.v7Enforcement.status.v1';
@@ -438,8 +443,56 @@ export function createV7Runtime({
     if (!ledger || !watchdogState) throw new V7RuntimeError('v7/state-unreadable', 'V7 runtime state is unavailable', 503);
   };
 
+  // V7 E3 fix — bounded watchdog retention. The reducer stores the complete
+  // lastDecision (diagnostics + evidence, ~2.6 KB) per observed run; without a
+  // cap the single v7.runtime.state.v1 KV row grew linearly with every claim
+  // (0 -> 122 runs / 1,277 -> 318,623 bytes in the E3 exercise).
+  //
+  // Retention rule:
+  //   - ACTIVE runs are never pruned: prompt_runs.status in queued/waiting/
+  //     running, or the scheduler still holds an in-process entry for the id.
+  //   - Other runs (terminal prompt_runs rows and synthetic run ids that have
+  //     no prompt_runs row) keep the V7_MAX_WATCHDOG_RUNS most recently
+  //     observed records (lastAt, then createdAt, then id).
+  //   - Evicting a run also drops its watchdog admission escalation and owner
+  //     acknowledgement, so those maps stay bounded alongside runs.
+  //   - watchdogEvents keeps its own existing V7_MAX_WATCHDOG_EVENTS cap; the
+  //     most recent decisions/events survive for incident review.
+  // If the durable rows cannot be classified (missing table/read error) no
+  // pruning happens: boundedness never overrides correctness.
+  const WATCHDOG_ACTIVE_RUN_STATUSES = new Set(['queued', 'waiting', 'running']);
+  function pruneWatchdogRuns() {
+    const ids = Object.keys(watchdogState.runs);
+    if (ids.length <= V7_MAX_WATCHDOG_RUNS) return 0;
+    const activeIds = new Set();
+    try {
+      const rows = db.prepare('SELECT id, status FROM prompt_runs WHERE id IN (SELECT value FROM json_each(?))').all(JSON.stringify(ids));
+      for (const row of rows) if (WATCHDOG_ACTIVE_RUN_STATUSES.has(row.status)) activeIds.add(row.id);
+    } catch { return 0; }
+    try {
+      if (scheduler?.active && typeof scheduler.active.keys === 'function') {
+        for (const id of scheduler.active.keys()) if (watchdogState.runs[id]) activeIds.add(id);
+      }
+    } catch { /* scheduler.active is optional advisory protection */ }
+    const eligible = ids.filter((id) => !activeIds.has(id));
+    if (eligible.length <= V7_MAX_WATCHDOG_RUNS) return 0;
+    const lastAt = (run) => (Number.isFinite(run?.lastAt) ? run.lastAt : 0);
+    const createdAt = (run) => (Number.isFinite(run?.createdAt) ? run.createdAt : 0);
+    eligible.sort((a, b) => lastAt(watchdogState.runs[b]) - lastAt(watchdogState.runs[a])
+      || createdAt(watchdogState.runs[b]) - createdAt(watchdogState.runs[a])
+      || String(b).localeCompare(String(a)));
+    const evicted = eligible.slice(V7_MAX_WATCHDOG_RUNS);
+    for (const id of evicted) {
+      delete watchdogState.runs[id];
+      if (isRecord(enforcement.watchdogEscalations)) delete enforcement.watchdogEscalations[id];
+      if (isRecord(enforcement.watchdogAcks)) delete enforcement.watchdogAcks[id];
+    }
+    return evicted.length;
+  }
+
   const persist = () => {
     if (stateError) return;
+    pruneWatchdogRuns();
     const savedAt = new Date(clock()).toISOString();
     const nextDoc = {
       schema: V7_RUNTIME_STATE_SCHEMA,

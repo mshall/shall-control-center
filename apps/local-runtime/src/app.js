@@ -7183,12 +7183,24 @@ export function createApp({
       if (requestedGoal.workspaceId !== projectRow.workspace_id) return c.json({ error: 'goal and prompt project must be in the same workspace', code: 'goals/workspace-mismatch' }, 409);
     }
     const title = body.title == null ? null : String(body.title).trim().slice(0, 240) || null;
-    let conversation;
+    // V7 E3 fix (disk-full): resolve the intended conversation with READS only
+    // here. Creating/updating the conversation row now happens inside the
+    // same atomic write transaction as the prompt_runs insert below, so a
+    // failed prompt never leaves an orphan conversation row behind.
+    const conversationTitle = title ?? (body.promptText.trim().split('\n')[0].slice(0, 80) || 'New chat');
+    let conversationId;
     try {
-      conversation = conversations.ensure({
-        id: body.conversationId ?? null, projectId: body.projectId,
-        title: title ?? (body.promptText.trim().split('\n')[0].slice(0, 80) || 'New chat'),
-      });
+      if (!db.prepare('SELECT id FROM projects WHERE id = ?').get(body.projectId)) throw new Error('project not found');
+      if (body.conversationId != null && typeof body.conversationId !== 'string') throw new Error('conversationId must be text');
+      const requestedConversationId = typeof body.conversationId === 'string' && body.conversationId ? body.conversationId : null;
+      if (requestedConversationId) {
+        const existingConversation = db.prepare('SELECT id, project_id FROM conversations WHERE id = ?').get(requestedConversationId);
+        if (existingConversation && existingConversation.project_id !== body.projectId) throw new Error('conversation belongs to another project');
+        conversationId = requestedConversationId;
+      } else {
+        // Same format as ConversationService.create()'s newId('conv').
+        conversationId = `conv_${randomUUID().slice(0, 12)}`;
+      }
     } catch (error) { return c.json({ error: error.message }, 400); }
     const backlogId = body.backlogId ?? 'bl_general';
     const backlogRow = db.prepare('SELECT id, archived_at FROM backlogs WHERE id = ?').get(backlogId);
@@ -7260,7 +7272,7 @@ export function createApp({
         branch: body.branch,
         agentId: body.agentId,
         sessionId: body.sessionId,
-        conversationId: conversation.id,
+        conversationId,
         permissionProfile: effectivePermissionProfile,
         environment: body.environment,
         executionPolicy: body.executionPolicy,
@@ -7340,18 +7352,75 @@ export function createApp({
       : (body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata) ? { ...body.metadata } : {});
     if (toolSelection) storedPromptMetadata.toolSelection = toolSelection;
     else delete storedPromptMetadata.toolSelection;
+    // V7 E3 fix (disk-full): the conversation row, prompt_runs row, execution
+    // context, goal attachment, approval proposal, attachment links, message
+    // marker, requirements and initial steps are now written in ONE atomic
+    // transaction. SQLite writes before this block are reads only. Product
+    // services that start their own BEGIN participate via the db.isTransaction
+    // guard they already check, so goals.attach joins instead of nesting.
+    const isStorageFull = (error) => error?.errcode === 13
+      || /SQLITE_FULL|database or disk is full/i.test(String(error?.message ?? error));
+    const promptCreateTransaction = (work) => {
+      if (db.isTransaction === true) return work();
+      db.exec('BEGIN IMMEDIATE');
+      try { const out = work(); db.exec('COMMIT'); return out; }
+      catch (error) { try { db.exec('ROLLBACK'); } catch { /* no transaction active */ } throw error; }
+    };
+    let proposal = null;
+    let created;
     try {
-      db.prepare(`INSERT INTO prompt_runs
-          (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
-           conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json,
-           permission_mode, permission_grant_id, requested_model_id, manual_proposal_id)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-        id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
-        conversation.id, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
-        initialStatus, promptMetaJson(storedPromptMetadata),
-        permissionMode, promptPermission.grant?.id ?? null, requestedModelId, null,
-      );
+      created = promptCreateTransaction(() => {
+        conversations.ensure({ id: conversationId, projectId: body.projectId, title: conversationTitle });
+        db.prepare(`INSERT INTO prompt_runs
+            (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
+             conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json,
+             permission_mode, permission_grant_id, requested_model_id, manual_proposal_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+          id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
+          conversationId, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
+          initialStatus, promptMetaJson(storedPromptMetadata),
+          permissionMode, promptPermission.grant?.id ?? null, requestedModelId, null,
+        );
+        persistExecutionContext(db, ctx, { promptRunId: id });
+        if (requestedGoal) {
+          goals.attach({ goalId: requestedGoal.id, actorId: actorUserId, promptRunId: id });
+          const inserted = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id);
+          const goalBlockers = promptHoldBlockers(inserted);
+          if (goalBlockers.length) {
+            if (initialStatus === 'queued') {
+              if (holdQueuedPromptForBlockers(inserted, goalBlockers)) initialStatus = 'waiting';
+            } else {
+              holdMetadataForBlockers(inserted, goalBlockers);
+            }
+          }
+        }
+        if (manualApprovalRequired) {
+          proposal = permissions.createProposal({ userId: actorUserId, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId, backlogId, attachmentIds }, ttlSeconds: 3600 });
+          db.prepare('UPDATE prompt_runs SET manual_proposal_id = ?, updated_at = ? WHERE id = ?').run(proposal.id, new Date().toISOString(), id);
+          pushStep(id, 'Manual approval required', `proposal ${proposal.id} · scope project ${ctx.projectId} · expires ${proposal.expiresAt}`);
+        }
+        const linkAttachment = db.prepare('UPDATE attachments SET prompt_run_id = ? WHERE id = ? AND project_id = ?');
+        for (const attachmentId of attachmentIds) linkAttachment.run(id, attachmentId, ctx.projectId);
+        conversations.markMessage(conversationId, ctx.projectId, { titleHint: title });
+        if (body.requirements !== undefined) {
+          try { traceability.addRequirements(id, { projectId: ctx.projectId, requirements: body.requirements }); }
+          catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
+        }
+        pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
+        return {
+          queuePosition: initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null,
+          createdRow: db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id),
+        };
+      });
     } catch (error) {
+      if (isStorageFull(error)) {
+        return c.json({
+          error: 'the local database is full; free disk space and retry this prompt',
+          code: 'storage/full',
+        }, 507);
+      }
+      // A concurrent commandId winner is detected by the UNIQUE index; the
+      // transaction rollout above already discarded this request's rows.
       if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
         const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
         if (existing && existing.prompt_text !== body.promptText) {
@@ -7369,40 +7438,11 @@ export function createApp({
           return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true, queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null, toolSelection: existingSelection, ...promptGoalFields(existing) }, 200);
         }
       }
+      if (error instanceof QueueError || error instanceof GoalError || error?.name === 'GoalError') return queueErrorResponse(c, error);
       throw error;
     }
-    persistExecutionContext(db, ctx, { promptRunId: id });
-    if (requestedGoal) {
-      try { goals.attach({ goalId: requestedGoal.id, actorId: actorUserId, promptRunId: id }); }
-      catch (error) { return queueErrorResponse(c, error); }
-      const inserted = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id);
-      const goalBlockers = promptHoldBlockers(inserted);
-      if (goalBlockers.length) {
-        if (initialStatus === 'queued') {
-          if (holdQueuedPromptForBlockers(inserted, goalBlockers)) initialStatus = 'waiting';
-        } else {
-          holdMetadataForBlockers(inserted, goalBlockers);
-        }
-      }
-    }
-    let proposal = null;
-    if (manualApprovalRequired) {
-      proposal = permissions.createProposal({ userId: actorUserId, projectId: ctx.projectId, promptId: id, requestedMode, payload: { promptText: body.promptText, title, requestedMode, requestedRole, conversationId: conversation.id, backlogId, attachmentIds }, ttlSeconds: 3600 });
-      db.prepare('UPDATE prompt_runs SET manual_proposal_id = ?, updated_at = ? WHERE id = ?').run(proposal.id, new Date().toISOString(), id);
-      pushStep(id, 'Manual approval required', `proposal ${proposal.id} · scope project ${ctx.projectId} · expires ${proposal.expiresAt}`);
-    }
-    const linkAttachment = db.prepare('UPDATE attachments SET prompt_run_id = ? WHERE id = ? AND project_id = ?');
-    for (const attachmentId of attachmentIds) linkAttachment.run(id, attachmentId, ctx.projectId);
-    conversations.markMessage(conversation.id, ctx.projectId, { titleHint: title });
-    if (body.requirements !== undefined) {
-      try { traceability.addRequirements(id, { projectId: ctx.projectId, requirements: body.requirements }); }
-      catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
-    }
-    pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
-    const queuePosition = initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null;
-    const createdRow = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id);
     scheduler.kick();
-    return c.json({ id, position, queuePosition, status: createdRow?.status ?? initialStatus, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null, toolSelection: toolSelection ?? null, ...promptGoalFields(createdRow) }, 201);
+    return c.json({ id, position, queuePosition: created.queuePosition, status: created.createdRow?.status ?? initialStatus, projectId: ctx.projectId, conversationId, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null, toolSelection: toolSelection ?? null, ...promptGoalFields(created.createdRow) }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -8659,15 +8699,78 @@ export function createApp({
     const scope = explicitProject(c.req.query('projectId'));
     if (scope.error) return c.json({ error: scope.error }, scope.status);
     try {
-      const rows = conversations.messages(c.req.param('id'), scope.projectId, { limit: Number(c.req.query('limit') ?? 200) });
+      // V7 E3 fix: message history is readable beyond the legacy 500-row cap.
+      // Oldest-first ordering (created_at ASC, rowid ASC) and the message
+      // object shape are unchanged. Offset is the simple ordinal walk; the
+      // opaque cursor is a keyset anchor (created_at, rowid) so rows appended
+      // while paging cannot duplicate or skip an existing message. All page
+      // fields are additive next to conversation/messages.
+      const rawLimit = c.req.query('limit');
+      const rawOffset = c.req.query('offset');
+      const rawCursor = c.req.query('cursor');
+      const limit = rawLimit === undefined || rawLimit === '' ? 200 : Number(rawLimit);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+        return c.json({ error: 'limit must be an integer between 1 and 500' }, 400);
+      }
+      const offsetParam = rawOffset === undefined || rawOffset === '' ? null : Number(rawOffset);
+      if (offsetParam !== null && (!Number.isSafeInteger(offsetParam) || offsetParam < 0)) {
+        return c.json({ error: 'offset must be a non-negative integer' }, 400);
+      }
+      let cursor = null;
+      if (rawCursor !== undefined && rawCursor !== '') {
+        try {
+          if (typeof rawCursor === 'string' && rawCursor.length <= 512) {
+            const parsed = JSON.parse(Buffer.from(rawCursor, 'base64url').toString('utf8'));
+            if (parsed && parsed.v === 1 && typeof parsed.c === 'string' && Number.isSafeInteger(parsed.r) && parsed.r >= 0) cursor = parsed;
+          }
+        } catch { /* invalid cursor is refused below */ }
+        if (!cursor) return c.json({ error: 'cursor is invalid' }, 400);
+        if (offsetParam !== null) return c.json({ error: 'cursor and offset cannot be combined' }, 400);
+      }
+      const conversationId = c.req.param('id');
+      const conversation = conversations.get(conversationId, scope.projectId);
+      if (!conversation) throw new Error('conversation not found');
+      const total = db.prepare('SELECT COUNT(*) c FROM prompt_runs WHERE conversation_id = ? AND project_id = ?')
+        .get(conversationId, scope.projectId).c;
+      let rows;
+      let offset;
+      if (cursor) {
+        rows = db.prepare(`SELECT * FROM prompt_runs WHERE conversation_id = ? AND project_id = ?
+          AND (created_at > ? OR (created_at = ? AND rowid > ?))
+          ORDER BY created_at ASC, rowid ASC LIMIT ?`)
+          .all(conversationId, scope.projectId, cursor.c, cursor.c, cursor.r, limit);
+        offset = db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE conversation_id = ? AND project_id = ?
+          AND (created_at < ? OR (created_at = ? AND rowid <= ?))`)
+          .get(conversationId, scope.projectId, cursor.c, cursor.c, cursor.r).c;
+      } else {
+        offset = offsetParam ?? 0;
+        rows = db.prepare(`SELECT * FROM prompt_runs WHERE conversation_id = ? AND project_id = ?
+          ORDER BY created_at ASC, rowid ASC LIMIT ? OFFSET ?`)
+          .all(conversationId, scope.projectId, limit, offset);
+      }
+      const hasMore = offset + rows.length < total;
+      let nextCursor = null;
+      if (hasMore && rows.length) {
+        const last = rows[rows.length - 1];
+        const rid = db.prepare('SELECT rowid AS rid FROM prompt_runs WHERE id = ? AND conversation_id = ? AND project_id = ?')
+          .get(last.id, conversationId, scope.projectId)?.rid;
+        if (rid !== undefined) nextCursor = Buffer.from(JSON.stringify({ v: 1, c: last.created_at, r: rid }), 'utf8').toString('base64url');
+      }
       return c.json({
-        conversation: conversations.get(c.req.param('id'), scope.projectId),
+        conversation,
         messages: rows.map((r) => ({
           ...r,
+          steps: parseJsonLoose(r.steps_json || '[]', []),
           output_html: r.output_text ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })() : null,
           attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256 FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, scope.projectId),
           toolSelection: promptToolSelectionView(r),
         })),
+        total,
+        limit,
+        offset,
+        hasMore,
+        nextOffset: hasMore ? offset + rows.length : null,
+        nextCursor,
       });
     } catch (error) { return productError(c, error); }
   });
