@@ -18,8 +18,10 @@ import {
   createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
   ExecutionContextError,
 } from './context.js';
+import { buildExecutionEnvironment, ensureExecutionEnvironment } from './executionEnvironment.js';
 
 export * from './context.js';
+export * from './executionEnvironment.js';
 export * from './worktrees.js';
 export * from './resources.js';
 export * from './cezarBridge.js';
@@ -30,18 +32,20 @@ export {
   validateAllowedArgv, runAllowedCommand, captureWorkspaceSnapshot, validateToolCall, resolveInsideRoot,
 } from './codingAgent.js';
 
-function git(directory, args) {
-  const r = spawnSync('git', ['-C', directory, ...args], { encoding: 'utf8', timeout: 5000 });
+function git(directory, args, env) {
+  const r = spawnSync('git', ['-C', directory, ...args], {
+    encoding: 'utf8', timeout: 5000, ...(env ? { env } : {}),
+  });
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
-export function collectGitEvidence(directory) {
-  const porcelain = git(directory, ['status', '--porcelain=v1']);
+export function collectGitEvidence(directory, { env } = {}) {
+  const porcelain = git(directory, ['status', '--porcelain=v1'], env);
   const changed = porcelain ? porcelain.split('\n').filter(Boolean).map((line) => line.slice(3)) : [];
-  const diff = git(directory, ['diff', '--no-ext-diff', '--binary']);
+  const diff = git(directory, ['diff', '--no-ext-diff', '--binary'], env);
   return {
-    gitRev: git(directory, ['rev-parse', 'HEAD']),
-    branch: git(directory, ['branch', '--show-current']),
+    gitRev: git(directory, ['rev-parse', 'HEAD'], env),
+    branch: git(directory, ['branch', '--show-current'], env),
     changedFiles: changed,
     dirty: changed.length > 0,
     diffExcerpt: (diff ?? '').slice(0, 20_000),
@@ -54,11 +58,14 @@ export class ExecutionService {
    * @param db canonical store
    * @param policy PolicyEngine
    * @param runner injectable: async ({provider, prompt, cwd, timeoutMs, signal, context}) => { output, exitCode, durationMs, cancelled? }
+   * @param {{environmentTempRoot?:string}} [options] root for per-execution HOME/TMPDIR
    */
-  constructor(db, policy, runner = defaultRunner) {
+  constructor(db, policy, runner = defaultRunner, options = {}) {
     this.db = db;
     this.policy = policy;
     this.runner = runner;
+    this.environmentTempRoot = typeof options.environmentTempRoot === 'string' && options.environmentTempRoot
+      ? options.environmentTempRoot : null;
   }
 
   /** Is a provider usable right now? Evidence-based, from the providers table. */
@@ -91,7 +98,10 @@ export class ExecutionService {
    * `verified` field is always false because no task-specific verification
    * has been performed by this service.
    */
-  async dispatch({ workItemId, provider = 'codex', category = 'B', channel = 'subscription_provider', timeoutMs, context, signal, progress }) {
+  async dispatch({
+    workItemId, provider = 'codex', category = 'B', channel = 'subscription_provider', timeoutMs, context, signal, progress,
+    environmentMode = 'isolated',
+  }) {
     const item = this.db.prepare('SELECT * FROM work_items WHERE id = ?').get(workItemId);
     if (!item) throw new Error(`work item not found: ${workItemId}`);
 
@@ -173,6 +183,22 @@ export class ExecutionService {
     }
 
     let contextRowId;
+    // Gate 6: per-execution OS environment. 'isolated' (default) never inherits
+    // owner credentials or host secrets; only the runtime's verified instance
+    // owner / auth-unconfigured legacy path passes environmentMode:'legacy'.
+    let executionEnvironment;
+    try {
+      executionEnvironment = buildExecutionEnvironment(ctx, {
+        mode: environmentMode,
+        tempRoot: this.environmentTempRoot ?? undefined,
+      });
+      ensureExecutionEnvironment(executionEnvironment);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.#audit('execution.blocked_environment', { workItemId, executionId: ctx.executionId, reason });
+      return { status: 'blocked', reason, code: error.code ?? 'environment/invalid' };
+    }
+
     try {
       contextRowId = persistExecutionContext(this.db, ctx, { workItemId });
     } catch (error) {
@@ -201,6 +227,7 @@ export class ExecutionService {
     try {
       result = await this.runner({
         provider, prompt, cwd: target.directory, timeoutMs: effectiveTimeout, signal, context: ctx,
+        environment: executionEnvironment,
       });
     } catch (error) {
       result = { output: error instanceof Error ? error.message : String(error), exitCode: 1, durationMs: 0 };
@@ -208,7 +235,7 @@ export class ExecutionService {
     const outputHash = createHash('sha256').update(result.output ?? '').digest('hex');
     const cancelled = Boolean(result.cancelled || signal?.aborted);
     const cpStatus = cancelled ? 'cancelled' : result.exitCode === 0 ? 'unverified' : 'failed';
-    const gitEvidence = collectGitEvidence(target.directory);
+    const gitEvidence = collectGitEvidence(target.directory, { env: executionEnvironment.env });
     const summary = {
       execId, executionId: ctx.executionId, contextId: contextRowId, contextHash: ctx.contextHash,
       projectId: ctx.projectId, repositoryId: ctx.repositoryId, worktreeId: ctx.worktreeId,
@@ -249,7 +276,7 @@ export class ExecutionService {
 const PROVIDER_BIN = { 'kimi-cli': 'kimi', 'cursor-agent': 'cursor-agent', claude: 'claude', codex: 'codex' };
 const EXTRA_PATH = `${process.env.HOME}/.local/bin:${process.env.HOME}/.kimi-code/bin:${process.env.HOME}/Library/Application Support/shall-control-center/tools/bin`;
 
-export function defaultRunner({ provider, prompt, cwd, timeoutMs, signal }) {
+export function defaultRunner({ provider, prompt, cwd, timeoutMs, signal, context, environment }) {
   return new Promise((resolve) => {
     if (!cwd || !existsSync(cwd)) {
       resolve({ output: 'runner refused: authorized working directory is missing', exitCode: 126, durationMs: 0 });
@@ -258,11 +285,33 @@ export function defaultRunner({ provider, prompt, cwd, timeoutMs, signal }) {
     const started = Date.now();
     const bin = PROVIDER_BIN[provider] ?? provider;
     const args = provider === 'codex' ? ['exec', '--skip-git-repo-check', prompt] : ['-p', prompt];
+    // Per-execution environment (V6.4 A09). A caller that handed us a context
+    // but no environment still gets the safe isolated policy, never host env.
+    let childEnv;
+    let isolatedEnvironment = null;
+    try {
+      if (environment && typeof environment === 'object' && environment.env && typeof environment.env === 'object') {
+        childEnv = { ...environment.env };
+        if (environment.mode === 'isolated') isolatedEnvironment = environment;
+        if (environment.mode === 'legacy') childEnv.PATH = `${EXTRA_PATH}:${childEnv.PATH}`;
+      } else if (context) {
+        isolatedEnvironment = buildExecutionEnvironment(context, { mode: 'isolated' });
+        childEnv = { ...isolatedEnvironment.env };
+      } else {
+        // No context: non-execution internal caller; preserve the pre-existing
+        // owner-PATH behaviour of this exported helper.
+        childEnv = { ...process.env, PATH: `${EXTRA_PATH}:${process.env.PATH}` };
+      }
+      if (isolatedEnvironment) ensureExecutionEnvironment(isolatedEnvironment);
+    } catch (error) {
+      resolve({ output: `runner refused: could not build execution environment: ${error.message}`, exitCode: 126, durationMs: 0 });
+      return;
+    }
     let child;
     try {
       child = spawn(bin, args, {
         cwd, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32',
-        env: { ...process.env, PATH: `${EXTRA_PATH}:${process.env.PATH}` },
+        env: childEnv,
       });
     } catch (error) {
       resolve({ output: `spawn failed: ${error.message}`, exitCode: 127, durationMs: 0 });

@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { ensureExecutionEnvironment } from './executionEnvironment.js';
 
 const MAX_FILE_BYTES = 256 * 1024;
 const MAX_READ_BYTES = 64 * 1024;
@@ -109,9 +110,12 @@ function walkFiles(root, limit = 500) {
 }
 
 /** Hash the git-visible state plus untracked file bytes. */
-export function captureWorkspaceSnapshot(directory) {
+export function captureWorkspaceSnapshot(directory, { env } = {}) {
   const git = (args) => {
-    const r = spawnSync('git', ['-C', directory, ...args], { encoding: 'buffer', timeout: 10_000, maxBuffer: 32 * 1024 * 1024 });
+    const r = spawnSync('git', ['-C', directory, ...args], {
+      encoding: 'buffer', timeout: 10_000, maxBuffer: 32 * 1024 * 1024,
+      ...(env ? { env } : {}),
+    });
     return r.status === 0 ? r.stdout : Buffer.alloc(0);
   };
   const status = git(['status', '--porcelain=v1']).toString('utf8');
@@ -194,17 +198,22 @@ export function validateAllowedArgv(argv) {
 }
 
 /** Run an allowlisted argv without a shell, inside the authorized directory. */
-export function runAllowedCommand(argv, { cwd, timeoutMs = 120_000, signal } = {}) {
+export function runAllowedCommand(argv, { cwd, timeoutMs = 120_000, signal, env } = {}) {
   try { validateAllowedArgv(argv); } catch (error) {
     return Promise.resolve({ exitCode: 126, output: error.message, denied: true, cancelled: false, timedOut: false });
   }
   return new Promise((resolvePromise) => {
     const started = Date.now();
+    // `env` is the per-execution environment policy result (V6.4 A09); without
+    // one this keeps the pre-existing inherited process.env behaviour for
+    // non-execution callers. CI/npm flags are always asserted as before.
+    const baseEnv = env && typeof env === 'object' ? env : process.env;
+    const childEnv = { ...baseEnv, CI: '1', NPM_CONFIG_FUND: 'false', NPM_CONFIG_AUDIT: 'false' };
     let child;
     try {
       child = spawn(argv[0], argv.slice(1), {
         cwd, stdio: ['ignore', 'pipe', 'pipe'], shell: false, detached: process.platform !== 'win32',
-        env: { ...process.env, CI: '1', NPM_CONFIG_FUND: 'false', NPM_CONFIG_AUDIT: 'false' },
+        env: childEnv,
       });
     } catch (error) {
       resolvePromise({ exitCode: 127, output: `spawn failed: ${error.message}`, denied: false, cancelled: false, timedOut: false });
@@ -313,7 +322,7 @@ export class LocalCodingAgent {
     this.commandRunner = commandRunner;
   }
 
-  async #executeTool(call, { root, readOnly, signal, timeoutMs }) {
+  async #executeTool(call, { root, readOnly, signal, timeoutMs, env }) {
     const { tool, args } = call;
     if (readOnly && ['write_file', 'replace_text'].includes(tool)) {
       throw new CodingAgentError('tool/permission-denied', `permission profile does not allow ${tool}`);
@@ -377,7 +386,9 @@ export class LocalCodingAgent {
       if (readOnly && !args.argv.every((x, i) => i === 0 || ['--test', '--check', 'status', 'diff', 'log', 'show', 'rev-parse', '--show-current'].includes(x))) {
         // Read-only mode still allows test/check commands: they do not edit source.
       }
-      const result = await this.commandRunner(validateAllowedArgv(args.argv), { cwd: root, timeoutMs, signal });
+      const result = await this.commandRunner(validateAllowedArgv(args.argv), {
+        cwd: root, timeoutMs, signal, ...(env ? { env } : {}),
+      });
       return { argv: args.argv, ...result, output: (result.output ?? '').slice(-MAX_OUTPUT) };
     }
     throw new CodingAgentError('tool/unknown', `unhandled tool: ${tool}`);
@@ -391,15 +402,22 @@ export class LocalCodingAgent {
    * @param {AbortSignal} [input.signal]
    * @param {object} [input.limits] {maxIterations, maxToolCalls}
    * @param {boolean} [input.readOnly]
+   * @param {object} [input.environment] buildExecutionEnvironment() result
+   *   (isolated for shared/non-owner executions; legacy for the owner path)
    */
   async run({
     task, directory, verification = {}, signal, limits = {}, readOnly = false,
-    onEvent = () => {}, contextWindow = 16_384,
+    onEvent = () => {}, contextWindow = 16_384, environment = null,
   }) {
     if (typeof task !== 'string' || !task.trim()) throw new CodingAgentError('input/task-required', 'a coding task is required');
     if (!directory || !existsSync(directory)) throw new CodingAgentError('directory/invalid', 'authorized working directory is missing');
     const root = realpathSync(directory);
     if (!statSync(root).isDirectory()) throw new CodingAgentError('directory/invalid', 'authorized working directory is not a directory');
+    let childEnv = null;
+    if (environment && typeof environment === 'object') {
+      if (environment.mode === 'isolated') ensureExecutionEnvironment(environment);
+      if (environment.env && typeof environment.env === 'object') childEnv = environment.env;
+    }
     const maxIterations = clampInt(limits.maxIterations, 8, 1, 32);
     const maxToolCalls = clampInt(limits.maxToolCalls, 24, 1, 100);
     const requiredChange = verification.requiredChange !== false;
@@ -412,7 +430,7 @@ export class LocalCodingAgent {
     } else if (!readOnly) {
       verifyArgv = defaultVerificationCommand(root);
     }
-    const before = captureWorkspaceSnapshot(root);
+    const before = captureWorkspaceSnapshot(root, childEnv ? { env: childEnv } : {});
     const events = [];
     const emit = (event) => { const safe = { ts: new Date().toISOString(), ...event }; events.push(safe); try { onEvent(safe); } catch { /* observer failure is non-fatal */ } };
     const messages = [
@@ -444,7 +462,7 @@ export class LocalCodingAgent {
       if (call.tool === 'finish') {
         finishSummary = call.args.summary;
         emit({ type: 'finish_requested', summary: finishSummary });
-        const after = captureWorkspaceSnapshot(root);
+        const after = captureWorkspaceSnapshot(root, childEnv ? { env: childEnv } : {});
         const changed = after.digest !== before.digest;
         if (requiredChange && !changed) {
           emit({ type: 'finish_refused', reason: 'no repository change' });
@@ -453,7 +471,9 @@ export class LocalCodingAgent {
         }
         if (verifyArgv) {
           emit({ type: 'verification_started', argv: verifyArgv });
-          const result = await this.commandRunner(verifyArgv, { cwd: root, timeoutMs, signal });
+          const result = await this.commandRunner(verifyArgv, {
+            cwd: root, timeoutMs, signal, ...(childEnv ? { env: childEnv } : {}),
+          });
           lastTest = { argv: verifyArgv, exitCode: result.exitCode, output: (result.output ?? '').slice(-MAX_OUTPUT), durationMs: result.durationMs ?? null, timedOut: Boolean(result.timedOut), cancelled: Boolean(result.cancelled) };
           emit({ type: 'verification_finished', exitCode: lastTest.exitCode, durationMs: lastTest.durationMs });
           if (lastTest.cancelled || signal?.aborted) return { status: 'cancelled', reason: 'cancelled', iterations: iteration, toolCalls, events };
@@ -470,7 +490,9 @@ export class LocalCodingAgent {
       }
       toolCalls++;
       try {
-        const result = await this.#executeTool(call, { root, readOnly, signal, timeoutMs });
+        const result = await this.#executeTool(call, {
+          root, readOnly, signal, timeoutMs, env: childEnv,
+        });
         emit({ type: 'tool_result', tool: call.tool, ok: true });
         messages.push({ role: 'user', content: `TOOL RESULT ${call.tool}:\n${JSON.stringify(result).slice(0, 24_000)}` });
       } catch (error) {
