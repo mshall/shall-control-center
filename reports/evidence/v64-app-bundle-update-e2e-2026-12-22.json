@@ -1,0 +1,293 @@
+{
+  "schema": "shall-v64-app-bundle-update-e2e",
+  "schemaVersion": 1,
+  "kind": "v64-app-bundle-update-e2e",
+  "branch": "swarm/v64-app-bundle-update",
+  "baseCommit": "625aeed9503dcd52ba7e42373713be5f82730cd5",
+  "startedAt": "2026-12-22T04:59:41.351Z",
+  "finishedAt": "2026-12-22T04:59:43.691Z",
+  "ok": true,
+  "verdict": "GAP — the existing update engine is not an app-bundle updater; D08 is NOT complete",
+  "command": "SHALL_V64_APP_BUNDLE_E2E=1 node --test --test-reporter=spec apps/local-runtime/test/v64-app-bundle-update-e2e.test.js",
+  "platform": "darwin",
+  "node": "v24.15.0",
+  "realPackagedApp": {
+    "sourceLabel": "~/Applications/Shall Control Center.app",
+    "copyKind": "apfs-clonefile",
+    "sourceVersion": "3.1.0",
+    "sourceChannel": "stable",
+    "sourceSignature": "adhoc",
+    "sourceIdentifier": "com.shall.controlcenter.personal",
+    "sourceFiles": 1474,
+    "sourceSymlinks": 30,
+    "sourceEntries": 1923,
+    "symlinkExample": [
+      {
+        "path": "Contents/Resources/runtime/node_modules/.bin/playwright-core",
+        "target": "../playwright-core/cli.js"
+      },
+      {
+        "path": "Contents/Resources/runtime/node_modules/.bin/qrcode",
+        "target": "../qrcode/bin/qrcode"
+      },
+      {
+        "path": "Contents/Resources/runtime/node_modules/@shall/local-runtime",
+        "target": "../../apps/local-runtime"
+      },
+      {
+        "path": "Contents/Resources/runtime/node_modules/@shall/remote-relay",
+        "target": "../../apps/remote-relay"
+      }
+    ],
+    "sourceTreeDigest": "39e15582933dcdba6456212ed20f8ce9fc448614fdd9ec790b14d1174df3beb9",
+    "rootAsApp": {
+      "status": 200,
+      "ok": false,
+      "code": "not_initialized"
+    },
+    "candidate": {
+      "version": "3.1.1",
+      "channel": "stable",
+      "manifestSha256": "c55eb797e95e80e738e3029eb1f8c0d0a66affcb055836688e6843e1adcb9ee5",
+      "artifactTarget": "Contents/Resources/runtime/app-bundle-update-probe.js"
+    },
+    "check": {
+      "ok": true,
+      "available": true,
+      "staged": true,
+      "candidateId": "3.1.1-c55eb797e95e",
+      "kind": "upgrade"
+    },
+    "preview": {
+      "ok": false,
+      "code": "unsupported_symlink",
+      "message": "symlinks are not supported by the update workflow: Contents/Resources/runtime/node_modules/.bin/playwright-core",
+      "consent": null,
+      "gates": [
+        {
+          "id": "candidate",
+          "ok": true
+        },
+        {
+          "id": "compatibility",
+          "ok": true
+        },
+        {
+          "id": "activeTasks",
+          "ok": true
+        },
+        {
+          "id": "disk",
+          "ok": true
+        },
+        {
+          "id": "backup",
+          "ok": false,
+          "code": "unsupported_symlink"
+        }
+      ],
+      "blockers": [
+        {
+          "gate": "backup",
+          "code": "unsupported_symlink"
+        }
+      ]
+    },
+    "applyWithoutConsent": {
+      "ok": false,
+      "code": "consent_required"
+    },
+    "statusAfter": {
+      "version": "3.1.0",
+      "revision": 0,
+      "pendingConsent": false,
+      "activeTasks": 0
+    },
+    "appTreeUnchanged": true,
+    "appTreeDigestBefore": "39e15582933dcdba6456212ed20f8ce9fc448614fdd9ec790b14d1174df3beb9",
+    "appTreeDigestAfter": "39e15582933dcdba6456212ed20f8ce9fc448614fdd9ec790b14d1174df3beb9",
+    "installReceiptUnchanged": true,
+    "ownerDataSha256": "4cbab1492c79bac333a33b3c513baf1062ec84b918feebc95a08bd89d33b5c16",
+    "ownerDataUnchanged": true,
+    "codesignStillValid": true
+  },
+  "minimalSignedBundle": {
+    "template": "packaging/macos/Shall Control Center.app (Info.plist, launcher, icon) + runtime fixture, ad-hoc signed by the test",
+    "version": "3.0.0",
+    "candidateVersion": "3.0.1",
+    "manifestSha256": "afb9372fed97e0dbb77338bd750e9202513b45534fac353fbec7e046ce20e803",
+    "candidateId": "3.0.1-afb9372fed97",
+    "initialSignature": "adhoc",
+    "initialCodesignValid": true,
+    "check": {
+      "ok": true,
+      "available": true,
+      "version": "3.0.1",
+      "kind": "upgrade"
+    },
+    "preview": {
+      "ok": true,
+      "gates": [
+        {
+          "id": "candidate",
+          "ok": true
+        },
+        {
+          "id": "compatibility",
+          "ok": true
+        },
+        {
+          "id": "activeTasks",
+          "ok": true
+        },
+        {
+          "id": "disk",
+          "ok": true
+        },
+        {
+          "id": "backup",
+          "ok": true
+        }
+      ],
+      "consentTokenIssued": true,
+      "autoInstall": false
+    },
+    "apply": {
+      "ok": true,
+      "fromVersion": "3.0.0",
+      "toVersion": "3.0.1",
+      "appliedFiles": [
+        "Contents/Resources/runtime/apps/local-runtime/src/appBundleFixture.js",
+        "Contents/Resources/runtime/apps/local-runtime/src/appBundleAdded.js"
+      ],
+      "dataPreserved": true,
+      "revision": 1,
+      "backupId": "backup-bbe22fcdfcbe",
+      "dataSchemaVersion": 1
+    },
+    "afterApply": {
+      "installVersion": "3.0.1",
+      "plistVersion": "3.0.0",
+      "plistShaUnchanged": true,
+      "changedPaths": {
+        "added": [
+          "Contents/Resources/runtime/apps/local-runtime/src/appBundleAdded.js"
+        ],
+        "removed": [],
+        "modified": [
+          "Contents/Resources/runtime/apps/local-runtime/src/appBundleFixture.js"
+        ]
+      },
+      "codesignVerifyStatus": 1,
+      "codesignVerifyMessage": "a sealed resource is missing or invalid (codesign --verify --deep --strict)",
+      "codeResourcesShaUnchanged": true,
+      "codeDirectoryShaUnchanged": true,
+      "signatureKind": "adhoc",
+      "reSigned": false,
+      "engineRefusedToApply": false,
+      "ownerDataSha256": "4cbab1492c79bac333a33b3c513baf1062ec84b918feebc95a08bd89d33b5c16"
+    },
+    "rollback": {
+      "ok": true,
+      "fromVersion": "3.0.1",
+      "toVersion": "3.0.0",
+      "restoredFiles": 8,
+      "revision": 2,
+      "dataPreserved": true,
+      "appTreeRestoredByteIdentical": true,
+      "codesignVerifyStatusAfter": 0,
+      "ownerDataSha256": "4cbab1492c79bac333a33b3c513baf1062ec84b918feebc95a08bd89d33b5c16"
+    },
+    "initialAppTreeDigest": "0ac142a335e145243161792bf34fe4537a31f62fc0337d7639541d10d48441a7",
+    "afterApplyAppTreeDigest": "fa67eb5718d0fc3d5b269c27b086b76de286d27ef19a9a0b0b0ae487db44956d",
+    "afterRollbackAppTreeDigest": "0ac142a335e145243161792bf34fe4537a31f62fc0337d7639541d10d48441a7"
+  },
+  "candidateSignatureRejections": [
+    {
+      "probe": "reject-launcher",
+      "expectedCode": "unsafe_artifact_target",
+      "actualCode": "unsafe_artifact_target",
+      "ok": false,
+      "why": "Contents/MacOS/Shall (the bundle launcher) has no content extension and cannot be an artifact target"
+    },
+    {
+      "probe": "reject-plist",
+      "expectedCode": "unsafe_artifact_target",
+      "actualCode": "unsafe_artifact_target",
+      "ok": false,
+      "why": "Contents/Info.plist (CFBundleShortVersionString/build) is not an allowed content extension, so a bundle version bump is impossible"
+    },
+    {
+      "probe": "reject-executable",
+      "expectedCode": "artifact_executable",
+      "actualCode": "artifact_executable",
+      "ok": false,
+      "why": "an allowed .js target whose artifact carries executable mode bits is refused (host binaries/launchers cannot be shipped as payloads)"
+    },
+    {
+      "probe": "reject-signature-field",
+      "expectedCode": "manifest_schema_invalid",
+      "actualCode": "manifest_schema_invalid",
+      "ok": false,
+      "why": "the strict manifest has no signature field: candidate signatures/notarization are not modelled or verified"
+    }
+  ],
+  "staticConstraints": {
+    "engineFile": "scripts/shall-updates.mjs",
+    "engineSha256": "0c1727af6b1c912875216ef506c64794706f9c58ddc190195bcff686617e4bfb",
+    "containsCodesign": false,
+    "containsCodeSignature": false,
+    "containsCFBundle": false,
+    "containsInfoPlist": false,
+    "payloadExtensions": [
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".json",
+      ".map",
+      ".md",
+      ".txt",
+      ".css",
+      ".html",
+      ".svg",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp",
+      ".ico"
+    ],
+    "allowsPlistTarget": false,
+    "allowsNoExtensionTarget": false
+  },
+  "gaps": [
+    {
+      "id": "not-an-app-bundle-updater",
+      "summary": "The engine manages <root>/app content files + <root>/state/install.json + <root>/data. A real .app directory is not a recognized install root (not_initialized); there is no adoption/import API for an existing bundle tree."
+    },
+    {
+      "id": "real-bundle-symlinks-block-preview",
+      "summary": "The real installed bundle has 30 symlinks (node_modules/.bin, workspace links). Engine backup inventory/copy refuses symlinks, so preview is blocked with unsupported_symlink and no consent token can be issued; check succeeded but nothing could be applied."
+    },
+    {
+      "id": "bundle-version-and-identity-not-updated",
+      "summary": "A content-only apply bumps state/install.json version but never Contents/Info.plist CFBundleShortVersionString/CFBundleVersion, and .plist/.icon/launcher targets are refused by the content-extension allow-list. The engine cannot perform a real app version bump or update the launcher/bundled Node/native host."
+    },
+    {
+      "id": "ad-hoc-signature-invalidated-no-resign",
+      "summary": "After the (previewable) minimal signed bundle apply, codesign --verify --deep --strict fails with \"a sealed resource is missing or invalid\"; _CodeSignature/CodeResources and CodeDirectory are byte-identical before/after (no re-sign). The engine never runs codesign, has no signature input, and does not refuse an apply because the bundle was signed. Rollback restores the original seal and verification passes again."
+    },
+    {
+      "id": "no-candidate-signature-model",
+      "summary": "The strict manifest schema rejects an unknown `signature` field (manifest_schema_invalid): there is no signature/notarization verification channel for candidates (consistent with the existing trust-boundary note, but this is a hard blocker for a shipped app-bundle updater)."
+    }
+  ],
+  "limits": [
+    "Characterization only; no product file was changed. D08 is NOT complete: a real app-bundle updater would need bundle-aware file rules, Info.plist version/build handling, symlink handling, and a codesign/notarization verify + re-sign (or an explicit refusal) flow.",
+    "The installed app is only read (cp clone/copy) and never written; every root/candidate is under one mkdtemp dir. No server, port, network, owner profile or real application-support dir is touched.",
+    "The minimal bundle is the repo template app (Info.plist 3.0.0, launcher, Shall.icns) plus one runtime content file, ad-hoc signed by the test with codesign; it is not the full packaged runtime and not notarized. The real full bundle is exercised in phase 1 (symlink blocked).",
+    "Phase 2 uses initializeInstall to write the signed bundle bytes into <root>/app, then restores the launcher 0755 mode; the engine has no adopt/import API, so this receipt is a test fixture, not an engine-supported path.",
+    "Codesign verification is macOS-only. On non-macOS the opt-in run fails at plutil/codesign rather than claiming a pass. Default run is a clean skip.",
+    "No payload content is executed; artifact hashes only are verified. The apply failure/rollback path mid-swap is covered by v64-updates.test.js, not here.",
+    "The captured codesign error text is a bounded tail; the signature files hashes prove the no-re-sign conclusion."
+  ]
+}
