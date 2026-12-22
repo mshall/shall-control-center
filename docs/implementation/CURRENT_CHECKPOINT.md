@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-249 — Owner migration live E2E + plugin icon integration; 1630 tests
+
+**Status: goal round 51; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w108 (`a06de5f`) A04 API/UI: 14 tests. Merged w112 (`f32172f`) live Chromium owner migration: preview zero DB writes, loopback Google verify ticket cookie no session, explicit link only after checkbox/proof, still signed out, normal sign-in linked status, rollback reason revokes session/link, blocked preview/relink history; 7 secrets absent; 9 screenshots; opt-in 1/1 pass in main. Limits: loopback IdP only, 1440 light, link-level rollback, ticket memory TTL, cosmetic badge/notice observations.
+- Merged w111 (`4aadb0a`) icons: GET /plugin-icons/:file allowlist manifest map (nosniff, CSP none sandbox, ETag/304), public exact manifest URLs only; Discover local mask + letter fallback + detail attribution; catalog bundled true 40/37 CC0/1 CC-BY/2 MIT/Huawei parent; 6 tests; 40-icon scratch smoke loaded masks; no committed full-shell visual/screen-reader.
+- Full suite **1630 tests, 1616 pass, 0 fail, 14 skipped**. No active workers.
+
 ## CP-2026-12-22-248 — Round 50: isolation families, a11y matrix, backup auxiliaries, final DMG; 1592 tests
 
 **Status: goal round 50; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
