@@ -15804,10 +15804,13 @@ async function deleteSchedule(id) {
 //        /travel-readiness
 //   POST /pairings, /pairings/:id/cancel, /pairings/:id/claim, /pairings/:id/confirm,
 //        /devices/:deviceId/revoke, /credentials/:credentialId/revoke, /sweep
-// There is no mobile network transport in this slice. The UI never acknowledges
-// or executes a command, never displays the one-time device credential or any
-// confirmation proof, and only shows the ephemeral single-use QR payload /
-// manual code returned once by the create call. Every load replaces state; any
+// The paired-phone transport added after the w230 slice is reported through the
+// additive `status.mobileTransport` block (state + phonePage + transport flags);
+// the legacy `status.transport.*` fields stay untouched for the w230 contract and
+// are not used for availability copy. The UI never acknowledges or executes a
+// command, never displays the one-time device credential or any confirmation
+// proof, and only shows the ephemeral single-use QR payload / manual code
+// returned once by the create call. Every load replaces state; any
 // 401/403/404/503 or malformed response clears it. A positively identified
 // non-owner sends zero requests.
 // ---------------------------------------------------------------------------
@@ -15957,6 +15960,26 @@ function v7RemoteTravelValid(raw) {
   if (!v7IsRecord(r.overall) || typeof r.overall.status !== 'string' || !Array.isArray(r.checklist) || !Array.isArray(r.limitations)) return false;
   if (!v7IsRecord(r.guarantees) || r.guarantees.remoteWakeSupported !== false || r.guarantees.offlineEmergencyStopGuaranteed !== false) return false;
   return r.checklist.every((item) => v7IsRecord(item) && typeof item.key === 'string' && typeof item.status === 'string');
+}
+// Phone transport availability is read from the additive w243 `mobileTransport`
+// block of GET /api/v1/remote-control/status. Absent or malformed truth is shown
+// as "not reported" (never as available); a missing block is NOT a malformed
+// response because older runtimes do not have it. Only the known local-HTTP
+// state counts as available; any other reported state is shown verbatim without
+// claiming availability.
+function v7RemotePhonePagePath(value) {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw || raw[0] !== '/' || raw.startsWith('//') || raw.includes('\\')) return '';
+  if (/[\u0000-\u001f\u007f"<>]/.test(raw)) return '';
+  return raw;
+}
+function v7RemoteMobileTransportView(status) {
+  const record = v7IsRecord(status) && v7IsRecord(status.mobileTransport) ? status.mobileTransport : null;
+  const state = record && typeof record.state === 'string' ? record.state.trim() : '';
+  const reported = Boolean(record && state);
+  const phonePage = reported ? v7RemotePhonePagePath(record.phonePage) : '';
+  const available = reported && state === 'wired_local_loopback_lan_http' && Boolean(phonePage);
+  return { record, state, reported, available, phonePage };
 }
 async function loadSettingsRemote(options = {}) {
   void options;
@@ -16124,7 +16147,7 @@ function v7RemoteClaimFormHtml() {
   const busy = Boolean(ui.busy || ui.loading); const dis = busy ? ' disabled' : '';
   const isQr = c.method === 'qr';
   return `<section class="v7-section" data-remote-section="pairing-claim" aria-labelledby="v3-remote-claim-title">
-      <div class="v7-section-head"><div><h4 id="v3-remote-claim-title">Bridged desktop claim</h4><p class="muted small">POST /api/v1/remote-control/pairings/:pairingId/claim. The mobile identity is derived server-side from your owner session; no identity field is sent and no mobile transport is included. This step claims the challenge for matched device details — the phone still has to be confirmed explicitly.</p></div></div>
+      <div class="v7-section-head"><div><h4 id="v3-remote-claim-title">Bridged desktop claim</h4><p class="muted small">POST /api/v1/remote-control/pairings/:pairingId/claim. The mobile identity is derived server-side from your owner session; no identity field is sent. This owner-bridged claim sits alongside the phone's own /remote/ pairing flow. This step claims the challenge for matched device details — the phone still has to be confirmed explicitly.</p></div></div>
       <div class="v7-limit-form" data-remote-claim-form="1">
         <label class="v7-field" for="v3-remote-claim-pairing">Pairing id<input class="input" id="v3-remote-claim-pairing" type="text" data-remote-field="claimPairingId" value="${esc(c.pairingId || '')}" autocomplete="off" spellcheck="false" placeholder="pair_…"${dis} /></label>
         <label class="v7-field" for="v3-remote-claim-method">Proof type<select class="select" id="v3-remote-claim-method" data-remote-field="claimMethod"${dis}><option value="manual"${isQr ? '' : ' selected'}>Manual code</option><option value="qr"${isQr ? ' selected' : ''}>QR payload</option></select></label>
@@ -16229,6 +16252,45 @@ function v7RemoteAuditSectionHtml() {
       ${entries.length ? `<ul class="v7-event-list" data-remote-audit-list="1">${entries.map((e) => `<li class="v7-event" data-remote-audit="${esc(String(e.action || ''))}"><div class="v7-row-head"><span class="badge neutral">#${esc(String(e.seq ?? '?'))}</span><strong>${esc(String(e.action || 'event'))}</strong><span class="muted small">${esc(v7FmtWhen(e.at))}</span></div><div class="muted small">detail <code>${esc(v7RemoteShortJson(e.detail ?? {}))}</code></div></li>`).join('')}</ul>` : '<p class="muted small" data-remote-audit-empty="1">No audit entries were returned.</p>'}
     </section>`;
 }
+function v7RemotePhoneTransportSectionHtml() {
+  const view = v7RemoteMobileTransportView(settingsRemoteUi.status);
+  const mt = view.record || {};
+  const text = (key) => (typeof mt[key] === 'string' && mt[key] ? esc(mt[key]) : 'not reported');
+  const badge = view.available ? '<span class="badge green" data-remote-mobile-transport-available="true">available · local HTTP</span>'
+    : `<span class="badge neutral" data-remote-mobile-transport-available="false">${view.reported ? 'not confirmed available' : 'not reported'}</span>`;
+  const title = view.available ? 'Phone transport available — same-origin local HTTP'
+    : view.reported ? 'Phone transport reported — availability not confirmed'
+      : 'Phone transport status not reported';
+  const link = view.available && view.phonePage
+    ? `<div class="v7r-phone-link-row" data-remote-phone-link-row="1"><a class="btn primary v7r-phone-link" href="${esc(view.phonePage)}" target="_blank" rel="noopener" data-remote-phone-link="1">Open phone page <code>${esc(view.phonePage)}</code></a><span class="muted small">Same-origin page for a paired phone; opens in a new tab.</span></div>`
+    : '';
+  const copy = view.available
+    ? `<p class="muted small" data-remote-mobile-transport-copy="1">This runtime reports <code>mobileTransport.state</code> <code>${esc(view.state)}</code> from <code>GET /api/v1/remote-control/status</code>. Paired phones use the same-origin page below with their own scoped bearer credential — never your owner cookie.</p>`
+    : view.reported
+      ? (view.state === 'wired_local_loopback_lan_http'
+        ? `<p class="muted small" data-remote-mobile-transport-copy="1">This runtime reports <code>mobileTransport.state</code> <code>${esc(view.state)}</code> but no safe same-origin <code>phonePage</code> path. Availability is not claimed and no phone-page link is shown.</p>`
+        : `<p class="muted small" data-remote-mobile-transport-copy="1">This runtime reports <code>mobileTransport.state</code> <code>${esc(view.state)}</code>, which this page does not recognise as an available phone transport. Availability is not claimed and no phone-page link is shown.</p>`)
+      : '<p class="muted small" data-remote-mobile-transport-fallback="1">This runtime\'s status response does not report the additive <code>mobileTransport</code> block. Phone transport availability is not confirmed and no phone-page link is shown; an older runtime may not serve <code>/remote/</code>.</p>';
+  const facts = view.reported ? `<dl class="v7-dl">
+        <dt>Reported state</dt><dd><code>${esc(view.state)}</code></dd>
+        <dt>Phone page</dt><dd>${view.phonePage ? `<code>${esc(view.phonePage)}</code>` : 'not reported'}</dd>
+        <dt>Mobile API base</dt><dd><code>${text('apiBase')}</code></dd>
+        <dt>Transport</dt><dd>${text('transport')}</dd>
+        <dt>TLS</dt><dd>${mt.tls === true ? 'reported enabled' : 'not provided — plain HTTP'}</dd>
+        <dt>Off-LAN verified</dt><dd>${mt.offLanVerified === true ? 'claimed — treat with caution' : 'not verified'}</dd>
+        <dt>Relay</dt><dd>${text('relay')}</dd>
+        <dt>Push provider</dt><dd>${text('pushProvider')}</dd>
+      </dl>` : '';
+  return `<section class="v7-section" data-remote-section="phone-transport" aria-labelledby="v3-remote-phone-transport-title" data-remote-mobile-transport="1" data-remote-mobile-transport-reported="${view.reported ? 'true' : 'false'}" data-remote-mobile-transport-available="${view.available ? 'true' : 'false'}"${view.reported ? ` data-remote-mobile-transport-state="${esc(view.state)}"` : ''}>
+      <div class="v7-section-head"><div><h4 id="v3-remote-phone-transport-title">Phone transport</h4><p class="muted small">Availability comes from the real <code>GET /api/v1/remote-control/status</code> → <code>mobileTransport</code> block; it is never a hard-coded yes. Read-only.</p></div>${badge}</div>
+      <div class="v7-row-head"><strong>${esc(title)}</strong></div>
+      ${copy}
+      ${link}
+      ${facts}
+      <div class="v7-alert" role="note" data-remote-mobile-limitations="1"><strong>Local loopback/LAN HTTP only — not off-LAN verified.</strong> No TLS, relay, push provider, Tailscale/WireGuard or public-internet exposure is provided, and a real phone or off-LAN access has not been verified. <strong>HTTPS is required for the service worker and an installable PWA:</strong> over plain HTTP on a LAN address the page still loads, but it is not installable; loopback (127.0.0.1) is a Chromium secure context.</div>
+      <p class="muted small" data-remote-transport-note="1">Availability is read from the additive <code>mobileTransport</code> block of the real status response; the legacy <code>transport.mobileNetworkTransport</code> slice field is not used for this card.</p>
+    </section>`;
+}
 function v7RemoteStatusSectionHtml() {
   const ui = settingsRemoteUi; const s = ui.status;
   const st = v7IsRecord(s.stats) ? s.stats : {};
@@ -16236,7 +16298,7 @@ function v7RemoteStatusSectionHtml() {
   const journal = v7IsRecord(s.journal) ? s.journal : {};
   const commandsInfo = v7IsRecord(s.commands) ? s.commands : {};
   return `<section class="v7-section" data-remote-section="status" aria-labelledby="v3-remote-status-title">
-      <div class="v7-section-head"><div><h4 id="v3-remote-status-title">Host status</h4><p class="muted small">GET /api/v1/remote-control/status — host id, counts, journal and the transport boundary. Read-only.</p></div></div>
+      <div class="v7-section-head"><div><h4 id="v3-remote-status-title">Host status</h4><p class="muted small">GET /api/v1/remote-control/status — host id, counts and journal. Phone transport availability is read from mobileTransport above. Read-only.</p></div></div>
       <dl class="v7-dl">
         <dt>Host id</dt><dd><code>${esc(s.hostId || 'not reported')}</code></dd>
         <dt>Paired credentials</dt><dd>${v7FmtInt(st.credentialCount)} total · ${v7FmtInt(st.activeCredentials)} active</dd>
@@ -16244,10 +16306,9 @@ function v7RemoteStatusSectionHtml() {
         <dt>Connections</dt><dd>${v7FmtInt(st.connectedConnections)} connected of ${v7FmtInt(st.connectionCount)}</dd>
         <dt>Commands</dt><dd>${v7FmtInt(st.commandCount)} total · accepted as ${esc(String(commandsInfo.acceptedStatus || 'pending'))} · executed requires a host receipt</dd>
         <dt>Journal</dt><dd>${v7FmtInt(journal.entries)} of limit ${v7FmtInt(journal.limit)} entries</dd>
-        <dt>Transport</dt><dd><strong>Mobile transport not included.</strong> Owner desktop API: ${esc(String(transport.ownerDesktopApi || 'not reported'))} · mobile network transport: ${esc(String(transport.mobileNetworkTransport || 'not reported'))} · relay: ${esc(String(transport.relay || 'not reported'))} · push provider: ${esc(String(transport.pushProvider || 'not reported'))}</dd>
+        <dt>Owner desktop API</dt><dd>${esc(String(transport.ownerDesktopApi || 'not reported'))} — owner-authenticated desktop routes</dd>
         <dt>Paired phone cookie</dt><dd>${transport.pairedMobileUsesOwnerCookie === true ? 'owner cookie (unexpected)' : 'no — paired credentials are not owner session cookies'}</dd>
       </dl>
-      <p class="muted small" data-remote-transport-note="1">No mobile network transport, relay, push provider or phone UI is included in this slice. Paired devices cannot connect until a transport is wired; these owner-authenticated desktop routes are the whole remote-control surface today.</p>
     </section>`;
 }
 function v7RemoteScopesSectionHtml() {
@@ -16288,11 +16349,11 @@ function settingsRemoteBodyHtml() {
   }
   const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-remote-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-remote-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''} · on-demand reads only (no polling timer)</span></div>`;
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-remote-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-remote-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
-  return `${toolbar}${action}${v7RemoteStatusSectionHtml()}${v7RemoteScopesSectionHtml()}${v7RemotePairingsSectionHtml()}${v7RemoteClaimFormHtml()}${v7RemoteDevicesSectionHtml()}${v7RemoteCommandsSectionHtml()}${v7RemoteTravelSectionHtml()}${v7RemoteAuditSectionHtml()}${v7RemoteSweepSectionHtml()}`;
+  return `${toolbar}${action}${v7RemotePhoneTransportSectionHtml()}${v7RemoteStatusSectionHtml()}${v7RemoteScopesSectionHtml()}${v7RemotePairingsSectionHtml()}${v7RemoteClaimFormHtml()}${v7RemoteDevicesSectionHtml()}${v7RemoteCommandsSectionHtml()}${v7RemoteTravelSectionHtml()}${v7RemoteAuditSectionHtml()}${v7RemoteSweepSectionHtml()}`;
 }
 function settingsRemoteHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-remote-control" data-settings-card="remote-control"${settingsPanelHiddenAttr('remote-control', filter)} aria-labelledby="v3-settings-remote-title">
-      <div class="v7-head"><div><h3 id="v3-settings-remote-title">Remote Control</h3><p class="muted small">Owner-only paired-phone control from the real /api/v1/remote-control routes: pair challenges, list and revoke devices, read command statuses, audit and Travel Mode readiness. No mobile network transport is included; no command is acknowledged or executed here; raw device credentials and confirmation proofs are never shown.</p></div></div>
+      <div class="v7-head"><div><h3 id="v3-settings-remote-title">Remote Control</h3><p class="muted small">Owner-only paired-phone control from the real /api/v1/remote-control routes: pair challenges, list and revoke devices, read command statuses, audit and Travel Mode readiness. Phone transport availability is read from the runtime's additive mobileTransport status (same-origin /remote/ over loopback or a host-allowed LAN address; no TLS, relay, push or off-LAN verification). No command is acknowledged or executed here; raw device credentials and confirmation proofs are never shown.</p></div></div>
       <p class="v7-owner-note muted small" data-remote-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change Remote Control. Other signed-in accounts are blocked without a request; server 401/403 responses clear all remote state.</p>
       <div id="v3-settings-remote-body" class="v7-body" aria-live="polite">${settingsRemoteBodyHtml()}</div>
     </section>`;

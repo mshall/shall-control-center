@@ -1477,14 +1477,19 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 .v7r-code-row .btn { justify-self: start; min-width: 0; min-height: 30px; }
 .v7r-challenge { border-top: 1px solid var(--line); }
 .v7r-detail { min-width: 0; }
+.v7r-phone-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin-top: 8px; }
+.v7r-phone-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.v7r-phone-link code { font-size: 12px; overflow-wrap: anywhere; word-break: break-word; }
 [data-remote-section] { min-width: 0; overflow-wrap: anywhere; }
 [data-remote-section] code, [data-remote-pairing-detail] code { overflow-wrap: anywhere; word-break: break-word; }
 [data-remote-section] .v7-row, [data-remote-section] .v7-event, [data-remote-pairing-detail] .v7-row { min-width: 0; }
 [data-remote-section] .btn { min-width: 0; }
 @media (max-width: 620px) {
-  .v7r-code-row .btn, [data-remote-section] .v7s-actions .btn, [data-remote-section] .v7s-history-head .btn, [data-remote-pairing-detail] .btn { min-height: 38px; }
+  .v7r-code-row .btn, .v7r-phone-link, [data-remote-section] .v7s-actions .btn, [data-remote-section] .v7s-history-head .btn, [data-remote-pairing-detail] .btn { min-height: 38px; }
   [data-remote-section] .v7s-history-head { align-items: stretch; }
   .v7r-code-row .btn { justify-self: stretch; }
+  .v7r-phone-link-row { align-items: stretch; }
+  .v7r-phone-link { justify-content: flex-start; }
 }
 
 /* V7 Routing & Auto Team — additive Settings card for the real
