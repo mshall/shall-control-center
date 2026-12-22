@@ -255,7 +255,9 @@ test('existing standard app/window menus, single WKWebView, Cmd+W background, pr
 
 test('menu bar adds no OS-wide listeners, no second scheduler and no duplicate runtime start path', () => {
   assert.doesNotMatch(swift, /addGlobalMonitorForEvents|addLocalMonitorForEvents|CGEvent|NSEvent\.add|installEventHandler|NSDistributedNotificationCenter/);
-  assert.doesNotMatch(swift, /NSBackgroundActivityScheduler|DispatchSourceTimer|setInterval|launchctl|SMAppService|KeepAlive/);
+  // V6.4 D05 adds the opt-in ServiceManagement SMAppService.mainApp login item
+  // (see v64-native-startup.test.js); launchctl and KeepAlive stay forbidden.
+  assert.doesNotMatch(swift, /NSBackgroundActivityScheduler|DispatchSourceTimer|setInterval|launchctl|KeepAlive/);
   assert.doesNotMatch(swift, /NSPipe|NSAppleScript|\/bin\/(?:ba|z|da|k)?sh/);
   assert.match(swift, /RunLoop\.main\.add\(timer, forMode: \.common\)/);
 

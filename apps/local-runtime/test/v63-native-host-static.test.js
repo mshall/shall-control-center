@@ -148,7 +148,10 @@ test('runtime lifecycle invokes only the canonical node CLI with bounded start, 
   assert.match(swift, /was terminated; the app did not launch a second runtime/);
   assert.doesNotMatch(swift, /\/bin\/(?:ba|z|da|k)?sh/);
   assert.doesNotMatch(swift, /(?:Process|NSTask)\([^)]*launchPath|app\.js|src\/server\.js["']\s*[,)]\s*,\s*"--port"/);
-  assert.doesNotMatch(swift, /launchctl|SMAppService|KeepAlive/);
+  // V6.4 D05 wires the opt-in login item through ServiceManagement
+  // SMAppService.mainApp (see v64-native-startup.test.js). launchctl and
+  // KeepAlive stay forbidden.
+  assert.doesNotMatch(swift, /launchctl|KeepAlive/);
   assert.match(swift, /canonical start finished:/);
   assert.match(swift, /post-start health verified version=/);
 });
