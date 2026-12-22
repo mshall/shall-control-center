@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-259 — Round 61: capture live Chromium E2E + final DMG/register refresh; 1798 tests
+
+**Status: goal round 61; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w136 (1/1 live pass in main): real Chromium capture consent: Settings Capture & consent, explicit opt-in, canonical Finder preview via symlink alias, nonexistent 400, digest consent→dispatch flags/no executor, screenshot origin/crop/redaction permission flow, post-preview delete/size/symlink-swap consent 403 revoked, redacted audit no path/name/digest/data, B shared-project preview allowed after grant and 404 after revoke, 0 clipboard/getDisplayMedia calls; 11 screenshots; loopback IdP only, metadata-only no actual bytes/TCC/executor; 2 minor UI observations. Merged w137 final DMG 02c4c73 (Stable 4ee5bd88…, Dev c808705e…; 1445 files/30 links/65 migrations). Merged w135 registers 11 Passed/1 P*/25 Partial/39 Pending/3 Blocked. Full suite 1798/1778/20 skip.
+
 ## CP-2026-12-22-258 — Round 60: capture consent HTTP/UI wiring + 18/18 opt-in E2E green sweep; 1797 tests
 
 **Status: goal round 60; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
