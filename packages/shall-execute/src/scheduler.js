@@ -33,6 +33,13 @@ const RESOURCE_LIMIT_ALIASES = [
   ['perRunBytes', 'memoryPerRunBytes'],
   ['perModelBytes', 'memoryPerActiveModelBytes'],
 ];
+// V6.4 §O02 idle-model release consumer controls. A successful report with
+// release ids can request an injected releaser; the same id set is not retried
+// before its cooldown, and a completed release is not repeated in a tight loop.
+const MODEL_RELEASE_SUCCESS_MIN_INTERVAL_MS = 1_000;
+const MODEL_RELEASE_SKIP_MIN_INTERVAL_MS = 30_000;
+const MODEL_RELEASE_ERROR_FALLBACK_MS = 30_000;
+const MODEL_RELEASE_MAX_REPORTED_ERRORS = 20;
 
 function iso(ts) { return new Date(ts).toISOString(); }
 function addMs(now, ms) { return new Date(now + ms).toISOString(); }
@@ -62,6 +69,49 @@ function resourceStringList(value) {
   if (typeof value === 'string') return value ? [value] : [];
   if (Array.isArray(value)) return value.filter((item) => typeof item === 'string' && item);
   return [];
+}
+
+/** Unique, non-empty model ids in report order (the evaluator already sorts). */
+function resourceIdList(value) {
+  const ids = [];
+  if (!Array.isArray(value)) return ids;
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const id = item.trim();
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+function modelReleaseErrorList(value) {
+  const errors = [];
+  if (!Array.isArray(value)) return errors;
+  for (const item of value.slice(0, MODEL_RELEASE_MAX_REPORTED_ERRORS)) {
+    if (!item || typeof item !== 'object') continue;
+    const id = typeof item.id === 'string' && item.id ? item.id.slice(0, 200) : null;
+    const error = describeResourceError(item.error).slice(0, 240);
+    errors.push({ id, error });
+  }
+  return errors;
+}
+
+function emptyModelReleaseState(configured = false) {
+  return {
+    configured,
+    inFlight: false,
+    attempts: 0,
+    completed: 0,
+    failed: 0,
+    lastAttemptAt: null,
+    lastCompletedAt: null,
+    lastRequestedKey: null,
+    lastRequestedIds: [],
+    lastReleasedIds: [],
+    lastSkippedIds: [],
+    lastErrors: [],
+    lastError: null,
+    nextAttemptAt: null,
+  };
 }
 
 function normalizeResourceLimits(raw) {
@@ -133,6 +183,7 @@ export class DurablePromptScheduler {
       profileCap: null,
       cpuShareCap: null,
       effectiveCap: null,
+      modelRelease: emptyModelReleaseState(false),
     };
     this.#installResourcePolicy(resourcePolicy);
     this.#installResourceProfile(resourceProfile);
@@ -220,6 +271,7 @@ export class DurablePromptScheduler {
       profileCap: null,
       cpuShareCap: null,
       effectiveCap: null,
+      modelRelease: emptyModelReleaseState(Boolean(config?.releaseIdleModels)),
     };
     if (config) {
       // Fail safe until the first evaluation: no more than one new claim.
@@ -270,6 +322,11 @@ export class DurablePromptScheduler {
       risks.push('resourceProfile.clock must be a function; using the resource-policy clock (or the scheduler clock).');
       clock = undefined;
     }
+    let releaseIdleModels = raw.releaseIdleModels;
+    if (releaseIdleModels !== undefined && typeof releaseIdleModels !== 'function') {
+      risks.push('resourceProfile.releaseIdleModels must be a function; idle-model release is disabled.');
+      releaseIdleModels = undefined;
+    }
 
     return {
       risks,
@@ -284,6 +341,7 @@ export class DurablePromptScheduler {
         customPolicy: raw.customPolicy,
         thresholds: raw.thresholds,
         keepAwake: raw.keepAwake,
+        releaseIdleModels,
       },
     };
   }
@@ -714,7 +772,120 @@ export class DurablePromptScheduler {
     rp.profileCap = profileCap;
     rp.cpuShareCap = cpuShareCap;
     rp.effectiveCap = cap;
+    // V6.4 §O02: the report is valid and stored. Ask the injected idle-model
+    // releaser about exactly the ids the evaluator returned. This is fire-and-
+    // forget (failures are recorded, never thrown into the claim loop).
+    this.#requestIdleModelRelease(report, nowMs);
     return { enabled: true, cap, profileCap, cpuShareCap, report };
+  }
+
+  /**
+   * Invoke the optional injected idle-model releaser for exactly the report's
+   * releaseIdleModelIds. The scheduler never calls a model runtime itself. Only
+   * a successful evaluation reaches this method; evaluation failures never
+   * trigger a release. Async resolution/rejection, callback faults and malformed
+   * results are recorded (ids/errors/audit only) and never break scheduling.
+   */
+  #requestIdleModelRelease(report, nowMs) {
+    const rp = this.resourceProfile;
+    const config = rp.config;
+    const mr = rp.modelRelease;
+    if (!mr || !config || typeof config.releaseIdleModels !== 'function') return;
+    if (this.stopping) return;
+    const ids = resourceIdList(
+      report?.modelRuntime?.releaseIdleModelIds
+        ?? report?.releaseIdleModels
+        ?? report?.integration?.modelRuntime?.releaseIdleModelIds,
+    );
+    if (ids.length === 0) {
+      mr.lastRequestedKey = null;
+      mr.nextAttemptAt = null;
+      return;
+    }
+    if (mr.inFlight) return;
+    const key = ids.join('\u0000');
+    if (mr.lastRequestedKey === key && mr.nextAttemptAt !== null && nowMs < mr.nextAttemptAt) return;
+
+    mr.inFlight = true;
+    mr.attempts += 1;
+    mr.lastAttemptAt = nowMs;
+    mr.lastRequestedKey = key;
+    mr.lastRequestedIds = [...ids];
+    mr.nextAttemptAt = null;
+    this.#audit('scheduler.idle_model_release_requested', { ids });
+
+    const captured = mr;
+    let result;
+    try {
+      result = config.releaseIdleModels(ids, report, { now: nowMs, scheduler: this });
+    } catch (error) {
+      this.#finishIdleModelRelease(captured, null, error, ids, nowMs);
+      return;
+    }
+    if (result && typeof result.then === 'function') {
+      result.then(
+        (value) => this.#finishIdleModelRelease(captured, value, null, ids, nowMs),
+        (error) => this.#finishIdleModelRelease(captured, null, error, ids, nowMs),
+      );
+    } else {
+      this.#finishIdleModelRelease(captured, result, null, ids, nowMs);
+    }
+  }
+
+  #finishIdleModelRelease(captured, result, error, requestedIds, nowMs) {
+    // A setResourceProfile() call may have replaced the state while the
+    // releaser was in flight. Never write a stale result into the new state.
+    if (!captured || this.resourceProfile.modelRelease !== captured) return;
+    captured.inFlight = false;
+    captured.lastCompletedAt = nowMs;
+    if (error) {
+      const message = describeResourceError(error).slice(0, 240);
+      captured.failed += 1;
+      captured.lastError = message;
+      captured.lastErrors = [{ id: null, error: message }];
+      captured.lastReleasedIds = [];
+      captured.lastSkippedIds = [];
+      captured.nextAttemptAt = nowMs + MODEL_RELEASE_ERROR_FALLBACK_MS;
+      this.#audit('scheduler.idle_model_release_failed', { ids: requestedIds, error: message });
+      return;
+    }
+    const view = result && typeof result === 'object' ? result : {};
+    const released = resourceIdList(view.releasedIds);
+    const skipped = view.skipped;
+    const skippedIds = [];
+    if (Array.isArray(skipped)) {
+      for (const item of skipped) {
+        const id = typeof item === 'string' ? item : item && typeof item === 'object' && typeof item.id === 'string' ? item.id : null;
+        if (id && !skippedIds.includes(id)) skippedIds.push(id);
+      }
+    }
+    const errors = modelReleaseErrorList(view.errors);
+    captured.completed += 1;
+    captured.lastReleasedIds = released;
+    captured.lastSkippedIds = skippedIds;
+    captured.lastErrors = errors;
+    captured.lastError = errors.length > 0
+      ? errors.map((item) => `${item.id ?? 'release'}: ${item.error}`).join('; ').slice(0, 480)
+      : null;
+    const candidate = typeof view.nextAttemptAt === 'number' && Number.isFinite(view.nextAttemptAt)
+      ? Math.max(nowMs, Math.floor(view.nextAttemptAt))
+      : null;
+    if (candidate !== null) {
+      captured.nextAttemptAt = candidate;
+    } else if (errors.length > 0) {
+      captured.nextAttemptAt = nowMs + MODEL_RELEASE_ERROR_FALLBACK_MS;
+    } else if (released.length > 0) {
+      captured.nextAttemptAt = nowMs + MODEL_RELEASE_SUCCESS_MIN_INTERVAL_MS;
+    } else {
+      captured.nextAttemptAt = nowMs + MODEL_RELEASE_SKIP_MIN_INTERVAL_MS;
+    }
+    if (errors.length > 0) captured.failed += 1;
+    this.#audit('scheduler.idle_model_release_completed', {
+      ids: requestedIds,
+      releasedIds: released,
+      skippedIds,
+      errors,
+    });
   }
 
   #applyProfileGate(value, gate) {
@@ -871,6 +1042,23 @@ export class DurablePromptScheduler {
           ? [...rpReport.modelRuntime.releaseIdleModelIds]
           : [],
         modelRuntime: rpReport ? rpReport.modelRuntime : null,
+        // V6.4 §O02: ids/errors/audit only. The injected releaser's outcome for
+        // the model ids the evaluator returned; never a copy of the report.
+        modelRelease: {
+          configured: Boolean(rp.modelRelease.configured),
+          inFlight: Boolean(rp.modelRelease.inFlight),
+          attempts: rp.modelRelease.attempts,
+          completed: rp.modelRelease.completed,
+          failed: rp.modelRelease.failed,
+          lastAttemptAt: rp.modelRelease.lastAttemptAt,
+          lastCompletedAt: rp.modelRelease.lastCompletedAt,
+          lastRequestedIds: [...rp.modelRelease.lastRequestedIds],
+          lastReleasedIds: [...rp.modelRelease.lastReleasedIds],
+          lastSkippedIds: [...rp.modelRelease.lastSkippedIds],
+          lastErrors: rp.modelRelease.lastErrors.map((item) => ({ ...item })),
+          lastError: rp.modelRelease.lastError,
+          nextAttemptAt: rp.modelRelease.nextAttemptAt,
+        },
         transition: rpReport?.transition ?? null,
         pressure: rpReport?.pressure ? {
           level: rpReport.pressure.level,
