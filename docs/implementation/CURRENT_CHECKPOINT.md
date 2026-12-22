@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-22-260 — Round 62: Keychain channel isolation, app-bundle gap, similar-name notification fixes; 1814 tests
+
+**Status: goal round 62; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w140 (`18d04bb`): channel-scoped Keychain service/resolver; legacy omitted channel preserved; real temp-keychain Stable/Dev isolation test; legacy items orphaned intentionally.
+- Merged w138 (`a556851`): D08 gap characterization; real app .app root not initialized; symlink preview blocked; minimal signed bundle apply leaves Info.plist and invalidates ad-hoc signature (no re-sign); rollback byte-identical; engine not app-bundle updater (D08 not complete).
+- Merged w139 follow-up (`c9a73e3`): notifications w58 project-read scoping incl owner foreign denied, share revoke; auth/me isInstanceOwner hint; non-owner client skips owner-only background reads; backlog search focus/no NotFoundError; live 10/10 pass in main; A/B/C similar names own-only; remaining D2/D3 gaps.
+- Full suite **1814 tests, 1792 pass, 0 fail, 22 skipped**. No active workers.
+
 ## CP-2026-12-22-259 — Round 61: capture live Chromium E2E + final DMG/register refresh; 1798 tests
 
 **Status: goal round 61; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
