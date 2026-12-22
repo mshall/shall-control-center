@@ -487,6 +487,31 @@ test('V6.5 inline queue delete + Undo: atomic tombstone, preserved conversation/
   } finally { db.close(); }
 });
 
+test('V6.5 inline queue delete: the Undo deadline is derived from deletedAt with one clock read (1 ms Date.now skew regression)', async () => {
+  const runtime = setup({ queueUndoWindowMs: 60_000 });
+  const { app, db } = runtime;
+  const realDateNow = Date.now;
+  try {
+    const { project } = await createWorkspaceProject(app, 'Queue delete clock skew');
+    const a = await createPrompt(app, project.id, { promptText: 'A clock skew' });
+    // Simulate the millisecond ticking between the handler's first clock read
+    // (new Date() for deletedAt) and any later Date.now() read: Date.now() is
+    // 1 ms ahead. The old two-clock implementation then produced
+    // expiresAt - deletedAt = 60001 instead of the exact Undo window.
+    Date.now = () => realDateNow() + 1;
+    let deleted;
+    try {
+      deleted = await req(app, `/api/v1/prompts/${a.id}/queue`, {
+        method: 'DELETE',
+        body: { projectId: project.id, expectedRevision: 1, commandId: 'del-clock-skew', reason: 'clock skew regression' },
+      });
+    } finally { Date.now = realDateNow; }
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    assert.equal(Date.parse(deleted.body.tombstone.expiresAt) - Date.parse(deleted.body.tombstone.deletedAt), 60_000);
+    assert.equal(deleted.body.tombstone.expiresAt, new Date(Date.parse(deleted.body.tombstone.deletedAt) + 60_000).toISOString());
+  } finally { Date.now = realDateNow; db.close(); }
+});
+
 test('V6.5 send-now: idle lane really claims the selected prompt ahead of older waiting work, preserves the remaining order/counts, is idempotent and never mutates a running prompt', async () => {
   const { runtime, control } = controlledRuntime();
   const { app, db, scheduler } = runtime;
