@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-270 — Round 72: adversarial security matrix + final A05 isolation families; 1907 tests
+
+**Status: goal round 72; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w165 (`4e94bdd` + `5a714a7`): 11 tests/270 probe assertions all pass; forged headers/CSRF/IDOR/capture/repair/outbox/share/migration/provider/emergency/secret-leak/revoked-expired; zero state mutation refusals; D1 repair backup-conflict/too-large 409 mapping fixed with strict regression; action-not-allowed 500 residual documented; accepted boundaries pairing code bearer + outbox per-account commandId.
+- Merged w164 (`dc21e8e`): remaining A05 families: model reviews/champions/summary owner/event attribution, commercial cost tenant own org_owner, static game engines/creative providers, context graph routes, permissions audit own user filter, memory export project export own readable; remaining blockers documented. Full suite **1907 tests, 1882 pass, 0 fail, 25 skipped**. No active workers.
+
 ## CP-2026-12-22-269 — Round 71: concurrency observation fixes + 23/23 opt-in sweep + final DMG; 1888 tests
 
 **Status: goal round 71; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
