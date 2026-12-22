@@ -1,0 +1,5306 @@
+{
+  "kind": "v65-a11y-matrix",
+  "title": "V6.5 §8 — automated accessibility matrix (real headless Chromium, isolated temp runtime)",
+  "branch": "swarm/v65-a11y-matrix",
+  "base": "816cf38",
+  "startedAt": "2026-12-22T01:18:56.260Z",
+  "finishedAt": "2026-12-22T01:20:27.157Z",
+  "node": "v24.15.0",
+  "browser": "161.0.8219.4",
+  "playwright": "1.66.1",
+  "optIn": "SHALL_V65_A11Y_E2E=1",
+  "runtime": {
+    "tempDataDir": true,
+    "db": ":memory:",
+    "scheduler": false,
+    "port": 51032
+  },
+  "method": "Automated DOM metrics + computed styles + real keyboard input in headless Chromium. NOT a screen-reader/VoiceOver audit, not native WKWebView, not a WCAG conformance claim.",
+  "matrix": {
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900
+      },
+      {
+        "width": 1280,
+        "height": 820
+      },
+      {
+        "width": 1024,
+        "height": 700
+      },
+      {
+        "width": 820,
+        "height": 900
+      },
+      {
+        "width": 600,
+        "height": 800
+      },
+      {
+        "width": 390,
+        "height": 844
+      },
+      {
+        "width": 320,
+        "height": 700
+      }
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "locales": [
+      "en",
+      "ar"
+    ],
+    "combinations": 28,
+    "results": [
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "theme": "light",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1440,
+            "documentScrollWidth": 1440,
+            "bodyScrollWidth": 1440,
+            "viewScrollWidth": 1164,
+            "viewClientWidth": 1164,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1280,
+          "height": 820
+        },
+        "theme": "light",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1280,
+            "documentScrollWidth": 1280,
+            "bodyScrollWidth": 1280,
+            "viewScrollWidth": 1004,
+            "viewClientWidth": 1004,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1024,
+          "height": 700
+        },
+        "theme": "light",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1024,
+            "documentScrollWidth": 1024,
+            "bodyScrollWidth": 1024,
+            "viewScrollWidth": 748,
+            "viewClientWidth": 748,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 71,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 820,
+          "height": 900
+        },
+        "theme": "light",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 820,
+            "documentScrollWidth": 820,
+            "bodyScrollWidth": 820,
+            "viewScrollWidth": 820,
+            "viewClientWidth": 820,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 19,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 600,
+          "height": 800
+        },
+        "theme": "light",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 600,
+            "documentScrollWidth": 600,
+            "bodyScrollWidth": 600,
+            "viewScrollWidth": 600,
+            "viewClientWidth": 600,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "theme": "light",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 390,
+            "documentScrollWidth": 390,
+            "bodyScrollWidth": 390,
+            "viewScrollWidth": 390,
+            "viewClientWidth": 390,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 320,
+          "height": 700
+        },
+        "theme": "light",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 320,
+            "documentScrollWidth": 320,
+            "bodyScrollWidth": 320,
+            "viewScrollWidth": 320,
+            "viewClientWidth": 320,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "theme": "light",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1440,
+            "documentScrollWidth": 1440,
+            "bodyScrollWidth": 1440,
+            "viewScrollWidth": 1164,
+            "viewClientWidth": 1164,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1280,
+          "height": 820
+        },
+        "theme": "light",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1280,
+            "documentScrollWidth": 1280,
+            "bodyScrollWidth": 1280,
+            "viewScrollWidth": 1004,
+            "viewClientWidth": 1004,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1024,
+          "height": 700
+        },
+        "theme": "light",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1024,
+            "documentScrollWidth": 1024,
+            "bodyScrollWidth": 1024,
+            "viewScrollWidth": 748,
+            "viewClientWidth": 748,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 71,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 820,
+          "height": 900
+        },
+        "theme": "light",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 820,
+            "documentScrollWidth": 820,
+            "bodyScrollWidth": 820,
+            "viewScrollWidth": 820,
+            "viewClientWidth": 820,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 19,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 600,
+          "height": 800
+        },
+        "theme": "light",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 600,
+            "documentScrollWidth": 600,
+            "bodyScrollWidth": 600,
+            "viewScrollWidth": 600,
+            "viewClientWidth": 600,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "theme": "light",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 390,
+            "documentScrollWidth": 390,
+            "bodyScrollWidth": 390,
+            "viewScrollWidth": 390,
+            "viewClientWidth": 390,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 320,
+          "height": 700
+        },
+        "theme": "light",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 320,
+            "documentScrollWidth": 320,
+            "bodyScrollWidth": 320,
+            "viewScrollWidth": 320,
+            "viewClientWidth": 320,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 6.02
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "theme": "dark",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1440,
+            "documentScrollWidth": 1440,
+            "bodyScrollWidth": 1440,
+            "viewScrollWidth": 1164,
+            "viewClientWidth": 1164,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1280,
+          "height": 820
+        },
+        "theme": "dark",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1280,
+            "documentScrollWidth": 1280,
+            "bodyScrollWidth": 1280,
+            "viewScrollWidth": 1004,
+            "viewClientWidth": 1004,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1024,
+          "height": 700
+        },
+        "theme": "dark",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1024,
+            "documentScrollWidth": 1024,
+            "bodyScrollWidth": 1024,
+            "viewScrollWidth": 748,
+            "viewClientWidth": 748,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 71,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 820,
+          "height": 900
+        },
+        "theme": "dark",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 820,
+            "documentScrollWidth": 820,
+            "bodyScrollWidth": 820,
+            "viewScrollWidth": 820,
+            "viewClientWidth": 820,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 19,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 600,
+          "height": 800
+        },
+        "theme": "dark",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 600,
+            "documentScrollWidth": 600,
+            "bodyScrollWidth": 600,
+            "viewScrollWidth": 600,
+            "viewClientWidth": 600,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "theme": "dark",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 390,
+            "documentScrollWidth": 390,
+            "bodyScrollWidth": 390,
+            "viewScrollWidth": 390,
+            "viewClientWidth": 390,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 320,
+          "height": 700
+        },
+        "theme": "dark",
+        "locale": "en",
+        "dir": "ltr",
+        "lang": "en",
+        "checks": {
+          "overflow": {
+            "innerWidth": 320,
+            "documentScrollWidth": 320,
+            "bodyScrollWidth": 320,
+            "viewScrollWidth": 320,
+            "viewClientWidth": 320,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|Skip to content",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1440,
+            "documentScrollWidth": 1440,
+            "bodyScrollWidth": 1440,
+            "viewScrollWidth": 1164,
+            "viewClientWidth": 1164,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1280,
+          "height": 820
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1280,
+            "documentScrollWidth": 1280,
+            "bodyScrollWidth": 1280,
+            "viewScrollWidth": 1004,
+            "viewClientWidth": 1004,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 72,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 1024,
+          "height": 700
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 1024,
+            "documentScrollWidth": 1024,
+            "bodyScrollWidth": 1024,
+            "viewScrollWidth": 748,
+            "viewClientWidth": 748,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 46,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 71,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-quick-theme",
+            "v3-quick-locale",
+            "v3-collapse",
+            "mode:chat",
+            "v3-account-gear",
+            "v3-emergency-open",
+            "v3-mode-select",
+            "v3-project-select",
+            "v3-agent-select",
+            "v3-panel-toggle",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 23,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": null
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "drawer": null,
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": null
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 820,
+          "height": 900
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 820,
+            "documentScrollWidth": 820,
+            "bodyScrollWidth": 820,
+            "viewScrollWidth": 820,
+            "viewClientWidth": 820,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 19,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 600,
+          "height": 800
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 600,
+            "documentScrollWidth": 600,
+            "bodyScrollWidth": 600,
+            "viewScrollWidth": 600,
+            "viewClientWidth": 600,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 16,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-model",
+                "name": "Model"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-model",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 16,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 390,
+            "documentScrollWidth": 390,
+            "bodyScrollWidth": 390,
+            "viewScrollWidth": 390,
+            "viewClientWidth": 390,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      },
+      {
+        "viewport": {
+          "width": 320,
+          "height": 700
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "dir": "rtl",
+        "lang": "ar",
+        "checks": {
+          "overflow": {
+            "innerWidth": 320,
+            "documentScrollWidth": 320,
+            "bodyScrollWidth": 320,
+            "viewScrollWidth": 320,
+            "viewClientWidth": 320,
+            "visibleOverflowElements": 0
+          },
+          "headings": {
+            "count": 2,
+            "h1Count": 1,
+            "firstLevel": 1,
+            "skips": 0
+          },
+          "names": {
+            "interactives": 15,
+            "nameless": 0,
+            "iconOnlyMissingAriaLabel": 0
+          },
+          "composer": {
+            "inputAccessibleName": "Message Shall",
+            "inputShown": true,
+            "inputInViewport": true,
+            "controls": [
+              {
+                "sel": "#v3-input",
+                "name": "Message Shall"
+              },
+              {
+                "sel": "#v3-send",
+                "name": "Send"
+              },
+              {
+                "sel": "#v3-mode",
+                "name": "Execution mode"
+              },
+              {
+                "sel": "#v3-permission",
+                "name": "Permissions"
+              },
+              {
+                "sel": "#v3-goal-button",
+                "name": "Set a goal for the next prompt"
+              },
+              {
+                "sel": "#shall-pd-tools-trigger",
+                "name": "＋ Tools 0 of 0 available"
+              }
+            ]
+          },
+          "contrast": {
+            "textNodesChecked": 17,
+            "failures": 0,
+            "placeholderRatio": 7.06
+          },
+          "tabOrder": [
+            "A|انتقل إلى المحتوى",
+            "v3-menu",
+            "v3-emergency-open",
+            "v3-project-select",
+            "v3-palette-open",
+            "BUTTON|Plan the next valuable milestone",
+            "BUTTON|Summarize what changed today",
+            "BUTTON|Review a blocked task and propose next steps",
+            "BUTTON|Show me the evidence for recent completions",
+            "shall-pd-tools-trigger",
+            "v3-input",
+            "v3-mode",
+            "v3-permission",
+            "v3-goal-button",
+            "v3-send"
+          ],
+          "keyboardTab": {
+            "stops": 15,
+            "allVisible": true,
+            "allFocusVisible": true,
+            "allNamed": true,
+            "reachesComposer": true,
+            "closedDrawerExcluded": true
+          },
+          "keyboardArrow": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "drawer": {
+            "opens": true,
+            "insideViewport": true,
+            "mainInert": true,
+            "focusMovesIn": true,
+            "collapseHidden": true,
+            "modesVisible": 3,
+            "tabStaysInDrawer": true,
+            "skipLinkInert": true,
+            "bodyScrollLocked": true,
+            "escapeCloses": true,
+            "escapeRestoresMenuFocus": true,
+            "reopenedWithKeyboard": true
+          },
+          "keyboardNavigation": {
+            "arrowDownToSelect": true,
+            "nativeSelectArrowKept": true,
+            "tabAdvancesFromSelect": true,
+            "arrowToCode": true,
+            "enterNavigates": true,
+            "ariaCurrentAfter": [
+              "mode:code"
+            ],
+            "closedDrawerAfterNavigate": true
+          },
+          "dialogs": {
+            "emergency": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-emergency-open",
+              "focusableCount": 6
+            },
+            "repair": {
+              "roleDialog": true,
+              "ariaModal": true,
+              "labelledbyResolved": true,
+              "appInert": true,
+              "initialFocusInDialog": true,
+              "shiftTabWrapsToLast": true,
+              "tabWrapsToFirst": true,
+              "escapeCloses": true,
+              "escapeRestoresOpener": "v3-runtime-repairs",
+              "focusableCount": 3
+            },
+            "tools": {
+              "roleDialog": true,
+              "nonModal": true,
+              "labelledbyResolved": true,
+              "ariaExpanded": true,
+              "ariaControls": true,
+              "initialFocusInDialog": true,
+              "tabLeavesToComposer": true,
+              "tabStepsToComposer": 2,
+              "escapeCloses": true,
+              "escapeRestoresTrigger": true,
+              "trapFocus": false
+            },
+            "share": {
+              "inlineCardNotDialog": true,
+              "roleDialog": false,
+              "tabs": 2,
+              "panels": 2,
+              "oneSelectedTab": true,
+              "rovingTabindex": true,
+              "ariaControlsResolve": true,
+              "ariaLabelledbyResolve": true,
+              "arrowRightSwitches": true,
+              "arrowLeftSwitches": true,
+              "focusSurvivesAsyncReload": true
+            }
+          },
+          "consoleErrors": 0
+        }
+      }
+    ]
+  },
+  "reducedMotion": {
+    "emulated": "prefers-reduced-motion: reduce",
+    "results": [
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "theme": "light",
+        "locale": "en",
+        "sidebarTransitionDuration": "0s",
+        "sidebarAnimationName": "none",
+        "chevronTransitionDuration": "0s",
+        "viewScrollBehavior": "auto",
+        "logoMotion": "system",
+        "mascotAnimationName": "none",
+        "mascotPaused": "true",
+        "pass": true
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "theme": "dark",
+        "locale": "ar",
+        "sidebarTransitionDuration": "0s",
+        "sidebarAnimationName": "none",
+        "chevronTransitionDuration": "0s",
+        "viewScrollBehavior": "auto",
+        "logoMotion": "system",
+        "mascotAnimationName": "none",
+        "mascotPaused": "true",
+        "pass": true
+      }
+    ]
+  },
+  "defectsFoundAndFixed": [
+    {
+      "id": "A11Y-MATRIX-1",
+      "title": "Closed mobile sidebar stayed in the sequential tab order and accessibility tree",
+      "severity": "high",
+      "where": "v3-client.js syncSidebarChrome",
+      "evidence": "Before the fix, Tab on 390/320/600/820/1024? (all ≤980) focused the off-canvas sidebar controls (theme/locale/collapse/roving entry/account gear at negative x). The transformed-aside was visually hidden but never inert. The closed drawer also exposed all sidebar content to assistive tech.",
+      "fix": "When model.drawer.viewport === mobile && !model.drawer.open, set inert + aria-hidden=true on #v3-sidebar; remove them when the drawer opens or on desktop. While the drawer is open, the page-level .skip-link is inert too (main is already inert) so Tab cannot leave the modal drawer."
+    },
+    {
+      "id": "A11Y-MATRIX-2",
+      "title": "Sidebar arrow-key roving got stuck on the two context selects; Tab then jumped out of the sidebar",
+      "severity": "high",
+      "where": "v3-client.js handleSidebarKeydown",
+      "evidence": "In a real browser, ArrowDown from brand reached #v3-sidebar-workspace; further ArrowDown keys were correctly left to the native select, but Tab jumped to #v3-account-gear outside the sidebar (only the roving entry has tabindex=0) and the remaining destinations could not be reached by arrow navigation from there.",
+      "fix": "Selects keep native Arrow/Home/End; Tab/Shift+Tab on a sidebar select now advances/retreats through focusOrder with applySidebarRoving + focus, so arrow navigation can continue after the form control (brand → workspace → Tab → project → Tab → mode:chat → ArrowDown → mode:code → Enter navigates)."
+    },
+    {
+      "id": "A11Y-MATRIX-3",
+      "title": "Sidebar group headings were h2 before the page h1 (document outline started below level 1)",
+      "severity": "medium",
+      "where": "v3-client.js renderSidebar*Html",
+      "evidence": "At all desktop widths the first headings in the accessibility tree were seven h2 sidebar group labels (including sr-only context/modes/quickActions ones) before #v3-view-title h1.",
+      "fix": "Sidebar group labels are now divs that keep their ids for aria-labelledby (and the .sidebar-group-heading/.sr-only classes) instead of h1-h6. The page outline now starts at the one h1 and does not skip levels; Chat h1 → h2, Settings h2 → h3 → h4."
+    },
+    {
+      "id": "A11Y-MATRIX-4",
+      "title": "Desktop-only rail collapse control remained visible and focusable in the mobile drawer",
+      "severity": "medium",
+      "where": "v3-style.css mobile media query",
+      "evidence": "At ≤980px the open drawer exposed #v3-collapse (\"Collapse sidebar\") in its Tab loop; on mobile the rail preference is not applied, so activating it only flipped a hidden desktop preference.",
+      "fix": "Hide #v3-collapse at max-width:980px; the mobile drawer is dismissed by the menu button, scrim or Escape. The outside drawer breakpoint keeps the rail control."
+    },
+    {
+      "id": "A11Y-MATRIX-5",
+      "title": "#v3-palette-open was an icon/shortcut-only button with no aria-label (accessible name was \"⌘K\")",
+      "severity": "medium",
+      "where": "v3-shell.js",
+      "evidence": "Visible button text was just the ⌘K shortcut glyph, so the computed accessible name was \"⌘K\" and the title was only a fallback.",
+      "fix": "Added aria-label=\"Open command palette (⌘K)\" in the shell; the visible glyph/title stay unchanged."
+    },
+    {
+      "id": "A11Y-MATRIX-6",
+      "title": "Sharing tablist had no roving tabindex/arrow-key model; async Shared-with-me reload dropped focus to body",
+      "severity": "medium",
+      "where": "v3-client.js renderSettings / sharingSettingsBodyHtml / switchShareTab / view keydown",
+      "evidence": "Both role=tab buttons were tab stops; ArrowLeft/ArrowRight did nothing; after switching tabs, the async settings re-render left document.activeElement = BODY.",
+      "fix": "Selected tab is the single tab stop (tabindex 0/-1); ArrowLeft/ArrowRight/Home/End switch tabs in reading direction (RTL mirrored), focus the selected tab, and renderSettings restores focus to a share tab that was active before its re-render (including the async load). Verified focus survives 350ms after selecting Shared with me."
+    }
+  ],
+  "screenshots": [
+    "v65-a11y-matrix-1440x900-light-en.png",
+    "v65-a11y-matrix-dialog-emergency-1440x900-light-en.png",
+    "v65-a11y-matrix-dialog-tools-1440x900-light-en.png",
+    "v65-a11y-matrix-share-tablist-1440x900-light-en.png",
+    "v65-a11y-matrix-dialog-repair-1440x900-light-en.png",
+    "v65-a11y-matrix-1280x820-light-en.png",
+    "v65-a11y-matrix-1024x700-light-en.png",
+    "v65-a11y-matrix-820x900-light-en.png",
+    "v65-a11y-matrix-600x800-light-en.png",
+    "v65-a11y-matrix-390x844-light-en.png",
+    "v65-a11y-matrix-drawer-390x844-light-en.png",
+    "v65-a11y-matrix-320x700-light-en.png",
+    "v65-a11y-matrix-1440x900-dark-ar.png",
+    "v65-a11y-matrix-1280x820-dark-ar.png",
+    "v65-a11y-matrix-1024x700-dark-ar.png",
+    "v65-a11y-matrix-820x900-dark-ar.png",
+    "v65-a11y-matrix-600x800-dark-ar.png",
+    "v65-a11y-matrix-390x844-dark-ar.png",
+    "v65-a11y-matrix-320x700-dark-ar.png"
+  ],
+  "limitations": [
+    "Headless Chromium only. No VoiceOver/screen-reader speech-order, no physical phone, no native macOS WKWebView and no real OS pointer/keyboard pass.",
+    "Contrast is computed from getComputedStyle text/background colours (alpha composited through ancestors); gradients/images, canvas text and user zoom/reflow beyond the 7 listed viewports are not covered.",
+    "Keyboard checks use Playwright keyboard events (trusted CDP input) and measured focus order/styles; they do not claim every possible assistive technology or operator-key combination.",
+    "The Tools picker is a NON-MODAL role=dialog popover: it has no aria-modal and intentionally does not trap Tab (Tab reaches the composer). Escape closes it and restores focus to #shall-pd-tools-trigger.",
+    "Sharing & access is an inline Settings card with role=tablist/tab/tabpanel, not a dialog: dialog trap/restore/Escape is not applicable; tab semantics, roving tabindex, Arrow/Home/End target behaviour and focus retention across the async Shared-with-me reload are asserted instead.",
+    "The matrix asserts the Chat home route (one aria-current=mode:chat). Settings deliberately has zero aria-current (outside the sidebar model IA); the keyboard flow additionally asserts exactly one aria-current after navigating to Code via keyboard.",
+    "Reduced-motion is checked in two extra contexts (1440 light/en and 390 dark/ar), not in all 28 combinations.",
+    "Arabic localisation is partial by design (existing shell foundation): body/form copy remains English in many places; the matrix asserts lang/dir, sidebar labels and heading order, not full translation.",
+    "No broad automated rule engine (axe-core) is bundled; these are explicit checks written for this task, including computed contrast, focus indicators, ARIA reference integrity and dialog keyboard behaviour."
+  ],
+  "ok": true,
+  "summary": {
+    "combinations": 28,
+    "combinationsPassed": 28,
+    "viewportCount": 7,
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "locales": [
+      "en",
+      "ar"
+    ],
+    "tabStopsChecked": 524,
+    "contrastTextNodesChecked": 1140,
+    "contrastFailures": 0,
+    "modalDialogsChecked": 56,
+    "toolsPickerChecked": 28,
+    "shareTablistChecked": 28,
+    "screenshots": 19,
+    "allHorizontalOverflowFree": true,
+    "allExactlyOneAriaCurrentAtBoot": true,
+    "allHeadingsStartAtH1WithoutSkips": true,
+    "allKeyboardTabStopsVisibleAndFocusVisible": true,
+    "allModalDialogsTrapRestoreEscape": true,
+    "toolsNonModalDialogEscapeRestoresFocus": true,
+    "shareTablistSemanticsPass": true,
+    "reducedMotionPass": true
+  }
+}

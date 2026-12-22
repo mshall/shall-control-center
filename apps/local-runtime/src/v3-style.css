@@ -321,6 +321,11 @@ a { color: inherit; }
 @media (min-width: 1100px) { .context-panel:not([hidden]) ~ .main { /* layout automatically beside main */ } }
 @media (max-width: 980px) {
   .mobile-only { display: inline-grid; }
+  /* The rail-collapse control is desktop-only (mobile never applies the rail
+     preference). Leaving it visible in the drawer added a tab stop that only
+     changed a hidden desktop setting; the drawer is dismissed via its scrim,
+     the menu button or Escape. */
+  #v3-collapse { display: none; }
   .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 55; width: min(292px, 86vw); flex-basis: auto; transform: translateX(-101%); transition: transform .2s ease; background: var(--surface); box-shadow: var(--shadow-md); }
   .v3-app.sidebar-open .sidebar { transform: translateX(0); }
   .v3-app.collapsed .sidebar { width: min(292px, 86vw); padding-inline: 12px; }

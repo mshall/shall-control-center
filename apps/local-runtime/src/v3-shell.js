@@ -151,7 +151,7 @@ export function renderV3Shell({ brand, locale = 'en', theme = 'light' } = {}) {
         <label class="sr-only" for="v3-agent-select">Agent</label>
         <select id="v3-agent-select" class="soft-select" title="Agent"><option value="">Automatic agent</option></select>
         <button class="icon-btn" id="v3-panel-toggle" title="Toggle context panel" aria-label="Toggle context panel (◧)">◧</button>
-        <button class="icon-btn" id="v3-palette-open" title="Command palette (⌘K)">⌘K</button>
+        <button class="icon-btn" id="v3-palette-open" title="Command palette (⌘K)" aria-label="Open command palette (⌘K)">⌘K</button>
       </div>
     </header>
     <section id="v3-view" class="view" aria-live="polite"></section>
