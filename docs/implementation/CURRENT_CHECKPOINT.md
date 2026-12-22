@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-22-256 — Round 58: local-tool restrictions, real-fact claim caps, mid-stream account-switch E2E; 1761 tests
+
+**Status: goal round 58; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w128 (8 tests): toolPolicy exact enabled registry/scope validation; prompt metadata selection persistence/conflict; scheduler/worker context toolPolicy/allowedTools; claim-time disabled plugin/scope drift -> blocked; UI sends choice + queue/detail Tools N; clear on successful send/outbox; built-ins unaffected; no live plugin-tool callback exists. Also fixed resetWorkspaceMemory tools host DOM and google/start select_account for switch/add_account.
+- Merged w130 (1 opt-in live pass): real host facts performance cap2 observed max2 workers/running rows; flag-off baseline 4; tighten battery_saver cap1: existing 2 continue, exactly 1 new claim, 0 abort; state file off absent/on persisted; no kills; unload/indexing not observed.
+- Merged w129: live Chrome switch A running job/draft/badge -> sign out A -> late A transcript paints nothing/DOM+storage clean -> B sees only own data and gets 403/404 for A -> A job completes server-side while B signed in -> switch back A result; both w128 fixes observed fixed; opt-in 2/2 pass in main, 5 screenshots. Limits loopback IdP, blocking test worker, headless 1440, B own badge 403 existing gap.
+- Full suite **1761 tests, 1742 pass, 0 fail, 19 skipped**. No active workers.
+
 ## CP-2026-12-22-255 — Round 57: all opt-in regressions audited; 2 flake fixes; 1750 tests
 
 **Status: goal round 57; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
