@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-23-324 — Swarm scaled to harness maximum 8/8; shared board; w291 extraction + w292 help core merged; 8 running
+
+**Status: active; active workers 8/8 (owner requested up to 20, actual harness limit 8); no merge/push by workers; current docs/HEAD at board commit.**
+
+- Shared board: docs/implementation/SWARM_TASK_BOARD.md with task IDs, owner, base, exclusive scope, prerequisites, contracts, status, tests, blockers, handoff. Active: w293 evidenceGate (QA-01), w294 stopControl (P0-09), w295 releaseProvenance (P0-10), w296 contextualHelp (H04/H05), w297 projectDependencyGraph (P1-08), w298 independent boundary validation (R04), w299 goalPromptWorker extraction (P0-02), w300 help coverage expansion (H03/H07/H08). All isolated worktrees from 64fea9e (w300 from f1324b8), temp resources. When slot frees, integrate then refill.
+- w291 merged (34b25cc/64fea9e): P0-02 second pass — promptQueueRepository.js SQL-only 253 lines, presenter 44, operations 951 SQL/HTTP-free, useCases 677 no SQL/HTTP, routes 190 thin; app.js 16,455 (<16,500); goal modules untouched; characterization 5/5/423 asserts + extraction 6/6; full main core 2777/2730/0/47 before help merge; limits services own SQL and goal-aware worker still app.js (w299).
+- w292 merged (f866bae/f1324b8): V10 H01/H06/H07/H08 help core — 12 bilingual high-risk articles (104 sections), 37 error codes, 11 flags, 27-screen/68-action inventory, 154 provisional queries (76 en/78 ar, 12 critical), offline search normalization/rank/snippets/deep links/fallback, coverage gate deliberately RED 36 failures (14 screens/13 actions missing), provisional benchmark top1/top3 154/154, warm in-process p95 5.54ms (not packaged/cold target), reviewed=false no self-certification; 19 tests; no UI/bundle. w300 fills coverage gaps; w296 contextual contract.
+
 ## CP-2026-12-23-323 — V10 Help + Release addendum incorporated at goal revision 18; H01–H08/R01–R08 gates in crosswalk §16
 
 **Status: active; incorporation only, not delivery; no claim of help completion or final qualification.**
