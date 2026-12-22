@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-276 — Round 78: CUA desktop locked; native click/notification/screen-reader verification still unobserved
+
+**Status: goal round 78; V6.5/V6.4 active; 5/40 live verified; real Google unverified; desktop locked (sessionLocked true) screenRecording false.**
+
+- CUA capabilities checked only: macOS accessibility true, systemInput true, screenRecording false, sessionLocked true. No UI action attempted per computer-use safety. Real Dock click cold-start, real notification auth/banner/click, screenshot/TCC/VoiceOver, native WKWebView sign-in still unobserved; owner needs unlock and grant screen-recording / run those manual checks. No code changes; last full suite 1936/1910/26 at 6c660c5; installed Stable+Dev healthy code 6c660c5.
+
 ## CP-2026-12-22-275 — Round 77: Dock pin target observed corrected; real OAuth env still unset
 
 **Status: goal round 77; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock click unobserved.**
