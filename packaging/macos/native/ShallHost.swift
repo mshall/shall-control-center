@@ -635,9 +635,33 @@ private enum LaunchAtLoginStatus: Equatable {
     case unavailable
 }
 
+/// One native workspace surface. Explicit New Window actions create additional
+/// surfaces; every surface owns its own NSWindow, WKWebView, NSToolbar, title,
+/// size and frame-autosave slot. The AppDelegate remains the single window and
+/// navigation delegate and the single owner of the one host and runtime.
+private final class WorkspaceWindow {
+    let id = UUID()
+    let window: NSWindow
+    let webView: WKWebView
+    let isPrimary: Bool
+    let autosaveName: String
+
+    init(window: NSWindow, webView: WKWebView, isPrimary: Bool, autosaveName: String) {
+        self.window = window
+        self.webView = webView
+        self.isPrimary = isPrimary
+        self.autosaveName = autosaveName
+    }
+}
+
+private extension NSToolbarItem.Identifier {
+    static let shallNewWindow = NSToolbarItem.Identifier(rawValue: "shall.workspace.newWindow")
+    static let shallOpenProject = NSToolbarItem.Identifier(rawValue: "shall.workspace.openProjectInNewWindow")
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     WKNavigationDelegate, WKUIDelegate, NSMenuDelegate, WKHTTPCookieStoreObserver,
-    UNUserNotificationCenterDelegate {
+    UNUserNotificationCenterDelegate, NSToolbarDelegate, NSToolbarItemValidation {
 
     private enum Phase {
         case idle
@@ -700,6 +724,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     private var overlay: NSView?
     private var statusLabel: NSTextField?
     private var spinner: NSProgressIndicator?
+
+    /// Every native workspace surface, keyed by its NSWindow identity. The
+    /// primary entry is the existing `window`/`webView` pair; secondary entries
+    /// are created only by the explicit New Window actions below.
+    private var workspaceWindows: [ObjectIdentifier: WorkspaceWindow] = [:]
 
     private var config: RuntimeConfig? {
         didSet { refreshMenuBarPresentation() }
@@ -777,7 +806,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func applicationDidBecomeActive(_ notification: Notification) {
         guard didFinishLaunching, !allowTermination, !isStopping, !pendingTermination else { return }
-        showMainWindow()
+        // A visible secondary project window is already the active workspace;
+        // activating the app must not steal focus back to the main window.
+        // With no secondary window this is the unchanged single-window path.
+        if !hasVisibleSecondaryWindow() {
+            showMainWindow()
+        }
         refreshQuickChatContext()
         guard !alertIsVisible, phase != .ensuring else { return }
         beginEnsure(reloadConfiguration: false)
@@ -804,7 +838,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func windowWillClose(_ notification: Notification) {
         // Closing the window must never signal the runtime.
-        HostLog.shared.write("native window closed; close handler did not signal the runtime")
+        guard let closing = notification.object as? NSWindow else { return }
+        if closing === window {
+            HostLog.shared.write("native window closed; close handler did not signal the runtime")
+            return
+        }
+        HostLog.shared.write("secondary window closed; close handler did not signal the runtime")
+        if let surface = workspaceWindows[ObjectIdentifier(closing)], !surface.isPrimary {
+            workspaceWindows.removeValue(forKey: ObjectIdentifier(closing))
+            HostLog.shared.write("secondary workspace window removed; open windows=\(workspaceWindows.count)")
+        }
     }
 
     private func activateApplication() {
@@ -826,12 +869,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     // MARK: - Window, WKWebView and menus
 
-    private func createWindow() {
+    /// Factory for every native workspace surface. This is the single literal
+    /// NSWindow/WKWebView construction site: `createWindow()` uses it for the
+    /// primary window and the explicit New Window actions use it for each
+    /// independent project window. Each surface gets its own web view, toolbar,
+    /// title, size and frame-autosave slot; all share the one host, the one
+    /// runtime and the default WebKit data store (the signed-in session).
+    private func makeWorkspaceSurface(title: String, autosaveName: String, primary: Bool) -> WorkspaceWindow {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
-        // New-window requests are intercepted below and opened outside the
-        // single host window; no second WKWebView is ever created.
+        // A page's own window.open / target=_blank requests are still cancelled
+        // and opened outside in decidePolicyFor below. Only the explicit New
+        // Window actions create another workspace WKWebView.
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -842,6 +892,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
         let content = NSView(frame: NSRect(x: 0, y: 0, width: 1280, height: 820))
         content.addSubview(webView)
+
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            webView.topAnchor.constraint(equalTo: content.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+        ])
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = title
+        window.minSize = NSSize(width: 860, height: 560)
+        window.contentView = content
+        window.delegate = self
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.tabbingMode = .disallowed
+        window.center()
+        _ = window.setFrameAutosaveName(autosaveName)
+
+        let toolbar = NSToolbar(identifier: Self.workspaceToolbarIdentifier)
+        toolbar.delegate = self
+        toolbar.displayMode = .iconAndLabel
+        toolbar.allowsUserCustomization = false
+        toolbar.autosavesConfiguration = false
+        window.toolbar = toolbar
+        window.toolbarStyle = .unified
+
+        return WorkspaceWindow(
+            window: window,
+            webView: webView,
+            isPrimary: primary,
+            autosaveName: autosaveName
+        )
+    }
+
+    private func createWindow() {
+        let surface = makeWorkspaceSurface(
+            title: "Shall Control Center",
+            autosaveName: "ShallControlCenterNativeHostWindow",
+            primary: true
+        )
+        let window = surface.window
+        let webView = surface.webView
+        window.title = "Shall Control Center"
+
+        guard let content = window.contentView else { return }
 
         let overlay = NSVisualEffectView()
         overlay.material = .windowBackground
@@ -873,10 +974,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         overlay.addSubview(stack)
 
         NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            webView.topAnchor.constraint(equalTo: content.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             overlay.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             overlay.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             overlay.topAnchor.constraint(equalTo: content.topAnchor),
@@ -887,27 +984,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         ])
         spinner.startAnimation(nil)
 
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Shall Control Center"
-        window.minSize = NSSize(width: 860, height: 560)
-        window.contentView = content
-        window.delegate = self
-        window.isReleasedWhenClosed = false
-        window.isRestorable = false
-        window.tabbingMode = .disallowed
-        window.center()
-        _ = window.setFrameAutosaveName("ShallControlCenterNativeHostWindow")
-
         self.window = window
         self.webView = webView
         self.overlay = overlay
         self.spinner = spinner
         self.statusLabel = statusLabel
+        workspaceWindows[ObjectIdentifier(window)] = surface
     }
 
     private func buildMainMenu() {
@@ -956,6 +1038,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let fileItem = NSMenuItem()
         mainMenu.addItem(fileItem)
         let fileMenu = NSMenu(title: "File")
+        // Explicit isEnabled/validation anchors: AppKit auto-enables a submenu
+        // parent only when its submenu currently has an enabled item, which
+        // would permanently disable "Open Project in New Window" while the
+        // signed-in project snapshot is still loading. The New Window action
+        // guards itself on the same canOpenWorkspaceWindow gate.
+        fileMenu.autoenablesItems = false
         fileItem.submenu = fileMenu
         let close = fileMenu.addItem(
             withTitle: "Close Window",
@@ -963,6 +1051,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             keyEquivalent: "w"
         )
         close.keyEquivalentModifierMask = [.command]
+
+        fileMenu.addItem(.separator())
+        let newWindow = NSMenuItem(
+            title: "New Window",
+            action: #selector(newWindowFromMenu(_:)),
+            keyEquivalent: "n"
+        )
+        newWindow.keyEquivalentModifierMask = [.command]
+        newWindow.target = self
+        fileMenu.addItem(newWindow)
+
+        let openProjectInNewWindow = NSMenuItem(
+            title: "Open Project in New Window",
+            action: nil,
+            keyEquivalent: ""
+        )
+        openProjectInNewWindow.submenu = buildProjectNewWindowMenu()
+        fileMenu.addItem(openProjectInNewWindow)
 
         let editItem = NSMenuItem()
         mainMenu.addItem(editItem)
@@ -1171,6 +1277,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func menuWillOpen(_ menu: NSMenu) {
+        if menu.identifier == Self.projectNewWindowMenuIdentifier {
+            // The File, Dock and toolbar project submenus are populated from
+            // the last verified snapshot every time they are about to open.
+            populateProjectNewWindowMenu(menu)
+            refreshQuickChatContext()
+            return
+        }
         guard menu === statusMenu else { return }
         refreshMenuBarPresentation()
         refreshMenuBarHealthFromProbe()
@@ -1750,6 +1863,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         automaticRecoveryHadHealthyRuntime = true
         if reloadWorkspace || !hasLoadedWorkspace {
             loadWorkspace()
+            reloadSecondaryWorkspaceWindows()
         } else {
             phase = .ready
             hideOverlay()
@@ -2131,6 +2245,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             HostLog.shared.write("ignored didFinish for a URL outside the verified loopback origin")
             return
         }
+        if webView !== self.webView {
+            // A secondary project window owns only its own web view; its load
+            // must never drive the primary window's phase or overlay state.
+            HostLog.shared.write("secondary workspace window loaded path=\(url.path); open windows=\(workspaceWindows.count)")
+            refreshQuickChatContext()
+            return
+        }
         hasLoadedWorkspace = true
         if phase == .ensuring || phase == .ready {
             phase = .ready
@@ -2141,7 +2262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation?, withError error: Error) {
-        handleNavigationFailure(error)
+        handleNavigationFailure(error, for: webView)
     }
 
     func webView(
@@ -2149,15 +2270,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         didFailProvisionalNavigation navigation: WKNavigation?,
         withError error: Error
     ) {
-        handleNavigationFailure(error)
+        handleNavigationFailure(error, for: webView)
     }
 
-    private func handleNavigationFailure(_ error: Error) {
+    private func handleNavigationFailure(_ error: Error, for webView: WKWebView) {
         let nsError = error as NSError
         if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
             return
         }
         HostLog.shared.write("workspace navigation failed: \(nsError.domain) \(nsError.code)")
+        if webView !== self.webView {
+            HostLog.shared.write("secondary workspace navigation failed; the primary window is unaffected")
+            return
+        }
         guard phase != .stopping, !pendingTermination, !allowTermination else { return }
         if phase == .ensuring {
             failEnsure("The verified workspace page could not be loaded.\n\(error.localizedDescription)")
@@ -2167,6 +2292,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         HostLog.shared.write("workspace web content process terminated")
         guard phase != .stopping, !pendingTermination, !allowTermination, !alertIsVisible else { return }
+        if webView !== self.webView {
+            if let url = webView.url, isAllowedWorkspaceURL(url) {
+                HostLog.shared.write("reloading the secondary workspace window after its web content process terminated")
+                webView.load(URLRequest(
+                    url: url,
+                    cachePolicy: .reloadIgnoringLocalCacheData,
+                    timeoutInterval: 30
+                ))
+            }
+            return
+        }
         if phase == .ensuring {
             failEnsure("The workspace web content process terminated while loading.")
             return
@@ -2250,6 +2386,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         addDestination("New Chat", #selector(dockNewChat(_:)))
         addDestination("New Coding Session", #selector(dockNewCodingSession(_:)))
         addDestination("New Game", #selector(dockNewGame(_:)))
+
+        let newWindowItem = NSMenuItem(
+            title: "New Window",
+            action: #selector(dockNewWindow(_:)),
+            keyEquivalent: ""
+        )
+        newWindowItem.target = self
+        newWindowItem.isEnabled = navigationReady
+        menu.addItem(newWindowItem)
+        let newWindowProjectItem = NSMenuItem(
+            title: "Open Project in New Window",
+            action: nil,
+            keyEquivalent: ""
+        )
+        newWindowProjectItem.submenu = buildProjectNewWindowMenu()
+        menu.addItem(newWindowProjectItem)
+
         menu.addItem(.separator())
 
         let recentItem = NSMenuItem(title: "Recent Projects", action: nil, keyEquivalent: "")
@@ -2390,6 +2543,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     @objc private func dockNewGame(_ sender: Any?) {
         openDockDestination(label: "New Game", experience: "game", view: "game")
+    }
+
+    @objc private func dockNewWindow(_ sender: Any?) {
+        openNewWindowFromCurrentWorkspace(label: "Dock New Window")
     }
 
     @objc private func dockShowProgress(_ sender: Any?) {
@@ -3385,6 +3542,269 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             delegateQueue: nil
         )
     }()
+
+    // MARK: - V6.4 multi-window workspace surfaces (one host, one runtime)
+
+    // Every explicit New Window action goes through this small registry. A
+    // secondary window loads another allow-listed loopback route into its own
+    // WKWebView: there is no second AppDelegate, no second runtime server, no
+    // second CLI runner, no second health timer and no page/JS bridge. The
+    // single 5 s health probe, the single canonical CLI and the single Cmd+Q
+    // stop path still cover the one runtime for every window.
+
+    private static let workspaceToolbarIdentifier: NSToolbar.Identifier = "shall.workspace.toolbar"
+    private static let projectNewWindowMenuIdentifier = NSUserInterfaceItemIdentifier("ShallProjectNewWindowMenu")
+
+    /// Same lifecycle gate as the Dock navigation destinations: a new window
+    /// opens only against a verified, loaded workspace and never while an
+    /// operation, alert, stop or termination is in flight.
+    private var canOpenWorkspaceWindow: Bool {
+        didFinishLaunching && !allowTermination && !isStopping && !pendingTermination
+            && !alertIsVisible && phase == .ready && hasLoadedWorkspace && config != nil
+    }
+
+    private func hasVisibleSecondaryWindow() -> Bool {
+        workspaceWindows.values.contains { surface in
+            !surface.isPrimary && surface.window.isVisible
+        }
+    }
+
+    /// After the primary route reloads against a healthy runtime, every
+    /// secondary project window reloads its own last allow-listed loopback
+    /// URL. No window, web view, process or timer is created here.
+    private func reloadSecondaryWorkspaceWindows() {
+        for surface in workspaceWindows.values where !surface.isPrimary {
+            guard let url = surface.webView.url, isAllowedWorkspaceURL(url) else { continue }
+            surface.webView.load(URLRequest(
+                url: url,
+                cachePolicy: .reloadIgnoringLocalCacheData,
+                timeoutInterval: 30
+            ))
+        }
+    }
+
+    // MARK: Toolbar (one NSToolbar instance per workspace window)
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.shallNewWindow, .shallOpenProject]
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.shallNewWindow, .shallOpenProject]
+    }
+
+    func toolbar(
+        _ toolbar: NSToolbar,
+        itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
+        willBeInsertedIntoToolbar flag: Bool
+    ) -> NSToolbarItem? {
+        switch itemIdentifier {
+        case .shallNewWindow:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "New Window"
+            item.paletteLabel = "New Window"
+            item.toolTip = "Open another workspace window on the same host and runtime"
+            item.image = NSImage(
+                systemSymbolName: "plus.rectangle.on.rectangle",
+                accessibilityDescription: "New Window"
+            )
+            item.target = self
+            item.action = #selector(newWindowFromToolbar(_:))
+            return item
+        case .shallOpenProject:
+            let item = NSMenuToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "Open Project"
+            item.paletteLabel = "Open Project in New Window"
+            item.toolTip = "Open a verified project in its own window on the same host and runtime"
+            item.image = NSImage(
+                systemSymbolName: "folder",
+                accessibilityDescription: "Open Project in New Window"
+            )
+            item.autovalidates = false
+            item.isEnabled = true
+            item.menu = buildProjectNewWindowMenu()
+            item.showsIndicator = true
+            return item
+        default:
+            return nil
+        }
+    }
+
+    // MARK: Explicit New Window entry points
+
+    private func buildProjectNewWindowMenu() -> NSMenu {
+        let menu = NSMenu(title: "Open Project in New Window")
+        menu.identifier = Self.projectNewWindowMenuIdentifier
+        menu.autoenablesItems = false
+        menu.delegate = self
+        populateProjectNewWindowMenu(menu)
+        return menu
+    }
+
+    private func populateProjectNewWindowMenu(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let ready = canOpenWorkspaceWindow
+        switch quickChatAccount {
+        case .checking:
+            menu.addItem(disabledDockItem("Checking account…"))
+        case .signedOut:
+            menu.addItem(disabledDockItem("Sign in to Shall to open a project in a new window"))
+        case .unavailable:
+            menu.addItem(disabledDockItem("Account status unavailable"))
+        case .signedIn:
+            if quickChatProjects.isEmpty {
+                menu.addItem(disabledDockItem(quickChatContextNote ?? "No recent projects"))
+            } else {
+                for project in quickChatProjects {
+                    let item = NSMenuItem(
+                        title: String(project.name.prefix(80)),
+                        action: #selector(openProjectInNewWindowAction(_:)),
+                        keyEquivalent: ""
+                    )
+                    item.target = self
+                    item.representedObject = project.id
+                    item.isEnabled = ready
+                    menu.addItem(item)
+                }
+            }
+        }
+    }
+
+    /// NSMenuDelegate for the project submenu (File, Dock and the per-window
+    /// toolbar all use the same menu identifier). The status menu keeps its
+    /// existing menuWillOpen path.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu.identifier == Self.projectNewWindowMenuIdentifier else { return }
+        populateProjectNewWindowMenu(menu)
+        refreshQuickChatContext()
+    }
+
+    /// The toolbar New Window button follows the same readiness gate as the
+    /// File menu; the project menu button is always openable so its own
+    /// fail-closed submenu rows can explain the signed-out/checking state.
+    func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
+        if item.action == #selector(newWindowFromToolbar(_:)) {
+            return canOpenWorkspaceWindow
+        }
+        return true
+    }
+
+    @objc private func newWindowFromMenu(_ sender: Any?) {
+        openNewWindowFromCurrentWorkspace(label: "New Window")
+    }
+
+    @objc private func newWindowFromToolbar(_ sender: Any?) {
+        openNewWindowFromCurrentWorkspace(label: "New Window (toolbar)")
+    }
+
+    @objc private func openProjectInNewWindowAction(_ sender: Any?) {
+        guard let projectId = (sender as? NSMenuItem)?.representedObject as? String,
+              let project = quickChatProjects.first(where: { $0.id == projectId }) else { return }
+        openProjectInNewWindow(project, label: "Open Project in New Window")
+    }
+
+    @discardableResult
+    private func openProjectInNewWindow(_ project: QuickChatTargetProject, label: String) -> WorkspaceWindow? {
+        guard canOpenWorkspaceWindow, let config else {
+            HostLog.shared.write("new window skipped label=\(label): the workspace is not ready")
+            return nil
+        }
+        guard var components = URLComponents(url: config.workspaceURL, resolvingAgainstBaseURL: false) else { return nil }
+        components.queryItems = [
+            URLQueryItem(name: "workspaceId", value: project.workspaceId),
+            URLQueryItem(name: "experience", value: "chat"),
+            URLQueryItem(name: "view", value: "chat"),
+            URLQueryItem(name: "projectId", value: project.id),
+        ]
+        guard let url = components.url, isAllowedWorkspaceURL(url) else {
+            HostLog.shared.write("new window refused label=\(label): route URL was outside the verified loopback workspace")
+            return nil
+        }
+        return openWorkspaceWindow(
+            url: url,
+            title: "\(String(project.name.prefix(80))) — Shall Control Center",
+            autosaveName: workspaceWindowAutosaveName(
+                workspaceId: project.workspaceId,
+                projectId: project.id
+            ),
+            label: label
+        )
+    }
+
+    private func openNewWindowFromCurrentWorkspace(label: String) {
+        guard canOpenWorkspaceWindow, let config else {
+            HostLog.shared.write("new window skipped label=\(label): the workspace is not ready")
+            return
+        }
+        let keySurface = NSApp.keyWindow.flatMap { workspaceWindows[ObjectIdentifier($0)] }
+        let keyURL = keySurface.flatMap { surface -> URL? in
+            guard let url = surface.webView.url, isAllowedWorkspaceURL(url) else { return nil }
+            return url
+        }
+        let mainURL = webView?.url.flatMap { isAllowedWorkspaceURL($0) ? $0 : nil }
+        let url = keyURL ?? mainURL ?? config.workspaceURL
+        guard isAllowedWorkspaceURL(url) else { return }
+        let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let projectId = queryItems.first(where: { $0.name == "projectId" })?.value
+        let workspaceId = queryItems.first(where: { $0.name == "workspaceId" })?.value
+        let projectName = projectId.flatMap { id in
+            quickChatProjects.first(where: { $0.id == id })?.name
+        }
+        let title = projectName.map { "\(String($0.prefix(80))) — Shall Control Center" }
+            ?? "Shall Control Center — New Window"
+        let autosaveName: String
+        if let projectId, !projectId.isEmpty {
+            autosaveName = workspaceWindowAutosaveName(workspaceId: workspaceId ?? "", projectId: projectId)
+        } else {
+            autosaveName = "ShallControlCenterNativeHostWindow.route." + windowNameKey(url.absoluteString)
+        }
+        _ = openWorkspaceWindow(url: url, title: title, autosaveName: autosaveName, label: label)
+    }
+
+    /// Create and show one independent NSWindow+WKWebView for an already
+    /// validated loopback URL. It never starts, stops or re-ensures a runtime.
+    @discardableResult
+    private func openWorkspaceWindow(
+        url: URL,
+        title: String,
+        autosaveName: String,
+        label: String
+    ) -> WorkspaceWindow? {
+        guard canOpenWorkspaceWindow, isAllowedWorkspaceURL(url) else {
+            HostLog.shared.write("new window refused label=\(label): the workspace is not ready")
+            return nil
+        }
+        let surface = makeWorkspaceSurface(title: title, autosaveName: autosaveName, primary: false)
+        workspaceWindows[ObjectIdentifier(surface.window)] = surface
+        HostLog.shared.write("new window opened label=\(label) path=\(url.path) windows=\(workspaceWindows.count)")
+        surface.webView.load(URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 30
+        ))
+        surface.window.makeKeyAndOrderFront(nil)
+        activateApplication()
+        return surface
+    }
+
+    /// Stable per-project frame-autosave slot. Workspace/project identifiers
+    /// are reduced to a safe ASCII prefix plus a deterministic FNV-1a digest so
+    /// arbitrary server values never become a file-system-looking name.
+    private func workspaceWindowAutosaveName(workspaceId: String, projectId: String) -> String {
+        "ShallControlCenterNativeHostWindow.project." +
+            windowNameKey(workspaceId) + "." + windowNameKey(projectId)
+    }
+
+    private func windowNameKey(_ value: String) -> String {
+        var digest: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in value.utf8 {
+            digest ^= UInt64(byte)
+            digest = digest &* 0x0000_0100_0000_01b3
+        }
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
+        let prefix = String(value.prefix(32).map { allowed.contains($0) ? $0 : "_" })
+        return prefix + "-" + String(digest, radix: 16)
+    }
 
     // MARK: - V6.4 D05 opt-in Launch at Login (ServiceManagement SMAppService.mainApp)
 
