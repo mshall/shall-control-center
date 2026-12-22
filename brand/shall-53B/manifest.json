@@ -260,9 +260,27 @@
         "source": "shall-53B-mark.svg",
         "bytes": 12997,
         "sha256": "503bbe9fd2d8452edf5c3b11a2f2839e5c49858be92b3cd58e0e0e37796a7286"
+      },
+      "windows/Shall.ico": {
+        "file": "windows/Shall.ico",
+        "format": "ico",
+        "sizes": [
+          16,
+          24,
+          32,
+          48,
+          64,
+          128,
+          256
+        ],
+        "background": "#FFFFFF",
+        "source": "shall-53B-mark.svg",
+        "bytes": 15284,
+        "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46"
       }
     },
-    "toolchain": "Node + macOS sips + iconutil",
-    "macOSIconTreatment": "white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; mark colors unchanged"
+    "toolchain": "Node + macOS sips + iconutil; PNG-in-ICO assembled in Node",
+    "macOSIconTreatment": "white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; mark colors unchanged",
+    "windowsIconTreatment": "white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; PNG-in-ICO at 16/24/32/48/64/128/256 px; mark colors unchanged"
   }
 }

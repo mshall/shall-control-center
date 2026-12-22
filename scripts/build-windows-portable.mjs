@@ -47,7 +47,8 @@ export const NODE_CHECKSUMS = Object.freeze({
 export const NODE_DIST_BASE = 'https://nodejs.org/dist';
 export const ZIP_EPOCH = new Date('2026-01-01T00:00:00Z');
 export const STATE_ROOT_PREFIX = 'ShallControlCenter';
-export const ICON_SOURCE_RELATIVE = 'brand/shall-53B/derivatives/web/favicon.ico';
+export const ICON_SOURCE_RELATIVE = 'brand/shall-53B/derivatives/windows/Shall.ico';
+export const WINDOWS_ICON_SIZES = Object.freeze([16, 24, 32, 48, 64, 128, 256]);
 const TEMPLATE_DIR_RELATIVE = 'packaging/windows';
 const MANIFEST_NAME = 'package-manifest.json';
 const SUMS_NAME = 'SHA256SUMS.txt';
@@ -63,7 +64,7 @@ const WINDOWS_LIMITS = [
   'The archive is not code-signed: Windows SmartScreen may warn on first launch. No installer, auto-update, file association, URL scheme or Start-menu registration is included.',
   'portable ZIP only: runtime config/data/logs go under %LOCALAPPDATA%\\ShallControlCenter\\<profile>, never the install directory.',
   'Windows requires 64-bit Windows 10/11 with Windows PowerShell 5.1, Microsoft Edge or Google Chrome for the app-window mode (an installed WebView2 runtime alone does not provide an app window), or the documented default-browser fallback.',
-  'The bundled icon is the existing 16/32/48 px brand favicon.ico; the white-background icon variant pending from w203 is a follow-up (see docs/implementation/workstreams/v64-windows.md).',
+  'The bundled shortcut icon is the white rounded-square 53B tile behind the approved mark (PNG-in-ICO at 16/24/32/48/64/128/256 px, transparent corners). The .cmd launchers cannot show a custom Explorer icon; the .ico is for shortcuts the user creates. The web favicon derivatives stay transparent.',
   'The runtime stays browser-hosted (Edge/Chrome --app window). No WinUI/WebView2 native shell is included.',
 ];
 
@@ -147,6 +148,42 @@ export function walkFiles(root) {
   };
   visit(root);
   return { files: files.sort(), symlinks: symlinks.sort() };
+}
+
+/**
+ * Inspect a Windows ICO container: ICONDIR + 32-bit ICONDIRENTRY per image,
+ * PNG-in-ICO payloads whose embedded PNG dimensions match their entries. The
+ * bundled shortcut icon must carry the seven standard sizes of the white-tiled
+ * 53B derivative (16/24/32/48/64/128/256 px).
+ */
+export function inspectIco(buffer) {
+  const sizes = [];
+  const problems = [];
+  if (!Buffer.isBuffer(buffer) || buffer.length < 6) return { ok: false, reason: 'file is smaller than an ICO header', count: 0, sizes, problems: ['file is smaller than an ICO header'] };
+  if (buffer.readUInt16LE(0) !== 0 || buffer.readUInt16LE(2) !== 1) {
+    return { ok: false, reason: 'not an ICO image (reserved or type field mismatch)', count: 0, sizes, problems: ['not an ICO image (reserved or type field mismatch)'] };
+  }
+  const count = buffer.readUInt16LE(4);
+  if (count < 1 || 6 + count * 16 > buffer.length) return { ok: false, reason: 'invalid ICO directory', count, sizes, problems: ['invalid ICO directory'] };
+  const directoryEnd = 6 + count * 16;
+  for (let i = 0; i < count; i += 1) {
+    const o = 6 + i * 16;
+    const width = buffer.readUInt8(o) === 0 ? 256 : buffer.readUInt8(o);
+    const height = buffer.readUInt8(o + 1) === 0 ? 256 : buffer.readUInt8(o + 1);
+    const bytes = buffer.readUInt32LE(o + 8);
+    const offset = buffer.readUInt32LE(o + 12);
+    sizes.push(width);
+    if (width !== height) problems.push(`entry ${i} is not square`);
+    if (buffer.readUInt8(o + 2) !== 0 || buffer.readUInt8(o + 3) !== 0) problems.push(`entry ${i} has non-zero reserved fields`);
+    if (buffer.readUInt16LE(o + 4) !== 1 || buffer.readUInt16LE(o + 6) !== 32) problems.push(`entry ${i} is not 32-bit RGBA`);
+    if (offset < directoryEnd || bytes < 24 || offset + bytes > buffer.length) { problems.push(`entry ${i} payload is out of bounds`); continue; }
+    const payload = buffer.subarray(offset, offset + bytes);
+    if (payload.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') problems.push(`entry ${i} is not PNG-in-ICO`);
+    else if (payload.readUInt32BE(16) !== width || payload.readUInt32BE(20) !== height) problems.push(`entry ${i} PNG dimensions do not match its ICO directory entry`);
+  }
+  const unique = [...new Set(sizes)].sort((a, b) => a - b);
+  if (JSON.stringify(unique) !== JSON.stringify([...WINDOWS_ICON_SIZES])) problems.push(`ICO sizes [${unique.join(', ')}] do not match the expected [${WINDOWS_ICON_SIZES.join(', ')}]`);
+  return { ok: problems.length === 0, reason: problems[0] ?? null, count, sizes: unique, problems };
 }
 
 // ---------------------------------------------------------------------------
@@ -734,7 +771,11 @@ export function writePackageManifest(root, { plan, node, icon, templateHashes = 
       file: icon.file,
       source: icon.source,
       sha256: icon.sha256,
-      note: 'Existing brand favicon.ico (16/32/48 px). The white-background icon variant pending from w203 is a follow-up; swap this file and rebuild.',
+      bytes: icon.bytes,
+      format: 'ico',
+      sizes: [...WINDOWS_ICON_SIZES],
+      background: '#FFFFFF',
+      note: 'White rounded-square 53B tile behind the approved mark, PNG-in-ICO at 16/24/32/48/64/128/256 px (transparent corners; mark colors unchanged). Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon.',
     },
     files,
     fileCount: files.length,
@@ -864,6 +905,7 @@ export function verifyPackageContents({ files, manifest }) {
       if (channelInfo.appName !== plan.appName) problems.push('windows-channel.json appName mismatch');
       if (channelInfo.defaultPort !== plan.port) problems.push('windows-channel.json defaultPort mismatch');
       if (channelInfo.version !== plan.version) problems.push('windows-channel.json version mismatch');
+      if (channelInfo.icon !== plan.iconFile) problems.push('windows-channel.json icon mismatch');
     } catch (error) {
       problems.push(`windows-channel.json is not valid JSON: ${error.message}`);
     }
@@ -879,6 +921,19 @@ export function verifyPackageContents({ files, manifest }) {
       if (manifest.node?.exeSha256 !== sha256Buffer(files.get(nodePath))) problems.push('manifest node.exe sha256 mismatch');
     }
     if (manifest.node?.version !== undefined && !String(manifest.node.version).startsWith('v')) problems.push('manifest node.version is not v-prefixed');
+  }
+
+  // Bundled shortcut icon: white-tiled 53B PNG-in-ICO at the seven standard sizes,
+  // byte-identical to the manifest's recorded brand derivative.
+  const iconBuffer = files.get(plan.iconFile);
+  if (!manifest.icon || typeof manifest.icon !== 'object') problems.push('manifest icon metadata is missing');
+  if (iconBuffer) {
+    const ico = inspectIco(iconBuffer);
+    if (!ico.ok) problems.push(`bundled icon is not a valid 7-size PNG-in-ICO: ${ico.problems.slice(0, 4).join('; ')}`);
+    if (manifest.icon?.file !== plan.iconFile) problems.push('manifest icon.file does not match executable.icon');
+    if (manifest.icon?.source !== ICON_SOURCE_RELATIVE) problems.push(`manifest icon.source is not ${ICON_SOURCE_RELATIVE}`);
+    if (manifest.icon?.sha256 !== sha256Buffer(iconBuffer)) problems.push('manifest icon.sha256 does not match the bundled icon');
+    if (manifest.icon?.bytes !== undefined && manifest.icon.bytes !== iconBuffer.length) problems.push('manifest icon.bytes does not match the bundled icon');
   }
 
   // Launchers: ASCII, CRLF .cmd files that call the bundled PowerShell scripts.
