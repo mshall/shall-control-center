@@ -1335,6 +1335,142 @@ export function createApp({
     return authIsInstanceOwner(ctx) ? 'owner' : ownerIdForRequest(c);
   };
 
+  // ---------------------------------------------------------------------------
+  // V6.4 A05 follow-up: additive event ownership attribution (migration 0065).
+  // model_promotion_events / plugin_events / commercial_events gained nullable
+  // account/tenant/project (commercial also organization) columns. For a
+  // non-owner session the predicate runs IN SQL BEFORE the query's LIMIT: only
+  // rows explicitly attributed to the caller's own account, one of its
+  // w58-readable projects, or (commercial) one of its readable organizations
+  // are returned. NULL ownership never matches, so legacy rows remain visible
+  // only on the instance-owner legacy path. The instance owner and the
+  // session-free legacy runtime keep the exact legacy service path.
+  // ---------------------------------------------------------------------------
+  const eventRowIdCeiling = (table) => Number(db.prepare(`SELECT COALESCE(MAX(rowid), 0) AS m FROM ${table}`).get().m);
+
+  const sessionActorForRequest = (c) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return null;
+    return authIsInstanceOwner(ctx) ? 'owner' : ownerIdForRequest(c);
+  };
+
+  // Optional explicit project/organization scope named by an event-producing
+  // mutation. Only a session principal gets ownership stamped; a scope id from
+  // another tenant is rejected so a row can never be attributed to a foreign
+  // scope. The legacy (session-free) path ignores these optional fields as before.
+  const eventScopeForRequest = (c, body) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return { ok: true, projectId: null, organizationId: null };
+    const requested = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
+    let projectId = null; let organizationId = null;
+    const rawProject = typeof requested.projectId === 'string' ? requested.projectId.trim() : '';
+    if (rawProject) {
+      const row = db.prepare(`SELECT p.id, w.org_id FROM projects p
+        JOIN workspaces w ON w.id = p.workspace_id
+        JOIN organizations o ON o.id = w.org_id
+        WHERE p.id = ? AND o.tenant_id = ?`).get(rawProject, ctx.principal.tenantId);
+      if (!row) return { ok: false, error: 'projectId is not a project in the session tenant' };
+      projectId = row.id; organizationId = row.org_id;
+    }
+    const rawOrg = typeof requested.organizationId === 'string' ? requested.organizationId.trim() : '';
+    if (rawOrg) {
+      const row = db.prepare('SELECT id FROM organizations WHERE id = ? AND tenant_id = ?')
+        .get(rawOrg, ctx.principal.tenantId);
+      if (!row) return { ok: false, error: 'organizationId is not an organization in the session tenant' };
+      if (organizationId && organizationId !== rawOrg) return { ok: false, error: 'projectId and organizationId disagree' };
+      organizationId = rawOrg;
+    }
+    return { ok: true, projectId, organizationId };
+  };
+
+  // One-time attribution of the row(s) created by the service call that just
+  // finished. The service INSERT leaves ownership NULL; the migration-0065
+  // trigger permits exactly this NULL -> attributed transition once (payload
+  // columns stay byte-identical, attributed rows lock). Legacy rows (created
+  // before this request) are outside the rowid window and are never touched.
+  const stampModelPromotionEvents = (c, afterRowId, scope) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return;
+    const ceiling = eventRowIdCeiling('model_promotion_events');
+    if (ceiling <= afterRowId) return;
+    db.prepare(`UPDATE model_promotion_events
+      SET account_id = ?, tenant_id = ?, project_id = ?
+      WHERE rowid > ? AND rowid <= ? AND account_id IS NULL AND tenant_id IS NULL AND project_id IS NULL`)
+      .run(ctx.principal.accountId, ctx.principal.tenantId, scope?.projectId ?? null, afterRowId, ceiling);
+  };
+
+  const stampCommercialEvents = (c, afterRowId, scope) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return;
+    const ceiling = eventRowIdCeiling('commercial_events');
+    if (ceiling <= afterRowId) return;
+    db.prepare(`UPDATE commercial_events
+      SET account_id = ?, organization_id = ?, project_id = ?
+      WHERE rowid > ? AND rowid <= ? AND account_id IS NULL AND organization_id IS NULL AND project_id IS NULL`)
+      .run(ctx.principal.accountId, scope?.organizationId ?? null, scope?.projectId ?? null, afterRowId, ceiling);
+  };
+
+  const stampPluginEvents = (c, afterRowId) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return;
+    const ceiling = eventRowIdCeiling('plugin_events');
+    if (ceiling <= afterRowId) return;
+    db.prepare(`UPDATE plugin_events SET account_id = ?, tenant_id = ?
+      WHERE rowid > ? AND rowid <= ? AND account_id IS NULL AND tenant_id IS NULL`)
+      .run(ctx.principal.accountId, ctx.principal.tenantId, afterRowId, ceiling);
+  };
+
+  const modelEvolutionEventsForRequest = (c, { taskCategory = null } = {}) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || authIsInstanceOwner(ctx)) return modelEvolution.events({ taskCategory });
+    const args = [ctx.principal.accountId, ctx.principal.tenantId,
+      JSON.stringify(authzAccessibleIds(ctx, 'project', 'read'))];
+    let sql = `SELECT id, task_category, type, from_identifier, to_identifier, review_id, actor, evidence, created_at
+      FROM model_promotion_events
+      WHERE ((account_id = ? AND (tenant_id IS NULL OR tenant_id = ?))
+        OR (project_id IS NOT NULL AND project_id IN (SELECT value FROM json_each(?))))`;
+    if (taskCategory) { sql += ' AND task_category = ?'; args.push(taskCategory); }
+    sql += ' ORDER BY created_at ASC, rowid ASC LIMIT 500';
+    return db.prepare(sql).all(...args);
+  };
+
+  const pluginEventsForRequest = (c, pluginId, { limit = 100 } = {}) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || authIsInstanceOwner(ctx)) return plugins.events(pluginId, { limit });
+    // Only events attributed to the caller's own account are visible. The plugin
+    // registry itself stays instance-global/owner-only, so a missing or foreign
+    // plugin yields the same empty list (no existence oracle).
+    const bounded = Math.max(1, Math.min(500, Number(limit) || 100));
+    const rows = db.prepare(`SELECT * FROM plugin_events
+      WHERE plugin_id = ? AND account_id = ?
+        AND (tenant_id IS NULL OR tenant_id = ?)
+      ORDER BY created_at DESC, rowid DESC LIMIT ?`)
+      .all(pluginId, ctx.principal.accountId, ctx.principal.tenantId, bounded);
+    return rows.map((e) => ({
+      id: e.id, pluginId: e.plugin_id, type: e.type,
+      details: parseJsonLoose(e.details_json, {}), createdAt: e.created_at,
+    }));
+  };
+
+  const commercialEventsForRequest = (c) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || authIsInstanceOwner(ctx)) return commercial.listEvents({ tenantId: bootstrap.owner.tenant_id });
+    const rows = db.prepare(`SELECT * FROM commercial_events
+      WHERE tenant_id = ?
+        AND (account_id = ?
+          OR (organization_id IS NOT NULL AND organization_id IN (SELECT value FROM json_each(?)))
+          OR (project_id IS NOT NULL AND project_id IN (SELECT value FROM json_each(?))))
+      ORDER BY created_at ASC, rowid ASC LIMIT 500`)
+      .all(ctx.principal.tenantId, ctx.principal.accountId,
+        JSON.stringify(authzOrganizationIds(ctx)),
+        JSON.stringify(authzAccessibleIds(ctx, 'project', 'read')));
+    return rows.map((e) => {
+      let detail = {};
+      try { detail = JSON.parse(e.detail_json ?? '{}') ?? {}; } catch { detail = {}; }
+      return { id: e.id, tenantId: e.tenant_id, type: e.type, actor: e.actor, detail, createdAt: e.created_at };
+    });
+  };
+
   // Per-request authorization after the session has been resolved. Unknown /
   // not-yet-wired routes fail closed for every principal except the DB instance
   // owner (who keeps the legacy single-owner behaviour). This is deliberately
@@ -2281,6 +2417,17 @@ export function createApp({
       }
       return null;
     }
+
+    // ---- V6.4 A05 follow-up: attributed event feeds (migration 0065) ----------
+    // These three event lists are safe to open to any signed-in principal because
+    // their handlers put the ownership predicate IN SQL BEFORE the query's LIMIT:
+    // only rows explicitly attributed to the caller's account / a readable
+    // project / a readable organization are returned. Legacy rows with NULL
+    // ownership never match and stay visible only on the instance-owner legacy
+    // path. Plugin registry/config, model-evolution mutations and commercial
+    // mutators stay on the instance-owner fallthrough.
+    if (read && (path === '/api/v1/model-evolution/events' || path === '/api/v1/commercial/events')) return null;
+    if (read && /^\/api\/v1\/plugins\/[^/]+\/events$/.test(path)) return null;
 
     // ---- V6.4 O01 offline outbox ------------------------------------------
     // A live session is still required by the gate above when auth is
@@ -9149,30 +9296,71 @@ export function createApp({
   app.get('/api/v1/plugins', (c) => c.json({ plugins: plugins.list() }));
   app.post('/api/v1/plugins/install', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(plugins.install(body.manifest ?? body, { source: body.source ?? 'local' }), 201); }
-    catch (error) { return productError(c, error); }
+    try {
+      const before = eventRowIdCeiling('plugin_events');
+      const result = plugins.install(body.manifest ?? body, { source: body.source ?? 'local' });
+      stampPluginEvents(c, before);
+      return c.json(result, 201);
+    } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/plugins/:id', (c) => { const p = plugins.get(c.req.param('id')); return p ? c.json(p) : c.json({ error: 'plugin not found' }, 404); });
   app.patch('/api/v1/plugins/:id/config', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(plugins.configure(c.req.param('id'), body.config ?? body)); } catch (error) { return productError(c, error); }
+    try {
+      const before = eventRowIdCeiling('plugin_events');
+      const result = plugins.configure(c.req.param('id'), body.config ?? body);
+      stampPluginEvents(c, before);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/plugins/:id/enable', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(plugins.enable(c.req.param('id'), { acknowledgePermissions: body.acknowledgePermissions === true })); }
+    try {
+      const before = eventRowIdCeiling('plugin_events');
+      const result = plugins.enable(c.req.param('id'), { acknowledgePermissions: body.acknowledgePermissions === true });
+      stampPluginEvents(c, before);
+      return c.json(result);
+    }
     catch (error) { return c.json({ error: error.message, code: 'plugin/permission-ack-required' }, /acknowledgement/.test(error.message) ? 409 : 400); }
   });
-  app.post('/api/v1/plugins/:id/disable', (c) => { try { return c.json(plugins.disable(c.req.param('id'))); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/plugins/:id/suspend', (c) => { try { return c.json(plugins.suspend(c.req.param('id'))); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/plugins/:id/disable', (c) => {
+    try {
+      const before = eventRowIdCeiling('plugin_events');
+      const result = plugins.disable(c.req.param('id'));
+      stampPluginEvents(c, before);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/plugins/:id/suspend', (c) => {
+    try {
+      const before = eventRowIdCeiling('plugin_events');
+      const result = plugins.suspend(c.req.param('id'));
+      stampPluginEvents(c, before);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
+  });
   app.post('/api/v1/plugins/:id/update', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(plugins.update(c.req.param('id'), body.manifest ?? body)); } catch (error) { return productError(c, error); }
+    try {
+      const before = eventRowIdCeiling('plugin_events');
+      const result = plugins.update(c.req.param('id'), body.manifest ?? body);
+      stampPluginEvents(c, before);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/plugins/:id/rollback', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(plugins.rollback(c.req.param('id'), body.version)); } catch (error) { return productError(c, error); }
+    try {
+      const before = eventRowIdCeiling('plugin_events');
+      const result = plugins.rollback(c.req.param('id'), body.version);
+      stampPluginEvents(c, before);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
   });
-  app.get('/api/v1/plugins/:id/events', (c) => { try { return c.json({ events: plugins.events(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/plugins/:id/events', (c) => {
+    try { return c.json({ events: pluginEventsForRequest(c, c.req.param('id')) }); }
+    catch (error) { return productError(c, error); }
+  });
   app.delete('/api/v1/plugins/:id', (c) => { try { return c.json(plugins.remove(c.req.param('id'))); } catch (error) { return productError(c, error); } });
 
   app.get('/api/v1/artifacts', (c) => {
@@ -10186,14 +10374,30 @@ export function createApp({
   app.post('/api/v1/model-evolution/reviews/:id/evaluate', (c) => { try { return c.json(modelEvolution.evaluate(c.req.param('id'))); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/model-evolution/reviews/:id/promote', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(modelEvolution.promote(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); }
+    try {
+      const scope = eventScopeForRequest(c, body);
+      if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
+      const actor = c.get('authContext') ? sessionActorForRequest(c) : (body.actor ?? 'owner');
+      const before = eventRowIdCeiling('model_promotion_events');
+      const result = modelEvolution.promote(c.req.param('id'), { actor });
+      stampModelPromotionEvents(c, before, scope);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/model-evolution/champions', (c) => c.json({ champions: modelEvolution.champions() }));
   app.post('/api/v1/model-evolution/champions/:category/rollback', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(modelEvolution.rollback(c.req.param('category'), { actor: body.actor ?? 'owner', reason: body.reason })); } catch (error) { return productError(c, error); }
+    try {
+      const scope = eventScopeForRequest(c, body);
+      if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
+      const actor = c.get('authContext') ? sessionActorForRequest(c) : (body.actor ?? 'owner');
+      const before = eventRowIdCeiling('model_promotion_events');
+      const result = modelEvolution.rollback(c.req.param('category'), { actor, reason: body.reason });
+      stampModelPromotionEvents(c, before, scope);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
   });
-  app.get('/api/v1/model-evolution/events', (c) => c.json({ events: modelEvolution.events({ taskCategory: c.req.query('taskCategory') ?? null }) }));
+  app.get('/api/v1/model-evolution/events', (c) => c.json({ events: modelEvolutionEventsForRequest(c, { taskCategory: c.req.query('taskCategory') ?? null }) }));
   app.get('/api/v1/model-evolution/summary', (c) => c.json(modelEvolution.summary()));
 
   // --- V6.3 Diagnose Shall — read-only runtime diagnostics --------------------
@@ -11412,14 +11616,63 @@ export function createApp({
   // --- V5.0 Commercial Readiness / editions & entitlements ----------------------
   app.get('/api/v1/commercial/templates', (c) => c.json({ templates: commercial.templateList() }));
   app.get('/api/v1/commercial/editions', (c) => c.json({ editions: commercial.listEditions({ tenantId: bootstrap.owner.tenant_id }) }));
-  app.post('/api/v1/commercial/editions', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.createEdition({ ...body, tenantId: bootstrap.owner.tenant_id }), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/commercial/editions', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const scope = eventScopeForRequest(c, body);
+      if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
+      const before = eventRowIdCeiling('commercial_events');
+      const result = commercial.createEdition({ ...body, tenantId: bootstrap.owner.tenant_id });
+      stampCommercialEvents(c, before, scope);
+      return c.json(result, 201);
+    } catch (error) { return productError(c, error); }
+  });
   app.get('/api/v1/commercial/plan', (c) => c.json({ plan: commercial.getPlan(bootstrap.owner.tenant_id) }));
-  app.post('/api/v1/commercial/plan', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.assignPlan({ ...body, tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/commercial/plan', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const scope = eventScopeForRequest(c, body);
+      if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
+      const actor = sessionActorForRequest(c);
+      const before = eventRowIdCeiling('commercial_events');
+      const result = commercial.assignPlan({
+        ...body, ...(actor ? { assignedBy: actor } : {}), tenantId: bootstrap.owner.tenant_id,
+      });
+      stampCommercialEvents(c, before, scope);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
+  });
   app.get('/api/v1/commercial/overview', (c) => { try { return c.json(commercial.overview({ tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/commercial/check', (c) => { try { return c.json(commercial.getPlanFeature(bootstrap.owner.tenant_id, c.req.query('featureKey'))); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/commercial/overrides', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.setOverride({ ...body, tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/commercial/overrides/clear', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(commercial.clearOverride({ ...body, tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/commercial/events', (c) => c.json({ events: commercial.listEvents({ tenantId: bootstrap.owner.tenant_id }) }));
+  app.post('/api/v1/commercial/overrides', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const scope = eventScopeForRequest(c, body);
+      if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
+      const actor = sessionActorForRequest(c);
+      const before = eventRowIdCeiling('commercial_events');
+      const result = commercial.setOverride({
+        ...body, ...(actor ? { actor } : {}), tenantId: bootstrap.owner.tenant_id,
+      });
+      stampCommercialEvents(c, before, scope);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/commercial/overrides/clear', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const scope = eventScopeForRequest(c, body);
+      if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
+      const actor = sessionActorForRequest(c);
+      const before = eventRowIdCeiling('commercial_events');
+      const result = commercial.clearOverride({
+        ...body, ...(actor ? { actor } : {}), tenantId: bootstrap.owner.tenant_id,
+      });
+      stampCommercialEvents(c, before, scope);
+      return c.json(result);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/commercial/events', (c) => c.json({ events: commercialEventsForRequest(c) }));
 
   // --- PWA (spec §127: installable, offline-capable shell) ---
   app.get('/v3', (c) => c.html(renderV3Shell({ brand })));

@@ -701,6 +701,7 @@ export function seedFullApplicationState(db, { dataDir }) {
   insert('plugin_events', {
     id: 'pev_syn_1', plugin_id: 'synthetic-observer', type: 'installed',
     details_json: JSON.stringify({ version: '1.0.0' }), created_at: T0,
+    account_id: 'acc_u_owner', tenant_id: 't_syn',
   });
   const artifactContent = 'Synthetic artifact: backup verification report ✓';
   insert('artifacts', {
@@ -885,6 +886,7 @@ export function seedFullApplicationState(db, { dataDir }) {
     id: 'mpe_syn_1', task_category: 'code_generation', type: 'promote',
     from_identifier: 'synthetic-champion', to_identifier: 'synthetic-candidate',
     review_id: 'mev_syn_1', actor: 'u_owner', evidence: 'Synthetic measured recommendation', created_at: T0,
+    account_id: 'acc_u_owner', tenant_id: 't_syn', project_id: 'p_alpha',
   });
   insert('model_champions', {
     task_category: 'code_generation', model_identifier: 'synthetic-candidate',
@@ -1074,6 +1076,7 @@ export function seedFullApplicationState(db, { dataDir }) {
   insert('commercial_events', {
     id: 'cme_syn_1', tenant_id: 't_syn', type: 'plan_assigned', actor: 'u_owner',
     detail_json: '{"editionId":"ce_syn_1"}', created_at: T0,
+    account_id: 'acc_u_owner', organization_id: 'o_syn', project_id: 'p_alpha',
   });
 
   // --- attachments metadata + real file bytes on disk ---------------------------

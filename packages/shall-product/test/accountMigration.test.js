@@ -231,8 +231,8 @@ async function expectRejects(promise, code, status) {
 test('0062 applies to a fresh temp database and re-running the migration/SQL is safe', (t) => {
   const { db } = tempStore(t);
   const ran = migrate(db);
-  assert.equal(ran.at(-1), '0064_v64_resource_shares');
-  assert.equal(ran.length, 64);
+  assert.equal(ran.at(-1), '0065_v64_ownership_columns');
+  assert.equal(ran.length, 65);
   for (const table of ACCOUNT_MIGRATION_TABLES) assert.ok(tableExists(db, table), `missing ${table}`);
   assert.deepEqual(migrate(db), []);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
@@ -254,7 +254,7 @@ test('0062 upgrades an existing 0061 store, backfills accounts/memberships/roles
   const before = snapshotLegacy(db);
 
   const ran = migrate(db);
-  assert.deepEqual(ran, ['0062_v64_accounts_identity', '0063_v65_goals', '0064_v64_resource_shares']);
+  assert.deepEqual(ran, ['0062_v64_accounts_identity', '0063_v65_goals', '0064_v64_resource_shares', '0065_v64_ownership_columns']);
   assert.deepEqual(snapshotLegacy(db), before, 'migration must not rewrite legacy rows');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
 

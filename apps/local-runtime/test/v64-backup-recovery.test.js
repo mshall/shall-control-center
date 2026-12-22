@@ -8,7 +8,7 @@
 //   node --test apps/local-runtime/test/v64-backup-recovery.test.js
 //   → reports/evidence/v64-backup-recovery-2026-12-22.json
 //
-// What it proves on a fresh mkdtemp profile (all 64 migrations, every table non-empty):
+// What it proves on a fresh mkdtemp profile (all 65 migrations, every table non-empty):
 //   * migration 0064's two tables (shall_resource_shares / shall_resource_share_audit)
 //     and the four lazily-created emergency_* tables round-trip row-for-row (content SHA-256);
 //   * the emergency schema comes from ensureEmergencySchema(), not a migration, and is
@@ -17,7 +17,7 @@
 //     in schema_migrations, all tables match;
 //   * the recovery manifest is schema metadata only (no row values / secrets);
 //   * a pre-V6.4 schema (migrations 0001–0061) backup still verifies, restores and then
-//     migrates forward cleanly to 64;
+//     migrates forward cleanly to 65;
 //   * wrong passphrase, ciphertext flip, truncation, inner hash mismatch, a validly
 //     re-signed logically corrupt DB, a tampered manifest migration count and tampered
 //     auxiliary-store bytes/hashes are rejected without publishing a database or
@@ -160,7 +160,7 @@ function writeSyntheticRepairAudit(dataDir) {
   return repairService.auditDbPath;
 }
 
-test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables, auxiliary profile stores, pre-V6.4 compatibility', async (t) => {
+test('V6.4 backup/recovery: 65 migrations, 0064 shares, runtime emergency tables, auxiliary profile stores, pre-V6.4 compatibility', async (t) => {
   const startedAt = Date.now();
   const root = mkdtempSync(join(tmpdir(), 'shall-v64-backup-recovery-'));
   const dataDir = join(root, 'profile');
@@ -277,6 +277,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
       manifestKeys, manifestMigrations: manifestMigrations.length, manifestTables: manifestTables.length,
       manifestCountsKeys: Object.keys(manifest.counts),
       manifestIncludes0064: manifestMigrations.includes('0064_v64_resource_shares'),
+      manifestIncludes0065: manifestMigrations.includes('0065_v64_ownership_columns'),
       manifestIncludesShareTables: SHARE_TABLES.every((s) => manifestTables.includes(s)),
       manifestIncludesEmergencyTables: EMERGENCY_TABLES.every((s) => manifestTables.includes(s)),
       manifestContainsCanaries: canaries.filter((c) => manifestText.includes(c)),
@@ -285,8 +286,9 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
       payloadKeys: Object.keys(payload).sort(),
     };
     check('verifyBackupOk', verified.ok === true);
-    check('migrationCountIs64', migrationVersions.length === 64, { count: migrationVersions.length });
+    check('migrationCountIs65', migrationVersions.length === 65, { count: migrationVersions.length });
     check('migration0064Included', migrationVersions.includes('0064_v64_resource_shares'));
+    check('migration0065Included', migrationVersions.includes('0065_v64_ownership_columns'));
     check('manifestMigrationsMatchSource', JSON.stringify(manifestMigrations) === JSON.stringify(migrationVersions));
     check('manifestTablesMatchSource', JSON.stringify([...manifestTables].sort()) === JSON.stringify([...sourceTables].sort()));
     check('manifestIsMetadataOnly', JSON.stringify(manifestKeys) === JSON.stringify([
@@ -311,7 +313,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
       shareTablesSeededNonEmpty: SHARE_TABLES.every((s) => (sourceDigest[s]?.rowCount ?? 0) > 0),
       emergencyTablesSeededNonEmpty: EMERGENCY_TABLES.every((s) => (sourceDigest[s]?.rowCount ?? 0) > 0),
     };
-    check('all64MigrationTablesSeeded', migrationVersions.length === 64 && Object.keys(sourceDigest).length === sourceTables.length);
+    check('all65MigrationTablesSeeded', migrationVersions.length === 65 && Object.keys(sourceDigest).length === sourceTables.length);
     check('shareTablesExistAndNonEmpty', evidence.tables.shareTablesSeededNonEmpty);
     check('emergencyTablesExistAndNonEmpty', evidence.tables.emergencyTablesSeededNonEmpty);
 
@@ -321,6 +323,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     const restoredDbSha = sha256(readFileSync(restored.restored));
     const restoredBytes = statSync(restored.restored).size;
     let restoredIntegrity; let restoredFk; let restoredDigest; let restoredMigrationVersions;
+    let restoredOwnership;
     {
       const db = new DatabaseSync(restored.restored, { readOnly: true });
       try {
@@ -331,6 +334,12 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
         const restoredEmergency = db.prepare('SELECT id, status, reason, summary_json FROM emergency_stops ORDER BY id').all();
         const restoredShare = db.prepare('SELECT id, resource_id, actions_json, revoked_at FROM shall_resource_shares ORDER BY id').all();
         evidence.newTableRows = { emergencyStops: restoredEmergency, resourceShares: restoredShare };
+        restoredOwnership = {
+          modelPromotion: db.prepare("SELECT account_id, tenant_id, project_id FROM model_promotion_events WHERE id = 'mpe_syn_1'").get(),
+          pluginEvent: db.prepare("SELECT account_id, tenant_id FROM plugin_events WHERE id = 'pev_syn_1'").get(),
+          commercialEvent: db.prepare("SELECT account_id, organization_id, project_id FROM commercial_events WHERE id = 'cme_syn_1'").get(),
+        };
+        evidence.newOwnershipRows = restoredOwnership;
       } finally { db.close(); }
     }
     const comparison = compareDigests(sourceDigest, restoredDigest);
@@ -398,10 +407,18 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     check('restoreDbShaMatchesBackup', evidence.restore.dbSha256MatchesBackup);
     check('restoreIntegrityOk', evidence.restore.integrityCheck === 'ok', evidence.restore.integrityCheck);
     check('restoreForeignKeysClean', restoredFk.length === 0);
-    check('restoredMigrationCountIs64', restored.migrations === 64 && restoredMigrationVersions.length === 64);
+    check('restoredMigrationCountIs65', restored.migrations === 65 && restoredMigrationVersions.length === 65);
     check('allTablesContentMatch', comparison.allMatch && comparison.mismatchedTables.length === 0);
     check('allFourEmergencyTablesMatch', focusAllMatch && EMERGENCY_TABLES.every((s) => focusComparison.some((r) => r.table === s && r.match)));
     check('resourceShareTablesMatch', SHARE_TABLES.every((s) => focusComparison.some((r) => r.table === s && r.match)));
+    check('ownershipColumnsRestored', restoredOwnership.modelPromotion.account_id === 'acc_u_owner'
+      && restoredOwnership.modelPromotion.tenant_id === 't_syn'
+      && restoredOwnership.modelPromotion.project_id === 'p_alpha'
+      && restoredOwnership.pluginEvent.account_id === 'acc_u_owner'
+      && restoredOwnership.pluginEvent.tenant_id === 't_syn'
+      && restoredOwnership.commercialEvent.account_id === 'acc_u_owner'
+      && restoredOwnership.commercialEvent.organization_id === 'o_syn'
+      && restoredOwnership.commercialEvent.project_id === 'p_alpha', restoredOwnership);
     check('restoredAuxiliaryStoresByteIdentical', restoredAuxAllByteIdentical
       && restored.auxiliaryStoresRestored === 2
       && restoredAuxiliary['repair-audit.sqlite'].inManifest === true
@@ -508,7 +525,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     }));
     const manifestMismatchVerify = probeThrow(() => verifyBackup(manifestMismatchPath, passphrase));
     const manifestMismatchRestore = restoreProbe('manifestMismatch', manifestMismatchPath, passphrase,
-      'migration count 64 does not match backup manifest 63');
+      'migration count 65 does not match backup manifest 64');
     check('manifestMismatchSurvivesOuterChecks', manifestMismatchVerify.rejected === false);
     check('manifestMismatchRejectedByRestore', manifestMismatchRestore.rejected === true);
 
@@ -584,7 +601,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
         };
       } finally { db.close(); }
     }
-    // Old backup restores at 61 migrations and can then migrate forward to the current 64.
+    // Old backup restores at 61 migrations and can then migrate forward to the current 65.
     let upgraded = null;
     {
       const db = openStore(preRestored.restored);
@@ -612,7 +629,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
     check('preV64BackupRestores', preRestored.migrations === preRan.length && evidence.preV64.restoredIntegrity === 'ok');
     check('preV64HasNoV64Tables', !preRelaunch.hasShallAccounts && !preRelaunch.hasResourceShares && !preRelaunch.hasEmergencyStops);
     check('preV64TenantPreserved', preRelaunch.tenantStillPresent === 'Synthetic pre-V6.4 tenant');
-    check('preV64MigratesForwardTo64', upgraded?.length === 3 && preRelaunch.migrationsAfterUpgrade === 64
+    check('preV64MigratesForwardTo65', upgraded?.length === 4 && preRelaunch.migrationsAfterUpgrade === 65
       && preRelaunch.tenantAfterUpgrade === 'Synthetic pre-V6.4 tenant', { applied: upgraded });
 
     // ---- evidence hygiene ----------------------------------------------------------------
@@ -645,7 +662,7 @@ test('V6.4 backup/recovery: 64 migrations, 0064 shares, runtime emergency tables
       mkdirSync(dirname(EVIDENCE_PATH), { recursive: true });
       writeFileSync(EVIDENCE_PATH, `${JSON.stringify(evidence, null, 2)}\n`);
     }
-    t.diagnostic(`V6.4 backup/recovery verified: ${evidence.tables.total} tables · ${evidence.restore.totalRows} rows · 64 migrations · ${evidence.checksTotal} checks · verdict=${evidence.verdict}`);
+    t.diagnostic(`V6.4 backup/recovery verified: ${evidence.tables.total} tables · ${evidence.restore.totalRows} rows · 65 migrations · ${evidence.checksTotal} checks · verdict=${evidence.verdict}`);
   } catch (error) {
     evidence.verdict = 'failed';
     evidence.error = String(error?.message ?? error);
