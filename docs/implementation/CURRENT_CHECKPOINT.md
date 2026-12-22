@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-295 — V7 opt-in runtime enforcement + Settings V7 Controls live UI merged; 2292 tests
+
+**Status: active; full suite 2292/2259/0/33 skip; w219 enforcement opt-in, w220 UI live 1/1.**
+
+- w219 (606514c/87e80e5): opt-in SHALL_V7_HARDWARE_ENFORCEMENT caps scheduler.tick concurrency from hardware report, failSafe blocks claims; opt-in SHALL_V7_BUDGET_ENFORCEMENT reserves prompt budget before dispatch, reconciles actual/estimated, releases on failure/cancel, restart reuse, no double reserve, estimator required for unpriced limits; watchdog escalations durable, opt-in admission block + owner ack endpoint, advisory no kill/reassign; new GET /api/v1/v7/enforcement + ack route; 10 tests. Default off remains unchanged. Remaining: no metered provider dispatch path; flags off by default; no UI approval/reservation manager; no cross-process lock.
+- w220 (33561a9/ba37304): Settings V7 Controls card/sidebar/search group; real /api/v1/v7 routes; budget limits create/remove, reservations/warnings, Eco/Balanced/Performance hardware metrics/explanations, watchdog events/runs, honest enforcement-not-reported states, fail closed; 7 default + live Chromium 1/1 (4 screenshots), main live rerun 1/1. Existing Settings models/sidebar tests green. Remaining: no approvals/reservations/reconcile/billing UI; injections for host facts; installed apps need rebuild to latest code.
+
 ## CP-2026-12-22-294 — V7 runtime wiring + Night Shift + mobile remote core + Mission Control modules merged
 
 **Status: active; full suite 2274/2242/0/32 skipped; pure modules mostly unwired.**
