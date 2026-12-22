@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-257 — Round 59: capture bridge + migration 0065 ownership event feeds; 1788 tests
+
+**Status: goal round 59; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w131 (22 tests): host capture-policy bridge with explicit user action guard, approved root realpath/lstat validation, destination boundary, screenshot meta, live consent recheck/revoke, permission resolve, state lifecycle, expiry/replay, redacted audit; dispatch metadata only; no app.js/UI/native capture/TCC; in-memory.
+- Merged w132 (5 tests): migration 0065 adds nullable ownership to model_promotion_events/plugin_events/commercial_events with indexes/one-time attribution triggers; model-evolution/project-readable, plugin own account/tenant, commercial tenant+account/org/project feeds filtered before LIMIT; mutators stamp session actor; legacy NULL owner-only; 65 migrations backup fixture passes. Remaining registry/config/commercial mutators owner-only.
+- Full suite **1788 tests, 1769 pass, 0 fail, 19 skipped**. No active workers.
+
 ## CP-2026-12-22-256 — Round 58: local-tool restrictions, real-fact claim caps, mid-stream account-switch E2E; 1761 tests
 
 **Status: goal round 58; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
