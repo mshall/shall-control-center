@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-287 — Round 84: final 27-gate + probe opt-in sweep at d26b9c2 all green; 1954 tests
+
+**Status: goal round 84; counts 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w195: 28/28 runs (27 opt-in gates incl SHALL_V65_REAL_MODEL_QUEUE_E2E + optional playwright probe), 65/65 node tests, 174 screenshots, 30s? no 430s; new real-model queue Pong! ask, Goal round1/25, cleanup /api/ps []; draft live, restart live 2/2, bundle UI live 12/12, model-release cleanup; npm test 1967/1938/0/29; only host-state battery booleans changed charging false→true, 0 assertion flips; no defects.
+- Goal remains active; remaining external/native only (real Google/vendor creds unset, signed shipped updater absent, desktop locked/screenRecording false, A09 sandbox/per-user vault/budget, U05/native interactions). No active workers.
+
 ## CP-2026-12-22-286 — Round 83: real local Ollama queue/Goal E2E (Pong!, round 1/25, verified 100%); 1954 tests
 
 **Status: goal round 83; V6.5/V6.4 active; counts 11P/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
