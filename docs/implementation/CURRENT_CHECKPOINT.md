@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-306 - Remote Control Settings reflects paired transport/link; main suite 2401 tests
+
+**Status: active; full suite 2401/2358/0/43; all independent workers merged.**
+
+- w243 merged (a161175/f874358): paired mobile transport + /remote/ PWA; claim/confirm/one-time pickup, bearer-only device auth, separate scopes, dedupe/receipt/replay/revoke/emergency stop bridge, PWA SW offline shell; 5 fixture + live Chromium 1/1 8 screenshots; limits loopback/LAN HTTP only, no TLS/relay/push/off-LAN/real phone; sessionStorage credential tab close re-pair; no host prompt execution/high-impact mobile approval; receipts polling. w244 merged (c5cff13/db53a38/9cc3362): white-tile Windows Shall.ico 15,284 B sha 89163d6a all sizes 16..256; builder validates ICO; test 5/5 + opt-in ZIP build. w245 merged (43781d4/50c48f0): Remote Control Settings reads additive mobileTransport and links /remote/ plus honest HTTPS/SW/LAN limits/fallback; 7 VM + live Chromium 1/1. Full suite green; final macOS/Windows/DMG artifacts rebuilt from current main next.
+
 ## CP-2026-12-22-305 - Mobile paired transport + /remote/ PWA merged; Windows white-tile icon; 2400 tests
 
 **Status: active; full suite 2400/2357/0/43; no workers.**
