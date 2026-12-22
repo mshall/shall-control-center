@@ -1,11 +1,11 @@
 {
   "schema": "shall.help.source.v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updatedAt": "2026-12-23",
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content authored from existing docs and a static source read at behaviorBaseline. Not independently reviewed; no packaged UI wiring in this slice.",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, authored from a static source read at behaviorBaseline f1324b8. New articles are submitted as pending-independent-review; no critical article is self-certified (verifiedAt null). No packaged UI wiring in this slice.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
   "locales": [
@@ -21,7 +21,7 @@
     "ar": "العربية"
   },
   "policy": {
-    "behaviorBaseline": "706e94a",
+    "behaviorBaseline": "f1324b8",
     "staleCriticalAfterDays": 120,
     "note": "Critical instructions fail the coverage gate until verifiedAt and verifiedBaseline match this baseline; age is checked against now/evaluatedAt."
   },
@@ -394,6 +394,127 @@
       [
         "بحث",
         "دور"
+      ],
+      [
+        "briefing",
+        "dashboard",
+        "homepage",
+        "ملخص",
+        "الرئيسية"
+      ],
+      [
+        "attachment",
+        "attachments",
+        "upload",
+        "ارفاق",
+        "مرفق",
+        "مرفقات"
+      ],
+      [
+        "chat",
+        "conversation",
+        "conversations",
+        "محادثة",
+        "دردشة"
+      ],
+      [
+        "knowledge",
+        "context entries",
+        "معرفة",
+        "سياق"
+      ],
+      [
+        "memory",
+        "preferences",
+        "preference",
+        "ذاكرة",
+        "تفضيلات"
+      ],
+      [
+        "mission",
+        "missions",
+        "initiative",
+        "مهمة",
+        "مهام"
+      ],
+      [
+        "artifact",
+        "artifacts",
+        "deliverable",
+        "report output",
+        "مخرج",
+        "مخرجات"
+      ],
+      [
+        "automation",
+        "automations",
+        "recurring",
+        "أتمتة",
+        "جدولة",
+        "مجدول"
+      ],
+      [
+        "share",
+        "sharing",
+        "resource share",
+        "مشاركة",
+        "مشاركه",
+        "منح وصول"
+      ],
+      [
+        "discover",
+        "detect",
+        "auto-detect",
+        "اكتشاف",
+        "كشف",
+        "فحص"
+      ],
+      [
+        "plugin",
+        "plugins",
+        "extension",
+        "addon",
+        "إضافة",
+        "اضافة",
+        "ملحق"
+      ],
+      [
+        "backlog",
+        "kanban",
+        "قائمة العمل",
+        "باك لوج"
+      ],
+      [
+        "progress",
+        "completion",
+        "تقدم",
+        "تقدّم",
+        "إنجاز"
+      ],
+      [
+        "schedule",
+        "schedules",
+        "scheduled",
+        "جدول",
+        "جدولة",
+        "متكرر"
+      ],
+      [
+        "cancel",
+        "abort",
+        "cancelling"
+      ],
+      [
+        "approve",
+        "approval",
+        "accept",
+        "موافقة",
+        "اعتماد"
+      ],
+      [
+        "reject",
+        "deny",
+        "رفض"
       ]
     ]
   },
@@ -884,7 +1005,8 @@
           "when is it done",
           "status meaning",
           "prompt lifecycle",
-          "is steer available"
+          "is steer available",
+          "submission delivery application completion"
         ],
         "ar": [
           "ستير",
@@ -904,7 +1026,8 @@
           "submission",
           "delivery",
           "incorporation",
-          "completion"
+          "completion",
+          "إرسال الطلب وتسليمه وتطبيقه واكتماله"
         ]
       },
       "locales": {
@@ -2115,6 +2238,1658 @@
           ]
         }
       }
+    },
+    {
+      "id": "home-and-chat",
+      "slug": "home-and-chat",
+      "category": "getting-started",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "home",
+        "chat"
+      ],
+      "actions": [
+        "chat.send",
+        "chat.attach",
+        "chat.cancel"
+      ],
+      "anchors": [
+        "home",
+        "send",
+        "attach",
+        "cancel",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "home",
+          "briefing",
+          "what changed today",
+          "dashboard",
+          "today this week all time",
+          "home counts",
+          "waiting for you",
+          "scheduled next",
+          "chat",
+          "composer",
+          "send prompt",
+          "enter to send",
+          "shift enter",
+          "slash commands",
+          "attach files",
+          "upload attachment",
+          "remove attachment",
+          "stop prompt",
+          "cancel prompt",
+          "cancellation requested",
+          "offline outbox",
+          "draft"
+        ],
+        "ar": [
+          "الرئيسية",
+          "ملخص",
+          "ملخص يومي",
+          "اليوم هذا الأسبوع كل الوقت",
+          "إيه اللي اتغير",
+          "المحادثة",
+          "الشات",
+          "إرسال رسالة",
+          "زر الإرسال",
+          "Enter",
+          "Shift+Enter",
+          "أوامر السلاش",
+          "ارفاق ملف",
+          "إرفاق ملفات",
+          "رفع ملف",
+          "إلغاء طلب",
+          "إيقاف شغل شغال",
+          "Cancellation requested",
+          "outbox أوفلاين",
+          "مسودة"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Home and Chat: briefing, sending prompts, attachments and stopping work",
+          "headings": [
+            "Home briefing",
+            "Send a prompt",
+            "Attach files",
+            "Cancel a prompt",
+            "Draft, retry and recovery"
+          ],
+          "body": [
+            {
+              "id": "home",
+              "heading": "Home briefing",
+              "text": "Home is a read-only briefing for the current project. The Today / This week / All time buttons reload the period and show counts (Done, In Progress, Blocked, Pending, Action Required From Me), what is waiting for you, completed work since the period start, in-progress and blocked prompts, and scheduled prompts. The runtime computes it from stored state. Open on a row goes to Progress & evidence and Open Action Required goes to the Action Required view; Home itself changes nothing."
+            },
+            {
+              "id": "send",
+              "heading": "Send a prompt",
+              "text": "Chat is bound to the explicit project selected in the header; with no project you get a chooser prompt and nothing is sent. Type in the composer and press Enter or the Send arrow (Shift+Enter adds a newline). Send builds a prompt with the chosen execution mode (Ask, Think, Plan, Execute, Review, Research, Discuss, Autonomous), model (AUTO by default), permission mode, optional Goal and any attachments, then shows the runtime result. A mode changes what the agent is asked to do; it does not by itself grant permissions. Slash commands such as /new, /backlog, /progress, /actions and /help run locally; /ask, /plan, /execute and similar set the mode. Nothing is sent while the text is empty."
+            },
+            {
+              "id": "attach",
+              "heading": "Attach files",
+              "text": "Attach with the Attach files control in the composer; it accepts multiple files of any type. Each file is uploaded to /api/v1/attachments for the current project when you press Send, then linked to the prompt; a removed chip is not uploaded. The per-file limit is 25 MiB and empty files are rejected. Files are stored under the workspace data attachments and indexed with SHA-256; the model only sees what you send. Attachments cannot be queued offline yet: if the network fails while uploading, your text and files stay in the composer and you retry when connected. Do not attach secrets you do not intend the agent to read."
+            },
+            {
+              "id": "cancel",
+              "heading": "Cancel a prompt",
+              "text": "Stop appears on a message row in running, queued or waiting state and calls POST /api/v1/prompts/:id/cancel. A queued or waiting prompt is cancelled; a running prompt returns 202 cancelling and stays visibly not confirmed until the runtime acknowledges cancellation or the run leaves running. The toast says Cancellation requested — check the row again. Cancelling is not Undo and an already-running tool, provider call or external side effect may not be reversible. To stop all managed work use Emergency controls; to remove a queued prompt with a short Undo window use Queue then Delete."
+            },
+            {
+              "id": "recovery",
+              "heading": "Draft, retry and recovery",
+              "text": "If a send fails, read the exact error; the text stays in the draft and the next attempt for that same draft text reuses the same commandId so a lost response cannot create a duplicate. An offline send is stored in the durable outbox and retried when the connection returns. Switching views or reloading restores the draft and the chat scroll position. If the prompt was created, find it in Queue, Backlog or Progress rather than sending it again; if it was not created because validation failed, nothing entered the queue."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "الرئيسية والمحادثة: الملخص، إرسال الطلبات، الإرفاق، وإيقاف الشغل",
+          "headings": [
+            "ملخص الرئيسية",
+            "إرسال طلب",
+            "إرفاق ملفات",
+            "إلغاء طلب",
+            "المسودة والإعادة والاسترجاع"
+          ],
+          "body": [
+            {
+              "id": "home",
+              "heading": "ملخص الرئيسية",
+              "text": "الرئيسية ملخص للقراءة فقط للمشروع الحالي. أزرار Today / This week / All time بتعيد تحميل الفترة وتعرض العدادات (Done، In Progress، Blocked، Pending، Action Required From Me)، واللي مستنيك، والشغل المكتمل من بداية الفترة، والطلبات الجارية والمتعطلة، والطلبات المجدولة. الـ runtime بيحسبها من الحالة المخزّنة؛ زر Open في الصف بيفتح Progress & evidence، وزر Open Action Required بيفتح شاشة Action Required. الرئيسية نفسها مش بتغيّر أي حاجة."
+            },
+            {
+              "id": "send",
+              "heading": "إرسال طلب",
+              "text": "المحادثة مربوطة بالمشروع الصريح المختار في الهيدر؛ لو مفيش مشروع بتظهر شاشة اختيار ومفيش حاجة بتتبعت. اكتب في المحرر واضغط Enter أو زر الإرسال (Shift+Enter يضيف سطر جديد). الإرسال بيبني طلب بالمود التحريري المختار (Ask, Think, Plan, Execute, Review, Research, Discuss, Autonomous)، والموديل (AUTO افتراضياً)، ووضع الصلاحيات، والهدف الاختياري، والمرفقات، وبعدها يعرض نتيجة الـ runtime. اختيار المود بيغيّر المطلوب من الوكيل، لكنه لوحده مش بيمنح صلاحيات. أوامر السلاش زي /new و/backlog و/progress و/actions و/help بتتنفذ محلياً؛ و/ask و/plan و/execute وما شابه بتغيّر المود. مفيش إرسال والنص فاضي."
+            },
+            {
+              "id": "attach",
+              "heading": "إرفاق ملفات",
+              "text": "الإرفاق من زر Attach files في المحرر؛ بيقبل أكتر من ملف ومن أي نوع. كل ملف بيتحمّل على /api/v1/attachments للمشروع الحالي وقت ما تضغط Send، وبعدها يتربط بالطلب؛ لو شلت الـ chip قبل الإرسال الملف مش بيتحمّل. الحد لكل ملف 25 MiB والملف الفاضي مرفوض. الملفات بتتخزن في بيانات مساحة العمل تحت attachments وبتتسجّل بـ SHA-256؛ الموديل بيشوف بس اللي بتبعته. المرفقات مش بتتقدر تتحفظ في الـ outbox أوفلاين: لو الشبكة وقعت أثناء الرفع، النص والملفات تفضل في المحرر وتحاول تاني لما النت يرجع. متارفقش أسرار مش عايز الوكيل يقراها."
+            },
+            {
+              "id": "cancel",
+              "heading": "إلغاء طلب",
+              "text": "زر Stop بيظهر على صف الرسالة وهي running أو queued أو waiting وبينادي POST /api/v1/prompts/:id/cancel. الطلب في الطابور أو المنتظر بيتلغى؛ الطلب الشغّال بيرجع 202 cancelling ويفضل ظاهر كـ غير مؤكد لحد ما الـ runtime يعترف بالإلغاء أو الحالة تسيب running. الرسالة بتقول Cancellation requested — راجع الصف تاني. الإلغاء مش Undo، وأي tool أو provider call أو أثر خارجي شغّال ممكن يكون مش قابل للرجوع. لإيقاف كل التنفيذ المُدار استخدم Emergency controls؛ ولحذف طلب في الطابور مع نافذة Undo قصيرة استخدم Queue ثم Delete."
+            },
+            {
+              "id": "recovery",
+              "heading": "المسودة والإعادة والاسترجاع",
+              "text": "لو الإرسال فشل اقرأ الخطأ بالظبط؛ النص بيفضل في المسودة، وإعادة المحاولة لنفس المسودة بتعيد استخدام نفس commandId فمش هيتكرر الطلب لو الرد ضاع. الإرسال أوفلاين بيتحفظ في outbox دائم ويتعاد لما الاتصال يرجع. تبديل الشاشات أو إعادة التحميل بيرجع المسودة وموضع سكرول المحادثة. لو الطلب اتعمل، لاقيه في Queue أو Backlog أو Progress بدل ما تبعته تاني؛ لو مااتعملش (خطأ تحقق) فمفيش حاجة دخلت الطابور."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "code-game-files",
+      "slug": "code-game-files",
+      "category": "getting-started",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "experimental"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "code",
+        "game",
+        "files"
+      ],
+      "actions": [
+        "chat.send",
+        "game.new-project"
+      ],
+      "anchors": [
+        "code",
+        "game",
+        "game-builds",
+        "files",
+        "limits"
+      ],
+      "aliases": {
+        "en": [
+          "code workspace",
+          "Code tab",
+          "game studio",
+          "game project",
+          "GDD",
+          "new game project",
+          "discover engines",
+          "godot export",
+          "lantern meadows",
+          "game builds",
+          "files",
+          "code files",
+          "worktrees",
+          "linked repositories",
+          "local path",
+          "worktree state",
+          "no file browser",
+          "code workspace backlog progress missions",
+          "code tab links backlog progress missions"
+        ],
+        "ar": [
+          "مساحة الكود",
+          "الكود",
+          "استوديو الألعاب",
+          "مشروع لعبة",
+          "GDD",
+          "مستند التصميم",
+          "اكتشاف المحركات",
+          "تصدير Godot",
+          "Lantern Meadows",
+          "ملفات",
+          "الملفات",
+          "أشجار العمل",
+          "worktrees",
+          "المستودعات",
+          "المسار المحلي"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Code workspace, Game Studio and Files: where work is built and inspected",
+          "headings": [
+            "Code workspace",
+            "Game Studio and the GDD draft",
+            "Builds, play and sub-views",
+            "Files and worktrees",
+            "Limits and honest checkpoints"
+          ],
+          "body": [
+            {
+              "id": "code",
+              "heading": "Code workspace",
+              "text": "Code is a landing workspace, not a second queue or executor. It shows the current project and links to Backlog, Progress, Missions, Engineering Reality, Autopilot, Previews, Traceability and Action Required; Open conversation goes to Chat. Active work lists queued, waiting or running prompts for the project with Progress links. The shared composer below remains available. Everything uses the same authoritative scheduler and evidence trail as Chat; no setting here changes permissions or bypasses approvals."
+            },
+            {
+              "id": "game",
+              "heading": "Game Studio and the GDD draft",
+              "text": "Game Studio opens from the Game Studio tab. New game project needs an explicit project and records name, original concept, genre, engine (Auto, Unreal Engine, Unity, Godot) and platforms (Android, iOS). It creates a game project record and a deterministic draft GDD — not an engine project and not a playable build. Approving a GDD records owner intent for that document. Describe a game in the shared composer while Game Studio is open to create a project and draft GDD. Discover engines reports what is installed on this Mac from filesystem inspection only."
+            },
+            {
+              "id": "game-builds",
+              "heading": "Builds, play and sub-views",
+              "text": "Sub-views open from the game card or sidebar: Overview, GDD, Assets, Builds, Play and Workforce. Review the latest GDD version, create a new GDD draft, open Budget & cost, Creative studios, Monetization sandbox, Builds, Workforce and Play this game. Godot projects may also offer scaffold and export buttons; an export link exists only when an export was actually recorded. Builds & checkpoints can resume from the last completed checkpoint, but engine integration and builds are verified only when the runtime records them. Play this game and the Lantern Meadows reference slice are a local web slice, not a claim of Unreal, Unity, Godot or mobile packaging."
+            },
+            {
+              "id": "files",
+              "heading": "Files and worktrees",
+              "text": "Files (the code-files screen) is project-scoped. It lists repositories linked to the explicit project, their local path or URL, default branch, and isolated worktrees with branch, path and state. The current runtime stores metadata only: there is no full file browser here, and a missing local path is shown as missing rather than invented. Choose a project first; use Open Code workspace to continue. Worktree isolation means an agent edits a separate checkout; this view does not merge, delete or clean worktrees."
+            },
+            {
+              "id": "limits",
+              "heading": "Limits and honest checkpoints",
+              "text": "This area never claims work that has not run: an empty list means nothing recorded, not success. Engine discovery is local filesystem inspection, not proof of automation. If a needed engine is not detected, general game concepts and GDD drafts still work; install and configure the engine outside this view before expecting engine integration. There is no destructive action here; build or export failures stay visible and can be retried from the recorded state. Do not put secrets in a game concept or GDD."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "مساحة الكود واستوديو الألعاب والملفات: مكان البناء والفحص",
+          "headings": [
+            "مساحة الكود",
+            "استوديو الألعاب ومسودة GDD",
+            "البناء واللعب والشاشات الفرعية",
+            "الملفات وأشجار العمل",
+            "الحدود ونقاط التحقق الصادقة"
+          ],
+          "body": [
+            {
+              "id": "code",
+              "heading": "مساحة الكود",
+              "text": "Code مساحة هبوط مش طابور أو منفّذ تاني. بتعرض المشروع الحالي وروابط لـ Backlog وProgress وMissions وEngineering Reality وAutopilot وPreviews وTraceability وAction Required؛ وزر Open conversation يفتح المحادثة. قائمة Active work بتعرض الطلبات اللي queued أو waiting أو running للمشروع مع لينكات Progress. المحرر المشترك تحت موجود. كله بيستخدم نفس الـ scheduler الرسمي ونفس مسار الأدلة اللي في المحادثة؛ مفيش إعداد هنا بيغيّر الصلاحيات أو يتخطى الموافقات."
+            },
+            {
+              "id": "game",
+              "heading": "استوديو الألعاب ومسودة GDD",
+              "text": "استوديو الألعاب من تاب Game Studio. زر New game project محتاج مشروع صريح وبيسجّل الاسم والفكرة الأصلية والنوع والمحرك (Auto أو Unreal Engine أو Unity أو Godot) والمنصات (Android وiOS). بينشئ سجل مشروع لعبة ومسودة GDD محددة — مش مشروع محرك ولا نسخة قابلة للعب. الموافقة على GDD بتسجّل قصد المالك للمستند ده. اكتب فكرة لعبة في المحرر المشترك وأنت في Game Studio عشان يتعمل مشروع ومسودة GDD. زر Discover engines بيعرض اللي متثبت على الجهاز ده من فحص الملفات فقط."
+            },
+            {
+              "id": "game-builds",
+              "heading": "البناء واللعب والشاشات الفرعية",
+              "text": "الشاشات الفرعية بتفتح من كارت اللعبة أو السايدبار: Overview وGDD وAssets وBuilds وPlay وWorkforce. راجع آخر إصدار GDD، اعمل مسودة GDD جديدة، افتح Budget & cost وCreative studios وMonetization sandbox وBuilds وWorkforce وPlay this game. مشاريع Godot ممكن تعرض أزرار scaffold وتصدير؛ لينك التصدير بيظهر بس لو التصدير اتسجّل فعلاً. Builds & checkpoints ممكن يكمل من آخر checkpoint مكتمل، لكن تكامل المحرك والـ builds متحققين بس لما الـ runtime يسجّلهم. زر Play this game والمرجع Lantern Meadows هما شريحة ويب محلية — مش ادعاء تغليف Unreal أو Unity أو Godot أو موبايل."
+            },
+            {
+              "id": "files",
+              "heading": "الملفات وأشجار العمل",
+              "text": "شاشة Files (المعروفة code-files) مربوطة بالمشروع. بتعرض المستودعات المرتبطة بالمشروع الصريح ومسارها المحلي أو الـ URL والفرع الافتراضي، وأشجار العمل المعزولة بفرعها ومسارها وحالتها. الـ runtime الحالي بيخزن metadata فقط: مفيش مستعرض ملفات كامل هنا، والمسار المحلي الناقص بيظهر ناقص مش مخترع. اختار مشروع أولاً؛ وزر Open Code workspace يكمل. عزل worktrees معناه أن الوكيل يعدّل checkout منفصل؛ الشاشة دي مش بتدمج أو تحذف أو تنظّف الأشجار."
+            },
+            {
+              "id": "limits",
+              "heading": "الحدود ونقاط التحقق الصادقة",
+              "text": "المنطقة دي مش بتدّعي شغل ما اتنفذش: القائمة الفاضية معناها مفيش سجلات، مش نجاح. اكتشاف المحرك فحص ملفات محلي، مش إثبات للأتمتة. لو المحرك not detected، الأفكار العامة ومسودات GDD لسه شغالة؛ ثبّت المحرك واظبطه بره الشاشة قبل ما تتوقع تكامل. مفيش إجراء مدمّر هنا؛ فشل build أو export يفضل ظاهر وممكن يتعاد من الحالة المسجّلة. متحطّش أسرار في فكرة اللعبة أو GDD."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "knowledge-and-memory",
+      "slug": "knowledge-and-memory",
+      "category": "data-and-recovery",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "unavailable",
+        "experimental"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "knowledge",
+        "memory"
+      ],
+      "actions": [
+        "knowledge.create",
+        "knowledge.verify",
+        "memory.approve",
+        "memory.create",
+        "memory.reject",
+        "memory.delete"
+      ],
+      "anchors": [
+        "knowledge-view",
+        "knowledge-create",
+        "knowledge-verify",
+        "memory-view",
+        "memory-approve",
+        "memory-maintain",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "knowledge",
+          "knowledge records",
+          "add knowledge",
+          "create knowledge",
+          "verify knowledge",
+          "memory",
+          "preferences",
+          "approve memory",
+          "reject memory",
+          "delete memory",
+          "new memory",
+          "memory scope",
+          "global_engineering",
+          "temporary memory",
+          "memory export",
+          "memory import",
+          "lexical search"
+        ],
+        "ar": [
+          "المعرفة",
+          "سجلات المعرفة",
+          "إضافة معرفة",
+          "إنشاء معرفة",
+          "تحقق من المعرفة",
+          "الذاكرة",
+          "تفضيلات",
+          "الموافقة على ذاكرة",
+          "رفض ذاكرة",
+          "حذف ذاكرة",
+          "ذاكرة جديدة",
+          "نطاق الذاكرة",
+          "global_engineering",
+          "تصدير الذاكرة",
+          "استيراد الذاكرة",
+          "بحث لفظي"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Knowledge and Memory: project context, owned preferences and approval",
+          "headings": [
+            "Read Knowledge records",
+            "Create a knowledge record",
+            "Verify knowledge",
+            "Read Memory",
+            "Approve and reject memory",
+            "Maintain memory, export and import",
+            "Recovery"
+          ],
+          "body": [
+            {
+              "id": "knowledge-view",
+              "heading": "Read Knowledge records",
+              "text": "Knowledge requires the explicit project selected in the header. The view lists records returned by GET /api/v1/knowledge: category, content, optional source, updated time and verification status (verified or unverified). Records start unverified until evidence is recorded. This view is read-only: there is no add, edit or verify button on the Knowledge screen in this build; its Memory & context button opens the Memory view. The separate V7 Data & Memory settings card holds its own context entries and is not the same store as these knowledge records."
+            },
+            {
+              "id": "knowledge-create",
+              "heading": "Create a knowledge record",
+              "text": "Creating a knowledge record is a runtime API action, not a form in the Knowledge screen. POST /api/v1/knowledge with projectId, category, content and optional sourceUri and classification. Categories are product_context, architecture, data_model, api_contracts, quality_standards, delivery, operations, decisions, security_governance and recovery. Content is required; classification defaults to internal and must be public, internal, confidential, highly_confidential or restricted. The record is project-scoped and versioned per project/category/source lineage; identical content is idempotent. It starts unverified. The view reloads from the server when reopened."
+            },
+            {
+              "id": "knowledge-verify",
+              "heading": "Verify knowledge",
+              "text": "Verification is a separate explicit act: POST /api/v1/knowledge/:id/verify with non-empty evidence marks the record verified and audits the evidence. There is no verify button in the Knowledge view in this build. Use safe, reviewable evidence references (for example a test or document location), not secrets. Knowledge export/import is versioned and integrity-checked; an imported record marked verified carries its source verification evidence. A verified record can only be changed through its normal API lifecycle; verification is evidence, not a guarantee the content is still current."
+            },
+            {
+              "id": "memory-view",
+              "heading": "Read Memory",
+              "text": "Memory is owner-controlled and works without a project for owner/global scopes. The view lists status, scope, kind, source, expiry, pin, updated time and version history; only approved memory in its declared scope applies. Project resolution includes project-scoped memory plus explicit global_engineering standards, not personal memories. Scopes include personal, global_engineering, organization, workspace, project, repository, agent, role, conversation and temporary_session; kinds include explicit_owner_instruction, approved_preference, inferred_preference, historical_observation and temporary_context. Temporary context needs an expiry."
+            },
+            {
+              "id": "memory-approve",
+              "heading": "Approve and reject memory",
+              "text": "Approve appears only on proposed memories. It records Owner approved from Memory view and promotes the proposal so it can apply in its declared scope; inferred observations stay proposed until you approve them. Reject requires a reason and blocks the proposal from applying. Explicit owner instructions are approved immediately when created. Approval affects future prompts and agent behaviour, so read the content, scope and source first; approval is not a test of correctness. There is no edit button on the card in this build — create a new memory or use the runtime API to change content, and the full version history is retained."
+            },
+            {
+              "id": "memory-maintain",
+              "heading": "Maintain memory, export and import",
+              "text": "New memory opens a form for title, content, scope, kind, optional source, optional expiry, pin and Save memory. Pin keeps a memory prominent; it does not change its scope. Delete is a soft delete: it asks for confirmation, stops the memory applying and keeps version history. Reject and Delete need a deliberate choice; only proposed records show Approve/Reject. Export bundle downloads plaintext JSON whose SHA-256 digest detects corruption or edits only — it is not an authenticity signature. Import previews with a dry run and confirms explicitly: it never overwrites or merges existing ids, skips duplicates and records expired entries as expired. Lexical retrieval searches approved memory in the active project only; it is not semantic or embedding search."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery",
+              "text": "If approval, rejection, pin or delete fails, read the error and refresh; no optimistic state is shown as saved. An expired or out-of-scope memory is not applied — review its scope and expiry. Deleting a memory does not erase its versions; there is no Undo button, so recreate the memory if needed. V7 Data & Memory encrypted backup remains the recovery path for broader backup; Memory import is explicit and non-overwriting. Do not store secrets or real private data in help examples or test memories."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "المعرفة والذاكرة: سياق المشروع والتفضيلات والموافقة",
+          "headings": [
+            "قراءة سجلات المعرفة",
+            "إنشاء سجل معرفة",
+            "التحقق من المعرفة",
+            "قراءة الذاكرة",
+            "الموافقة والرفض للذاكرة",
+            "إدارة الذاكرة والتصدير والاستيراد",
+            "الاسترجاع"
+          ],
+          "body": [
+            {
+              "id": "knowledge-view",
+              "heading": "قراءة سجلات المعرفة",
+              "text": "المعرفة محتاجة المشروع الصريح المختار في الهيدر. الشاشة بتعرض سجلات GET /api/v1/knowledge: الفئة والمحتوى والمصدر الاختياري ووقت التحديث وحالة التحقق (verified أو unverified). السجلات بتبدأ unverified لحد ما يتسجّل دليل. الشاشة دي للقراءة فقط: مفيش زر إضافة أو تعديل أو تحقق في شاشة Knowledge في الإصدار ده؛ زر Memory & context بيفتح شاشة الذاكرة. كارت V7 Data & Memory المنفصل في الإعدادات فيه context entries خاصة بيه، ومش نفس مخزن سجلات المعرفة دي."
+            },
+            {
+              "id": "knowledge-create",
+              "heading": "إنشاء سجل معرفة",
+              "text": "إنشاء سجل معرفة إجراء API للـ runtime، مش فورم في شاشة Knowledge. ابعت POST /api/v1/knowledge بـ projectId وcategory وcontent واختياري sourceUri وclassification. الفئات: product_context وarchitecture وdata_model وapi_contracts وquality_standards وdelivery وoperations وdecisions وsecurity_governance وrecovery. المحتوى مطلوب؛ وclassification افتراضياً internal ولازم يكون public أو internal أو confidential أو highly_confidential أو restricted. السجل مربوط بالمشروع ومؤرّخ إصدارات حسب project/category/source؛ نفس المحتوى idempotent. بيبدأ unverified. الشاشة بتعيد القراءة من السيرفر لما تتفتح."
+            },
+            {
+              "id": "knowledge-verify",
+              "heading": "التحقق من المعرفة",
+              "text": "التحقق فعل صريح منفصل: POST /api/v1/knowledge/:id/verify مع دليل غير فاضي بيعلّم السجل verified وبيسجّل الدليل في التدقيق. مفيش زر تحقق في شاشة Knowledge في الإصدار ده. استخدم أدلة آمنة وقابلة للمراجعة (مسار اختبار أو مستند مثلاً) مش أسرار. تصدير واستيراد المعرفة مؤرّخين ومفحوصين بالتكامل؛ السجل المستورد المعلّم verified بياخد دليل التحقق من المصدر. السجل المتحقق ممكن يتغيّر بس من دورة الـ API العادية؛ التحقق دليل، مش ضمان إن المحتوى لسه حالي."
+            },
+            {
+              "id": "memory-view",
+              "heading": "قراءة الذاكرة",
+              "text": "الذاكرة تحت تحكم المالك وبتشتغل من غير مشروع للنطاقات owner/global. الشاشة بتعرض الحالة والنطاق والنوع والمصدر والانتهاء والتثبيت ووقت التحديث وتاريخ الإصدارات؛ الذاكرة المعتمدة فقط وفي نطاقها المعلن هي اللي تُطبّق. حل المشروع بيضم ذاكرة المشروع مع معايير global_engineering الصريحة، مش الذاكرة الشخصية. النطاقات: personal وglobal_engineering وorganization وworkspace وproject وrepository وagent وrole وconversation وtemporary_session؛ الأنواع: explicit_owner_instruction وapproved_preference وinferred_preference وhistorical_observation وtemporary_context. السياق المؤقت محتاج انتهاء."
+            },
+            {
+              "id": "memory-approve",
+              "heading": "الموافقة والرفض للذاكرة",
+              "text": "زر Approve بيظهر للمقترحات proposed فقط. بيسجّل Owner approved from Memory view ويرفع المقترح عشان يُطبّق في نطاقه المعلن؛ الملاحظات المستنتجة تفضل proposed لحد ما توافق عليها. الرفض بيسأل عن سبب ويمنع المقترح من التطبيق. تعليمات المالك الصريحة بتتعتمد فوراً عند الإنشاء. الاعتماد بيأثّر على الطلبات القادمة وسلوك الوكلاء، فاقرأ المحتوى والنطاق والمصدر الأول؛ الاعتماد مش اختبار صحة. مفيش زر تعديل على الكارت في الإصدار ده — اعمل ذاكرة جديدة أو استخدم API الـ runtime لتغيير المحتوى، وتاريخ الإصدارات كله محفوظ."
+            },
+            {
+              "id": "memory-maintain",
+              "heading": "إدارة الذاكرة والتصدير والاستيراد",
+              "text": "زر New memory بيفتح فورم للعنوان والمحتوى والنطاق والنوع والمصدر والانتهاء الاختياري والتثبيت ثم Save memory. التثبيت بيخلّي الذاكرة بارزة ومش بيغيّر نطاقها. Delete حذف ناعم: بيسأل تأكيد، يوقف تطبيق الذاكرة، ويحفظ تاريخ الإصدارات. الرفض والحذف قرارين صريحين؛ Approve/Reject بيظهروا للمقترحات فقط. Export bundle بينزّل JSON نصّي، وdigest SHA-256 بيكشف التلف أو التعديل فقط — مش توقيع صحة. Import بيعمل معاينة dry run وبسأل تأكيد صريح؛ مش بيكتب فوق موجود ولا يدمج، بيتخطى التكرار، والسجلات المنتهية بتتخزن منتهية. البحث اللفظي بيبحث في الذاكرة المعتمدة للمشروع النشط فقط؛ مش بحث دلالي أو embeddings."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع",
+              "text": "لو الاعتماد أو الرفض أو التثبيت أو الحذف فشل، اقرأ الخطأ واعمل تحديث؛ مفيش حالة optimism بتظهر محفوظة. الذاكرة المنتهية أو اللي بره النطاق مش بتُطبّق — راجع النطاق والانتهاء. حذف الذاكرة مش بيمسح الإصدارات؛ مفيش زر Undo، فاعملها من جديد لو محتاجها. النسخ الاحتياطي المشفّر في V7 Data & Memory هو مسار الاستعادة الأشمل؛ واستيراد الذاكرة صريح ومش بيكتب فوق الموجود. متحطّش أسرار أو بيانات خاصة حقيقية في أمثلة أو ذاكرة تجريبية."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "backlog-progress-actions",
+      "slug": "backlog-progress-actions",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "backlog",
+        "progress",
+        "actions"
+      ],
+      "actions": [
+        "goal.verify"
+      ],
+      "anchors": [
+        "backlog",
+        "progress",
+        "verify",
+        "actions",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "backlog",
+          "kanban",
+          "bulk cancel",
+          "move to backlog",
+          "priority",
+          "release to queue",
+          "progress view",
+          "verified completion",
+          "acceptance criteria",
+          "verify criterion",
+          "reopen criterion",
+          "remove scope",
+          "action required",
+          "owner decisions",
+          "approve resolve",
+          "defer",
+          "manual approval",
+          "verify a prompt criterion with evidence",
+          "action required approve reject defer"
+        ],
+        "ar": [
+          "قائمة العمل",
+          "باك لوج",
+          "kanban",
+          "إلغاء جماعي",
+          "نقل إلى قائمة العمل",
+          "الأولوية",
+          "إطلاق للطابور",
+          "التقدّم",
+          "نسبة متحققة",
+          "معايير القبول",
+          "التحقق من معيار",
+          "إعادة فتح المعيار",
+          "يتطلب إجراء",
+          "قرارات المالك",
+          "موافقة",
+          "رفض",
+          "تأجيل",
+          "التحقق من معيار طلب بدليل"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Backlog, Progress and Action Required: plan, verify and decide",
+          "headings": [
+            "Backlog",
+            "Progress and verified completion",
+            "Verify, reopen or remove a criterion",
+            "Action Required",
+            "Recovery and no undo"
+          ],
+          "body": [
+            {
+              "id": "backlog",
+              "heading": "Backlog",
+              "text": "Backlog is a view over the same durable prompt scheduler, not a second queue. It lists prompts by collection (All and named backlogs), status category, search, List or Kanban. Each row can open its chat, move to another backlog, change priority (low, medium, high, critical) or Release to queue when it is waiting. Select checkboxes for bulk Move to…, Set priority… or Cancel selected; cancel asks once and sends cooperative cancellation requests, reporting how many were accepted. New backlog asks for name (required, max 120), description (max 500) and scope; New prompt opens Chat. There is no Undo for bulk cancel and a cancelled prompt is not restarted by releasing."
+            },
+            {
+              "id": "progress",
+              "heading": "Progress and verified completion",
+              "text": "Progress shows verified completion as 100 × verified acceptance weight / approved current scope weight. When there are no criteria it says Assessing scope, never a fake percentage. Filters cover All and status categories; search matches prompts, tasks, requirements, files, PRs and ids; Expand all / Active / Blocked / Action required opens chosen rows. Expanding a prompt shows its weighted criteria, evidence, verifier and time, the change history, Add scope criterion, Open conversation, Retry for failed or blocked work, and a Verify… (or Reopen) control. It polls while open; changes come from the runtime, not from the page."
+            },
+            {
+              "id": "verify",
+              "heading": "Verify, reopen or remove a criterion",
+              "text": "Verify… is offered for an unverified prompt criterion; it asks for verification evidence (test output, commit, file path, link or reviewer note) and records it with verifiedBy owner. Evidence is required and a criterion becomes verified only after the runtime accepts it; the weighted total then updates. Reopen asks why evidence must be re-checked; Remove scope asks why an item leaves approved scope and recalculates. For a Goal, the goal detail and Progress & proof show Verified / Unverified / Rejected criteria but do not offer an evidence-entry form or a Goal criterion Verify button in this build; recording Goal evidence and verification is through the runtime Goal API (POST /api/v1/goals/:id/verify with the criterion and evidence). Never mark a criterion verified without real evidence."
+            },
+            {
+              "id": "actions",
+              "heading": "Action Required",
+              "text": "Action Required lists the runtime inbox of open owner decisions. Each item shows its title, detail, source badge (such as manual approval or approval), prompt title, requester, created time, optional expiry and a reauthentication warning when present. Approve / Resolve asks for confirmation and then resolves a manual proposal as approve_once, an approval as approved, or an action item as resolved; Reject sends rejected or reject; Defer is offered only for non-approval items. Sensitive items ask you to confirm reauthentication. View progress opens the prompt Progress. An approval is single-use; resolve it again only after a new item appears."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery and no undo",
+              "text": "After any decision the view reloads from the server; if the item is gone, the decision or its state changed. There is no Undo here: a rejected approval or manual proposal is not restored by clicking again. If a request fails, nothing is claimed as saved; refresh and act on the current item. Deferring keeps the owner decision open but does not grant access. If you need to recover queued work use Queue actions (Edit, Delete with Undo, Send now) or submit a new follow-up; do not use Action Required to bypass policy gates."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "قائمة العمل والتقدّم وAction Required: خطّط، تحقّق، وقرّر",
+          "headings": [
+            "قائمة العمل",
+            "التقدّم والإكمال المتحقق",
+            "التحقق من معيار أو إعادة فتحه أو إزالته",
+            "Action Required",
+            "الاسترجاع ومفيش Undo"
+          ],
+          "body": [
+            {
+              "id": "backlog",
+              "heading": "قائمة العمل",
+              "text": "شاشة Backlog عرض فوق نفس الـ scheduler الدائم، مش طابور تاني. بتعرض الطلبات حسب المجموعة (All والمجموعات المسماة) وفئة الحالة والبحث وList أو Kanban. كل صف يقدر يفتح محادثته، ينقل لمجموعة تانية، يغيّر الأولوية (low, medium, high, critical)، أو Release to queue لو waiting. علامات الاختيار بتفعّل Move to… وSet priority… وCancel selected؛ الإلغاء الجماعي بيسأل مرة وبيبعت طلبات إلغاء تعاونية ويقول كام طلب اتقبل. New backlog بيطلب الاسم (مطلوب، حد أقصى 120) والوصف (حد أقصى 500) والنطاق؛ New prompt بيفتح المحادثة. مفيش Undo للإلغاء الجماعي، والطلب الملغي مش بيرجع بمجرد Release."
+            },
+            {
+              "id": "progress",
+              "heading": "التقدّم والإكمال المتحقق",
+              "text": "التقدّم = 100 × وزن معايير القبول المتحققة / وزن النطاق الحالي المعتمد. لما ميكونش فيه معايير بتقول Assessing scope، مش نسبة وهمية. الفلاتر بتغطي All وفئات الحالة؛ البحث بيطابق العنوان والمهام والمتطلبات والملفات والـ PRs والـ ids؛ Expand all / Active / Blocked / Action required بيفتح الصفوف المختارة. فتح الطلب بيعرض المعايير بأوزانها والدليل والمدقق والوقت والتاريخ وتغيير الحجم وAdd scope criterion وOpen conversation وRetry للمتعطل أو الفاشل وزر Verify… (أو Reopen). الصفحة بتعمل poll وهي مفتوحة؛ التغييرات من الـ runtime مش من الصفحة."
+            },
+            {
+              "id": "verify",
+              "heading": "التحقق من معيار أو إعادة فتحه أو إزالته",
+              "text": "زر Verify… متاح لمعيار طلب لسه مش متحقق؛ بيسأل عن دليل تحقق (مخرجات اختبار أو commit أو مسار ملف أو لينك أو ملاحظة مراجع) ويسجّله مع verifiedBy owner. الدليل مطلوب، والمعيار يبقى verified بس بعد ما الـ runtime يقبله؛ والوزن المتحقق يتحدّث. زر Reopen بيسأل ليه الدليل محتاج إعادة فحص؛ وRemove scope بيسأل ليه العنصر خرج من النطاق المعتمد ويعيد الحساب. للهدف (Goal)، تفاصيل الهدف وProgress & proof بيعرضوا المعايير Verified / Unverified / Rejected لكن مفيش فيهم فورم إدخال دليل أو زر تحقق لمعيار الهدف في الإصدار ده؛ تسجيل الدليل والتحقق يتم من API الهدف (POST /api/v1/goals/:id/verify مع المعيار والدليل). متعلّمش معيار verified من غير دليل حقيقي."
+            },
+            {
+              "id": "actions",
+              "heading": "Action Required",
+              "text": "شاشة Action Required بتعرض صندوق القرارات المفتوحة للمالك من الـ runtime. كل عنصر فيه العنوان والتفصيل وشارة المصدر (مثل manual approval أو approval) وعنوان الطلب وطالب الإجراء ووقت الإنشاء والانتهاء الاختياري وتحذير إعادة المصادقة لو موجود. زر Approve / Resolve بيسأل تأكيد وبعدها يحل مقترح manual كـ approve_once، أو موافقة approval كـ approved، أو action item كـ resolved؛ Reject يبعت rejected أو reject؛ وDefer متاح بس لغير موافقات approval. العناصر الحساسة بتطلب تأكيد إعادة المصادقة. زر View progress بيفتح تقدّم الطلب. الموافقة تُستخدم مرة واحدة؛ حلها تاني بعد ما يظهر عنصر جديد."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع ومفيش Undo",
+              "text": "بعد أي قرار الشاشة بتعيد التحميل من السيرفر؛ لو العنصر اختفى فالقرار أو حالته اتغيرت. مفيش Undo هنا: الموافقة أو المقترح المرفوض مش بيرجع بالضغط تاني. لو الطلب فشل، مفيش حاجة بتتسجّل محفوظة؛ حدّث واتصرف على العنصر الحالي. Defer بيسيب القرار مفتوح لكنه مش بيمنح وصول. لو محتاج تستعيد شغل في الطابور استخدم Queue (تعديل، حذف مع Undo، إرسال الآن) أو ابعت متابعة جديدة؛ ماتستخدمش Action Required لتخطي بوابات السياسة."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "missions-lifecycle",
+      "slug": "missions-lifecycle",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "experimental"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "missions"
+      ],
+      "actions": [
+        "mission.create",
+        "mission.authorize",
+        "mission.stop"
+      ],
+      "anchors": [
+        "what",
+        "create",
+        "lifecycle",
+        "authorize",
+        "execute",
+        "stop",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "mission",
+          "missions",
+          "new mission",
+          "long-running objective",
+          "mission scope",
+          "mission status",
+          "mission transition",
+          "replan mission",
+          "authorize zero spend",
+          "execution ledger",
+          "mission steps",
+          "mission escalate",
+          "stop execution",
+          "mission stop"
+        ],
+        "ar": [
+          "مهمة",
+          "المهام",
+          "مهمة جديدة",
+          "هدف طويل الأمد",
+          "نطاق المهمة",
+          "حالة المهمة",
+          "انتقال المهمة",
+          "إعادة تخطيط المهمة",
+          "تفويض صرف صفر",
+          "سجل التنفيذ",
+          "خطوات المهمة",
+          "تصعيد",
+          "إيقاف التنفيذ"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Missions: scope, lifecycle, $0 authorization and the execution ledger",
+          "headings": [
+            "What a Mission records",
+            "Create a Mission",
+            "Transitions and replanning",
+            "Authorize a $0 execution slice",
+            "Execution ledger and steps",
+            "Stop execution",
+            "Recovery"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What a Mission records",
+              "text": "A Mission is a long-running, measurable objective with explicit scope, exclusions, success criteria, baseline/current/target state, autonomy level L0–L6, budget, deadline, verification policy, stop conditions and optional workforce labels. The screen lists mission cards and append-only history. Draft, assessing, planning, ready, active, monitoring, waiting, blocked, reviewing, verified, completed, suspended and cancelled are statuses. Workforce labels are metadata; they do not hire, authenticate or execute anyone. This foundation records lifecycle and replanning; autonomous agent execution is not claimed."
+            },
+            {
+              "id": "create",
+              "heading": "Create a Mission",
+              "text": "New mission opens a form: Mission title, Business objective, Scope, Explicit exclusions, Success criteria (one per line), Baseline/current/target, Autonomy level (default L1), Budget, Deadline, Verification policy, Stop conditions and Declared workforce (comma-separated metadata). Create mission requires an explicit project and creates the mission in draft. A blank or failed form changes nothing. History is append-only: later changes are recorded with reasons, not silently overwritten."
+            },
+            {
+              "id": "lifecycle",
+              "heading": "Transitions and replanning",
+              "text": "Use the status select and Apply transition on a mission card; only runtime-valid moves succeed. verified and completed ask for required evidence; blocked, suspended and cancelled ask for a reason. Replan scope… requires a reason and updated success criteria, and keeps both prior and new scope in history. A rejected transition leaves the mission in its current state and shows the runtime message. There is no delete button on the card."
+            },
+            {
+              "id": "authorize",
+              "heading": "Authorize a $0 execution slice",
+              "text": "The execution ledger is separate from mission status. Before any step exists an owner must explicitly Authorize $0 execution… in planning, ready, active or monitoring. The modal records an authorization note and optional tightening limits: maxSteps 1–100, maxActiveSteps 1–10, maxCorrectionCycles 0–10; maxSpendUsd is always 0 and re-authorizing is refused. It records state only — no agent, tool, provider, payment or destructive action is run, and additional spend cannot be raised here. Queue steps… then adds steps to the ledger with dependencies."
+            },
+            {
+              "id": "execute",
+              "heading": "Execution ledger and steps",
+              "text": "The ledger shows step status, dependencies, assignee, attempts/corrections, evidence, open escalations and history. With a declared workforce, assign queued steps; with none assignment is unavailable and the UI tells you to declare mission.workforce via the API. Start is enabled only when every dependency is verified, no step escalation is open and the actor label matches the assignee. Submit evidence requires the assignee; Verify is done by the owner or a different declared workforce member, not the assignee. Escalate and Resolve record open conditions. The actor label is not authentication — the server binds and re-checks the real identity."
+            },
+            {
+              "id": "stop",
+              "heading": "Stop execution",
+              "text": "Stop execution… records a stop on the ledger and is terminal for that ledger (no resume). It needs the current authority; it does not erase history, evidence or the mission record. Suspended and cancelled mission transitions are separate from stopping the ledger. A stop cannot undo an already performed action; in this build the ledger runs no action itself. Re-authorizing after a stop is refused; use the documented mission lifecycle if more scope is needed."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery",
+              "text": "If a transition is refused, read the runtime code or message and use the current state; reload the mission. An authorization cannot be widened by editing limits here; re-authorization is refused. Evidence and escalation records are append-only, so the proof trail is readable after stop. There is no undo for Stop. Treat the $0 boundary and declared limits as hard limits; do not promise autonomous execution from mission status alone."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "المهام: النطاق ودورة الحياة والتفويض بـ $0 وسجل التنفيذ",
+          "headings": [
+            "إيه اللي بتسجّله المهمة",
+            "إنشاء مهمة",
+            "الانتقالات وإعادة التخطيط",
+            "تفويض شريحة تنفيذ بـ $0",
+            "سجل التنفيذ والخطوات",
+            "إيقاف التنفيذ",
+            "الاسترجاع"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "إيه اللي بتسجّله المهمة",
+              "text": "المهمة (Mission) هدف استراتيجي طويل الأمد وقابل للقياس بنطاق صريح واستثناءات ومعايير نجاح وحالة أساس/حالي/مستهدف ومستوى استقلالية L0–L6 وميزانية وموعد وسياسة تحقق وشروط إيقاف ووسوم فريق عمل اختيارية. الشاشة بتعرض كروتها وسجل تغييرات ملحق فقط. الحالات: draft, assessing, planning, ready, active, monitoring, waiting, blocked, reviewing, verified, completed, suspended, cancelled. وسوم فريق العمل metadata؛ مش بتوظّف ولا تصادق ولا تنفّذ حد. الأساس ده بيسجّل دورة الحياة وإعادة التخطيط؛ التنفيذ الذاتي للوكلاء مش مدّعى."
+            },
+            {
+              "id": "create",
+              "heading": "إنشاء مهمة",
+              "text": "زر New mission بيفتح فورم: عنوان المهمة، الهدف التجاري، النطاق، الاستثناءات الصريحة، معايير النجاح (واحد في السطر)، الحالة الأساسية/الحالية/المستهدفة، مستوى الاستقلالية (افتراضي L1)، الميزانية، الموعد، سياسة التحقق، شروط الإيقاف، وفريق العمل المعلن (وسوم مفصولة بفواصل). Create mission محتاج مشروع صريح وبينشئ المهمة draft. فورم فاضي أو فاشل مش بيغيّر حاجة. السجل ملحق: التغييرات بعد كده بتتسجّل بأسبابها، مش بتتكتب فوق القديم."
+            },
+            {
+              "id": "lifecycle",
+              "heading": "الانتقالات وإعادة التخطيط",
+              "text": "استخدم قائمة الحالة وزر Apply transition في كارت المهمة؛ الـ runtime هو اللي يقبل الانتقالات الصحيحة. verified وcompleted بيطلبوا دليل مطلوب؛ blocked وsuspended وcancelled بيطلبوا سبب. زر Replan scope… بيطلب سبب ومعايير نجاح محدثة وبيحفظ النطاق القديم والجديد في السجل. الانتقال المرفوض بيسيب المهمة في حالتها ويعرض رسالة الـ runtime. مفيش زر حذف على الكارت."
+            },
+            {
+              "id": "authorize",
+              "heading": "تفويض شريحة تنفيذ بـ $0",
+              "text": "سجل التنفيذ (execution ledger) منفصل عن حالة المهمة. قبل وجود أي خطوات لازم المالك يعمل Authorize $0 execution… في planning أو ready أو active أو monitoring. الفورم بيسجّل ملاحظة تفويض وحدود اختيارية مشددة: maxSteps من 1 لـ 100، maxActiveSteps من 1 لـ 10، maxCorrectionCycles من 0 لـ 10؛ maxSpendUsd دايماً 0 وإعادة التفويض مرفوضة. بيسجّل الحالة فقط — مفيش وكيل أو tool أو مزود أو دفعة أو إجراء مدمّر بيتنفذ، والمزيد من الصرف مش ممكن يتزود من هنا. زر Queue steps… بعد كده بيضيف خطوات للسجل بتبعياتها."
+            },
+            {
+              "id": "execute",
+              "heading": "سجل التنفيذ والخطوات",
+              "text": "السجل بيعرض حالة الخطوة والتبعيات والمكلّف والمحاولات/التصويبات والدليل والتصعيدات المفتوحة والسجل. مع فريق معلن، كلّف الخطوات في الطابور؛ من غير فريق التعيين مش متاح والشاشة بتقول أعلن mission.workforce من الـ API. زر Start بيتفعّل بس لما كل التبعيات verified ومفيش escalation مفتوح ووسم actor يطابق المكلّف. Submit evidence للمكلّف؛ Verify بيعمله المالك أو عضو فريق معلن مختلف، مش المكلّف. Escalate/Resolve بيسجّلوا الحالات. وسم actor مش مصادقة — السيرفر بيربط ويعيد فحص الهوية الحقيقية."
+            },
+            {
+              "id": "stop",
+              "heading": "إيقاف التنفيذ",
+              "text": "زر Stop execution… بيسجّل إيقاف على السجل وهو نهائي للسجل ده (مفيش resume). محتاج السلطة الحالية؛ ومش بيمسح السجل أو الأدلة أو المهمة. انتقالات suspended وcancelled للمهمة منفصلة عن إيقاف السجل. الإيقاف مش بيلغي إجراء تم بالفعل؛ في الإصدار ده السجل نفسه مش بينفّذ أي إجراء. إعادة التفويض بعد الإيقاف مرفوضة؛ استخدم دورة حياة المهمة الموثقة لو محتاج نطاق أكبر."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع",
+              "text": "لو الانتقال مرفوض، اقرأ كود/رسالة الـ runtime واستخدم الحالة الحالية؛ حدّث المهمة. التفويض مش ممكن يتوسّع بتعديل الحدود هنا؛ إعادة التفويض مرفوضة. الأدلة والتصعيدات ملحقة فمسار الإثبات يفضل مقروء بعد الإيقاف. مفيش Undo للإيقاف. اعتبر حد $0 والحدود المعلنة حدود صارمة؛ ماتوعدش بتنفيذ ذاتي من حالة المهمة لوحدها."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "agents-and-artifacts",
+      "slug": "agents-and-artifacts",
+      "category": "plugins-and-access",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available"
+      ],
+      "errorCodes": [
+        "shares/forbidden",
+        "shares/already-exists",
+        "shares/invalid-actions",
+        "shares/invalid-expiry"
+      ],
+      "screens": [
+        "agents",
+        "artifacts"
+      ],
+      "actions": [
+        "artifact.create",
+        "artifact.share",
+        "artifact.restore",
+        "share.revoke"
+      ],
+      "anchors": [
+        "agents",
+        "artifacts",
+        "artifact-share",
+        "artifact-restore",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "agents",
+          "agent integrations",
+          "discover agents",
+          "agent health",
+          "artifacts",
+          "new artifact",
+          "artifact versions",
+          "artifact history",
+          "restore artifact",
+          "download artifact",
+          "share artifact",
+          "sharing access",
+          "revoke share",
+          "resource share",
+          "exact account id"
+        ],
+        "ar": [
+          "الوكلاء",
+          "تكاملات الوكلاء",
+          "اكتشاف الوكلاء",
+          "صحة الوكيل",
+          "المخرجات",
+          "مخرج جديد",
+          "إصدارات المخرج",
+          "تاريخ المخرج",
+          "استرجاع مخرج",
+          "تنزيل مخرج",
+          "مشاركة مخرج",
+          "المشاركة والوصول",
+          "إبطال مشاركة",
+          "مشاركة مورد",
+          "حساب المستقبل",
+          "الوكلاء اكتشاف الحالة",
+          "الوكلاء حالة الاتصال"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Agents, artifacts and sharing: availability, versions and explicit access",
+          "headings": [
+            "Agents view",
+            "Artifacts and new artifact",
+            "Share an artifact",
+            "Restore an artifact version",
+            "Sharing recovery and audit"
+          ],
+          "body": [
+            {
+              "id": "agents",
+              "heading": "Agents view",
+              "text": "Agents lists agent integrations returned by the runtime: display name, enabled or selected state, execution mode/category, health/status, version and agent key. Selected agents can receive work; automatic routing picks the strongest eligible capacity. If no agents are discovered, the view says so and links to the classic Integrations dashboard; Discover agents uses that legacy screen. This view is read-only and has no enable, install or credential controls. Availability shown here is what the runtime reported; status not yet verified is not a health guarantee."
+            },
+            {
+              "id": "artifacts",
+              "heading": "Artifacts and new artifact",
+              "text": "Artifacts shows versioned reports and outputs for the project (or all accessible artifacts when the scope is not project-bound). New artifact asks for title (required, max 240), kind (Document, Markdown report, Specification, Test report, Plan, Diagram, Code, Data), optional description and content text or Markdown; Create artifact stores it as an authenticated report. The card shows current version, version count, kind and updated time with Preview & history and Download. Attachments chosen in chat stay with prompt evidence and are not the same list."
+            },
+            {
+              "id": "artifact-share",
+              "heading": "Share an artifact",
+              "text": "Sharing an artifact happens in Settings → Sharing & access, not from the artifact card. Choose resource type artifact, enter its exact resource ID (Use current project helps only for project or workspace presets), choose the exact recipient account ID (not an email or wildcard), tick allowed actions from read, write, delete, share, export, and optionally set a future expiry, then Create share. No public link, share credential token or email invite is created. Load shares shows active, expired and revoked rows; Revoke… requires explicit confirmation and a non-empty reason, and writes an audit trail. A read share does not allow re-sharing; a share grant is re-checked on every request so revocation takes effect on the next request."
+            },
+            {
+              "id": "artifact-restore",
+              "heading": "Restore an artifact version",
+              "text": "Preview & history shows the immutable versions. Restore vN asks for confirmation and calls the runtime restore action; it creates a new version with the old content, so the history is append-only and never rewritten. Download stays inside the authenticated workspace. A restore is not a delete; earlier versions remain. If the artifact or version is missing or the runtime refuses, read the error and refresh — nothing is silently restored."
+            },
+            {
+              "id": "recovery",
+              "heading": "Sharing recovery and audit",
+              "text": "Sharing and revoking are access control: double-check the account ID and action list before Create share, and keep an audit record. Revocation is one-way in the UI; to grant again create a new share. Expiry is checked when a request is made, so an expired share stops working without a background sweep. After any failed share, load, revoke or restore, reload the authoritative list instead of assuming success. Use the Shared with me tab in Settings → Sharing & access to see what your account received; only the resource owner can revoke."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "الوكلاء والمخرجات والمشاركة: التوفر والإصدارات والوصول الصريح",
+          "headings": [
+            "شاشة الوكلاء",
+            "المخرجات ومخرج جديد",
+            "مشاركة مخرَج",
+            "استرجاع إصدار مخرَج",
+            "استرجاع المشاركة والتدقيق"
+          ],
+          "body": [
+            {
+              "id": "agents",
+              "heading": "شاشة الوكلاء",
+              "text": "شاشة Agents بتعرض تكاملات الوكلاء من الـ runtime: الاسم المعروض وحالة enabled/selected ونمط التنفيذ والفئة والصحة/الحالة والإصدار ومفتاح الوكيل. الوكلاء المختارون يقدرون يستقبلوا شغل؛ التوجيه التلقائي بيختار أقوى سعة مؤهلة. لو مفيش وكلاء مكتشفين، الشاشة بتقول كده وتفتح classic Integrations؛ Discover agents بيستخدم الشاشة القديمة دي. الشاشة للقراءة فقط ومفيش فيها تفعيل أو تثبيت أو بيانات اعتماد. التوفر المعروض هو اللي الـ runtime رجّعه؛ status not yet verified مش ضمان صحة."
+            },
+            {
+              "id": "artifacts",
+              "heading": "المخرجات ومخرج جديد",
+              "text": "شاشة Artifacts بتعرض التقارير والمخرجات المؤرّخة للمشروع (أو كل المخرجات المتاحة لما ميكونش النطاق مربوط بمشروع). زر New artifact يطلب العنوان (مطلوب، حد أقصى 240) والنوع (Document, Markdown report, Specification, Test report, Plan, Diagram, Code, Data) والوصف الاختياري ومحتوى نص/Markdown؛ Create artifact بيحفظ تقرير داخل الـ workspace المصادق. الكارت بيعرض الإصدار الحالي وعدد الإصدارات والنوع ووقت التحديث مع Preview & history وDownload. المرفقات اللي اخترتها في المحادثة بتفضل مع دليل الطلب ومش نفس القائمة دي."
+            },
+            {
+              "id": "artifact-share",
+              "heading": "مشاركة مخرَج",
+              "text": "مشاركة المخرَج بتحصل من Settings → Sharing & access، مش من كارت المخرَج. اختار نوع المورد artifact، اكتب resource ID بالظبط (زر Use current project مفيد بس لـ project/workspace)، وحدد account ID المستقبِل بالظبط (مش إيميل أو wildcard)، اختار الأفعال المسموحة من read و write و delete و share و export، وحدد انتهاء مستقبلي اختياري ثم Create share. مفيش لينك عام أو share token أو دعوة إيميل. زر Load shares بيعرض الصفوف النشطة والمنتهية والملغاة؛ Revoke… بيطلب تأكيد صريح وسبب غير فاضي وبيسجّل audit trail. مشاركة read مش بتسمح بإعادة المشاركة؛ والـ share بيتفحص عند كل طلب فالإبطال بيسري على الطلب الجاي."
+            },
+            {
+              "id": "artifact-restore",
+              "heading": "استرجاع إصدار مخرَج",
+              "text": "Preview & history بيعرض الإصدارات الثابتة (immutable). زر Restore vN بيسأل تأكيد وينادي استعادة الـ runtime؛ بينشئ إصدار جديد بمحتوى قديم، فالسجل ملحق وعمره ما بيتكتب فوق القديم. Download بيفضل جوه الـ workspace المصادق. الاستعادة ليست حذف؛ الإصدارات القديمة تفضل. لو المخرَج أو الإصدار مش موجود أو الـ runtime رفض، اقرأ الخطأ وحدّث — مفيش استعادة صامتة."
+            },
+            {
+              "id": "recovery",
+              "heading": "استرجاع المشاركة والتدقيق",
+              "text": "المشاركة والإبطال تحكم في الوصول: راجع account ID وقائمة الأفعال قبل Create share، واحتفظ بسجل تدقيق. الإبطال اتجاه واحد في الشاشة؛ ولإعادة المنح اعمل مشاركة جديدة. الانتهاء بيتفحص عند الطلب، فالمشاركة المنتهية تتوقف بدون sweep خلفي. بعد أي فشل في share أو load أو revoke أو restore، أعد تحميل القائمة الرسمية بدل افتراض النجاح. استخدم تبويب Shared with me في Sharing & access لمعرفة اللي حسابك استلمه؛ صاحب المورد وحده هو اللي يقدر يبطل."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "automations-and-schedules",
+      "slug": "automations-and-schedules",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "experimental"
+      ],
+      "errorCodes": [
+        "schedules/invalid-recurrence",
+        "schedules/stale-revision",
+        "schedules/deleted",
+        "schedules/unsafe-policy"
+      ],
+      "screens": [
+        "automations"
+      ],
+      "actions": [
+        "automation.create",
+        "schedules.create"
+      ],
+      "anchors": [
+        "automations",
+        "schedule-once",
+        "schedules",
+        "preview",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "automations",
+          "scheduled prompts",
+          "schedule for later",
+          "new automation",
+          "schedule prompt",
+          "scheduledFor",
+          "recurring schedule",
+          "schedules settings",
+          "create schedule",
+          "preview occurrences",
+          "quiet hours",
+          "overlap policy",
+          "skip next occurrence",
+          "no executor",
+          "no webhook"
+        ],
+        "ar": [
+          "الأتمتة",
+          "طلبات مجدولة",
+          "جدولة لاحقاً",
+          "أتمتة جديدة",
+          "جدولة طلب",
+          "scheduledFor",
+          "جدول متكرر",
+          "إعدادات الجداول",
+          "إنشاء جدول",
+          "معاينة المواعيد",
+          "ساعات هادئة",
+          "سياسة التعارض",
+          "تخطي الموعد الجاي",
+          "مفيش منفذ",
+          "مفيش webhook"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Automations and Schedules: one-time scheduled prompts vs recurring rules",
+          "headings": [
+            "Automations view",
+            "Schedule one prompt for later",
+            "Settings → Schedules",
+            "Preview, edit and history",
+            "Recovery and execution limits"
+          ],
+          "body": [
+            {
+              "id": "automations",
+              "heading": "Automations view",
+              "text": "The Automations view is a read-only list of scheduled prompts filtered from Progress (scheduledFor). It does not create rules itself and there is no New automation button in this build. Schedule a prompt button in the view opens Chat. For one-time scheduling use the runtime prompt API with scheduledFor; for recurring rules use Settings → Schedules. The durable scheduler will not claim a prompt before its scheduled_for, then treats it as a normal queued prompt when this Mac is available."
+            },
+            {
+              "id": "schedule-once",
+              "heading": "Schedule one prompt for later",
+              "text": "To schedule one prompt for later: POST /api/v1/prompts with projectId, promptText and scheduledFor (ISO date/time). An invalid value returns 400 scheduledFor must be an ISO date/time. The prompt is stored as queued with scheduled_for; the scheduler does not claim it before that time, and after it the prompt is subject to the same dependencies, Goal holds, permissions and budget. The composer elements #v3-queue-mode and #v3-schedule-at exist in the shell markup but the schedule row is hidden in this build and no visible control opens it in the v3 client — do not look for a visible composer scheduling button. You can edit, cancel or delete the queued prompt like any other after it exists."
+            },
+            {
+              "id": "schedules",
+              "heading": "Settings → Schedules",
+              "text": "Settings → Schedules (owner-only) records recurring daily or weekly rules through /api/v1/schedules. Create schedule asks for workspace id, title (required, max 200), IANA timezone, daily or weekly recurrence, start, optional time of day, interval 1..10000, weekly days, quiet hours, optional expiry, action safety (safe or external_write), overlap policy (skip, queue or replace), failure policy (retry, pause or skip), max retries 0..10, missed-run policy (catch_up_once or skip) and optional instructions (max 8000). external_write with replace is refused as schedules/unsafe-policy. The API has no webhook field and the screen says so. This runtime has no schedule executor: a queued run stays queued; the screen only records rules and shows next occurrences."
+            },
+            {
+              "id": "preview",
+              "heading": "Preview, edit and history",
+              "text": "Preview shows the next occurrences without writing (POST /api/v1/schedules/preview). Create and edit use expectedRevision and reject stale rows with schedules/stale-revision; Edit is offered only for simple daily or weekly rules. Pause, Resume, Skip next and Delete each ask for confirmation; Delete is a soft delete (schedules/deleted) and history stays readable. State is re-read from the runtime after every operation; there is no optimistic update. Catch-up, quiet-deferred and overdue details are shown as the runtime reports them."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery and execution limits",
+              "text": "If a schedule or creation fails with schedules/invalid-recurrence, invalid-timezone, invalid-quiet-hours or invalid-input, correct the named field before retrying. 409 stale-revision means another change happened; read the fresh list and edit again. Soft delete is not undone from the screen, but history stays readable. Preview creates nothing. Because this runtime does not execute schedules, do not treat a rule as reliable scheduled execution; use a one-time scheduled prompt or run the work manually."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "الأتمتة والجداول: طلب مجدول لمرة واحدة مقابل قواعد متكررة",
+          "headings": [
+            "شاشة الأتمتة",
+            "جدولة طلب واحد لاحقاً",
+            "الإعدادات ← الجداول",
+            "المعاينة والتعديل والتاريخ",
+            "الاسترجاع وحدود التنفيذ"
+          ],
+          "body": [
+            {
+              "id": "automations",
+              "heading": "شاشة الأتمتة",
+              "text": "شاشة Automations قائمة للقراءة فقط بالطلبات المجدولة (scheduledFor من Progress). هي مش بتنشئ قواعد. مفيش زر New automation في الإصدار ده. زر Schedule a prompt بيرجعك للمحادثة. لجدولة طلب من الـ API استخدم POST /api/v1/prompts مع scheduledFor؛ وللجداول المتكررة استخدم Settings → Schedules. الـ scheduler الدائم ما بياخدش الطلب المجدول قبل scheduled_for، وبعدها يتعامل زيه زي أي طلب queued لما الجهاز يكون متاح."
+            },
+            {
+              "id": "schedule-once",
+              "heading": "جدولة طلب واحد لاحقاً",
+              "text": "لإنشاء طلب مجدول لمرة واحدة: POST /api/v1/prompts مع projectId وpromptText وscheduledFor (ISO date/time). القيمة غير الصالحة بترجع 400 scheduledFor must be an ISO date/time. الطلب بيتسجّل queued بـ scheduled_for، والـ scheduler مش بيحجزه قبل الوقت ده؛ وبعد كده يخضع لنفس التبعيات وholds الأهداف والصلاحيات والميزانية. عناصر المحرر #v3-queue-mode و#v3-schedule-at موجودة في الماركب لكن صف الجدولة مخفي hidden في الإصدار ده ومفيش عنصر ظاهر يفتحه في عميل v3 — متدوّرش على زر جدولة ظاهر في المحرر. تقدر تعدّل أو تلغي أو تحذف الطلب في الطابور زي أي طلب تاني بعد وجوده."
+            },
+            {
+              "id": "schedules",
+              "heading": "الإعدادات ← الجداول",
+              "text": "Settings → Schedules (للمالك فقط) بيسجّل قواعد متكررة daily/weekly عبر /api/v1/schedules. Create schedule بيطلب workspace id وعنوان (مطلوب ≤200) ومنطقة زمنية IANA وتكرار daily/weekly وبداية ووقت يومي اختياري وفاصل 1..10000 وأيام أسبوعية وساعات هادئة وانتهاء اختياري وسياسة أمان safe/external_write وسياسة تعارض skip/queue/replace وسياسة فشل retry/pause/skip وعدد محاولات 0..10 وسياسة تشغيل فائت catch_up_once/skip وتعليمات اختيارية ≤8000. external_write مع replace مرفوض بـ schedules/unsafe-policy. الـ API ليس فيه webhook، والشاشة بتقول ده. الـ runtime في الإصدار ده ليس فيه منفّذ للجداول: run queued بيفضل queued؛ الشاشة بتسجّل القواعد وتعرض next occurrences فقط."
+            },
+            {
+              "id": "preview",
+              "heading": "المعاينة والتعديل والتاريخ",
+              "text": "زر Preview بيعرض الـ occurrences القادمة بدون كتابة (POST /api/v1/schedules/preview). الإنشاء والتعديل بيستخدموا expectedRevision ويرفضوا الصف القديم بـ schedules/stale-revision؛ Edit متاح فقط لقواعد daily/weekly البسيطة. Pause وResume وSkip next وDelete كلهم يسألوا تأكيد؛ وDelete حذف ناعم (schedules/deleted) والتاريخ يفضل قابل للقراءة. الحالة والتغييرات بتتقرأ من الـ runtime بعد كل عملية؛ مفيش تحديث تفاؤلي. تفاصيل catch-up وquiet-deferred وoverdue معروضة زي ما الـ runtime رجّعها."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع وحدود التنفيذ",
+              "text": "لو الجدول أو الإنشاء فشل بـ schedules/invalid-recurrence أو invalid-timezone أو invalid-quiet-hours أو invalid-input، صحّح الحقل المذكور قبل إعادة المحاولة. 409 stale-revision يعني حد غيّر الصف؛ اقرأ القائمة الجديدة وعدّل من جديد. الحذف الناعم مش بيتلغى من الشاشة، لكن التاريخ يفضل مقروء. المعاينة مش بتعمل حاجة. ولأن الـ runtime ده مش بينفّذ الجداول، فماتعتبرش القاعدة تنفيذًا مجدولًا موثوقًا؛ استخدم طلبًا مجدولًا لمرة واحدة أو نفّذ الشغل يدويًا."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "plugin-update-rollback",
+      "slug": "plugin-update-rollback",
+      "category": "plugins-and-access",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "unavailable"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "plugins"
+      ],
+      "actions": [
+        "plugin.update",
+        "plugin.rollback"
+      ],
+      "anchors": [
+        "update",
+        "permissions",
+        "rollback",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "plugin update",
+          "update plugin",
+          "plugin rollback",
+          "roll back plugin",
+          "plugin permissions changed",
+          "updated_permissions_review_required",
+          "plugin versions",
+          "plugin manifest",
+          "acknowledge permissions",
+          "installed plugin"
+        ],
+        "ar": [
+          "تحديث الإضافة",
+          "تحديث plugin",
+          "تراجع الإضافة",
+          "rollback",
+          "تغيّرت صلاحيات الإضافة",
+          "updated_permissions_review_required",
+          "إصدارات الإضافة",
+          "manifest الإضافة",
+          "إقرار الصلاحيات",
+          "الإضافات المثبتة",
+          "تغيير صلاحيات الإضافة يعطلها",
+          "تغيير صلاحيات الإضافة عند التحديث"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Update and roll back a plugin without bypassing permission review",
+          "headings": [
+            "Update a plugin",
+            "Permission changes and re-review",
+            "Roll back a version",
+            "Recovery and limits"
+          ],
+          "body": [
+            {
+              "id": "update",
+              "heading": "Update a plugin",
+              "text": "Plugin update is a runtime API action: POST /api/v1/plugins/:id/update with a full manifest (not only a version number). The Installed tab in this build shows enable/disable, Suspend, Configure, Rollback… and Remove, but no Update button. The manifest id must match the installed plugin, version must be semantic, apiVersion must be the supported 1, type must be a supported plugin type, and permissions must be declared supported values (wildcard or credential access is refused). A valid update records the new version and changes the installed manifest. A 404 or validation error changes nothing. The submitted manifest replaces name, description, permissions and tools."
+            },
+            {
+              "id": "permissions",
+              "heading": "Permission changes and re-review",
+              "text": "If the submitted permission list differs from the installed one, the runtime disables the plugin and records updated_permissions_review_required; you must review it and enable it again with the permission acknowledgement (Review & enable, or enable with acknowledgePermissions: true). If permissions are unchanged, update keeps the current enabled or disabled state; it never turns a disabled plugin on. Updating does not execute plugin code. Review permission badges before enabling; the declared permissions are what the registry records."
+            },
+            {
+              "id": "rollback",
+              "heading": "Roll back a version",
+              "text": "Rollback… appears when more than one version is stored. It asks for a target version from the stored versions; an unknown version fails. The runtime restores that version manifest and permissions and records rolled_back. Rollback does not change enabled state, so a plugin disabled by an update stays disabled until explicitly enabled after review. Rolling back can restore broader permissions from an old manifest; review before enabling. Rollback is not deletion; version history remains and another rollback can return to a recorded version."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery and limits",
+              "text": "After an update or rollback the registry reloads; a failure message means nothing changed. If a plugin was disabled by a permission change, enable it only after checking the requested capabilities. Remove deletes versions and configuration (it asks for confirmation; there is no Undo). No plugin action advertises arbitrary code execution or OS sandboxing in this build; enabling records your acknowledgement of the listed permissions. If a version is missing, use one of the listed versions or reinstall."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "تحديث الإضافة والتراجع بدون تخطي مراجعة الصلاحيات",
+          "headings": [
+            "تحديث إضافة",
+            "تغيّر الصلاحيات وإعادة المراجعة",
+            "التراجع لإصدار",
+            "الاسترجاع والحدود"
+          ],
+          "body": [
+            {
+              "id": "update",
+              "heading": "تحديث إضافة",
+              "text": "تحديث الإضافة إجراء API للـ runtime: POST /api/v1/plugins/:id/update مع manifest كامل (مش رقم إصدار بس). تبويب Installed في الإصدار ده بيعرض enable/disable وSuspend وConfigure وRollback… وRemove لكن مفيش زر Update. الـ manifest لازم نفس id، وversion بصيغة semantic، وapiVersion المدعوم 1، وtype من الأنواع المدعومة، والصلاحيات قيم معلنة مدعومة (wildcard أو credential access مرفوض). التحديث الصالح بيسجّل النسخة الجديدة ويغيّر manifest المثبّت. أي 404 أو خطأ تحقق مش بيغيّر حاجة. الحقول name وdescription وpermissions وtools بتتبدل بالـ manifest الجديد."
+            },
+            {
+              "id": "permissions",
+              "heading": "تغيّر الصلاحيات وإعادة المراجعة",
+              "text": "لو قائمة الصلاحيات في الطلب مختلفة عن المثبتة، الـ runtime بيعطّل الإضافة وبيسجّل updated_permissions_review_required؛ لازم تراجعها وتفعّلها تاني بإقرار الصلاحيات (Review & enable أو enable مع acknowledgePermissions: true). لو الصلاحيات نفسها، التحديث بيسيب حالة enabled/disabled زي ما هي؛ وعمره ما بيفعّل إضافة معطلة. التحديث مش بينفّذ كود الإضافة. راجع شارات الصلاحيات قبل التفعيل؛ الصلاحيات المعلنة هي اللي السجل بيسجّلها."
+            },
+            {
+              "id": "rollback",
+              "heading": "التراجع لإصدار",
+              "text": "زر Rollback… بيظهر لما يكون فيه أكتر من إصدار مسجّل. بيسأل عن target version من الإصدارات المسجلة؛ إصدار غير موجود بيفشل. الـ runtime بيرجّع manifest وصلاحيات النسخة دي وبيسجّل rolled_back. التراجع مش بيغيّر حالة enabled، فالإضافة اللي اتتعطّلت بسبب تغيير صلاحيات تفضل معطلة لحد ما تفعّلها بإقرار صريح. التراجع ممكن يرجّع صلاحيات أوسع من manifest قديم؛ راجع قبل التفعيل. التراجع مش حذف؛ تاريخ الإصدارات يفضل وإمكانية تراجع تاني قائمة."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع والحدود",
+              "text": "بعد التحديث أو التراجع، سجل الإضافات بيتعاد تحميله؛ رسالة فشل معناها مفيش حاجة اتغيرت. لو الإضافة اتوقفت بعد تغيير صلاحيات، فعّلها فقط بعد مراجعة القدرات المطلوبة. Remove بيحذف الإصدارات والإعدادات (بيسأل تأكيد؛ مفيش Undo). مفيش إجراء إضافة بيدّعي تنفيذ كود تعسفي أو OS sandboxing في الإصدار ده؛ التفعيل بيسجّل إقرارك بالصلاحيات المعلنة. لو الإصدار مش موجود، استخدم واحد من الإصدارات المعروضة أو أعد التثبيت."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "workspace-create",
+      "slug": "workspace-create",
+      "category": "getting-started",
+      "criticalSafety": false,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "unavailable"
+      ],
+      "errorCodes": [
+        "workspace/invalid-name",
+        "workspace/name-conflict",
+        "workspace/organization-not-found",
+        "workspace/owner-required"
+      ],
+      "screens": [
+        "workspaces",
+        "settings"
+      ],
+      "actions": [
+        "workspace.create"
+      ],
+      "anchors": [
+        "what",
+        "create",
+        "guards",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "workspace create",
+          "create workspace",
+          "new workspace",
+          "organization workspace",
+          "name conflict",
+          "workspace name",
+          "workspace default",
+          "workspace picker",
+          "POST /api/v1/workspaces"
+        ],
+        "ar": [
+          "إنشاء مساحة عمل",
+          "مساحة عمل جديدة",
+          "مساحة عمل",
+          "منظمة",
+          "تعارض الاسم",
+          "اسم مساحة العمل",
+          "منتقي مساحة العمل"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Create a workspace: explicit organization, unique name and no auto-default",
+          "headings": [
+            "What a workspace is",
+            "Create through the runtime API",
+            "Guards and separate actions",
+            "Recovery"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "What a workspace is",
+              "text": "A workspace is the top-level container for projects. It belongs to an organization and projects remain inside it. The workspace picker lists workspaces for the current account; switching changes the scope of projects, queue and other project-bound views. Creating a workspace is separate from creating a project. The v3 client in this build has no Create workspace form, and its empty state tells you to use POST /api/v1/workspaces."
+            },
+            {
+              "id": "create",
+              "heading": "Create through the runtime API",
+              "text": "Create through the runtime API: POST /api/v1/workspaces with JSON { organizationId, name }. organizationId must be an organization the caller owns; name is normalized (trim, collapse internal whitespace) and must be 1–120 characters with no control characters. Names are unique case-insensitively within that organization: a duplicate returns workspace/name-conflict (409). A successful call returns 201 { workspace }. The new workspace is not selected as default and is not silently added to current UI state; reload or refresh the workspace picker after creation to see it."
+            },
+            {
+              "id": "guards",
+              "heading": "Guards and separate actions",
+              "text": "Guard errors: workspace/invalid-name, workspace/invalid-input, workspace/organization-not-found (404), workspace/owner-required (403), workspace/name-conflict (409). Creation does not create or move projects and does not delete anything. To make it default use POST /api/v1/workspaces/:id/default; archive and restore are separate routes. Deleting a workspace is destructive and guarded (exact confirmName, moveProjectsTo), and is not part of Create."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery",
+              "text": "If creation fails nothing was created; fix the name or organization and retry. If the response is lost, list workspaces (GET /api/v1/workspaces) and look for the normalized name in the intended organization before retrying to avoid duplicates; name-conflict also protects you. Reload the app or switch workspace through the picker. There is no Undo for workspace creation in the UI; archive is the reversible option and deletion is a separate owner action."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "إنشاء مساحة عمل: منظمة صريحة واسم فريد ومن غير افتراضي تلقائي",
+          "headings": [
+            "إيه مساحة العمل",
+            "الإنشاء من API الـ runtime",
+            "الحراسة والإجراءات المنفصلة",
+            "الاسترجاع"
+          ],
+          "body": [
+            {
+              "id": "what",
+              "heading": "إيه مساحة العمل",
+              "text": "مساحة العمل هي الحاوية الأعلى للمشاريع؛ تنتمي لمنظمة، والمشاريع تفضل داخلها. Workspace picker بيسرد مساحات العمل للحساب الحالي وتبديلها يغيّر نطاق المشاريع والطابور والشاشات المرتبطة بالمشروع. إنشاء مساحة عمل منفصل عن إنشاء مشروع. عميل v3 في الإصدار ده مفيش فيه فورم Create workspace، والحالة الفاضية بتقول استخدم POST /api/v1/workspaces."
+            },
+            {
+              "id": "create",
+              "heading": "الإنشاء من API الـ runtime",
+              "text": "الإنشاء عبر API الـ runtime: POST /api/v1/workspaces بجسم JSON { organizationId, name }. المنظمة لازم تكون ملك المتصل؛ والاسم بيتظبط (trim وتجميع المسافات الداخلية) وطوله 1–120 حرف بدون محارف تحكم. الأسماء فريدة بدون حساسية لحالة الأحرف داخل المنظمة؛ التكرار بيرجع workspace/name-conflict (409). النجاح 201 { workspace }. المساحة الجديدة مش بتتعيّن default تلقائياً ومش بتتضاف صامتة لحالة الواجهة الحالية؛ اعمل reload أو حدّث workspace picker بعد الإنشاء."
+            },
+            {
+              "id": "guards",
+              "heading": "الحراسة والإجراءات المنفصلة",
+              "text": "أخطاء الحراسة: workspace/invalid-name وworkspace/invalid-input وworkspace/organization-not-found (404) وworkspace/owner-required (403) وworkspace/name-conflict (409). الإنشاء مش بيعمل مشاريع أو ينقلها ومش بيحذف حاجة. لتعيينها افتراضية استخدم POST /api/v1/workspaces/:id/default؛ أرشفة واسترجاع مسارات منفصلة. حذف مساحة العمل إجراء مدمّر ومحرّس (confirmName بالظبط وmoveProjectsTo)، وليس جزءاً من الإنشاء."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع",
+              "text": "لو الإنشاء فشل فمفيش حاجة اتخلقت؛ صحّح الاسم/المنظمة وحاول تاني. لو الرد ضاع، اسرد المساحات بـ GET /api/v1/workspaces وابحث عن الاسم المظبوط في نفس المنظمة قبل إعادة المحاولة لتفادي التكرار (name-conflict هيحميك برضه). اعمل reload أو بدّل من الـ picker. مفيش Undo لإنشاء مساحة عمل في الواجهة؛ الأرشفة هي الخيار القابل للرجوع والحذف إجراء مالك منفصل."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "model-discovery",
+      "slug": "model-discovery",
+      "category": "models-and-privacy",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "experimental"
+      ],
+      "errorCodes": [
+        "models/not-allowlisted",
+        "models/not-installed",
+        "models/install-running",
+        "runtime/unavailable"
+      ],
+      "screens": [
+        "model-selector",
+        "settings"
+      ],
+      "actions": [
+        "model.discover"
+      ],
+      "anchors": [
+        "discovery",
+        "enable",
+        "marketplace",
+        "privacy",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "discover models",
+          "model discovery",
+          "auto-detect installed models",
+          "ollama models",
+          "enable model",
+          "disable model",
+          "model marketplace",
+          "install model",
+          "model selector",
+          "AUTO model",
+          "model toggle",
+          "owner only models"
+        ],
+        "ar": [
+          "اكتشاف الموديلات",
+          "اكتشاف موديل",
+          "فحص الموديلات المثبتة",
+          "موديلات Ollama",
+          "تفعيل موديل",
+          "تعطيل موديل",
+          "متجر الموديلات",
+          "تثبيت موديل",
+          "منتقي الموديل",
+          "موديل AUTO",
+          "owner only"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Discover and enable local models: Ollama detection, the model selector and limits",
+          "headings": [
+            "Discover installed models",
+            "Enable or disable a model",
+            "Curated marketplace installs",
+            "Privacy and model selection",
+            "Recovery"
+          ],
+          "body": [
+            {
+              "id": "discovery",
+              "heading": "Discover installed models",
+              "text": "Settings → Models is owner-only for installed models, toggles and marketplace installs. Opening it reads the live Ollama runtime status: running, offline or not configured, installed model count, size, quantization, digest and modified time. Auto-detect installed models reads the Ollama installed list and adds new models to the local catalog; it never re-enables a disabled model. Retry appears if the check fails. If Ollama is offline or unavailable, installed models are not shown and no toggle is offered (fail closed); the curated marketplace below stays available. Non-owner accounts see an owner-only note and cannot change models."
+            },
+            {
+              "id": "enable",
+              "heading": "Enable or disable a model",
+              "text": "Each installed model has a persisted enable or disable switch. Disabled models are excluded from the chat model selector and cannot be invoked. The switch only works on models the runtime reports as toggleable; changes are confirmed by the runtime and never shown optimistically. Use Auto-detect installed models after installing or removing models outside Shall. The model selector in the composer defaults to AUTO — recommended automatic routing; choosing a model is an explicit routing choice and AUTO can still fall back within policy."
+            },
+            {
+              "id": "marketplace",
+              "heading": "Curated marketplace installs",
+              "text": "Marketplace is a curated offline allowlist of Ollama-library names; size and hardware-fit hints are approximate, not live registry metadata. Only curated models can be installed; models/not-allowlisted is refused. An install starts a real ollama pull for an allowlisted name and polls the install job; models/install-running means another install is active. A disabled lifecycle is preserved. Filters cover all, chat, embedding, likely or tight fit and not installed. Nothing here removes or stops an existing model, and nothing downloads outside the curated allowlist."
+            },
+            {
+              "id": "privacy",
+              "heading": "Privacy and model selection",
+              "text": "Model discovery is local inspection of Ollama and does not upload your chats. Choosing a model changes which local model answers; it does not grant network access, bypass privacy or region policy, or change budgets. Paid categories C–F remain disabled unless the documented gates are met. If the runtime is offline or not configured, no installed model is shown and the safe outcome is no toggle; do not treat an empty list as proof a model was removed. Help never triggers discovery."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery",
+              "text": "If discovery fails, read the error and retry. A model no longer installed cannot be toggled (models/not-installed). A model absent from the local catalog returns models/not-found — detect installed models first. Re-enabling a disabled model only makes it selectable again; it does not pull or repair missing weights. Do not edit the catalog or delete Ollama files to fix detection; install or repair the model in Ollama, then run detect again."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "اكتشاف وتفعيل الموديلات المحلية: فحص Ollama والمنتقي والحدود",
+          "headings": [
+            "اكتشاف الموديلات المثبتة",
+            "تفعيل أو تعطيل موديل",
+            "تثبيت من الكتالوج المنسّق",
+            "الخصوصية واختيار الموديل",
+            "الاسترجاع"
+          ],
+          "body": [
+            {
+              "id": "discovery",
+              "heading": "اكتشاف الموديلات المثبتة",
+              "text": "Settings → Models للمالك فقط لما يخص الموديلات المثبتة والمفاتيح وتثبيت marketplace. فتحها بيقرأ حالة Ollama الحية: running أو offline أو not configured، وعدد الموديلات المثبّتة، والحجم والكمية وdigest ووقت التعديل. زر Auto-detect installed models بيقرأ قائمة Ollama المثبتة ويضيف الجديد للكتالوج المحلي؛ وعمره ما بيفعّل موديل معطّل. زر Retry بيظهر لو الفحص فشل. لو Ollama أوفلاين أو غير متاح، الموديلات المثبتة مش بتظهر ومفيش toggle (fail closed)؛ لكن الكتالوج المنسّق تحت يفضل متاح. الحسابات غير المالكة بتشوف ملاحظة owner-only ومش بتقدر تغيّر الموديلات."
+            },
+            {
+              "id": "enable",
+              "heading": "تفعيل أو تعطيل موديل",
+              "text": "كل موديل مثبت له مفتاح enable/disable محفوظ. الموديلات المعطلة مش بتظهر في منتقي الموديل في المحرر ومش ممكن تُستدعى. المفتاح شغال بس للموديلات اللي الـ runtime يقول إنها toggleable؛ التغيير بيتأكد من الـ runtime وعمره ما يتعرض كأنه محفوظ قبل الرد. استخدم Auto-detect installed models بعد تثبيت أو حذف موديلات خارج Shall. منتقي الموديل في المحرر افتراضياً AUTO — توجيه تلقائي موصى به؛ اختيار موديل تجاوز صريح، وAUTO ممكن يفضل يقع ضمن السياسة."
+            },
+            {
+              "id": "marketplace",
+              "heading": "تثبيت من الكتالوج المنسّق",
+              "text": "Marketplace كتالوج محلي منسّق لأسماء Ollama-library؛ تلميحات الحجم وملاءمة الجهاز تقريبية ومش metadata حية من السجل. الموديلات المنسّقة فقط تتثبت؛ models/not-allowlisted مرفوض. التثبيت يبدأ ollama pull حقيقي لاسم مسموح ويتابع الـ job؛ models/install-running معناه تثبيت تاني شغال. دورة الحياة المعطلة محفوظة. الفلاتر: all و chat و embedding و قريب أو مشدود و غير مثبت. مفيش حاجة هنا بتحذف أو توقف موديل موجود، ومفيش تنزيل خارج القائمة المنسّقة."
+            },
+            {
+              "id": "privacy",
+              "heading": "الخصوصية واختيار الموديل",
+              "text": "اكتشاف الموديل فحص محلي لـ Ollama ومش بيرفع محادثاتك. اختيار الموديل بيغيّر اللي بيرد من الموديلات المحلية؛ مش بيمنح شبكة ولا يتخطى سياسة الخصوصية والمنطقة ولا يغيّر الميزانية. الفئات المدفوعة C–F فاضلة معطلة إلا لو البوابات الموثقة اتفتحت. لو الـ runtime أوفلاين أو not configured، مفيش موديل مثبت يظهر والنتيجة الآمنة إن مفيش toggle؛ متعتبرش القائمة الفاضية دليل إن موديل اتمسح. المساعدة نفسها عمرها ما بتشغّل اكتشاف."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع",
+              "text": "لو الاكتشاف فشل، اقرأ الخطأ واعمل Retry. الموديل اللي مش مثبت خلاص مش ممكن يتغيّر (models/not-installed). الموديل الغايب من الكتالوج المحلي بيرجع models/not-found — اعمل Auto-detect الأول. تفعيل موديل معطّل بيخلّيه قابل للاختيار تاني؛ مش بينزّل أو يصلّح الوزن الناقص. متنفعّلش ملفات Ollama أو تعدّل الكتالوج لإصلاح الاكتشاف؛ ثبّت أو صلّح الموديل في Ollama ثم أعد الاكتشاف."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "goal-create-verify",
+      "slug": "goal-create-verify",
+      "category": "queue-and-goals",
+      "criticalSafety": true,
+      "version": "1.0.0",
+      "updatedAt": "2026-12-23",
+      "sourceStatus": "baseline-authored-unreviewed",
+      "verifiedAt": null,
+      "verifiedBaseline": null,
+      "reviewStatus": "pending-independent-review",
+      "reviewRequestedAt": "2026-12-23",
+      "labels": [
+        "available",
+        "unavailable"
+      ],
+      "errorCodes": [],
+      "screens": [
+        "goals"
+      ],
+      "actions": [
+        "goal.create",
+        "goal.verify"
+      ],
+      "anchors": [
+        "create",
+        "activate",
+        "verify",
+        "complete",
+        "recovery"
+      ],
+      "aliases": {
+        "en": [
+          "new goal",
+          "create goal",
+          "goal acceptance criteria",
+          "verify goal criterion",
+          "goal evidence",
+          "goal verification",
+          "complete goal",
+          "goal verifying",
+          "goal max rounds",
+          "goal priority",
+          "goal draft"
+        ],
+        "ar": [
+          "هدف جديد",
+          "إنشاء هدف",
+          "معايير قبول الهدف",
+          "التحقق من معيار هدف",
+          "دليل الهدف",
+          "تحقق الهدف",
+          "إكمال الهدف",
+          "الهدف في حالة Verifying",
+          "أقصى جولات للهدف",
+          "أولوية الهدف",
+          "مسودة هدف"
+        ]
+      },
+      "locales": {
+        "en": {
+          "locale": "en",
+          "title": "Create a Goal and verify its criteria without self-certification",
+          "headings": [
+            "Create a draft Goal",
+            "Activate and attach work",
+            "Verify criteria with evidence",
+            "Complete a Goal",
+            "Recovery and reversibility"
+          ],
+          "body": [
+            {
+              "id": "create",
+              "heading": "Create a draft Goal",
+              "text": "Goals is project-scoped; choose an explicit project. New goal (or the Goal picker in the composer → New goal) opens a modal: Title (max 200), Objective, Acceptance criteria (one per line — verified progress; at most 100), Priority (normal, high, low, critical), Max rounds (1–500, default 25) and optional Deadline. Create draft goal requires title and objective; a goal is created in Draft. Criteria have weight 1 by default; missing criteria means Assessing scope, never a fake percentage. The composer goal selection applies to the next prompt only and is cleared after send."
+            },
+            {
+              "id": "activate",
+              "heading": "Activate and attach work",
+              "text": "A Draft goal does not dispatch work: prompts attached to a draft or paused Goal are held. Use Activate goal on the goal detail; Pause, Resume and the allowed workflow transitions are validated by the runtime. Dispatch blockers, the round guard (rounds used and max rounds) and approvals are shown on the goal detail. Editing creates a new immutable revision; changing a criterion invalidates its earlier verification and revisions reset approvals. A goal title, objective and criteria are not a substitute for the prompt own acceptance criteria."
+            },
+            {
+              "id": "verify",
+              "heading": "Verify criteria with evidence",
+              "text": "The goal detail and Progress & proof display each acceptance criterion as Verified, Unverified or Rejected and show the proof trail. In this build the v3 Goal detail does not expose an evidence-entry form or a criterion Verify button; the API is the authoritative path: record evidence (POST /api/v1/goals/:id/evidence with criterionId, kind and title) then verify it (POST /api/v1/goals/:id/verify with criterionId, evidenceId and note). It must be evidence-based, not self-certified. A separate button labelled Verify… on the Progress screen belongs to prompt criteria, not Goal criteria; do not confuse them. The goal state must be Verifying before completion."
+            },
+            {
+              "id": "complete",
+              "heading": "Complete a Goal",
+              "text": "Completion is a separate guarded action: the goal must be in Verifying, have measurable criteria all verified at their current revision hash, all required checkpoints met (use Mark met… when offered), predecessors completed and any required completion approval granted. Complete goal asks for a completion rationale (required) and can be refused with goals/incomplete, goals/no-criteria, goals/checkpoint-unmet, goals/predecessor-incomplete or goals/approval-required; a refusal leaves the state unchanged and shows the reason. Goal state is not completion by claim. Goals are soft-deleted and restored paused; hard delete is refused."
+            },
+            {
+              "id": "recovery",
+              "heading": "Recovery and reversibility",
+              "text": "If a transition, verification or completion is refused, read the exact code and fix the missing evidence, checkpoint or blocker; do not retry by force. Reopen the goal detail to reload authoritative state. Revisions preserve history but invalidate old verification; completion depends on the current revision hash. There is no undo for a recorded verification; change or reopen criteria only through the permitted lifecycle. Do not verify without evidence; pending independent review applies to this help article itself."
+            }
+          ]
+        },
+        "ar": {
+          "locale": "ar",
+          "title": "إنشاء الهدف والتحقق من معاييره بدون شهادة ذاتية",
+          "headings": [
+            "إنشاء هدف Draft",
+            "التفعيل وربط الشغل",
+            "التحقق من المعايير بدليل",
+            "إكمال الهدف",
+            "الاسترجاع والرجوع"
+          ],
+          "body": [
+            {
+              "id": "create",
+              "heading": "إنشاء هدف Draft",
+              "text": "الأهداف مربوطة بالمشروع؛ اختار مشروع صريح. زر New goal (أو Goal picker في المحرر ← New goal) بيفتح فورم: العنوان (حد أقصى 200)، والهدف، ومعايير القبول (واحد في السطر — التقدّم المتحقق؛ حتى 100)، والأولوية (normal, high, low, critical)، وأقصى جولات (1–500، افتراضي 25)، والموعد الاختياري. زر Create draft goal محتاج عنوان وهدف؛ الهدف يتخلق Draft. المعايير وزنها الافتراضي 1؛ من غير معايير التقدّم Assessing scope مش نسبة وهمية. اختيار الهدف في المحرر ينطبق على الطلب الجاي بس ويتصفّر بعد الإرسال."
+            },
+            {
+              "id": "activate",
+              "heading": "التفعيل وربط الشغل",
+              "text": "الهدف Draft مش بيدفع شغل: الطلبات المربوطة بهدف Draft أو Paused بتفضل محجوزة. استخدم Activate goal في تفاصيل الهدف؛ Pause وResume وانتقالات الـ workflow المسموحة بتتفحص في الـ runtime. موانع الإرسال وحد الجولات (مستخدم/أقصى) والموافقات ظاهرة في التفاصيل. التعديل بينشئ مراجعة جديدة ثابتة؛ تغيير معيار يلغي تحققه السابق والمراجعات بتصفّر الموافقات. عنوان وهدف ومعايير الهدف مش بديل عن معايير قبول الطلب نفسه."
+            },
+            {
+              "id": "verify",
+              "heading": "التحقق من المعايير بدليل",
+              "text": "تفاصيل الهدف وProgress & proof بيعرضوا كل معيار Verified أو Unverified أو Rejected وبيعرضوا proof trail. في الإصدار ده تفاصيل الهدف في v3 مفيهاش فورم دليل ولا زر تحقق لمعيار الهدف؛ الـ API هو المسار الرسمي: سجّل الدليل (POST /api/v1/goals/:id/evidence مع criterionId وkind وtitle) ثم حقّقه (POST /api/v1/goals/:id/verify مع criterionId وevidenceId وnote). لازم يكون بدليل مش شهادة ذاتية. زر Verify… المنفصل في شاشة Progress خاص بمعايير الطلب مش معايير الهدف؛ متلخبطهمش. حالة الهدف لازم تكون Verifying قبل الإكمال."
+            },
+            {
+              "id": "complete",
+              "heading": "إكمال الهدف",
+              "text": "الإكمال إجراء محروس منفصل: الهدف لازم يكون Verifying، وكل المعايير القابلة للقياس متحققة على revision hash الحالي، وكل checkpoint مطلوب met (استخدم Mark met… لو ظهر)، والأهداف السابقة completed، وموافقة الإكمال المطلوبة موجودة. زر Complete goal بيطلب مبرر إكمال (مطلوب) وممكن يترفض بـ goals/incomplete أو goals/no-criteria أو goals/checkpoint-unmet أو goals/predecessor-incomplete أو goals/approval-required؛ الرفض بيسيب الحالة زي ما هي ويعرض السبب. حالة الهدف مش إكمال بمجرد الادعاء. الأهداف حذفها ناعم واسترجاعها Paused؛ الحذف النهائي مرفوض."
+            },
+            {
+              "id": "recovery",
+              "heading": "الاسترجاع والرجوع",
+              "text": "لو انتقال أو تحقق أو إكمال اترفض، اقرأ الكود بالظبط وصلّح الدليل أو الـ checkpoint أو المانع الناقص؛ ماتحاولش بالإجبار. أعد فتح تفاصيل الهدف لتحميل الحالة الرسمية. المراجعات بتحفظ التاريخ لكن تلغي التحقق القديم؛ الإكمال يعتمد على revision hash الحالي. مفيش Undo للتحقق المسجّل؛ عدّل أو أعد فتح المعايير فقط من دورة الحياة المسموحة. متحقّقش من غير دليل؛ والمراجعة المستقلة مطلوبة للمقالة دي نفسها."
+            }
+          ]
+        }
+      }
     }
   ],
   "errorCodes": [
@@ -2450,6 +4225,150 @@
         "en": "No useful capability was granted, so the account was not marked connected.",
         "ar": "ما اتمنحتش قدرة مفيدة، فالحساب ما اتعلّمش Connected."
       }
+    },
+    {
+      "code": "workspace/invalid-name",
+      "articleId": "workspace-create",
+      "anchor": "create",
+      "summary": {
+        "en": "The workspace name is empty, too long, or contains control characters; nothing was created.",
+        "ar": "اسم مساحة العمل فاضي أو طويل أو فيه محارف تحكم؛ مفيش حاجة اتخلقت."
+      }
+    },
+    {
+      "code": "workspace/name-conflict",
+      "articleId": "workspace-create",
+      "anchor": "create",
+      "summary": {
+        "en": "A workspace with that name already exists in the same organization (case-insensitive).",
+        "ar": "فيه مساحة عمل بنفس الاسم في نفس المنظمة أصلاً (بدون حساسية لحالة الأحرف)."
+      }
+    },
+    {
+      "code": "workspace/organization-not-found",
+      "articleId": "workspace-create",
+      "anchor": "create",
+      "summary": {
+        "en": "The organization does not exist or is not owned by this caller.",
+        "ar": "المنظمة مش موجودة أو مش ملك المتصل ده."
+      }
+    },
+    {
+      "code": "workspace/owner-required",
+      "articleId": "workspace-create",
+      "anchor": "guards",
+      "summary": {
+        "en": "Only the workspace owner may create a workspace in this organization.",
+        "ar": "المالك فقط هو اللي يقدر ينشئ مساحة عمل في المنظمة دي."
+      }
+    },
+    {
+      "code": "shares/forbidden",
+      "articleId": "agents-and-artifacts",
+      "anchor": "artifact-share",
+      "summary": {
+        "en": "This account is not allowed to manage shares for the resource; nothing was changed.",
+        "ar": "الحساب ده مش مسموح له يدير مشاركات المورد؛ مفيش حاجة اتغيرت."
+      }
+    },
+    {
+      "code": "shares/already-exists",
+      "articleId": "agents-and-artifacts",
+      "anchor": "artifact-share",
+      "summary": {
+        "en": "An active share already exists for that account and resource; revoke it before creating another.",
+        "ar": "فيه مشاركة نشطة بالحساب والمورد دول؛ ابطلها قبل ما تنشئ واحدة جديدة."
+      }
+    },
+    {
+      "code": "shares/invalid-actions",
+      "articleId": "agents-and-artifacts",
+      "anchor": "artifact-share",
+      "summary": {
+        "en": "One or more selected actions are not valid for an artifact share.",
+        "ar": "فعل أو أكتر من المختارين مش صالح لمشاركة مخرَج."
+      }
+    },
+    {
+      "code": "shares/invalid-expiry",
+      "articleId": "agents-and-artifacts",
+      "anchor": "artifact-share",
+      "summary": {
+        "en": "The expiry is invalid or not in the future.",
+        "ar": "وقت الانتهاء غير صالح أو مش في المستقبل."
+      }
+    },
+    {
+      "code": "models/not-allowlisted",
+      "articleId": "model-discovery",
+      "anchor": "marketplace",
+      "summary": {
+        "en": "Only curated marketplace models can be installed here.",
+        "ar": "الموديلات المنسّقة في المتجر فقط هي اللي تتثبت هنا."
+      }
+    },
+    {
+      "code": "models/not-installed",
+      "articleId": "model-discovery",
+      "anchor": "enable",
+      "summary": {
+        "en": "Only models currently installed in Ollama can be toggled.",
+        "ar": "الموديلات المثبتة حالياً في Ollama فقط هي اللي ممكن يتغيّر تفعيلها."
+      }
+    },
+    {
+      "code": "models/install-running",
+      "articleId": "model-discovery",
+      "anchor": "marketplace",
+      "summary": {
+        "en": "An install is already running for this model.",
+        "ar": "فيه تثبيت شغّال بالفعل للموديل ده."
+      }
+    },
+    {
+      "code": "runtime/unavailable",
+      "articleId": "model-discovery",
+      "anchor": "discovery",
+      "summary": {
+        "en": "Ollama runtime is not configured or unreachable; installed models are hidden and no toggle is offered.",
+        "ar": "runtime Ollama مش متظبط أو مش متاح؛ الموديلات المثبتة مخفية ومفيش toggle بيظهر."
+      }
+    },
+    {
+      "code": "schedules/invalid-recurrence",
+      "articleId": "automations-and-schedules",
+      "anchor": "schedules",
+      "summary": {
+        "en": "The daily or weekly recurrence is not valid; nothing was created.",
+        "ar": "التكرار اليومي أو الأسبوعي غير صالح؛ مفيش حاجة اتخلقت."
+      }
+    },
+    {
+      "code": "schedules/stale-revision",
+      "articleId": "automations-and-schedules",
+      "anchor": "preview",
+      "summary": {
+        "en": "The schedule changed since it was opened; reload the current revision before editing.",
+        "ar": "الجدول اتغيّر بعد ما فتحته؛ حمّل المراجعة الحالية قبل التعديل."
+      }
+    },
+    {
+      "code": "schedules/deleted",
+      "articleId": "automations-and-schedules",
+      "anchor": "preview",
+      "summary": {
+        "en": "That schedule was soft-deleted; its history stays readable but it no longer runs.",
+        "ar": "الجدول ده اتحذف حذف ناعم؛ تاريخه يفضل مقروء لكنه مش هيتشغّل."
+      }
+    },
+    {
+      "code": "schedules/unsafe-policy",
+      "articleId": "automations-and-schedules",
+      "anchor": "schedules",
+      "summary": {
+        "en": "external_write combined with replace is refused as an unsafe schedule policy.",
+        "ar": "external_write مع replace مرفوض كسياسة جدول غير آمنة."
+      }
     }
   ],
   "flags": [
@@ -2576,12 +4495,111 @@
         "en": "In-place restore and rollback",
         "ar": "الاستعادة في المكان والتراجع"
       }
+    },
+    {
+      "id": "artifact-sharing",
+      "kind": "capability",
+      "status": "available",
+      "articleId": "agents-and-artifacts",
+      "anchor": "artifact-share",
+      "label": {
+        "en": "Explicit account sharing of an artifact",
+        "ar": "مشاركة مخرَج بحساب صريح"
+      }
+    },
+    {
+      "id": "knowledge-create-ui",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "knowledge-and-memory",
+      "anchor": "knowledge-create",
+      "label": {
+        "en": "Add knowledge control in the Knowledge view",
+        "ar": "زر إضافة معرفة في شاشة المعرفة"
+      }
+    },
+    {
+      "id": "plugin-update-ui",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "plugin-update-rollback",
+      "anchor": "update",
+      "label": {
+        "en": "Update plugin button in the Installed tab",
+        "ar": "زر تحديث الإضافة في تبويب المثبّت"
+      }
+    },
+    {
+      "id": "workspace-create-ui",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "workspace-create",
+      "anchor": "create",
+      "label": {
+        "en": "Create workspace control in the v3 client",
+        "ar": "زر إنشاء مساحة عمل في عميل v3"
+      }
+    },
+    {
+      "id": "goal-criterion-verify-ui",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "goal-create-verify",
+      "anchor": "verify",
+      "label": {
+        "en": "Goal criterion Verify button in the Goal detail",
+        "ar": "زر التحقق من معيار الهدف في تفاصيل الهدف"
+      }
+    },
+    {
+      "id": "automation-new-ui",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "automations-and-schedules",
+      "anchor": "automations",
+      "label": {
+        "en": "New automation button",
+        "ar": "زر أتمتة جديدة"
+      }
+    },
+    {
+      "id": "composer-schedule-visible-control",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "automations-and-schedules",
+      "anchor": "schedule-once",
+      "label": {
+        "en": "Visible composer scheduling control",
+        "ar": "عنصر جدولة مرئي في المحرر"
+      }
+    },
+    {
+      "id": "recurring-schedules-executor",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "automations-and-schedules",
+      "anchor": "schedules",
+      "label": {
+        "en": "Recurring schedule executor and webhook",
+        "ar": "منفّذ الجداول المتكررة وwebhook"
+      }
+    },
+    {
+      "id": "mission-autonomous-execution",
+      "kind": "capability",
+      "status": "unavailable",
+      "articleId": "missions-lifecycle",
+      "anchor": "execute",
+      "label": {
+        "en": "Mission autonomous agent execution",
+        "ar": "التنفيذ الذاتي للوكلاء في المهام"
+      }
     }
   ],
   "inventory": {
     "asOf": "2026-12-23",
-    "scope": "baseline-risk inventory only; not the exhaustive shipped surface list",
-    "method": "static read of v3-client.js VIEW_META / labels and docs/guides at 706e94a; no live UI crawl",
+    "scope": "baseline-risk inventory plus H03 high-risk extension; not the exhaustive shipped surface list",
+    "method": "static read of v3-client.js VIEW_META / labels / handlers, settings cards and route names at f1324b8; added H03 actions are documentation references only; no live UI crawl",
     "screens": [
       {
         "id": "app-launch",
@@ -3444,6 +5462,117 @@
           "ar": "مهمة جديدة"
         },
         "availability": "available"
+      },
+      {
+        "id": "game.new-project",
+        "screenId": "game",
+        "labels": {
+          "en": "New game project",
+          "ar": "مشروع لعبة جديد"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "artifact.create",
+        "screenId": "artifacts",
+        "labels": {
+          "en": "New artifact",
+          "ar": "مخرج جديد"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "artifact.restore",
+        "screenId": "artifacts",
+        "labels": {
+          "en": "Restore version",
+          "ar": "استرجاع إصدار"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "memory.create",
+        "screenId": "memory",
+        "labels": {
+          "en": "New memory",
+          "ar": "ذاكرة جديدة"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "memory.reject",
+        "screenId": "memory",
+        "labels": {
+          "en": "Reject",
+          "ar": "رفض"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "memory.delete",
+        "screenId": "memory",
+        "labels": {
+          "en": "Delete",
+          "ar": "حذف"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "knowledge.verify",
+        "screenId": "knowledge",
+        "labels": {
+          "en": "Verify knowledge",
+          "ar": "تحقّق من المعرفة"
+        },
+        "availability": "available",
+        "note": "API only at f1324b8: POST /api/v1/knowledge/:id/verify; the Knowledge view has no verify control."
+      },
+      {
+        "id": "mission.authorize",
+        "screenId": "missions",
+        "labels": {
+          "en": "Authorize $0 execution",
+          "ar": "تفويض تنفيذ بـ $0"
+        },
+        "availability": "available",
+        "note": "Records state only; no agent, tool, provider or payment runs at f1324b8."
+      },
+      {
+        "id": "mission.stop",
+        "screenId": "missions",
+        "labels": {
+          "en": "Stop execution",
+          "ar": "إيقاف التنفيذ"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "plugin.rollback",
+        "screenId": "plugins",
+        "labels": {
+          "en": "Rollback",
+          "ar": "تراجع"
+        },
+        "availability": "available"
+      },
+      {
+        "id": "schedules.create",
+        "screenId": "settings",
+        "labels": {
+          "en": "Create schedule",
+          "ar": "إنشاء جدول"
+        },
+        "availability": "experimental",
+        "note": "Owner-only Settings → Schedules; /api/v1/schedules records and previews rules. No schedule executor or webhook exists at f1324b8."
+      },
+      {
+        "id": "share.revoke",
+        "screenId": "settings",
+        "labels": {
+          "en": "Revoke share",
+          "ar": "إبطال مشاركة"
+        },
+        "availability": "available"
       }
     ]
   },
@@ -3452,7 +5581,7 @@
     "reviewedBy": null,
     "reviewedAt": null,
     "status": "provisional-fixture-benchmark",
-    "note": "Fixture query set with expected article IDs. Top-1/top-3 and warm in-process latency are reported, never presented as independent review or a packaged target claim.",
+    "note": "Fixture query set expanded by w300 (262 queries: 130 en, 132 ar; 30 critical). Top-1/top-3 and warm in-process latency are reported, never presented as independent review or a packaged target claim.",
     "queries": [
       {
         "id": "en-launch-dock",
@@ -4698,7 +6827,919 @@
         "expected": [
           "errors-troubleshooting"
         ]
+      },
+      {
+        "id": "en-w300-home-and-chat-1",
+        "locale": "en",
+        "query": "home briefing what changed today",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "en-w300-home-and-chat-2",
+        "locale": "en",
+        "query": "how do I send a prompt in chat",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "en-w300-home-and-chat-3",
+        "locale": "en",
+        "query": "attach more than one file to a prompt",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "en-w300-home-and-chat-4",
+        "locale": "en",
+        "query": "cancel a running chat prompt",
+        "expected": [
+          "home-and-chat"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-home-and-chat-5",
+        "locale": "en",
+        "query": "chat draft and offline outbox",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "ar-w300-home-and-chat-1",
+        "locale": "ar",
+        "query": "الرئيسية الملخص اليوم",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "ar-w300-home-and-chat-2",
+        "locale": "ar",
+        "query": "إزاي أبعت رسالة في المحادثة",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "ar-w300-home-and-chat-3",
+        "locale": "ar",
+        "query": "ارفاق أكتر من ملف",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "ar-w300-home-and-chat-4",
+        "locale": "ar",
+        "query": "إلغاء طلب شغال في المحادثة",
+        "expected": [
+          "home-and-chat"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-home-and-chat-5",
+        "locale": "ar",
+        "query": "مسودة المحادثة outbox",
+        "expected": [
+          "home-and-chat"
+        ]
+      },
+      {
+        "id": "en-w300-code-game-files-1",
+        "locale": "en",
+        "query": "code workspace backlog progress missions",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "en-w300-code-game-files-2",
+        "locale": "en",
+        "query": "new game project deterministic GDD draft",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "en-w300-code-game-files-3",
+        "locale": "en",
+        "query": "discover engines game studio",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "en-w300-code-game-files-4",
+        "locale": "en",
+        "query": "files repositories and isolated worktrees",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "en-w300-code-game-files-5",
+        "locale": "en",
+        "query": "godot export and game builds",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "ar-w300-code-game-files-1",
+        "locale": "ar",
+        "query": "مساحة الكود روابط المشروع",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "ar-w300-code-game-files-2",
+        "locale": "ar",
+        "query": "مشروع لعبة جديد ومسودة GDD",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "ar-w300-code-game-files-3",
+        "locale": "ar",
+        "query": "اكتشاف محركات استوديو الألعاب",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "ar-w300-code-game-files-4",
+        "locale": "ar",
+        "query": "الملفات المستودعات وأشجار العمل",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "ar-w300-code-game-files-5",
+        "locale": "ar",
+        "query": "تصدير Godot وبناء اللعبة",
+        "expected": [
+          "code-game-files"
+        ]
+      },
+      {
+        "id": "en-w300-knowledge-and-memory-1",
+        "locale": "en",
+        "query": "knowledge screen records unverified",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "en-w300-knowledge-and-memory-2",
+        "locale": "en",
+        "query": "how do I add knowledge records",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "en-w300-knowledge-and-memory-3",
+        "locale": "en",
+        "query": "approve a proposed memory",
+        "expected": [
+          "knowledge-and-memory"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-knowledge-and-memory-4",
+        "locale": "en",
+        "query": "memory scope global_engineering",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "en-w300-knowledge-and-memory-5",
+        "locale": "en",
+        "query": "export import memory bundle",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "en-w300-knowledge-and-memory-6",
+        "locale": "en",
+        "query": "delete memory soft delete",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "ar-w300-knowledge-and-memory-1",
+        "locale": "ar",
+        "query": "سجلات المعرفة unverified",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "ar-w300-knowledge-and-memory-2",
+        "locale": "ar",
+        "query": "إضافة معرفة المشروع API",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "ar-w300-knowledge-and-memory-3",
+        "locale": "ar",
+        "query": "الموافقة على ذاكرة مقترحة",
+        "expected": [
+          "knowledge-and-memory"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-knowledge-and-memory-4",
+        "locale": "ar",
+        "query": "حذف الذاكرة الناعم",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "ar-w300-knowledge-and-memory-5",
+        "locale": "ar",
+        "query": "نطاق global_engineering",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "ar-w300-knowledge-and-memory-6",
+        "locale": "ar",
+        "query": "تصدير واستيراد الذاكرة",
+        "expected": [
+          "knowledge-and-memory"
+        ]
+      },
+      {
+        "id": "en-w300-backlog-progress-actions-1",
+        "locale": "en",
+        "query": "backlog kanban bulk cancel",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "en-w300-backlog-progress-actions-2",
+        "locale": "en",
+        "query": "verified completion progress criteria",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "en-w300-backlog-progress-actions-3",
+        "locale": "en",
+        "query": "verify a prompt criterion with evidence",
+        "expected": [
+          "backlog-progress-actions"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-backlog-progress-actions-4",
+        "locale": "en",
+        "query": "action required approve reject defer",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "en-w300-backlog-progress-actions-5",
+        "locale": "en",
+        "query": "reopen criterion progress",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "ar-w300-backlog-progress-actions-1",
+        "locale": "ar",
+        "query": "قائمة العمل kanban إلغاء جماعي",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "ar-w300-backlog-progress-actions-2",
+        "locale": "ar",
+        "query": "التقدم المتحقق معايير القبول",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "ar-w300-backlog-progress-actions-3",
+        "locale": "ar",
+        "query": "التحقق من معيار طلب بدليل",
+        "expected": [
+          "backlog-progress-actions"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-backlog-progress-actions-4",
+        "locale": "ar",
+        "query": "يتطلب إجراء موافقة رفض تأجيل",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "ar-w300-backlog-progress-actions-5",
+        "locale": "ar",
+        "query": "إعادة فتح معيار",
+        "expected": [
+          "backlog-progress-actions"
+        ]
+      },
+      {
+        "id": "en-w300-missions-lifecycle-1",
+        "locale": "en",
+        "query": "new mission scope success criteria",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "en-w300-missions-lifecycle-2",
+        "locale": "en",
+        "query": "authorize zero spend mission execution",
+        "expected": [
+          "missions-lifecycle"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-missions-lifecycle-3",
+        "locale": "en",
+        "query": "mission execution ledger steps",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "en-w300-missions-lifecycle-4",
+        "locale": "en",
+        "query": "stop mission execution",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "en-w300-missions-lifecycle-5",
+        "locale": "en",
+        "query": "mission transition evidence",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "ar-w300-missions-lifecycle-1",
+        "locale": "ar",
+        "query": "مهمة جديدة النطاق ومعايير النجاح",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "ar-w300-missions-lifecycle-2",
+        "locale": "ar",
+        "query": "تفويض تنفيذ مهمة بصفر",
+        "expected": [
+          "missions-lifecycle"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-missions-lifecycle-3",
+        "locale": "ar",
+        "query": "سجل تنفيذ المهمة خطوات",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "ar-w300-missions-lifecycle-4",
+        "locale": "ar",
+        "query": "إيقاف تنفيذ مهمة",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "ar-w300-missions-lifecycle-5",
+        "locale": "ar",
+        "query": "انتقال حالة المهمة بدليل",
+        "expected": [
+          "missions-lifecycle"
+        ]
+      },
+      {
+        "id": "en-w300-agents-and-artifacts-1",
+        "locale": "en",
+        "query": "agents view discover agents status",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "en-w300-agents-and-artifacts-2",
+        "locale": "en",
+        "query": "new artifact preview history",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "en-w300-agents-and-artifacts-3",
+        "locale": "en",
+        "query": "restore artifact version",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "en-w300-agents-and-artifacts-4",
+        "locale": "en",
+        "query": "share artifact with account id",
+        "expected": [
+          "agents-and-artifacts"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-agents-and-artifacts-5",
+        "locale": "en",
+        "query": "revoke artifact share",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "ar-w300-agents-and-artifacts-1",
+        "locale": "ar",
+        "query": "الوكلاء اكتشاف الحالة",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "ar-w300-agents-and-artifacts-2",
+        "locale": "ar",
+        "query": "مخرج جديد المعاينة والتاريخ",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "ar-w300-agents-and-artifacts-3",
+        "locale": "ar",
+        "query": "استرجاع إصدار مخرج",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "ar-w300-agents-and-artifacts-4",
+        "locale": "ar",
+        "query": "مشاركة مخرج بحساب محدد",
+        "expected": [
+          "agents-and-artifacts"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-agents-and-artifacts-5",
+        "locale": "ar",
+        "query": "إبطال مشاركة مخرج",
+        "expected": [
+          "agents-and-artifacts"
+        ]
+      },
+      {
+        "id": "en-w300-automations-and-schedules-1",
+        "locale": "en",
+        "query": "automations scheduled prompts view",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "en-w300-automations-and-schedules-2",
+        "locale": "en",
+        "query": "schedule a prompt for later via API",
+        "expected": [
+          "automations-and-schedules"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-automations-and-schedules-3",
+        "locale": "en",
+        "query": "settings schedules recurring create",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "en-w300-automations-and-schedules-4",
+        "locale": "en",
+        "query": "preview next occurrences schedule",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "en-w300-automations-and-schedules-5",
+        "locale": "en",
+        "query": "schedules no executor no webhook",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "ar-w300-automations-and-schedules-1",
+        "locale": "ar",
+        "query": "الأتمتة الطلبات المجدولة",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "ar-w300-automations-and-schedules-2",
+        "locale": "ar",
+        "query": "جدولة طلب لاحقاً من API",
+        "expected": [
+          "automations-and-schedules"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-automations-and-schedules-3",
+        "locale": "ar",
+        "query": "إعدادات الجداول المتكررة إنشاء",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "ar-w300-automations-and-schedules-4",
+        "locale": "ar",
+        "query": "معاينة المواعيد القادمة",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "ar-w300-automations-and-schedules-5",
+        "locale": "ar",
+        "query": "الجداول مفيش منفذ webhook",
+        "expected": [
+          "automations-and-schedules"
+        ]
+      },
+      {
+        "id": "en-w300-plugin-update-rollback-1",
+        "locale": "en",
+        "query": "update installed plugin manifest API",
+        "expected": [
+          "plugin-update-rollback"
+        ]
+      },
+      {
+        "id": "en-w300-plugin-update-rollback-2",
+        "locale": "en",
+        "query": "plugin update permission change disabled",
+        "expected": [
+          "plugin-update-rollback"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-plugin-update-rollback-3",
+        "locale": "en",
+        "query": "rollback plugin version",
+        "expected": [
+          "plugin-update-rollback"
+        ]
+      },
+      {
+        "id": "en-w300-plugin-update-rollback-4",
+        "locale": "en",
+        "query": "plugin update button not in UI",
+        "expected": [
+          "plugin-update-rollback"
+        ]
+      },
+      {
+        "id": "ar-w300-plugin-update-rollback-1",
+        "locale": "ar",
+        "query": "تحديث إضافة مثبتة manifest",
+        "expected": [
+          "plugin-update-rollback"
+        ]
+      },
+      {
+        "id": "ar-w300-plugin-update-rollback-2",
+        "locale": "ar",
+        "query": "تغيير صلاحيات الإضافة يعطلها",
+        "expected": [
+          "plugin-update-rollback"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-plugin-update-rollback-3",
+        "locale": "ar",
+        "query": "تراجع إصدار إضافة",
+        "expected": [
+          "plugin-update-rollback"
+        ]
+      },
+      {
+        "id": "ar-w300-plugin-update-rollback-4",
+        "locale": "ar",
+        "query": "زر تحديث الإضافة غير موجود",
+        "expected": [
+          "plugin-update-rollback"
+        ]
+      },
+      {
+        "id": "en-w300-workspace-create-1",
+        "locale": "en",
+        "query": "create a workspace via API",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "en-w300-workspace-create-2",
+        "locale": "en",
+        "query": "workspace name conflict",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "en-w300-workspace-create-3",
+        "locale": "en",
+        "query": "new workspace organization id",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "en-w300-workspace-create-4",
+        "locale": "en",
+        "query": "workspace create not default",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "ar-w300-workspace-create-1",
+        "locale": "ar",
+        "query": "إنشاء مساحة عمل من API",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "ar-w300-workspace-create-2",
+        "locale": "ar",
+        "query": "تعارض اسم مساحة العمل",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "ar-w300-workspace-create-3",
+        "locale": "ar",
+        "query": "منظمة مساحة عمل جديدة",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "ar-w300-workspace-create-4",
+        "locale": "ar",
+        "query": "مساحة العمل الجديدة مش افتراضية",
+        "expected": [
+          "workspace-create"
+        ]
+      },
+      {
+        "id": "en-w300-model-discovery-1",
+        "locale": "en",
+        "query": "discover installed ollama models",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "en-w300-model-discovery-2",
+        "locale": "en",
+        "query": "enable or disable a local model",
+        "expected": [
+          "model-discovery"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-model-discovery-3",
+        "locale": "en",
+        "query": "model marketplace curated allowlist",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "en-w300-model-discovery-4",
+        "locale": "en",
+        "query": "ollama offline model toggle",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "en-w300-model-discovery-5",
+        "locale": "en",
+        "query": "model not installed error",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "ar-w300-model-discovery-1",
+        "locale": "ar",
+        "query": "اكتشاف موديلات Ollama المثبتة",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "ar-w300-model-discovery-2",
+        "locale": "ar",
+        "query": "تفعيل أو تعطيل موديل محلي",
+        "expected": [
+          "model-discovery"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-model-discovery-3",
+        "locale": "ar",
+        "query": "متجر الموديلات المنسق",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "ar-w300-model-discovery-4",
+        "locale": "ar",
+        "query": "Ollama أوفلاين toggle",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "ar-w300-model-discovery-5",
+        "locale": "ar",
+        "query": "موديل غير مثبت",
+        "expected": [
+          "model-discovery"
+        ]
+      },
+      {
+        "id": "en-w300-goal-create-verify-1",
+        "locale": "en",
+        "query": "new goal draft acceptance criteria",
+        "expected": [
+          "goal-create-verify"
+        ]
+      },
+      {
+        "id": "en-w300-goal-create-verify-2",
+        "locale": "en",
+        "query": "verify goal criterion with evidence API",
+        "expected": [
+          "goal-create-verify"
+        ],
+        "critical": true
+      },
+      {
+        "id": "en-w300-goal-create-verify-3",
+        "locale": "en",
+        "query": "goal complete verifying requirements",
+        "expected": [
+          "goal-create-verify"
+        ]
+      },
+      {
+        "id": "en-w300-goal-create-verify-4",
+        "locale": "en",
+        "query": "goal verification button missing in detail",
+        "expected": [
+          "goal-create-verify"
+        ]
+      },
+      {
+        "id": "en-w300-goal-create-verify-5",
+        "locale": "en",
+        "query": "goal max rounds priority",
+        "expected": [
+          "goal-create-verify"
+        ]
+      },
+      {
+        "id": "ar-w300-goal-create-verify-1",
+        "locale": "ar",
+        "query": "هدف جديد مسودة معايير القبول",
+        "expected": [
+          "goal-create-verify"
+        ]
+      },
+      {
+        "id": "ar-w300-goal-create-verify-2",
+        "locale": "ar",
+        "query": "التحقق من معيار هدف بدليل API",
+        "expected": [
+          "goal-create-verify"
+        ],
+        "critical": true
+      },
+      {
+        "id": "ar-w300-goal-create-verify-3",
+        "locale": "ar",
+        "query": "إكمال الهدف في Verifying",
+        "expected": [
+          "goal-create-verify"
+        ]
+      },
+      {
+        "id": "ar-w300-goal-create-verify-4",
+        "locale": "ar",
+        "query": "زر تحقق الهدف مش موجود",
+        "expected": [
+          "goal-create-verify"
+        ]
+      },
+      {
+        "id": "ar-w300-goal-create-verify-5",
+        "locale": "ar",
+        "query": "أقصى جولات وأولوية الهدف",
+        "expected": [
+          "goal-create-verify"
+        ]
       }
     ]
+  },
+  "reviewQueue": {
+    "status": "pending-independent-review",
+    "submittedAt": "2026-12-23",
+    "reviewed": false,
+    "submittedArticles": [
+      "home-and-chat",
+      "code-game-files",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "workspace-create",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "submittedCriticalArticles": [
+      "home-and-chat",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "note": "The w300 coverage articles were authored from a static source read at f1324b8. They have not been independently reviewed; verifiedAt/verifiedBaseline stay null for every criticalSafety article, so the coverage gate reports missing-critical-verification until a named independent review records evidence."
   }
 }

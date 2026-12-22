@@ -1,0 +1,460 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-help-coverage-2026-12-23",
+  "workstream": "V10 H03 / H07 / H08 bilingual help coverage backfill: 14 screen gaps + 13 action gaps + 12 H03 high-risk controls; source inventory/benchmark expansion and honest pending critical review",
+  "worker": "w300-help-coverage",
+  "generatedAt": "2026-12-22T22:45:05.417Z",
+  "branch": "swarm/v10-help-coverage",
+  "worktree": ".worktrees/worker-300-help-coverage",
+  "baseCommit": "f1324b868412dd4e8c87c63248d082b996002c5e",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-300",
+      "v10-h03",
+      "v10-h07",
+      "v10-h08"
+    ]
+  },
+  "scope": {
+    "changed": [
+      "docs/help/shall-help.v1.json",
+      "packages/shall-product/test/helpCenter.test.js"
+    ],
+    "added": [
+      "docs/implementation/workstreams/v10-help-coverage.md",
+      "reports/evidence/v10-help-coverage-2026-12-23.json"
+    ],
+    "appJsClientRoutesChanged": false,
+    "helpCenterCoreChanged": false,
+    "otherWorkerFilesTouched": false,
+    "nodeModulesCopiedLocallyOnly": true,
+    "generatedUnrelatedEvidenceReverted": "reports/evidence/v64-app-bundle-updater-2026-12-22.json",
+    "kiorlyAccessed": false,
+    "privateBriefCopied": false,
+    "note": "The private 55-line V10 steer brief was not present in the worktree; per lead direction this slice proceeded against crosswalk §16 + w292 handoff and does not copy the brief."
+  },
+  "labels": [
+    "BUILT",
+    "FIXTURE_TESTED",
+    "PARTIAL",
+    "NOT_MERGED",
+    "UNREVIEWED"
+  ],
+  "filesSha256": {
+    "docs/help/shall-help.v1.json": "a2c707db789f4266c8f41e73fb5d92c8fc7ea4a6d5099b940893afb183dbb6bc",
+    "packages/shall-product/test/helpCenter.test.js": "018436d835c54b9099244a9366ed448252768c09d9144c8c848d7ccc9325c60a",
+    "docs/implementation/workstreams/v10-help-coverage.md": "aea7215898bddbb18c703a959e6c5d34599fd7767cc759b029343ba45f856339"
+  },
+  "source": {
+    "schema": "shall.help.source.v1",
+    "version": "1.1.0",
+    "updatedAt": "2026-12-23",
+    "reviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "articles": 23,
+    "critical": 18,
+    "fullyLocalized": 23,
+    "locales": [
+      "en",
+      "ar"
+    ],
+    "errorCodes": 53,
+    "flags": 20,
+    "sectionsEn": 109,
+    "sectionsAr": 109,
+    "newArticles": [
+      "home-and-chat",
+      "code-game-files",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "workspace-create",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "newCriticalArticles": [
+      "home-and-chat",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "criticalArticles": [
+      "emergency-stop",
+      "queue-actions",
+      "goals-pause-resume-delete",
+      "full-admin-access",
+      "models-privacy-budget",
+      "plugin-permissions-oauth",
+      "workspace-deletion",
+      "backup-restore",
+      "remote-device-loss",
+      "home-and-chat",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "reviewQueue": {
+      "status": "pending-independent-review",
+      "submittedAt": "2026-12-23",
+      "reviewed": false,
+      "submittedArticles": [
+        "home-and-chat",
+        "code-game-files",
+        "knowledge-and-memory",
+        "backlog-progress-actions",
+        "missions-lifecycle",
+        "agents-and-artifacts",
+        "automations-and-schedules",
+        "plugin-update-rollback",
+        "workspace-create",
+        "model-discovery",
+        "goal-create-verify"
+      ],
+      "submittedCriticalArticles": [
+        "home-and-chat",
+        "knowledge-and-memory",
+        "backlog-progress-actions",
+        "missions-lifecycle",
+        "agents-and-artifacts",
+        "automations-and-schedules",
+        "plugin-update-rollback",
+        "model-discovery",
+        "goal-create-verify"
+      ],
+      "note": "The w300 coverage articles were authored from a static source read at f1324b8. They have not been independently reviewed; verifiedAt/verifiedBaseline stay null for every criticalSafety article, so the coverage gate reports missing-critical-verification until a named independent review records evidence."
+    },
+    "behaviorBaseline": "f1324b8"
+  },
+  "before": {
+    "sourceVersion": "1.0.0",
+    "articles": 12,
+    "critical": 9,
+    "fullyLocalized": 12,
+    "sectionsEn": 52,
+    "sectionsAr": 52,
+    "errorCodes": 37,
+    "flags": 11,
+    "screens": {
+      "total": 27,
+      "mapped": 13,
+      "missing": 14
+    },
+    "actions": {
+      "total": 68,
+      "mapped": 55,
+      "missing": 13
+    },
+    "failures": 36,
+    "byCode": {
+      "missing-critical-verification": 9,
+      "missing-help-mapping": 27
+    },
+    "gapScreens": [
+      "home",
+      "chat",
+      "code",
+      "game",
+      "knowledge",
+      "files",
+      "backlog",
+      "progress",
+      "actions",
+      "memory",
+      "missions",
+      "agents",
+      "artifacts",
+      "automations"
+    ],
+    "gapActions": [
+      "chat.send",
+      "chat.attach",
+      "chat.cancel",
+      "goal.create",
+      "goal.verify",
+      "knowledge.create",
+      "plugin.update",
+      "automation.create",
+      "memory.approve",
+      "artifact.share",
+      "workspace.create",
+      "model.discover",
+      "mission.create"
+    ],
+    "benchmark": {
+      "total": 154,
+      "en": 76,
+      "ar": 78,
+      "critical": 12,
+      "top1Hit": 154,
+      "top3Hit": 154,
+      "misses": 0,
+      "reviewed": false
+    }
+  },
+  "after": {
+    "schema": "shall.help.coverage.v1",
+    "ok": false,
+    "asOf": "2026-12-23T00:00:00Z",
+    "behaviorBaseline": "f1324b8",
+    "summary": {
+      "articles": {
+        "total": 23,
+        "critical": 18,
+        "fullyLocalized": 23
+      },
+      "screens": {
+        "total": 27,
+        "mapped": 27,
+        "missing": 0
+      },
+      "actions": {
+        "total": 80,
+        "mapped": 80,
+        "missing": 0
+      },
+      "errorCodes": {
+        "total": 53
+      },
+      "flags": {
+        "total": 20
+      },
+      "failures": 18,
+      "byCode": {
+        "missing-critical-verification": 18
+      }
+    },
+    "failures": 18,
+    "failureCodes": {
+      "missing-critical-verification": 18
+    },
+    "gapScreens": [],
+    "gapActions": [],
+    "criticalPendingReview": [
+      "emergency-stop",
+      "queue-actions",
+      "goals-pause-resume-delete",
+      "full-admin-access",
+      "models-privacy-budget",
+      "plugin-permissions-oauth",
+      "workspace-deletion",
+      "backup-restore",
+      "remote-device-loss",
+      "home-and-chat",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "mappingCoverage": "27/27 screens and 80/80 actions mapped; only 18 missing-critical-verification failures remain",
+    "addedInventoryActions": [
+      "game.new-project",
+      "artifact.create",
+      "artifact.restore",
+      "memory.create",
+      "memory.reject",
+      "memory.delete",
+      "knowledge.verify",
+      "mission.authorize",
+      "mission.stop",
+      "plugin.rollback",
+      "schedules.create",
+      "share.revoke"
+    ],
+    "addedErrorCodes": [
+      "workspace/invalid-name",
+      "workspace/name-conflict",
+      "workspace/organization-not-found",
+      "workspace/owner-required",
+      "shares/forbidden",
+      "shares/already-exists",
+      "shares/invalid-actions",
+      "shares/invalid-expiry",
+      "models/not-allowlisted",
+      "models/not-installed",
+      "models/install-running",
+      "runtime/unavailable",
+      "schedules/invalid-recurrence",
+      "schedules/stale-revision",
+      "schedules/deleted",
+      "schedules/unsafe-policy"
+    ],
+    "honestyFlags": [
+      "knowledge-create-ui unavailable",
+      "plugin-update-ui unavailable",
+      "workspace-create-ui unavailable",
+      "goal-criterion-verify-ui unavailable",
+      "automation-new-ui unavailable",
+      "composer-schedule-visible-control unavailable",
+      "recurring-schedules-executor unavailable",
+      "mission-autonomous-execution unavailable"
+    ]
+  },
+  "benchmark": {
+    "status": "provisional-fixture-benchmark",
+    "reviewed": false,
+    "reviewer": null,
+    "reviewedAt": null,
+    "beforeTotal": 154,
+    "total": 262,
+    "queriesByLocale": {
+      "en": 130,
+      "ar": 132
+    },
+    "criticalQueries": 30,
+    "top1": {
+      "hit": 262,
+      "total": 262,
+      "rate": 1
+    },
+    "top3": {
+      "hit": 262,
+      "total": 262,
+      "rate": 1
+    },
+    "critical": {
+      "total": 30,
+      "top1Hit": 30,
+      "allTop1Hit": true
+    },
+    "byLocale": {
+      "en": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      },
+      "ar": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
+    },
+    "misses": [],
+    "latency": {
+      "samples": 2620,
+      "iterations": 10,
+      "minMs": 0.4865,
+      "p50Ms": 7.9085,
+      "p95Ms": 18.5943,
+      "maxMs": 130.3432,
+      "scope": "in-process warm searchHelp only; not a packaged/offline-target claim"
+    },
+    "note": "Fixture query set expanded by w300 (262 queries: 130 en, 132 ar; 30 critical). Top-1/top-3 and warm in-process latency are reported, never presented as independent review or a packaged target claim."
+  },
+  "tests": {
+    "helpCenterTest": {
+      "command": "node --test packages/shall-product/test/helpCenter.test.js",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "skipped": 0
+    },
+    "packageSuite": {
+      "command": "node --test packages/shall-product/test/*.test.js",
+      "tests": 842,
+      "pass": 842,
+      "fail": 0,
+      "skipped": 0
+    },
+    "fullSuite": {
+      "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+      "tests": 2796,
+      "pass": 2749,
+      "fail": 0,
+      "skipped": 47,
+      "note": "w292 recorded 2795 tests at base 706e94a; this run is at f1324b8 after merged work. No test file was added by this slice. 47 skips are pre-existing opt-in/uninitialized suites."
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "result": "passed: 1434 tracked text files, 0 findings (current tree only)"
+    },
+    "testFileChanges": "Only stale count fixtures changed: required article ID set, articles length 12→23, coverage summary counts, exact byCode/failure counts, fullyLocalized 12→23, stale count 9→18; the old gap assertions were replaced by the stronger no-missing-mapping/all failures are critical-verification assertions. Every negative failure-class test is unchanged."
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "release": "27.0.0",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "cpus": 18,
+    "memoryGiB": 64
+  },
+  "review": {
+    "independentReview": false,
+    "contentReviewed": false,
+    "benchmarkReviewed": false,
+    "criticalArticlesVerified": 0,
+    "criticalPending": 18,
+    "newArticlesSubmittedPendingIndependentReview": [
+      "home-and-chat",
+      "code-game-files",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "workspace-create",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "state": "source.reviewed=false; source.reviewQueue.status=pending-independent-review; all critical verifiedAt/verifiedBaseline null; benchmark reviewed=false",
+    "note": "No self-certification. The gate reports 18 missing-critical-verification: 9 pre-existing critical articles + 9 new critical articles. Independent review must record a real date and baseline before these become verified."
+  },
+  "limits": [
+    "Help Center UI/navigation/macOS Help menu/palette/mobile/shortcut/contextual ? and data-help-id hooks are still not delivered; this is content + pure-core coverage only.",
+    "Scope can only be called on a static read at f1324b8; no live UI crawl was performed. Controls that exist only in the runtime API are documented as API-only and flagged unavailable in the UI.",
+    "Inventory is not exhaustive H03 coverage; it is the w292 baseline risk inventory + 12 high-risk controls. Install/update/migration, identity/account-switch matrix, Agent Studio (no surface in this v3 client), V9 and packaged flows remain open.",
+    "Benchmark is a self-authored, unreviewed fixture; not independent review, not a packaged offline/cold-start target.",
+    "The 18 critical verification blockers keep coverage ok=false and block a GO claim.",
+    "No real Kiorly/project/account/credential/private data was accessed; no external service was called."
+  ],
+  "nextSteps": [
+    "Arrange independent review of the 18 critical articles at the named baseline and record verifiedAt/verifiedBaseline only with real evidence.",
+    "Wire Help Center UI, contextual ? buttons and stable data-help-id hooks; bundle shall-help.v1.json and validate packaged links/assets.",
+    "Add remaining H03 workflows in risk order (install/update/migration, identity/account switch, packaged flows).",
+    "Get a named reviewer for the 262-query benchmark; run clean-install/upgrade offline and access-boundary qualification.",
+    "Only after integration and review, continue R01–R08; no GO from this slice."
+  ],
+  "result": {
+    "verdict": "BUILT · FIXTURE_TESTED · PARTIAL · NOT_MERGED · UNREVIEWED",
+    "delivered": [
+      "+11 bilingual articles closing all 14 screen and 13 action mapping gaps (27/27 screens, 80/80 actions after 12 H03 high-risk inventory additions)",
+      "262-query provisional benchmark 262/262 top-1 and top-3, 30/30 critical top-1, unreviewed",
+      "coverage gate still honest: 18 missing-critical-verification only; 0 missing mappings/anchors/locales/flags",
+      "help tests 19/19, package 842/842, full suite 2796/2749/0/47, secret scan 0 findings"
+    ],
+    "notDelivered": [
+      "Help Center UI/contextual ?/packaging",
+      "independent review or verifiedAt for any critical article",
+      "exhaustive H03/product coverage",
+      "packaged offline/cold-start proof",
+      "GO"
+    ]
+  }
+}

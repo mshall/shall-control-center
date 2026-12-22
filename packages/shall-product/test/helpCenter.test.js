@@ -50,6 +50,17 @@ const REQUIRED_ARTICLE_IDS = [
   'backup-restore',
   'remote-device-loss',
   'errors-troubleshooting',
+  'home-and-chat',
+  'code-game-files',
+  'knowledge-and-memory',
+  'backlog-progress-actions',
+  'missions-lifecycle',
+  'agents-and-artifacts',
+  'automations-and-schedules',
+  'plugin-update-rollback',
+  'workspace-create',
+  'model-discovery',
+  'goal-create-verify',
 ];
 
 function indexOfSource(source = SOURCE) {
@@ -101,7 +112,7 @@ test('source: versioned bilingual schema covers every required article field', (
   assert.deepEqual(SOURCE.requiredLocales, ['en', 'ar']);
   assert.equal(SOURCE.defaultLocale, 'en');
   assert.equal(SOURCE.fallbackLocale, 'en');
-  assert.equal(SOURCE.articles.length, 12);
+  assert.equal(SOURCE.articles.length, 23);
   assert.deepEqual(SOURCE.articles.map((article) => article.id).sort(), [...REQUIRED_ARTICLE_IDS].sort());
   for (const label of ['available', 'disabled', 'simulated', 'experimental', 'unavailable']) {
     assert.ok(label in SOURCE.statusLabels, `statusLabels must define ${label}`);
@@ -563,25 +574,23 @@ test('coverage: baseline report is honest, deterministic and CI-friendly', () =>
   assert.equal(report.schema, HELP_COVERAGE_SCHEMA);
   assert.equal(report.ok, false);
   assert.equal(report.asOf, NOW);
-  assert.deepEqual(report.summary.articles, { total: 12, critical: 9, fullyLocalized: 12 });
-  assert.deepEqual(report.summary.screens, { total: 27, mapped: 13, missing: 14 });
-  assert.deepEqual(report.summary.actions, { total: 68, mapped: 55, missing: 13 });
-  assert.deepEqual(report.summary.byCode, { 'missing-critical-verification': 9, 'missing-help-mapping': 27 });
-  assert.equal(report.summary.failures, 36);
-  assert.equal(report.failures.length, 36);
+  assert.deepEqual(report.summary.articles, { total: 23, critical: 18, fullyLocalized: 23 });
+  assert.deepEqual(report.summary.screens, { total: 27, mapped: 27, missing: 0 });
+  assert.deepEqual(report.summary.actions, { total: 80, mapped: 80, missing: 0 });
+  assert.deepEqual(report.summary.byCode, { 'missing-critical-verification': 18 });
+  assert.equal(report.summary.failures, 18);
+  assert.equal(report.failures.length, 18);
   assert.ok(report.failures.every((failure) => typeof failure.code === 'string' && typeof failure.message === 'string'));
   // No broken anchors or missing required languages in the baseline source.
   assert.ok(!report.failures.some((failure) => failure.code === 'broken-anchor'));
   assert.ok(!report.failures.some((failure) => failure.code === 'missing-required-locale'));
-  const gapScreen = report.failures.find((failure) => failure.code === 'missing-help-mapping' && failure.kind === 'screen' && failure.id === 'home');
-  assert.ok(gapScreen, 'home screen gap reported honestly');
-  const gapAction = report.failures.find((failure) => failure.code === 'missing-help-mapping' && failure.kind === 'action' && failure.id === 'chat.send');
-  assert.ok(gapAction, 'chat.send action gap reported honestly');
+  assert.ok(!report.failures.some((failure) => failure.code === 'missing-help-mapping'), 'every baseline screen and action now has a bilingual help mapping');
+  assert.ok(report.failures.every((failure) => failure.code === 'missing-critical-verification'), 'the only remaining baseline failure is pending independent critical verification');
   assert.equal(JSON.stringify(report), JSON.stringify(checkHelpCoverage(SOURCE, { now: NOW })), 'deterministic report');
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(report)));
   // A later clock does not invent stale failures for articles with no verifiedAt.
   const later = checkHelpCoverage(SOURCE, { now: '2030-01-01T00:00:00Z' });
-  assert.deepEqual(later.summary.byCode, { 'missing-critical-verification': 9, 'missing-help-mapping': 27 });
+  assert.deepEqual(later.summary.byCode, { 'missing-critical-verification': 18 });
 });
 
 test('coverage: an all-mapped, freshly verified fixture passes', () => {
@@ -591,7 +600,7 @@ test('coverage: an all-mapped, freshly verified fixture passes', () => {
   assert.equal(report.failures.length, 0);
   assert.equal(report.summary.screens.missing, 0);
   assert.equal(report.summary.actions.missing, 0);
-  assert.equal(report.summary.articles.fullyLocalized, 12);
+  assert.equal(report.summary.articles.fullyLocalized, 23);
 });
 
 test('coverage: fails CI on missing mappings, broken anchors, missing locales, stale and unverified critical instructions', () => {
@@ -688,7 +697,7 @@ test('coverage: stale threshold is policy driven and accepts an explicit now', (
   const aged = checkHelpCoverage(covered, { now: '2027-04-23T00:00:00Z' });
   assert.equal(aged.ok, false);
   assert.ok(aged.failures.some((failure) => failure.code === 'stale-critical-instruction' && failure.reason === 'age'));
-  assert.equal(aged.failures.filter((failure) => failure.code === 'stale-critical-instruction').length, 9);
+  assert.equal(aged.failures.filter((failure) => failure.code === 'stale-critical-instruction').length, 18);
 });
 
 // ---------------------------------------------------------------------------
