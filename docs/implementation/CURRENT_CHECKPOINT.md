@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-297 — V7 Mission Control/Night Shift wiring, Context/Backup UI, E3 stress exercise
+
+**Status: active; full suite 2314/2278/0/36 skip; no workers.**
+
+- w223 merged (2e6ea87/6e29819/fff845e): v7Orchestration.js + app.js owner-scoped GET /api/v1/v7/mission-control, /morning-report, /night-shift/status, POST /night-shift/{preview,start,tick,stop,resume,reconcile,decide}; persisted v7.nightshift.state.v1 tamper fail-closed; real goals criteria/evidence/running prompts/costs/approvals/emergency/watchdog snapshot; no invented percent/ETA; no executor/dispatch/kill/UI/notification delivery. 4 tests. w224 merged (c300eb1/38af3f2): V7 Data & Memory Settings card/sidebar/search using real context/backups routes, entry actions redaction/policy/retrieve/summarize/rebuild, backup create/verify/preview/stage/commit discard/retention, passphrase only password input/cleared, confirmations, owner-only; 9 VM tests + live Chromium 1/1 main (7 screenshots). w225 merged (2be7529/2da2926): opt-in E3 stress test/evidence: 1000 queued/12 projects/4 workspaces/10000 history/10000 events; API p50/p95 measured, scheduler fairness/lease/stop observations, findings conversations messages no offset, disk-full POST 500 + orphan conversation, watchdog.runs unbounded growth; no targets claimed, 14-day qualification 0 days pending, candidate_with_limitations. Full suite green.
+
 ## CP-2026-12-22-296 — V7 Context Manager + encrypted backup runtime APIs; E2 ten-prompt exercise 9/10 verified
 
 **Status: active; full suite 2299/2265/0/34 skip; no active workers.**
