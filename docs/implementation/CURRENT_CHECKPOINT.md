@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-268 — Round 70: concurrency stress matrix (16 tests) + register refresh; 1885 tests
+
+**Status: goal round 70; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w159 (`f0605f2`): 16 concurrency stress tests on real auth-gated Hono/routes + DurablePromptScheduler + temp SQLite 0065, deterministic gate worker; double-click send-now idempotence, lane-busy winner naming, parallel fork one row, run-next serialization, concurrent edit/delete/restore conflicts, Goal pause/revise races safe, share duplicate/revoke single audit, outbox duplicate/flush 16 rows exact, emergency freeze/claim safe outcomes; no 5xx/SQLITE_BUSY/duplicate claims/stuck inflight. Observations low/info: concurrent replace cancel_reason may name loser (state/winner correct); send-now during freeze reports claim-not-acquired instead of dispatch_frozen (trigger enforced); prompt create command conflict 409 only {error} no code. Limits in-process event loop await interleavings, batches 2-6, deterministic worker, owner+one grantee only.
+- Merged w158 registers/gap review at aedab6b, counts unchanged. Full suite **1885 tests, 1860 pass, 0 fail, 25 skipped**. No active workers.
+
 ## CP-2026-12-22-267 — Round 69: spec approval actor model + final DMG + 23/23 opt-in sweep; 1869 tests
 
 **Status: goal round 69; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
