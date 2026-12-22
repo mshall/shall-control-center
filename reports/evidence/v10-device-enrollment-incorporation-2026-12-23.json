@@ -1,0 +1,95 @@
+{
+  "schema": "shall.v10.deviceEnrollmentIncorporation.v1",
+  "recordedAt": "2026-12-23",
+  "type": "owner_directive_incorporation_not_delivery",
+  "source": "DEVICE ENROLLMENT STEER — Mohamed, Shall V9.4 CP-01 through CP-03 (received in active run; no separate private file path required)",
+  "goal": {
+    "id": "goal-598fc364-edae-4346-adb4-4cc2e2ba2281",
+    "revision": 19,
+    "previousRevision": 18,
+    "phase": "active",
+    "maxGoalRounds": 10000
+  },
+  "repository": {
+    "workspace": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter",
+    "branch": "maturation/safety-foundation-2026-12-21"
+  },
+  "status": "INCORPORATED_NOT_DELIVERED",
+  "clarifies": ["CP-01", "CP-02", "CP-03"],
+  "gate": {
+    "milestone": "V9.4 Cloud resources and distributed compute",
+    "startCondition": "After validated local execution plus V9.0–V9.3 prerequisites and G1/current V2–V8.5 work",
+    "noEarlyImplementation": true,
+    "noRealDeviceEnrollmentOrNetworkChanges": true
+  },
+  "requiredSurfacesAndBehavior": {
+    "deviceUI": [
+      "Devices & Compute → + Add Device (إضافة جهاز) on desktop and mobile",
+      "Multiple macOS/Linux/Windows hosts together including Mac mini/MacBook Pro",
+      "OS-specific workers/installers, headless Linux instructions, supported versions/architectures, update/rollback/uninstall, connection test",
+      "Show detected tools/models/CPU/GPU/RAM/storage/caps/permitted roles before activation",
+      "Short-lived single-use QR or manual code + explicit identity confirmation + authenticated encrypted private transport + scoped workspace/project permissions + revocation",
+      "No implicit admin rights, public ports or credential copying; harmless test task receipt required before Ready"
+    ],
+    "mobileFleetDashboard": [
+      "One mobile dashboard for all hosts",
+      "Health, last sync, workload, active agents, queue, alerts, audit history",
+      "Rename, pause/drain, resume, transfer, revoke/remove, emergency stop",
+      "Mobile control survives coordinator/leader loss"
+    ],
+    "composer": [
+      "Offer Auto, specific device, Distributed",
+      "Route independent work by capabilities and permissions including Xcode only on eligible Macs",
+      "Enforce isolated worktrees, one writer per resource, shared budgets"
+    ],
+    "parallelFailover": [
+      "Parallel workers and separate coordinator failover",
+      "Replicate authorized state and verified checkpoints",
+      "Fence stale writers, reconcile on reconnect, prevent duplicate effects",
+      "Resume portable tasks on eligible peers; hold nonportable/uncertain work with reason",
+      "Automatic takeover requires quorum or safe fencing; optional independent witness",
+      "If two devices lose contact and authority is ambiguous, pause disputed writes"
+    ],
+    "testsAndReporting": [
+      "Sleep, crash, partition, return, revoked device, QR replay, incompatible hosts, cross-OS transfer, mobile reconnect",
+      "Report actual recovery time and data loss",
+      "Independent installed-build evidence per OS; untested platform marked Pending"
+    ],
+    "help": [
+      "Arabic/English searchable help",
+      "Contextual ? for Add Device, pairing/security, fleet controls, routing/distributed modes and recovery"
+    ]
+  },
+  "acceptanceTestHooks": [
+    "CP01-PAIR",
+    "CP01-PERM",
+    "CP01-READY",
+    "CP02-ROUTE",
+    "CP02-FLEET",
+    "CP02-FAILOVER",
+    "CP02-RECONNECT",
+    "CP03-CROSSOS",
+    "CP03-EVIDENCE"
+  ],
+  "evidencePaths": [
+    "docs/implementation/V7_1_AUTHORITATIVE_CROSSWALK.md#17-device-enrollment-steer--approved-clarification-of-v94-cp-01cp-03",
+    "reports/evidence/v10-device-enrollment-incorporation-2026-12-23.json",
+    "docs/implementation/CURRENT_CHECKPOINT.md"
+  ],
+  "notAuthorized": [
+    "Real device enrollment",
+    "Network or firewall changes",
+    "External deployment",
+    "Real Kiorly access",
+    "Paid services or new spend",
+    "Copying credentials",
+    "Implicit admin rights or public ports"
+  ],
+  "validation": {
+    "goalRevisionUpdated": true,
+    "crosswalkAppendedInPlace": true,
+    "timelineNotesPendingAtWrite": true,
+    "noCodeChangedByThisRecord": true,
+    "syntheticOnly": true
+  }
+}

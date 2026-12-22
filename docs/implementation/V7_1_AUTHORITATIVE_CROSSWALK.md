@@ -705,3 +705,38 @@ These checks validate the crosswalk's bookkeeping, not the product. Product evid
 **Kiorly non-access boundary (effective immediately):** never discover, open, index, copy, connect to, or modify Kiorly, its credentials, accounts, patient data, infrastructure, or any private project — even read-only. Never use the owner's actual environment as a test target. R03 uses invented data/local disposable fixtures only. Even a successful synthetic rehearsal grants no Kiorly access.
 
 **Incorporation evidence:** goal revision **18** (from 17), this §16, `reports/evidence/v10-help-release-incorporation-2026-12-23.json`, and task tree IDs `v10-help`/H01–H08 + `v10-release-qual`/R01–R08. This is incorporation only; help delivery and final qualification remain pending.
+
+## 17. DEVICE ENROLLMENT STEER — approved clarification of V9.4 CP-01–CP-03
+
+**Source:** owner Device Enrollment Steer (received 2026-12-23, incorporated at the next safe boundary; no separate private file path required). **Goal revision:** 19. This section refines **CP-01, CP-02, CP-03** in §15; it does not open V9.4 early and preserves V2–V10, FR-01 freeze, G0–G6, H01–H08/R01–R08, dependency order and all stricter prior gates. **Incorporation ≠ delivery.** No real device enrollment, OS network changes, external deployment, real Kiorly access, paid provisioning or spend is authorized.
+
+### Required product surfaces and behavior
+
+| Area | Added requirement | Maps to / gate |
+|---|---|---|
+| Devices & Compute UI | Add **Devices & Compute → + Add Device (إضافة جهاز)** on desktop and mobile; one fleet inventory multiple macOS/Linux/Windows computers together, including Mac mini and MacBook Pro; per-device detail health/last sync/workload/active agents/queue/alerts/audit | CP-01 V9.4; P1-01/H04; after dependency gate |
+| Installation and compatibility | OS-specific worker installers; headless Linux instructions; supported versions and architectures; update/rollback/uninstall; connection test; detected tools/models, CPU/GPU, available RAM/storage, resource caps and permitted roles shown **before activation**; incompatible host fails clearly | CP-01/CP-02; package provenance P0-10; per-OS evidence |
+| Pairing and security | Short-lived single-use QR or manual code with explicit identity confirmation; authenticated encrypted private transport; scoped workspace/project permissions and revocation; no implicit admin rights, no public ports, no copying credentials; QR expiry/replay/revoked device/mismatched host tests | CP-01 + P0-03/09/11 + R04; synthetic only |
+| Activation gate | Require successful harmless test task receipt before marking a device Ready; no fake Ready from install/pair alone | CP-01/CP-02; evidence receipt |
+| Mobile fleet dashboard | One mobile dashboard for all hosts: health, last sync, workload, active agents, queue, alerts, audit history; rename, pause/drain, resume, transfer, revoke/remove, emergency stop; mobile control survives coordinator/leader loss | CP-02 + D3/P1-05 + P0-09; mobile reconnect tests |
+| Composer routing | Offer **Auto, specific device, Distributed** in composer; route independent work by capabilities and permissions including **Xcode only on eligible Macs**; enforce isolated worktrees, one writer per resource and shared budgets | CP-01/02 + P0-03/04/05; no local-only silent offload |
+| Parallel workers / failover | Parallel workers and separate coordinator failover; replicate authorized state and verified checkpoints; fence stale writers; reconcile on reconnect; prevent duplicate effects; resume portable tasks on eligible peers; hold nonportable or uncertain work with clear reason | CP-02 + AS-07/08/P0-05/09; worker leases |
+| Coordinator authority | Preserve mobile control through leader loss; automatic takeover requires **quorum or safe fencing**, optional independent witness; if two devices lose contact and authority ambiguous, **pause disputed writes**; no split-brain double dispatch | CP-01/02 + P0-03/05; deterministic lease/epoch tests |
+| Verification / reporting | Test sleep, crash, partition, return, revoked device, QR replay, incompatible hosts, cross-OS transfer, mobile reconnect; report actual recovery time, data loss and independent installed-build evidence **per OS**; untested platform marked Pending, never inferred | CP-03 + R01/R02/R05/R07; owner-gated physical/OS proof |
+| Help | Include Arabic/English searchable help + contextual `?` for Add Device, pairing/security, fleet controls, routing/distributed modes, failure/revocation and recovery | H01/H04/H06/H07/H08; help coverage gate |
+
+### Acceptance test hooks (predeclared for V9.4; synthetic fixtures only)
+
+| Test ID | Scenario | Pass condition |
+|---|---|---|
+| CP01-PAIR | Add Device via short-lived QR/manual code; identity confirmed | One-time pair; expired/replayed code rejected; no credential copied; scoped grant explicit |
+| CP01-PERM | Workspace/project scope + role restrictions + revoked device | Unauthorized scope/tool denied; revoke blocks new work/reconnect; no implicit admin |
+| CP01-READY | Install/connect/probe + harmless test task | Ready only with acknowledged harmless receipt; incompatible OS/arch fails with remedy |
+| CP02-ROUTE | Composer Auto/specific/Distributed; Xcode task; local-only/private task | Xcode only eligible Mac; policy/local-only respected; isolated worktree/one writer/shared budget |
+| CP02-FLEET | Mobile dashboard rename/pause-drain/resume/transfer/revoke/emergency | Each action audited and reflected; stale device/role denied; control continues through leader loss |
+| CP02-FAILOVER | Sleep/crash/partition/return/ambiguous authority | Quorum/fencing prevents stale writes and duplicate effects; disputed writes paused; portable task resumes on eligible peer; nonportable/uncertain held with reason |
+| CP02-RECONNECT | Mobile disconnect/reconnect after takeover | Fresh sync, no duplicate command/effect, visible recovery state |
+| CP03-CROSSOS | Cross-OS task transfer | Only portable tasks resume; machine-specific/Xcode/engine paths blocked; actual recovery/data-loss measured per OS |
+| CP03-EVIDENCE | Per-OS install/connection/failover/rollback | Installed-build evidence per OS; untested Windows/macOS/Linux variants remain Pending; no real enrollment/public ports |
+
+**Accountable owner / status:** V9.4 CP-01–CP-02 remain **Deferred/P1** and CP-03 **Deferred/P0**; device enrollment implementation waits for validated local execution + V9.0–V9.3 prerequisites and G1. This incorporation adds acceptance criteria and architecture intent only. **Evidence of incorporation:** goal revision 19, this §17, `reports/evidence/v10-device-enrollment-incorporation-2026-12-23.json`, and Timeline CP-01/CP-02/CP-03 notes plus `v94-device-*` test leaves. No real device/enrollment/network changes performed.

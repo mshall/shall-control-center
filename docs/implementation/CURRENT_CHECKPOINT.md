@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-23-325 — Device Enrollment Steer incorporated at goal rev 19; w294/w295/w297/w299 merged; 8/8 active
+
+**Status: active; goal rev 19 (device clarification); active workers 8/8 (harness max 8, target 20); incorporation not delivery.**
+
+- Device Enrollment Steer incorporated: crosswalk §17 clarifies V9.4 CP-01–CP-03 (Devices & Compute +Add Device desktop/mobile; OS workers/installers incl Mac mini/MacBook Pro; QR/manual pairing/identity/encrypted transport/scoped perms/revoke; harmless test before Ready; mobile fleet dashboard; composer Auto/specific/Distributed incl Xcode-only Macs; worktrees/one writer/shared budgets; parallel/failover replicated state/checkpoints/fencing/quorum/witness/split-brain pause; tests per OS and recovery/data loss; AR/EN help+?). Evidence: reports/evidence/v10-device-enrollment-incorporation-2026-12-23.json; Timeline CP-01/02/03 notes + v94-device-* hooks. NO real device enrollment/network/deployment/Kiorly/spend; implementation deferred to V9.4 gate.
+- Merged since CP-324: w299 (d356b84/458d0df) goal-aware worker gate extracted to goalPromptWorker.js, app.js 16,277 (−178), 12 new tests + 423-assert characterization; w297 (6dffbd5/5e8e476) projectDependencyGraph pure 17 tests; w295 (1c9c8d8/9d05ae9) releaseProvenance pure 32 tests; w294 (d2678e1/9084312) stopControl pure 18 tests; w292 help core f1324b8 earlier. w291 64fea9e extraction merged.
+- Workers active: w293 evidence gate, w296 contextual help, w300 help coverage, w301 boundary defect fix W298-D1 (High open, direct execute confidentiality loss; RED test held from merge), w302 walkthrough, w303 help UI inventory, w304 mission extraction, w305 plugin health core. w299/w294/w297/w295/w292 completed and slots refilled. Integrated product tests recorded at w299 full 2802/2755/0/47; merge main suite rerun pending after latest merges.
+
 ## CP-2026-12-23-324 — Swarm scaled to harness maximum 8/8; shared board; w291 extraction + w292 help core merged; 8 running
 
 **Status: active; active workers 8/8 (owner requested up to 20, actual harness limit 8); no merge/push by workers; current docs/HEAD at board commit.**
