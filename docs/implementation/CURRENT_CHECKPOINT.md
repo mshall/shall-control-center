@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-258 — Round 60: capture consent HTTP/UI wiring + 18/18 opt-in E2E green sweep; 1797 tests
+
+**Status: goal round 60; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w134 (`3e817e4`): latest-main a81a7df all 18 opt-in E2E runs pass (34/34 node tests, 115 screenshots), default `npm test` 1801/1782/0/19, shares repeats 6/6, no defects. Merged w133 (`b8049f4`): capture routes+UI 9 tests real two-account + VM; AsyncLocalStorage principal, project-write/account-active authz, server roots/origins, audit, owner-only opt-in default off; previews/consent/permission/dispatch metadata/cancel/deny/revoke/complete/fail/audit; digest-bound, expiry, path/symlink/root recheck, share revoke; Settings Capture & consent panel. Limits no screen/clipboard/TCC/executor/image bytes, in-memory, creator-scoped, VM UI only.
+- Full suite **1797 tests, 1778 pass, 0 fail, 19 skipped**. No active workers.
+
 ## CP-2026-12-22-257 — Round 59: capture bridge + migration 0065 ownership event feeds; 1788 tests
 
 **Status: goal round 59; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
