@@ -1,0 +1,124 @@
+{
+  "kind": "v7-mobile-commands-live-e2e",
+  "startedAt": "2026-12-22T17:38:10.575Z",
+  "finishedAt": "2026-12-22T17:38:13.265Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite through 67 migrations + temp dataDir + dynamic loopback port",
+    "port": 59577,
+    "schedulerStarted": false
+  },
+  "auth": "loopback IdP owner through the real sign-in route; owner session cookie added to the Chromium context",
+  "checks": {
+    "pendingBeforeUi": {
+      "count": 2,
+      "projectId": "p_877cae14",
+      "deviceId": "device_34886d518e892309c7c1ac60"
+    },
+    "inbox": {
+      "rows": [
+        {
+          "id": "live-reject-cmd",
+          "device": "device_34886d518e892309c7c1ac60",
+          "kind": "submit_prompt",
+          "executable": "true",
+          "text": "\n      submit_promptlive-reject-cmdpending owner action\n      \n        DeviceW251 Live Phone · ios · device_34886d518e892309c7c1ac60 · active\n        Scopesubmit_prompts\n        AcceptedDec 22, 09:38 PM\n        ExpiresDec 23, 09:38 PM · 2026-12-23T17:38:10.705Z\n        Prompt (stored server-redacted, 29 chars)W251 live inbox reject prompt\n      \n      Executable by the owner — requires confirmation and an owned target project.\n      \n      \n        Target project (owner-chosen, re-validated on execute)\n          \n            Choose target project…W251 Live Inbox Project — Default (p_877cae14)\n          \n        \n        Reject reason (required, ≤ 400 chars)\n          \n        \n      \n      \n        Execute once…\n        Reject with reason…\n        Creates exactly one real prompt after your confirmation.\n      \n    "
+        },
+        {
+          "id": "live-exec-cmd",
+          "device": "device_34886d518e892309c7c1ac60",
+          "kind": "submit_prompt",
+          "executable": "true",
+          "text": "\n      submit_promptlive-exec-cmdpending owner action\n      \n        DeviceW251 Live Phone · ios · device_34886d518e892309c7c1ac60 · active\n        Scopesubmit_prompts\n        AcceptedDec 22, 09:38 PM\n        ExpiresDec 23, 09:38 PM · 2026-12-23T17:38:10.705Z\n        Prompt (stored server-redacted, 30 chars)W251 live inbox execute prompt\n      \n      Executable by the owner — requires confirmation and an owned target project.\n      \n      \n        Target project (owner-chosen, re-validated on execute)\n          \n            Choose target project…W251 Live Inbox Project — Default (p_877cae14)\n          \n        \n        Reject reason (required, ≤ 400 chars)\n          \n        \n      \n      \n        Execute once…\n        Reject with reason…\n        Creates exactly one real prompt after your confirmation.\n      \n    "
+        }
+      ],
+      "execDisabled": false,
+      "options": [
+        {
+          "value": "",
+          "text": "Choose target project…"
+        },
+        {
+          "value": "p_877cae14",
+          "text": "W251 Live Inbox Project — Default (p_877cae14)"
+        }
+      ],
+      "heading": "Command inbox — pending owner action (2 shown of 2)",
+      "readOnlyHistoryRowsWithButtons": 0
+    },
+    "execute": {
+      "dialog": "Execute mobile command live-exec-cmd once?\n\nDevice: device_34886d518e892309c7c1ac60\nTarget project: W251 Live Inbox Project (p_877cae14)\nPrompt (30 chars):\nW251 live inbox execute prompt\n\nThis creates ONE real prompt in the owner queue and sends the host receipt to the phone. It cannot be executed twice.",
+      "notice": "Command live-exec-cmd executed once: prompt pr_a015b9e4 created in project p_877cae14. Re-reading live state…",
+      "promptId": "pr_a015b9e4",
+      "projectId": "p_877cae14",
+      "promptRows": 1,
+      "mobileExecuted": true,
+      "mobileReceiptPromptId": "pr_a015b9e4"
+    },
+    "reject": {
+      "dialog": "Reject mobile command live-reject-cmd from device device_34886d518e892309c7c1ac60?\n\nReason: Live E2E: duplicate request, do not run\n\nNo prompt will be created. The phone sees a rejected receipt with this reason; the command can never be executed afterwards.",
+      "receipt": {
+        "kind": "command_rejected",
+        "summary": "Rejected by owner: Live E2E: duplicate request, do not run",
+        "status": "rejected",
+        "outcome": "rejected",
+        "executed": false,
+        "reason": "Live E2E: duplicate request, do not run",
+        "rejectedBy": "acct:acc_u_2d0ab87803fc0bf1",
+        "rejectedAt": "2026-12-22T17:38:10.705Z"
+      },
+      "mobileStatus": "rejected",
+      "mobileExecuted": false,
+      "promptTotal": 1,
+      "historyView": {
+        "execStatus": "executed",
+        "execExecuted": "true",
+        "rejectStatus": "rejected",
+        "rejectExecuted": "false",
+        "empty": true,
+        "readOnlyHeading": "Commands — read only (2 shown of 2)"
+      }
+    },
+    "mobileEmpty": {
+      "viewportWidth": 390,
+      "documentOverflow": 0,
+      "viewOverflow": 0,
+      "inboxWidth": 332,
+      "inboxEmptyVisible": true
+    }
+  },
+  "screenshots": [
+    "v7-mobile-commands-01-inbox-desktop.png",
+    "v7-mobile-commands-02-executed-desktop.png",
+    "v7-mobile-commands-03-after-actions-desktop.png",
+    "v7-mobile-commands-04-empty-mobile.png"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Execute mobile command live-exec-cmd once?\n\nDevice: device_34886d518e892309c7c1ac60\nTarget project: W251 Live Inbox Project (p_877cae14)\nPrompt (30 chars):\nW251 live inbox execute prompt\n\nThis creates ONE real prompt in the owner queue and sends the host receipt to the phone. It cannot be executed twice."
+    },
+    {
+      "type": "confirm",
+      "message": "Reject mobile command live-reject-cmd from device device_34886d518e892309c7c1ac60?\n\nReason: Live E2E: duplicate request, do not run\n\nNo prompt will be created. The phone sees a rejected receipt with this reason; the command can never be executed afterwards."
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:59577/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium 1440×900 + 390×844 viewport emulation only; no physical phone, native WKWebView, iOS Safari, screen reader or off-LAN test is claimed.",
+    "Temp in-memory SQLite + temp dataDir + loopback IdP; all pairing, device, credential and prompt data is synthetic. No provider call, external message, deploy or money movement is involved.",
+    "The phone submits through the real /api/v1/remote-mobile commands route from Node (device bearer credential); the browser test exercises the owner Settings → Remote Control inbox UI, not the /remote/ phone page.",
+    "Same-origin loopback HTTP only: no TLS, relay, push provider, Tailscale/WireGuard or public-internet exposure is provided or verified.",
+    "Prompt text rendered by the inbox is the stored secret-redacted command payload, not the phone input before redaction."
+  ],
+  "browser": "161.0.8219.4"
+}

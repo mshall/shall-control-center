@@ -15824,6 +15824,7 @@ const V7_REMOTE = Object.freeze({
   audit: '/api/v1/remote-control/audit?limit=50',
   travel: '/api/v1/remote-control/travel-readiness',
   sweep: '/api/v1/remote-control/sweep',
+  commandInboxBase: '/api/v1/remote-control/command-inbox',
 });
 const V7_REMOTE_SCOPE_FALLBACK = Object.freeze(['view', 'submit_prompts', 'approve_scoped', 'emergency_stop']);
 const settingsRemoteUi = {
@@ -15834,6 +15835,7 @@ const settingsRemoteUi = {
   busy: null, actionError: null, actionNotice: null,
   challenge: null,
   pairingDetail: null,
+  inboxReasons: {}, inboxProjects: {},
   claim: { pairingId: '', method: 'manual', proof: '', deviceName: '', platform: '', appVersion: '' },
   confirm: { pairingId: '', scopes: [], approvalScopeIds: '', label: '' },
   pairingForm: { label: '', scopes: ['view'] },
@@ -15896,6 +15898,7 @@ function v7RemoteClearData() {
   ui.challenge = null; ui.pairingDetail = null;
   ui.claim = v7RemoteFreshClaim(); ui.confirm = v7RemoteFreshConfirm();
   ui.pairingForm = v7RemoteFreshPairingForm();
+  ui.inboxReasons = {}; ui.inboxProjects = {};
   ui.busy = null;
 }
 function v7RemoteApplyBlocked(message) {
@@ -15944,10 +15947,28 @@ function v7RemoteDevicesValid(raw) {
       && typeof d.deviceId === 'string' && d.deviceId.length > 0 && typeof d.state === 'string'
       && v7RemoteStringArray(d.scopes) && v7IsRecord(d.device));
 }
+// The additive `inbox` block of GET /commands (and GET /command-inbox) is
+// optional for older runtimes; when present every pending row and project
+// option must be well-formed or the whole response is treated as invalid and
+// no action is offered. An absent block renders nothing (never a fake row).
+function v7RemoteCommandInboxValid(inbox) {
+  if (!v7IsRecord(inbox) || !Array.isArray(inbox.commands) || !Array.isArray(inbox.projects)) return false;
+  if (typeof inbox.count !== 'number' || typeof inbox.total !== 'number') return false;
+  if (!inbox.projects.every((p) => v7IsRecord(p) && typeof p.id === 'string' && p.id.length > 0 && typeof p.name === 'string')) return false;
+  return inbox.commands.every((c) => v7IsRecord(c)
+    && typeof c.clientCommandId === 'string' && c.clientCommandId.length > 0
+    && typeof c.deviceId === 'string' && c.deviceId.length > 0
+    && typeof c.kind === 'string' && typeof c.status === 'string'
+    && typeof c.executable === 'boolean' && typeof c.expired === 'boolean'
+    && (c.expiresAt === null || (typeof c.expiresAt === 'string' && Number.isFinite(Date.parse(c.expiresAt))))
+    && (c.blocker === null || typeof c.blocker === 'string')
+    && v7IsRecord(c.device));
+}
 function v7RemoteCommandsValid(raw) {
   return v7IsRecord(raw) && Array.isArray(raw.commands) && typeof raw.count === 'number' && typeof raw.total === 'number'
     && raw.commands.every((c) => v7IsRecord(c) && typeof c.clientCommandId === 'string' && typeof c.deviceId === 'string'
-      && typeof c.kind === 'string' && typeof c.status === 'string' && typeof c.executed === 'boolean');
+      && typeof c.kind === 'string' && typeof c.status === 'string' && typeof c.executed === 'boolean')
+    && (raw.inbox === undefined || raw.inbox === null || v7RemoteCommandInboxValid(raw.inbox));
 }
 function v7RemoteAuditValid(raw) {
   return v7IsRecord(raw) && Array.isArray(raw.entries) && typeof raw.count === 'number'
@@ -16210,12 +16231,95 @@ function v7RemoteCommandRowHtml(c) {
       </dl>
     </article>`;
 }
+function v7RemoteInboxRowKey(deviceId, clientCommandId) {
+  return `${encodeURIComponent(String(deviceId || ''))}/${encodeURIComponent(String(clientCommandId || ''))}`;
+}
+function v7RemoteInboxSelectedProject(inbox, row) {
+  const ui = settingsRemoteUi;
+  const projects = Array.isArray(inbox.projects) ? inbox.projects : [];
+  const key = v7RemoteInboxRowKey(row.deviceId, row.clientCommandId);
+  const map = v7IsRecord(ui.inboxProjects) ? ui.inboxProjects : {};
+  let chosen = '';
+  if (Object.prototype.hasOwnProperty.call(map, key)) chosen = String(map[key] || '');
+  else if (typeof row.projectId === 'string' && row.projectId) chosen = row.projectId;
+  return projects.some((p) => p && p.id === chosen) ? chosen : '';
+}
+function v7RemoteInboxBlockerText(blocker) {
+  switch (blocker) {
+    case 'command_expired': return 'Expired — not executable';
+    case 'device_inactive': return 'Device revoked or credential expired — not executable';
+    case 'scope_denied': return 'submit_prompts scope no longer active — not executable';
+    case 'prompt_too_long': return 'Stored prompt exceeds the size limit — not executable';
+    case 'prompt_invalid': return 'Stored prompt is empty or invalid — not executable';
+    case 'dedicated_flow_required': return 'Needs its dedicated flow — not executable here';
+    case 'command_already_settled': return 'Already settled — not executable';
+    default: return blocker ? `Not executable — ${String(blocker)}` : 'Not executable';
+  }
+}
+function v7RemoteCommandInboxRowHtml(c, inbox) {
+  const ui = settingsRemoteUi;
+  const busy = Boolean(ui.busy || ui.loading);
+  const dis = busy ? ' disabled' : '';
+  const key = v7RemoteInboxRowKey(c.deviceId, c.clientCommandId);
+  const isPrompt = c.kind === 'submit_prompt';
+  const device = v7IsRecord(c.device) ? c.device : {};
+  const deviceLabel = String(device.name || device.label || 'unnamed device');
+  const devicePlatform = typeof device.platform === 'string' && device.platform ? ` · ${device.platform}` : '';
+  const blockerText = c.executable ? '' : v7RemoteInboxBlockerText(c.blocker);
+  const prompt = typeof c.promptText === 'string' ? c.promptText : '';
+  const selected = v7RemoteInboxSelectedProject(inbox, c);
+  const projects = Array.isArray(inbox.projects) ? inbox.projects : [];
+  const options = projects.map((p) => `<option value="${esc(p.id)}"${p.id === selected ? ' selected' : ''}>${esc(String(p.name || p.id))}${p.workspaceName ? ` — ${esc(String(p.workspaceName))}` : ''} (${esc(p.id)})</option>`).join('');
+  const reason = v7IsRecord(ui.inboxReasons) && typeof ui.inboxReasons[key] === 'string' ? ui.inboxReasons[key] : '';
+  const editor = isPrompt ? `
+      <div class="v7r-inbox-form" data-remote-inbox-form="1">
+        <label class="v7-field" for="v3-remote-inbox-project-${esc(key)}">Target project (owner-chosen, re-validated on execute)
+          <select class="select" id="v3-remote-inbox-project-${esc(key)}" data-remote-inbox-project="${esc(key)}"${dis}>
+            <option value="">Choose target project…</option>${options}
+          </select>
+        </label>
+        <label class="v7-field v7r-inbox-reason-field" for="v3-remote-inbox-reason-${esc(key)}">Reject reason (required, ≤ 400 chars)
+          <input class="input" id="v3-remote-inbox-reason-${esc(key)}" type="text" data-remote-inbox-reason="${esc(key)}" value="${esc(reason)}" maxlength="400" autocomplete="off" placeholder="Why this command must not run"${dis} />
+        </label>
+      </div>
+      <div class="v7r-inbox-actions" data-remote-inbox-actions="1">
+        <button type="button" class="btn primary" data-remote-inbox-execute="${esc(c.clientCommandId)}" data-remote-inbox-device="${esc(c.deviceId)}"${(!c.executable || busy) ? ' disabled' : ''}>Execute once…</button>
+        <button type="button" class="btn danger" data-remote-inbox-reject="${esc(c.clientCommandId)}" data-remote-inbox-device="${esc(c.deviceId)}"${busy ? ' disabled' : ''}>Reject with reason…</button>
+        <span class="muted small">${c.executable ? 'Creates exactly one real prompt after your confirmation.' : esc(blockerText)}</span>
+      </div>`
+    : `<div class="v7r-inbox-actions" data-remote-inbox-actions="1"><span class="badge neutral" data-remote-inbox-readonly="1">read-only</span><span class="muted small">${esc(blockerText || 'Needs its dedicated flow — not executable here')}</span></div>`;
+  return `<article class="v7-row v7r-inbox-row" data-remote-inbox-row="${esc(c.clientCommandId)}" data-remote-inbox-device="${esc(c.deviceId)}" data-remote-inbox-kind="${esc(c.kind)}" data-remote-inbox-executable="${c.executable ? 'true' : 'false'}">
+      <div class="v7-row-head"><span class="badge ${isPrompt ? 'orange' : 'neutral'}">${esc(c.kind)}</span><strong><code>${esc(c.clientCommandId)}</code></strong><span class="badge ${c.executable ? 'orange' : (c.expired ? 'red' : 'neutral')}">${c.executable ? 'pending owner action' : esc(c.expired ? 'expired' : (c.readOnly ? 'read-only' : 'blocked'))}</span></div>
+      <dl class="v7-dl">
+        <dt>Device</dt><dd>${esc(deviceLabel)}${esc(devicePlatform)} · <code>${esc(c.deviceId)}</code> · ${esc(String(device.state || 'unknown'))}</dd>
+        <dt>Scope</dt><dd><code>${esc(String(c.scope || 'not reported'))}</code></dd>
+        <dt>Accepted</dt><dd>${esc(v7FmtWhen(c.acceptedAt))}</dd>
+        <dt>Expires</dt><dd>${c.expiresAt ? `${esc(v7FmtWhen(c.expiresAt))} · <code>${esc(c.expiresAt)}</code>` : 'not reported'}${c.expired ? ' · <strong>expired</strong>' : ''}</dd>
+        ${isPrompt ? `<dt>Prompt (stored server-redacted${Number.isFinite(Number(c.promptLength)) ? `, ${v7FmtInt(Number(c.promptLength))} chars` : ''})</dt><dd><pre class="v7r-inbox-prompt" data-remote-inbox-prompt="1">${esc(prompt)}</pre>${c.projectId ? `<div class="muted small" data-remote-inbox-project-hint="1">Phone-suggested project hint: <code>${esc(c.projectId)}</code> — only your explicit choice is executed.</div>` : ''}</dd>` : '<dt>Payload</dt><dd class="muted small">Not a submit_prompt command; this row is read-only in the inbox.</dd>'}
+      </dl>
+      ${c.executable ? '<div class="muted small" data-remote-inbox-ready="1">Executable by the owner — requires confirmation and an owned target project.</div>' : ''}
+      ${editor}
+    </article>`;
+}
+function v7RemoteCommandInboxSectionHtml() {
+  const ui = settingsRemoteUi;
+  const inbox = v7IsRecord(ui.commands) && v7IsRecord(ui.commands.inbox) ? ui.commands.inbox : null;
+  if (!inbox) return '';
+  const list = Array.isArray(inbox.commands) ? inbox.commands : [];
+  const total = Number.isFinite(Number(inbox.total)) ? Number(inbox.total) : list.length;
+  const ttlHours = Number.isFinite(Number(inbox.ttlMs)) ? Math.round(Number(inbox.ttlMs) / 3600000) : 24;
+  const maxChars = v7IsRecord(inbox.limits) && Number.isFinite(Number(inbox.limits.maxPromptChars)) ? Number(inbox.limits.maxPromptChars) : 20000;
+  return `<section class="v7-section" data-remote-section="command-inbox" aria-labelledby="v3-remote-command-inbox-title">
+      <div class="v7-section-head"><div><h4 id="v3-remote-command-inbox-title">Command inbox — pending owner action (${list.length} shown of ${v7FmtInt(total)})</h4><p class="muted small">GET /api/v1/remote-control/command-inbox (also returned additively by GET /commands). Pending mobile commands wait here for an explicit owner decision. Only an unexpired <code>submit_prompt</code> from an active <code>submit_prompts</code> device is executable; the owner chooses and the server re-validates the target project. Execute once creates exactly one real prompt through the owner prompt route, then records the host receipt the phone sees. <code>approve_scoped</code> and <code>emergency_stop</code> are read-only here and need their dedicated flow. Prompt text is the stored server-redacted command payload. Expiry ${ttlHours}h · max prompt ${v7FmtInt(maxChars)} chars.</p></div></div>
+      ${list.length ? `<div class="v7-list" data-remote-inbox-list="1">${list.map((c) => v7RemoteCommandInboxRowHtml(c, inbox)).join('')}</div>` : '<p class="muted small" data-remote-inbox-empty="1">No pending mobile commands are waiting for owner action.</p>'}
+    </section>`;
+}
 function v7RemoteCommandsSectionHtml() {
   const ui = settingsRemoteUi;
   const list = Array.isArray(ui.commands?.commands) ? ui.commands.commands : [];
   const total = Number.isFinite(Number(ui.commands?.total)) ? Number(ui.commands.total) : list.length;
   return `<section class="v7-section" data-remote-section="commands" aria-labelledby="v3-remote-commands-title">
-      <div class="v7-section-head"><div><h4 id="v3-remote-commands-title">Commands — read only (${list.length} shown of ${v7FmtInt(total)})</h4><p class="muted small">GET /api/v1/remote-control/commands?limit=200. Statuses are host-recorded; "executed" is shown only when the host record says executed with a receipt. This page never settles or executes a command and offers no acknowledgement control.</p></div></div>
+      <div class="v7-section-head"><div><h4 id="v3-remote-commands-title">Commands — read only (${list.length} shown of ${v7FmtInt(total)})</h4><p class="muted small">GET /api/v1/remote-control/commands?limit=200. Statuses are host-recorded; "executed" is shown only when the host record says executed with a receipt. Owner actions live only in the Command inbox above; this historical list stays read-only and offers no acknowledgement control.</p></div></div>
       ${list.length ? `<div class="v7-list" data-remote-commands-list="1">${list.map(v7RemoteCommandRowHtml).join('')}</div>` : '<p class="muted small" data-remote-commands-empty="1">No remote commands have been recorded.</p>'}
     </section>`;
 }
@@ -16349,7 +16453,7 @@ function settingsRemoteBodyHtml() {
   }
   const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-remote-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-remote-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''} · on-demand reads only (no polling timer)</span></div>`;
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-remote-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-remote-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
-  return `${toolbar}${action}${v7RemotePhoneTransportSectionHtml()}${v7RemoteStatusSectionHtml()}${v7RemoteScopesSectionHtml()}${v7RemotePairingsSectionHtml()}${v7RemoteClaimFormHtml()}${v7RemoteDevicesSectionHtml()}${v7RemoteCommandsSectionHtml()}${v7RemoteTravelSectionHtml()}${v7RemoteAuditSectionHtml()}${v7RemoteSweepSectionHtml()}`;
+  return `${toolbar}${action}${v7RemotePhoneTransportSectionHtml()}${v7RemoteStatusSectionHtml()}${v7RemoteScopesSectionHtml()}${v7RemotePairingsSectionHtml()}${v7RemoteClaimFormHtml()}${v7RemoteDevicesSectionHtml()}${v7RemoteCommandInboxSectionHtml()}${v7RemoteCommandsSectionHtml()}${v7RemoteTravelSectionHtml()}${v7RemoteAuditSectionHtml()}${v7RemoteSweepSectionHtml()}`;
 }
 function settingsRemoteHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-remote-control" data-settings-card="remote-control"${settingsPanelHiddenAttr('remote-control', filter)} aria-labelledby="v3-settings-remote-title">
@@ -16383,6 +16487,18 @@ function handleSettingsRemoteInput(target) {
   const ds = target && target.dataset ? target.dataset : null;
   if (!ds) return false;
   const ui = settingsRemoteUi;
+  if (ds.remoteInboxProject) {
+    const key = String(ds.remoteInboxProject);
+    if (!v7IsRecord(ui.inboxProjects)) ui.inboxProjects = {};
+    ui.inboxProjects[key] = String(target.value ?? '');
+    return true;
+  }
+  if (ds.remoteInboxReason) {
+    const key = String(ds.remoteInboxReason);
+    if (!v7IsRecord(ui.inboxReasons)) ui.inboxReasons = {};
+    ui.inboxReasons[key] = String(target.value ?? '');
+    return true;
+  }
   if (ds.remotePairingScope !== undefined && ds.remotePairingScope !== null && ds.remotePairingScope !== '') {
     const scope = String(ds.remotePairingScope);
     const set = new Set(Array.isArray(ui.pairingForm.scopes) ? ui.pairingForm.scopes : []);
@@ -16744,6 +16860,101 @@ function copyRemoteChallenge(which) {
     paintSettingsRemotePanel();
   }).catch(() => { toast('Copy failed; select the code text manually.'); });
   return true;
+}
+
+function v7RemoteInboxActionError(error, label) {
+  const status = Number(error?.status) || 0;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const code = String(error?.code || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof error?.message === 'string' ? error.message : '');
+  if (status === 401 || code === 'auth/not-signed-in' || error?.code === 'auth/epoch-changed') {
+    return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to act on mobile commands.' };
+  }
+  if (status === 403 && (!code || code === 'authz/forbidden' || code.startsWith('auth'))) {
+    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account cannot act on mobile commands.' };
+  }
+  if (!status) {
+    return { kind: 'network', status, code, message: `${label} could not be reached. ${serverMessage || 'Check the local runtime and retry.'}` };
+  }
+  return { kind: 'error', status, code, message: `${label} failed (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+}
+
+async function executeRemoteInboxCommand(deviceId, clientCommandId) {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot execute mobile commands. Nothing was sent.');
+  const inbox = v7IsRecord(ui.commands) && v7IsRecord(ui.commands.inbox) ? ui.commands.inbox : null;
+  if (ui.blocked || ui.error || !inbox) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  const row = (Array.isArray(inbox.commands) ? inbox.commands : []).find((c) => c && c.clientCommandId === clientCommandId && c.deviceId === deviceId);
+  if (!row) return v7RemoteFormError('That pending command is not in the last real read. Refresh and try again — nothing was sent.');
+  if (row.kind !== 'submit_prompt') return v7RemoteFormError('Only submit_prompt commands can be executed here; other kinds need their dedicated flow. Nothing was sent.');
+  if (!row.executable) return v7RemoteFormError(`This command is not executable (${row.blocker || 'blocked'}). Nothing was sent.`);
+  const projectId = v7RemoteInboxSelectedProject(inbox, row);
+  if (!projectId) return v7RemoteFormError('Choose the target project for this command. Nothing was sent.');
+  const project = (Array.isArray(inbox.projects) ? inbox.projects : []).find((p) => p && p.id === projectId);
+  if (!project) return v7RemoteFormError('The chosen project is not in the last real owned-project read. Refresh and try again — nothing was sent.');
+  const prompt = typeof row.promptText === 'string' ? row.promptText : '';
+  if (!prompt.trim()) return v7RemoteFormError('The stored prompt text is empty; nothing was sent.');
+  const preview = prompt.length > 600 ? `${prompt.slice(0, 600)}…` : prompt;
+  if (!v7RemoteConfirm(`Execute mobile command ${clientCommandId} once?\n\nDevice: ${deviceId}\nTarget project: ${project.name} (${project.id})\nPrompt (${prompt.length} chars):\n${preview}\n\nThis creates ONE real prompt in the owner queue and sends the host receipt to the phone. It cannot be executed twice.`)) return false;
+  const key = v7RemoteInboxRowKey(deviceId, clientCommandId);
+  v7RemoteBusyStart(`inbox-execute:${key}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_REMOTE.commandInboxBase}/${encodeURIComponent(deviceId)}/${encodeURIComponent(clientCommandId)}/execute`, { confirm: true, projectId });
+    if (!v7IsRecord(result) || !v7IsRecord(result.command) || result.command.status !== 'executed'
+      || result.command.executed !== true || !v7IsRecord(result.command.receipt)
+      || !v7IsRecord(result.prompt) || typeof result.prompt.id !== 'string' || !result.prompt.id) {
+      throw v7RemoteUnexpected('The runtime returned an unexpected command execution payload.');
+    }
+    if (v7IsRecord(ui.inboxReasons)) delete ui.inboxReasons[key];
+    if (v7IsRecord(ui.inboxProjects)) delete ui.inboxProjects[key];
+    ui.actionNotice = `Command ${clientCommandId} executed once: prompt ${result.prompt.id} created in project ${result.prompt.projectId || projectId}. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteInboxActionError(error, 'Execute mobile command');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
+}
+
+async function rejectRemoteInboxCommand(deviceId, clientCommandId) {
+  const ui = settingsRemoteUi;
+  if (ui.loading || ui.busy) return false;
+  if (!ownerOnlyUiAllowed()) return v7RemoteFormError('Owner-only: this account cannot reject mobile commands. Nothing was sent.');
+  const inbox = v7IsRecord(ui.commands) && v7IsRecord(ui.commands.inbox) ? ui.commands.inbox : null;
+  if (ui.blocked || ui.error || !inbox) return v7RemoteFormError('Remote Control is not loaded. Refresh and try again — nothing was sent.');
+  const row = (Array.isArray(inbox.commands) ? inbox.commands : []).find((c) => c && c.clientCommandId === clientCommandId && c.deviceId === deviceId);
+  if (!row) return v7RemoteFormError('That pending command is not in the last real read. Refresh and try again — nothing was sent.');
+  if (row.kind !== 'submit_prompt') return v7RemoteFormError('Only submit_prompt commands can be rejected here; other kinds need their dedicated flow. Nothing was sent.');
+  const key = v7RemoteInboxRowKey(deviceId, clientCommandId);
+  const reason = String(v7IsRecord(ui.inboxReasons) ? (ui.inboxReasons[key] || '') : '').trim();
+  if (!reason) return v7RemoteFormError('Enter a rejection reason before rejecting. Nothing was sent.');
+  if (reason.length > 400) return v7RemoteFormError('The rejection reason must be at most 400 characters. Nothing was sent.');
+  if (!v7RemoteConfirm(`Reject mobile command ${clientCommandId} from device ${deviceId}?\n\nReason: ${reason}\n\nNo prompt will be created. The phone sees a rejected receipt with this reason; the command can never be executed afterwards.`)) return false;
+  v7RemoteBusyStart(`inbox-reject:${key}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_REMOTE.commandInboxBase}/${encodeURIComponent(deviceId)}/${encodeURIComponent(clientCommandId)}/reject`, { reason });
+    if (!v7IsRecord(result) || !v7IsRecord(result.command) || result.command.status !== 'rejected'
+      || result.command.executed !== false || !v7IsRecord(result.command.receipt)) {
+      throw v7RemoteUnexpected('The runtime returned an unexpected command rejection payload.');
+    }
+    if (v7IsRecord(ui.inboxReasons)) delete ui.inboxReasons[key];
+    if (v7IsRecord(ui.inboxProjects)) delete ui.inboxProjects[key];
+    ui.actionNotice = `Command ${clientCommandId} rejected with reason. No prompt was created; the phone sees the rejected receipt. Re-reading live state…`;
+    ok = true;
+  } catch (error) {
+    const mapped = v7RemoteInboxActionError(error, 'Reject mobile command');
+    if (mapped.kind === 'owner') { v7RemoteApplyBlocked(mapped.message); paintSettingsRemotePanel(); return false; }
+    ui.actionError = mapped.message;
+  } finally { ui.busy = null; }
+  await v7RemoteAfterMutation();
+  if (ok && !ui.blocked && !ui.error) paintSettingsRemotePanel();
+  return ok;
 }
 
 // ---------------------------------------------------------------------------
@@ -21344,6 +21555,8 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.remoteDeviceRevoke) { revokeRemoteDevice(t.dataset.remoteDeviceRevoke).catch(() => {}); return; }
     if (t.dataset && t.dataset.remoteCredentialRevoke) { revokeRemoteCredential(t.dataset.remoteCredentialRevoke).catch(() => {}); return; }
     if (t.dataset && t.dataset.remoteSweep !== undefined) { sweepRemote().catch(() => {}); return; }
+    if (t.dataset && t.dataset.remoteInboxExecute) { executeRemoteInboxCommand(t.dataset.remoteInboxDevice || '', t.dataset.remoteInboxExecute).catch(() => {}); return; }
+    if (t.dataset && t.dataset.remoteInboxReject) { rejectRemoteInboxCommand(t.dataset.remoteInboxDevice || '', t.dataset.remoteInboxReject).catch(() => {}); return; }
     if (t.dataset && t.dataset.remoteChallengeDismiss !== undefined) { settingsRemoteUi.challenge = null; paintSettingsRemotePanel(); return; }
     if (t.dataset && t.dataset.remoteCopy) { copyRemoteChallenge(t.dataset.remoteCopy); return; }
     if (t.dataset && t.dataset.schedulesRefresh !== undefined) { refreshSettingsSchedules().catch(() => {}); return; }

@@ -1480,6 +1480,14 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 .v7r-phone-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin-top: 8px; }
 .v7r-phone-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .v7r-phone-link code { font-size: 12px; overflow-wrap: anywhere; word-break: break-word; }
+.v7r-inbox-row { border-top: 1px solid var(--line); padding-top: 8px; min-width: 0; }
+.v7r-inbox-prompt { margin: 4px 0 0; padding: 8px 10px; max-width: 100%; max-height: 260px; overflow: auto; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.v7r-inbox-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 10px; align-items: end; min-width: 0; margin-top: 6px; }
+.v7r-inbox-form .v7-field { min-width: 0; }
+.v7r-inbox-form .select, .v7r-inbox-form .input { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.v7r-inbox-reason-field { min-width: 0; }
+.v7r-inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; margin-top: 6px; }
+.v7r-inbox-actions .btn { min-width: 0; min-height: 30px; }
 [data-remote-section] { min-width: 0; overflow-wrap: anywhere; }
 [data-remote-section] code, [data-remote-pairing-detail] code { overflow-wrap: anywhere; word-break: break-word; }
 [data-remote-section] .v7-row, [data-remote-section] .v7-event, [data-remote-pairing-detail] .v7-row { min-width: 0; }
@@ -1490,6 +1498,9 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .v7r-code-row .btn { justify-self: stretch; }
   .v7r-phone-link-row { align-items: stretch; }
   .v7r-phone-link { justify-content: flex-start; }
+  .v7r-inbox-form { grid-template-columns: minmax(0, 1fr); }
+  .v7r-inbox-actions .btn { min-height: 38px; }
+  .v7r-inbox-actions { align-items: stretch; }
 }
 
 /* V7 Routing & Auto Team — additive Settings card for the real
