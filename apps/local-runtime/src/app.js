@@ -2623,6 +2623,54 @@ export function createApp({
       || /^\/api\/v1\/outbox\/[^/]+\/resolve$/.test(path)
       || /^\/api\/v1\/outbox\/[^/]+\/attachments\/[^/]+\/progress$/.test(path)) return null;
 
+    // ---- V6.5 A06 D3: per-account plugin provider connections ----------------
+    // Connection records are owned by the authenticated principal's userId
+    // (`scope.userKey` is always server-derived from the session principal by
+    // the handlers) and by an explicit validated workspace. The w67 gate now
+    // admits any signed-in account, but only through w58 workspace access:
+    //   * list / status .................. workspace `read` (explicit ?workspaceId=)
+    //   * begin / disconnect / default ... workspace `write` (body.workspaceId)
+    //   * callback ........................ workspace `write` for the
+    //     state-indexed attempt AND attempt.userKey === principal userId
+    // An omitted workspaceId keeps the handler's existing default resolution
+    // (the caller's own default workspace), exactly as for the instance owner.
+    // The instance owner is NOT a wildcard: it only ever sees its own userKey.
+    // Legacy (auth unconfigured) never reaches this gate.
+    if (read && (path === '/api/v1/plugins/connections' || path === '/api/v1/plugins/connections/status')) {
+      const workspaceId = c.req.query('workspaceId');
+      if (typeof workspaceId === 'string' && workspaceId.trim()) {
+        const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId.trim(), action: 'read' });
+        if (denied) return denied;
+      }
+      return null;
+    }
+    if (method === 'POST' && /^\/api\/v1\/plugins\/connections\/[^/]+\/(?:begin|disconnect|default)$/.test(path)) {
+      const body = await c.req.json().catch(() => null);
+      const workspaceId = body && typeof body === 'object' && !Array.isArray(body) ? body.workspaceId : undefined;
+      if (typeof workspaceId === 'string' && workspaceId.trim()) {
+        const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId.trim(), action: 'write' });
+        if (denied) return denied;
+      }
+      return null;
+    }
+    if (read && /^\/api\/v1\/plugins\/connections\/[^/]+\/callback$/.test(path)) {
+      const state = c.req.query('state');
+      let indexed = typeof state === 'string' && state
+        ? pluginConnectionAttempts.get(pluginConnectionStateHash(state)) ?? null
+        : null;
+      // An entry past lifecycle retention is left to the handler's normal
+      // state_mismatch/attempt_expired outcome (never a fresh authz oracle).
+      if (indexed && !(indexed.expiresAtMs + 60 * 60 * 1000 >= pluginConnectionNowMs())) indexed = null;
+      if (indexed) {
+        if (indexed.entry?.userKey !== ctx.principal?.userId) {
+          return authGateDeny(c, 403, 'authz/forbidden', 'this connection attempt belongs to another account');
+        }
+        const denied = authzRequire(c, ctx, { type: 'workspace', id: indexed.entry.workspaceId, action: 'write' });
+        if (denied) return denied;
+      }
+      return null;
+    }
+
     // Everything not explicitly wired above keeps legacy behaviour ONLY for the
     // DB instance owner account. Other signed-in accounts fail closed instead
     // of silently executing handlers that still reference bootstrap.owner.
@@ -8543,15 +8591,22 @@ export function createApp({
   // Scope always comes from the server: the signed-in principal's legacy
   // user id (`ownerIdForRequest`) plus an explicit, validated workspaceId
   // (default: the owner's default active workspace). Request input can never
-  // name another user. In auth-gated mode these paths fall through the
-  // owner-only default-deny (401 signed-out, 423 locked, 403 non-owner), with
-  // one narrow exception: the GET callback may instead present its begin-issued,
-  // state-bound HttpOnly SameSite=Lax binding cookie (Path
-  // /api/v1/plugins/connections) because a provider's top-level redirect does
-  // not carry the SameSite=Strict session cookie. Locked/non-owner sessions
-  // never fall back to that cookie, and the lifecycle still verifies state,
-  // provider, window, active user, identity and scopes. In legacy mode all
-  // paths are scoped to the bootstrap owner like every V3 API.
+  // name another user. In auth-gated mode the w67 gate admits ANY signed-in
+  // account, but only through w58 workspace access: list/status need workspace
+  // `read` for an explicit workspaceId; begin/disconnect/default need workspace
+  // `write`; a callback needs workspace `write` for the state-indexed attempt
+  // and that attempt's userKey must equal the session principal's userId.
+  // An omitted workspaceId keeps the handler's existing default (the caller's
+  // own default active workspace). The instance owner is never a wildcard —
+  // its userKey is its own principal userId only. Signed-out is 401 and a
+  // locked session is 423 on every route. One narrow exception: the GET
+  // callback may instead present its begin-issued, state-bound HttpOnly
+  // SameSite=Lax binding cookie (Path /api/v1/plugins/connections) because a
+  // provider's top-level redirect does not carry the SameSite=Strict session
+  // cookie; that admission re-checks the originating live session, its
+  // account/user match and the w58 workspace `write` access. The lifecycle
+  // still verifies state, provider, window, active user, identity and scopes.
+  // In legacy mode all paths are scoped to the bootstrap owner as before.
   // SAFE METADATA (public records/defaults/redacted audit) and a HASH-ONLY
   // pending-attempt index are hydrated at boot from a 0600 JSON file under the
   // profile data dir and written after every mutating connection route (the
@@ -8887,6 +8942,17 @@ export function createApp({
         FROM shall_accounts a JOIN users u ON u.id = a.user_id WHERE a.id = ?`).get(row.account_id);
       if (!account || account.account_status !== 'active' || account.user_status !== 'active') return false;
       if (account.user_id !== indexed.entry.userKey) return false;
+      // V6.5 A06 D3: the originating account must STILL hold w58 workspace
+      // `write` for the attempt's workspace (a revoked share or membership
+      // change cancels an in-flight binding-cookie callback before verification).
+      // The context is server-derived from the stored session id + DB principal;
+      // the authorization core re-validates the session row itself.
+      const principal = accountMigration.principalForAccount(row.account_id);
+      const decision = principalAuthz.check(
+        { kind: 'session', principal, session: { id: indexed.sessionId } },
+        { type: 'workspace', id: indexed.entry.workspaceId, action: 'write' },
+      );
+      if (decision.allowed !== true) return false;
       return true;
     } catch { return false; }
   };

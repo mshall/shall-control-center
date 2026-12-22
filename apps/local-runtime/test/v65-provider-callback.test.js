@@ -762,15 +762,16 @@ test('V6.5 provider callback: unrelated signed-out callbacks stay 401 and a reso
       });
       assert.equal(otherPath.status, 401, otherPath.text);
 
-      // A resolved second-account session gets the existing 403 before the
-      // handler; it must not fall back to the owner's binding cookie.
+      // A resolved second-account session cannot resume an attempt whose
+      // state-indexed userKey is the owner's: 403 authz/forbidden before the
+      // handler, and it must not fall back to the owner's binding cookie.
       const other = await signIn(runtime.app, { params: { test_user: '1' } });
       const mixed = await call(runtime.app, 'GET', location, {
         headers: { cookie: `${other.cookie}; ${BINDING_COOKIE}=${binding.value}` },
       });
       assert.equal(mixed.status, 403, mixed.text);
-      assert.equal(mixed.json.code, 'authz/route-not-wired');
-      assert.equal(loop.state.tokenRequests.length, 0, 'the non-owner denial never reached verification');
+      assert.equal(mixed.json.code, 'authz/forbidden');
+      assert.equal(loop.state.tokenRequests.length, 0, 'the cross-account denial never reached verification');
 
       // The owner's still-pending attempt can then complete with its binding.
       const completed = await call(runtime.app, 'GET', location, {

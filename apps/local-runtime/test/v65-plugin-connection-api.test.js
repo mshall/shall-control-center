@@ -915,7 +915,7 @@ async function startIdp() {
   }
 }
 
-test('V6.5 connections API: auth gate gives signed-out 401, locked 423 and non-owner 403; the owner session is scoped to its principal', async (t) => {
+test('V6.5 connections API: auth gate gives signed-out 401 and locked 423; every session is scoped to its own principal/workspace', async (t) => {
   const provider = await startIdp();
   t.after(() => provider.close());
   await withAuthEnv({
@@ -962,28 +962,40 @@ test('V6.5 connections API: auth gate gives signed-out 401, locked 423 and non-o
       assert.equal(started.status, 200, started.text);
       assert.equal(started.json.returnTarget.windowId, 'fixture-window');
 
-      // Non-owner signed-in accounts stay on the owner-only default deny for
-      // every connection route (including the callback) — they can neither see
-      // nor consume the owner's pending attempt.
+      // V6.5 A06 D3: a different signed-in account is no longer blanket-denied.
+      // It is w58-scoped to its own principal userId + own default workspace
+      // and never sees or consumes the owner's pending attempt.
       const other = await signIn(runtime.app, { params: { test_user: '1' } });
-      for (const [method, path] of [
-        ['GET', '/api/v1/plugins/connections'],
-        ['GET', '/api/v1/plugins/connections/status'],
-        ['POST', `/api/v1/plugins/connections/${FIXTURE}/begin`],
-        ['GET', callbackPath(started.state)],
-        ['POST', '/api/v1/plugins/connections/conn_missing/disconnect'],
-        ['POST', '/api/v1/plugins/connections/conn_missing/default'],
-      ]) {
-        const res = await call(runtime.app, method, path, {
-          headers: { cookie: other.cookie },
-          body: method === 'POST' ? { returnTarget: { windowId: 'fixture-window' } } : undefined,
+      const otherList = await call(runtime.app, 'GET', '/api/v1/plugins/connections', { headers: { cookie: other.cookie } });
+      assert.equal(otherList.status, 200, otherList.text);
+      assert.equal(otherList.json.scope.userKey, second.userId);
+      assert.equal(otherList.json.scope.workspaceId, second.workspaceId);
+      assert.deepEqual(otherList.json.connections, [], 'the other account does not see the owner connection');
+      const otherStatus = await call(runtime.app, 'GET', '/api/v1/plugins/connections/status', { headers: { cookie: other.cookie } });
+      assert.equal(otherStatus.status, 200, otherStatus.text);
+      assert.equal(otherStatus.json.scope.userKey, second.userId);
+      assert.equal(otherStatus.text.includes(started.state), false);
+      const otherStart = await begin(runtime.app, { headers: { cookie: other.cookie } });
+      assert.equal(otherStart.status, 200, otherStart.text);
+      assert.equal(otherStart.json.ok, true);
+      const stillOwn = await call(runtime.app, 'GET', '/api/v1/plugins/connections', { headers: { cookie: other.cookie } });
+      assert.deepEqual(stillOwn.json.connections, []);
+      // Presenting the owner's pending state with another account's session is
+      // refused by the gate (403 authz/forbidden) and does NOT consume it.
+      const stolen = await call(runtime.app, 'GET', callbackPath(started.state), { headers: { cookie: other.cookie } });
+      assert.equal(stolen.status, 403, stolen.text);
+      assert.equal(stolen.json.code, 'authz/forbidden');
+      // Other-account ids are not in this account's scope (handler not_found).
+      for (const action of ['disconnect', 'default']) {
+        const res = await call(runtime.app, 'POST', `/api/v1/plugins/connections/conn_missing/${action}`, {
+          headers: { cookie: other.cookie }, body: {},
         });
-        assert.equal(res.status, 403, `${method} ${path} → ${res.status} ${res.text}`);
-        assert.equal(res.json.code, 'authz/route-not-wired');
+        assert.equal(res.status, 404, `${action}: ${res.status} ${res.text}`);
+        assert.equal(res.json.code, 'not_found');
       }
 
-      // The denied non-owner requests did not consume the owner's attempt: the
-      // owner session still completes it in the gated runtime.
+      // The refused cross-account requests did not consume the owner's attempt:
+      // the owner session still completes it in the gated runtime.
       const completed = await callback(runtime.app, started.state, { headers: { cookie: owner.cookie } });
       assert.equal(completed.status, 200, completed.text);
       assert.equal(completed.json.status, 'Connected');
@@ -991,6 +1003,8 @@ test('V6.5 connections API: auth gate gives signed-out 401, locked 423 and non-o
       const gatedList = await call(runtime.app, 'GET', '/api/v1/plugins/connections', { headers: { cookie: owner.cookie } });
       assert.equal(gatedList.json.connections.length, 1);
       assert.equal(gatedList.json.connections[0].account.subject, 'fixture-account-1');
+      const otherAfter = await call(runtime.app, 'GET', '/api/v1/plugins/connections', { headers: { cookie: other.cookie } });
+      assert.deepEqual(otherAfter.json.connections, [], 'owner connection never leaks into the other account');
 
       // Server-side lock → 423 session/locked on every connection route.
       const lock = await call(runtime.app, 'POST', '/api/v1/auth/lock', { headers: { cookie: owner.cookie }, body: { reason: 'inactivity' } });
