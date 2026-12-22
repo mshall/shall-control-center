@@ -33,6 +33,10 @@ import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createV7ContextBackup } from './v7ContextBackup.js';
+import {
+  PROMPT_CONTEXT_LOCAL_DESTINATION, buildPromptContext, loadPromptContext,
+  promptContextDestination, promptContextScope, promptCurrentRequirements,
+} from './contextPrompt.js';
 import { createV7Orchestration, v7OrchestrationErrorStatus, V7_NIGHT_SHIFT_STATE_KEY, V7_NIGHT_SHIFT_ACTOR } from './v7Orchestration.js';
 import { createV7RemoteRuntime, V7RemoteRuntimeError, v7CommandInboxPromptCommandId } from './v7RemoteRuntime.js';
 import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
@@ -5909,6 +5913,61 @@ export function createApp({
     } catch { return null; }
   };
 
+  // V7 C3: approved Context Manager entries are injected into the real prompt
+  // execution context for the run's immutable project/workspace and the actual
+  // provider destination. Scope and destination are server-derived (never from
+  // the prompt body); the persisted state is read with the same digest check
+  // as the owner routes. Retrieval is fail-safe: any error, policy denial or
+  // tampered state yields zero injected context and the prompt proceeds.
+  // The block itself is explicitly non-authoritative data; metadata_json gets
+  // only ids/revision/provenance/digest (no entry titles, content or topics).
+  const preparePromptContext = ({ run, ctx, destination }) => {
+    if (typeof destination !== 'string' || !destination) return null;
+    try {
+      const nowMs = Number(v7NowFn());
+      if (!Number.isFinite(nowMs) || nowMs < 0) return null;
+      const nowIso = new Date(nowMs).toISOString();
+      const scope = promptContextScope(ctx, {
+        initiatingUserId: ctx.initiatingUserId ?? null,
+        ownerUserId: bootstrap.owner.id,
+        promptRunId: run.id,
+      });
+      if (!scope) return null;
+      const ownerInitiated = ctx.initiatingUserId === bootstrap.owner.id;
+      const currentRequirements = promptCurrentRequirements(db, {
+        promptRunId: run.id, projectId: ctx.projectId, nowIso, authorized: ownerInitiated,
+      });
+      const result = loadPromptContext(db, {
+        scope,
+        providerDestination: destination,
+        currentRequirements,
+        now: () => nowMs,
+        canonicalOwnerId: ownerInitiated ? bootstrap.owner.id : null,
+      });
+      if (!result) return null;
+      return buildPromptContext(result, {
+        promptRunId: run.id,
+        executionId: ctx.executionId,
+        projectId: ctx.projectId,
+        workspaceId: ctx.workspaceId,
+        providerDestination: destination,
+        nowIso,
+      });
+    } catch { return null; }
+  };
+
+  const recordPromptContext = (runId, metadata) => {
+    try {
+      const row = db.prepare('SELECT metadata_json FROM prompt_runs WHERE id = ?').get(runId);
+      if (!row) return false;
+      const meta = promptMeta(row);
+      meta.contextInjection = metadata;
+      const changed = db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?')
+        .run(promptMetaJson(meta), new Date().toISOString(), runId);
+      return Number(changed?.changes ?? 0) === 1;
+    } catch { return false; }
+  };
+
   async function defaultChatModel({ model, messages, signal }) {
     const run = async () => {
       const timeout = AbortSignal.timeout(180_000);
@@ -6057,8 +6116,14 @@ export function createApp({
         }
         const approvedMemory = memoryContextForProject(run.project_id);
         if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local model context`);
+        const promptContext = preparePromptContext({ run, ctx, destination: PROMPT_CONTEXT_LOCAL_DESTINATION });
+        const promptContextText = promptContext && recordPromptContext(run.id, promptContext.metadata)
+          ? promptContext.text : '';
+        if (promptContextText) {
+          pushStep(run.id, 'Context Manager', `${promptContext.metadata.entryCount} approved context item(s) injected as non-authoritative data · revision ${promptContext.metadata.revision}`);
+        }
         const messages = [
-          { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' + (approvedMemory?.text ?? '') },
+          { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' + (approvedMemory?.text ?? '') + promptContextText },
           { role: 'user', content: `Mode: ${run.mode}\n\n${run.prompt_text}` },
         ];
         const started = Date.now(); let lastError = null;
@@ -6174,6 +6239,38 @@ export function createApp({
 
       const assertPermissionStillValid = () => { if (promptMode === 'full_admin') permissions.resolvePromptPermission({ projectId: run.project_id, userId: runInitiatorId, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null }); };
       assertPermissionStillValid();
+      // V7 C3: inject approved Context Manager entries for the destination
+      // that the routing decision above actually selected. Local coding gets
+      // the block appended to its task; provider CLI builds its prompt from
+      // work_items.description, so that description is replaced with the
+      // original prompt plus the same labelled data block before dispatch.
+      // Provider CLI destinations are `provider_cli:<kind>`: the default
+      // local-only project policy denies them, yielding zero context.
+      let promptContextText = '';
+      const selectedDestination = promptContextDestination(decision.capacity);
+      if (selectedDestination) {
+        const promptContext = preparePromptContext({ run, ctx, destination: selectedDestination });
+        if (promptContext) {
+          if (decision.capacity.type === 'provider_cli') {
+            let resetDescription = false;
+            try {
+              const updated = db.prepare('UPDATE work_items SET description = ? WHERE id = ? AND project_id = ?')
+                .run(run.prompt_text + promptContext.text, wiId, run.project_id);
+              const placed = Number(updated?.changes ?? 0) === 1;
+              if (placed && recordPromptContext(run.id, promptContext.metadata)) promptContextText = promptContext.text;
+              else if (placed) resetDescription = true;
+            } catch { resetDescription = true; }
+            if (resetDescription) {
+              try { db.prepare('UPDATE work_items SET description = ? WHERE id = ? AND project_id = ?').run(run.prompt_text, wiId, run.project_id); } catch { /* best effort */ }
+            }
+          } else if (recordPromptContext(run.id, promptContext.metadata)) {
+            promptContextText = promptContext.text;
+          }
+          if (promptContextText) {
+            pushStep(run.id, 'Context Manager', `${promptContext.metadata.entryCount} approved context item(s) injected as non-authoritative data · destination ${selectedDestination} · revision ${promptContext.metadata.revision}`);
+          }
+        }
+      }
       if (decision.capacity.type === 'provider_cli') {
         const kind = decision.capacity.kind;
         pushStep(run.id, 'Dispatch', `provider CLI "${kind}" (subscription, unattended-eligible)`);
@@ -6224,7 +6321,7 @@ export function createApp({
       const approvedMemory = memoryContextForProject(run.project_id);
       if (approvedMemory) pushStep(run.id, 'Memory', `${approvedMemory.count} approved scoped memory item(s) applied to local coding context`);
       const agentResult = await agent.run({
-        task: run.prompt_text + (approvedMemory?.text ?? ''), directory: target.directory, signal: runSignal,
+        task: run.prompt_text + (approvedMemory?.text ?? '') + promptContextText, directory: target.directory, signal: runSignal,
         verification: { requiredChange: true },
         limits: ctx.executionPolicy ?? {},
         environment: executionEnvironment,
@@ -9056,6 +9153,9 @@ export function createApp({
     const storedPromptMetadata = commandId
       ? { commandId }
       : (body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata) ? { ...body.metadata } : {});
+    // V7 C3: only the prompt worker may record a Context Manager injection.
+    // A caller-supplied value is never trusted as injection provenance.
+    delete storedPromptMetadata.contextInjection;
     if (toolSelection) storedPromptMetadata.toolSelection = toolSelection;
     else delete storedPromptMetadata.toolSelection;
     // V7 E3 fix (disk-full): the conversation row, prompt_runs row, execution
