@@ -1,0 +1,1781 @@
+{
+  "schema": "shall.evidence.v1",
+  "id": "v10-h07-help-benchmark-2026-12-23",
+  "workstream": "V10 H07 independent help benchmark (H07/H08/H04 cross-checks): merged help source via actual helpCenter.searchHelp; provisional and unreviewed",
+  "worker": "w308-help-benchmark",
+  "generatedAt": "2026-12-22T22:53:23.690Z",
+  "startedAt": "2026-12-22T22:53:07.342Z",
+  "branch": "swarm/v10-h07-independent-benchmark",
+  "worktree": ".worktrees/worker-308-help-benchmark",
+  "baseCommit": "caa2f2ff60e76bb302a2e869bfe870c89aa041a8",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": [
+      "SW-308",
+      "H07",
+      "H08",
+      "H04"
+    ]
+  },
+  "labels": [
+    "INDEPENDENT_BENCHMARK",
+    "OPT_IN_TEST",
+    "UNREVIEWED",
+    "PROVISIONAL",
+    "NOT_MERGED",
+    "ANCHOR_MISMATCH"
+  ],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-h07-help-benchmark.test.js",
+      "docs/implementation/workstreams/v10-h07-independent-benchmark.md",
+      "reports/evidence/v10-h07-help-benchmark-2026-12-23.json"
+    ],
+    "sourceOrExistingFilesModified": false,
+    "contextualHelpOrHelpCenterModified": false,
+    "helpSourceModified": false,
+    "independentVerificationOnly": true,
+    "kiorlyAccessed": false
+  },
+  "command": {
+    "optIn": "SHALL_V10_HELP_BENCHMARK=1 node --test --test-reporter=spec apps/local-runtime/test/v10-h07-help-benchmark.test.js",
+    "defaultRun": "node --test apps/local-runtime/test/v10-h07-help-benchmark.test.js (skipped without SHALL_V10_HELP_BENCHMARK=1)"
+  },
+  "source": {
+    "path": "docs/help/shall-help.v1.json",
+    "bytes": 340643,
+    "sha256": "a2c707db789f4266c8f41e73fb5d92c8fc7ea4a6d5099b940893afb183dbb6bc",
+    "schema": "shall.help.source.v1",
+    "version": "1.1.0",
+    "updatedAt": "2026-12-23",
+    "evaluatedAt": "2026-12-23T00:00:00Z",
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false,
+    "articles": 23,
+    "criticalArticles": 18,
+    "queries": 262,
+    "queriesByLocale": {
+      "en": 130,
+      "ar": 132
+    },
+    "helper": {
+      "path": "packages/shall-product/src/helpCenter.js",
+      "sha256": "23bd14bb6b08c252be5e608fd0e2824a3ee10454b9225606b80ff618e9e8ea26"
+    },
+    "contextualHelp": {
+      "path": "packages/shall-product/src/contextualHelp.js",
+      "sha256": "76997b908e5e5795d590f6f8ee9577a1cff3940b1c042fea2f792ae4d0b8b815"
+    }
+  },
+  "review": {
+    "independentContentReviewPerformed": false,
+    "reviewed": false,
+    "reviewer": null,
+    "reviewedAt": null,
+    "note": "This benchmark verifies search behavior and structural/coverage state only. No article was reviewed for accuracy against shipped behavior; no verifiedAt/verifiedBaseline was written; this is not independent content review.",
+    "sourceReviewed": false,
+    "sourceStatus": "baseline-authored-unreviewed",
+    "sourceReviewNote": "Baseline help content plus the w300 coverage expansion, authored from a static source read at behaviorBaseline f1324b8. New articles are submitted as pending-independent-review; no critical article is self-certified (verifiedAt null). No packaged UI wiring in this slice.",
+    "reviewQueue": {
+      "status": "pending-independent-review",
+      "reviewed": false,
+      "submittedArticles": [
+        "home-and-chat",
+        "code-game-files",
+        "knowledge-and-memory",
+        "backlog-progress-actions",
+        "missions-lifecycle",
+        "agents-and-artifacts",
+        "automations-and-schedules",
+        "plugin-update-rollback",
+        "workspace-create",
+        "model-discovery",
+        "goal-create-verify"
+      ],
+      "submittedCriticalArticles": [
+        "home-and-chat",
+        "knowledge-and-memory",
+        "backlog-progress-actions",
+        "missions-lifecycle",
+        "agents-and-artifacts",
+        "automations-and-schedules",
+        "plugin-update-rollback",
+        "model-discovery",
+        "goal-create-verify"
+      ]
+    },
+    "benchmarkState": {
+      "reviewed": false,
+      "reviewedBy": null,
+      "reviewedAt": null,
+      "status": "provisional-fixture-benchmark",
+      "note": "Fixture query set expanded by w300 (262 queries: 130 en, 132 ar; 30 critical). Top-1/top-3 and warm in-process latency are reported, never presented as independent review or a packaged target claim."
+    },
+    "criticalArticles": 18,
+    "criticalVerified": 0,
+    "criticalPending": 18
+  },
+  "benchmark": {
+    "measuredWith": "helpCenter.searchHelp(index from buildHelpIndex(source), query, {locale, limit: 5}) — called directly per query, not benchmarkHelp",
+    "limit": 5,
+    "total": 262,
+    "top1Hit": 262,
+    "top3Hit": 262,
+    "top1Rate": 1,
+    "top3Rate": 1,
+    "critical": {
+      "total": 30,
+      "top1Hit": 30,
+      "allTop1Hit": true
+    },
+    "byLocale": {
+      "en": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      },
+      "ar": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
+    },
+    "misses": [],
+    "thresholds": {
+      "top3AtLeast95Percent": true,
+      "top3EnAtLeast95Percent": true,
+      "top3ArAtLeast95Percent": true,
+      "criticalTop1At100Percent": true
+    },
+    "fallbackUsedCount": 0,
+    "localeMismatchCount": 0,
+    "searchSchemaMismatchCount": 0,
+    "uniqueness": {
+      "queryIds": 262,
+      "uniqueQueryIds": 262,
+      "localeQueryPairs": 262,
+      "uniqueQueryTexts": 252,
+      "duplicateQueryTextGroups": 10,
+      "duplicateQueryTextExtraRows": 10,
+      "duplicateQueryTextGroupsAllBilingualPairs": true,
+      "perLocaleUniqueQueryTexts": {
+        "en": 130,
+        "ar": 132
+      },
+      "duplicateQueryTexts": [
+        "queue/revision-conflict",
+        "queue/lane-busy",
+        "queue/undo-expired",
+        "goals/hard-delete-forbidden",
+        "goals/resume-blocked",
+        "permission/grant-revoked-in-flight",
+        "model/not-found",
+        "workspace/default-protected",
+        "restore backup",
+        "revoke device"
+      ]
+    },
+    "criticalClassification": {
+      "criticalQueries": 30,
+      "criticalQueriesByLocale": {
+        "en": 16,
+        "ar": 14
+      },
+      "criticalExpectedNonCritical": [],
+      "everyCriticalQueryTargetsCriticalSafety": true,
+      "criticalArticles": 18,
+      "criticalArticlesWithAtLeastOneCriticalQuery": 14,
+      "criticalArticlesWithoutCriticalQuery": [
+        "queue-actions",
+        "goals-pause-resume-delete",
+        "models-privacy-budget",
+        "backup-restore"
+      ],
+      "nonCriticalQueriesExpectingCriticalArticle": 181,
+      "note": "critical=true is the critical-safety query subset. All 30 flagged queries target criticalSafety articles. 4 criticalSafety articles (queue-actions, goals-pause-resume-delete, models-privacy-budget, backup-restore) have no critical=true query; recorded as an observation, not hidden."
+    },
+    "namedQueries": [
+      {
+        "query": "ازاي أوقف الوكيل؟",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-stop-agent",
+            "locale": "ar",
+            "critical": true,
+            "expected": [
+              "emergency-stop"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "الفرق بين ستير وكيو",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-steer-vs-queue",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "steer-and-delivery-lifecycle"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "أرجع التعديلات إزاي؟",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-undo-edits",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "queue-actions"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "الموبايل ضاع",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-phone-lost",
+            "locale": "ar",
+            "critical": true,
+            "expected": [
+              "remote-device-loss"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "ليه الموديل اتغير؟",
+        "count": 1,
+        "matches": [
+          {
+            "id": "ar-model-changed",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "models-privacy-budget"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "restore backup",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-backup-restore",
+            "locale": "en",
+            "critical": false,
+            "expected": [
+              "backup-restore"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          },
+          {
+            "id": "ar-backup-en",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "backup-restore"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "revoke device",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-revoke-device",
+            "locale": "en",
+            "critical": true,
+            "expected": [
+              "remote-device-loss"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          },
+          {
+            "id": "ar-revoke-device-en",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "remote-device-loss"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "queue/revision-conflict",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-code-revision",
+            "locale": "en",
+            "critical": false,
+            "expected": [
+              "queue-actions"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          },
+          {
+            "id": "ar-code-revision",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "queue-actions"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      },
+      {
+        "query": "workspace/default-protected",
+        "count": 2,
+        "matches": [
+          {
+            "id": "en-code-ws-default",
+            "locale": "en",
+            "critical": false,
+            "expected": [
+              "workspace-deletion"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          },
+          {
+            "id": "ar-code-ws-default",
+            "locale": "ar",
+            "critical": false,
+            "expected": [
+              "workspace-deletion"
+            ],
+            "top1Hit": true,
+            "top3Hit": true,
+            "rank": 1
+          }
+        ]
+      }
+    ]
+  },
+  "latency": {
+    "scope": "In-process Node only: fresh buildHelpIndex and repeated helpCenter.searchHelp on an in-memory index. Not a packaged app, not cold-start UI, not clean-install/upgrade/offline-target proof. Timings vary by host load.",
+    "percentile": "nearest-rank (ceil(p*n)-1), same definition as helpCenter.benchmarkHelp",
+    "coldIndexBuild": {
+      "definition": "buildHelpIndex(source) with the parsed source already in memory; fresh index each sample",
+      "samples": 7,
+      "minMs": 116.6206,
+      "p50Ms": 164.1689,
+      "p95Ms": 192.6276,
+      "maxMs": 192.6276,
+      "meanMs": 158.8981
+    },
+    "coldSourceLoadAndBuild": {
+      "definition": "readFileSync + JSON.parse + buildHelpIndex per sample (OS page cache warm; no persisted index)",
+      "samples": 7,
+      "minMs": 83.544,
+      "p50Ms": 152.662,
+      "p95Ms": 287.6963,
+      "maxMs": 287.6963,
+      "meanMs": 168.6066
+    },
+    "warmQueries": {
+      "definition": "searchHelp on the existing in-memory index after one unmeasured full evaluation pass; each query x10, fixed order",
+      "iterations": 10,
+      "limit": 5,
+      "samples": 2620,
+      "minMs": 0.4692,
+      "p50Ms": 3.691,
+      "p95Ms": 8.768,
+      "maxMs": 98.5799,
+      "meanMs": 4.5029
+    },
+    "warmQueriesByLocale": {
+      "en": {
+        "samples": 1300,
+        "minMs": 0.4905,
+        "p50Ms": 3.3635,
+        "p95Ms": 6.7958,
+        "maxMs": 98.5799,
+        "meanMs": 4.0567
+      },
+      "ar": {
+        "samples": 1320,
+        "minMs": 0.4692,
+        "p50Ms": 4.051,
+        "p95Ms": 10.1295,
+        "maxMs": 78.5809,
+        "meanMs": 4.9423
+      }
+    },
+    "thresholds": {
+      "warmP95Under200Ms": true
+    }
+  },
+  "coverage": {
+    "now": "2026-12-23T00:00:00Z",
+    "reportSchema": "shall.help.coverage.v1",
+    "ok": false,
+    "asOf": "2026-12-23T00:00:00Z",
+    "sourceVersion": "1.1.0",
+    "behaviorBaseline": "f1324b8",
+    "requiredLocales": [
+      "en",
+      "ar"
+    ],
+    "summary": {
+      "articles": {
+        "total": 23,
+        "critical": 18,
+        "fullyLocalized": 23
+      },
+      "screens": {
+        "total": 27,
+        "mapped": 27,
+        "missing": 0
+      },
+      "actions": {
+        "total": 80,
+        "mapped": 80,
+        "missing": 0
+      },
+      "errorCodes": {
+        "total": 53
+      },
+      "flags": {
+        "total": 20
+      },
+      "failures": 18,
+      "byCode": {
+        "missing-critical-verification": 18
+      }
+    },
+    "failureCount": 18,
+    "failureCodes": {
+      "missing-critical-verification": 18
+    },
+    "failedArticleIds": [
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "backlog-progress-actions",
+      "backup-restore",
+      "emergency-stop",
+      "full-admin-access",
+      "goal-create-verify",
+      "goals-pause-resume-delete",
+      "home-and-chat",
+      "knowledge-and-memory",
+      "missions-lifecycle",
+      "model-discovery",
+      "models-privacy-budget",
+      "plugin-permissions-oauth",
+      "plugin-update-rollback",
+      "queue-actions",
+      "remote-device-loss",
+      "workspace-deletion"
+    ],
+    "allFailuresMissingCriticalVerification": true,
+    "note": "Coverage gate is honestly red: 18 critical articles pending independent review; 27/27 screens and 80/80 actions mapped with zero mapping failures."
+  },
+  "contextualHelp": {
+    "check": "checkContextualHelpRegistry({ anchorExists })",
+    "anchorExistsImplementation": "anchorExists({articleId, slug, anchor}) -> getHelpArticle(index, articleId, \"en\") and resolveHelpDeepLink(index, slug+\"#\"+anchor, \"en\") must both resolve to the same article, the anchor must match, and it must be in the resolved article anchors",
+    "ok": false,
+    "errorCount": 28,
+    "errorsByCode": {
+      "anchor_missing": 28
+    },
+    "summary": {
+      "entries": 45,
+      "helpIds": 45,
+      "contents": 28,
+      "localizedBlocks": 56,
+      "examples": 56,
+      "sectionsValidated": 672,
+      "scannedFields": 896,
+      "tiers": {
+        "routine": 14,
+        "consequential": 31
+      },
+      "stateVariants": 2,
+      "requiredLocales": [
+        "en",
+        "ar"
+      ]
+    },
+    "coverage": {
+      "ok": true,
+      "confirmationTopics": [
+        "destructive-recovery",
+        "model-destination",
+        "permission-mode",
+        "plugin-grant",
+        "queue-action",
+        "remote-access",
+        "workspace-boundary"
+      ],
+      "missingConfirmationTopics": [],
+      "requiredSurfaces": [
+        "chat",
+        "queue",
+        "settings.permissions",
+        "settings.plugins",
+        "workspace",
+        "remote",
+        "backup"
+      ],
+      "missingRequiredSurfaces": [],
+      "requiredDisabledHelpIds": [
+        "chat.steer.disabled",
+        "queue.send-now.disabled"
+      ],
+      "missingRequiredDisabledHelpIds": [],
+      "stateVariants": 2
+    },
+    "anchorValidatorCalls": 28,
+    "referencedContentCount": 28,
+    "declaredArticleIds": [
+      "backup-and-recovery",
+      "chat-and-steer",
+      "emergency-stop-and-recovery",
+      "models-and-routing",
+      "permissions-and-access",
+      "plugins-and-permissions",
+      "queue-and-execution",
+      "remote-control",
+      "workspaces-and-isolation"
+    ],
+    "declaredArticleIdsInSource": [],
+    "declaredArticleIdsMissing": [
+      "backup-and-recovery",
+      "chat-and-steer",
+      "emergency-stop-and-recovery",
+      "models-and-routing",
+      "permissions-and-access",
+      "plugins-and-permissions",
+      "queue-and-execution",
+      "remote-control",
+      "workspaces-and-isolation"
+    ],
+    "missingAnchorCount": 28,
+    "resolvedAnchorCount": 0,
+    "affectedHelpIds": [
+      "backup.restore",
+      "chat.emergency-stop",
+      "chat.model",
+      "chat.steer",
+      "chat.steer.disabled",
+      "chat.steer.stage.completion",
+      "chat.steer.stage.delivery",
+      "chat.steer.stage.incorporation",
+      "chat.steer.stage.submission",
+      "confirm.destructive-recovery",
+      "confirm.model-destination",
+      "confirm.permission-mode",
+      "confirm.plugin-grant",
+      "confirm.queue-action",
+      "confirm.remote-access",
+      "confirm.workspace-boundary",
+      "queue.cancel",
+      "queue.delete",
+      "queue.edit",
+      "queue.pause",
+      "queue.reorder",
+      "queue.resume",
+      "queue.retry",
+      "queue.send-now",
+      "queue.send-now.disabled",
+      "remote.pair",
+      "remote.revoke-device",
+      "remote.scopes",
+      "settings.models.default-model",
+      "settings.models.routing",
+      "settings.permissions.full-admin",
+      "settings.permissions.mode",
+      "settings.plugins.allow-unverified",
+      "settings.plugins.grant",
+      "settings.plugins.revoke",
+      "surface.backup",
+      "surface.chat",
+      "surface.queue",
+      "surface.remote",
+      "surface.settings.permissions",
+      "surface.settings.plugins",
+      "surface.workspace",
+      "workspace.delete",
+      "workspace.isolation",
+      "workspace.switch"
+    ],
+    "unaffectedHelpIds": [],
+    "affectedHelpIdsCount": 45,
+    "allHelpIdsCount": 45,
+    "missingAnchors": [
+      {
+        "contentId": "backup-overview",
+        "articleId": "backup-and-recovery",
+        "slug": "backup-and-recovery",
+        "anchor": "overview",
+        "helpIds": [
+          "surface.backup"
+        ]
+      },
+      {
+        "contentId": "chat-overview",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "overview",
+        "helpIds": [
+          "surface.chat"
+        ]
+      },
+      {
+        "contentId": "destructive-recovery",
+        "articleId": "backup-and-recovery",
+        "slug": "backup-and-recovery",
+        "anchor": "destructive-actions",
+        "helpIds": [
+          "confirm.destructive-recovery",
+          "workspace.delete",
+          "backup.restore"
+        ]
+      },
+      {
+        "contentId": "emergency-stop",
+        "articleId": "emergency-stop-and-recovery",
+        "slug": "emergency-stop-and-recovery",
+        "anchor": "overview",
+        "helpIds": [
+          "chat.emergency-stop"
+        ]
+      },
+      {
+        "contentId": "full-admin",
+        "articleId": "permissions-and-access",
+        "slug": "permissions-and-access",
+        "anchor": "full-admin-boundaries",
+        "helpIds": [
+          "settings.permissions.full-admin"
+        ]
+      },
+      {
+        "contentId": "model-destination",
+        "articleId": "models-and-routing",
+        "slug": "models-and-routing",
+        "anchor": "model-destination",
+        "helpIds": [
+          "confirm.model-destination",
+          "chat.model",
+          "settings.models.default-model",
+          "settings.models.routing"
+        ]
+      },
+      {
+        "contentId": "permission-mode",
+        "articleId": "permissions-and-access",
+        "slug": "permissions-and-access",
+        "anchor": "permission-mode",
+        "helpIds": [
+          "confirm.permission-mode",
+          "settings.permissions.mode"
+        ]
+      },
+      {
+        "contentId": "permissions-overview",
+        "articleId": "permissions-and-access",
+        "slug": "permissions-and-access",
+        "anchor": "overview",
+        "helpIds": [
+          "surface.settings.permissions"
+        ]
+      },
+      {
+        "contentId": "plugin-grant",
+        "articleId": "plugins-and-permissions",
+        "slug": "plugins-and-permissions",
+        "anchor": "plugin-grants",
+        "helpIds": [
+          "confirm.plugin-grant",
+          "settings.plugins.grant",
+          "settings.plugins.allow-unverified",
+          "settings.plugins.revoke"
+        ]
+      },
+      {
+        "contentId": "plugins-overview",
+        "articleId": "plugins-and-permissions",
+        "slug": "plugins-and-permissions",
+        "anchor": "overview",
+        "helpIds": [
+          "surface.settings.plugins"
+        ]
+      },
+      {
+        "contentId": "queue-action",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "queue-confirmation",
+        "helpIds": [
+          "confirm.queue-action"
+        ]
+      },
+      {
+        "contentId": "queue-cancel",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "cancel",
+        "helpIds": [
+          "queue.cancel"
+        ]
+      },
+      {
+        "contentId": "queue-delete",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "delete",
+        "helpIds": [
+          "queue.delete"
+        ]
+      },
+      {
+        "contentId": "queue-edit-retry-reorder",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "edit-retry-reorder",
+        "helpIds": [
+          "queue.edit",
+          "queue.retry",
+          "queue.reorder"
+        ]
+      },
+      {
+        "contentId": "queue-overview",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "overview",
+        "helpIds": [
+          "surface.queue"
+        ]
+      },
+      {
+        "contentId": "queue-pause-resume",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "pause-resume",
+        "helpIds": [
+          "queue.pause",
+          "queue.resume"
+        ]
+      },
+      {
+        "contentId": "queue-send-now",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "send-now",
+        "helpIds": [
+          "queue.send-now"
+        ]
+      },
+      {
+        "contentId": "queue-send-now-disabled",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "send-now-disabled",
+        "helpIds": [
+          "queue.send-now.disabled"
+        ]
+      },
+      {
+        "contentId": "remote-access",
+        "articleId": "remote-control",
+        "slug": "remote-control-and-devices",
+        "anchor": "remote-access",
+        "helpIds": [
+          "confirm.remote-access",
+          "remote.scopes",
+          "remote.pair",
+          "remote.revoke-device"
+        ]
+      },
+      {
+        "contentId": "remote-overview",
+        "articleId": "remote-control",
+        "slug": "remote-control-and-devices",
+        "anchor": "overview",
+        "helpIds": [
+          "surface.remote"
+        ]
+      },
+      {
+        "contentId": "steer",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer",
+        "helpIds": [
+          "chat.steer"
+        ]
+      },
+      {
+        "contentId": "steer-completion",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-completion",
+        "helpIds": [
+          "chat.steer.stage.completion"
+        ]
+      },
+      {
+        "contentId": "steer-delivery",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-delivery",
+        "helpIds": [
+          "chat.steer.stage.delivery"
+        ]
+      },
+      {
+        "contentId": "steer-disabled",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-disabled",
+        "helpIds": [
+          "chat.steer.disabled"
+        ]
+      },
+      {
+        "contentId": "steer-incorporation",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-incorporation",
+        "helpIds": [
+          "chat.steer.stage.incorporation"
+        ]
+      },
+      {
+        "contentId": "steer-submission",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-submission",
+        "helpIds": [
+          "chat.steer.stage.submission"
+        ]
+      },
+      {
+        "contentId": "workspace-boundary",
+        "articleId": "workspaces-and-isolation",
+        "slug": "workspaces-and-isolation",
+        "anchor": "workspace-boundaries",
+        "helpIds": [
+          "confirm.workspace-boundary",
+          "workspace.switch",
+          "workspace.isolation"
+        ]
+      },
+      {
+        "contentId": "workspace-overview",
+        "articleId": "workspaces-and-isolation",
+        "slug": "workspaces-and-isolation",
+        "anchor": "overview",
+        "helpIds": [
+          "surface.workspace"
+        ]
+      }
+    ],
+    "errors": [
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"backup-and-recovery\"",
+        "contentId": "backup-overview",
+        "articleId": "backup-and-recovery",
+        "slug": "backup-and-recovery",
+        "anchor": "overview"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"chat-and-steer\"",
+        "contentId": "chat-overview",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "overview"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"destructive-actions\" was not found in article \"backup-and-recovery\"",
+        "contentId": "destructive-recovery",
+        "articleId": "backup-and-recovery",
+        "slug": "backup-and-recovery",
+        "anchor": "destructive-actions"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"emergency-stop-and-recovery\"",
+        "contentId": "emergency-stop",
+        "articleId": "emergency-stop-and-recovery",
+        "slug": "emergency-stop-and-recovery",
+        "anchor": "overview"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"full-admin-boundaries\" was not found in article \"permissions-and-access\"",
+        "contentId": "full-admin",
+        "articleId": "permissions-and-access",
+        "slug": "permissions-and-access",
+        "anchor": "full-admin-boundaries"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"model-destination\" was not found in article \"models-and-routing\"",
+        "contentId": "model-destination",
+        "articleId": "models-and-routing",
+        "slug": "models-and-routing",
+        "anchor": "model-destination"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"permission-mode\" was not found in article \"permissions-and-access\"",
+        "contentId": "permission-mode",
+        "articleId": "permissions-and-access",
+        "slug": "permissions-and-access",
+        "anchor": "permission-mode"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"permissions-and-access\"",
+        "contentId": "permissions-overview",
+        "articleId": "permissions-and-access",
+        "slug": "permissions-and-access",
+        "anchor": "overview"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"plugin-grants\" was not found in article \"plugins-and-permissions\"",
+        "contentId": "plugin-grant",
+        "articleId": "plugins-and-permissions",
+        "slug": "plugins-and-permissions",
+        "anchor": "plugin-grants"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"plugins-and-permissions\"",
+        "contentId": "plugins-overview",
+        "articleId": "plugins-and-permissions",
+        "slug": "plugins-and-permissions",
+        "anchor": "overview"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"queue-confirmation\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-action",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "queue-confirmation"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"cancel\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-cancel",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "cancel"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"delete\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-delete",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "delete"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"edit-retry-reorder\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-edit-retry-reorder",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "edit-retry-reorder"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-overview",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "overview"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"pause-resume\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-pause-resume",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "pause-resume"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"send-now\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-send-now",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "send-now"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"send-now-disabled\" was not found in article \"queue-and-execution\"",
+        "contentId": "queue-send-now-disabled",
+        "articleId": "queue-and-execution",
+        "slug": "queue-and-execution",
+        "anchor": "send-now-disabled"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"remote-access\" was not found in article \"remote-control\"",
+        "contentId": "remote-access",
+        "articleId": "remote-control",
+        "slug": "remote-control-and-devices",
+        "anchor": "remote-access"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"remote-control\"",
+        "contentId": "remote-overview",
+        "articleId": "remote-control",
+        "slug": "remote-control-and-devices",
+        "anchor": "overview"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"steer\" was not found in article \"chat-and-steer\"",
+        "contentId": "steer",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"steer-completion\" was not found in article \"chat-and-steer\"",
+        "contentId": "steer-completion",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-completion"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"steer-delivery\" was not found in article \"chat-and-steer\"",
+        "contentId": "steer-delivery",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-delivery"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"steer-disabled\" was not found in article \"chat-and-steer\"",
+        "contentId": "steer-disabled",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-disabled"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"steer-incorporation\" was not found in article \"chat-and-steer\"",
+        "contentId": "steer-incorporation",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-incorporation"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"steer-submission\" was not found in article \"chat-and-steer\"",
+        "contentId": "steer-submission",
+        "articleId": "chat-and-steer",
+        "slug": "chat-and-steer",
+        "anchor": "steer-submission"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"workspace-boundaries\" was not found in article \"workspaces-and-isolation\"",
+        "contentId": "workspace-boundary",
+        "articleId": "workspaces-and-isolation",
+        "slug": "workspaces-and-isolation",
+        "anchor": "workspace-boundaries"
+      },
+      {
+        "code": "anchor_missing",
+        "message": "anchor \"overview\" was not found in article \"workspaces-and-isolation\"",
+        "contentId": "workspace-overview",
+        "articleId": "workspaces-and-isolation",
+        "slug": "workspaces-and-isolation",
+        "anchor": "overview"
+      }
+    ],
+    "note": "Read-only cross-check. The contextual registry declares article ids/slugs/anchors that do not exist in the merged help source; no registry, help source, helpCenter or contextualHelp file was edited."
+  },
+  "environment": {
+    "node": "v24.15.0",
+    "v8": "13.6.233.17-node.48",
+    "platform": "darwin",
+    "release": "27.0.0",
+    "arch": "arm64",
+    "cpu": "Apple M5 Pro",
+    "logicalCpus": 18,
+    "availableParallelism": 18,
+    "totalMemoryGiB": 64
+  },
+  "evaluations": [
+    {
+      "group": "source",
+      "name": "schema is shall.help.source.v1",
+      "ok": true,
+      "detail": "shall.help.source.v1"
+    },
+    {
+      "group": "source",
+      "name": "23 merged articles",
+      "ok": true,
+      "detail": 23
+    },
+    {
+      "group": "source",
+      "name": "262 benchmark queries",
+      "ok": true,
+      "detail": 262
+    },
+    {
+      "group": "source",
+      "name": ">=50 queries for primary language en",
+      "ok": true,
+      "detail": 130
+    },
+    {
+      "group": "source",
+      "name": ">=50 queries for primary language ar",
+      "ok": true,
+      "detail": 132
+    },
+    {
+      "group": "source",
+      "name": "query ids are unique",
+      "ok": true,
+      "detail": {
+        "uniqueQueryIds": 262,
+        "total": 262
+      }
+    },
+    {
+      "group": "source",
+      "name": "(locale, query) pairs are unique",
+      "ok": true,
+      "detail": {
+        "localeQueryPairs": 262,
+        "total": 262
+      }
+    },
+    {
+      "group": "source",
+      "name": "per-locale query texts are unique",
+      "ok": true,
+      "detail": {
+        "en": 130,
+        "ar": 132
+      }
+    },
+    {
+      "group": "source",
+      "name": "cross-locale duplicate query texts are bilingual pairs with identical expected ids",
+      "ok": true,
+      "detail": {
+        "groups": 10
+      }
+    },
+    {
+      "group": "source",
+      "name": "all expected article ids exist",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "source",
+      "name": "critical query count is 30 (en 16 / ar 14)",
+      "ok": true,
+      "detail": {
+        "total": 30,
+        "en": 16,
+        "ar": 14
+      }
+    },
+    {
+      "group": "source",
+      "name": "every critical query targets a criticalSafety article",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "group": "source",
+      "name": "all 9 exact named required queries are present",
+      "ok": true,
+      "detail": [
+        {
+          "query": "ازاي أوقف الوكيل؟",
+          "count": 1
+        },
+        {
+          "query": "الفرق بين ستير وكيو",
+          "count": 1
+        },
+        {
+          "query": "أرجع التعديلات إزاي؟",
+          "count": 1
+        },
+        {
+          "query": "الموبايل ضاع",
+          "count": 1
+        },
+        {
+          "query": "ليه الموديل اتغير؟",
+          "count": 1
+        },
+        {
+          "query": "restore backup",
+          "count": 2
+        },
+        {
+          "query": "revoke device",
+          "count": 2
+        },
+        {
+          "query": "queue/revision-conflict",
+          "count": 2
+        },
+        {
+          "query": "workspace/default-protected",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "group": "source",
+      "name": "every named required query match is top-3 (and records its hit)",
+      "ok": true,
+      "detail": [
+        {
+          "query": "ازاي أوقف الوكيل؟",
+          "hits": [
+            {
+              "id": "ar-stop-agent",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "الفرق بين ستير وكيو",
+          "hits": [
+            {
+              "id": "ar-steer-vs-queue",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "أرجع التعديلات إزاي؟",
+          "hits": [
+            {
+              "id": "ar-undo-edits",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "الموبايل ضاع",
+          "hits": [
+            {
+              "id": "ar-phone-lost",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "ليه الموديل اتغير؟",
+          "hits": [
+            {
+              "id": "ar-model-changed",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "restore backup",
+          "hits": [
+            {
+              "id": "en-backup-restore",
+              "locale": "en",
+              "top1Hit": true,
+              "top3Hit": true
+            },
+            {
+              "id": "ar-backup-en",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "revoke device",
+          "hits": [
+            {
+              "id": "en-revoke-device",
+              "locale": "en",
+              "top1Hit": true,
+              "top3Hit": true
+            },
+            {
+              "id": "ar-revoke-device-en",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "queue/revision-conflict",
+          "hits": [
+            {
+              "id": "en-code-revision",
+              "locale": "en",
+              "top1Hit": true,
+              "top3Hit": true
+            },
+            {
+              "id": "ar-code-revision",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        },
+        {
+          "query": "workspace/default-protected",
+          "hits": [
+            {
+              "id": "en-code-ws-default",
+              "locale": "en",
+              "top1Hit": true,
+              "top3Hit": true
+            },
+            {
+              "id": "ar-code-ws-default",
+              "locale": "ar",
+              "top1Hit": true,
+              "top3Hit": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "search",
+      "name": "top-3 overall >= 95%",
+      "ok": true,
+      "detail": {
+        "top3Hit": 262,
+        "total": 262,
+        "rate": 1
+      }
+    },
+    {
+      "group": "search",
+      "name": "top-3 en >= 95%",
+      "ok": true,
+      "detail": {
+        "total": 130,
+        "top1Hit": 130,
+        "top3Hit": 130,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 16,
+        "criticalTop1Hit": 16
+      }
+    },
+    {
+      "group": "search",
+      "name": "top-3 ar >= 95%",
+      "ok": true,
+      "detail": {
+        "total": 132,
+        "top1Hit": 132,
+        "top3Hit": 132,
+        "top1Rate": 1,
+        "top3Rate": 1,
+        "criticalTotal": 14,
+        "criticalTop1Hit": 14
+      }
+    },
+    {
+      "group": "search",
+      "name": "critical top-1 is 100%",
+      "ok": true,
+      "detail": {
+        "criticalTop1Hit": 30,
+        "criticalTotal": 30
+      }
+    },
+    {
+      "group": "search",
+      "name": "all results use the requested locale without fallback",
+      "ok": true,
+      "detail": {
+        "fallbackUsedCount": 0,
+        "localeMismatchCount": 0
+      }
+    },
+    {
+      "group": "search",
+      "name": "search results are shall.help.search.v1",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "group": "latency",
+      "name": "warm sample count is 262 queries x 10 iterations = 2620",
+      "ok": true,
+      "detail": 2620
+    },
+    {
+      "group": "latency",
+      "name": "warm p95 < 200 ms (in-process helpCenter.searchHelp)",
+      "ok": true,
+      "detail": {
+        "samples": 2620,
+        "minMs": 0.4692,
+        "p50Ms": 3.691,
+        "p95Ms": 8.768,
+        "maxMs": 98.5799,
+        "meanMs": 4.5029
+      }
+    },
+    {
+      "group": "latency",
+      "name": "cold index build has 7 measured samples",
+      "ok": true,
+      "detail": {
+        "samples": 7,
+        "minMs": 116.6206,
+        "p50Ms": 164.1689,
+        "p95Ms": 192.6276,
+        "maxMs": 192.6276,
+        "meanMs": 158.8981
+      }
+    },
+    {
+      "group": "review",
+      "name": "source.reviewed is false",
+      "ok": true,
+      "detail": false
+    },
+    {
+      "group": "review",
+      "name": "source status is unreviewed",
+      "ok": true,
+      "detail": "baseline-authored-unreviewed"
+    },
+    {
+      "group": "review",
+      "name": "benchmark is provisional and unreviewed",
+      "ok": true,
+      "detail": {
+        "reviewed": false,
+        "reviewedBy": null,
+        "reviewedAt": null,
+        "status": "provisional-fixture-benchmark"
+      }
+    },
+    {
+      "group": "review",
+      "name": "review queue is pending-independent-review and unreviewed",
+      "ok": true,
+      "detail": {
+        "status": "pending-independent-review",
+        "reviewed": false,
+        "submittedArticles": 11,
+        "submittedCriticalArticles": 9
+      }
+    },
+    {
+      "group": "review",
+      "name": "0 critical articles verified / 18 critical pending",
+      "ok": true,
+      "detail": {
+        "criticalVerifiedCount": 0,
+        "criticalPendingCount": 18,
+        "criticalArticleCount": 18
+      }
+    },
+    {
+      "group": "coverage",
+      "name": "coverage gate is honestly false",
+      "ok": true,
+      "detail": false
+    },
+    {
+      "group": "coverage",
+      "name": "23 articles, 18 critical, 23 fully localized",
+      "ok": true,
+      "detail": {
+        "total": 23,
+        "critical": 18,
+        "fullyLocalized": 23
+      }
+    },
+    {
+      "group": "coverage",
+      "name": "27/27 screens mapped",
+      "ok": true,
+      "detail": {
+        "total": 27,
+        "mapped": 27,
+        "missing": 0
+      }
+    },
+    {
+      "group": "coverage",
+      "name": "80/80 actions mapped",
+      "ok": true,
+      "detail": {
+        "total": 80,
+        "mapped": 80,
+        "missing": 0
+      }
+    },
+    {
+      "group": "coverage",
+      "name": "18 failures, all missing-critical-verification",
+      "ok": true,
+      "detail": {
+        "failures": 18,
+        "byCode": {
+          "missing-critical-verification": 18
+        }
+      }
+    },
+    {
+      "group": "coverage",
+      "name": "failed article ids equal the 18 critical article ids",
+      "ok": true,
+      "detail": {
+        "coverageFailedArticleIds": [
+          "agents-and-artifacts",
+          "automations-and-schedules",
+          "backlog-progress-actions",
+          "backup-restore",
+          "emergency-stop",
+          "full-admin-access",
+          "goal-create-verify",
+          "goals-pause-resume-delete",
+          "home-and-chat",
+          "knowledge-and-memory",
+          "missions-lifecycle",
+          "model-discovery",
+          "models-privacy-budget",
+          "plugin-permissions-oauth",
+          "plugin-update-rollback",
+          "queue-actions",
+          "remote-device-loss",
+          "workspace-deletion"
+        ],
+        "criticalArticleIdsSorted": [
+          "agents-and-artifacts",
+          "automations-and-schedules",
+          "backlog-progress-actions",
+          "backup-restore",
+          "emergency-stop",
+          "full-admin-access",
+          "goal-create-verify",
+          "goals-pause-resume-delete",
+          "home-and-chat",
+          "knowledge-and-memory",
+          "missions-lifecycle",
+          "model-discovery",
+          "models-privacy-budget",
+          "plugin-permissions-oauth",
+          "plugin-update-rollback",
+          "queue-actions",
+          "remote-device-loss",
+          "workspace-deletion"
+        ]
+      }
+    },
+    {
+      "group": "coverage",
+      "name": "no critical article has verifiedAt or verifiedBaseline set",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "group": "coverage",
+      "name": "coverage now equals the source evaluatedAt timestamp",
+      "ok": true,
+      "detail": {
+        "coverageNow": "2026-12-23T00:00:00Z",
+        "evaluatedAt": "2026-12-23T00:00:00Z"
+      }
+    },
+    {
+      "group": "contextualHelp",
+      "name": "anchorExists is called once per referenced content set (28)",
+      "ok": true,
+      "detail": {
+        "anchorValidatorCalls": 28,
+        "referencedContentCount": 28
+      }
+    },
+    {
+      "group": "contextualHelp",
+      "name": "registry shape is 45 entries / 28 contents / 56 localized blocks",
+      "ok": true,
+      "detail": {
+        "entries": 45,
+        "helpIds": 45,
+        "contents": 28,
+        "localizedBlocks": 56,
+        "examples": 56,
+        "sectionsValidated": 672,
+        "scannedFields": 896,
+        "tiers": {
+          "routine": 14,
+          "consequential": 31
+        },
+        "stateVariants": 2,
+        "requiredLocales": [
+          "en",
+          "ar"
+        ]
+      }
+    },
+    {
+      "group": "contextualHelp",
+      "name": "all declared contextual articleIds exist in the merged help source",
+      "ok": false,
+      "detail": {
+        "declaredArticleIdsInSource": [],
+        "declaredArticleIdsMissing": [
+          "backup-and-recovery",
+          "chat-and-steer",
+          "emergency-stop-and-recovery",
+          "models-and-routing",
+          "permissions-and-access",
+          "plugins-and-permissions",
+          "queue-and-execution",
+          "remote-control",
+          "workspaces-and-isolation"
+        ]
+      }
+    },
+    {
+      "group": "contextualHelp",
+      "name": "every contextual anchor resolves through the helpCenter resolver",
+      "ok": false,
+      "detail": {
+        "ok": false,
+        "errors": 28,
+        "errorsByCode": {
+          "anchor_missing": 28
+        },
+        "missingAnchors": 28
+      }
+    },
+    {
+      "group": "contextualHelp",
+      "name": "no anchor_validator_error or other non-anchor failure",
+      "ok": true,
+      "detail": {
+        "anchor_missing": 28
+      }
+    },
+    {
+      "group": "contextualHelp",
+      "name": "all contextual helpIds are free of missing anchors",
+      "ok": false,
+      "detail": {
+        "affectedHelpIdsCount": 45,
+        "allHelpIdsCount": 45
+      }
+    }
+  ],
+  "result": {
+    "ok": false,
+    "sourceOk": true,
+    "searchBenchmarkOk": true,
+    "latencyOk": true,
+    "reviewStateOk": true,
+    "coverageOk": true,
+    "contextualAnchorsOk": false,
+    "failedEvaluations": [
+      "contextualHelp: all declared contextual articleIds exist in the merged help source",
+      "contextualHelp: every contextual anchor resolves through the helpCenter resolver",
+      "contextualHelp: all contextual helpIds are free of missing anchors"
+    ],
+    "verdict": "FAIL: contextualHelp: all declared contextual articleIds exist in the merged help source; contextualHelp: every contextual anchor resolves through the helpCenter resolver; contextualHelp: all contextual helpIds are free of missing anchors",
+    "note": "Evidence is written before assertions. Search thresholds, latency, coverage state and review state are reported separately from the contextual-anchor integration result."
+  },
+  "limits": [
+    "Provisional/unreviewed: no independent content review of the 23 articles; no verifiedAt/verifiedBaseline set.",
+    "In-process Node timing only; not packaged app, not cold-start UI, not a clean-install/upgrade/offline target.",
+    "Cold build uses the already-parsed source in memory (plus a separately measured read+parse+build pass); OS page cache is warm.",
+    "Warm queries sample each of 262 queries x10 on this documented host; timing varies by machine/load.",
+    "The 30 critical queries cover 14 of the 18 criticalSafety articles; 4 critical articles have no critical=true query (still searched and top-3 hit in this run).",
+    "Coverage gate remains red by design: 18 critical articles pending independent review.",
+    "Contextual registry anchor check fails: declared article ids do not exist in the merged help source; documented without editing."
+  ]
+}
