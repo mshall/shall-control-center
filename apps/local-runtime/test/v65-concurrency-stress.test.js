@@ -756,7 +756,6 @@ test('V6.5 concurrency stress: two concurrent run-next markers claim sequentiall
 test('V6.5 concurrency stress: two concurrent replace requests cancel once and exactly one replaces+claims', async (t) => {
   await withAuthRuntime(async ({ runtime, request, cookie, db, control, workspaceId }) => {
     const rng = makeRng('w159-replace-race');
-    let reasonNamedLoser = 0;
     for (let i = 0; i < SMALL; i += 1) {
       const project = await createProject(request, cookie, workspaceId, `Replace race ${i}`);
       const [a, b, c] = [
@@ -800,13 +799,13 @@ test('V6.5 concurrency stress: two concurrent replace requests cancel once and e
       assert.equal(old.status, 'cancelled');
       assert.equal(old.cancel_requested, 1);
       // Both concurrent replace requests call scheduler.cancel(A) before awaiting
-      // its acknowledgement; the last writer wins the reason text, so it may
-      // name the winner OR the losing contender (observed benign race).
-      assert.ok(
-        old.cancel_reason === `replaced by send-now of ${winnerId}` || old.cancel_reason === `replaced by send-now of ${loserId}`,
-        `cancel reason must name a real replace contender, got ${old.cancel_reason}`,
+      // its acknowledgement; the last writer can be a contender that then loses
+      // the claim race. The winner-attributed audit text must name the actual
+      // winner, never the losing contender.
+      assert.equal(
+        old.cancel_reason, `replaced by send-now of ${winnerId}`,
+        `cancel reason must name the winning replacer, not ${loserId}: got ${old.cancel_reason}`,
       );
-      if (old.cancel_reason === `replaced by send-now of ${loserId}`) reasonNamedLoser += 1;
       const winRow = db.prepare('SELECT status, lease_owner FROM prompt_runs WHERE id = ?').get(winnerId);
       assert.equal(winRow.status, 'running');
       assert.equal(winRow.lease_owner, runtime.scheduler.ownerId);
@@ -821,7 +820,7 @@ test('V6.5 concurrency stress: two concurrent replace requests cancel once and e
       assert.equal(db.prepare('SELECT status FROM prompt_runs WHERE id = ?').get(a.id).status, 'cancelled');
       assert.equal(runtime.scheduler.active.size, 0);
     }
-    t.diagnostic(`replace race: ${SMALL} iterations x 2 concurrent onBusy:replace → 1 x 200 + 1 x 409 lane-busy(cancel_acknowledged); cancel_reason named the losing contender in ${reasonNamedLoser}/${SMALL} iterations (last-writer-wins observation)`);
+    t.diagnostic(`replace race: ${SMALL} iterations x 2 concurrent onBusy:replace → 1 x 200 + 1 x 409 lane-busy(cancel_acknowledged); cancel_reason named the winning replacer in ${SMALL}/${SMALL} iterations`);
   });
 });
 
@@ -1305,6 +1304,7 @@ test('V6.5 concurrency stress: duplicate prompt create with one commandId yields
         } else {
           assert.equal(result.response.status, 409, 'same commandId + different text must conflict');
           assert.match(String(result.response.body.error), /idempotency key/i);
+          assert.equal(result.response.body.code, 'queue/command-conflict', 'the conflict carries a stable machine code');
         }
       }
       const rows = db.prepare("SELECT id, prompt_text FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").all(project.id, commandId);
@@ -1960,10 +1960,14 @@ test('V6.5 concurrency stress: emergency pause_workspace freeze vs send-now keep
         // back (no status/attempts/priority/created_at residue).
         for (const blocked of sends) {
           assert.equal(blocked.status, 409, blocked.text.slice(0, 200));
-          assert.equal(blocked.body.code, 'queue/claim-not-acquired');
+          assert.equal(blocked.body.code, 'queue/blocked');
           assert.ok(Array.isArray(blocked.body.reasons));
-          assert.ok(blocked.body.reasons.some((reason) => reason.code === 'claim_not_acquired'),
-            'the freeze is enforced by the DB trigger, so send-now reports the generic non-acquired claim');
+          const frozen = blocked.body.reasons.find((reason) => reason.code === 'dispatch_frozen');
+          assert.ok(frozen, 'send-now reports the precise dispatch_frozen blocker');
+          assert.equal(frozen.stopId, stopId);
+          assert.equal(frozen.control, 'pause_workspace');
+          assert.equal(blocked.body.reasons.some((reason) => reason.code === 'claim_not_acquired'), false,
+            'a pre-existing freeze never falls through to the generic claim-not-acquired error');
         }
         assert.equal(stop.body.status, 'confirmed', 'a queued-only pause_workspace confirms immediately');
         assert.ok(stop.body.effects.some((effect) => effect.kind === 'prompt_run' && effect.id === prompt.id && effect.effect === 'queued_preserved'));
