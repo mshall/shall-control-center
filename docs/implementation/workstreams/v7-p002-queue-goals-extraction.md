@@ -91,7 +91,7 @@ npm test
 
 **Full workspace suite (after final edits, npm test): 26 workspaces, 2,761 tests — 2,714 pass, 47 skipped, 0 fail, exit 0.**
 local-runtime: 1,352 tests — 1,307 pass, 45 skipped, 0 fail.
-One generated evidence side effect (reports/evidence/v64-app-bundle-updater-2026-12-22.json) was restored from HEAD after the run and is not part of this commit. The first full-suite run exposed one pre-existing static seam test (v64-restart-recovery.test.js) that greps app.js for the durable goalHold/sendNowNext marker strings that moved to promptQueueUseCases.js; app.js now carries a one-line pointer comment naming both seams (no test was modified), and the full suite is green. 
+One generated evidence side effect (reports/evidence/v64-app-bundle-updater-2026-12-22.json) was restored from HEAD after the run and is not part of this commit. The first full-suite run exposed one pre-existing static seam test (v64-restart-recovery.test.js) that greps app.js for the durable goalHold/sendNowNext marker strings that moved to promptQueueUseCases.js; app.js now carries a one-line pointer comment naming both seams (no test was modified), and the full suite is green.
 
 ## 5. Files changed (single feature commit)
 
