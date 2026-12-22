@@ -194,7 +194,7 @@ node --test apps/local-runtime/test/v7-runtime-wiring.test.js \
 # tests 44 · pass 44 · fail 0
 
 node scripts/secret-scan.mjs
-# secret scan passed: 1238 tracked text files, 0 findings (re-run after commit)
+# secret scan passed: 1239 tracked text files, 0 findings (re-run after commit)
 
 npm test   # all 26 workspaces
 # tests 2311 · pass 2278 · fail 0 · cancelled 0 · skipped 33 · exit 0
