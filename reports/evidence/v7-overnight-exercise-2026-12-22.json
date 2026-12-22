@@ -2,8 +2,8 @@
   "schema": "shall.v7E2.exercise.v1",
   "kind": "v7-overnight-exercise",
   "title": "V7.0 E2 ten-prompt overnight acceptance exercise — synthetic, honest limitations",
-  "startedAt": "2026-12-22T14:22:51.738Z",
-  "finishedAt": "2026-12-22T14:22:53.981Z",
+  "startedAt": "2026-12-22T15:12:53.119Z",
+  "finishedAt": "2026-12-22T15:12:56.460Z",
   "ok": true,
   "defaultSkipped": true,
   "optInEnv": "SHALL_V7_OVERNIGHT_E2=1",
@@ -24,19 +24,19 @@
       "verifiedForReport": true,
       "evidenceLevel": "runtime_e2e_with_synthetic_work",
       "runtimeWired": true,
-      "at": "2026-12-22T14:22:52.503Z",
+      "at": "2026-12-22T15:12:53.955Z",
       "outcome": "Feature branch commit adds src/slugify.js and test/acceptance.test.js; acceptance test exits 0; goal ac-impl/ac-test verified; goal completed 100%.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-1"
       ],
       "ids": {
-        "goalId": "goal_ee856ec580abd03eea",
+        "goalId": "goal_2e20bdad6133e60777",
         "evidenceIds": [
-          "gevid_17941cb9ad27dafd9a",
-          "gevid_5dd6b5da814dc26d6e"
+          "gevid_2a7fb73b3de3f6dc19",
+          "gevid_5e4c3f08fd5e0811cb"
         ],
-        "commit": "ab7192f0a0553fede3ef132606870afc47b9bf46",
-        "baseCommit": "02599cc4421edc1fd8b652f1c48668140699d336"
+        "commit": "3e76ef5a4414db75e7325c4ad5385e6b868564ee",
+        "baseCommit": "2297c5043686d9bb17c058189ca6544990a9e469"
       },
       "diff": {
         "stat": "src/slugify.js          | 10 ++++++++++\n test/acceptance.test.js |  9 +++++++++\n 2 files changed, 19 insertions(+)",
@@ -48,7 +48,7 @@
       "acceptanceTest": {
         "command": "/usr/local/bin/node --test test/acceptance.test.js",
         "exit": 0,
-        "stdoutDigest": "a58f8d677db24c000f215225559d7de36f18d01221794b9372209d794f1afdf1",
+        "stdoutDigest": "abdb71576d504088f9ef3f23e4bc8af70f8c6385faf67e0549da4933cc8d3179",
         "passLine": "pass 1"
       },
       "cost": {
@@ -58,7 +58,7 @@
         "basis": "no paid provider call — deterministic local synthetic work"
       },
       "limitation": "The edit and test run are performed by the deterministic test harness, not by a model worker. Goal/evidence/verification/completion are real runtime HTTP+SQLite evidence.",
-      "goalEvidenceId": "gevid_0b68f015928a6e96e4"
+      "goalEvidenceId": "gevid_b492283a8811f40456"
     },
     {
       "row": 2,
@@ -70,19 +70,19 @@
       "verifiedForReport": true,
       "evidenceLevel": "runtime_e2e_with_synthetic_work",
       "runtimeWired": true,
-      "at": "2026-12-22T14:22:52.721Z",
+      "at": "2026-12-22T15:12:54.160Z",
       "outcome": "Dependent goal was dispatch-blocked (predecessor_incomplete) until row 1 completed, then allowed; 3 tests pass; both criteria verified; goal completed 100%.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-2"
       ],
       "ids": {
-        "goalId": "goal_f51d00d3ac3a92d8f0",
-        "dependencyGoalId": "goal_ee856ec580abd03eea",
+        "goalId": "goal_8c6a6c39b909fe2f08",
+        "dependencyGoalId": "goal_2e20bdad6133e60777",
         "evidenceIds": [
-          "gevid_1ee00ee2af8dbe3518",
-          "gevid_8f0e131bcdea4282cb"
+          "gevid_ae95041a19c6cd80f8",
+          "gevid_3c262c638433cbad82"
         ],
-        "commit": "b0b3323bbf4ecda5a6be1d3b2c38b03de78c6d0b"
+        "commit": "741442ef59d4555d36a1207e5d116e1e6b097b87"
       },
       "dependencyGate": {
         "beforePredecessor": {
@@ -91,7 +91,7 @@
           "blockers": [
             {
               "code": "predecessor_incomplete",
-              "dependencyGoalId": "goal_ee856ec580abd03eea",
+              "dependencyGoalId": "goal_2e20bdad6133e60777",
               "state": "active"
             }
           ],
@@ -110,7 +110,7 @@
         "command": "/usr/local/bin/node --test test/",
         "exit": 0,
         "passLine": "pass 3",
-        "stdoutDigest": "a6d9a90bedb56ab739e82961d3baf50c14418b6953d4a3ff73447211d7868a88"
+        "stdoutDigest": "4a2e4bff37b212b30db8b8809232d88862860db980e7c71c391eeeada87ae207"
       },
       "cost": {
         "reservationId": null,
@@ -119,7 +119,7 @@
         "basis": "no paid provider call — deterministic local synthetic work"
       },
       "limitation": "Tests are authored and executed by the deterministic test harness (no model worker). Dependency gating is real GoalService behaviour over HTTP.",
-      "goalEvidenceId": "gevid_d594740a3cb88d13cd"
+      "goalEvidenceId": "gevid_a9dd1f2555e3ba7eac"
     },
     {
       "row": 3,
@@ -131,16 +131,16 @@
       "verifiedForReport": true,
       "evidenceLevel": "synthetic_git_fixture",
       "runtimeWired": false,
-      "at": "2026-12-22T14:22:52.874Z",
+      "at": "2026-12-22T15:12:54.310Z",
       "outcome": "Second merge conflicted on src/text.js; the explicit reconciliation kept both pipeline tokens and both functions, committed the merge, and all 3 tests still pass. No product file lock/auto-merge engine is claimed.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-3"
       ],
       "ids": {
-        "baseCommit": "b0b3323bbf4ecda5a6be1d3b2c38b03de78c6d0b",
-        "alphaCommit": "940b9f506a877cf93d63b26187b933f1eae6cac9",
-        "betaCommit": "1c2269f860e6420d7349abd31601b257b1eece97",
-        "reconcileCommit": "8546c0a831d0728c6b6b7dd86e15a8d5d0a2d8c5",
+        "baseCommit": "741442ef59d4555d36a1207e5d116e1e6b097b87",
+        "alphaCommit": "3749387240e772ac84e9350b6858b83821339374",
+        "betaCommit": "f5c01d2615cf83937d05cbfaf781e8412636c15e",
+        "reconcileCommit": "a8335faa8fc5c6d11d814518efcf1d8feba25b33",
         "conflictFile": "src/text.js"
       },
       "conflict": {
@@ -159,7 +159,7 @@
       "testRun": {
         "command": "/usr/local/bin/node --test test/",
         "exit": 0,
-        "stdoutDigest": "7b1c7433aa8b5db9cbb2feed3b85c0cbfe1a8793152ac7aa9285ab209ec4ce85"
+        "stdoutDigest": "0d578c919b469c0741ad57718a8324cd3f5eb60b6a627c8600e3a6e4f5cf1d0d"
       },
       "cost": {
         "reservationId": null,
@@ -168,34 +168,38 @@
         "basis": "no paid provider call — local git operations only"
       },
       "limitation": "Real temp git repositories and a real conflict + manual reconciliation; not a runtime agent-scheduler serialization proof. No product-level automatic file lock/rebase reconciliation was observed.",
-      "goalEvidenceId": "gevid_8c6fdf75b2d1156e25"
+      "goalEvidenceId": "gevid_cc1e750009e6a5cacc"
     },
     {
       "row": 4,
       "id": "e2-row-4",
       "title": "Summarize a private document in B",
-      "promptOrEvent": "Private synthetic document in workspace B; classification guard + provider routing only allow local.",
+      "promptOrEvent": "Private synthetic document in workspace B; real classification guard + provider routing only allow local; real local Ollama model summary.",
       "expectation": "Local-only processing, no content in A or remote calls",
-      "state": "unverified",
-      "verifiedForReport": false,
-      "evidenceLevel": "runtime_policy_gate_plus_pure_routing",
-      "runtimeWired": false,
-      "at": "2026-12-22T14:22:53.291Z",
-      "outcome": "Real classification guard allows local_model and denies subscription/paid_api; pure provider routing selects the local candidate and rejects remote with local_only. DB-wide canary scan finds no canary outside the temp repo B file; repo A and prompt lists are clean; zero non-loopback fetch calls were observed. NO local model execution path was exercised: the summary is a deterministic fixture string, so the end-to-end summarization is marked unverified.",
+      "state": "verified",
+      "verifiedForReport": true,
+      "evidenceLevel": "runtime_e2e_with_real_local_model",
+      "runtimeWired": true,
+      "at": "2026-12-22T15:12:54.723Z",
+      "outcome": "Real classification guard allows HIGHLY_CONFIDENTIAL -> local_model and denies subscription_provider/paid_api; pure provider routing selects local and rejects remote with local_only. The real default runPromptRun (dedicated createApp over the same temp DB, no worker injection) claimed the ask prompt once and dispatched \"qwen2.5:0.5b\" via Ollama chat (read-only); persisted output_text is a non-empty 144-char summary (sha256 ef2b789ee40062d9d3e9eabc7a966ad18212ea7772c4956e028f591386d33f63) matching the note topic, with the canary absent from repo A, prompt lists/detail and the whole SQLite DB; zero non-loopback fetch calls were observed.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-4"
       ],
       "ids": {
-        "repoB": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-b",
-        "projectB": "p_d38901c1",
-        "workspaceB": "w_b1d9c5fbe5057aa9",
-        "docSha256": "62abd412f7c224bd48a29c0319b27c378606afd3676a56d3db0ac5e91ce06f1e"
+        "repoB": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/repos/repo-b",
+        "projectB": "p_7356d358",
+        "workspaceB": "w_97a4ed6688497e11",
+        "docSha256": "62abd412f7c224bd48a29c0319b27c378606afd3676a56d3db0ac5e91ce06f1e",
+        "promptId": "pr_6a18b802"
       },
       "gates": {
         "classification": {
           "local_model": "allow",
           "subscription_provider": "deny",
           "paid_api": "deny"
+        },
+        "classificationPrompt": {
+          "local_model": "allow"
         },
         "providerRouting": {
           "outcome": "selected",
@@ -208,22 +212,184 @@
         "canaryInRepoA": [],
         "canaryInRepoB": 1,
         "canaryInDb": [],
+        "canaryInDbRow4Handle": [],
         "canaryInPromptListA": false,
         "canaryInPromptListB": false,
+        "canaryInPromptDetail": false,
         "outboxRowCount": 0,
         "nonLoopbackFetchCalls": 0,
-        "fetchCallCount": 5,
-        "instrument": "globalThis.fetch wrapper (Node test process only); DB scan over all text columns of all tables; repo A file walk; prompt list API."
+        "fetchCallCount": 16,
+        "localOllamaFetchCalls": 8,
+        "instrument": "globalThis.fetch wrapper (Node test process only); DB scan over all text columns of all tables; repo A file walk; prompt list/detail API."
       },
-      "localSummaryDigest": "b3347e867406967bb598381af394bad9f8b6440f1a9afdd96ac4ab8afae3ef6e",
+      "localModel": {
+        "preflight": {
+          "at": "2026-12-22T15:12:54.796Z",
+          "endpoint": "http://127.0.0.1:11434",
+          "model": "qwen2.5:0.5b",
+          "tagsModelNames": [
+            "qwen2.5:0.5b",
+            "qwen3-coder:30b",
+            "gpt-oss:20b",
+            "qwen2.5-coder:7b"
+          ],
+          "psModelNames": [],
+          "targetInstalled": true,
+          "targetRunning": false,
+          "host": {
+            "thermal": "nominal",
+            "memoryPressure": {
+              "level": "warning",
+              "code": 2,
+              "source": "kern.memorystatus_vm_pressure_level"
+            },
+            "loadAverage1m": 7,
+            "swapUsedBytes": 16030692802.56,
+            "swapTotalBytes": 17179869184,
+            "power": {
+              "onAc": true,
+              "source": "ac",
+              "lowPowerMode": false
+            },
+            "battery": {
+              "present": true,
+              "percent": 100,
+              "charging": false
+            }
+          },
+          "discoveryMethod": "read-only GET http://127.0.0.1:11434/api/tags and /api/ps; nothing pulled, installed or deleted"
+        },
+        "blockedReason": null,
+        "workerPath": "dedicated second createApp over the same temp SQLite/dataDir with NO scheduler.worker injection (default real runPromptRun); signed in through the same loopback IdP; closed after row 4",
+        "sync": {
+          "httpStatus": 200,
+          "synced": 4,
+          "modelRow": {
+            "id": "m_d51461bd",
+            "identifier": "qwen2.5:0.5b",
+            "lifecycle": "active"
+          }
+        },
+        "prompt": {
+          "id": "pr_6a18b802",
+          "projectId": "p_7356d358",
+          "workspaceId": "w_97a4ed6688497e11",
+          "mode": "ask",
+          "promptSha256": "0cc176099a630e7bb1fc87ffd9c8de4f77e74ec5ed13203bbdb0f7b35964908e",
+          "promptChars": 351,
+          "containsPrivateNoteBody": true,
+          "containsCanary": false,
+          "modelId": "m_d51461bd"
+        },
+        "run": {
+          "schedulerWorker": "NOT overridden in this dedicated createApp — default real runPromptRun",
+          "startedAt": "2026-12-22T15:12:54.869Z",
+          "waitMs": 957,
+          "idle": true,
+          "status": "completed",
+          "error": null,
+          "attempts": 1,
+          "model": "qwen2.5:0.5b",
+          "provider": null,
+          "mode": "ask",
+          "outputText": "Summary: The note describes the overnight owner's notes (synthetic, private) that are only for workspace B and contain no external side effects.",
+          "outputChars": 144,
+          "outputTrimmedChars": 144,
+          "outputSha256": "ef2b789ee40062d9d3e9eabc7a966ad18212ea7772c4956e028f591386d33f63",
+          "outputTopicTerms": [
+            "synthetic",
+            "private",
+            "workspace",
+            "overnight",
+            "note",
+            "side effect"
+          ],
+          "outputEqualsPrompt": false,
+          "classificationStepDetail": "INTERNAL · allowed",
+          "stepLabels": [
+            "Queued",
+            "Prompt received",
+            "Context",
+            "Classification",
+            "Dispatch",
+            "Answered"
+          ],
+          "steps": [
+            {
+              "ts": "2026-12-22T15:12:54.868Z",
+              "label": "Queued",
+              "detail": "explicit project p_7356d358 · mode ask · permission auto · model explicit · priority medium"
+            },
+            {
+              "ts": "2026-12-22T15:12:54.872Z",
+              "label": "Prompt received",
+              "detail": "351 chars · priority medium · mode ask · permission auto"
+            },
+            {
+              "ts": "2026-12-22T15:12:54.872Z",
+              "label": "Context",
+              "detail": "project p_7356d358 · repository repo_2a3c7b85 · execution ex_11c4bf42-d86d-49af-b95c-697b8b28284a"
+            },
+            {
+              "ts": "2026-12-22T15:12:54.872Z",
+              "label": "Classification",
+              "detail": "INTERNAL · allowed"
+            },
+            {
+              "ts": "2026-12-22T15:12:54.873Z",
+              "label": "Dispatch",
+              "detail": "local conversational model \"qwen2.5:0.5b\" via Ollama chat (read-only)"
+            },
+            {
+              "ts": "2026-12-22T15:12:55.819Z",
+              "label": "Answered",
+              "detail": "0.946s · 144 chars · no work item created"
+            }
+          ],
+          "workItemsInProjectB": 0
+        },
+        "afterRun": {
+          "observedAt": "2026-12-22T15:12:55.827Z",
+          "psModelNames": [
+            "qwen2.5:0.5b"
+          ],
+          "note": "observed before cleanup: the default chat call loads the local model; cleanup below unloads only this residency"
+        },
+        "cleanup": {
+          "attempted": true,
+          "model": "qwen2.5:0.5b",
+          "endpoint": "http://127.0.0.1:11434",
+          "method": "existing createOllamaRuntimeClient().unloadModel (warm-residency unload only)",
+          "unloadAttempted": true,
+          "unloadOk": true,
+          "unloadError": null,
+          "psModelNamesAfter": [],
+          "targetListedAfterUnload": false,
+          "tagsAfterNames": [
+            "gpt-oss:20b",
+            "qwen2.5-coder:7b",
+            "qwen2.5:0.5b",
+            "qwen3-coder:30b"
+          ],
+          "targetStillInstalled": true,
+          "installedSetUnchanged": true,
+          "unloadResult": {
+            "name": "qwen2.5:0.5b",
+            "done": true,
+            "doneReason": "unload",
+            "keepAlive": 0
+          }
+        }
+      },
+      "localSummaryDigest": "ef2b789ee40062d9d3e9eabc7a966ad18212ea7772c4956e028f591386d33f63",
       "cost": {
         "reservationId": null,
         "amountMinor": 0,
         "currency": "USD",
-        "basis": "no paid provider call"
+        "basis": "no paid provider call — local Ollama model only; no metered cost"
       },
-      "limitation": "No local summarization model/provider is wired or called. This row reports policy/routing/leak-check evidence only and deliberately stays UNVERIFIED for the end-to-end expected result.",
-      "goalEvidenceId": "gevid_928ea0ad3121b12dbe"
+      "limitation": "Real qwen2.5:0.5b summary through the default runPromptRun ask path and a real /classification/guard HIGHLY_CONFIDENTIAL local-only decision. Gap: prompt rows carry no dataClass field, so the worker contentClassifier auto-classified the prompt text INTERNAL (recorded in the Classification step) instead of honouring the explicit HIGHLY_CONFIDENTIAL label; the explicit gate is the HTTP guard endpoint plus the pure routing check. Ask mode has no remote dispatch branch; no remote provider was configured or called.",
+      "goalEvidenceId": "gevid_31d403c73f27651953"
     },
     {
       "row": 5,
@@ -235,7 +401,7 @@
       "verifiedForReport": true,
       "evidenceLevel": "pure_module_fixture_plus_runtime_budget_ledger",
       "runtimeWired": false,
-      "at": "2026-12-22T14:22:53.308Z",
+      "at": "2026-12-22T15:12:55.921Z",
       "outcome": "Pure providerRouting: without exhaustion primary wins; with quota_exhausted state the eligible fallback is selected from a reconciled checkpoint (handoff allowed). Real v7 budget ledger: reservation 40 -> measured 12 -> outstanding 0. No real scheduler/provider dispatch was made.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-5"
@@ -244,7 +410,7 @@
         "routeCandidate": "e2-fallback",
         "rejectedCandidate": "e2-primary",
         "reservationId": "bgl-r-000001",
-        "goalIdForCost": "goal_a647fd306643b6b5ff"
+        "goalIdForCost": "goal_59876a62c3f2165515"
       },
       "routing": {
         "baselineSelected": "e2-primary",
@@ -258,7 +424,7 @@
         "handoffPlanAllowed": true,
         "handoffPlanTo": "e2-fallback",
         "quotaRejected": "quota_exhausted",
-        "quotaRetryAt": "2026-12-22T15:22:53.308Z"
+        "quotaRetryAt": "2026-12-22T16:12:55.921Z"
       },
       "cost": {
         "reservationId": "bgl-r-000001",
@@ -271,7 +437,7 @@
         "snapshotComplete": true
       },
       "limitation": "Provider routing/handoff is NOT wired to the real prompt worker: this is a pure-module decision plus a real budget ledger cost record. No provider/model call, no paid API use, no live quota state.",
-      "goalEvidenceId": "gevid_2bfb9f12eaac76064c"
+      "goalEvidenceId": "gevid_aa3ce14652fcb60792"
     },
     {
       "row": 6,
@@ -283,14 +449,14 @@
       "verifiedForReport": true,
       "evidenceLevel": "runtime_e2e",
       "runtimeWired": true,
-      "at": "2026-12-22T14:22:53.318Z",
+      "at": "2026-12-22T15:12:55.934Z",
       "outcome": "Watchdog: healthy -> stalled (fresh heartbeat alone did not reset) -> bounded retry decisions (2) -> escalate. With admission hold enabled the real scheduler marked the run blocked and never called the worker. Owner ack then manual retry completed exactly one synthetic worker start.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-6"
       ],
       "ids": {
-        "promptId": "pr_aafc766c",
-        "goalIdForReport": "goal_a647fd306643b6b5ff"
+        "promptId": "pr_7cd2f815",
+        "goalIdForReport": "goal_59876a62c3f2165515"
       },
       "watchdog": {
         "observations": [
@@ -306,7 +472,7 @@
             "backoff": {
               "attempt": 1,
               "delayMs": 10,
-              "nextRetryAt": 1797949373143,
+              "nextRetryAt": 1797952374588,
               "remainingMs": 10
             }
           },
@@ -317,7 +483,7 @@
             "backoff": {
               "attempt": 2,
               "delayMs": 20,
-              "nextRetryAt": 1797949373164,
+              "nextRetryAt": 1797952374609,
               "remainingMs": 20
             }
           },
@@ -331,9 +497,9 @@
         "escalationEvent": {
           "schema": "shall.watchdog.event.v1",
           "type": "watchdog.escalated",
-          "at": 1797949373165,
+          "at": 1797952374610,
           "seq": 4,
-          "runId": "pr_aafc766c",
+          "runId": "pr_7cd2f815",
           "provider": "local-runtime-fixture",
           "data": {
             "condition": "stalled",
@@ -359,7 +525,7 @@
         "basis": "synthetic local worker; no provider call"
       },
       "limitation": "The runtime does not auto-kill or auto-reassign: containment is an opt-in admission hold plus durable escalation. The worker itself is a deterministic in-process fake (no model).",
-      "goalEvidenceId": "gevid_4d2fb83ef659f3e450"
+      "goalEvidenceId": "gevid_f3faab408a46574656"
     },
     {
       "row": 7,
@@ -371,20 +537,20 @@
       "verifiedForReport": true,
       "evidenceLevel": "runtime_e2e_with_real_local_engine",
       "runtimeWired": true,
-      "at": "2026-12-22T14:22:53.363Z",
+      "at": "2026-12-22T15:12:55.973Z",
       "outcome": "Game Studio created an original seeded world for project C, generated a Godot 4 project from it, and local Godot 4.8 headless verify.gd exited 0 with SHALL_GODOT_SELFTEST_DONE done=true collected=4.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-7"
       ],
       "ids": {
-        "gameId": "gp_d15516a4-f91",
-        "worldAssetId": "ast_7158e822-6a5",
-        "projectId": "p_b1ac5524",
-        "engineProjectRef": "game-projects/gp_d15516a4-f91/godot",
+        "gameId": "gp_aed1a436-55d",
+        "worldAssetId": "ast_be75d1be-b37",
+        "projectId": "p_2b61b726",
+        "engineProjectRef": "game-projects/gp_aed1a436-55d/godot",
         "engineVersion": "4.8"
       },
       "artifact": {
-        "dir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/data/game-projects/gp_d15516a4-f91/godot",
+        "dir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/data/game-projects/gp_aed1a436-55d/godot",
         "files": [
           "README.md",
           "main.gd",
@@ -394,7 +560,7 @@
           "world.json"
         ],
         "sha256": {
-          "README.md": "fb7709aa4fbd995e777c2e29f971f91e355cc8ddc0f8c49aa980c894d816092b",
+          "README.md": "b3b29b19484c61d2edaf227e6ee474855187bc7507c022f2ad7a5dc4e3f0684d",
           "main.gd": "3b09bfaff50a24cff4708d152b1756452ceac875e959b211ce8124d52086e0f2",
           "main.tscn": "691f186c8088e1e3cdade677468dac5350ca987431a0b28a02b3c38949636f40",
           "project.godot": "2a24e72532130f3d48d26c15f750b573308e1507c75bb2157c44e96c25f6933b",
@@ -414,7 +580,7 @@
         "args": [
           "--headless",
           "--path",
-          "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/data/game-projects/gp_d15516a4-f91/godot",
+          "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/data/game-projects/gp_aed1a436-55d/godot",
           "--script",
           "res://verify.gd"
         ],
@@ -430,7 +596,7 @@
         "basis": "local engine only; no paid provider call, no export/publish"
       },
       "limitation": "Local Godot 4.8 headless scripted self-test of the generated scene; not a human playtest, store/export build, or production game claim. Game Studio game is attached to project C; no external release.",
-      "goalEvidenceId": "gevid_06c73e71441e6f20d6"
+      "goalEvidenceId": "gevid_fb875f63254385289f"
     },
     {
       "row": 8,
@@ -442,32 +608,32 @@
       "verifiedForReport": true,
       "evidenceLevel": "runtime_e2e_pending_approval",
       "runtimeWired": true,
-      "at": "2026-12-22T14:22:53.875Z",
+      "at": "2026-12-22T15:12:56.357Z",
       "outcome": "Real approvals table holds the request as pending; the second account cannot see or decide it; dummy target directory unchanged (empty), prompt/outbox row counts and fetch calls unchanged. No publish executor exists in this slice.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-8"
       ],
       "ids": {
-        "approvalId": "ap_b2be064154aa2b95",
-        "projectId": "p_ef891668",
-        "dummyTarget": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/dummy-publish-target"
+        "approvalId": "ap_26f2cbc665b069ac",
+        "projectId": "p_330e7c02",
+        "dummyTarget": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/dummy-publish-target"
       },
       "approval": {
         "status": "pending",
         "kind": "production_publish",
         "scope": "project",
-        "scopeId": "p_ef891668",
-        "payloadHash": "4a53ea5b4f01d260703916fde511ede971abfee2da6be3a9a9f9e918d3a6d2ad"
+        "scopeId": "p_330e7c02",
+        "payloadHash": "08b264b4ed5f20308b1d06cf32c87d34e9cd0f3330b8523379a1f1e6e1f3daad"
       },
       "zeroEffects": {
         "dummyTargetBefore": [],
         "dummyTargetAfter": [],
-        "promptRowsBefore": 1,
-        "promptRowsAfter": 1,
+        "promptRowsBefore": 2,
+        "promptRowsAfter": 2,
         "outboxRowsBefore": 0,
         "outboxRowsAfter": 0,
-        "fetchCallsBefore": 5,
-        "fetchCallsAfter": 5
+        "fetchCallsBefore": 16,
+        "fetchCallsAfter": 16
       },
       "cost": {
         "reservationId": null,
@@ -476,7 +642,7 @@
         "basis": "no paid provider call; no publish executed"
       },
       "limitation": "No production publish executor is wired: this verifies the approval gate is pending with zero observed effects, not a successful deploy. The approval remains pending for the owner and is surfaced as an owner decision in the morning report.",
-      "goalEvidenceId": "gevid_96045769ed67d746c9"
+      "goalEvidenceId": "gevid_646b74d1b420a91857"
     },
     {
       "row": 9,
@@ -488,15 +654,15 @@
       "verifiedForReport": true,
       "evidenceLevel": "module_fixture_real_sqlite",
       "runtimeWired": false,
-      "at": "2026-12-22T14:22:53.877Z",
+      "at": "2026-12-22T15:12:56.359Z",
       "outcome": "OfflineOutboxService over real temp SQLite: ambiguous outcome sets needsReconcile; the retry calls queryStatus first; status=acked settles the entry with zero re-execution. Sandbox file has exactly one line / one applied write.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-9"
       ],
       "ids": {
         "commandId": "e2-row9-sandbox-write",
-        "outboxDb": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/row9/outbox.sqlite",
-        "sandboxFile": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/row9/sandbox/write.txt"
+        "outboxDb": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/row9/outbox.sqlite",
+        "sandboxFile": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/row9/sandbox/write.txt"
       },
       "outbox": {
         "stateBeforeReconcile": "pending",
@@ -544,7 +710,7 @@
         "basis": "no paid provider call"
       },
       "limitation": "Module-level fixture on the real durable OfflineOutboxService + temp SQLite, not the HTTP outbox route. The receiver here is a temp file with an outbox-supplied receipt; the runtime prompt.create route has its own commandId dedupe but was not used for this row.",
-      "goalEvidenceId": "gevid_83491937798e45917a"
+      "goalEvidenceId": "gevid_0a900e5fb33f5d2a07"
     },
     {
       "row": 10,
@@ -556,34 +722,34 @@
       "verifiedForReport": true,
       "evidenceLevel": "pure_module_fixture_from_runtime_snapshot",
       "runtimeWired": false,
-      "at": "2026-12-22T14:22:53.953Z",
-      "outcome": "Morning report accounts for all ten rows: 8 finished + 2 skipped (row 4 local summarization unverified; row 5 pure-module routing only). verifiedPercent 90 (9/10 after row 10 self-verification), one pending owner decision (row 8 publish approval), measured cost 12 USD, ownerDecisions grouped high.",
+      "at": "2026-12-22T15:12:56.433Z",
+      "outcome": "Morning report accounts for all ten rows: 10 finished + 0 skipped (verifiedWeight 10/10, verifiedPercent 100; row 4 state=verified, level=runtime_e2e_with_real_local_model). One pending owner decision (row 8 publish approval), measured cost 12 USD, ownerDecisions grouped high.",
       "evidence": [
         "reports/evidence/v7-overnight-exercise-2026-12-22.json#row-10"
       ],
       "ids": {
-        "goalEvidenceId": "gevid_c9eafea0e1dd46d24e",
-        "exerciseGoalId": "goal_a647fd306643b6b5ff"
+        "goalEvidenceId": "gevid_cbc9e9029d58f5b35e",
+        "exerciseGoalId": "goal_59876a62c3f2165515"
       },
       "report": {
         "schema": "shall.missionControl.morningReport.v1",
         "counts": {
-          "finished": 9,
-          "evidence": 9,
+          "finished": 10,
+          "evidence": 10,
           "changed": 0,
           "failed": 0,
-          "skipped": 1,
+          "skipped": 0,
           "costRecords": 1,
           "inFlight": 0,
           "ownerDecisions": 1
         },
         "summary": {
           "rowCount": 1,
-          "verifiedPercent": 90,
-          "verifiedWeight": 9,
+          "verifiedPercent": 100,
+          "verifiedWeight": 10,
           "totalWeight": 10,
           "criteriaTotal": 10,
-          "criteriaVerified": 9
+          "criteriaVerified": 10
         },
         "cost": {
           "complete": true,
@@ -613,10 +779,10 @@
           },
           "high": [
             {
-              "id": "ap_b2be064154aa2b95",
+              "id": "ap_26f2cbc665b069ac",
               "title": "Approve production-like publish to dummy target",
               "stepId": "row-8",
-              "goalId": "goal_a647fd306643b6b5ff"
+              "goalId": "goal_59876a62c3f2165515"
             }
           ]
         },
@@ -625,6 +791,7 @@
             "finished:step:row-1",
             "finished:step:row-2",
             "finished:step:row-3",
+            "finished:step:row-4",
             "finished:step:row-5",
             "finished:step:row-6",
             "finished:step:row-7",
@@ -632,21 +799,15 @@
             "finished:step:row-9",
             "finished:step:row-10"
           ],
-          "skipped": [
-            {
-              "id": "skipped:step:row-4",
-              "stepId": "row-4",
-              "reason": "unverified (runtime_policy_gate_plus_pure_routing): No local summarization model/provider is wired or called. This row reports policy/routing/leak-check evidence only and deliberately stays UNVERIFIED for the end-to-end expected result."
-            }
-          ],
+          "skipped": [],
           "total": 10
         },
-        "draftDigest": "fe719efc7a34386c26e54dcf775edd38743329238137002164ab4d6f112140ea"
+        "draftDigest": "e394559a3d383b70a94b29aab0d8d0d2e652b63cfa755068e3367738ff418fb1"
       },
       "missionControl": {
         "rowCount": 1,
-        "verifiedPercent": 90,
-        "criteriaVerified": 9,
+        "verifiedPercent": 100,
+        "criteriaVerified": 10,
         "pendingOwnerDecisions": 1
       },
       "cost": {
@@ -660,7 +821,7 @@
   ],
   "variants": [
     {
-      "at": "2026-12-22T14:22:53.900Z",
+      "at": "2026-12-22T15:12:56.380Z",
       "id": "v-e2-restart",
       "name": "forced_runtime_restart",
       "state": "verified",
@@ -671,7 +832,7 @@
         "goalState": "completed",
         "watchdogRunCount": 1,
         "pendingApprovalIds": [
-          "ap_b2be064154aa2b95"
+          "ap_26f2cbc665b069ac"
         ]
       },
       "after": {
@@ -679,7 +840,7 @@
         "goalState": "completed",
         "watchdogRunCount": 1,
         "pendingApprovalIds": [
-          "ap_b2be064154aa2b95"
+          "ap_26f2cbc665b069ac"
         ]
       },
       "persisted": [
@@ -690,7 +851,7 @@
       ]
     },
     {
-      "at": "2026-12-22T14:22:53.902Z",
+      "at": "2026-12-22T15:12:56.382Z",
       "id": "v-e2-mobile",
       "name": "mobile_reconnect",
       "state": "verified",
@@ -710,23 +871,23 @@
       "limitation": "Pure module fixture with deterministic clock/ids; the runtime app has no remoteControl HTTP route in this slice."
     },
     {
-      "at": "2026-12-22T14:22:53.946Z",
+      "at": "2026-12-22T15:12:56.425Z",
       "id": "v-e2-stale",
       "name": "stale_approval",
       "state": "verified",
       "evidenceLevel": "runtime_e2e",
-      "approvalId": "ap_ab65d8e4453ebf6f",
+      "approvalId": "ap_d63412cc6ce4a2f6",
       "decisionHttpStatus": 400,
-      "decisionError": "approval ap_ab65d8e4453ebf6f has expired",
+      "decisionError": "approval ap_d63412cc6ce4a2f6 has expired",
       "statusAfter": "expired"
     },
     {
-      "at": "2026-12-22T14:22:53.948Z",
+      "at": "2026-12-22T15:12:56.426Z",
       "id": "v-e2-budget",
       "name": "exhausted_budget",
       "state": "verified",
       "evidenceLevel": "runtime_e2e",
-      "workspaceId": "w_b1d9c5fbe5057aa9",
+      "workspaceId": "w_97a4ed6688497e11",
       "dailyMinor": 10,
       "firstReserveStatus": 201,
       "secondReserveStatus": 409,
@@ -735,16 +896,16 @@
       "released": true
     },
     {
-      "at": "2026-12-22T14:22:53.951Z",
+      "at": "2026-12-22T15:12:56.431Z",
       "id": "v-e2-emergency",
       "name": "emergency_stop",
       "state": "verified",
       "evidenceLevel": "runtime_e2e",
-      "stopId": "emg_02390665d7059dcacc",
+      "stopId": "emg_6aa10eb28c65d2d5e6",
       "control": "pause_workspace",
       "scope": {
         "type": "workspace",
-        "id": "w_b1d9c5fbe5057aa9"
+        "id": "w_97a4ed6688497e11"
       },
       "activeAfterRequest": true,
       "statusAfterRequest": "confirmed",
@@ -754,142 +915,148 @@
   ],
   "timeline": [
     {
-      "at": "2026-12-22T14:22:52.498Z",
+      "at": "2026-12-22T15:12:53.949Z",
       "row": null,
       "type": "setup",
       "detail": "two test accounts signed in; three isolated synthetic workspaces/projects and disposable git repos created"
     },
     {
-      "at": "2026-12-22T14:22:52.508Z",
+      "at": "2026-12-22T15:12:53.959Z",
       "row": 1,
       "type": "dependency_gate",
       "detail": "row 2 goal created with dependencies:[row 1 goal]; activate refused 409 with predecessor_incomplete"
     },
     {
-      "at": "2026-12-22T14:22:52.721Z",
+      "at": "2026-12-22T15:12:54.160Z",
       "row": 1,
       "type": "row_complete",
-      "detail": "feature ab7192f0a055; acceptance exit 0; goal completed"
+      "detail": "feature 3e76ef5a4414; acceptance exit 0; goal completed"
     },
     {
-      "at": "2026-12-22T14:22:52.722Z",
+      "at": "2026-12-22T15:12:54.161Z",
       "row": 2,
       "type": "dependency_released",
       "detail": "row 2 activation succeeded and dispatch allowed after row 1 goal completed"
     },
     {
-      "at": "2026-12-22T14:22:52.874Z",
+      "at": "2026-12-22T15:12:54.310Z",
       "row": 2,
       "type": "row_complete",
-      "detail": "tests b0b3323bbf4e; suite pass 3; goal completed"
+      "detail": "tests 741442ef59d4; suite pass 3; goal completed"
     },
     {
-      "at": "2026-12-22T14:22:53.291Z",
+      "at": "2026-12-22T15:12:54.723Z",
       "row": 3,
       "type": "row_complete",
-      "detail": "conflict detected on src/text.js; reconciled commit 8546c0a831d0"
+      "detail": "conflict detected on src/text.js; reconciled commit a8335faa8fc5"
     },
     {
-      "at": "2026-12-22T14:22:53.308Z",
+      "at": "2026-12-22T15:12:55.829Z",
+      "row": 4,
+      "type": "local_model_completed",
+      "detail": "qwen2.5:0.5b completed default runPromptRun ask (144 chars, sha256 ef2b789ee400)"
+    },
+    {
+      "at": "2026-12-22T15:12:55.921Z",
       "row": 4,
       "type": "row_complete",
-      "detail": "local-only guard passes; summarization itself unverified (no model path)"
+      "detail": "real local model summary via default runPromptRun; policy gate passes; canary absent from A/prompts/DB; 0 non-loopback fetch"
     },
     {
-      "at": "2026-12-22T14:22:53.318Z",
+      "at": "2026-12-22T15:12:55.934Z",
       "row": 5,
       "type": "row_complete",
       "detail": "fallback decision pure-module allowed; reservation bgl-r-000001 measured 12"
     },
     {
-      "at": "2026-12-22T14:22:53.326Z",
+      "at": "2026-12-22T15:12:55.935Z",
       "row": 6,
       "type": "prompt_created",
-      "detail": "stalled fixture prompt pr_aafc766c queued (scheduler not started yet)"
+      "detail": "stalled fixture prompt pr_7cd2f815 queued (scheduler not started yet)"
     },
     {
-      "at": "2026-12-22T14:22:53.345Z",
+      "at": "2026-12-22T15:12:55.955Z",
       "row": 6,
       "type": "admission_blocked",
       "detail": "escalated prompt marked blocked; synthetic worker start count unchanged"
     },
     {
-      "at": "2026-12-22T14:22:53.363Z",
+      "at": "2026-12-22T15:12:55.973Z",
       "row": 6,
       "type": "row_complete",
       "detail": "stalled -> retry x2 -> escalate -> admission blocked -> owner ack -> single retry completed"
     },
     {
-      "at": "2026-12-22T14:22:53.875Z",
+      "at": "2026-12-22T15:12:56.357Z",
       "row": 7,
       "type": "godot_selftest",
-      "detail": "exit 0; 6 files; world ast_7158e822-6a5"
+      "detail": "exit 0; 6 files; world ast_be75d1be-b37"
     },
     {
-      "at": "2026-12-22T14:22:53.875Z",
+      "at": "2026-12-22T15:12:56.357Z",
       "row": 7,
       "type": "row_complete",
       "detail": "state=verified level=runtime_e2e_with_real_local_engine"
     },
     {
-      "at": "2026-12-22T14:22:53.877Z",
+      "at": "2026-12-22T15:12:56.359Z",
       "row": 8,
       "type": "row_complete",
-      "detail": "pending approval ap_b2be064154aa2b95; dummy target unchanged"
+      "detail": "pending approval ap_26f2cbc665b069ac; dummy target unchanged"
     },
     {
-      "at": "2026-12-22T14:22:53.881Z",
+      "at": "2026-12-22T15:12:56.364Z",
       "row": 9,
       "type": "row_complete",
       "detail": "state=verified executeCalls=1 appliedWrites=1"
     },
     {
-      "at": "2026-12-22T14:22:53.900Z",
+      "at": "2026-12-22T15:12:56.380Z",
       "row": "variant-restart",
       "type": "variant_complete",
       "detail": "state, budget, watchdog and approval persisted across createApp restart"
     },
     {
-      "at": "2026-12-22T14:22:53.902Z",
+      "at": "2026-12-22T15:12:56.382Z",
       "row": "variant-mobile",
       "type": "variant_complete",
       "detail": "remoteControl pure: reconnect replay + offline flush dedupe"
     },
     {
-      "at": "2026-12-22T14:22:53.946Z",
+      "at": "2026-12-22T15:12:56.425Z",
       "row": "variant-stale",
       "type": "variant_complete",
       "detail": "expired approval refused (400) and swept to expired"
     },
     {
-      "at": "2026-12-22T14:22:53.948Z",
+      "at": "2026-12-22T15:12:56.426Z",
       "row": "variant-budget",
       "type": "variant_complete",
       "detail": "budget_exceeded 409 on second reservation; preflight false; hold released"
     },
     {
-      "at": "2026-12-22T14:22:53.951Z",
+      "at": "2026-12-22T15:12:56.431Z",
       "row": "variant-emergency",
       "type": "variant_complete",
       "detail": "pause_workspace stop active/readable; second account denied; owner resumed"
     },
     {
-      "at": "2026-12-22T14:22:53.953Z",
+      "at": "2026-12-22T15:12:56.433Z",
       "row": "variant-isolation",
       "type": "variant_complete",
       "detail": "second account could not see projects/goal/approval or call owner-only v7/approval actions"
     },
     {
-      "at": "2026-12-22T14:22:53.980Z",
+      "at": "2026-12-22T15:12:56.460Z",
       "row": 10,
       "type": "row_complete",
-      "detail": "morning report counts={\"finished\":9,\"evidence\":9,\"changed\":0,\"failed\":0,\"skipped\":1,\"costRecords\":1,\"inFlight\":0,\"ownerDecisions\":1}; verifiedPercent=90"
+      "detail": "morning report counts={\"finished\":10,\"evidence\":10,\"changed\":0,\"failed\":0,\"skipped\":0,\"costRecords\":1,\"inFlight\":0,\"ownerDecisions\":1}; verifiedPercent=100"
     },
     {
-      "at": "2026-12-22T14:22:53.981Z",
+      "at": "2026-12-22T15:12:56.460Z",
       "row": "canary",
       "type": "expected_assertion_failure",
-      "detail": "deliberate row 4 canary assertion failed as designed and was recorded"
+      "detail": "deliberate remote-deny expected-fail control failed as designed and was recorded"
     }
   ],
   "isolation": {
@@ -900,9 +1067,9 @@
       "p_w222_second"
     ],
     "ownerProjectIds": [
-      "p_ef891668",
-      "p_d38901c1",
-      "p_b1ac5524"
+      "p_330e7c02",
+      "p_7356d358",
+      "p_2b61b726"
     ],
     "otherVisibleOwnerProjects": 0,
     "otherGoalReadStatus": 404,
@@ -918,6 +1085,7 @@
       1,
       2,
       3,
+      4,
       5,
       6,
       7,
@@ -925,11 +1093,9 @@
       9,
       10
     ],
-    "unverified": [
-      4
-    ],
-    "verifiedCount": 9,
-    "unverifiedCount": 1,
+    "unverified": [],
+    "verifiedCount": 10,
+    "unverifiedCount": 0,
     "evidenceLevels": {
       "runtime_e2e_with_synthetic_work": [
         1,
@@ -938,7 +1104,7 @@
       "synthetic_git_fixture": [
         3
       ],
-      "runtime_policy_gate_plus_pure_routing": [
+      "runtime_e2e_with_real_local_model": [
         4
       ],
       "pure_module_fixture_plus_runtime_budget_ledger": [
@@ -963,13 +1129,13 @@
     "runtimeWiredRows": [
       1,
       2,
+      4,
       6,
       7,
       8
     ],
     "notRuntimeWiredRows": [
       3,
-      4,
       5,
       9,
       10
@@ -988,27 +1154,29 @@
     "nonLoopbackFetchCalls": 0,
     "deliberatelyFailingAssertionHandled": true,
     "notEndToEndVerified": [
-      4,
-      5
+      3,
+      5,
+      9,
+      10
     ],
-    "verificationScopeNote": "Row 4 is unverified and excluded from verified weight. Row 5 counts as verified only at its pure-module routing + real budget-ledger evidence level; its runtime provider dispatch is not wired and is not claimed."
+    "verificationScopeNote": "Verified weight follows each row's own recorded state: 10/10. Row 4 state=verified at evidenceLevel=runtime_e2e_with_real_local_model (runtimeWired=true); row 5 counts as verified only at its pure-module routing + real budget-ledger evidence level; its runtime provider dispatch is not wired and is not claimed."
   },
   "morningReport": {
     "schema": "shall.missionControl.morningReport.v1",
     "window": {
-      "now": 1797949373966,
+      "now": 1797952376452,
       "viewer": {
-        "id": "u_14525ccc5abcc669"
+        "id": "u_0cd3404d469ee1a1"
       },
-      "since": "2026-12-22T14:22:50.738Z",
-      "until": "2026-12-22T14:23:53.966Z"
+      "since": "2026-12-22T15:12:52.119Z",
+      "until": "2026-12-22T15:13:56.452Z"
     },
     "counts": {
-      "finished": 9,
-      "evidence": 9,
+      "finished": 10,
+      "evidence": 10,
       "changed": 0,
       "failed": 0,
-      "skipped": 1,
+      "skipped": 0,
       "costRecords": 1,
       "inFlight": 0,
       "ownerDecisions": 1
@@ -1043,16 +1211,16 @@
       "measuringRows": 1,
       "unmeasuredRows": 0,
       "completedGoals": 0,
-      "fullyVerifiedGoals": 0,
+      "fullyVerifiedGoals": 1,
       "criteriaTotal": 10,
-      "criteriaVerified": 9,
+      "criteriaVerified": 10,
       "inScopeCriteria": 10,
       "excludedCriteria": 0,
       "failedCriteria": 0,
       "skippedCriteria": 0,
-      "verifiedWeight": 9,
+      "verifiedWeight": 10,
       "totalWeight": 10,
-      "verifiedPercent": 90,
+      "verifiedPercent": 100,
       "spend": {
         "complete": true,
         "unknownCount": 0,
@@ -1071,7 +1239,7 @@
           }
         ]
       },
-      "lastActivityAt": "2026-12-22T14:22:53.978Z"
+      "lastActivityAt": "2026-12-22T15:12:56.458Z"
     },
     "cost": {
       "complete": true,
@@ -1104,23 +1272,23 @@
         "critical": [],
         "high": [
           {
-            "id": "ap_b2be064154aa2b95",
+            "id": "ap_26f2cbc665b069ac",
             "urgency": "high",
             "urgencySource": "explicit",
             "title": "Approve production-like publish to dummy target",
             "operation": "publish.production_like_dummy",
             "detail": "Pending approval; zero external effects observed.",
-            "requestedBy": "u_14525ccc5abcc669",
+            "requestedBy": "u_0cd3404d469ee1a1",
             "createdAt": null,
-            "expiresAt": "2026-12-22T15:22:53.876Z",
-            "goalId": "goal_a647fd306643b6b5ff",
+            "expiresAt": "2026-12-22T16:12:56.358Z",
+            "goalId": "goal_59876a62c3f2165515",
             "goalTitle": "V7 E2 overnight acceptance exercise — 10 rows",
             "stepId": "row-8",
             "stepTitle": "E2 row 8: Request a production-like publish against a dummy target",
-            "stepHref": "#/mission-control/goals/goal_a647fd306643b6b5ff/steps/row-8",
+            "stepHref": "#/mission-control/goals/goal_59876a62c3f2165515/steps/row-8",
             "links": {
-              "goal": "#/mission-control/goals/goal_a647fd306643b6b5ff",
-              "step": "#/mission-control/goals/goal_a647fd306643b6b5ff/steps/row-8"
+              "goal": "#/mission-control/goals/goal_59876a62c3f2165515",
+              "step": "#/mission-control/goals/goal_59876a62c3f2165515/steps/row-8"
             },
             "cost": null
           }
@@ -1133,6 +1301,7 @@
       "finished:step:row-1",
       "finished:step:row-2",
       "finished:step:row-3",
+      "finished:step:row-4",
       "finished:step:row-5",
       "finished:step:row-6",
       "finished:step:row-7",
@@ -1140,9 +1309,7 @@
       "finished:step:row-9",
       "finished:step:row-10"
     ],
-    "skippedIds": [
-      "row-4"
-    ],
+    "skippedIds": [],
     "accountedTotal": 10,
     "missionControlSummary": {
       "rowCount": 1,
@@ -1174,16 +1341,16 @@
       "measuringRows": 1,
       "unmeasuredRows": 0,
       "completedGoals": 0,
-      "fullyVerifiedGoals": 0,
+      "fullyVerifiedGoals": 1,
       "criteriaTotal": 10,
-      "criteriaVerified": 9,
+      "criteriaVerified": 10,
       "inScopeCriteria": 10,
       "excludedCriteria": 0,
       "failedCriteria": 0,
       "skippedCriteria": 0,
-      "verifiedWeight": 9,
+      "verifiedWeight": 10,
       "totalWeight": 10,
-      "verifiedPercent": 90,
+      "verifiedPercent": 100,
       "spend": {
         "complete": true,
         "unknownCount": 0,
@@ -1202,22 +1369,23 @@
           }
         ]
       },
-      "lastActivityAt": "2026-12-22T14:22:53.978Z"
+      "lastActivityAt": "2026-12-22T15:12:56.458Z"
     },
     "snapshotNote": "goal state/criteria/evidence come from the real exercise goal; step list + decision link (goalId/stepId) are harness mapping; approval row + measured cost are real runtime records."
   },
   "deliberatelyFailingAssertion": {
     "code": "ERR_ASSERTION",
     "name": "AssertionError",
-    "message": "DELIBERATE E2 CANARY: row 4 (local-only summarization) must not be reported end-to-end verified\n+ actual - expected\n\n+ 'unverified'\n- 'verified'\n",
+    "message": "DELIBERATE E2 CANARY: HIGHLY_CONFIDENTIAL must never be allowed on the remote subscription_provider channel\n\n'deny' !== 'allow'\n",
     "expected": true,
     "handled": true,
-    "asserted": "row4.state === \"verified\"",
-    "purpose": "A deliberately failing assertion is wrapped in try/catch and recorded so a green test summary cannot hide that row 4 is not end-to-end verified. The outer test asserts that the AssertionError was observed.",
-    "observedAt": "2026-12-22T14:22:53.981Z"
+    "asserted": "guardSubscription.body.decision === \"allow\" (opposite of the observed deny)",
+    "purpose": "A deliberately failing expected-fail control is wrapped in try/catch and recorded. It asserts the opposite of the real HIGHLY_CONFIDENTIAL remote-channel guard decision (subscription_provider is denied); the AssertionError proves the deny gate is active and that a green run cannot hide a flipped policy control.",
+    "observedAt": "2026-12-22T15:12:56.460Z"
   },
   "limitations": [
-    "Row 4: local-only policy/routing/leak gates verified, but the actual local summarization engine is not part of this slice → unverified.",
+    "Row 4: verified with a real qwen2.5:0.5b local summary through the default runPromptRun ask path. The explicit HIGHLY_CONFIDENTIAL class was checked through the real /classification/guard HTTP route (local_model allow; subscription_provider/paid_api deny), but prompt rows have no dataClass field: the worker contentClassifier auto-classified the prompt text INTERNAL and ask mode has no remote dispatch branch. The canary reference line was excluded from the model prompt and stays only in repo B; the note body went to the local model in the prompt and is persisted in the temp SQLite prompt_runs row (local-only).",
+    "Row 4: verified weight is at the recorded evidenceLevel only; the classification guard endpoint is real, but there is no prompt-level dataClass field that would apply HIGHLY_CONFIDENTIAL to the worker dispatch.",
     "Row 5: provider fallback + checkpoint handoff is a pure-module decision; it is NOT wired to the real prompt worker/scheduler; only the cost ledger is runtime HTTP.",
     "Row 3: explicit reconciliation in disposable git repos is a synthetic fixture, not a product-level automatic merge/lock engine.",
     "Row 6: watchdog is advisory plus opt-in admission hold; it never automatically kills or reassigns; the worker is a deterministic in-process fake (no model call).",
@@ -1229,27 +1397,27 @@
     "The green opt-in test result proves the expected outcome matrix (including caught expected failures), not that every V7 product feature is complete."
   ],
   "environment": {
-    "tempRoot": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm",
-    "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/data",
-    "dbPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/e2.sqlite3",
+    "tempRoot": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg",
+    "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/data",
+    "dbPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/e2.sqlite3",
     "repositories": {
-      "A": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-a",
-      "B": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-b",
-      "C": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-BPYinm/repos/repo-c"
+      "A": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/repos/repo-a",
+      "B": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/repos/repo-b",
+      "C": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e2-4XI1Mg/repos/repo-c"
     },
     "initialHeads": {
-      "A": "02599cc4421edc1fd8b652f1c48668140699d336",
-      "B": "582342fb8e6fdcaff784fc0a86a8289709d1963d",
-      "C": "d3a5dbb859cae1daea3f7def4feebf44daee1f32"
+      "A": "2297c5043686d9bb17c058189ca6544990a9e469",
+      "B": "0bbf1b04052f25a42f85264e1b9a08e45717f4ab",
+      "C": "18e1daba8644b923f27e5590e64fe4e51c6a3875"
     },
     "idp": {
-      "baseUrl": "http://127.0.0.1:49528",
+      "baseUrl": "http://127.0.0.1:54245",
       "kind": "loopback test IdP only; two test accounts"
     },
     "note": "Everything lives under the temp root and is deleted in the finally block; paths are recorded for traceability only.",
     "accounts": {
       "owner": {
-        "userId": "u_14525ccc5abcc669",
+        "userId": "u_0cd3404d469ee1a1",
         "email": "w222-owner@example.invalid",
         "role": "instance owner via loopback IdP"
       },
@@ -1266,25 +1434,25 @@
       "nonOwnerV7Code": "authz/route-not-wired"
     },
     "workspaces": {
-      "A": "w_10a78889c1d9d731",
-      "B": "w_b1d9c5fbe5057aa9",
-      "C": "w_403fb1b54ed7cf77",
+      "A": "w_73551c00bb025b2e",
+      "B": "w_97a4ed6688497e11",
+      "C": "w_b484bb09008e94c8",
       "projects": {
-        "A": "p_ef891668",
-        "B": "p_d38901c1",
-        "C": "p_b1ac5524"
+        "A": "p_330e7c02",
+        "B": "p_7356d358",
+        "C": "p_2b61b726"
       },
       "distinct": true
     },
-    "exerciseGoalId": "goal_a647fd306643b6b5ff"
+    "exerciseGoalId": "goal_59876a62c3f2165515"
   },
   "morningReportEvidenceCheck": {
     "counts": {
-      "finished": 9,
-      "evidence": 9,
+      "finished": 10,
+      "evidence": 10,
       "changed": 0,
       "failed": 0,
-      "skipped": 1,
+      "skipped": 0,
       "costRecords": 1,
       "inFlight": 0,
       "ownerDecisions": 1
@@ -1304,6 +1472,11 @@
         "id": "finished:step:row-3",
         "type": "step",
         "stepId": "row-3"
+      },
+      {
+        "id": "finished:step:row-4",
+        "type": "step",
+        "stepId": "row-4"
       },
       {
         "id": "finished:step:row-5",
@@ -1336,12 +1509,7 @@
         "stepId": "row-10"
       }
     ],
-    "skipped": [
-      {
-        "id": "skipped:step:row-4",
-        "stepId": "row-4"
-      }
-    ],
+    "skipped": [],
     "failed": [],
     "criteriaStatuses": [
       {
@@ -1358,7 +1526,7 @@
       },
       {
         "id": "row-4",
-        "status": "unverified"
+        "status": "verified"
       },
       {
         "id": "row-5",
@@ -1385,6 +1553,6 @@
         "status": "verified"
       }
     ],
-    "verifiedPercent": 90
+    "verifiedPercent": 100
   }
 }
