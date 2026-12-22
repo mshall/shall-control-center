@@ -1,0 +1,1130 @@
+// V7.1 P0-03 — runtime wiring for the unified execution policy decision core.
+//
+// This module is the additive runtime bridge around `packages/shall-product/
+// src/executionPolicy.js`. It persists the owner's scoped policy rules,
+// time-bound Full Admin grants, exact-operation approvals and the account
+// revision in ONE `workforce_settings` row (no migration), and derives the
+// facts for `evaluateExecution` from live DB rows at prompt admission and
+// again immediately before prompt dispatch / retry (and mobile inbox execute,
+// which goes through the same admission route).
+//
+// Persistent state key: workforce_settings['v7.executionPolicy.state.v1'].
+// Integrity: sha256 over the canonical (sorted-key) state document. A tampered
+// or malformed row is corrupt and fails closed (evaluation denies, owner
+// routes answer 503).
+//
+// Activation:
+//   - OFF by default (SHALL_V7_EXECUTION_POLICY=1 / createApp option
+//     `v7ExecutionPolicy:true` turns it on);
+//   - any owner write through /api/v1/v7/policy/* also activates it by
+//     persisting the state row;
+//   - with the flag ON and no persisted state the default owner policy applies:
+//     the state is mounted to the instance-owner account, no rules/grants/
+//     approvals exist, and only the owner's own account/workspace/project
+//     membership can pass. Foreign accounts/workspaces are denied.
+
+import { createHash, randomBytes } from 'node:crypto';
+import { classifyContent } from '@shall/shall-classification';
+import {
+  addPolicyRule,
+  grantFullAdmin,
+  revokeGrant,
+  issueApproval,
+  revokeApproval,
+  consumeApproval,
+  switchAccount,
+  createApprovalSnapshot,
+  createExecutionPolicyState,
+  evaluateExecution,
+  computeOperationDigest,
+  executionStableStringify,
+  EXECUTION_ACTIONS,
+  EXECUTION_CLASSIFICATION_RANK,
+  EXECUTION_POLICY_DECISION_SCHEMA,
+  ExecutionPolicyError,
+  FULL_ADMIN_GRANTABLE_ACTIONS,
+} from '../../../packages/shall-product/src/executionPolicy.js';
+
+export const V7_EXECUTION_POLICY_STATE_KEY = 'v7.executionPolicy.state.v1';
+export const V7_EXECUTION_POLICY_STATE_SCHEMA = 'shall.v7.executionPolicyRuntime.state.v1';
+export const V7_EXECUTION_POLICY_STATE_VERSION = 1;
+export const V7_EXECUTION_POLICY_STATUS_SCHEMA = 'shall.v7.executionPolicyRuntime.status.v1';
+
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const sha256Hex = (text) => createHash('sha256').update(String(text), 'utf8').digest('hex');
+
+const ORG_ROLE_TO_EXECUTION_ROLE = Object.freeze({
+  platform_admin: 'owner',
+  org_owner: 'owner',
+  org_admin: 'editor',
+  engineering_director: 'editor',
+  project_admin: 'editor',
+  engineer: 'editor',
+  reviewer: 'editor',
+  deployment_approver: 'editor',
+  observer: 'viewer',
+});
+
+const ORG_ROLE_TO_ACCOUNT_ROLE = Object.freeze({
+  platform_admin: 'account_owner',
+  org_owner: 'account_owner',
+  org_admin: 'account_admin',
+  engineering_director: 'account_admin',
+  project_admin: 'account_admin',
+  engineer: 'account_member',
+  reviewer: 'account_member',
+  deployment_approver: 'account_member',
+  observer: 'account_member',
+});
+
+const EXECUTION_INPUT_KEYS = Object.freeze(['public', 'internal', 'confidential', 'highly_confidential', 'unknown']);
+const OUTPUT_CLASSES = new Set(EXECUTION_INPUT_KEYS);
+const SOURCE_CLASS_TO_EXECUTION = Object.freeze({
+  public: 'public',
+  internal: 'internal',
+  confidential: 'confidential',
+  highly_confidential: 'highly_confidential',
+  'highly-confidential': 'highly_confidential',
+  restricted: 'unknown',
+  unknown: 'unknown',
+});
+
+function failRuntime(code, message, status = 400) {
+  const error = new Error(message);
+  error.code = code;
+  error.status = status;
+  return error;
+}
+
+/** Map a legacy shall-classification value to the execution classification levels. */
+export function mapExecutionClassification(value) {
+  if (typeof value !== 'string') return null;
+  const raw = value.trim().toLowerCase();
+  if (OUTPUT_CLASSES.has(raw)) return raw;
+  return SOURCE_CLASS_TO_EXECUTION[raw] ?? null;
+}
+
+function maxRankClass(a, b) {
+  const ra = EXECUTION_CLASSIFICATION_RANK[a] ?? 0;
+  const rb = EXECUTION_CLASSIFICATION_RANK[b] ?? 0;
+  return rb > ra ? b : a;
+}
+
+/** The prompt→action mapping. Execute/autonomous prompts are state-changing. */
+export function executionActionForMode(mode) {
+  return ['execute', 'autonomous'].includes(String(mode ?? '')) ? 'execute' : 'read';
+}
+
+function parseMeta(promptRow) {
+  try {
+    const parsed = JSON.parse(promptRow?.metadata_json ?? '{}');
+    return isRecord(parsed) ? parsed : {};
+  } catch { return {}; }
+}
+
+/** Classification is never lowered: max(classifyContent(prompt), declared metadata). */
+function resolveClassification(promptRow) {
+  let result = mapExecutionClassification(classifyContent(String(promptRow?.prompt_text ?? ''))) ?? 'internal';
+  const meta = parseMeta(promptRow);
+  const declared = [];
+  if (isRecord(meta.egress) && meta.egress.classification !== undefined) declared.push(meta.egress.classification);
+  if (meta.egressClassification !== undefined) declared.push(meta.egressClassification);
+  if (meta.dataClass !== undefined) declared.push(meta.dataClass);
+  if (isRecord(meta.executionPolicy) && meta.executionPolicy.classification !== undefined) declared.push(meta.executionPolicy.classification);
+  for (const raw of declared) {
+    const mapped = mapExecutionClassification(raw);
+    if (mapped === null) { result = 'unknown'; continue; }
+    result = maxRankClass(result, mapped);
+  }
+  return result;
+}
+
+/** Cost facts: default `included` (local Ollama / existing subscription CLI have no marginal price). */
+function resolveCost(promptRow) {
+  const meta = parseMeta(promptRow);
+  const declared = isRecord(meta.executionPolicy) && isRecord(meta.executionPolicy.cost) ? meta.executionPolicy.cost : null;
+  if (!declared) return { basis: 'included', amountMinor: 0 };
+  const out = { basis: declared.basis };
+  for (const key of ['amountMinor', 'currency', 'ceilingMinor', 'paidPermission', 'unattendedPaidPermission']) {
+    if (declared[key] !== undefined) out[key] = declared[key];
+  }
+  return out;
+}
+
+function resolveUnattended(promptRow, boundary) {
+  if (boundary === 'night_shift') return true;
+  const meta = parseMeta(promptRow);
+  return isRecord(meta.executionPolicy) && meta.executionPolicy.unattended === true;
+}
+
+/**
+ * Immutable operation identity for a prompt. Revision = attempt number (1-based).
+ * `next: true` is the attempt that a claim WILL create (admission / approval
+ * issuance for a prompt that is not currently running); `next: false` is the
+ * current (already claimed) attempt.
+ */
+function promptOperation(promptRow, { next = false } = {}) {
+  const mode = String(promptRow?.mode ?? 'ask');
+  const action = executionActionForMode(mode);
+  const attempts = Number(promptRow?.attempts ?? 0) || 0;
+  const revision = next ? Math.max(1, attempts + 1) : Math.max(1, attempts);
+  const details = {
+    promptId: promptRow.id,
+    projectId: promptRow.project_id,
+    mode,
+    promptSha256: sha256Hex(String(promptRow?.prompt_text ?? '')),
+    permissionMode: String(promptRow?.permission_mode ?? 'auto'),
+  };
+  return { action, operationId: `prompt-run:${promptRow.id}`, revision, details };
+}
+
+function integrityOf(bare) {
+  return `sha256:${sha256Hex(executionStableStringify(bare))}`;
+}
+
+function publicDecision(decision) {
+  if (!isRecord(decision)) return null;
+  return {
+    schema: decision.schema ?? EXECUTION_POLICY_DECISION_SCHEMA,
+    decision: decision.decision,
+    allowed: decision.allowed === true,
+    code: decision.code,
+    reasons: Array.isArray(decision.reasons)
+      ? decision.reasons.slice(0, 20).map((reason) => ({ code: reason.code, message: reason.message, ...(reason.detail !== undefined ? { detail: reason.detail } : {}) }))
+      : [],
+    obligations: Array.isArray(decision.obligations) ? decision.obligations.slice(0, 10) : [],
+    boundary: decision.boundary ?? null,
+    action: decision.action ?? null,
+    category: decision.category ?? null,
+    principalId: decision.principalId ?? null,
+    accountId: decision.accountId ?? null,
+    workspaceId: decision.workspaceId ?? null,
+    projectId: decision.projectId ?? null,
+    operationId: decision.operationId ?? null,
+    operationRevision: decision.operationRevision ?? null,
+    operationDigest: decision.operationDigest ?? null,
+    classification: decision.classification ?? null,
+    destinationId: decision.destinationId ?? null,
+    destinationLocality: decision.destinationLocality ?? null,
+    costBasis: decision.costBasis ?? null,
+    costAmountMinor: decision.costAmountMinor ?? null,
+    costCeilingMinor: decision.costCeilingMinor ?? null,
+    unattended: decision.unattended ?? null,
+    grantId: decision.grantId ?? null,
+    grantExpiresAt: decision.grantExpiresAt ?? null,
+    approvalId: decision.approvalId ?? null,
+    approvalExpiresAt: decision.approvalExpiresAt ?? null,
+    evaluatedAt: decision.evaluatedAt ?? null,
+  };
+}
+
+/**
+ * @param {object} options
+ * @param {object} options.db             canonical store handle
+ * @param {() => number|Date|string} [options.now] injected clock
+ * @param {boolean} [options.enabled]     explicit flag (SHALL_V7_EXECUTION_POLICY=1)
+ * @param {string} options.ownerUserId    the server-bound instance owner user id
+ * @param {() => (string|null)} [options.ownerAccountId]
+ * @param {() => boolean} [options.authGateEnabled]
+ */
+export function createV7ExecutionPolicyRuntime({
+  db,
+  now = () => Date.now(),
+  enabled = false,
+  ownerUserId,
+  ownerAccountId = null,
+  authGateEnabled = () => false,
+} = {}) {
+  if (!db || typeof db.prepare !== 'function') throw new Error('createV7ExecutionPolicyRuntime requires a database');
+  if (typeof ownerUserId !== 'string' || !ownerUserId) throw new Error('createV7ExecutionPolicyRuntime requires the instance owner user id');
+  const flagEnabled = enabled === true;
+  const authOn = () => { try { return authGateEnabled() === true; } catch { return true; } };
+
+  function nowMs() {
+    let value;
+    try { value = typeof now === 'function' ? now() : now; } catch { throw failRuntime('execution_policy/clock-error', 'the execution policy clock is unavailable', 500); }
+    if (value instanceof Date) value = value.getTime();
+    if (typeof value === 'string') value = Date.parse(value);
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw failRuntime('execution_policy/clock-error', 'the execution policy clock returned an invalid time', 500);
+    return value;
+  }
+  const nowIso = () => new Date(nowMs()).toISOString();
+
+  /* ------------------------------------------------------------------ */
+  /* Durable state (one workforce_settings row, sha256 integrity)        */
+  /* ------------------------------------------------------------------ */
+
+  const resolvedOwnerAccountId = () => {
+    try {
+      if (typeof ownerAccountId === 'function') {
+        const value = ownerAccountId();
+        if (typeof value === 'string' && value) return value;
+      }
+      const row = db.prepare('SELECT id FROM shall_accounts WHERE user_id = ?').get(ownerUserId)?.id ?? null;
+      if (row) return row;
+      // Legacy auth-unconfigured runtime: the local instance owner is the
+      // implicit principal; the deterministic account id mirrors 0062's
+      // `acc_<user id>` convention without mutating any table on a read.
+      if (!authOn()) {
+        const user = db.prepare('SELECT id FROM users WHERE id = ?').get(ownerUserId);
+        if (user) return `acc_${ownerUserId}`;
+      }
+      return null;
+    } catch { return null; }
+  };
+
+  function freshPure() {
+    const account = resolvedOwnerAccountId();
+    return createExecutionPolicyState(account ? { accountId: account } : {});
+  }
+
+  function freshDoc() {
+    const at = nowIso();
+    return {
+      schema: V7_EXECUTION_POLICY_STATE_SCHEMA,
+      version: V7_EXECUTION_POLICY_STATE_VERSION,
+      seq: 0,
+      createdAt: at,
+      updatedAt: at,
+      pure: freshPure(),
+    };
+  }
+
+  function bareDoc(doc) {
+    return {
+      schema: V7_EXECUTION_POLICY_STATE_SCHEMA,
+      version: V7_EXECUTION_POLICY_STATE_VERSION,
+      seq: doc.seq,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+      pure: doc.pure,
+    };
+  }
+
+  function validPure(pure) {
+    if (!isRecord(pure) || pure.schema !== 'shall.executionPolicy.state.v1' || pure.version !== 1) return false;
+    for (const key of ['grants', 'approvals', 'revokedApprovals', 'policies', 'consumedApprovals', 'switches']) {
+      if (!Array.isArray(pure[key])) return false;
+    }
+    if (pure.accountId !== null && (typeof pure.accountId !== 'string' || !pure.accountId)) return false;
+    if (!Number.isInteger(pure.accountGeneration) || pure.accountGeneration < 0) return false;
+    for (const policy of pure.policies) {
+      if (!isRecord(policy) || typeof policy.policyId !== 'string' || !['allow', 'requires_approval', 'deny'].includes(policy.effect)) return false;
+    }
+    for (const grant of pure.grants) {
+      if (!isRecord(grant) || typeof grant.grantId !== 'string' || grant.kind !== 'full_admin' || !Array.isArray(grant.actions)) return false;
+    }
+    for (const approval of pure.approvals) {
+      if (!isRecord(approval) || typeof approval.approvalId !== 'string' || typeof approval.operationDigest !== 'string') return false;
+    }
+    return true;
+  }
+
+  function readRaw() {
+    let row;
+    try { row = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(V7_EXECUTION_POLICY_STATE_KEY) ?? null; }
+    catch { return { present: false, corrupt: true, doc: null, error: 'state-unavailable' }; }
+    if (!row) return { present: false, corrupt: false, doc: null, error: null };
+    try {
+      const parsed = JSON.parse(row.value_json);
+      if (!isRecord(parsed) || parsed.schema !== V7_EXECUTION_POLICY_STATE_SCHEMA || parsed.version !== V7_EXECUTION_POLICY_STATE_VERSION) {
+        return { present: true, corrupt: true, doc: null, error: 'state-schema' };
+      }
+      const { integrity, ...bare } = parsed;
+      if (typeof integrity !== 'string' || integrity !== integrityOf(bare)) {
+        return { present: true, corrupt: true, doc: null, error: 'state-integrity' };
+      }
+      if (!Number.isInteger(bare.seq) || bare.seq < 0 || typeof bare.createdAt !== 'string' || typeof bare.updatedAt !== 'string' || !validPure(bare.pure)) {
+        return { present: true, corrupt: true, doc: null, error: 'state-shape' };
+      }
+      return { present: true, corrupt: false, doc: bare, error: null };
+    } catch {
+      return { present: true, corrupt: true, doc: null, error: 'state-parse' };
+    }
+  }
+
+  function saveDoc(doc) {
+    const next = { ...bareDoc(doc), seq: Number(doc.seq ?? 0) + 1, updatedAt: nowIso() };
+    const persisted = { ...next, integrity: integrityOf(next) };
+    db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`)
+      .run(V7_EXECUTION_POLICY_STATE_KEY, JSON.stringify(persisted), next.updatedAt);
+    return next;
+  }
+
+  function isEnforced() {
+    const read = readRaw();
+    return flagEnabled || read.present || read.corrupt;
+  }
+
+  function healthyDoc() {
+    const read = readRaw();
+    if (read.corrupt) {
+      throw failRuntime('execution_policy/state_corrupt', 'the persisted execution policy state failed integrity validation; owner policy routes fail closed', 503);
+    }
+    return { ...(read.doc ?? freshDoc()), present: read.present };
+  }
+
+  function mutatePure(fn) {
+    const read = readRaw();
+    if (read.corrupt) throw failRuntime('execution_policy/state_corrupt', 'the persisted execution policy state failed integrity validation; no mutation was applied', 503);
+    const doc = read.doc ?? freshDoc();
+    const nextPure = fn(doc.pure);
+    const saved = saveDoc({ ...doc, pure: nextPure });
+    return { doc: saved, pure: nextPure, present: true };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Owner-only configuration surface                                    */
+  /* ------------------------------------------------------------------ */
+
+  const ownerAccount = () => {
+    const accountId = resolvedOwnerAccountId();
+    if (!accountId) throw failRuntime('execution_policy/owner_account_unavailable', 'the instance owner account is unavailable; refusing owner policy changes', 503);
+    return accountId;
+  };
+
+  function workspaceInOwnerScope(workspaceId) {
+    const accountId = resolvedOwnerAccountId();
+    if (!accountId || typeof workspaceId !== 'string' || !workspaceId) return false;
+    const normalized = db.prepare(`SELECT 1 AS ok FROM workspaces w
+        JOIN shall_account_memberships m ON m.organization_id = w.org_id
+        WHERE w.id = ? AND m.account_id = ? AND m.status = 'active' AND (m.revoked_at IS NULL OR m.revoked_at = '')
+        LIMIT 1`).get(workspaceId, accountId);
+    if (normalized) return true;
+    // Legacy auth-unconfigured runtime (owner created after migration 0062):
+    // fall back to the legacy org membership of the local instance owner only.
+    if (!authOn()) {
+      try {
+        return Boolean(db.prepare(`SELECT 1 AS ok FROM workspaces w
+            JOIN organizations o ON o.id = w.org_id
+            JOIN org_members m ON m.org_id = o.id
+            JOIN users u ON u.id = m.user_id AND u.tenant_id = o.tenant_id
+            WHERE w.id = ? AND m.user_id = ? LIMIT 1`).get(workspaceId, ownerUserId));
+      } catch { return false; }
+    }
+    return false;
+  }
+
+  function projectInWorkspace(projectId) {
+    if (typeof projectId !== 'string' || !projectId) return null;
+    try { return db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(projectId) ?? null; } catch { return null; }
+  }
+
+  function assertScope(workspaceId, projectId) {
+    if (workspaceId === undefined || workspaceId === null || workspaceId === '') throw failRuntime('execution_policy/workspace_required', 'workspaceId is required', 400);
+    if (!workspaceInOwnerScope(workspaceId)) throw failRuntime('execution_policy/foreign_workspace', 'workspace does not belong to the instance owner account', 403);
+    if (projectId !== undefined && projectId !== null && projectId !== '') {
+      const project = projectInWorkspace(projectId);
+      if (!project) throw failRuntime('execution_policy/project_not_found', 'project not found', 404);
+      if (project.workspace_id !== workspaceId) throw failRuntime('execution_policy/project_workspace_mismatch', 'project does not belong to the workspace', 400);
+    }
+  }
+
+  function policyErrorStatus(error) {
+    if (Number.isInteger(error?.status)) return error.status;
+    const code = String(error?.code ?? '');
+    if (code === 'grant_not_grantable' || code === 'grant_account_mismatch' || code === 'approval_account_mismatch') return 403;
+    if (code.endsWith('_not_found')) return 404;
+    if (code === 'grant_exists' || code === 'approval_exists' || code === 'policy_exists') return 409;
+    return 400;
+  }
+
+  function status() {
+    const read = readRaw();
+    if (read.corrupt) {
+      throw failRuntime('execution_policy/state_corrupt', `the persisted execution policy state failed integrity validation (${read.error}); fail closed`, 503);
+    }
+    const doc = read.doc ?? freshDoc();
+    const pure = doc.pure;
+    return {
+      schema: V7_EXECUTION_POLICY_STATUS_SCHEMA,
+      enabled: flagEnabled || read.present,
+      flagEnabled,
+      enforcement: (flagEnabled || read.present) ? 'active' : 'inactive',
+      persisted: read.present,
+      corrupt: false,
+      envVar: 'SHALL_V7_EXECUTION_POLICY',
+      option: 'v7ExecutionPolicy',
+      state: {
+        key: V7_EXECUTION_POLICY_STATE_KEY,
+        accountId: pure.accountId,
+        accountGeneration: pure.accountGeneration,
+        seq: doc.seq,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt,
+        counts: {
+          policies: pure.policies.length,
+          grants: pure.grants.length,
+          approvals: pure.approvals.length,
+          revokedApprovals: pure.revokedApprovals.length,
+          consumedApprovals: pure.consumedApprovals.length,
+          switches: pure.switches.length,
+        },
+      },
+      note: 'Owner-authenticated persisted execution policy state; evaluate at prompt admission and again immediately before dispatch/retry (and mobile command-inbox execute through the same admission route).',
+    };
+  }
+
+  function listRules() {
+    const doc = healthyDoc();
+    return { total: doc.pure.policies.length, rules: doc.pure.policies.map((rule) => ({ ...rule })) };
+  }
+
+  function addRule(input) {
+    if (!isRecord(input)) throw failRuntime('execution_policy/invalid_rule', 'rule body must be a JSON object', 400);
+    const accountId = ownerAccount();
+    if (input.accountId !== undefined && input.accountId !== null && input.accountId !== accountId) {
+      throw failRuntime('execution_policy/foreign_scope', 'a policy rule cannot target another account', 403);
+    }
+    const rule = {
+      policyId: typeof input.policyId === 'string' && input.policyId.trim() ? input.policyId.trim() : `pol_${randomBytes(6).toString('hex')}`,
+      effect: input.effect,
+    };
+    rule.accountId = accountId;
+    if (input.workspaceId !== undefined && input.workspaceId !== null) rule.workspaceId = input.workspaceId;
+    if (input.projectId !== undefined && input.projectId !== null) rule.projectId = input.projectId;
+    if (input.action !== undefined) rule.action = input.action;
+    if (input.category !== undefined) rule.category = input.category;
+    if (input.expiresAt !== undefined) rule.expiresAt = input.expiresAt;
+    if (input.revokedAt !== undefined) rule.revokedAt = input.revokedAt;
+    if (rule.workspaceId !== undefined || rule.projectId !== undefined) assertScope(rule.workspaceId, rule.projectId);
+    let added = null;
+    const { doc } = mutatePure((pure) => {
+      added = addPolicyRule(pure, rule);
+      return added;
+    });
+    return { rule: added.policies[added.policies.length - 1], total: added.policies.length, seq: doc.seq };
+  }
+
+  function listGrants() {
+    const doc = healthyDoc();
+    return { total: doc.pure.grants.length, grants: doc.pure.grants.map((grant) => ({ ...grant })) };
+  }
+
+  function createGrant(input) {
+    if (!isRecord(input)) throw failRuntime('execution_policy/invalid_grant', 'grant body must be a JSON object', 400);
+    const accountId = ownerAccount();
+    if (input.accountId !== undefined && input.accountId !== null && input.accountId !== accountId) {
+      throw failRuntime('execution_policy/foreign_scope', 'a grant cannot target another account', 403);
+    }
+    if (input.issuedBy !== undefined && input.issuedBy !== null && input.issuedBy !== ownerUserId) {
+      throw failRuntime('execution_policy/foreign_scope', 'issuedBy is server-derived from the owner session', 403);
+    }
+    assertScope(input.workspaceId, input.projectId);
+    const grantInput = {
+      grantId: typeof input.grantId === 'string' && input.grantId.trim() ? input.grantId.trim() : `grant_${randomBytes(6).toString('hex')}`,
+      kind: 'full_admin',
+      accountId,
+      workspaceId: input.workspaceId,
+      projectId: input.projectId ?? null,
+      issuedBy: ownerUserId,
+      issuedAt: nowIso(),
+      expiresAt: input.expiresAt,
+      actions: input.actions,
+      ...(typeof input.reason === 'string' ? { reason: input.reason } : {}),
+    };
+    let next = null;
+    const { doc } = mutatePure((pure) => {
+      next = grantFullAdmin(pure, grantInput);
+      return next;
+    });
+    return { grant: next.grants[next.grants.length - 1], total: next.grants.length, seq: doc.seq };
+  }
+
+  function listApprovals() {
+    const doc = healthyDoc();
+    return {
+      total: doc.pure.approvals.length,
+      approvals: doc.pure.approvals.map((approval) => ({ ...approval })),
+      revoked: doc.pure.revokedApprovals.map((entry) => ({ ...entry })),
+      consumed: doc.pure.consumedApprovals.map((entry) => ({ ...entry })),
+    };
+  }
+
+  function deriveApprovalOperation(input) {
+    if (typeof input.promptId === 'string' && input.promptId) {
+      const prompt = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(input.promptId);
+      if (!prompt) throw failRuntime('execution_policy/prompt_not_found', 'prompt not found', 404);
+      const project = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(prompt.project_id);
+      if (!project) throw failRuntime('execution_policy/project_not_found', 'prompt project not found', 404);
+      if (!workspaceInOwnerScope(project.workspace_id)) throw failRuntime('execution_policy/foreign_workspace', 'prompt project is outside the owner account', 403);
+      const next = String(prompt.status ?? '') !== 'running';
+      const op = promptOperation(prompt, { next });
+      return {
+        action: op.action,
+        workspaceId: project.workspace_id,
+        projectId: project.id,
+        operationId: op.operationId,
+        revision: op.revision,
+        details: op.details,
+      };
+    }
+    if (isRecord(input.operation)) {
+      const op = input.operation;
+      if (!EXECUTION_ACTIONS.includes(op.action)) throw failRuntime('execution_policy/action_unknown', 'operation.action must be a known execution action', 400);
+      assertScope(op.workspaceId, op.projectId ?? null);
+      if (typeof op.operationId !== 'string' || !op.operationId) throw failRuntime('execution_policy/operation_missing', 'operation.operationId is required', 400);
+      if (!(typeof op.revision === 'string' ? op.revision.trim() : (typeof op.revision === 'number' && Number.isFinite(op.revision)))) {
+        throw failRuntime('execution_policy/operation_revision_missing', 'operation.revision is required', 400);
+      }
+      if (!Object.prototype.hasOwnProperty.call(op, 'details')) throw failRuntime('execution_policy/operation_details_missing', 'operation.details is required', 400);
+      return { action: op.action, workspaceId: op.workspaceId, projectId: op.projectId ?? null, operationId: op.operationId, revision: op.revision, details: op.details };
+    }
+    throw failRuntime('execution_policy/operation_required', 'approval requires promptId or operation facts', 400);
+  }
+
+  function createApproval(input) {
+    if (!isRecord(input)) throw failRuntime('execution_policy/invalid_approval', 'approval body must be a JSON object', 400);
+    const accountId = ownerAccount();
+    if (input.accountId !== undefined && input.accountId !== null && input.accountId !== accountId) {
+      throw failRuntime('execution_policy/foreign_scope', 'an approval cannot target another account', 403);
+    }
+    if (input.issuedBy !== undefined && input.issuedBy !== null && input.issuedBy !== ownerUserId) {
+      throw failRuntime('execution_policy/foreign_scope', 'issuedBy is server-derived from the owner session', 403);
+    }
+    const derived = deriveApprovalOperation(input);
+    const digest = computeOperationDigest({
+      action: derived.action, accountId, workspaceId: derived.workspaceId, projectId: derived.projectId,
+      operationId: derived.operationId, revision: derived.revision, details: derived.details,
+    });
+    const issuedAt = nowIso();
+    const expiresAt = input.expiresAt;
+    if (typeof expiresAt !== 'string' || !Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= nowMs()) {
+      throw failRuntime('execution_policy/approval_expiry_invalid', 'expiresAt must be a valid time in the future', 400);
+    }
+    const approvalInput = {
+      approvalId: typeof input.approvalId === 'string' && input.approvalId.trim() ? input.approvalId.trim() : `apv_${randomBytes(6).toString('hex')}`,
+      accountId,
+      workspaceId: derived.workspaceId,
+      projectId: derived.projectId ?? null,
+      operationDigest: digest,
+      operationRevision: derived.revision,
+      issuedBy: ownerUserId,
+      issuedAt,
+      expiresAt,
+      basis: typeof input.basis === 'string' && input.basis.trim() ? input.basis : 'owner_explicit',
+    };
+    const snapshot = createApprovalSnapshot(approvalInput);
+    let next = null;
+    const { doc } = mutatePure((pure) => {
+      next = issueApproval(pure, snapshot);
+      return next;
+    });
+    return {
+      approval: next.approvals[next.approvals.length - 1],
+      operation: { action: derived.action, workspaceId: derived.workspaceId, projectId: derived.projectId ?? null, operationId: derived.operationId, revision: derived.revision, digest },
+      seq: doc.seq,
+    };
+  }
+
+  function revoke(input) {
+    if (!isRecord(input)) throw failRuntime('execution_policy/invalid_revoke', 'revoke body must be a JSON object', 400);
+    const kind = String(input.kind ?? '').trim();
+    const id = typeof input.id === 'string' ? input.id.trim() : '';
+    if (!['grant', 'approval', 'rule'].includes(kind) || !id) {
+      throw failRuntime('execution_policy/invalid_revoke', 'kind must be grant|approval|rule and id is required', 400);
+    }
+    const at = nowIso();
+    const reason = typeof input.reason === 'string' ? input.reason : undefined;
+    let result = null;
+    const { doc } = mutatePure((pure) => {
+      if (kind === 'grant') {
+        result = revokeGrant(pure, { grantId: id, revokedAt: at, ...(reason ? { reason } : {}) });
+        return result;
+      }
+      if (kind === 'approval') {
+        if (!pure.approvals.some((approval) => approval.approvalId === id) && !pure.revokedApprovals.some((entry) => entry.approvalId === id)) {
+          throw failRuntime('execution_policy/approval_not_found', 'approval not found', 404);
+        }
+        result = revokeApproval(pure, { approvalId: id, revokedAt: at, ...(reason ? { reason } : {}) });
+        return result;
+      }
+      const index = pure.policies.findIndex((rule) => rule.policyId === id);
+      if (index === -1) throw failRuntime('execution_policy/rule_not_found', 'policy rule not found', 404);
+      if (pure.policies[index].revokedAt !== undefined) return pure;
+      const policies = pure.policies.slice();
+      policies[index] = { ...policies[index], revokedAt: at };
+      result = Object.freeze({ ...pure, policies });
+      return result;
+    });
+    return { revoked: { kind, id, at, reason: reason ?? null }, seq: doc.seq };
+  }
+
+  function switchOwnerAccount(input) {
+    if (!isRecord(input)) throw failRuntime('execution_policy/invalid_switch', 'switch body must be a JSON object', 400);
+    const toAccountId = typeof input.toAccountId === 'string' ? input.toAccountId.trim() : '';
+    if (!toAccountId) throw failRuntime('execution_policy/invalid_switch', 'toAccountId is required', 400);
+    const exists = db.prepare('SELECT id FROM shall_accounts WHERE id = ?').get(toAccountId)
+      ?? (toAccountId === resolvedOwnerAccountId() ? { id: toAccountId } : null);
+    if (!exists) throw failRuntime('execution_policy/account_not_found', 'target account not found', 404);
+    let next = null;
+    const { doc } = mutatePure((pure) => {
+      next = switchAccount(pure, { toAccountId, at: nowIso(), ...(typeof input.actorId === 'string' ? { actorId: input.actorId } : {}) });
+      return next;
+    });
+    return {
+      accountId: next.accountId,
+      accountGeneration: next.accountGeneration,
+      grants: next.grants.length,
+      approvals: next.approvals.length,
+      switches: next.switches.length,
+      seq: doc.seq,
+    };
+  }
+
+  function reset() {
+    const doc = freshDoc();
+    const saved = saveDoc(doc);
+    return { reset: true, accountId: saved.pure.accountId, seq: saved.seq };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Fact derivation from live DB state                                  */
+  /* ------------------------------------------------------------------ */
+
+  function accountForUser(userId) {
+    let user = null;
+    try { user = db.prepare('SELECT id, tenant_id, role, status FROM users WHERE id = ?').get(userId) ?? null; } catch { user = null; }
+    if (!user) return null;
+    let account = null;
+    try { account = db.prepare('SELECT id, user_id, status FROM shall_accounts WHERE user_id = ?').get(userId) ?? null; } catch { account = null; }
+    const legacy = !authOn() && userId === ownerUserId;
+    let accountId = account?.id ?? null;
+    let accountStatus = account?.status ?? 'missing';
+    if (!account && legacy) {
+      accountId = `acc_${userId}`;
+      accountStatus = user.status === 'active' ? 'active' : user.status;
+    }
+    if (!accountId) return { user, accountId: null, accountStatus: 'missing', accountRoles: [], memberships: [] };
+    let membershipRows = [];
+    try {
+      membershipRows = db.prepare(`SELECT m.id, m.organization_id, m.status, m.revoked_at, r.role
+          FROM shall_account_memberships m
+          LEFT JOIN shall_account_membership_roles r ON r.membership_id = m.id
+          WHERE m.account_id = ?`).all(accountId);
+    } catch { membershipRows = []; }
+    if ((!Array.isArray(membershipRows) || membershipRows.length === 0) && legacy) {
+      try {
+        membershipRows = db.prepare(`SELECT 'accmem_' || m.org_id || '_' || m.user_id AS id, m.org_id AS organization_id,
+            'active' AS status, NULL AS revoked_at, m.org_role AS role
+          FROM org_members m JOIN organizations o ON o.id = m.org_id
+          WHERE m.user_id = ? AND o.tenant_id = ?`).all(userId, user.tenant_id);
+      } catch { membershipRows = []; }
+    }
+    const roles = [...new Set(membershipRows.map((row) => row.role).filter((role) => typeof role === 'string' && role))];
+    const accountRoles = [...new Set(roles.map((role) => ORG_ROLE_TO_ACCOUNT_ROLE[role]).filter(Boolean))];
+    return { user, accountId, accountStatus, accountRoles, memberships: membershipRows };
+  }
+
+  function workspaceIdsForAccount(accountId) {
+    let ids = [];
+    try {
+      ids = db.prepare(`SELECT DISTINCT w.id FROM workspaces w
+          JOIN shall_account_memberships m ON m.organization_id = w.org_id
+          WHERE m.account_id = ? AND m.status = 'active' AND (m.revoked_at IS NULL OR m.revoked_at = '')`).all(accountId).map((row) => row.id);
+    } catch { ids = []; }
+    if (ids.length === 0 && !authOn()) {
+      try {
+        ids = db.prepare(`SELECT DISTINCT w.id FROM workspaces w
+            JOIN organizations o ON o.id = w.org_id
+            JOIN org_members m ON m.org_id = o.id
+            WHERE m.user_id = ?`).all(ownerUserId).map((row) => row.id);
+      } catch { /* no legacy membership */ }
+    }
+    return ids;
+  }
+
+  function sessionDevice(accountId, sessionId) {
+    let row = null;
+    try {
+      row = db.prepare(`SELECT id, account_id, revoked_at, idle_expires_at, absolute_expires_at
+          FROM shall_account_sessions WHERE id = ?`).get(sessionId) ?? null;
+    } catch { row = null; }
+    if (!row) return null;
+    const expiresAt = [row.idle_expires_at, row.absolute_expires_at]
+      .filter((value) => typeof value === 'string' && value)
+      .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+    return {
+      id: `session:${row.id}`,
+      accountId: row.account_id,
+      status: row.revoked_at ? 'revoked' : 'active',
+      trusted: true,
+      workspaceIds: workspaceIdsForAccount(accountId),
+      ...(row.revoked_at ? { revokedAt: row.revoked_at } : {}),
+      ...(expiresAt ? { expiresAt } : {}),
+    };
+  }
+
+  function localInstanceDevice(accountId) {
+    return {
+      id: 'local-instance',
+      accountId,
+      status: 'active',
+      trusted: true,
+      workspaceIds: workspaceIdsForAccount(accountId),
+    };
+  }
+
+  function membershipFor(account, project) {
+    if (!account?.accountId || !project) {
+      return { accountId: account?.accountId ?? null, workspaceId: project?.workspace_id ?? null, projectId: project?.id ?? null, role: undefined, status: 'none' };
+    }
+    const rows = (account.memberships ?? []).filter((row) => row.organization_id === project.org_id);
+    if (rows.length === 0) {
+      return { accountId: account.accountId, workspaceId: project.workspace_id, projectId: project.id, role: undefined, status: 'none' };
+    }
+    const row = rows[0];
+    const roles = rows.map((entry) => entry.role).filter(Boolean);
+    const role = roles.map((name) => ORG_ROLE_TO_EXECUTION_ROLE[name]).find(Boolean);
+    const status = row.status === 'active' && !row.revoked_at ? 'active' : (row.status === 'revoked' || row.revoked_at ? 'revoked' : String(row.status ?? 'inactive'));
+    return {
+      accountId: account.accountId,
+      workspaceId: project.workspace_id,
+      projectId: project.id,
+      role: role ?? undefined,
+      status,
+      ...(row.revoked_at ? { revokedAt: row.revoked_at } : {}),
+    };
+  }
+
+  function findMatchingGrant(state, { action, accountId, workspaceId, projectId, now }) {
+    if (!isRecord(state) || !Array.isArray(state.grants)) return { grant: null, code: null };
+    const candidates = state.grants.filter((grant) => grant.kind === 'full_admin' && Array.isArray(grant.actions) && grant.actions.includes(action));
+    if (candidates.length === 0) return { grant: null, code: null };
+    const scoped = candidates.filter((grant) => grant.accountId === accountId && grant.workspaceId === workspaceId
+      && (grant.projectId === null || (projectId !== null && grant.projectId === projectId)));
+    for (const grant of scoped) {
+      const issued = Date.parse(grant.issuedAt);
+      const expires = Date.parse(grant.expiresAt);
+      if (grant.revokedAt === null && issued <= now && now < expires) return { grant, code: null };
+    }
+    if (scoped.length > 0) {
+      const unrevoked = scoped.filter((entry) => entry.revokedAt === null);
+      const grant = unrevoked[0] ?? scoped[0];
+      if (grant.revokedAt !== null) return { grant: null, code: 'grant_revoked' };
+      if (now >= Date.parse(grant.expiresAt)) return { grant: null, code: 'grant_expired' };
+      if (now < Date.parse(grant.issuedAt)) return { grant: null, code: 'grant_not_yet_valid' };
+      return { grant: null, code: 'grant_not_active' };
+    }
+    const otherScope = candidates.find((grant) => grant.accountId === accountId);
+    if (otherScope) return { grant: null, code: 'grant_scope_violation' };
+    return { grant: null, code: 'grant_account_mismatch' };
+  }
+
+  function selectApprovalId(state, { accountId, workspaceId, projectId, digest, revision, now }) {
+    if (!isRecord(state) || !Array.isArray(state.approvals) || !digest) return null;
+    const matching = state.approvals.filter((approval) => approval.accountId === accountId
+      && approval.workspaceId === workspaceId && (approval.projectId ?? null) === (projectId ?? null)
+      && approval.operationDigest === digest && String(approval.operationRevision) === String(revision));
+    if (matching.length === 0) return null;
+    const sorted = matching.slice().sort((a, b) => (Date.parse(b.issuedAt) || 0) - (Date.parse(a.issuedAt) || 0));
+    const valid = sorted.find((approval) => {
+      if (approval.status !== 'approved') return false;
+      if (approval.revokedAt) return false;
+      if (approval.consumedAt) return false;
+      if (state.revokedApprovals.some((entry) => entry.approvalId === approval.approvalId)) return false;
+      if (state.consumedApprovals.some((entry) => entry.approvalId === approval.approvalId)) return false;
+      const issued = Date.parse(approval.issuedAt);
+      const expires = Date.parse(approval.expiresAt);
+      return Number.isFinite(issued) && Number.isFinite(expires) && now >= issued && now < expires;
+    });
+    return (valid ?? sorted[0]).approvalId;
+  }
+
+  function syntheticDeny(code, message, { boundary = null, action = null } = {}) {
+    const reasons = [{ code, message }];
+    return Object.freeze({
+      schema: EXECUTION_POLICY_DECISION_SCHEMA,
+      version: 1,
+      decision: 'deny',
+      allowed: false,
+      code,
+      reasons,
+      obligations: [],
+      evaluatedAt: (() => { try { return nowIso(); } catch { return null; } })(),
+      boundary,
+      action,
+      category: null,
+      principalId: null, accountId: null, workspaceId: null, projectId: null,
+      operationId: null, operationRevision: null, operationDigest: null,
+      classification: null, destinationId: null, destinationLocality: null,
+      costBasis: null, costAmountMinor: null, costCeilingMinor: null,
+      unattended: null, grantId: null, grantExpiresAt: null, approvalId: null, approvalExpiresAt: null,
+    });
+  }
+
+  /**
+   * Build and evaluate one prompt operation. All facts are re-derived from the
+   * live DB / live policy state on every call.
+   *
+   * @param {object} promptRow  prompt_runs-shaped row (id, project_id, prompt_text, mode, permission_mode, metadata_json, attempts, lease_owner, lease_expires_at)
+   * @param {object} args       { userId, sessionId, deviceKind, boundary, phase, destination, metadata }
+   *   phase: 'admission' | 'claim' | 'dispatch' | 'side_effect' (only 'side_effect' consumes an approval)
+   */
+  function evaluatePromptOperation(promptRow, args = {}) {
+    const phase = ['admission', 'claim', 'dispatch', 'side_effect'].includes(args.phase) ? args.phase : 'admission';
+    const boundary = ['ui', 'api', 'cli', 'plugin', 'agent', 'night_shift', 'retry', 'mobile'].includes(args.boundary)
+      ? args.boundary : (phase === 'admission' ? 'api' : 'agent');
+    const op = promptOperation(promptRow, { next: phase === 'admission' });
+    const action = op.action;
+    const read = readRaw();
+    if (read.corrupt) {
+      const decision = syntheticDeny('execution_policy/state_corrupt',
+        'the persisted execution policy state failed integrity validation; fail closed', { boundary, action });
+      return { active: true, phase, boundary, decision, ...publicDecision(decision), publicDecision: publicDecision(decision), corrupt: true };
+    }
+    const state = read.doc?.pure ?? freshPure();
+    const atMs = nowMs();
+    const atIso = new Date(atMs).toISOString();
+    const project = db.prepare(`SELECT p.id, p.workspace_id, p.name, w.org_id, o.tenant_id
+        FROM projects p JOIN workspaces w ON w.id = p.workspace_id JOIN organizations o ON o.id = w.org_id
+        WHERE p.id = ?`).get(promptRow.project_id) ?? null;
+    if (!project) {
+      const decision = syntheticDeny('project_missing', 'the prompt project does not exist', { boundary, action });
+      return { active: true, phase, boundary, decision, ...publicDecision(decision), publicDecision: publicDecision(decision), corrupt: false };
+    }
+    const userId = typeof args.userId === 'string' && args.userId ? args.userId : null;
+    const account = userId ? accountForUser(userId) : null;
+    const accountId = account?.accountId ?? null;
+    const meta = parseMeta(promptRow);
+
+    let device = null;
+    if (args.deviceKind === 'local-instance') {
+      if (!authOn() && userId === ownerUserId && accountId) device = localInstanceDevice(accountId);
+    } else if (typeof args.sessionId === 'string' && args.sessionId && accountId) {
+      device = sessionDevice(accountId, args.sessionId);
+      if (device && device.accountId !== accountId) device = null;
+    }
+
+    // Resource claims: at admission the prompt has not leased anything yet;
+    // at claim/dispatch the real scheduler lease IS the held claim.
+    let resourceClaims = { required: [], held: [] };
+    if (phase !== 'admission') {
+      const resourceKey = `prompt-run:${promptRow.id}`;
+      const held = [];
+      if (typeof promptRow.lease_owner === 'string' && promptRow.lease_owner && typeof promptRow.lease_expires_at === 'string' && promptRow.lease_expires_at) {
+        held.push({
+          resourceKey,
+          operationId: `prompt-run:${promptRow.id}`,
+          accountId,
+          workspaceId: project.workspace_id,
+          expiresAt: promptRow.lease_expires_at,
+        });
+      }
+      resourceClaims = { required: [resourceKey], held };
+    }
+
+    const classification = resolveClassification(promptRow);
+    const cost = resolveCost(promptRow);
+    const unattended = resolveUnattended(promptRow, boundary);
+    const destination = args.destination ?? { id: 'local:ollama', locality: 'local' };
+
+    // Approval: explicit prompt metadata reference wins (any failure is a deny
+    // from the pure core). Otherwise select the most relevant approval bound
+    // to this exact operation digest + revision + scope.
+    let approvalId = null;
+    if (isRecord(meta.executionPolicy) && typeof meta.executionPolicy.approvalId === 'string' && meta.executionPolicy.approvalId) {
+      approvalId = meta.executionPolicy.approvalId;
+    } else if (accountId) {
+      let digest = null;
+      try {
+        digest = computeOperationDigest({
+          action, accountId, workspaceId: project.workspace_id, projectId: project.id,
+          operationId: op.operationId, revision: op.revision, details: op.details,
+        });
+      } catch { digest = null; }
+      approvalId = selectApprovalId(state, {
+        accountId, workspaceId: project.workspace_id, projectId: project.id,
+        digest, revision: op.revision, now: atMs,
+      });
+    }
+
+    const principal = account ? {
+      id: userId,
+      accountId: account.accountId,
+      identityVerified: !authOn()
+        ? userId === ownerUserId
+        : Boolean(db.prepare('SELECT 1 AS ok FROM shall_account_identities WHERE account_id = ? AND verified_at IS NOT NULL LIMIT 1').get(accountId)),
+      accountStatus: account.accountStatus === 'active' && account.user?.status === 'active' ? 'active' : String(account.accountStatus ?? 'missing'),
+      accountRoles: account.accountRoles,
+    } : undefined;
+
+    const request = {
+      now: atIso,
+      boundary,
+      principal,
+      workspaceId: project.workspace_id,
+      projectId: project.id,
+      membership: membershipFor(account, project),
+      device: device ?? undefined,
+      action,
+      operation: {
+        id: op.operationId,
+        revision: op.revision,
+        details: op.details,
+      },
+      dataClassification: classification,
+      destination,
+      cost,
+      resourceClaims,
+      unattended,
+      ...(approvalId ? { approval: approvalId } : {}),
+    };
+
+    let decision;
+    try {
+      decision = evaluateExecution(state, request);
+    } catch (error) {
+      decision = syntheticDeny(error instanceof ExecutionPolicyError ? error.code ?? 'invalid_request' : 'execution_policy/evaluation_failed',
+        error?.message ?? 'execution policy evaluation failed', { boundary, action });
+    }
+
+    // permissionMode full_admin additionally requires an explicit time-bound
+    // execution-policy Full Admin grant for this exact account/workspace/
+    // project/action. Expired/revoked grants report their pure-core codes.
+    let grantIdUsed = decision.grantId ?? null;
+    let grantOutcome = null;
+    if (String(promptRow.permission_mode ?? 'auto') === 'full_admin' && decision.decision === 'allow' && !grantIdUsed) {
+      grantOutcome = findMatchingGrant(state, { action, accountId, workspaceId: project.workspace_id, projectId: project.id, now: atMs });
+      if (grantOutcome.grant) {
+        grantIdUsed = grantOutcome.grant.grantId;
+      } else {
+        const code = grantOutcome.code ?? 'full_admin_grant_required';
+        decision = Object.freeze({
+          ...decision,
+          decision: 'deny', allowed: false, code,
+          reasons: [{ code, message: code === 'full_admin_grant_required'
+            ? 'permissionMode full_admin requires a scoped, time-bound execution-policy Full Admin grant'
+            : 'the execution-policy Full Admin grant is not active for this operation', ...(grantOutcome.code ? {} : {}) }],
+          obligations: [],
+        });
+      }
+    }
+
+    // Approve-once: only the final pre-side-effect boundary consumes. The
+    // consumption is persisted BEFORE the caller performs the side effect; a
+    // persistence failure fails closed.
+    let approvalConsumed = false;
+    if (phase === 'side_effect' && decision.decision === 'allow' && decision.approvalId) {
+      try {
+        const next = consumeApproval(state, {
+          approvalId: decision.approvalId,
+          operationDigest: decision.operationDigest,
+          operationRevision: decision.operationRevision,
+          at: atIso,
+        });
+        const doc = read.doc ?? freshDoc();
+        saveDoc({ ...doc, pure: next });
+        approvalConsumed = true;
+      } catch (error) {
+        const code = error instanceof ExecutionPolicyError ? error.code ?? 'approval_consume_failed' : 'execution_policy/approval_consume_failed';
+        decision = syntheticDeny(code, error?.message ?? 'the approval could not be consumed; dispatch blocked', { boundary, action });
+      }
+    }
+
+    const result = {
+      active: true,
+      phase,
+      boundary,
+      allowed: decision.allowed === true,
+      decision: decision.decision,
+      code: decision.code,
+      reasons: decision.reasons,
+      approvalRequired: decision.decision === 'requires_approval',
+      approvalConsumed,
+      grantId: grantIdUsed,
+      operation: {
+        id: op.operationId,
+        revision: op.revision,
+        details: op.details,
+        digest: decision.operationDigest ?? null,
+        action,
+      },
+      classification,
+      destination,
+      publicDecision: publicDecision(decision),
+    };
+    if (phase === 'admission') {
+      result.marker = {
+        enabled: true,
+        boundary,
+        admittedAt: atIso,
+        device: args.deviceKind === 'local-instance'
+          ? { kind: 'local-instance' }
+          : (typeof args.sessionId === 'string' && args.sessionId ? { kind: 'session', sessionId: args.sessionId } : null),
+        operation: { id: op.operationId, revision: op.revision, digest: decision.operationDigest ?? null },
+        decision: decision.decision,
+        code: decision.code,
+      };
+    }
+    return result;
+  }
+
+  /**
+   * Prompt admission (POST /api/v1/prompts). `actor` = { userId, sessionId }.
+   */
+  function evaluatePromptAdmission({ prompt, actor = {}, boundary = 'api', destination = null }) {
+    let metadata = isRecord(prompt?.metadata) ? prompt.metadata : null;
+    if (!metadata && typeof prompt?.metadataJson === 'string') {
+      try { metadata = JSON.parse(prompt.metadataJson); } catch { metadata = {}; }
+    }
+    const row = {
+      id: prompt.id,
+      project_id: prompt.projectId,
+      prompt_text: prompt.promptText,
+      mode: prompt.mode,
+      permission_mode: prompt.permissionMode ?? 'auto',
+      metadata_json: JSON.stringify(isRecord(metadata) ? metadata : {}),
+      attempts: 0,
+      lease_owner: null,
+      lease_expires_at: null,
+    };
+    return evaluatePromptOperation(row, {
+      userId: actor.userId,
+      sessionId: actor.sessionId ?? null,
+      deviceKind: actor.sessionId ? 'session' : (actor.deviceKind ?? 'local-instance'),
+      boundary: boundary === 'mobile' || boundary === 'night_shift' ? boundary : 'api',
+      phase: 'admission',
+      destination: destination ?? undefined,
+    });
+  }
+
+  /** Dispatch / retry boundary. `promptRow` is the real prompt_runs row. */
+  function evaluatePromptDispatch(promptRow, { phase = 'dispatch', destination = null, boundary = null } = {}) {
+    const meta = parseMeta(promptRow);
+    let ctx = {};
+    try { ctx = JSON.parse(promptRow?.context_json ?? '{}') ?? {}; } catch { ctx = {}; }
+    const userId = typeof ctx.initiatingUserId === 'string' && ctx.initiatingUserId ? ctx.initiatingUserId : ownerUserId;
+    const marker = isRecord(meta.v7ExecutionPolicy) ? meta.v7ExecutionPolicy : null;
+    const device = marker && isRecord(marker.device) ? marker.device : null;
+    const attempts = Number(promptRow?.attempts ?? 0) || 0;
+    const effectiveBoundary = boundary ?? (attempts > 1 ? 'retry' : 'agent');
+    return evaluatePromptOperation(promptRow, {
+      userId,
+      sessionId: device && device.kind === 'session' && typeof device.sessionId === 'string' ? device.sessionId : null,
+      deviceKind: device && device.kind === 'local-instance' ? 'local-instance' : 'session',
+      boundary: effectiveBoundary,
+      phase: phase === 'claim' ? 'claim' : (phase === 'dispatch' ? 'dispatch' : 'side_effect'),
+      destination: destination ?? undefined,
+    });
+  }
+
+  return {
+    isEnforced,
+    status,
+    listRules,
+    addRule,
+    listGrants,
+    createGrant,
+    listApprovals,
+    createApproval,
+    revoke,
+    switchOwnerAccount,
+    reset,
+    evaluatePromptAdmission,
+    evaluatePromptDispatch,
+    // exported seams for tests/diagnostics (never a route)
+    _readRaw: readRaw,
+  };
+}
