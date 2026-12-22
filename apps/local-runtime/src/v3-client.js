@@ -2118,6 +2118,7 @@ async function sendPrompt() {
   let payload = null;
   let queueMode = 'now';
   let scheduledFor = null;
+  let toolSelection = null;
   try {
     const attachmentIds = [];
     for (const file of state.pendingFiles) {
@@ -2135,6 +2136,9 @@ async function sendPrompt() {
     commandId = state.pendingCommand?.text === text ? state.pendingCommand.id
       : (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : 'cmd_' + Date.now() + '_' + Math.random().toString(36).slice(2));
     state.pendingCommand = { text, id: commandId };
+    // V6.5 local tools: only an explicit picker choice is sent; an untouched
+    // picker omits the field entirely (legacy prompt unchanged).
+    toolSelection = toolsSelectionPayload();
     payload = {
       projectId: state.projectId, conversationId: state.conversationId, promptText: text,
       title: text.split('\n')[0].slice(0, 100), mode: $('#v3-mode').value,
@@ -2144,9 +2148,11 @@ async function sendPrompt() {
       queueOnly: queueMode === 'backlog', requestedRole: $('#v3-agent-select')?.value || null,
       goalId: selectedGoal()?.id || null,
       commandId,
+      ...(toolSelection ? { toolSelection } : {}),
     };
     const created = await post('/api/v1/prompts', payload);
     state.pendingCommand = null;
+    if (toolSelection) clearToolsSelectionAfterSend();
     // Goal choice is explicit for this prompt only — clear it once the prompt exists.
     state.goalSelectionId = null;
     renderGoalButton();
@@ -2176,6 +2182,7 @@ async function sendPrompt() {
         state.pendingCommand = null;
         state.goalSelectionId = null;
         renderGoalButton();
+        if (toolSelection) clearToolsSelectionAfterSend();
         clearTimeout(state.draftTimer);
         ta.value = ''; autosize();
         state.pendingFiles = []; renderAttachChips();
@@ -2536,6 +2543,8 @@ function queueRowDetailHtml(row) {
     </dl>
     <div class="queue-detail-label">Blocking reasons</div>
     ${queueReasonsHtml(blockers, { empty: ['queued', 'waiting'].includes(row.status) ? 'No blocking reasons reported by the runtime.' : 'Not applicable — the prompt is already running.' })}
+    <div class="queue-detail-label">Tools sent with this prompt</div>
+    <div class="queue-tools-sent" data-queue-tools-sent>${queueToolSelectionHtml(row.toolSelection)}</div>
   </div>`;
 }
 function queueRowHtml(row, index) {
@@ -2548,6 +2557,7 @@ function queueRowHtml(row, index) {
       ${queueStatusBadge(row.status)}
       <button type="button" class="queue-row-toggle" data-queue-expand="${esc(row.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="queue-detail-${esc(row.id)}" title="Show prompt details"><span class="queue-row-title">${esc(queueTitle(row))}</span></button>
       <span class="queue-row-model muted small">${esc(queueModelLabel(row))}</span>
+      ${row.toolSelection ? `<span class="queue-row-tools muted small" data-queue-tools-count="${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}" title="${esc(queueToolSelectionText(row.toolSelection))}">Tools · ${row.toolSelection.invalid === true ? 'invalid' : (Array.isArray(row.toolSelection.allowedTools) ? row.toolSelection.allowedTools.length : 0)}</span>` : ''}
     </div>
     <div class="queue-row-preview" dir="auto">${esc(queuePreview(row))}</div>
     <div class="queue-row-actions">
@@ -4431,6 +4441,66 @@ function syncToolsScope() {
   toolsPickerUi = toolsPickerReducer(toolsPickerUi, { type: 'tools.setRestrictions', restrictions });
 }
 function syncToolsForRoute() { syncToolsScope(); renderToolsPickerHost(); }
+// --- Per-prompt tool selection (V6.5 local tools) --------------------------
+// The Tools picker is in-memory state. A prompt carries a frozen snapshot of
+// the currently available plugin tools + the current workspace/project/agent
+// scope. An untouched picker sends NOTHING, so legacy prompts are unchanged.
+// Selection survives route changes and is cleared only after a prompt was
+// actually accepted (or durably queued in the offline outbox).
+function toolsSelectionPayload() {
+  const ui = typeof ensureToolsPickerUiState === 'function' ? ensureToolsPickerUiState() : null;
+  if (!ui) return null;
+  const included = Array.isArray(ui.included) ? [...new Set(ui.included)] : [];
+  const excluded = Array.isArray(ui.excluded) ? [...new Set(ui.excluded)] : [];
+  if (included.length === 0 && excluded.length === 0) return null;
+  const model = toolsPickerModel;
+  const allNames = model && Array.isArray(model.allToolNames) ? model.allToolNames : included;
+  const excludedSet = new Set(excluded);
+  const includedSet = new Set(included);
+  const allowedTools = allNames.filter((name) => typeof name === 'string' && !excludedSet.has(name)
+    && (includedSet.size === 0 || includedSet.has(name)));
+  const restrictions = (model && model.restrictions && model.restrictions.restrictions)
+    || (ui && ui.restrictions) || {};
+  return {
+    allowedTools,
+    restrictions: {
+      workspace: restrictions.workspace || null,
+      project: restrictions.project || null,
+      agent: restrictions.agent || null,
+    },
+  };
+}
+function clearToolsSelectionAfterSend() {
+  if (typeof toolsPickerReducer !== 'function' || typeof createToolsPickerState !== 'function') return;
+  toolsPickerUi = toolsPickerReducer(ensureToolsPickerUiState(), { type: 'tools.reset' });
+  toolsPickerModel = null;
+  renderToolsPickerHost();
+}
+function queueToolSelectionText(selection) {
+  if (!selection) return 'No per-prompt tool selection was sent (legacy).';
+  if (selection.invalid === true) return 'Invalid tool selection — blocked';
+  const allowed = Array.isArray(selection.allowedTools) ? selection.allowedTools.filter((n) => typeof n === 'string') : [];
+  return allowed.length ? `${allowed.length} plugin tool(s) allowed` : 'No plugin tools allowed (explicit empty selection)';
+}
+function queueToolSelectionHtml(selection) {
+  if (!selection) return '<span class="muted small">No per-prompt tool selection was sent (legacy).</span>';
+  if (selection.invalid === true) return '<span class="status st-blocked" data-queue-tools="invalid">Invalid tool selection — blocked</span>';
+  const allowed = Array.isArray(selection.allowedTools) ? selection.allowedTools.filter((n) => typeof n === 'string') : [];
+  const chips = allowed.length
+    ? `<ul class="queue-tools-list" aria-label="Allowed plugin tools">${allowed.map((n) => `<li><code>${esc(n)}</code></li>`).join('')}</ul>`
+    : '<span class="muted small">No plugin tools allowed (explicit empty selection).</span>';
+  const r = selection.restrictions && typeof selection.restrictions === 'object' ? selection.restrictions : {};
+  const parts = [];
+  for (const key of ['workspace', 'project', 'agent']) {
+    const slot = r[key];
+    if (slot && typeof slot === 'object') {
+      const label = slot.label || slot.id;
+      if (label) parts.push(`${key[0].toUpperCase()}${key.slice(1)}: ${String(label)}`);
+    }
+  }
+  const restrictionText = parts.length ? `Restricted: ${parts.join(' · ')}.` : 'Any workspace, any project and any agent.';
+  return `${chips}<div class="queue-tools-restrictions muted small" data-queue-tools="selected">${esc(restrictionText)}</div>`;
+}
 function ensureToolsPickerUi() {
   if (typeof renderToolsPicker !== 'function') return null;
   let host = $('#v3-tools-picker');
@@ -10538,6 +10608,12 @@ function resetWorkspaceMemory() {
   const dot = $('#v3-bottom-action-dot'); if (dot) dot.hidden = true;
   const panel = $('#v3-panel'); if (panel) panel.hidden = true;
   const queueBox = $('#v3-queue-ui'); if (queueBox) { queueBox.innerHTML = ''; queueBox.hidden = true; }
+  // V6.5 local tools: the Tools picker host sits outside #v3-queue-ui and its
+  // hidden markup can still carry the previous project's name in the
+  // aria-live restriction summary. Clear it with the other workspace surfaces;
+  // the next authorized render rebuilds it from the current scope.
+  const toolsHost = $('#v3-tools-picker'); if (toolsHost) { toolsHost.innerHTML = ''; toolsHost.hidden = true; }
+  if (typeof toolsPickerModel !== 'undefined') toolsPickerModel = null;
 }
 
 // --- account state resolution (status first, /me only after a signed-in status)
@@ -13685,6 +13761,7 @@ function openConversationMenuForPrompt(id) {
     <div class="prompt-detail-goals" role="group" aria-label="Prompt goal"><strong>Goal</strong>${goalRows}
       <div class="row" style="margin-top:7px;"><button type="button" class="btn small" data-goal-pick="prompt" data-prompt-id="${esc(id)}">${goals.length ? 'Set another Goal…' : 'Set a Goal for this prompt…'}</button></div>
     </div>
+    <div class="prompt-detail-tools" role="group" aria-label="Tools sent with this prompt"><strong>Tools sent with this prompt</strong>${queueToolSelectionHtml(m.toolSelection)}</div>
     <div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap;"><button class="btn" id="msg-progress">Progress &amp; evidence</button><button class="btn" id="msg-copy">Copy prompt</button><button class="btn ghost" id="msg-close">Close</button></div>`);
   $('#msg-close').onclick = closeModal;
   $('#msg-progress').onclick = () => { closeModal(); state.progressExpanded.add(id); saveExpanded(); setView('progress').then(() => loadProgressDetail(id, { silent: true })); };

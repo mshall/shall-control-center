@@ -1106,3 +1106,17 @@ html[data-font-scale]:not([data-font-scale="100"]) .v3-app { height: 100%; }
   .outbox-indicator-counts { font-size: 10.5px; }
   .outbox-row-head { gap: 4px 6px; }
 }
+
+/* ==========================================================================
+   V6.5 local tools — per-prompt selected tools on queued rows
+   ========================================================================== */
+.queue-row-tools { white-space: nowrap; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.queue-tools-list { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.queue-tools-list li { min-width: 0; max-width: 100%; }
+.queue-tools-list code { display: inline-block; max-width: 100%; font-size: 11px; padding: 1px 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); overflow-wrap: anywhere; word-break: break-word; }
+.queue-tools-restrictions { margin-top: 4px; overflow-wrap: anywhere; }
+.queue-tools-sent { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .queue-row-tools { font-size: 10.5px; }
+}
+.prompt-detail-tools { margin-top: 8px; display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }

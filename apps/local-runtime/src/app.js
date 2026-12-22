@@ -21,6 +21,8 @@ import {
   collectGitEvidence, defaultVerificationCommand, ExecutionContextError,
   listWorktrees, createIsolatedWorktree, releaseWorktree, WorktreeError,
   sampleResources,
+  parseToolSelectionInput, readToolSelection, validateToolSelection, toolSelectionsEqual,
+  toolPolicyFromMetadata, describeToolPolicy,
 } from '@shall/shall-execute';
 import { AgentOrg } from '@shall/shall-agents';
 import { DeviceService } from '@shall/shall-device';
@@ -2536,6 +2538,11 @@ export function createApp({
     // short-lived verified-identity ticket, NEVER a session.
     const wantsOwnerLink = intent === 'owner_link' || intent === 'link_owner';
     const wantsReauth = !wantsOwnerLink && (intent === 'reauth' || body.reauth === true);
+    // Choosing another account (switch_account / add_account) must also ask
+    // Google for an explicit account choice; otherwise a still-valid browser
+    // session silently reuses the old account. The client already sends
+    // prompt:'select_account' for both intents — forward it like re-auth does.
+    const wantsAccountChoice = !wantsOwnerLink && (intent === 'switch_account' || intent === 'add_account');
     const binding = randomBytes(32).toString('base64url');
     try {
       const nowMs = authNowMs();
@@ -2564,10 +2571,11 @@ export function createApp({
         clientId: authClientId, redirectUri: authRedirectUri, returnTo,
         channel: AUTH_CHANNELS.WEB, binding, now: nowMs,
         authorizationEndpoint: authEndpoints.authorizationEndpoint,
-        // Re-auth asks Google for an explicit account choice. The identity
-        // core's prompt allowlist is consent/select_account/none (no 'login'),
-        // so freshness is enforced on the callback by a max ID-token age.
-        ...(wantsReauth ? { prompt: 'select_account' } : {}),
+        // Re-auth (and explicit account switching / adding) asks Google for
+        // an explicit account choice. The identity core's prompt allowlist is
+        // consent/select_account/none (no 'login'), so freshness is enforced
+        // on the callback by a max ID-token age.
+        ...(wantsReauth || wantsAccountChoice ? { prompt: 'select_account' } : {}),
       });
       if (wantsReauth) {
         let state = null;
@@ -4512,7 +4520,8 @@ export function createApp({
     );
   };
 
-  async function runPromptRun(run, { signal }) {
+  async function runPromptRun(run, workerCtx = {}) {
+    const { signal } = workerCtx;
     let wiId = null; let permissionAbort = null;
     /**
      * Worker outcome. The scheduler owns prompt_runs finalization so a late
@@ -4537,6 +4546,35 @@ export function createApp({
           error: 'the initiating principal is no longer authorized to run in this project',
           code: initiatorAuthorization.code,
         };
+      }
+      // V6.5 local tools — the scheduler passes the persisted tool policy in
+      // the worker execution context. Fall back to the row metadata so a direct
+      // worker call cannot bypass it. Re-check at claim time: a plugin disabled
+      // (or a workspace/project/agent scope drift) after enqueue blocks here
+      // before any work item, model call or shell side effect.
+      const toolPolicy = workerCtx && Object.prototype.hasOwnProperty.call(workerCtx, 'toolPolicy')
+        ? workerCtx.toolPolicy
+        : toolPolicyFromMetadata(promptMeta(run));
+      if (!toolPolicy || typeof toolPolicy !== 'object' || typeof toolPolicy.enforced !== 'boolean' || toolPolicy.valid === false) {
+        pushStep(run.id, 'Tools', 'blocked: tools/invalid-selection — the persisted tool selection is not valid');
+        return { status: 'blocked', error: 'this prompt has an invalid tool selection (tools/invalid-selection)', code: 'tools/invalid-selection' };
+      }
+      if (toolPolicy.enforced === true) {
+        const projectScope = db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(run.project_id);
+        const currentTools = validateToolSelection(
+          { allowedTools: toolPolicy.allowedTools, restrictions: toolPolicy.restrictions },
+          {
+            enabledTools: enabledPluginTools(),
+            workspaceId: projectScope?.workspace_id ?? null,
+            projectId: run.project_id,
+            agentId: run.requested_role ?? null,
+          },
+        );
+        if (!currentTools.ok) {
+          pushStep(run.id, 'Tools', `blocked: ${currentTools.code} — ${currentTools.error}`.slice(0, 1000));
+          return { status: 'blocked', error: `${currentTools.error} (${currentTools.code})`, code: currentTools.code };
+        }
+        pushStep(run.id, 'Tools', `allow-list enforced at claim: ${describeToolPolicy(toolPolicy)}`.slice(0, 1000));
       }
       const promptMode = run.permission_mode ?? 'auto';
       permissions.resolvePromptPermission({ projectId: run.project_id, userId: runInitiatorId, permissionMode: promptMode, permissionGrantId: run.permission_grant_id ?? null });
@@ -4835,6 +4873,15 @@ export function createApp({
   const parseJsonLoose = (raw, fallback) => { try { const value = JSON.parse(raw == null ? 'null' : raw); return value == null ? fallback : value; } catch { return fallback; } };
   const promptMeta = (row) => { const value = parseJsonLoose(row?.metadata_json, {}); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; };
   const promptMetaJson = (meta) => JSON.stringify(meta);
+  // V6.5 local tools — truthful additive view of the persisted per-prompt tool
+  // selection. null = legacy prompt with no recorded selection; `invalid:true`
+  // = metadata is present but malformed (the worker claim blocks it).
+  const promptToolSelectionView = (row) => {
+    const read = readToolSelection(promptMeta(row));
+    if (!read.present) return null;
+    if (!read.selection) return { invalid: true, version: 1, mode: 'invalid', allowedTools: [], restrictions: null };
+    return read.selection;
+  };
   class QueueError extends Error {
     constructor(status, code, message, extra = {}) { super(message); this.status = status; this.code = code; this.extra = extra; }
   }
@@ -5279,6 +5326,24 @@ export function createApp({
     const actorUserId = authContext?.principal?.userId ?? bootstrap.owner.id;
     if (!body.promptText?.trim()) return c.json({ error: 'a prompt is required' }, 400);
     if (!body.projectId) return c.json({ error: 'projectId is required; the UI active project is not an execution target' }, 400);
+    // V6.5 local tools: optional per-prompt tool selection. Absent = legacy
+    // (no restriction recorded). Canonical body is `toolSelection:
+    // {allowedTools:[...], restrictions?:{workspace,project,agent}}`; the flat
+    // `allowedTools` + `toolRestrictions` form is accepted as a convenience.
+    // The shape is parsed here and validated against the enabled plugin tool
+    // registry + the prompt's own scope BEFORE anything is inserted.
+    let toolSelection = null;
+    const hasNestedToolSelection = body.toolSelection !== undefined && body.toolSelection !== null;
+    const hasFlatToolSelection = (body.allowedTools !== undefined && body.allowedTools !== null)
+      || (body.toolRestrictions !== undefined && body.toolRestrictions !== null);
+    if (hasNestedToolSelection || hasFlatToolSelection) {
+      const rawSelection = hasNestedToolSelection
+        ? body.toolSelection
+        : { allowedTools: body.allowedTools, restrictions: body.toolRestrictions ?? {} };
+      const parsedToolSelection = parseToolSelectionInput(rawSelection);
+      if (!parsedToolSelection.ok) return c.json({ error: parsedToolSelection.error, code: parsedToolSelection.code }, 400);
+      toolSelection = parsedToolSelection.selection;
+    }
     const commandId = body.commandId ?? c.req.header('idempotency-key') ?? null;
     if (commandId != null && (typeof commandId !== 'string' || !commandId.trim() || commandId.length > 160)) {
       return c.json({ error: 'commandId/Idempotency-Key must be a non-empty string of at most 160 characters' }, 400);
@@ -5287,10 +5352,16 @@ export function createApp({
       const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
       if (existing) {
         if (existing.prompt_text !== body.promptText) return c.json({ error: 'idempotency key was already used with a different prompt' }, 409);
+        const existingTools = readToolSelection(promptMeta(existing));
+        const existingSelection = existingTools.present ? existingTools.selection : null;
+        if ((existingTools.present && !existingTools.selection) || !toolSelectionsEqual(existingSelection, toolSelection)) {
+          return c.json({ error: 'idempotency key was already used with a different tool selection', code: 'tools/idempotency-conflict' }, 409);
+        }
         return c.json({
           id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id,
           backlogId: existing.backlog_id, mode: existing.mode, idempotent: true,
           queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null,
+          toolSelection: existingSelection,
           ...promptGoalFields(existing),
         }, 200);
       }
@@ -5417,6 +5488,27 @@ export function createApp({
         return c.json({ error: `attachment '${attachmentId}' does not belong to the explicitly selected project` }, 400);
       }
     }
+    // V6.5 local tools — validate the explicit tool selection against the
+    // CURRENT enabled plugin tool registry and the prompt's own scope. A
+    // disabled plugin, an arbitrary command name (shell or otherwise), or a
+    // selection restricted to another workspace/project/agent is refused
+    // before any prompt row is written.
+    if (toolSelection) {
+      const toolVerdict = validateToolSelection(toolSelection, {
+        enabledTools: enabledPluginTools(),
+        workspaceId: ctx.workspaceId ?? null,
+        projectId: ctx.projectId,
+        agentId: requestedRole ?? null,
+      });
+      if (!toolVerdict.ok) {
+        return c.json({
+          error: toolVerdict.error,
+          code: toolVerdict.code,
+          ...(toolVerdict.field ? { field: toolVerdict.field } : {}),
+          ...(toolVerdict.tools ? { tools: toolVerdict.tools } : {}),
+        }, 403);
+      }
+    }
     const id = `pr_${randomUUID().slice(0, 8)}`;
     const priority = ['low', 'medium', 'high', 'critical'].includes(body.priority) ? body.priority : 'medium';
     // `position` is a durable per-project insertion ordinal (also used by the
@@ -5436,6 +5528,14 @@ export function createApp({
       const parent = db.prepare('SELECT id, project_id FROM prompt_runs WHERE id = ?').get(parentPromptId);
       if (!parent || parent.project_id !== ctx.projectId) return c.json({ error: 'parent prompt not found in the explicit project' }, 400);
     }
+    // V6.5 local tools — persist the validated selection in metadata_json
+    // (no schema migration needed). Keep the legacy commandId/metadata
+    // behaviour; an unvalidated body.metadata.toolSelection is never written.
+    const storedPromptMetadata = commandId
+      ? { commandId }
+      : (body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata) ? { ...body.metadata } : {});
+    if (toolSelection) storedPromptMetadata.toolSelection = toolSelection;
+    else delete storedPromptMetadata.toolSelection;
     try {
       db.prepare(`INSERT INTO prompt_runs
           (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
@@ -5444,14 +5544,19 @@ export function createApp({
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
         id, ctx.projectId, body.promptText, title, priority, position, ctx.mode, requestedRole, JSON.stringify(ctx), capacity ? JSON.stringify(capacity) : null,
         conversation.id, backlogId, parentPromptId, scheduledFor, JSON.stringify(dependencies), new Date().toISOString(),
-        initialStatus, JSON.stringify(commandId ? { commandId } : (body.metadata && typeof body.metadata === 'object' ? body.metadata : {})),
+        initialStatus, promptMetaJson(storedPromptMetadata),
         permissionMode, promptPermission.grant?.id ?? null, requestedModelId, null,
       );
     } catch (error) {
       if (commandId && /UNIQUE constraint failed/i.test(String(error.message))) {
         const existing = db.prepare("SELECT * FROM prompt_runs WHERE project_id = ? AND json_extract(metadata_json, '$.commandId') = ?").get(body.projectId, commandId);
         if (existing && existing.prompt_text === body.promptText) {
-          return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true, queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null, ...promptGoalFields(existing) }, 200);
+          const existingTools = readToolSelection(promptMeta(existing));
+          const existingSelection = existingTools.present ? existingTools.selection : null;
+          if ((existingTools.present && !existingTools.selection) || !toolSelectionsEqual(existingSelection, toolSelection)) {
+            return c.json({ error: 'idempotency key was already used with a different tool selection', code: 'tools/idempotency-conflict' }, 409);
+          }
+          return c.json({ id: existing.id, position: existing.position, projectId: existing.project_id, conversationId: existing.conversation_id, backlogId: existing.backlog_id, mode: existing.mode, idempotent: true, queuePosition: promptQueuePositions(existing.project_id).get(existing.id) ?? null, toolSelection: existingSelection, ...promptGoalFields(existing) }, 200);
         }
       }
       throw error;
@@ -5487,7 +5592,7 @@ export function createApp({
     const queuePosition = initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null;
     const createdRow = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id);
     scheduler.kick();
-    return c.json({ id, position, queuePosition, status: createdRow?.status ?? initialStatus, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null, ...promptGoalFields(createdRow) }, 201);
+    return c.json({ id, position, queuePosition, status: createdRow?.status ?? initialStatus, projectId: ctx.projectId, conversationId: conversation.id, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null, toolSelection: toolSelection ?? null, ...promptGoalFields(createdRow) }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -5542,6 +5647,7 @@ export function createApp({
         attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256, initiative_id FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, projectId),
         queuePosition: queuePositions.get(r.id) ?? null,
         ...promptGoalFields(r, goalCache),
+        toolSelection: promptToolSelectionView(r),
         blockedReasons: waitingForDispatch ? promptDispatchBlockers(r) : [],
         tombstoned: Boolean(meta.tombstone),
         tombstone: meta.tombstone ?? null,
@@ -6668,6 +6774,7 @@ export function createApp({
           ...r,
           output_html: r.output_text ? (() => { try { return renderMarkdownSafe(r.output_text); } catch { return null; } })() : null,
           attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256 FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(r.id, scope.projectId),
+          toolSelection: promptToolSelectionView(r),
         })),
       });
     } catch (error) { return productError(c, error); }
@@ -7185,6 +7292,7 @@ export function createApp({
       attachments: db.prepare('SELECT id, filename, mime, size_bytes, sha256, initiative_id FROM attachments WHERE prompt_run_id = ? AND project_id = ? ORDER BY created_at').all(row.id, row.project_id),
       queuePosition: promptQueuePositions(row.project_id).get(row.id) ?? null,
       ...promptGoalFields(row),
+      toolSelection: promptToolSelectionView(row),
       blockedReasons: ['queued', 'waiting'].includes(row.status) && !meta.tombstone ? promptDispatchBlockers(row) : [],
       tombstoned: Boolean(meta.tombstone), tombstone: meta.tombstone ?? null,
     });
@@ -7415,6 +7523,11 @@ export function createApp({
     const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(source.project_id).p ?? 0) + 1;
     const meta = { forkOf: source.id, forkReason: 'send-now parallel', forkedBy: sourceInitiator, createdAt: at };
     if (commandId) meta.forkCommandId = commandId;
+    // V6.5 local tools — a parallel fork re-runs the same prompt, so it keeps
+    // the source prompt's persisted tool selection instead of silently
+    // widening it to legacy/unrestricted.
+    const forkSourceMeta = promptMeta(source);
+    if (forkSourceMeta.toolSelection !== undefined && forkSourceMeta.toolSelection !== null) meta.toolSelection = forkSourceMeta.toolSelection;
     db.prepare(`INSERT INTO prompt_runs
         (id, project_id, prompt_text, title, priority, position, mode, requested_role, role, context_json, capacity_json,
          conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json,
@@ -7826,6 +7939,20 @@ export function createApp({
   };
   const pluginLocalAdapters = () => pluginAdapters().filter((adapter) => PLUGIN_LOCAL_ADAPTER_IDS.has(adapter.id));
   const pluginLocalAdapter = (id) => pluginLocalAdapters().find((adapter) => adapter.id === id) ?? null;
+  // V6.5 local tools — the ONE enabled plugin/tool registry used both by the
+  // adapters/status response (what the Tools picker can show) and by the
+  // prompt creation / worker claim validation (what a prompt may allow).
+  // Only installed + enabled local catalog plugins contribute tools; a
+  // disabled or unknown plugin contributes nothing, so arbitrary command names
+  // (e.g. "bash" / "run_command") can never pass validation.
+  const pluginEnabledToolRegistry = () => {
+    const registry = createAdapterRegistry({ adapters: pluginLocalAdapters() });
+    for (const entry of pluginLocalEntries) {
+      if (plugins.get(entry.id)?.enabled && pluginLocalAdapter(entry.id)) registry.enable(entry.id);
+    }
+    return registry;
+  };
+  const enabledPluginTools = () => pluginEnabledToolRegistry().discoverTools({ enabledOnly: true });
 
   // Local health probes are bounded, run concurrently and are cached briefly.
   // Only the seven local adapters are probed: version/context/loopback reads
@@ -7924,10 +8051,7 @@ export function createApp({
         record.asOf = ui.asOf;
         records[entry.id] = record;
       }
-      const registry = createAdapterRegistry({ adapters: pluginLocalAdapters() });
-      for (const entry of pluginLocalEntries) {
-        if (plugins.get(entry.id)?.enabled && pluginLocalAdapter(entry.id)) registry.enable(entry.id);
-      }
+      const registry = pluginEnabledToolRegistry();
       return pluginJson(c, { records, tools: registry.discoverTools({ enabledOnly: true }) });
     } catch {
       return pluginJsonError(c, 500, 'plugin_status_failed', 'adapter status could not be collected');
