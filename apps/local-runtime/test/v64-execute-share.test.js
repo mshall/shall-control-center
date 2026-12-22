@@ -607,7 +607,7 @@ test('V6.4 A07 execute share: explicit execute share dispatches the shared work 
         body: {
           projectId: data.p1,
           actorId: accounts.ownerUserId, actorAccountId: accounts.ownerAccountId,
-          ownerUserId: accounts.ownerUserId, initiatingUserId: accounts.secondUserId,
+          ownerUserId: accounts.ownerUserId, initiatingUserId: accounts.ownerUserId,
           accountId: accounts.ownerAccountId, userId: accounts.ownerUserId,
           role: 'org_owner', roles: ['org_owner'], isOwner: true, createdBy: accounts.ownerAccountId,
           provider: 'codex', category: 'B',
@@ -624,13 +624,17 @@ test('V6.4 A07 execute share: explicit execute share dispatches the shared work 
       assert.equal(call.context.projectId, data.p1);
       assert.equal(call.context.workspaceId, data.w1);
       assert.equal(call.context.organizationId, data.orgId);
-      assert.equal(call.context.initiatingUserId, runtime.bootstrap.owner.id,
-        'legacy execution-context factory keeps the server-bound instance owner, never a body field or another principal');
-      assert.notEqual(call.context.initiatingUserId, accounts.secondUserId);
+      // V6.4 A09 (intentional limitation → fixed): a shared-account execute is
+      // now attributed to the authenticated initiating principal B, never the
+      // instance owner A and never a body-supplied identity field.
+      assert.equal(call.context.initiatingUserId, accounts.secondUserId,
+        'shared execution is attributed to the authenticated initiating principal B');
+      assert.notEqual(call.context.initiatingUserId, runtime.bootstrap.owner.id,
+        'the instance owner A is not the initiator of B\'s shared execution');
       const contextRow = runtime.db.prepare('SELECT * FROM execution_contexts').get();
       assert.equal(contextRow.project_id, data.p1);
       assert.equal(contextRow.workspace_id, data.w1);
-      assert.equal(contextRow.initiating_user_id, runtime.bootstrap.owner.id);
+      assert.equal(contextRow.initiating_user_id, accounts.secondUserId);
       assert.equal(contextRow.work_item_id, data.wi1);
       const checkpoint = runtime.db.prepare('SELECT * FROM checkpoints').get();
       assert.equal(checkpoint.work_item_id, data.wi1);

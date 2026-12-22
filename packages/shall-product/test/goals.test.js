@@ -960,3 +960,70 @@ test('malformed goal inputs are rejected without writing a goal row', (t) => {
   assert.equal(preview.ok, false); assert.equal(preview.errors[0].code, 'goals/invalid-input');
   assert.equal(goalError(() => svc.revise({ goalId: goal.id, actorId: 'u_owner', changes: { title: 'missing revision' } })).code, 'goals/invalid-input');
 });
+
+// ---------------------------------------------------------------------------
+// V6.4 A09 — optional default-off shared-account membership adapter
+// ---------------------------------------------------------------------------
+
+test('optional authorizeSharedActor admits an explicitly shared non-member only for the named workspace; default stays off', (t) => {
+  const { db, svc: ownerSvc } = goalStore(t);
+  // A normalized account/user with NO organization membership (share recipient).
+  db.prepare(`INSERT INTO users (id, tenant_id, email, display_name, role, status) VALUES (?,?,?,?,?,?)`)
+    .run('u_shared', 't1', 'shared@goals.invalid', 'Shared', 'engineer', 'active');
+  db.prepare(`INSERT INTO shall_accounts (id, user_id, status, created_at, updated_at) VALUES (?,?,?,?,?)`)
+    .run('acc_u_shared', 'u_shared', 'active', FIXED_NOW, FIXED_NOW);
+
+  // Default behaviour is unchanged: no hook, no membership -> not found.
+  const ownerGoal = ownerSvc.create(baseInput());
+  assert.equal(goalError(() => ownerSvc.create(baseInput({ actorId: 'u_shared' }))).code, 'goals/workspace-not-found');
+  assert.equal(goalError(() => ownerSvc.get({ goalId: ownerGoal.id, actorId: 'u_shared' })).code, 'goals/not-found');
+
+  const seen = [];
+  let allowed = false;
+  const svc = new GoalService(db, {
+    now: () => FIXED_NOW,
+    authorizeSharedActor: (input) => {
+      seen.push(input);
+      if (!allowed) return null;
+      return input.workspaceId === 'w1' ? { roles: ['engineer'], admin: false } : null;
+    },
+  });
+  // Hook returning null/throwing leaves the legacy denial in place.
+  assert.equal(goalError(() => svc.create(baseInput({ actorId: 'u_shared' }))).code, 'goals/workspace-not-found');
+  allowed = true;
+  const shared = svc.create(baseInput({ actorId: 'u_shared', title: 'Shared goal' }));
+  assert.equal(shared.ownerUserId, 'u_shared');
+  assert.equal(shared.title, 'Shared goal');
+  const createdBy = db.prepare('SELECT owner_user_id, created_by FROM goals WHERE id = ?').get(shared.id);
+  assert.equal(createdBy.owner_user_id, 'u_shared');
+  assert.equal(createdBy.created_by, 'u_shared');
+  assert.equal(svc.get({ goalId: shared.id, actorId: 'u_shared' }).id, shared.id);
+  // A read-only shared adapter (admin:false) cannot mutate somebody else's goal.
+  assert.equal(goalError(() => svc.revise({
+    goalId: ownerGoal.id, actorId: 'u_shared', expectedRevision: 1, changes: { title: 'hijacked' },
+  })).code, 'goals/forbidden');
+  // ... but the shared actor owns its own goal.
+  assert.equal(svc.revise({
+    goalId: shared.id, actorId: 'u_shared', expectedRevision: 1, changes: { title: 'Shared goal revised' },
+  }).title, 'Shared goal revised');
+  // The adapter receives only the DB-derived identity fields and is called only
+  // after the normal membership lookup failed (never for a normal member).
+  for (const input of seen) {
+    assert.deepEqual(Object.keys(input).sort(), ['organizationId', 'projectId', 'tenantId', 'userId', 'workspaceId']);
+  }
+  assert.ok(seen.every((input) => input.projectId === 'p1' || input.projectId === 'p1b'),
+    'goal-scoped membership checks forward the goal project id to the adapter');
+  const beforeMember = seen.length;
+  svc.create(baseInput());
+  assert.equal(seen.length, beforeMember, 'normal member operations never consult authorizeSharedActor');
+  // An explicit write/admin adapter mirrors the HTTP gate's write grant.
+  const adminSvc = new GoalService(db, {
+    now: () => FIXED_NOW,
+    authorizeSharedActor: () => ({ roles: ['org_admin'], admin: true }),
+  });
+  assert.equal(adminSvc.revise({
+    goalId: ownerGoal.id, actorId: 'u_shared', expectedRevision: 1, changes: { title: 'Shared admin revision' },
+  }).title, 'Shared admin revision');
+  assert.throws(() => new GoalService(db, { authorizeSharedActor: 'yes' }),
+    (error) => error instanceof GoalError && error.code === 'goals/invalid-option');
+});

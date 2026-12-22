@@ -123,6 +123,32 @@ export class ExecutionService {
       if (ctx.projectId !== item.project_id) {
         throw new ExecutionContextError('context/project-mismatch', 'work item does not belong to the execution context project');
       }
+      // The immutable context must carry the item project's own DB-derived
+      // hierarchy and an active initiating user from that tenant. A context
+      // copied or edited from another project/workspace/user is refused — the
+      // initiator is the execution's attribution and must be re-validated here.
+      const hierarchy = this.db.prepare(`
+        SELECT p.id, p.workspace_id, w.org_id, o.tenant_id
+        FROM projects p
+        JOIN workspaces w ON w.id = p.workspace_id
+        JOIN organizations o ON o.id = w.org_id
+        WHERE p.id = ?`).get(item.project_id);
+      if (!hierarchy
+        || ctx.workspaceId !== hierarchy.workspace_id
+        || ctx.organizationId !== hierarchy.org_id
+        || ctx.tenantId !== hierarchy.tenant_id) {
+        throw new ExecutionContextError('context/scope-mismatch', 'execution context does not match the work item project workspace/organization/tenant');
+      }
+      const initiator = typeof ctx.initiatingUserId === 'string' && ctx.initiatingUserId
+        ? this.db.prepare('SELECT id, tenant_id, status FROM users WHERE id = ?').get(ctx.initiatingUserId)
+        : null;
+      if (!initiator || initiator.status !== 'active' || initiator.tenant_id !== hierarchy.tenant_id) {
+        throw new ExecutionContextError('context/initiator-invalid', 'execution context initiating user is not active in the project tenant');
+      }
+      const initiatorAccount = this.db.prepare('SELECT id, status FROM shall_accounts WHERE user_id = ?').get(initiator.id);
+      if (initiatorAccount && initiatorAccount.status !== 'active') {
+        throw new ExecutionContextError('context/initiator-inactive', 'execution context initiating account is not active');
+      }
       if (ctx.mode !== 'execute' && ctx.mode !== 'plan') {
         throw new ExecutionContextError('context/mode-not-executable', `mode '${ctx.mode}' may not execute engineering operations`);
       }

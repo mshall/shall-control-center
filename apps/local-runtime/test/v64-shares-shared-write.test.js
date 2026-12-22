@@ -481,9 +481,12 @@ test('V6.4 A06 shared write: write share allows project-scoped prompt/conversati
       const promptRow = runtime.db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(prompt.id);
       assert.ok(promptRow, 'B-created prompt row exists');
       assert.equal(promptRow.project_id, data.p1);
-      assert.equal(JSON.parse(promptRow.context_json).initiatingUserId, accounts.ownerUserId,
+      // V6.4 A09 (intentional limitation → fixed): B's shared-project prompt is
+      // attributed to the authenticated principal B, never the owner A / body.
+      assert.equal(JSON.parse(promptRow.context_json).initiatingUserId, accounts.secondUserId,
+        'the B-created prompt is attributed to the authenticated principal B');
+      assert.notEqual(JSON.parse(promptRow.context_json).initiatingUserId, accounts.ownerUserId,
         'body actor fields did not change the server-derived initiating user');
-      assert.equal(JSON.parse(promptRow.context_json).initiatingUserId === accounts.secondUserId, false);
 
       const editRes = await requestWithCookie(runtime.app, 'PATCH', `/api/v1/prompts/${prompt.id}`, {
         cookie: accounts.other.cookie, body: { projectId: data.p1, promptText: 'B edited this prompt' },
@@ -518,15 +521,18 @@ test('V6.4 A06 shared write: write share allows project-scoped prompt/conversati
         cookie: accounts.other.cookie,
         body: {
           projectId: data.p1, title: 'B goal', objective: 'goal written through shared project write',
-          actorId: accounts.ownerUserId, ownerUserId: accounts.secondUserId, createdBy: accounts.secondUserId,
+          actorId: accounts.ownerUserId, ownerUserId: accounts.ownerUserId, createdBy: accounts.ownerUserId,
         },
       });
       assert.equal(goalRes.status, 201, await goalRes.clone().text());
       const goal = (await goalRes.json()).goal;
       assert.equal(goal.projectId, data.p1);
-      assert.equal(goal.ownerUserId, accounts.ownerUserId,
-        'the goal route owns goals as the server-bound owner; body actor fields cannot assign ownership');
-      assert.notEqual(goal.ownerUserId, accounts.secondUserId);
+      // V6.4 A09 (intentional limitation → fixed): the goal belongs to the
+      // authenticated shared principal B, not the bootstrap owner A.
+      assert.equal(goal.ownerUserId, accounts.secondUserId,
+        'the goal route owns goals as the authenticated session principal B');
+      assert.notEqual(goal.ownerUserId, accounts.ownerUserId,
+        'body actor fields cannot assign ownership to the owner A');
       const reviseRes = await requestWithCookie(runtime.app, 'POST', `/api/v1/goals/${goal.id}/revise`, {
         cookie: accounts.other.cookie, body: { expectedRevision: 1, changes: { title: 'B goal revised' }, summary: 'w98' },
       });
