@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-305 - Mobile paired transport + /remote/ PWA merged; Windows white-tile icon; 2400 tests
+
+**Status: active; full suite 2400/2357/0/43; no workers.**
+
+- w243 merged (a161175/f874358): new remoteMobile.js + remote-mobile PWA assets + app.js/v7RemoteRuntime additive; 15 /api/v1/remote-mobile routes; owner pairing -> phone claim -> desktop confirm -> phone collect one-time credential; bearer-only device auth separate owner cookie; exact scopes view/submit_prompts/approve_scoped/emergency_stop, full_admin 403, cross-device 404, dedupe/ack receipt/pending until host ack, replay/gap resync, revoke, emergency stop existing service, rate limit, redaction; PWA manifest/SW offline shell CSP credentials omit sessionStorage only no localStorage/URL; live Chromium 390x844 1/1 8 shots pairing->paired snapshot->prompt pending->owner ack->offline->flush->ack->emergency stop->revoked; 5 fixture tests. Limits same-origin loopback/LAN HTTP only no TLS/relay/push/Tailscale/off-LAN proof; no real phone/Safari; SW only loopback HTTPS; credential sessionStorage tab close re-pair; no host prompt execution; no high-impact mobile approval; polling receipts; Settings copy still legacy not_wired must update.
+- w244 merged (c5cff13/db53a38/9cc3362): white rounded-tile Windows Shall.ico 15,284 B sha 89163d6a all sizes 16..256, manifest/check covers 21 derivatives, Windows builder uses it + validates ICO, test 5/5 + optin ZIP build; no Windows execution. Full suite green; installed macOS apps/DMG/Windows artifacts need rebuild from latest.
+
 ## CP-2026-12-22-304 — Final V7 wave: DMG + Windows rebuild + all 40 opt-in gates green at 4ff938a
 
 **Status: active; candidate_with_limitations NOT Ready; full core suite 2389/2347/0/42; npm test 2402/2360/0/42; no workers.**
