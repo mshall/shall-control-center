@@ -1,0 +1,2575 @@
+/**
+ * V10 H04/H05 — pure deterministic contextual-help registry and answer contract.
+ *
+ * A single read-only catalogue that answers the contextual `?` question for a
+ * surface, control, action, disabled control or consequential confirmation.
+ * Every answer is plain data: the module never invokes the action it explains,
+ * never imports a runtime, never reads a clock, filesystem, network or random
+ * source and never mutates caller input.
+ *
+ * Contract in one paragraph:
+ *   - `answerContextualHelp(context, { registry })` accepts only plain-string
+ *     context selectors (`helpId`, or `surface` + optional `control`/`action`/
+ *     `state`, or a `confirmation` topic) and a `locale`. Unknown keys, getters
+ *     and non-string values are rejected; callbacks cannot be smuggled in.
+ *   - Every successful answer carries a stable `helpId` (use it as
+ *     `data-help-id`), the localized `title`, `plainAnswer`, all twelve
+ *     required `sections` (what / when / how / prerequisites / scope /
+ *     dataDestination / cost / effect / success / undo / recovery /
+ *     irreversibility), sanitized `examples`, an `articleRef` with
+ *     `source: 'shall.help.source.v1'`, a deterministic `deepLink`
+ *     (`help://article/<articleId>?lang=<locale>#<anchor>`), explicit locale
+ *     fallback fields, keyboard/touch/screen-reader metadata and the frozen
+ *     `capabilities` object (readOnly/noAction; nothing is invoked or sent).
+ *   - Locale resolution is explicit: exact requested locale, then base
+ *     language, then `en`, with `fallbackUsed`, `fallbackReason`,
+ *     `fallbackChain`, `translationFallback` and `fallbackNotice` recorded.
+ *     `requiredLocales` (default `en` + `ar`) makes missing translations a
+ *     validation error instead of silently hiding them.
+ *   - `checkContextualHelpRegistry` validates every referenced entry/content:
+ *     stable ids, complete required sections in every required locale,
+ *     sanitized examples (no secret-shaped content), duplicate matches,
+ *     H04 topic/surface coverage and an optional injected `anchorExists`
+ *     callback (the caller maps it to the authoritative help source; this
+ *     module has no hard-coded article list and does not import the help
+ *     Center source owned by another workstream).
+ *   - Steer has four explicit, distinct explanations: submission, delivery,
+ *     incorporation, completion. Full Admin has localized hard boundaries that
+ *     mirror `executionPolicy.js` (explicit/time-bound/workspace-scoped,
+ *     rechecked against actual membership, never governance, never a policy
+ *     bypass, revocable, never remotely grantable).
+ *
+ * Not in this slice: UI rendering, focus handling code, persistence, search,
+ * translations for locales beyond the catalogue, or wiring into helpCenter.
+ * The injected anchor validator and the articleRef/deepLink fields are the
+ * integration seam for the help source and the Help Center UI.
+ */
+
+export const CONTEXTUAL_HELP_VERSION = 1;
+export const CONTEXTUAL_HELP_SCHEMA = 'shall.contextualHelp.answer.v1';
+export const CONTEXTUAL_HELP_REGISTRY_SCHEMA = 'shall.contextualHelp.registry.v1';
+export const CONTEXTUAL_HELP_SOURCE_ID = 'shall.help.source.v1';
+export const CONTEXTUAL_HELP_DEFAULT_LOCALE = 'en';
+
+export const CONTEXTUAL_HELP_LOCALES = Object.freeze(['en', 'ar']);
+
+/** Every help entry must cover all of these in every required locale. */
+export const CONTEXTUAL_HELP_REQUIRED_SECTIONS = Object.freeze([
+  'what',
+  'when',
+  'how',
+  'prerequisites',
+  'scope',
+  'dataDestination',
+  'cost',
+  'effect',
+  'success',
+  'undo',
+  'recovery',
+  'irreversibility',
+]);
+
+/** Consequential confirmation topics named by V10 H04. */
+export const CONTEXTUAL_HELP_TOPICS = Object.freeze([
+  'permission-mode',
+  'model-destination',
+  'plugin-grant',
+  'workspace-boundary',
+  'queue-action',
+  'remote-access',
+  'destructive-recovery',
+]);
+
+/** Surfaces that must expose at least one contextual help entry (coverage gate). */
+export const CONTEXTUAL_HELP_REQUIRED_SURFACES = Object.freeze([
+  'chat',
+  'queue',
+  'settings.permissions',
+  'settings.plugins',
+  'workspace',
+  'remote',
+  'backup',
+]);
+
+/** Disabled-state explanations the H04 coverage gate requires by stable helpId. */
+export const CONTEXTUAL_HELP_REQUIRED_DISABLED_HELP_IDS = Object.freeze([
+  'chat.steer.disabled',
+  'queue.send-now.disabled',
+]);
+
+export const CONTEXTUAL_HELP_TIERS = Object.freeze(['routine', 'consequential']);
+export const CONTEXTUAL_HELP_KINDS = Object.freeze(['surface', 'control', 'confirmation']);
+export const CONTEXTUAL_HELP_STATES = Object.freeze(['enabled', 'disabled']);
+
+/**
+ * Frozen capability statement carried by every success, miss and specialist
+ * answer. All booleans are fixed: this contract is read-only and never invokes,
+ * submits, purchases, dispatches or changes permissions on the caller's behalf.
+ */
+export const CONTEXTUAL_HELP_CAPABILITIES = deepFreeze({
+  readOnly: true,
+  noAction: true,
+  invokesDescribedAction: false,
+  submitsPrompts: false,
+  writes: false,
+  mutates: false,
+  network: false,
+  dispatches: false,
+  changesPermissions: false,
+  opensUi: false,
+});
+
+export const STEER_STAGE_ORDER = Object.freeze([
+  'submission',
+  'delivery',
+  'incorporation',
+  'completion',
+]);
+
+export const STEER_STAGE_HELP_IDS = deepFreeze({
+  submission: 'chat.steer.stage.submission',
+  delivery: 'chat.steer.stage.delivery',
+  incorporation: 'chat.steer.stage.incorporation',
+  completion: 'chat.steer.stage.completion',
+});
+
+export const FULL_ADMIN_HELP_ID = 'settings.permissions.full-admin';
+
+/**
+ * Actions Full Admin can never grant (governance scope in executionPolicy.js).
+ * Kept here as data plus a cross-check in the tests against the policy matrix.
+ */
+export const FULL_ADMIN_NEVER_GRANTABLE_ACTIONS = Object.freeze([
+  'manage_members',
+  'manage_workspace',
+  'manage_billing',
+  'manage_account',
+  'manage_organization',
+]);
+
+/** Localized hard boundaries of Full Admin Access; ids are stable. */
+export const FULL_ADMIN_BOUNDARIES = deepFreeze([
+  {
+    id: 'explicit_time_bound_grant',
+    en: 'Full Admin is an explicit, time-bound grant with an issued time and an expiry; it is never a stored default.',
+    ar: 'الوصول الكامل Admin منحة صريحة محددة الزمن لها وقت إصدار وانتهاء؛ وليست وضعًا افتراضيًا محفوظًا أبدًا.',
+  },
+  {
+    id: 'workspace_project_scoped',
+    en: 'It is limited to the named account, workspace and optional project, and only to the actions listed in the grant.',
+    ar: 'وهي مقصورة على الحساب ومساحة العمل والمشروع الاختياري المذكورة، وعلى الأفعال المدرجة في المنحة فقط.',
+  },
+  {
+    id: 'actual_membership_rechecked',
+    en: 'It is rechecked against your actual workspace membership on every boundary evaluation; losing membership ends its effect.',
+    ar: 'تُعاد مراجعة عضويتك الفعلية في مساحة العمل عند كل تقييم للحد؛ وفقدان العضوية ينهي مفعولها.',
+  },
+  {
+    id: 'no_account_or_workspace_crossing',
+    en: 'It never crosses an account, workspace or project boundary and never transfers to another account.',
+    ar: 'لا تعبر أبدًا حدود حساب أو مساحة عمل أو مشروع ولا تنتقل إلى حساب آخر.',
+  },
+  {
+    id: 'no_governance_actions',
+    en: 'It can never grant account or workspace governance: members, workspace settings, billing, account settings or organization settings.',
+    ar: 'لا تمنح أبدًا حوكمة الحساب أو مساحة العمل: الأعضاء أو إعدادات مساحة العمل أو الفوترة أو إعدادات الحساب أو إعدادات المؤسسة.',
+  },
+  {
+    id: 'no_policy_bypass',
+    en: 'It does not bypass approval requirements, spending limits, egress or classification policy, emergency stop, or workspace isolation.',
+    ar: 'لا تتخطى متطلبات الموافقة أو حدود الإنفاق أو سياسة الخروج/التصنيف أو الإيقاف الطارئ أو عزل مساحة العمل.',
+  },
+  {
+    id: 'no_remote_full_admin',
+    en: 'Full Admin is never grantable to a paired remote device; remote scopes stay view, submit prompts, approve scoped and emergency stop.',
+    ar: 'لا يُمنح الوصول الكامل Admin أبدًا لجهاز بعيد مقترن؛ تبقى نطاقات الريموت: العرض، إرسال الطلبات، الموافقة المحددة، والإيقاف الطارئ.',
+  },
+  {
+    id: 'revocable_and_expiring',
+    en: 'It is revocable at any time and expires; the next boundary check denies work that depended on a revoked or expired grant.',
+    ar: 'قابلة للإلغاء في أي وقت ولها انتهاء؛ ويرفض فحص الحد التالي العمل الذي اعتمد على منحة ملغاة أو منتهية.',
+  },
+  {
+    id: 'no_retroactive_undo',
+    en: 'Revoking or expiring a grant does not undo actions already executed; side effects remain unless separately reverted.',
+    ar: 'إلغاء المنحة أو انتهاؤها لا يعكس الأفعال المنفّذة سابقًا؛ تبقى الآثار الجانبية ما لم تُعكس منفصلة.',
+  },
+]);
+
+export class ContextualHelpError extends Error {
+  constructor(code, message, details) {
+    super(message);
+    this.name = 'ContextualHelpError';
+    this.code = code;
+    if (details !== undefined) this.details = details;
+  }
+}
+
+function deepFreeze(value) {
+  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  for (const key of Object.keys(value)) deepFreeze(value[key]);
+  return Object.freeze(value);
+}
+
+function isPlainRecord(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function deepCloneJson(value) {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(deepCloneJson);
+  const out = {};
+  for (const key of Object.keys(value)) out[key] = deepCloneJson(value[key]);
+  return out;
+}
+
+const TOKEN_RE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
+const ARTICLE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const LOCALE_RE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/;
+const MAX_TOKEN_LENGTH = 80;
+const MAX_TITLE_LENGTH = 240;
+const MAX_PLAIN_ANSWER_LENGTH = 2000;
+const MAX_SECTION_LENGTH = 8000;
+const MAX_EXAMPLE_LENGTH = 1200;
+const MAX_EXAMPLES_PER_LOCALE = 8;
+
+const RTL_LANGUAGES = new Set(['ar', 'he', 'fa', 'ur', 'yi', 'ps', 'sd']);
+const LANGUAGE_NAMES = Object.freeze({ en: 'English', ar: 'Arabic' });
+
+/** Secret-shaped content rules. They report a rule id only; the value is never echoed. */
+const SECRET_RULES = deepFreeze([
+  { rule: 'private_key_block', pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/ },
+  { rule: 'bearer_token', pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/i },
+  { rule: 'provider_secret_key', pattern: /\bsk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{16,}\b/ },
+  { rule: 'github_token', pattern: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b/ },
+  { rule: 'aws_access_key', pattern: /\bAKIA[0-9A-Z]{16}\b/ },
+  { rule: 'jwt', pattern: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/ },
+  { rule: 'credential_assignment', pattern: /\b(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key)\s*[:=]\s*['"]?[^\s'"]{6,}/i },
+  { rule: 'url_with_credentials', pattern: /https?:\/\/[^\s/@:]+:[^\s/@]+@/i },
+  { rule: 'absolute_user_home_path', pattern: /(?:\/Users\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\)/ },
+]);
+
+/** Return findings for secret-shaped or real-home-path text; never echoes the matched value. */
+export function scanHelpText(value) {
+  if (typeof value !== 'string') return deepFreeze([]);
+  const findings = [];
+  for (const { rule, pattern } of SECRET_RULES) {
+    if (pattern.test(value)) findings.push(rule);
+  }
+  return deepFreeze(findings);
+}
+
+/** Redact secret-shaped content so an example can be shown or copied safely. */
+export function sanitizeHelpExample(value) {
+  if (typeof value !== 'string') return '';
+  let out = value;
+  for (const { pattern } of SECRET_RULES) {
+    out = out.replace(pattern, '[REDACTED]');
+  }
+  return out;
+}
+
+function normalizeLocale(value) {
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().toLowerCase().replace(/_/g, '-');
+  if (!normalized || normalized.length > 35 || !LOCALE_RE.test(normalized)) return null;
+  return normalized;
+}
+
+export function localeDirection(locale) {
+  const normalized = normalizeLocale(locale);
+  if (normalized === null) return 'ltr';
+  return RTL_LANGUAGES.has(normalized.split('-')[0]) ? 'rtl' : 'ltr';
+}
+
+/**
+ * Explicit locale fallback: exact locale -> base language -> English.
+ * Returns the resolved locale plus the full, inspectable fallback record.
+ */
+export function resolveHelpLocale(requestedLocale, availableLocales) {
+  const requested = normalizeLocale(requestedLocale ?? CONTEXTUAL_HELP_DEFAULT_LOCALE);
+  if (requested === null) {
+    throw new ContextualHelpError('invalid_locale', 'locale must be a BCP-47-like string such as en, en-US or ar-EG');
+  }
+  if (!Array.isArray(availableLocales)) {
+    throw new ContextualHelpError('invalid_locale', 'availableLocales must be an array');
+  }
+  const available = [...new Set(availableLocales.map(normalizeLocale).filter((locale) => locale !== null))].sort();
+  if (available.length === 0) {
+    throw new ContextualHelpError('no_available_locales', 'the help content declares no usable locales');
+  }
+  const base = requested.split('-')[0];
+  const candidates = requested === base ? [requested, 'en'] : [requested, base, 'en'];
+  const chain = [];
+  for (const candidate of candidates) {
+    if (!chain.includes(candidate)) chain.push(candidate);
+  }
+  let resolved = null;
+  let resolvedIndex = -1;
+  for (let i = 0; i < chain.length; i += 1) {
+    if (available.includes(chain[i])) {
+      resolved = chain[i];
+      resolvedIndex = i;
+      break;
+    }
+  }
+  if (resolved === null) {
+    resolved = available.includes('en') ? 'en' : available[0];
+    resolvedIndex = Math.max(0, chain.length - 1);
+  }
+  const fallbackUsed = resolved !== requested;
+  const fallbackReason = fallbackUsed ? (resolved === base ? 'region_to_base' : 'language_to_default') : null;
+  const fallbackChain = chain.slice(0, Math.max(resolvedIndex + 1, 1));
+  if (fallbackUsed && !fallbackChain.includes(resolved)) fallbackChain.push(resolved);
+  return deepFreeze({
+    requestedLocale: requested,
+    locale: resolved,
+    availableLocales: available,
+    fallbackUsed,
+    fallbackReason,
+    fallbackChain,
+    translationFallback: fallbackUsed ? { from: requested, to: resolved, reason: fallbackReason } : null,
+    dir: localeDirection(resolved),
+  });
+}
+
+function fallbackNoticeText(from, to, resolvedLocale) {
+  if (localeDirection(resolvedLocale) === 'rtl') {
+    return `الترجمة غير متوفرة للغة "${from}"; يتم عرض النسخة باللغة "${to}".`;
+  }
+  return `Translated help is unavailable for "${from}"; showing the "${to}" version.`;
+}
+
+/** Deterministic deep link consumed by Help Center resolve/build. */
+export function buildHelpDeepLink(ref) {
+  if (!isPlainRecord(ref)) {
+    throw new ContextualHelpError('invalid_article_ref', 'article reference must be a plain object');
+  }
+  const { articleId, anchor } = ref;
+  const locale = normalizeLocale(ref.locale ?? CONTEXTUAL_HELP_DEFAULT_LOCALE);
+  if (typeof articleId !== 'string' || !ARTICLE_RE.test(articleId) || articleId.length > MAX_TOKEN_LENGTH) {
+    throw new ContextualHelpError('invalid_article_ref', 'articleId must be a lowercase kebab-case id');
+  }
+  if (typeof anchor !== 'string' || !ARTICLE_RE.test(anchor) || anchor.length > MAX_TOKEN_LENGTH) {
+    throw new ContextualHelpError('invalid_article_ref', 'anchor must be a lowercase kebab-case anchor');
+  }
+  if (locale === null) {
+    throw new ContextualHelpError('invalid_article_ref', 'locale must be a valid locale tag');
+  }
+  return `help://article/${articleId}?lang=${locale}#${anchor}`;
+}
+
+// ---------------------------------------------------------------------------
+// Validation
+// ---------------------------------------------------------------------------
+
+function pushError(errors, code, message, extra = {}) {
+  errors.push({ code, message, ...extra });
+}
+
+function validToken(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && TOKEN_RE.test(value);
+}
+
+function validAnchor(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= MAX_TOKEN_LENGTH && ARTICLE_RE.test(value);
+}
+
+function scanTextFields(block, contentId, locale, errors) {
+  let scanned = 0;
+  const scan = (value, field) => {
+    scanned += 1;
+    for (const rule of scanHelpText(value)) {
+      pushError(errors, 'unsafe_text', `text in ${field} matches the ${rule} safety rule`, { contentId, locale, field, rule });
+    }
+  };
+  const checkString = (value, field, maxLength, code) => {
+    if (typeof value !== 'string' || value.trim() === '') {
+      pushError(errors, code, `${field} must be a non-empty string`, { contentId, locale, field });
+      return false;
+    }
+    if (value.length > maxLength) {
+      pushError(errors, 'text_too_long', `${field} exceeds ${maxLength} characters`, { contentId, locale, field });
+    }
+    scan(value, field);
+    return true;
+  };
+  checkString(block.title, 'title', MAX_TITLE_LENGTH, 'missing_title');
+  checkString(block.plainAnswer, 'plainAnswer', MAX_PLAIN_ANSWER_LENGTH, 'missing_plain_answer');
+  if (!isPlainRecord(block.sections)) {
+    pushError(errors, 'invalid_sections', 'sections must be a plain object', { contentId, locale });
+  } else {
+    for (const required of CONTEXTUAL_HELP_REQUIRED_SECTIONS) {
+      if (!Object.prototype.hasOwnProperty.call(block.sections, required)) {
+        pushError(errors, 'missing_section', `section "${required}" is required`, { contentId, locale, section: required });
+        continue;
+      }
+      checkString(block.sections[required], `sections.${required}`, MAX_SECTION_LENGTH, 'empty_section');
+    }
+  }
+  if (!Array.isArray(block.examples) || block.examples.length === 0) {
+    pushError(errors, 'missing_examples', 'at least one sanitized synthetic example is required', { contentId, locale });
+  } else {
+    if (block.examples.length > MAX_EXAMPLES_PER_LOCALE) {
+      pushError(errors, 'too_many_examples', `at most ${MAX_EXAMPLES_PER_LOCALE} examples are allowed`, { contentId, locale });
+    }
+    block.examples.forEach((example, index) => {
+      if (!isPlainRecord(example)) {
+        pushError(errors, 'invalid_example', 'example must be a plain object', { contentId, locale, exampleIndex: index });
+        return;
+      }
+      checkString(example.title, `examples[${index}].title`, MAX_TITLE_LENGTH, 'missing_example_title');
+      checkString(example.body, `examples[${index}].body`, MAX_EXAMPLE_LENGTH, 'missing_example_body');
+    });
+  }
+  return scanned;
+}
+
+/**
+ * Validate contextual help entries/content against the H04/H05 contract.
+ * Does not throw on invalid data; returns a deterministic report.
+ * `anchorExists({ contentId, articleId, slug, anchor }) -> boolean` is injected;
+ * without it, anchor syntax is still checked but external existence is the
+ * caller's integration responsibility (no hard-coded article list here).
+ */
+export function checkContextualHelpRegistry(options = {}) {
+  if (!isPlainRecord(options)) {
+    throw new ContextualHelpError('invalid_options', 'options must be a plain object');
+  }
+  const entries = options.entries ?? CONTEXTUAL_HELP_ENTRIES;
+  const content = options.content ?? CONTEXTUAL_HELP_CONTENT;
+  const requiredLocales = options.requiredLocales ?? CONTEXTUAL_HELP_LOCALES;
+  const enforceCoverage = options.enforceCoverage ?? true;
+  const anchorExists = options.anchorExists;
+  const errors = [];
+
+  if (!Array.isArray(entries)) {
+    pushError(errors, 'invalid_entries', 'entries must be an array');
+    return deepFreeze({ ok: false, errors, coverage: null, summary: null });
+  }
+  if (!isPlainRecord(content)) {
+    pushError(errors, 'invalid_content_map', 'content must be a plain object keyed by contentId');
+    return deepFreeze({ ok: false, errors, coverage: null, summary: null });
+  }
+  let normalizedRequiredLocales = [];
+  if (!Array.isArray(requiredLocales) || requiredLocales.length === 0
+    || requiredLocales.some((locale) => normalizeLocale(locale) === null)) {
+    pushError(errors, 'invalid_required_locales', 'requiredLocales must be a non-empty array of valid locale tags');
+  } else {
+    normalizedRequiredLocales = [...new Set(requiredLocales.map(normalizeLocale))];
+  }
+
+  const seenHelpIds = new Set();
+  const seenMatches = new Map();
+  const seenTopics = new Map();
+  const referencedContentIds = new Set();
+  const tiers = { routine: 0, consequential: 0 };
+  let stateVariants = 0;
+
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index];
+    if (!isPlainRecord(entry)) {
+      pushError(errors, 'invalid_entry', `entries[${index}] must be a plain object`, { index });
+      continue;
+    }
+    const helpId = entry.helpId;
+    if (!validToken(helpId)) {
+      pushError(errors, 'invalid_help_id', `entries[${index}].helpId must be a stable lowercase token`, { index });
+    } else if (seenHelpIds.has(helpId)) {
+      pushError(errors, 'duplicate_help_id', `duplicate helpId "${helpId}"`, { helpId });
+    } else {
+      seenHelpIds.add(helpId);
+    }
+    if (!CONTEXTUAL_HELP_KINDS.includes(entry.kind)) {
+      pushError(errors, 'invalid_kind', 'kind must be surface, control or confirmation', { helpId });
+    }
+    if (!CONTEXTUAL_HELP_TIERS.includes(entry.tier)) {
+      pushError(errors, 'invalid_tier', 'tier must be routine or consequential', { helpId });
+    } else {
+      tiers[entry.tier] += 1;
+    }
+    if (typeof entry.contentId !== 'string' || !Object.prototype.hasOwnProperty.call(content, entry.contentId)) {
+      pushError(errors, 'missing_content', `contentId "${String(entry.contentId)}" is not defined`, { helpId, contentId: entry.contentId });
+    } else {
+      referencedContentIds.add(entry.contentId);
+    }
+    if (entry.kind === 'confirmation') {
+      if (!CONTEXTUAL_HELP_TOPICS.includes(entry.topic)) {
+        pushError(errors, 'invalid_confirmation_topic', `confirmation topic "${String(entry.topic)}" is not a V10 H04 topic`, { helpId });
+      } else if (seenTopics.has(entry.topic)) {
+        pushError(errors, 'duplicate_confirmation_topic', `duplicate confirmation topic "${entry.topic}"`, { helpId, topic: entry.topic });
+      } else {
+        seenTopics.set(entry.topic, helpId);
+      }
+      if (entry.surface != null || entry.control != null || entry.action != null || entry.state != null) {
+        pushError(errors, 'confirmation_match_must_be_empty', 'confirmation entries use topic only', { helpId });
+      }
+      continue;
+    }
+    if (!validToken(entry.surface)) {
+      pushError(errors, 'invalid_surface', 'surface must be a lowercase token', { helpId });
+    }
+    for (const field of ['control', 'action', 'state']) {
+      if (entry[field] != null && !validToken(entry[field])) {
+        pushError(errors, 'invalid_match_field', `${field} must be a lowercase token`, { helpId });
+      }
+    }
+    if (entry.kind === 'surface') {
+      if (entry.control != null || entry.action != null || entry.state != null) {
+        pushError(errors, 'surface_match_may_not_have_control', 'surface entries cannot select a control, action or state', { helpId });
+      }
+    }
+    if (entry.kind === 'control' && entry.control == null) {
+      pushError(errors, 'control_match_requires_control', 'control entries need a control', { helpId });
+    }
+    if (entry.state != null && !CONTEXTUAL_HELP_STATES.includes(entry.state)) {
+      pushError(errors, 'invalid_state', `state must be one of ${CONTEXTUAL_HELP_STATES.join(', ')}`, { helpId });
+    }
+    if (entry.action != null && entry.control == null) {
+      pushError(errors, 'action_requires_control', 'action selectors require a control', { helpId });
+    }
+    if (entry.state != null && entry.control == null) {
+      pushError(errors, 'state_requires_control', 'state selectors require a control', { helpId });
+    }
+    if (entry.state === 'disabled') stateVariants += 1;
+    const matchKey = `${entry.surface}|${entry.control ?? ''}|${entry.action ?? ''}|${entry.state ?? ''}`;
+    if (seenMatches.has(matchKey)) {
+      pushError(errors, 'duplicate_match', `match duplicates ${seenMatches.get(matchKey)}`, { helpId });
+    } else {
+      seenMatches.set(matchKey, helpId);
+    }
+  }
+
+  let localizedBlocks = 0;
+  let examples = 0;
+  let sectionsValidated = 0;
+  let scannedFields = 0;
+  let anchorValidatorError = false;
+  if (anchorExists !== undefined && typeof anchorExists !== 'function') {
+    pushError(errors, 'invalid_anchor_validator', 'anchorExists must be a function when supplied');
+    anchorValidatorError = true;
+  }
+
+  const sortedContentIds = [...referencedContentIds].sort();
+  for (const contentId of sortedContentIds) {
+    const def = content[contentId];
+    if (!isPlainRecord(def)) {
+      pushError(errors, 'invalid_content', `content "${contentId}" must be a plain object`, { contentId });
+      continue;
+    }
+    for (const field of ['articleId', 'slug', 'anchor']) {
+      if (!validAnchor(def[field])) {
+        pushError(errors, 'invalid_article_ref', `${field} must be a lowercase kebab-case token`, { contentId, field });
+      }
+    }
+    if (!anchorValidatorError && typeof anchorExists === 'function' && validAnchor(def.articleId)) {
+      try {
+        const ok = anchorExists(deepFreeze({ contentId, articleId: def.articleId, slug: def.slug, anchor: def.anchor }));
+        if (ok !== true) {
+          pushError(errors, 'anchor_missing', `anchor "${def.anchor}" was not found in article "${def.articleId}"`, {
+            contentId, articleId: def.articleId, slug: def.slug, anchor: def.anchor,
+          });
+        }
+      } catch (error) {
+        pushError(errors, 'anchor_validator_error', `anchorExists threw: ${error && error.message ? error.message : 'unknown error'}`, { contentId });
+      }
+    }
+    if (!isPlainRecord(def.locales)) {
+      pushError(errors, 'invalid_content_locales', 'locales must be a plain object', { contentId });
+      continue;
+    }
+    if (!Object.prototype.hasOwnProperty.call(def.locales, CONTEXTUAL_HELP_DEFAULT_LOCALE)) {
+      pushError(errors, 'missing_default_locale', 'content must include the en locale', { contentId });
+    }
+    for (const locale of normalizedRequiredLocales) {
+      if (!Object.prototype.hasOwnProperty.call(def.locales, locale)) {
+        pushError(errors, 'missing_translation', `required locale "${locale}" is not translated`, { contentId, locale });
+      }
+    }
+    for (const locale of Object.keys(def.locales).sort()) {
+      if (normalizeLocale(locale) === null || normalizeLocale(locale) !== locale) {
+        pushError(errors, 'invalid_locale', `content locale "${locale}" is not a normalized locale tag`, { contentId, locale });
+        continue;
+      }
+      const block = def.locales[locale];
+      if (!isPlainRecord(block)) {
+        pushError(errors, 'invalid_locale_block', `locale "${locale}" must be a plain object`, { contentId, locale });
+        continue;
+      }
+      localizedBlocks += 1;
+      sectionsValidated += isPlainRecord(block.sections) ? CONTEXTUAL_HELP_REQUIRED_SECTIONS.filter((key) => typeof block.sections[key] === 'string').length : 0;
+      examples += Array.isArray(block.examples) ? block.examples.length : 0;
+      scannedFields += scanTextFields(block, contentId, locale, errors);
+    }
+  }
+
+  const confirmationTopics = [...seenTopics.keys()].sort();
+  const missingConfirmationTopics = CONTEXTUAL_HELP_TOPICS.filter((topic) => !seenTopics.has(topic));
+  const surfaces = [...new Set(entries.filter((entry) => isPlainRecord(entry) && typeof entry.surface === 'string').map((entry) => entry.surface))].sort();
+  const missingRequiredSurfaces = CONTEXTUAL_HELP_REQUIRED_SURFACES.filter((surface) => !surfaces.includes(surface));
+  const missingRequiredDisabledHelpIds = CONTEXTUAL_HELP_REQUIRED_DISABLED_HELP_IDS.filter((helpId) => !seenHelpIds.has(helpId));
+  const coverage = {
+    ok: missingConfirmationTopics.length === 0 && missingRequiredSurfaces.length === 0 && missingRequiredDisabledHelpIds.length === 0,
+    confirmationTopics,
+    missingConfirmationTopics,
+    requiredSurfaces: [...CONTEXTUAL_HELP_REQUIRED_SURFACES],
+    missingRequiredSurfaces,
+    requiredDisabledHelpIds: [...CONTEXTUAL_HELP_REQUIRED_DISABLED_HELP_IDS],
+    missingRequiredDisabledHelpIds,
+    stateVariants,
+  };
+  const summary = {
+    entries: entries.length,
+    helpIds: seenHelpIds.size,
+    contents: sortedContentIds.length,
+    localizedBlocks,
+    examples,
+    sectionsValidated,
+    scannedFields,
+    tiers,
+    stateVariants,
+    requiredLocales: [...normalizedRequiredLocales],
+  };
+  return deepFreeze({
+    ok: errors.length === 0 && (!enforceCoverage || coverage.ok),
+    errors,
+    coverage,
+    summary,
+  });
+}
+
+let DEFAULT_REGISTRY = null;
+
+/**
+ * Build an immutable registry after validating it. Invalid entries (including
+ * missing required sections, missing anchors reported by an injected
+ * anchorExists, unsafe examples and H04 coverage gaps) throw a
+ * ContextualHelpError with `.details.errors`.
+ */
+export function createContextualHelpRegistry(options = {}) {
+  const result = checkContextualHelpRegistry(options);
+  if (!result.ok) {
+    throw new ContextualHelpError('invalid_registry', `contextual help registry is invalid (${result.errors.length} problem(s))`, { errors: result.errors });
+  }
+  const sourceEntries = options.entries ?? CONTEXTUAL_HELP_ENTRIES;
+  const sourceContent = options.content ?? CONTEXTUAL_HELP_CONTENT;
+  const normalizedEntries = sourceEntries.map((entry) => {
+    if (entry.kind === 'confirmation') {
+      return { helpId: entry.helpId, kind: 'confirmation', topic: entry.topic, tier: entry.tier, contentId: entry.contentId, surface: null, control: null, action: null, state: null };
+    }
+    return {
+      helpId: entry.helpId,
+      kind: entry.kind,
+      topic: null,
+      tier: entry.tier,
+      contentId: entry.contentId,
+      surface: entry.surface,
+      control: entry.control ?? null,
+      action: entry.action ?? null,
+      state: entry.state ?? null,
+    };
+  }).sort((a, b) => (a.helpId < b.helpId ? -1 : a.helpId > b.helpId ? 1 : 0));
+  const frozenEntries = deepFreeze(normalizedEntries);
+  const frozenContent = {};
+  for (const contentId of [...new Set(normalizedEntries.map((entry) => entry.contentId))].sort()) {
+    frozenContent[contentId] = deepFreeze(deepCloneJson(sourceContent[contentId]));
+  }
+  return deepFreeze({
+    schema: CONTEXTUAL_HELP_REGISTRY_SCHEMA,
+    version: CONTEXTUAL_HELP_VERSION,
+    source: CONTEXTUAL_HELP_SOURCE_ID,
+    helpIds: normalizedEntries.map((entry) => entry.helpId),
+    entries: frozenEntries,
+    content: frozenContent,
+    contentIds: Object.keys(frozenContent).sort(),
+    coverage: result.coverage,
+    summary: result.summary,
+  });
+}
+
+/** Default validated registry built from the bundled catalogue (en + ar). */
+export function getDefaultContextualHelpRegistry() {
+  if (DEFAULT_REGISTRY === null) DEFAULT_REGISTRY = createContextualHelpRegistry();
+  return DEFAULT_REGISTRY;
+}
+
+// ---------------------------------------------------------------------------
+// Answer contract
+// ---------------------------------------------------------------------------
+
+const CONTEXT_FIELDS = new Set(['helpId', 'surface', 'control', 'action', 'state', 'confirmation', 'locale']);
+
+function requireStringToken(value, field) {
+  if (typeof value !== 'string') {
+    throw new ContextualHelpError('invalid_context', `context.${field} must be a string`);
+  }
+  const token = value.trim().toLowerCase();
+  if (!validToken(token)) {
+    throw new ContextualHelpError('invalid_context', `context.${field} must be a lowercase token`);
+  }
+  return token;
+}
+
+function readPlainField(object, key) {
+  const descriptor = Object.getOwnPropertyDescriptor(object, key);
+  if (descriptor === undefined) return undefined;
+  if (!('value' in descriptor)) {
+    throw new ContextualHelpError('invalid_context', `context.${key} must be a plain data property, not a getter`);
+  }
+  return descriptor.value;
+}
+
+function parseContext(context) {
+  if (!isPlainRecord(context)) {
+    throw new ContextualHelpError('invalid_context', 'context must be a plain object of string selectors');
+  }
+  for (const key of Object.keys(context)) {
+    if (!CONTEXT_FIELDS.has(key)) {
+      throw new ContextualHelpError('invalid_context', `unknown context field "${key}"`, { field: key });
+    }
+  }
+  const raw = {};
+  for (const field of CONTEXT_FIELDS) raw[field] = readPlainField(context, field);
+  const has = (field) => raw[field] !== undefined;
+  let locale = CONTEXTUAL_HELP_DEFAULT_LOCALE;
+  if (has('locale')) {
+    locale = normalizeLocale(raw.locale);
+    if (locale === null) {
+      throw new ContextualHelpError('invalid_locale', 'context.locale must be a valid locale tag');
+    }
+  }
+  const parsed = { locale, helpId: null, confirmation: null, surface: null, control: null, action: null, state: null };
+  if (has('helpId')) {
+    parsed.helpId = requireStringToken(raw.helpId, 'helpId');
+    if (has('surface') || has('control') || has('action') || has('state') || has('confirmation')) {
+      throw new ContextualHelpError('invalid_context', 'helpId cannot be combined with other selectors');
+    }
+    return parsed;
+  }
+  if (has('confirmation')) {
+    parsed.confirmation = requireStringToken(raw.confirmation, 'confirmation');
+    if (has('surface') || has('control') || has('action') || has('state')) {
+      throw new ContextualHelpError('invalid_context', 'confirmation cannot be combined with surface/control/action/state');
+    }
+    return parsed;
+  }
+  if (!has('surface')) {
+    throw new ContextualHelpError('invalid_context', 'context needs a helpId, a confirmation topic or a surface');
+  }
+  parsed.surface = requireStringToken(raw.surface, 'surface');
+  if (has('control')) parsed.control = requireStringToken(raw.control, 'control');
+  if (has('action')) {
+    if (parsed.control === null) throw new ContextualHelpError('invalid_context', 'action requires a control');
+    parsed.action = requireStringToken(raw.action, 'action');
+  }
+  if (has('state')) {
+    if (parsed.control === null) throw new ContextualHelpError('invalid_context', 'state requires a control');
+    parsed.state = requireStringToken(raw.state, 'state');
+  }
+  return parsed;
+}
+
+function resolveEntry(entries, parsed) {
+  if (parsed.helpId !== null) return entries.find((entry) => entry.helpId === parsed.helpId) ?? null;
+  if (parsed.confirmation !== null) {
+    return entries.find((entry) => entry.kind === 'confirmation' && entry.topic === parsed.confirmation) ?? null;
+  }
+  const sameControl = entries.filter((entry) => entry.kind !== 'confirmation'
+    && entry.surface === parsed.surface
+    && entry.control === (parsed.control ?? null)
+    && entry.action === (parsed.action ?? null));
+  let found = sameControl.find((entry) => entry.state === (parsed.state ?? null)) ?? null;
+  if (found === null && parsed.state !== null) {
+    found = sameControl.find((entry) => entry.state === null) ?? null;
+  }
+  return found;
+}
+
+function a11yStrings(locale) {
+  if (localeDirection(locale) === 'rtl') {
+    return {
+      trigger: (title) => `عرض المساعدة: ${title}`,
+      panel: (title) => `مساعدة: ${title}`,
+      close: 'إغلاق المساعدة',
+      heading: (title) => title,
+    };
+  }
+  return {
+    trigger: (title) => `Show help: ${title}`,
+    panel: (title) => `Help: ${title}`,
+    close: 'Close help',
+    heading: (title) => title,
+  };
+}
+
+function buildA11yMetadata(helpId, locale, dir, title) {
+  const strings = a11yStrings(locale);
+  return {
+    lang: locale,
+    dir,
+    headingId: `help-title-${helpId}`,
+    answerId: `help-answer-${helpId}`,
+    trigger: {
+      id: `help-trigger-${helpId}`,
+      dataHelpId: helpId,
+      role: 'button',
+      type: 'button',
+      ariaLabel: strings.trigger(title),
+      ariaHaspopup: 'dialog',
+      ariaControls: `help-panel-${helpId}`,
+      ariaExpanded: false,
+      keyboardKeys: ['Enter', 'Space'],
+      minTouchTargetCssPx: 44,
+      hoverOnly: false,
+    },
+    panel: {
+      id: `help-panel-${helpId}`,
+      role: 'dialog',
+      modal: false,
+      label: strings.panel(title),
+      labelledBy: `help-title-${helpId}`,
+      describedBy: `help-answer-${helpId}`,
+      headingLevel: 2,
+      closeLabel: strings.close,
+      closeKeys: ['Escape'],
+      focusOnOpen: `help-title-${helpId}`,
+      returnFocusTo: `help-trigger-${helpId}`,
+      announceOnOpen: 'polite',
+      liveRegion: 'polite',
+      scrollLock: false,
+      hoverOnly: false,
+    },
+    keyboard: {
+      open: ['Enter', 'Space'],
+      close: ['Escape'],
+      escapeCloses: true,
+      focusTrap: false,
+      focusOnOpen: `help-title-${helpId}`,
+      returnFocusTo: `help-trigger-${helpId}`,
+      allActionsReachableByKeyboard: true,
+    },
+    touch: {
+      minTargetCssPx: 44,
+      supportsNarrowViewport: true,
+      hoverNotRequired: true,
+    },
+    screenReader: {
+      role: 'dialog',
+      labelledBy: `help-title-${helpId}`,
+      describedBy: `help-answer-${helpId}`,
+      announceOnOpen: 'polite',
+      headingLevel: 2,
+    },
+    motion: {
+      reducedMotionRespected: true,
+      animationRequired: false,
+    },
+    zoom: {
+      textZoomPercent: 200,
+      reflowsAtCssPx: 320,
+      noHorizontalScroll: true,
+    },
+    theme: {
+      followsLightDark: true,
+      contrastNotByColorAlone: true,
+    },
+    direction: {
+      rtl: dir === 'rtl',
+      logicalPropertiesOnly: true,
+    },
+    localization: {
+      lang: locale,
+      dir,
+    },
+  };
+}
+
+function getRegistryFromOptions(options) {
+  if (options === undefined) return getDefaultContextualHelpRegistry();
+  if (!isPlainRecord(options)) {
+    throw new ContextualHelpError('invalid_options', 'options must be a plain object');
+  }
+  for (const key of Object.keys(options)) {
+    if (key !== 'registry') {
+      throw new ContextualHelpError('invalid_options', `unknown option "${key}"`);
+    }
+  }
+  const registry = options.registry ?? getDefaultContextualHelpRegistry();
+  if (!isPlainRecord(registry) || registry.schema !== CONTEXTUAL_HELP_REGISTRY_SCHEMA || !Array.isArray(registry.entries) || !isPlainRecord(registry.content)) {
+    throw new ContextualHelpError('invalid_registry', 'options.registry must be a registry created by createContextualHelpRegistry');
+  }
+  return registry;
+}
+
+function missAnswer(parsed) {
+  return deepFreeze({
+    ok: false,
+    schema: CONTEXTUAL_HELP_SCHEMA,
+    version: CONTEXTUAL_HELP_VERSION,
+    code: 'help_not_mapped',
+    message: 'No contextual help entry matches this context. Use the Help Center search instead.',
+    requestedContext: {
+      helpId: parsed.helpId,
+      confirmation: parsed.confirmation,
+      surface: parsed.surface,
+      control: parsed.control,
+      action: parsed.action,
+      state: parsed.state,
+      locale: parsed.locale,
+    },
+    capabilities: CONTEXTUAL_HELP_CAPABILITIES,
+    actionTaken: 'none',
+    sideEffects: 'none',
+  });
+}
+
+/**
+ * Resolve a context to a complete, frozen, read-only answer.
+ * Throws ContextualHelpError only for malformed context/options (fail closed);
+ * a well-formed context with no registered help returns `ok: false` with
+ * `code: 'help_not_mapped'` and no action.
+ */
+export function answerContextualHelp(context, options) {
+  const registry = getRegistryFromOptions(options);
+  const parsed = parseContext(context);
+  const entry = resolveEntry(registry.entries, parsed);
+  if (entry === null) return missAnswer(parsed);
+
+  const content = registry.content[entry.contentId];
+  if (content === undefined) {
+    throw new ContextualHelpError('invalid_registry', `registry is missing content "${entry.contentId}"`);
+  }
+  const localeResult = resolveHelpLocale(parsed.locale, Object.keys(content.locales));
+  const block = content.locales[localeResult.locale];
+  const dir = localeResult.dir;
+  const stage = entry.action !== null && entry.helpId.startsWith('chat.steer.stage.') ? entry.action : null;
+  const articleRef = {
+    source: CONTEXTUAL_HELP_SOURCE_ID,
+    articleId: content.articleId,
+    slug: content.slug,
+    anchor: content.anchor,
+    locale: localeResult.locale,
+    fallbackUsed: localeResult.fallbackUsed,
+  };
+  const deepLink = buildHelpDeepLink({ articleId: content.articleId, anchor: content.anchor, locale: localeResult.locale });
+  const fallbackUsed = localeResult.fallbackUsed;
+  const answer = {
+    ok: true,
+    schema: CONTEXTUAL_HELP_SCHEMA,
+    version: CONTEXTUAL_HELP_VERSION,
+    helpId: entry.helpId,
+    dataHelpId: entry.helpId,
+    kind: entry.kind,
+    tier: entry.tier,
+    topic: entry.topic,
+    state: entry.state,
+    stage,
+    title: block.title,
+    plainAnswer: block.plainAnswer,
+    sections: block.sections,
+    examples: block.examples.map((example) => ({ title: example.title, body: example.body })),
+    articleRef,
+    articleAnchor: `${content.articleId}#${content.anchor}`,
+    deepLink,
+    locale: localeResult.locale,
+    requestedLocale: localeResult.requestedLocale,
+    direction: dir,
+    fallbackUsed,
+    fallbackReason: localeResult.fallbackReason,
+    fallbackChain: localeResult.fallbackChain,
+    availableLocales: localeResult.availableLocales,
+    translationFallback: localeResult.translationFallback,
+    fallbackNotice: fallbackUsed ? fallbackNoticeText(localeResult.requestedLocale, localeResult.locale, localeResult.locale) : null,
+    capabilities: CONTEXTUAL_HELP_CAPABILITIES,
+    actionTaken: 'none',
+    sideEffects: 'none',
+    a11y: buildA11yMetadata(entry.helpId, localeResult.locale, dir, block.title),
+    presentation: {
+      placement: entry.kind === 'confirmation' ? 'confirmation' : 'inline',
+      showBeforeConfirm: entry.tier === 'consequential',
+      consequenceSections: entry.tier === 'consequential'
+        ? ['effect', 'dataDestination', 'cost', 'irreversibility', 'undo', 'recovery']
+        : [],
+      groupRoutineWhenClear: entry.tier === 'routine',
+    },
+  };
+  return deepFreeze(answer);
+}
+
+/** Alias with an explicit verb for callers that prefer it. */
+export function resolveContextualHelp(context, options) {
+  return answerContextualHelp(context, options);
+}
+
+/** List the immutable entry metadata (helpIds, selectors, anchors) for UI hooks/coverage. */
+export function listContextualHelpEntries(options) {
+  const registry = getRegistryFromOptions(options);
+  return deepFreeze(registry.entries.map((entry) => {
+    const content = registry.content[entry.contentId];
+    return {
+      helpId: entry.helpId,
+      kind: entry.kind,
+      topic: entry.topic,
+      tier: entry.tier,
+      surface: entry.surface,
+      control: entry.control,
+      action: entry.action,
+      state: entry.state,
+      contentId: entry.contentId,
+      articleRef: {
+        source: CONTEXTUAL_HELP_SOURCE_ID,
+        articleId: content.articleId,
+        slug: content.slug,
+        anchor: content.anchor,
+      },
+    };
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Specialized explanations: Steer stages and Full Admin hard boundaries
+// ---------------------------------------------------------------------------
+
+function readLocaleOption(options) {
+  if (options === undefined) return CONTEXTUAL_HELP_DEFAULT_LOCALE;
+  if (!isPlainRecord(options)) throw new ContextualHelpError('invalid_options', 'options must be a plain object');
+  for (const key of Object.keys(options)) {
+    if (key !== 'locale' && key !== 'registry') {
+      throw new ContextualHelpError('invalid_options', `unknown option "${key}"`);
+    }
+  }
+  if (options.locale === undefined) return CONTEXTUAL_HELP_DEFAULT_LOCALE;
+  const normalized = normalizeLocale(options.locale);
+  if (normalized === null) throw new ContextualHelpError('invalid_locale', 'locale must be a valid locale tag');
+  return normalized;
+}
+
+/**
+ * Explain one Steer stage: submission, delivery, incorporation or completion.
+ * Each stage has its own helpId, anchor and content; they are never conflated.
+ */
+export function explainSteerStage(stage, options) {
+  if (typeof stage !== 'string') {
+    throw new ContextualHelpError('invalid_steer_stage', `stage must be one of ${STEER_STAGE_ORDER.join(', ')}`);
+  }
+  const normalizedStage = stage.trim().toLowerCase();
+  if (!STEER_STAGE_ORDER.includes(normalizedStage)) {
+    throw new ContextualHelpError('invalid_steer_stage', `stage must be one of ${STEER_STAGE_ORDER.join(', ')}`);
+  }
+  const locale = readLocaleOption(options);
+  const answer = answerContextualHelp(
+    { helpId: STEER_STAGE_HELP_IDS[normalizedStage], locale },
+    options && options.registry !== undefined ? { registry: options.registry } : undefined,
+  );
+  return deepFreeze({
+    ...answer,
+    stage: normalizedStage,
+    stageOrder: STEER_STAGE_ORDER,
+    stageIndex: STEER_STAGE_ORDER.indexOf(normalizedStage) + 1,
+  });
+}
+
+/** All four Steer explanations in the fixed order (never merged into one blob). */
+export function explainSteerStages(options) {
+  return deepFreeze(STEER_STAGE_ORDER.map((stage) => explainSteerStage(stage, options)));
+}
+
+/** Localized Full Admin boundary statements for the resolved locale. */
+export function fullAdminBoundariesForLocale(locale = CONTEXTUAL_HELP_DEFAULT_LOCALE) {
+  const normalized = normalizeLocale(locale) ?? CONTEXTUAL_HELP_DEFAULT_LOCALE;
+  const key = normalized.split('-')[0] === 'ar' ? 'ar' : 'en';
+  return deepFreeze(FULL_ADMIN_BOUNDARIES.map((boundary) => ({ id: boundary.id, text: boundary[key] })));
+}
+
+/** Full Admin explanation plus the hard-boundary data the UI can show before confirm. */
+export function explainFullAdmin(options) {
+  const locale = readLocaleOption(options);
+  const answer = answerContextualHelp(
+    { helpId: FULL_ADMIN_HELP_ID, locale },
+    options && options.registry !== undefined ? { registry: options.registry } : undefined,
+  );
+  return deepFreeze({
+    ...answer,
+    boundaries: fullAdminBoundariesForLocale(answer.locale ?? locale),
+    neverGrantableActions: FULL_ADMIN_NEVER_GRANTABLE_ACTIONS,
+  });
+}
+
+const CONTENT_DEFINITIONS = {
+  'permission-mode': {
+    articleId: 'permissions-and-access',
+    slug: 'permissions-and-access',
+    anchor: 'permission-mode',
+    locales: {
+      en: {
+        title: 'Permission mode',
+        plainAnswer: 'Permission mode sets the widest actions an agent may take without asking. Manual permits reading, planning and proposals; Auto allows policy-bounded actions.',
+        sections: {
+          what: 'Permission mode sets the widest actions an agent may take without asking: Manual permits reading, planning and proposals; Auto allows policy-bounded actions.',
+          when: 'Review it before raising or lowering a default, before starting an active run, and whenever a prompt or Workspace shows a different effective mode.',
+          how: 'Open Settings → Permissions. Choose Manual or Auto for the current scope. A narrower Workspace or pairing setting can only reduce the effective mode.',
+          prerequisites: 'You must be signed in to the account and be a member of the workspace. Changing the default needs an owner-level setting. Full Admin is a separate explicit grant, never a stored default.',
+          scope: 'Applies to future actions in the selected workspace and to child scopes that do not already narrow it. It does not rewrite history or widen another account.',
+          dataDestination: 'No data leaves the device by changing this setting. A future prompt may use the selected model or provider destination explained by the prompt own help.',
+          cost: 'Changing the mode is free. Auto may allow actions that use paid models or tools only within the budget and spending rules already in force.',
+          effect: 'Raising the mode can allow file edits, tool runs or network use without a prompt; lowering it removes that allowance for later steps.',
+          success: 'The Permissions screen shows the new default and the effective mode for the current workspace.',
+          undo: 'Change the setting back to its previous value. Actions already taken are not reversed or deleted.',
+          recovery: 'If the UI shows a locked or narrower effective mode, check the workspace and pairing override first, then reopen Settings → Permissions.',
+          irreversibility: 'The setting change is reversible; side effects already executed under the old mode may not be reversible.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Choose Manual for example-workspace, then ask the agent to read a file. It can describe the file but cannot edit it under Manual.' },
+        ],
+      },
+      ar: {
+        title: 'وضع الأذونات',
+        plainAnswer: 'يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط والمقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة.',
+        sections: {
+          what: 'يحدد وضع الأذونات أوسع الإجراءات التي يمكن للوكيل تنفيذها دون سؤال: الوضع اليدوي يسمح بالقراءة والتخطيط وتقديم المقترحات، والوضع التلقائي يسمح بإجراءات مقيّدة بالسياسة.',
+          when: 'راجعه قبل رفع أو خفض الوضع الافتراضي، وقبل تشغيل مهمة نشطة، وكلما أظهر الطلب أو مساحة العمل وضعًا فعليًا مختلفًا.',
+          how: 'افتح الإعدادات ← الأذونات. اختر يدوي أو تلقائي للنطاق الحالي؛ إعداد مساحة العمل أو الاقتران الأضيق يمكنه فقط تقليل الوضع الفعلي.',
+          prerequisites: 'يجب أن تكون مسجّلًا الدخول إلى الحساب وعضوًا في مساحة العمل. تغيير الافتراضي يحتاج إعدادًا على مستوى المالك. الوصول الكامل Admin منحة صريحة منفصلة، وليس وضعًا افتراضيًا محفوظًا.',
+          scope: 'ينطبق على الإجراءات اللاحقة في مساحة العمل المختارة والنطاقات الفرعية التي لا تضيّقه أصلًا. لا يعيد كتابة التاريخ ولا يوسّع وصول حساب آخر.',
+          dataDestination: 'لا تغادر البيانات الجهاز بتغيير هذا الإعداد. قد يستخدم طلب لاحق النموذج أو الوجهة المختارة الموضحة في مساعدة الطلب نفسه.',
+          cost: 'التغيير نفسه مجاني. قد يسمح الوضع التلقائي بإجراءات تستخدم نماذج أو أدوات مدفوعة فقط ضمن قواعد الميزانية والإنفاق السارية.',
+          effect: 'رفع الوضع قد يسمح بتحرير الملفات أو تشغيل الأدوات أو استخدام الشبكة دون سؤال؛ وخفضه يلغي ذلك للخطوات اللاحقة.',
+          success: 'تعرض شاشة الأذونات الوضع الافتراضي الجديد والوضع الفعلي لمساحة العمل الحالية.',
+          undo: 'أعِد الإعداد إلى قيمته السابقة. الإجراءات المنفّذة سابقًا لا تُلغى ولا تُحذف.',
+          recovery: 'إذا أظهرت الواجهة وضعًا مقفلًا أو أضيق، فتحقق أولًا من تجاوز مساحة العمل أو الاقتران، ثم أعد فتح الإعدادات ← الأذونات.',
+          irreversibility: 'تغيير الإعداد قابل للعكس؛ أما الآثار الجانبية التي نُفّذت تحت الوضع القديم فقد لا تكون قابلة للعكس.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'اختر الوضع اليدوي لـ example-workspace ثم اطلب من الوكيل قراءة ملف. يمكنه وصف الملف لكنه لا يستطيع تعديله في الوضع اليدوي.' },
+        ],
+      },
+    },
+  },
+
+  'full-admin': {
+    articleId: 'permissions-and-access',
+    slug: 'permissions-and-access',
+    anchor: 'full-admin-boundaries',
+    locales: {
+      en: {
+        title: 'Full Admin hard boundaries',
+        plainAnswer: 'Full Admin is an explicit, time-bound grant for specific non-governance actions inside one workspace or project. It never crosses a boundary, never grants governance, and never bypasses approvals, spending rules or policy.',
+        sections: {
+          what: 'Full Admin Access is an explicit, time-bound grant for specific non-governance actions in one workspace or project. It is never a stored default or a new account role.',
+          when: 'Use it only when an approved task needs an action your role lacks and you need temporary elevation in this scope. It is not for routine work.',
+          how: 'Grant it from the owner policy boundary for the exact action list, workspace or project scope, and expiry. The next boundary check re-reads the grant before each action.',
+          prerequisites: 'You must be the verified principal with active workspace membership and the right to issue grants. The action must be in the allowed non-governance set; governance actions can never be granted.',
+          scope: 'Limited to the named account, workspace and optional project, to listed actions, and only between issued and expiry times. It is rechecked against your actual membership.',
+          dataDestination: 'The grant stores policy metadata only. It does not change where prompts or files are sent.',
+          cost: 'Granting is free. A grant does not raise budgets or allow purchases; spending rules still apply.',
+          effect: 'It covers only the missing role capability for the listed actions. It never bypasses approval requirements, spending limits, egress or classification policy, emergency stop, or workspace isolation. It cannot grant account or workspace governance (members, workspace settings, billing, account settings, organization settings).',
+          success: 'The action boundary records the grant as active, in-scope, unrevoked and unexpired for the exact operation.',
+          undo: 'Revoke the grant; the next boundary check denies work that depended on it. Revocation does not undo completed actions.',
+          recovery: 'After expiry, revocation, account switch, or a scope change, re-evaluate the task and request a new scoped grant if it is still allowed.',
+          irreversibility: 'Revocation is immediate for later checks; side effects already executed stay unless separately reverted.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'A demo grant lists the edit action for example-workspace/project-example and expires after 30 minutes. It never lists manage_billing or manage_members.' },
+        ],
+      },
+      ar: {
+        title: 'حدود الوصول الكامل Admin',
+        plainAnswer: 'الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. لا يتجاوز أي حد، ولا يمنح الحوكمة، ولا يتخطى الموافقات أو قواعد الإنفاق أو السياسة.',
+        sections: {
+          what: 'الوصول الكامل Admin منحة صريحة محدودة الزمن لأفعال محددة غير إدارية داخل مساحة عمل أو مشروع واحد. ليست وضعًا افتراضيًا محفوظًا ولا دور حساب جديدًا.',
+          when: 'استخدمه فقط عندما تحتاج مهمة معتمدة إلى فعل يفتقده دورك وتحتاج رفعًا مؤقتًا في هذا النطاق. وليس للعمل الروتيني.',
+          how: 'امنحه من حدود سياسة المالك بقائمة الأفعال الدقيقة ونطاق مساحة العمل أو المشروع وتاريخ الانتهاء. يعيد فحص الحد التالي قراءة المنحة قبل كل فعل.',
+          prerequisites: 'يجب أن تكون الأصل المتحقق منه وعضوًا نشطًا في مساحة العمل ولديك حق إصدار المنح. يجب أن يكون الفعل ضمن الأفعال غير الإدارية المسموح بها؛ أفعال الحوكمة لا تُمنح أبدًا.',
+          scope: 'مقصورة على الحساب ومساحة العمل والمشروع الاختياري المذكورة، وعلى الأفعال المدرجة، وفقط بين وقت الإصدار والانتهاء. وتُعاد مراجعة عضويتك الفعلية.',
+          dataDestination: 'تحفظ المنحة بيانات سياسة فقط. لا تغيّر إلى أين تُرسل الطلبات أو الملفات.',
+          cost: 'المنح مجاني. لا ترفع المنحة الميزانيات ولا تسمح بالشراء؛ قواعد الإنفاق تبقى سارية.',
+          effect: 'تغطي فقط القدرة الناقصة للدور في الأفعال المدرجة. لا تتخطى أبدًا متطلبات الموافقة أو حدود الإنفاق أو سياسة الخروج أو التصنيف أو الإيقاف الطارئ أو عزل مساحة العمل. ولا تمنح حوكمة الحساب أو مساحة العمل (الأعضاء، إعدادات مساحة العمل، الفوترة، إعدادات الحساب، إعدادات المؤسسة).',
+          success: 'يسجل حد الفعل المنحة كأنها نشطة وضمن النطاق وغير ملغاة وغير منتهية للعملية الدقيقة.',
+          undo: 'ألغِ المنحة؛ يرفض الحد التالي العمل الذي اعتمد عليها. الإلغاء لا يعكس الأفعال المكتملة.',
+          recovery: 'بعد الانتهاء أو الإلغاء أو تبديل الحساب أو تغيير النطاق، أعد تقييم المهمة واطلب منحة جديدة محددة النطاق إن كان ذلك مسموحًا.',
+          irreversibility: 'الإلغاء فوري للفحوص اللاحقة؛ الآثار الجانبية المنفّذة تبقى ما لم تُعكس منفصلة.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'منحة تجريبية تذكر الفعل edit لـ example-workspace/project-example وتنتهي خلال 30 دقيقة. ولا تذكر أبدًا manage_billing أو manage_members.' },
+        ],
+      },
+    },
+  },
+
+  'model-destination': {
+    articleId: 'models-and-routing',
+    slug: 'models-and-routing',
+    anchor: 'model-destination',
+    locales: {
+      en: {
+        title: 'Model and data destination',
+        plainAnswer: 'The model and destination decide which model answers and where the prompt and context are sent. A remote provider is an external destination.',
+        sections: {
+          what: 'The model and destination say which model will answer and where the prompt and context are sent. A remote provider is an external destination.',
+          when: 'Check it before sending confidential content, before changing routing or the default model, and whenever a prompt shows a different model than expected.',
+          how: 'Open the model picker or Settings → AI Models & Agents. Pick a discovered model or an allowed route; the prompt header shows the effective model before send.',
+          prerequisites: 'An eligible model must be installed or connected and allowed by policy. External providers need network access and content-sharing permission.',
+          scope: 'Applies to this prompt or the chosen default scope. It does not change past runs or approve actions.',
+          dataDestination: 'Local models keep inference on this device; a remote provider receives the prompt and context needed for that request. The destination shown on the prompt is the one that applies.',
+          cost: 'Local models may add no per-call charge but use your hardware; remote or paid models can incur a charge counted against your budget. The price shown before send applies.',
+          effect: 'Changing the model changes answer quality, speed and destination. It does not grant new tool permissions or widen the workspace.',
+          success: 'The prompt header and the run receipt show the chosen model and destination, and the request completes under that route.',
+          undo: 'Select the previous model again before sending; a request already sent cannot be recalled from the provider.',
+          recovery: 'If a model is unavailable or over budget, pick an allowed alternative. If routing falls back, the effective model may change and the reason is shown on the run.',
+          irreversibility: 'Sending to an external destination can be irreversible: the provider may retain the request, and a later model change does not retract it.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'A local model in example-workspace keeps the demo prompt on this device; choosing a remote provider sends that prompt to the named provider.' },
+        ],
+      },
+      ar: {
+        title: 'النموذج ووجهة البيانات',
+        plainAnswer: 'يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية.',
+        sections: {
+          what: 'يحدد النموذج والوجهة أي نموذج سيجيب وأين تُرسل الطلبات والسياق. المزوّد البعيد وجهة خارجية.',
+          when: 'تحقق منه قبل إرسال محتوى حساس، وقبل تغيير التوجيه أو النموذج الافتراضي، وكلما أظهر الطلب نموذجًا غير المتوقع.',
+          how: 'افتح منتقي النموذج أو الإعدادات ← النماذج والوكلاء. اختر نموذجًا مكتشفًا أو مسارًا مسموحًا؛ يعرض رأس الطلب النموذج الفعلي قبل الإرسال.',
+          prerequisites: 'يجب تثبيت نموذج مؤهل أو ربطه وأن تسمح به السياسة. المزوّدون الخارجيون يحتاجون وصولًا للشبكة وإذن مشاركة المحتوى.',
+          scope: 'ينطبق على هذا الطلب أو النطاق الافتراضي المختار. لا يغيّر التشغيلات السابقة ولا يوافق على إجراءات.',
+          dataDestination: 'تحفظ النماذج المحلية الاستدلال على هذا الجهاز؛ المزوّد البعيد يتلقى الطلب والسياق اللازمين لتلك العملية. الوجهة الظاهرة على الطلب هي السارية.',
+          cost: 'قد لا تضيف النماذج المحلية تكلفة لكل استدعاء لكنها تستخدم العتاد؛ النماذج البعيدة أو المدفوعة قد تكلّف وتُحتسب من ميزانيتك. السعر الظاهر قبل الإرسال هو الساري.',
+          effect: 'تغيير النموذج يغيّر جودة الإجابة وسرعتها والوجهة. لا يمنح أذونات أدوات جديدة ولا يوسّع مساحة العمل.',
+          success: 'يعرض رأس الطلب وإيصال التشغيل النموذج والوجهة المختارين، وتكتمل العملية عبر ذلك المسار.',
+          undo: 'اختر النموذج السابق مرة أخرى قبل الإرسال؛ الطلب المُرسل لا يمكن سحبه من المزوّد.',
+          recovery: 'إذا كان النموذج غير متاح أو فوق الميزانية، اختر بديلًا مسموحًا. وإذا حدث تراجع في التوجيه فقد يتغير النموذج الفعلي ويظهر السبب على التشغيل.',
+          irreversibility: 'قد يكون الإرسال إلى وجهة خارجية غير قابل للعكس: قد يحتفظ المزوّد بالطلب، وتغيير النموذج لاحقًا لا يسحبه.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'نموذج محلي في example-workspace يبقي طلب العرض على هذا الجهاز؛ واختيار مزوّد بعيد يرسل ذلك الطلب إلى المزوّد المسمى.' },
+        ],
+      },
+    },
+  },
+
+  'plugin-grant': {
+    articleId: 'plugins-and-permissions',
+    slug: 'plugins-and-permissions',
+    anchor: 'plugin-grants',
+    locales: {
+      en: {
+        title: 'Plugin grants',
+        plainAnswer: 'A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account.',
+        sections: {
+          what: 'A plugin grant lets an installed plugin use specific permissions or connect to an external account. It is not blanket access to every workspace file or account.',
+          when: 'Review it before installing, enabling or connecting a plugin, when an update asks for new scopes, and before revoking.',
+          how: 'Open Settings → Plugins. Read the scopes and the provider destination, then approve only what the task needs. An OAuth flow completes the external consent.',
+          prerequisites: 'The plugin must be installed and its manifest verified or explicitly allowed. You must be able to grant the listed scopes; network access is required for a remote provider.',
+          scope: 'The grant covers the listed scopes, the current account or workspace, and the connection it was issued for. It does not grant Full Admin or change other plugins.',
+          dataDestination: 'The plugin and its provider receive the data needed for the scopes you approve; local plugins stay on this device. Read the provider named in the consent before approving.',
+          cost: 'Enabling a plugin is free unless its provider charges separately; paid calls remain bound by budget rules and are shown to you when known.',
+          effect: 'The plugin can act within the granted scopes, including reading content or calling its provider. It cannot exceed the workspace boundary or your own rights.',
+          success: 'The plugin shows Connected with the exact scopes and account it was granted.',
+          undo: 'Revoke the connection or scope. The plugin loses access on the next check; data already sent to its provider may remain there.',
+          recovery: 'If a grant fails or is stale, disconnect and reconnect, then complete consent for the required scopes. Unverified plugins stay blocked unless you explicitly allow them.',
+          irreversibility: 'Revocation stops future access but does not recall data already delivered to the plugin or provider.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'A demo plugin requests read-only access to example-workspace so it can summarize demo-file.txt. It never needs credentials in the prompt.' },
+        ],
+      },
+      ar: {
+        title: 'منح الإضافات',
+        plainAnswer: 'تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب.',
+        sections: {
+          what: 'تتيح منحة الإضافة لإضافة مثبتة استخدام أذونات محددة أو الاتصال بحساب خارجي. ليست وصولًا شاملًا لكل ملفات مساحة العمل أو الحساب.',
+          when: 'راجعها قبل تثبيت إضافة أو تمكينها أو ربطها، وعندما يطلب تحديث نطاقات جديدة، وقبل الإلغاء.',
+          how: 'افتح الإعدادات ← الإضافات. اقرأ النطاقات ووجهة المزوّد، ثم وافق على ما تحتاجه المهمة فقط. ويكمل تدفق OAuth موافقة المزوّد.',
+          prerequisites: 'يجب أن تكون الإضافة مثبتة وبيانها موثوقًا أو مسموحًا به صراحة. يجب أن تقدر على منح النطاقات المذكورة؛ والمزوّد البعيد يحتاج وصولًا للشبكة.',
+          scope: 'تغطي المنحة النطاقات المذكورة والحساب أو مساحة العمل الحالية والاتصال الصادر له. لا تمنح الوصول الكامل Admin ولا تغيّر إضافات أخرى.',
+          dataDestination: 'تتلقى الإضافة ومزوّدها البيانات اللازمة للنطاقات التي توافق عليها؛ الإضافات المحلية تبقى على هذا الجهاز. اقرأ اسم المزوّد في الموافقة قبل الموافقة.',
+          cost: 'تمكين الإضافة مجاني ما لم يتقاضَ مزوّدها رسمًا منفصلًا؛ تبقى الاستدعاءات المدفوعة مقيدة بقواعد الميزانية وتُعرض عليك عند معرفتها.',
+          effect: 'تستطيع الإضافة العمل ضمن النطاقات الممنوحة، بما في ذلك قراءة المحتوى أو استدعاء مزوّدها. لا تتجاوز حدود مساحة العمل أو حقوقك.',
+          success: 'تعرض الإضافة «متصل» مع النطاقات والحساب الممنوحين بالضبط.',
+          undo: 'ألغِ الاتصال أو النطاق. تفقد الإضافة الوصول في الفحص التالي؛ وقد تبقى البيانات التي أُرسلت لمزوّدها عنده.',
+          recovery: 'إذا فشلت المنحة أو قدمت، افصل وأعد الاتصال ثم أكمل الموافقة للنطاقات المطلوبة. تبقى الإضافات غير الموثوقة محجوبة ما لم تسمح بها صراحة.',
+          irreversibility: 'الإلغاء يوقف الوصول مستقبلًا لكنه لا يسترجع بيانات سُلّمت للإضافة أو مزوّدها.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'إضافة تجريبية تطلب قراءة فقط لـ example-workspace لتلخيص demo-file.txt. ولا تحتاج أبدًا إلى بيانات اعتماد داخل الطلب.' },
+        ],
+      },
+    },
+  },
+
+  'workspace-boundary': {
+    articleId: 'workspaces-and-isolation',
+    slug: 'workspaces-and-isolation',
+    anchor: 'workspace-boundaries',
+    locales: {
+      en: {
+        title: 'Workspace boundary',
+        plainAnswer: 'A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it.',
+        sections: {
+          what: 'A workspace is the data and permission boundary for its projects, conversations, files, memory and plugin connections. Other workspaces and accounts are outside it.',
+          when: 'Check it when switching workspace, opening a project, sharing a provider connection, or before confirming any cross-scope action.',
+          how: 'Use the Workspace picker to choose the exact workspace and project. An action runs against the selected workspace shown in the header; switch explicitly when needed.',
+          prerequisites: 'You must be an active member with access to the target workspace and project, and the device must be allowed in that scope.',
+          scope: 'Only the named account, workspace and project. An action never reads or writes another workspace, another account, or a project outside the selected scope.',
+          dataDestination: 'Files and context stay within the selected workspace boundary. A remote model or plugin receives data only through its own explicitly approved destination.',
+          cost: 'Switching workspace is free. Work started there is charged to that workspace budget and usage.',
+          effect: 'Choosing a workspace scopes all following actions; a wrong choice can point work at the wrong project or expose the wrong boundary.',
+          success: 'The header and breadcrumb show the chosen workspace and project, and the action receipt records the same ids.',
+          undo: 'Switch back at any time. Actions already executed in the other workspace are not moved or undone.',
+          recovery: 'If a workspace is missing or denied, confirm you are in the right account and still a member, then switch again. Cross-workspace access is refused, not retried.',
+          irreversibility: 'A switch is reversible for future work; written changes already made in a workspace remain part of it.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Work on project-example inside example-workspace. Switching to another demo workspace hides this project and its memory from the selection.' },
+        ],
+      },
+      ar: {
+        title: 'حدود مساحة العمل',
+        plainAnswer: 'مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد.',
+        sections: {
+          what: 'مساحة العمل هي حد البيانات والأذونات لمشاريعها ومحادثاتها وملفاتها وذاكرتها واتصالات إضافاتها. مساحات العمل والحسابات الأخرى خارج هذا الحد.',
+          when: 'تحقق منه عند تبديل مساحة العمل، أو فتح مشروع، أو مشاركة اتصال مزوّد، أو قبل تأكيد أي فعل عابر للنطاق.',
+          how: 'استخدم منتقي مساحة العمل لاختيار مساحة العمل والمشروع بدقة. يُنفّذ الفعل على مساحة العمل المختارة الظاهرة في الرأس؛ بدّل صراحة عند الحاجة.',
+          prerequisites: 'يجب أن تكون عضوًا نشطًا لديك صلاحية الوصول إلى مساحة العمل والمشروع المستهدفين، ويجب أن يكون الجهاز مسموحًا في ذلك النطاق.',
+          scope: 'الحساب ومساحة العمل والمشروع المذكورة فقط. لا يقرأ الفعل ولا يكتب في مساحة عمل أخرى أو حساب آخر أو مشروع خارج النطاق المختار.',
+          dataDestination: 'تبقى الملفات والسياق داخل حدود مساحة العمل المختارة. لا يتلقى النموذج البعيد أو الإضافة بيانات إلا عبر وجهته المعتمدة صراحة.',
+          cost: 'تبديل مساحة العمل مجاني. يُحتسب العمل الذي يبدأ فيها على ميزانية تلك المساحة واستخدامها.',
+          effect: 'اختيار مساحة العمل يحدّد نطاق كل الأفعال اللاحقة؛ والاختيار الخاطئ قد يوجّه العمل إلى المشروع الخطأ أو يعرض الحد الخطأ.',
+          success: 'يعرض الرأس ومسار التنقل مساحة العمل والمشروع المختارين، ويسجل إيصال الفعل المعرفات نفسها.',
+          undo: 'ارجع إلى السابقة في أي وقت. الأفعال المنفّذة في مساحة العمل الأخرى لا تُنقل ولا تُلغى.',
+          recovery: 'إذا كانت مساحة العمل مفقودة أو مرفوضة، فتأكد من أنك في الحساب الصحيح وما زلت عضوًا، ثم بدّل مرة أخرى. يُرفض الوصول العابر لمساحات العمل ولا يُعاد تلقائيًا.',
+          irreversibility: 'التبديل قابل للعكس للعمل المستقبلي؛ أما التغييرات المكتوبة في مساحة العمل فتبقى جزءًا منها.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'اعمل على project-example داخل example-workspace. التبديل إلى مساحة عمل تجريبية أخرى يخفي هذا المشروع وذاكرته عن الاختيار.' },
+        ],
+      },
+    },
+  },
+
+  'queue-action': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'queue-confirmation',
+    locales: {
+      en: {
+        title: 'Queue actions and consequences',
+        plainAnswer: 'Queue actions decide what happens to a queued or running prompt: send now, pause, resume, retry, edit, reorder, cancel or delete. Send now never interrupts the active run.',
+        sections: {
+          what: 'Queue actions decide what happens to a queued or running prompt: send now, pause, resume, retry, edit, reorder, cancel or delete.',
+          when: 'Use this help before confirming a queue action, especially while another run is active or before deleting queued text.',
+          how: 'Use the control on the queue item. If Send now meets a busy lane, choose Run next or Parallel fork when available, or leave the item queued.',
+          prerequisites: 'You need access to the workspace and the item. Send now requires a queued item; resume requires a paused item; parallel work needs an allowed concurrency slot.',
+          scope: 'Affects only the chosen item and, for pause or resume of a goal, the selected goal scope. It does not change priorities, permissions or other accounts.',
+          dataDestination: 'The action stays in the local queue and runtime. Work continues to the model and destination already recorded on the prompt.',
+          cost: 'Queue actions add no separate charge. A run that starts earlier may consume its usual model or tool cost sooner and counts against the same budget.',
+          effect: 'Send now asks the scheduler to claim the item next; it does not interrupt the active run. Pause holds new work; cancel stops the chosen run; delete removes the queued text.',
+          success: 'The item shows the new state and a run receipt records the claim, pause or cancel. A lane-busy refusal leaves the item queued.',
+          undo: 'Edit, reorder, pause or resume can be reversed while the item still exists. Cancel stops the run rather than restoring prior work; delete cannot be undone.',
+          recovery: 'If the lane is busy or a claim fails, leave the item queued and retry, or choose Run next. If a run is stuck, pause then cancel or retry it after checking the progress message.',
+          irreversibility: 'Send now and reorder are reversible; cancel stops remaining work and may leave partial effects; deleting queued text is irreversible.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'With one demo run active, Send now on another queued prompt asks for the next claim. The active run keeps running.' },
+        ],
+      },
+      ar: {
+        title: 'إجراءات الطابور وعواقبها',
+        plainAnswer: 'تحدد إجراءات الطابور ما يحدث لطلب في الانتظار أو قيد التشغيل: إرسال الآن، إيقاف مؤقت، استئناف، إعادة محاولة، تحرير، إعادة ترتيب، إلغاء أو حذف. الإرسال الآن لا يقاطع التشغيل النشط.',
+        sections: {
+          what: 'تحدد إجراءات الطابور ما يحدث لطلب في الانتظار أو قيد التشغيل: إرسال الآن، إيقاف مؤقت، استئناف، إعادة محاولة، تحرير، إعادة ترتيب، إلغاء أو حذف.',
+          when: 'استخدم هذه المساعدة قبل تأكيد إجراء طابور، خصوصًا أثناء تشغيل نشط آخر أو قبل حذف نص في الانتظار.',
+          how: 'استخدم عنصر التحكم على العنصر في الطابور. إذا صادف «أرسل الآن» مسارًا مشغولًا، فاختر «شغّل التالي» أو «تفرع متوازٍ» عند توفره، أو اترك العنصر في الانتظار.',
+          prerequisites: 'تحتاج صلاحية الوصول إلى مساحة العمل والعنصر. يتطلب الإرسال الآن عنصرًا في الانتظار؛ والاستئناف يتطلب عنصرًا موقوفًا مؤقتًا؛ والعمل المتوازي يحتاج خانة تزامن مسموحة.',
+          scope: 'يؤثر فقط على العنصر المختار، وعلى نطاق الهدف المختار عند إيقاف هدف مؤقتًا أو استئنافه. لا يغيّر الأولويات أو الأذونات أو الحسابات الأخرى.',
+          dataDestination: 'يبقى الإجراء في الطابور والتشغيل المحليين. ويستمر العمل إلى النموذج والوجهة المسجلين مسبقًا على الطلب.',
+          cost: 'لا تضيف إجراءات الطابور رسمًا منفصلًا. التشغيل الذي يبدأ مبكرًا قد يستهلك تكلفة النموذج أو الأدوات المعتادة أبكر ويُحتسب على الميزانية نفسها.',
+          effect: 'يطلب «أرسل الآن» من المجدول حجز العنصر التالي؛ ولا يقاطع التشغيل النشط. الإيقاف المؤقت يمسك العمل الجديد؛ والإلغاء يوقف التشغيل المختار؛ والحذف يزيل النص من الانتظار.',
+          success: 'يعرض العنصر حالته الجديدة ويسجل إيصال التشغيل الحجز أو الإيقاف أو الإلغاء. ورفض ازدحام المسار يترك العنصر في الانتظار.',
+          undo: 'يمكن عكس التحرير أو إعادة الترتيب أو الإيقاف أو الاستئناف ما دام العنصر موجودًا. الإلغاء يوقف التشغيل بدل استعادة العمل السابق؛ والحذف لا يمكن التراجع عنه.',
+          recovery: 'إذا كان المسار مشغولًا أو فشل الحجز، فاترك العنصر في الانتظار وأعد المحاولة، أو اختر «شغّل التالي». وإذا علق تشغيل، فأوقفه مؤقتًا ثم ألغِه أو أعد محاولته بعد قراءة رسالة التقدم.',
+          irreversibility: 'الإرسال الآن وإعادة الترتيب قابلان للعكس؛ والإلغاء يوقف العمل المتبقي وقد يترك آثارًا جزئية؛ وحذف النص المنتظر غير قابل للتراجع.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'مع وجود تشغيل تجريبي نشط، فإن «أرسل الآن» على طلب آخر في الانتظار يطلب الحجز التالي. ويستمر التشغيل النشط.' },
+        ],
+      },
+    },
+  },
+
+  'remote-access': {
+    articleId: 'remote-control',
+    slug: 'remote-control-and-devices',
+    anchor: 'remote-access',
+    locales: {
+      en: {
+        title: 'Remote access',
+        plainAnswer: 'Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop. Full Admin is never grantable remotely.',
+        sections: {
+          what: 'Remote access lets a paired phone or device view progress and, only with its granted scopes, submit prompts, approve scoped requests or request an emergency stop.',
+          when: 'Review before creating a pairing code, changing scopes, approving a remote command, or when a device is lost.',
+          how: 'Open Settings → Remote Control & Devices, create a short-lived pairing code, confirm the device fingerprint on the desktop, and choose only the scopes needed.',
+          prerequisites: 'You must be signed in as the owner on the desktop and able to confirm the pairing. Full Admin is never grantable to a remote device.',
+          scope: 'A credential is bound to one account, device and the selected workspace scope, with an expiry and explicit scopes. It never inherits Full Admin or another account data.',
+          dataDestination: 'Mobile commands travel through the configured relay to this desktop, and results follow the same redacted view. The relay may see relayed metadata; device and provider keys are separately protected.',
+          cost: 'Pairing is free. Prompts submitted from a device use the same model, budget and paid permissions as any other prompt.',
+          effect: 'A command is queued and shown as pending until the host confirms it. Revocation applies immediately to open connections.',
+          success: 'The device shows accepted and the host returns an execution receipt; a pending emergency stop is not success until the host confirms it.',
+          undo: 'Revoke the credential at any time; this cuts off future commands. Commands already executed cannot be undone by revocation.',
+          recovery: 'If you lose a device, revoke its credential and any other active pairings, then create a new pairing code. A missing receipt means not confirmed.',
+          irreversibility: 'Losing a device does not transfer access by itself; old credentials stay valid until you revoke them. Actions already executed are not rolled back.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Pair a demo phone with the view and submit_prompts scopes only. Revoke it from the desktop and its next command is refused.' },
+        ],
+      },
+      ar: {
+        title: 'الوصول عن بُعد',
+        plainAnswer: 'يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ. لا يُمنح الوصول الكامل Admin عن بُعد أبدًا.',
+        sections: {
+          what: 'يتيح الوصول عن بُعد لهاتف أو جهاز مقترن عرض التقدم، وفقط ضمن نطاقاته الممنوحة إرسال الطلبات أو الموافقة على طلبات محددة أو طلب إيقاف طارئ.',
+          when: 'راجعه قبل إنشاء رمز اقتران، أو تغيير النطاقات، أو الموافقة على أمر بعيد، أو عند فقدان جهاز.',
+          how: 'افتح الإعدادات ← التحكم عن بُعد والأجهزة، وأنشئ رمز اقتران قصير العمر، وأكّد بصمة الجهاز على سطح المكتب، واختر النطاقات اللازمة فقط.',
+          prerequisites: 'يجب أن تكون مسجّلًا الدخول كمالك على سطح المكتب وأن تقدر على تأكيد الاقتران. لا يُمنح الوصول الكامل Admin لجهاز بعيد أبدًا.',
+          scope: 'ترتبط بيانات الاعتماد بحساب واحد وجهاز واحد ونطاق مساحة العمل المختار، مع انتهاء ونطاقات صريحة. ولا ترث أبدًا الوصول الكامل Admin أو بيانات حساب آخر.',
+          dataDestination: 'تنتقل أوامر الجوال عبر المرحّل المُعد إلى سطح المكتب هذا، وتتبع النتائج عرضًا محجوبًا بالمثل. قد يرى المرحّل بيانات وصفية منقولة؛ وتُحمى مفاتيح الجهاز والمزوّد بشكل منفصل.',
+          cost: 'الاقتران مجاني. الطلبات المرسلة من جهاز تستخدم النموذج والميزانية وأذونات الدفع نفسها كأي طلب آخر.',
+          effect: 'يُدرج الأمر في الطابور ويُعرض معلقًا حتى يؤكده المضيف. ويُطبّق الإلغاء فورًا على الاتصالات المفتوحة.',
+          success: 'يعرض الجهاز «مقبول» ويُعيد المضيف إيصال تنفيذ؛ والإيقاف الطارئ المعلّق ليس نجاحًا حتى يؤكده المضيف.',
+          undo: 'ألغِ بيانات الاعتماد في أي وقت؛ وهذا يقطع الأوامر المستقبلية. ولا يمكن إلغاء الأوامر المنفّذة بالإلغاء.',
+          recovery: 'إذا فقدت جهازًا، فألغِ بيانات اعتماده وأي اقترانات نشطة أخرى، ثم أنشئ رمز اقتران جديدًا. وغياب الإيصال يعني عدم التأكيد.',
+          irreversibility: 'فقدان الجهاز لا ينقل الوصول تلقائيًا؛ تبقى بيانات الاعتماد القديمة صالحة حتى تلغيها. والأفعال المنفّذة لا تُعكس.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'اقترن هاتف تجريبي بنطاقي view وsubmit_prompts فقط. ألغِه من سطح المكتب فيُرفض أمره التالي.' },
+        ],
+      },
+    },
+  },
+
+  'destructive-recovery': {
+    articleId: 'backup-and-recovery',
+    slug: 'backup-and-recovery',
+    anchor: 'destructive-actions',
+    locales: {
+      en: {
+        title: 'Destructive actions and recovery',
+        plainAnswer: 'A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Read the effect, undo and recovery lines before confirming.',
+        sections: {
+          what: 'A destructive action deletes or overwrites data, and its recovery depends on what was preserved. Recovery uses a backup, an undo control, or a rerun, and does not always exist.',
+          when: 'Read the effect, undo and recovery lines before confirming a delete, restore, overwrite, cancel or reset.',
+          how: 'Check exactly which item or scope will change, create a backup when available, then use the confirmation. Do not confirm if the scope is unclear.',
+          prerequisites: 'You need the right to change that scope. A restore also needs a readable, compatible backup in a compatible profile; you may need to close active runs first.',
+          scope: 'Only the named item, workspace or backup. The confirmation never widens to other projects or accounts.',
+          dataDestination: 'Most destructive actions stay local. A restore reads the chosen backup file or provider location; a cloud copy, if any, is governed by its own connection.',
+          cost: 'Deleting or restoring is usually free; any export, storage or re-index cost is shown before confirming when known.',
+          effect: 'The item or data is removed or replaced, and activity that depends on it may stop.',
+          success: 'The action reports completion and the item is gone or the restored state is shown. A failure means the old state remains, or the receipt says what is incomplete.',
+          undo: 'Prefer an explicit undo control if offered. Otherwise restore from a backup taken before the change. Deleting a queued prompt or an unrecoverable run cannot be undone.',
+          recovery: 'If the result is wrong, stop further work, take a fresh copy of the current state if possible, then restore the prior backup. Verify the restored items before resuming.',
+          irreversibility: 'Deletion and overwrite are usually irreversible without a backup. A restore replaces newer data with older data, so changes made after the backup are lost.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Before restoring example-backup.zip over example-workspace, save a fresh copy. The restore brings back the backup snapshot and drops newer changes.' },
+        ],
+      },
+      ar: {
+        title: 'الإجراءات المدمّرة والتعافي',
+        plainAnswer: 'الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. اقرأ سطور الأثر والتراجع والتعافي قبل التأكيد.',
+        sections: {
+          what: 'الإجراء المدمّر يحذف البيانات أو يستبدلها، ويتوقف تعافيه على ما تم حفظه. يستخدم التعافي نسخة احتياطية أو أداة تراجع أو إعادة تشغيل، ولا يتوفر دائمًا.',
+          when: 'اقرأ سطور الأثر والتراجع والتعافي قبل تأكيد حذف أو استعادة أو استبدال أو إلغاء أو إعادة تعيين.',
+          how: 'تحقق بدقة من العنصر أو النطاق الذي سيتغير، وأنشئ نسخة احتياطية عند توفر ذلك، ثم استخدم التأكيد. لا تؤكد إذا كان النطاق غير واضح.',
+          prerequisites: 'تحتاج صلاحية تغيير ذلك النطاق. وتحتاج الاستعادة أيضًا إلى نسخة احتياطية مقروءة ومتوافقة في ملف شخصي متوافق؛ وقد تحتاج إلى إغلاق التشغيلات النشطة أولًا.',
+          scope: 'العنصر أو مساحة العمل أو النسخة الاحتياطية المذكورة فقط. لا يتوسع التأكيد إلى مشاريع أو حسابات أخرى.',
+          dataDestination: 'معظم الإجراءات المدمّرة تبقى محلية. تقرأ الاستعادة ملف النسخة الاحتياطية المختار أو موقع المزوّد؛ وأي نسخة سحابية يخضع اتصالها الخاص.',
+          cost: 'الحذف أو الاستعادة مجانيان عادة؛ وأي تكلفة تصدير أو تخزين أو فهرسة تُعرض قبل التأكيد عند معرفتها.',
+          effect: 'يُزال العنصر أو تُستبدل البيانات، وقد يتوقف النشاط الذي يعتمد عليها.',
+          success: 'يُبلّغ الإجراء عن الإكمال ويختفي العنصر أو تظهر الحالة المستعادة. والفشل يعني بقاء الحالة القديمة، أو أن الإيصال يوضح ما هو غير مكتمل.',
+          undo: 'فضّل أداة التراجع الصريحة إن وُجدت. وإلا فاستعد من نسخة احتياطية أُخذت قبل التغيير. حذف طلب في الانتظار أو تشغيل غير قابل للاستعادة لا يمكن التراجع عنه.',
+          recovery: 'إذا كانت النتيجة خاطئة، فأوقف العمل الإضافي، وخذ نسخة جديدة من الحالة الحالية إن أمكن، ثم استعد النسخة السابقة. وتحقق من العناصر المستعادة قبل المتابعة.',
+          irreversibility: 'الحذف والاستبدال غير قابلين للعكس عادة دون نسخة احتياطية. والاستعادة تستبدل البيانات الأحدث بالأقدم، فتُفقد التغييرات التي تمت بعد النسخة الاحتياطية.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'قبل استعادة example-backup.zip فوق example-workspace، احفظ نسخة جديدة. تُعيد الاستعادة لقطة النسخة الاحتياطية وتُسقط التغييرات الأحدث.' },
+        ],
+      },
+    },
+  },
+
+  'steer': {
+    articleId: 'chat-and-steer',
+    slug: 'chat-and-steer',
+    anchor: 'steer',
+    locales: {
+      en: {
+        title: 'Steer an active run',
+        plainAnswer: 'Steer adds an instruction to a run that is already active. It is not a new prompt or a cancel. Submission, delivery, incorporation and completion are four different states.',
+        sections: {
+          what: 'Steer adds an instruction to a run that is already active. It is not a new prompt or a cancel.',
+          when: 'Use Steer when the run is taking the wrong direction and you want to correct it without stopping. Use Stop or Cancel if you want work to stop.',
+          how: 'Type the correction in the composer and choose Steer. The running agent reads it at its next safe boundary; the conversation shows whether it was accepted.',
+          prerequisites: 'A run must be active and its control must allow steering. The control may be disabled when no run is active or before the run can accept new input.',
+          scope: 'Applies to the current run and conversation. It does not edit the original prompt, spawn a second run or widen permissions.',
+          dataDestination: 'The steer text stays in this conversation and is sent to the same model or destination as the active run.',
+          cost: 'No separate charge for steering; the following model steps use the run usual budget and count.',
+          effect: 'The active run receives the new instruction and may change its plan or output. Submission does not guarantee delivery, incorporation or completion.',
+          success: 'Success means four distinct things: submitted (accepted into the conversation), delivered (the run received it), incorporated (the agent acts on it) and completed (the task finishes with it).',
+          undo: 'A steer cannot be un-sent. Send a corrective steer or stop the run; changes already made by the agent are not automatically reversed.',
+          recovery: 'If the run does not reflect the steer, confirm the displayed state. If it is still only submitted, wait for a safe boundary; if delivered and ignored, steer again or stop and rerun.',
+          irreversibility: 'The run may have already used tools or changed files before incorporating the steer; steering does not undo those effects.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'While a demo run is active, send: Use the approved style guide for the next section. Check the stage shown after you send it.' },
+        ],
+      },
+      ar: {
+        title: 'توجيه تشغيل نشط (Steer)',
+        plainAnswer: 'يضيف Steer تعليمة إلى تشغيل نشط بالفعل. وهو ليس طلبًا جديدًا ولا إلغاءً. الإرسال والتسليم والدمج والإكمال أربع حالات مختلفة.',
+        sections: {
+          what: 'يضيف Steer تعليمة إلى تشغيل نشط بالفعل. وهو ليس طلبًا جديدًا ولا إلغاءً.',
+          when: 'استخدم Steer عندما يتجه التشغيل إلى الاتجاه الخطأ وتريد تصحيحه دون إيقافه. استخدم الإيقاف أو الإلغاء إذا أردت أن يتوقف العمل.',
+          how: 'اكتب التصحيح في المحرر واختر Steer. يقرأه الوكيل الجاري عند حد الأمان التالي؛ وتعرض المحادثة ما إذا كان قد قُبل.',
+          prerequisites: 'يجب أن يكون هناك تشغيل نشط وأن يسمح عنصر تحكمه بالتوجيه. وقد يكون العنصر معطلًا عندما لا يوجد تشغيل نشط أو قبل أن يتمكن التشغيل من قبول إدخال جديد.',
+          scope: 'ينطبق على التشغيل والمحادثة الحاليين. لا يعدّل الطلب الأصلي ولا ينشئ تشغيلًا ثانيًا ولا يوسّع الأذونات.',
+          dataDestination: 'يبقى نص التوجيه في هذه المحادثة ويُرسل إلى النموذج أو الوجهة نفسها المستخدمة في التشغيل النشط.',
+          cost: 'لا رسم منفصل للتوجيه؛ خطوات النموذج التالية تستخدم ميزانية التشغيل المعتادة وتُحتسب.',
+          effect: 'يتلقى التشغيل النشط التعليمة الجديدة وقد يغيّر خطته أو مخرجاته. الإرسال لا يضمن التسليم ولا الدمج ولا الإكمال.',
+          success: 'النجاح يعني أربعة أمور مختلفة: أُرسل (قُبل في المحادثة)، سُلّم (تلقاه التشغيل)، دُمج (يتصرف الوكيل بموجبه)، وأُكمل (تنتهي المهمة به).',
+          undo: 'لا يمكن التراجع عن إرسال التوجيه. أرسل توجيهًا تصحيحيًا أو أوقف التشغيل؛ ولا تُعكس تغييرات الوكيل السابقة تلقائيًا.',
+          recovery: 'إذا لم يعكس التشغيل التوجيه، فتحقق من الحالة المعروضة. إذا كان لا يزال مرسلًا فقط، فانتظر حد الأمان؛ وإذا سُلّم وتُجاهل، فأعد التوجيه أو أوقف وأعد التشغيل.',
+          irreversibility: 'قد يكون التشغيل قد استخدم أدوات أو غيّر ملفات قبل دمج التوجيه؛ والتوجيه لا يعكس تلك الآثار.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'أثناء تشغيل تجريبي نشط، أرسل: استخدم دليل الأسلوب المعتمد للقسم التالي. وتحقق من المرحلة الظاهرة بعد الإرسال.' },
+        ],
+      },
+    },
+  },
+
+  'steer-submission': {
+    articleId: 'chat-and-steer',
+    slug: 'chat-and-steer',
+    anchor: 'steer-submission',
+    locales: {
+      en: {
+        title: 'Steer stage 1 — Submission',
+        plainAnswer: 'Submission is the moment your steer text is accepted into the conversation queue. It does not mean the running agent has seen it.',
+        sections: {
+          what: 'Submission is the moment your steer text is accepted into the conversation queue. It does not mean the running agent has seen it.',
+          when: 'You will see this state immediately after choosing Steer, or when the UI says submitted or accepted.',
+          how: 'Send the steer once and wait for the state to change. Do not assume it is delivered until the run reports delivery.',
+          prerequisites: 'An active run and an accepted steer input. Submission can be refused if the run is not accepting steers.',
+          scope: 'The submitted text belongs to this conversation and the active run; no other run receives it.',
+          dataDestination: 'Stored in the local conversation; it will travel to the active run model or destination when delivered.',
+          cost: 'No extra charge at submission. Model steps that later process it count against the run budget.',
+          effect: 'Adds a pending instruction; the current step and its output are not yet changed.',
+          success: 'The conversation shows the steer with state submitted (accepted), distinct from delivered.',
+          undo: 'You can stop the run, but the submitted text remains in the conversation history.',
+          recovery: 'If the state stays submitted, wait for a safe boundary; if the control reports refusal, send the steer again after checking the run state.',
+          irreversibility: 'Submission alone changes no files or outputs; the agent has not acted on it yet.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'After you send a demo steer, the row shows Submitted. The current answer may not mention it until a later safe boundary.' },
+        ],
+      },
+      ar: {
+        title: 'مرحلة Steer 1 — الإرسال',
+        plainAnswer: 'الإرسال هو لحظة قبول نص التوجيه في طابور المحادثة. ولا يعني أن الوكيل الجاري قد رآه.',
+        sections: {
+          what: 'الإرسال هو لحظة قبول نص التوجيه في طابور المحادثة. ولا يعني أن الوكيل الجاري قد رآه.',
+          when: 'سترى هذه الحالة فور اختيار Steer، أو عندما تعرض الواجهة «مرسل» أو «مقبول».',
+          how: 'أرسل التوجيه مرة واحدة وانتظر تغيّر الحالة. لا تفترض أنه سُلّم حتى يبلّغ التشغيل عن التسليم.',
+          prerequisites: 'تشغيل نشط وإدخال توجيه مقبول. وقد يُرفض الإرسال إذا كان التشغيل لا يقبل التوجيهات.',
+          scope: 'النص المرسل يخص هذه المحادثة والتشغيل النشط؛ ولا يستلمه أي تشغيل آخر.',
+          dataDestination: 'يُحمفظ في المحادثة المحلية؛ وسينتقل إلى نموذج أو وجهة التشغيل النشط عند التسليم.',
+          cost: 'لا رسم إضافي عند الإرسال. خطوات النموذج التي تعالجه لاحقًا تُحتسب على ميزانية التشغيل.',
+          effect: 'يضيف تعليمة معلقة؛ فالخطوة الحالية ومخرجها لم يتغيرا بعد.',
+          success: 'تعرض المحادثة التوجيه بحالة «مرسل» (مقبول)، وهي مختلفة عن «سُلّم».',
+          undo: 'يمكنك إيقاف التشغيل، لكن النص المرسل يبقى في سجل المحادثة.',
+          recovery: 'إذا بقيت الحالة «مرسل»، فانتظر حد الأمان؛ وإذا أبلغ عنصر التحكم عن رفض، فأعد إرسال التوجيه بعد التحقق من حالة التشغيل.',
+          irreversibility: 'الإرسال وحده لا يغيّر ملفات ولا مخرجات؛ فالوكيل لم يتصرف بموجبه بعد.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'بعد إرسال توجيه تجريبي، يعرض السطر «مرسل». وقد لا تذكره الإجابة الحالية حتى حد الأمان التالي.' },
+        ],
+      },
+    },
+  },
+
+  'steer-delivery': {
+    articleId: 'chat-and-steer',
+    slug: 'chat-and-steer',
+    anchor: 'steer-delivery',
+    locales: {
+      en: {
+        title: 'Steer stage 2 — Delivery',
+        plainAnswer: 'Delivery means the active run has received the steer as an instruction, typically at a safe boundary between steps. It does not mean the plan has changed.',
+        sections: {
+          what: 'Delivery means the active run has received the steer as an instruction, typically at a safe boundary between steps. It does not mean the plan has changed.',
+          when: 'Look for delivered or received in the run state; delivery can lag submission while a step is executing.',
+          how: 'Wait for the active step to reach a safe boundary. No action is needed from you.',
+          prerequisites: 'A successfully submitted steer and a run that is still active and able to read new input.',
+          scope: 'Delivered to this run only, at the boundary shown; not to earlier completed steps.',
+          dataDestination: 'The steer travels with the run existing model or destination and is included in that context from delivery onward.',
+          cost: 'No separate charge for delivery; context the model reads counts as usual.',
+          effect: 'The agent is now aware of the instruction. Its next response may or may not follow it.',
+          success: 'The run state says delivered or received, not just submitted.',
+          undo: 'Delivery cannot be recalled; send another steer or stop the run.',
+          recovery: 'If delivery never happens because the run ended, the steer did not take effect; resubmit to a new run only if you still need it.',
+          irreversibility: 'Steps executed before delivery keep their results; delivery changes only what comes after it.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'The demo run finishes its current step, then shows Delivered. Its next plan is the place to check for incorporation.' },
+        ],
+      },
+      ar: {
+        title: 'مرحلة Steer 2 — التسليم',
+        plainAnswer: 'التسليم يعني أن التشغيل النشط تلقّى التوجيه كتعليمة، عادة عند حد أمان بين الخطوات. ولا يعني أن الخطة تغيّرت.',
+        sections: {
+          what: 'التسليم يعني أن التشغيل النشط تلقّى التوجيه كتعليمة، عادة عند حد أمان بين الخطوات. ولا يعني أن الخطة تغيّرت.',
+          when: 'ابحث عن «سُلّم» أو «استُلم» في حالة التشغيل؛ وقد يتأخر التسليم عن الإرسال أثناء تنفيذ خطوة.',
+          how: 'انتظر أن تصل الخطوة النشطة إلى حد أمان. لا يلزمك أي إجراء.',
+          prerequisites: 'توجيه أُرسل بنجاح وتشغيل ما زال نشطًا ويستطيع قراءة إدخال جديد.',
+          scope: 'يُسلّم لهذا التشغيل فقط، عند الحد المعروض؛ وليس للخطوات المكتملة سابقًا.',
+          dataDestination: 'ينتقل التوجيه مع نموذج التشغيل أو وجهته الحالية ويُدرج في ذلك السياق من التسليم فصاعدًا.',
+          cost: 'لا رسم منفصل للتسليم؛ السياق الذي يقرأه النموذج يُحتسب كالمعتاد.',
+          effect: 'الوكيل الآن على علم بالتعليمة. وقد تتبعها استجابته التالية أو لا تتبعها.',
+          success: 'تقول حالة التشغيل «سُلّم» أو «استُلم»، وليس «مرسل» فقط.',
+          undo: 'لا يمكن سحب التسليم؛ أرسل توجيهًا آخر أو أوقف التشغيل.',
+          recovery: 'إذا لم يحدث التسليم لأن التشغيل انتهى، فالتوجيه لم يُطبّق؛ أعد إرساله إلى تشغيل جديد فقط إذا كنت ما زلت تحتاجه.',
+          irreversibility: 'الخطوات المنفّذة قبل التسليم تحتفظ بنتائجها؛ والتسليم يغيّر ما يأتي بعده فقط.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'ينهي التشغيل التجريبي خطوته الحالية ثم يعرض «سُلّم». خطته التالية هي المكان الذي تتحقق فيه من الدمج.' },
+        ],
+      },
+    },
+  },
+
+  'steer-incorporation': {
+    articleId: 'chat-and-steer',
+    slug: 'chat-and-steer',
+    anchor: 'steer-incorporation',
+    locales: {
+      en: {
+        title: 'Steer stage 3 — Incorporation',
+        plainAnswer: 'Incorporation means the agent plan or next action visibly reflects the steer. Delivery is not incorporation.',
+        sections: {
+          what: 'Incorporation means the agent plan or next action visibly reflects the steer. Delivery is not incorporation.',
+          when: 'Check the next plan, message or diff after the state shows delivered.',
+          how: 'Read the agent response: it should say what it will change or ask a blocking question. Compare the next diff to your steer.',
+          prerequisites: 'A delivered steer and at least one subsequent agent step.',
+          scope: 'Only the current run remaining plan and actions. Completed work is not retroactively changed.',
+          dataDestination: 'No new destination; the incorporated direction is executed through the same run and permissions.',
+          cost: 'Normal model and tool cost for the steps that follow; incorporation adds no fee.',
+          effect: 'The run direction is corrected; the agent may still decline or narrow the request, and you will see that in its reply.',
+          success: 'The next plan or diff follows the steer and the agent says so. Silence after delivery is not incorporation.',
+          undo: 'Steer again, or stop and rerun if the course is still wrong; earlier actions are not undone.',
+          recovery: 'If delivered but not incorporated, restate the steer plainly or stop. Do not assume it failed until the next step shows.',
+          irreversibility: 'Work already done before incorporation remains; any file changes stand unless separately reverted.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'After Delivered, the demo run next writes: I will use the approved style guide. The next diff shows that style.' },
+        ],
+      },
+      ar: {
+        title: 'مرحلة Steer 3 — الدمج',
+        plainAnswer: 'الدمج يعني أن خطة الوكيل أو فعله التالي يعكس التوجيه بشكل ظاهر. التسليم ليس دمجًا.',
+        sections: {
+          what: 'الدمج يعني أن خطة الوكيل أو فعله التالي يعكس التوجيه بشكل ظاهر. التسليم ليس دمجًا.',
+          when: 'تحقق من الخطة أو الرسالة أو الفرق التالية بعد أن تعرض الحالة «سُلّم».',
+          how: 'اقرأ استجابة الوكيل: ينبغي أن يقول ما سيغيّره أو يطرح سؤالًا معطلًا. وقارن الفرق التالي بتوجيهك.',
+          prerequisites: 'توجيه مُسلّم وخطوة لاحقة واحدة على الأقل من الوكيل.',
+          scope: 'الخطة والأفعال المتبقية للتشغيل الحالي فقط. العمل المكتمل لا يتغير بأثر رجعي.',
+          dataDestination: 'لا وجهة جديدة؛ يُنفّذ الاتجاه المدموج عبر التشغيل والأذونات نفسها.',
+          cost: 'تكلفة النموذج والأدوات المعتادة للخطوات التالية؛ والدمج لا يضيف رسمًا.',
+          effect: 'يُصحّح اتجاه التشغيل؛ وقد يرفض الوكيل الطلب أو يضيقه، وسترى ذلك في رده.',
+          success: 'تتبع الخطة أو الفرق التالي التوجيه ويقول الوكيل ذلك. الصمت بعد التسليم ليس دمجًا.',
+          undo: 'أعد التوجيه، أو أوقف وأعد التشغيل إذا كان المسار ما زال خاطئًا؛ والأفعال السابقة لا تُلغى.',
+          recovery: 'إذا سُلّم ولم يُدمج، فأعد صياغة التوجيه بوضوح أو أوقف. لا تفترض الفشل قبل أن تظهر الخطوة التالية.',
+          irreversibility: 'العمل المنجز قبل الدمج يبقى؛ وأي تغييرات ملفات تظل ما لم تُعكس منفصلة.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'بعد «سُلّم»، يكتب التشغيل التجريبي التالي: سأستخدم دليل الأسلوب المعتمد. ويعرض الفرق التالي ذلك الأسلوب.' },
+        ],
+      },
+    },
+  },
+
+  'steer-completion': {
+    articleId: 'chat-and-steer',
+    slug: 'chat-and-steer',
+    anchor: 'steer-completion',
+    locales: {
+      en: {
+        title: 'Steer stage 4 — Completion',
+        plainAnswer: 'Completion means the run or goal actually finishes with the steer applied and its success criteria checked. Submission, delivery and incorporation are not completion.',
+        sections: {
+          what: 'Completion means the run or goal actually finishes with the steer applied and its success criteria checked. Submission, delivery and incorporation are not completion.',
+          when: 'This is the final state, shown when the run ends and the result is reported.',
+          how: 'Confirm from the run receipt, the final output or verified checks; then review the diff and any remaining follow-up.',
+          prerequisites: 'A delivered and incorporated steer and a finished run whose checks pass.',
+          scope: 'The completed run or goal only; completion does not prove other runs or projects changed.',
+          dataDestination: 'The result is recorded where the run completes. Any external effects happened through the same destinations as the original run.',
+          cost: 'No extra fee for completion; the total run cost is settled as recorded.',
+          effect: 'The task is done with the steered direction, or the run ends failed or partial and says so.',
+          success: 'The receipt shows completed and the verified result satisfies the success criteria.',
+          undo: 'Completion is not undoable as a state; revert changes with the normal undo or restore path if you need the prior state.',
+          recovery: 'If the run ends without the steer applied, read the completion receipt, then rerun or send a new prompt; a steer cannot restart a finished run.',
+          irreversibility: 'Side effects already executed remain after completion; completion does not erase them.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'A demo run ends as Completed with a passing check and a diff that uses the approved style guide. Only now is the steer complete.' },
+        ],
+      },
+      ar: {
+        title: 'مرحلة Steer 4 — الإكمال',
+        plainAnswer: 'الإكمال يعني أن التشغيل أو الهدف ينتهي فعلًا مع تطبيق التوجيه وفحص معايير النجاح. الإرسال والتسليم والدمج ليست إكمالًا.',
+        sections: {
+          what: 'الإكمال يعني أن التشغيل أو الهدف ينتهي فعلًا مع تطبيق التوجيه وفحص معايير النجاح. الإرسال والتسليم والدمج ليست إكمالًا.',
+          when: 'هذه هي الحالة النهائية، وتظهر عند انتهاء التشغيل والإبلاغ عن النتيجة.',
+          how: 'تأكد من إيصال التشغيل أو المخرج النهائي أو الفحوص المتحققة؛ ثم راجع الفرق وأي متابعة متبقية.',
+          prerequisites: 'توجيه مُسلّم ومدموج وتشغيل منتهٍ تنجح فحوصه.',
+          scope: 'التشغيل أو الهدف المكتمل فقط؛ والإكمال لا يثبت أن تشغيلات أو مشاريع أخرى تغيّرت.',
+          dataDestination: 'تُسجّل النتيجة حيث يكتمل التشغيل. وأي آثار خارجية حدثت عبر الوجهات نفسها للتشغيل الأصلي.',
+          cost: 'لا رسم إضافي للإكمال؛ تُسوّى التكلفة الإجمالية للتشغيل كما هي مسجلة.',
+          effect: 'تكتمل المهمة بالاتجاه الموجّه، أو ينتهي التشغيل فاشلًا أو جزئيًا ويقول ذلك.',
+          success: 'يعرض الإيصال «مكتمل» وتحقق النتيجة المتحققة معايير النجاح.',
+          undo: 'الإكمال لا يُلغى كحالة؛ استرجع التغييرات بمسار التراجع أو الاستعادة المعتاد إن أردت الحالة السابقة.',
+          recovery: 'إذا انتهى التشغيل دون تطبيق التوجيه، فاقرأ إيصال الإكمال ثم أعد التشغيل أو أرسل طلبًا جديدًا؛ التوجيه لا يعيد تشغيلًا منتهيًا.',
+          irreversibility: 'الآثار الجانبية المنفّذة تبقى بعد الإكمال؛ والإكمال لا يمحوها.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'ينتهي تشغيل تجريبي بحالة «مكتمل» مع فحص ناجح وفرق يستخدم دليل الأسلوب المعتمد. الآن فقط اكتمل التوجيه.' },
+        ],
+      },
+    },
+  },
+
+  'steer-disabled': {
+    articleId: 'chat-and-steer',
+    slug: 'chat-and-steer',
+    anchor: 'steer-disabled',
+    locales: {
+      en: {
+        title: 'Steer is disabled',
+        plainAnswer: 'The Steer control is disabled because no active run can accept a steer right now. Disabled does not mean your text was sent.',
+        sections: {
+          what: 'The Steer control is disabled because no active run can accept a steer right now. Disabled does not mean your text was sent.',
+          when: 'You see it greyed out or aria-disabled, often when the run finished, before it starts, or when the input is not accepted.',
+          how: 'Wait for an active run to reach a point where it accepts steers, or start a new prompt if the previous run has ended.',
+          prerequisites: 'An active run in this conversation with the appropriate state and a workspace you can write to.',
+          scope: 'Controls this conversation active run only; a disabled button submits nothing.',
+          dataDestination: 'Nothing is sent while disabled; your draft stays in the composer or local draft.',
+          cost: 'Nothing is charged because no request is made.',
+          effect: 'No action occurs; the current run is unchanged.',
+          success: 'The control becomes enabled and its help explains the active run; only then can a steer be submitted.',
+          undo: 'Nothing to undo; no steer was submitted.',
+          recovery: 'If you expected a run to be active, check the run status or history. Start or resume the run, then steer.',
+          irreversibility: 'No effect from a disabled control.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'After a demo run ends, the Steer button is disabled. Typing in the composer creates a new prompt draft and sends nothing.' },
+        ],
+      },
+      ar: {
+        title: 'Steer معطّل',
+        plainAnswer: 'عنصر تحكم Steer معطّل لأنه لا يوجد تشغيل نشط يمكنه قبول توجيه الآن. «معطّل» لا يعني أن نصك أُرسل.',
+        sections: {
+          what: 'عنصر تحكم Steer معطّل لأنه لا يوجد تشغيل نشط يمكنه قبول توجيه الآن. «معطّل» لا يعني أن نصك أُرسل.',
+          when: 'تراه رماديًا أو aria-disabled، غالبًا بعد انتهاء التشغيل أو قبل بدئه أو عندما لا يُقبل الإدخال.',
+          how: 'انتظر أن يصل التشغيل النشط إلى نقطة يقبل فيها التوجيهات، أو ابدأ طلبًا جديدًا إذا انتهى التشغيل السابق.',
+          prerequisites: 'تشغيل نشط في هذه المحادثة بالحالة المناسبة ومساحة عمل يمكنك الكتابة فيها.',
+          scope: 'يتحكم في التشغيل النشط لهذه المحادثة فقط؛ والزر المعطّل لا يرسل شيئًا.',
+          dataDestination: 'لا يُرسل شيء أثناء التعطيل؛ وتبقى مسودتك في المحرر أو المسودة المحلية.',
+          cost: 'لا يُحتسب شيء لأنه لا يُرسل أي طلب.',
+          effect: 'لا يحدث أي فعل؛ والتشغيل الحالي لا يتغير.',
+          success: 'يصبح عنصر التحكم ممكّنًا وتشرح مساعدته التشغيل النشط؛ وعندها فقط يمكن إرسال التوجيه.',
+          undo: 'لا شيء للتراجع عنه؛ لم يُرسل أي توجيه.',
+          recovery: 'إذا كنت تتوقع تشغيلًا نشطًا، فتحقق من حالة التشغيل أو سجله. ابدأ التشغيل أو استأنفه ثم وجّهه.',
+          irreversibility: 'لا أثر لعنصر تحكم معطّل.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'بعد انتهاء تشغيل تجريبي، يكون زر Steer معطلًا. والكتابة في المحرر تنشئ مسودة طلب جديد ولا ترسل شيئًا.' },
+        ],
+      },
+    },
+  },
+
+  'queue-overview': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Queue',
+        plainAnswer: 'Queue shows prompts waiting to run and runs in progress for this workspace, in order. Use the item controls to send now, pause, resume, retry, edit, reorder, cancel or delete.',
+        sections: {
+          what: 'Queue shows prompts waiting to run and runs in progress for this workspace, in order.',
+          when: 'Open Queue to see what will run next, pause or reorder work, or find why a prompt has not started.',
+          how: 'Use the item controls to send now, pause, resume, retry, edit, reorder, cancel or delete. The header shows the current workspace scope.',
+          prerequisites: 'You must be a member of this workspace. A queued item needs an eligible model and destination to start.',
+          scope: 'Only this workspace queued and active prompts; other workspaces and accounts are not shown.',
+          dataDestination: 'Queue state is local. Each prompt goes to the model and destination recorded on it when it runs.',
+          cost: 'Viewing is free. Running prompts consumes model and tool budget as usual.',
+          effect: 'Reading this does not change the queue; only explicit actions do.',
+          success: 'Items show queued, running, paused, completed or failed with their last receipt.',
+          undo: 'Queue actions are reversible where the item still exists; delete is not.',
+          recovery: 'If work is not moving, check the item state and the progress message, then pause, resume or retry. A busy lane needs Run next or Parallel fork.',
+          irreversibility: 'Viewing help changes nothing; cancelling or deleting can leave irreversible effects.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Open Queue in example-workspace to see two demo prompts waiting and one demo run active.' },
+        ],
+      },
+      ar: {
+        title: 'الطابور',
+        plainAnswer: 'يعرض الطابور الطلبات المنتظرة للتشغيل والتشغيلات الجارية لمساحة العمل هذه بترتيبها. استخدم عناصر التحكم للإرسال الآن أو الإيقاف المؤقت أو الاستئناف أو إعادة المحاولة أو التحرير أو إعادة الترتيب أو الإلغاء أو الحذف.',
+        sections: {
+          what: 'يعرض الطابور الطلبات المنتظرة للتشغيل والتشغيلات الجارية لمساحة العمل هذه بترتيبها.',
+          when: 'افتح الطابور لترى ما سيعمل تاليًا، أو توقف أو تعيد ترتيب العمل، أو تعرف سبب عدم بدء طلب.',
+          how: 'استخدم عناصر تحكم العنصر للإرسال الآن أو الإيقاف المؤقت أو الاستئناف أو إعادة المحاولة أو التحرير أو إعادة الترتيب أو الإلغاء أو الحذف. ويعرض الرأس نطاق مساحة العمل الحالية.',
+          prerequisites: 'يجب أن تكون عضوًا في مساحة العمل هذه. ويحتاج العنصر المنتظر نموذجًا ووجهة مؤهلين للبدء.',
+          scope: 'طلبات الانتظار والنشطة لمساحة العمل هذه فقط؛ ولا تظهر مساحات العمل والحسابات الأخرى.',
+          dataDestination: 'حالة الطابور محلية. ويذهب كل طلب إلى النموذج والوجهة المسجلين عليه عند تشغيله.',
+          cost: 'العرض مجاني. وتشغيل الطلبات يستهلك ميزانية النموذج والأدوات كالمعتاد.',
+          effect: 'قراءة هذه المساعدة لا تغيّر الطابور؛ الأفعال الصريحة وحدها تفعل ذلك.',
+          success: 'تعرض العناصر في الانتظار أو قيد التشغيل أو موقوفة مؤقتًا أو مكتملة أو فاشلة مع آخر إيصال لها.',
+          undo: 'إجراءات الطابور قابلة للعكس ما دام العنصر موجودًا؛ والحذف ليس كذلك.',
+          recovery: 'إذا لم يتحرك العمل، فتحقق من حالة العنصر ورسالة التقدم، ثم أوقف مؤقتًا أو استأنف أو أعد المحاولة. المسار المشغول يحتاج «شغّل التالي» أو «تفرع متوازٍ».',
+          irreversibility: 'عرض المساعدة لا يغيّر شيئًا؛ والإلغاء أو الحذف قد يتركان آثارًا غير قابلة للعكس.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'افتح الطابور في example-workspace لترى طلبين تجريبيين في الانتظار وتشغيلًا تجريبيًا واحدًا نشطًا.' },
+        ],
+      },
+    },
+  },
+
+  'queue-send-now': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'send-now',
+    locales: {
+      en: {
+        title: 'Send now',
+        plainAnswer: 'Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work. It never interrupts the active run.',
+        sections: {
+          what: 'Send now asks the scheduler to claim this queued item next instead of waiting behind other queued work.',
+          when: 'Use it when a queued prompt is urgent. It will not interrupt the run that is already active.',
+          how: 'Press Send now on the item. If the lane is busy, choose Run next or Parallel fork when allowed, or keep waiting.',
+          prerequisites: 'The item must be queued in this workspace. Starting it also needs an eligible model and available capacity.',
+          scope: 'This item only; it temporarily changes claim order and does not permanently change its priority.',
+          dataDestination: 'The prompt still goes to the model and destination recorded on it; Send now does not change routing.',
+          cost: 'Same cost as a normal run. Starting earlier may spend the budget sooner.',
+          effect: 'The item is claimed before higher-priority queued items; the active run keeps going. A busy-lane refusal leaves it queued.',
+          success: 'The item moves to running or to next, and the receipt records the claim; the temporary ordering bump is cleared after claim.',
+          undo: 'Before it is claimed, reorder or pause it to restore waiting order. After it starts, cancel or pause the run instead.',
+          recovery: 'If Send now fails with lane-busy, retry after the current run finishes or choose Run next. Nothing is lost.',
+          irreversibility: 'Reversible before claim; once started, its side effects follow the normal run path.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Press Send now on the second demo prompt while a demo run is active. It is claimed next; the active run is not stopped.' },
+        ],
+      },
+      ar: {
+        title: 'أرسل الآن',
+        plainAnswer: 'يطلب «أرسل الآن» من المجدول حجز هذا العنصر المنتظر تاليًا بدل انتظار الطلبات الأخرى. ولا يقاطع التشغيل النشط أبدًا.',
+        sections: {
+          what: 'يطلب «أرسل الآن» من المجدول حجز هذا العنصر المنتظر تاليًا بدل انتظار الطلبات الأخرى.',
+          when: 'استخدمه عندما يكون طلب منتظر عاجلًا. ولن يقاطع التشغيل النشط بالفعل.',
+          how: 'اضغط «أرسل الآن» على العنصر. وإذا كان المسار مشغولًا، فاختر «شغّل التالي» أو «تفرع متوازٍ» عند السماح، أو استمر في الانتظار.',
+          prerequisites: 'يجب أن يكون العنصر في انتظار مساحة العمل هذه. وبدؤه يحتاج أيضًا نموذجًا مؤهلًا وسعة متوفرة.',
+          scope: 'هذا العنصر فقط؛ يغيّر ترتيب الحجز مؤقتًا ولا يغيّر أولويته بشكل دائم.',
+          dataDestination: 'ما زال الطلب يذهب إلى النموذج والوجهة المسجلين عليه؛ و«أرسل الآن» لا يغيّر التوجيه.',
+          cost: 'التكلفة نفسها لتشغيل عادي. البدء أبكر قد يستهلك الميزانية أبكر.',
+          effect: 'يُحجز العنصر قبل العناصر المنتظرة ذات الأولوية الأعلى؛ ويستمر التشغيل النشط. ورفض ازدحام المسار يتركه في الانتظار.',
+          success: 'ينتقل العنصر إلى قيد التشغيل أو «التالي»، ويسجل الإيصال الحجز؛ ويُمسح الترتيب المؤقت بعد الحجز.',
+          undo: 'قبل حجزه، أعد ترتيبه أو أوقفه مؤقتًا لاستعادة ترتيب الانتظار. وبعد بدئه، ألغِ التشغيل أو أوقفه مؤقتًا بدلًا من ذلك.',
+          recovery: 'إذا فشل «أرسل الآن» بسبب ازدحام المسار، فأعد المحاولة بعد انتهاء التشغيل الحالي أو اختر «شغّل التالي». لا شيء يُفقد.',
+          irreversibility: 'قابل للعكس قبل الحجز؛ وبعد البدء تتبع آثاره مسار التشغيل المعتاد.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'اضغط «أرسل الآن» على الطلب التجريبي الثاني أثناء تشغيل تجريبي نشط. يُحجز تاليًا؛ ولا يتوقف التشغيل النشط.' },
+        ],
+      },
+    },
+  },
+
+  'queue-send-now-disabled': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'send-now-disabled',
+    locales: {
+      en: {
+        title: 'Send now is disabled',
+        plainAnswer: 'Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it.',
+        sections: {
+          what: 'Send now is disabled for this item, so pressing it would do nothing. It is only available for a queued item whose lane can accept it.',
+          when: 'You see it disabled for a running, paused, completed or deleted item, or when the queue cannot claim new work.',
+          how: 'Check the item state. Wait for the active run to finish or use pause and resume to put the item back in the queue.',
+          prerequisites: 'A queued item, an eligible model and destination and an available claim path.',
+          scope: 'This control only; it does not affect other items.',
+          dataDestination: 'Nothing is sent while disabled.',
+          cost: 'No charge is made while disabled.',
+          effect: 'No claim or reordering happens.',
+          success: 'The button becomes enabled once the item is queued and claimable.',
+          undo: 'Nothing to undo.',
+          recovery: 'If it stays disabled, refresh the queue and confirm the item is still queued and the run is active; start a new run if the old one ended.',
+          irreversibility: 'No action occurs from a disabled control.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'For a completed demo prompt, Send now is disabled and pressing it would not submit anything.' },
+        ],
+      },
+      ar: {
+        title: '«أرسل الآن» معطّل',
+        plainAnswer: 'خيار «أرسل الآن» معطّل لهذا العنصر، لذا فإن الضغط عليه لن يفعل شيئًا. وهو متاح فقط لعنصر منتظر يمكن لمساره استقباله.',
+        sections: {
+          what: 'خيار «أرسل الآن» معطّل لهذا العنصر، لذا فإن الضغط عليه لن يفعل شيئًا. وهو متاح فقط لعنصر منتظر يمكن لمساره استقباله.',
+          when: 'تراه معطّلًا لعنصر قيد التشغيل أو موقوف مؤقتًا أو مكتمل أو محذوف، أو عندما يتعذر على الطابور حجز عمل جديد.',
+          how: 'تحقق من حالة العنصر. انتظر انتهاء التشغيل النشط أو استخدم الإيقاف المؤقت والاستئناف لإعادة العنصر إلى الطابور.',
+          prerequisites: 'عنصر في الانتظار ونموذج ووجهة مؤهلان ومسار حجز متاح.',
+          scope: 'عنصر التحكم هذا فقط؛ ولا يؤثر على العناصر الأخرى.',
+          dataDestination: 'لا يُرسل شيء أثناء التعطيل.',
+          cost: 'لا يُحتسب رسم أثناء التعطيل.',
+          effect: 'لا يحدث حجز ولا إعادة ترتيب.',
+          success: 'يصبح الزر ممكّنًا عندما يكون العنصر في الانتظار وقابلًا للحجز.',
+          undo: 'لا شيء للتراجع عنه.',
+          recovery: 'إذا بقي معطّلًا، فحدّث الطابور وتأكد من أن العنصر ما زال في الانتظار وأن التشغيل نشط؛ وابدأ تشغيلًا جديدًا إذا انتهى القديم.',
+          irreversibility: 'لا يحدث أي فعل من عنصر تحكم معطّل.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'لطلب تجريبي مكتمل، يكون «أرسل الآن» معطّلًا والضغط عليه لا يرسل شيئًا.' },
+        ],
+      },
+    },
+  },
+
+  'queue-pause-resume': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'pause-resume',
+    locales: {
+      en: {
+        title: 'Pause and Resume',
+        plainAnswer: 'Pause holds a queued item or stops a goal from starting more work; Resume lets queued work proceed again.',
+        sections: {
+          what: 'Pause holds a queued item or pauses a goal or run from starting more work; Resume lets queued work proceed again.',
+          when: 'Use pause to stop new work while keeping the item; resume when you are ready for it to continue.',
+          how: 'Press Pause on the item or goal; press Resume on the same control to continue.',
+          prerequisites: 'A queued or active item in this workspace; resume needs the item to still exist and not be cancelled.',
+          scope: 'The chosen item or goal only; a pause does not cancel work already running unless the control says so.',
+          dataDestination: 'Local queue state only; nothing is sent to a provider while paused.',
+          cost: 'Pausing stops new model steps; already completed steps remain charged.',
+          effect: 'The item stops being claimed; resume makes it eligible again in its queue position.',
+          success: 'The item shows paused, and after resume it is queued or running again.',
+          undo: 'Resume reverses a pause. Resume cannot bring back a cancelled or deleted item.',
+          recovery: 'If resume does not start the run, check the lane and model availability, then retry or Send now.',
+          irreversibility: 'Pause and resume are reversible; work already executed is not undone.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Pause a demo queued prompt; it stays visible but is not claimed. Resume puts it back in its queue position.' },
+        ],
+      },
+      ar: {
+        title: 'الإيقاف المؤقت والاستئناف',
+        plainAnswer: 'الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يمنع هدفًا من بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد.',
+        sections: {
+          what: 'الإيقاف المؤقت يمسك عنصرًا في الانتظار أو يوقف هدفًا أو تشغيلًا عن بدء عمل إضافي؛ والاستئناف يتيح استمرار العمل من جديد.',
+          when: 'استخدم الإيقاف المؤقت لإيقاف العمل الجديد مع الإبقاء على العنصر؛ واستخدم الاستئناف عندما تصبح جاهزًا للمتابعة.',
+          how: 'اضغط «إيقاف مؤقت» على العنصر أو الهدف؛ واضغط «استئناف» على عنصر التحكم نفسه للمتابعة.',
+          prerequisites: 'عنصر في الانتظار أو نشط في مساحة العمل هذه؛ والاستئناف يحتاج أن يبقى العنصر موجودًا وغير ملغى.',
+          scope: 'العنصر أو الهدف المختار فقط؛ والإيقاف المؤقت لا يلغي عملًا جاريًا بالفعل ما لم ينص عنصر التحكم على ذلك.',
+          dataDestination: 'حالة الطابور المحلية فقط؛ ولا يُرسل شيء إلى مزوّد أثناء الإيقاف المؤقت.',
+          cost: 'الإيقاف المؤقت يوقف خطوات النموذج الجديدة؛ والخطوات المكتملة تبقى محتسبة.',
+          effect: 'يتوقف حجز العنصر؛ والاستئناف يجعله مؤهلًا مرة أخرى في موضعه بالطابور.',
+          success: 'يعرض العنصر «موقوف مؤقتًا»، وبعد الاستئناف يكون في الانتظار أو قيد التشغيل مرة أخرى.',
+          undo: 'الاستئناف يعكس الإيقاف المؤقت. ولا يمكن للاستئناف إعادة عنصر ملغى أو محذوف.',
+          recovery: 'إذا لم يبدأ الاستئناف التشغيل، فتحقق من المسار وتوفر النموذج، ثم أعد المحاولة أو اختر «أرسل الآن».',
+          irreversibility: 'الإيقاف المؤقت والاستئناف قابلان للعكس؛ والعمل المنفّذ سابقًا لا يُلغى.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'أوقف طلبًا تجريبيًا في الانتظار مؤقتًا؛ يبقى ظاهرًا لكن لا يُحجز. والاستئناف يعيده إلى موضعه في الطابور.' },
+        ],
+      },
+    },
+  },
+
+  'queue-cancel': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'cancel',
+    locales: {
+      en: {
+        title: 'Cancel a queue item or run',
+        plainAnswer: 'Cancel stops the selected run or removes a queued item from waiting. It is not undo.',
+        sections: {
+          what: 'Cancel stops the selected run or removes a queued item from waiting. It is not undo.',
+          when: 'Use it when the run is no longer wanted or is stuck. Read the effect before confirming.',
+          how: 'Press Cancel on the item and confirm. The queue shows whether the stop was acknowledged.',
+          prerequisites: 'The item must be queued, paused or running in this workspace.',
+          scope: 'The chosen item or run only; other queued work is not affected.',
+          dataDestination: 'Local control; no further model requests are sent after the stop is acknowledged.',
+          cost: 'Work already done is still counted; cancelling does not refund it.',
+          effect: 'Queued work will not start; a running step stops at its next safe point and may leave partial changes.',
+          success: 'The item shows cancelled and no further claims occur.',
+          undo: 'Cancelled queued text cannot be resumed; edit or re-submit it as a new prompt if you still need it.',
+          recovery: 'If cancel is not acknowledged, check the run state and retry; for a stuck run use emergency stop or diagnostics.',
+          irreversibility: 'Stopping is final for the run; partial effects are not automatically reverted.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Cancel a demo run that is looping. The run is marked cancelled, but a file it already wrote is not restored.' },
+        ],
+      },
+      ar: {
+        title: 'إلغاء عنصر أو تشغيل في الطابور',
+        plainAnswer: 'الإلغاء يوقف التشغيل المختار أو يزيل عنصرًا منتظرًا من الانتظار. وهو ليس تراجعًا.',
+        sections: {
+          what: 'الإلغاء يوقف التشغيل المختار أو يزيل عنصرًا منتظرًا من الانتظار. وهو ليس تراجعًا.',
+          when: 'استخدمه عندما لا يعود التشغيل مرغوبًا أو يكون عالقًا. اقرأ الأثر قبل التأكيد.',
+          how: 'اضغط «إلغاء» على العنصر وأكّد. ويعرض الطابور ما إذا كان الإيقاف قد أُقر.',
+          prerequisites: 'يجب أن يكون العنصر في الانتظار أو موقوفًا مؤقتًا أو قيد التشغيل في مساحة العمل هذه.',
+          scope: 'العنصر أو التشغيل المختار فقط؛ ولا يتأثر العمل الآخر في الطابور.',
+          dataDestination: 'تحكم محلي؛ ولا تُرسل طلبات نموذج إضافية بعد إقرار الإيقاف.',
+          cost: 'العمل المنجز يُحتسب؛ والإلغاء لا يسترد تكلفته.',
+          effect: 'لن يبدأ العمل المنتظر؛ وتتوقف الخطوة الجارية عند حد الأمان التالي وقد تترك تغييرات جزئية.',
+          success: 'يعرض العنصر «ملغى» ولا تحدث حجوزات إضافية.',
+          undo: 'لا يمكن استئناف النص الملغى في الانتظار؛ حرّره أو أعد إرساله كطلب جديد إن كنت ما زلت تحتاجه.',
+          recovery: 'إذا لم يُقر الإلغاء، فتحقق من حالة التشغيل وأعد المحاولة؛ وللتشغيل العالق استخدم الإيقاف الطارئ أو التشخيص.',
+          irreversibility: 'التوقف نهائي للتشغيل؛ والآثار الجزئية لا تُعكس تلقائيًا.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'ألغِ تشغيلًا تجريبيًا يكرر نفسه. يُعلّم التشغيل «ملغى»، لكن ملفًا كتبه بالفعل لا يُستعاد.' },
+        ],
+      },
+    },
+  },
+
+  'queue-delete': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'delete',
+    locales: {
+      en: {
+        title: 'Delete a queued prompt',
+        plainAnswer: 'Delete removes a queued prompt and its text from the queue. It is not the same as cancel or pause, and it cannot be undone.',
+        sections: {
+          what: 'Delete removes a queued prompt and its text from the queue. It is not the same as cancel or pause.',
+          when: 'Use it only for queued text you no longer want. Deletion cannot be undone.',
+          how: 'Press Delete on the queued item and confirm; the text is removed from the active queue.',
+          prerequisites: 'The item must be queued and not running in this workspace.',
+          scope: 'That queued item only; other items are untouched.',
+          dataDestination: 'Removed from the local queue. Any copy already sent to a provider is outside this action.',
+          cost: 'Free; no model charge occurs by deleting.',
+          effect: 'The prompt will never start and its queued text is gone.',
+          success: 'The item disappears from the queue and the count drops.',
+          undo: 'No undo. Re-create the prompt by typing it again if you need it.',
+          recovery: 'If you need the text later, check your draft or history before deleting. A deleted item cannot be restored from the queue.',
+          irreversibility: 'Irreversible: queued text removed by Delete is permanently lost from the queue.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Delete one demo queued prompt. Its text disappears from the queue and can only be recreated by typing it again.' },
+        ],
+      },
+      ar: {
+        title: 'حذف طلب منتظر',
+        plainAnswer: 'الحذف يزيل طلبًا منتظرًا ونصه من الطابور. وليس مثل الإلغاء أو الإيقاف المؤقت، ولا يمكن التراجع عنه.',
+        sections: {
+          what: 'الحذف يزيل طلبًا منتظرًا ونصه من الطابور. وليس مثل الإلغاء أو الإيقاف المؤقت.',
+          when: 'استخدمه فقط لنص منتظر لم تعد تريده. والحذف لا يمكن التراجع عنه.',
+          how: 'اضغط «حذف» على العنصر المنتظر وأكّد؛ يُزال النص من الطابور النشط.',
+          prerequisites: 'يجب أن يكون العنصر في الانتظار وغير قيد التشغيل في مساحة العمل هذه.',
+          scope: 'العنصر المنتظر ذاته فقط؛ والعناصر الأخرى لا تُمَس.',
+          dataDestination: 'يُزال من الطابور المحلي. وأي نسخة أُرسلت بالفعل إلى مزوّد خارج نطاق هذا الإجراء.',
+          cost: 'مجاني؛ لا يُحتسب أي رسم نموذج بالحذف.',
+          effect: 'لن يبدأ الطلب أبدًا وسيختفي نصه من الانتظار.',
+          success: 'يختفي العنصر من الطابور وينخفض العدد.',
+          undo: 'لا تراجع. أعد إنشاء الطلب بكتابته مرة أخرى إن احتجته.',
+          recovery: 'إذا احتجت النص لاحقًا، فتحقق من مسودتك أو سجلك قبل الحذف. ولا يمكن استعادة عنصر محذوف من الطابور.',
+          irreversibility: 'غير قابل للعكس: النص الذي يحذفه «حذف» يُفقد نهائيًا من الطابور.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'احذف طلبًا تجريبيًا واحدًا من الانتظار. يختفي نصه من الطابور ولا يمكن إعادته إلا بكتابته مرة أخرى.' },
+        ],
+      },
+    },
+  },
+
+  'queue-edit-retry-reorder': {
+    articleId: 'queue-and-execution',
+    slug: 'queue-and-execution',
+    anchor: 'edit-retry-reorder',
+    locales: {
+      en: {
+        title: 'Edit, Retry and Reorder',
+        plainAnswer: 'Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules.',
+        sections: {
+          what: 'Edit changes queued text; Retry runs a failed item again; Reorder changes the waiting order without changing priority rules.',
+          when: 'Use Edit before something starts, Retry after a failure you fixed, and Reorder to change what runs next.',
+          how: 'Use the control on the item. Edit saves new text for the queued item; Retry creates a new attempt; Reorder moves it up or down.',
+          prerequisites: 'Edit and Reorder need a queued item; Retry needs a failed item and an eligible destination.',
+          scope: 'The chosen item only; this does not alter other prompts or permissions.',
+          dataDestination: 'The edited prompt runs at its recorded destination; retry uses the same model and destination unless you change it.',
+          cost: 'Edit and Reorder are free; Retry may charge again for the new attempt.',
+          effect: 'The new text, order or attempt is used by the queue from the next claim.',
+          success: 'The item shows the updated text or order, or the new retry attempt and its receipt.',
+          undo: 'Edit again before it starts or reorder back. A retry that already ran cannot be undone; its effects stay.',
+          recovery: 'If retry fails again, read the error and its help link, fix the cause, then retry or start a new prompt.',
+          irreversibility: 'Edits before claim and reordering are reversible; a retried run side effects are not.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Fix a typo in a demo queued prompt with Edit, or Retry a demo failed run after correcting its destination.' },
+        ],
+      },
+      ar: {
+        title: 'التحرير وإعادة المحاولة وإعادة الترتيب',
+        plainAnswer: 'التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية.',
+        sections: {
+          what: 'التحرير يغيّر النص المنتظر؛ وإعادة المحاولة تشغّل عنصرًا فاشلًا من جديد؛ وإعادة الترتيب تغيّر ترتيب الانتظار دون تغيير قواعد الأولوية.',
+          when: 'استخدم التحرير قبل البدء، وإعادة المحاولة بعد إصلاح سبب الفشل، وإعادة الترتيب لتغيير ما سيعمل تاليًا.',
+          how: 'استخدم عنصر التحكم على العنصر. التحرير يحفظ نصًا جديدًا للعنصر المنتظر؛ وإعادة المحاولة تنشئ محاولة جديدة؛ وإعادة الترتيب تنقله لأعلى أو لأسفل.',
+          prerequisites: 'التحرير وإعادة الترتيب يحتاجان عنصرًا في الانتظار؛ وإعادة المحاولة تحتاج عنصرًا فاشلًا ووجهة مؤهلة.',
+          scope: 'العنصر المختار فقط؛ ولا يعدّل الطلبات أو الأذونات الأخرى.',
+          dataDestination: 'الطلب المحرّر يعمل عند وجهته المسجلة؛ وإعادة المحاولة تستخدم النموذج والوجهة نفسيهما ما لم تغيّرهما.',
+          cost: 'التحرير وإعادة الترتيب مجانيان؛ وإعادة المحاولة قد تحتسب رسمًا جديدًا للمحاولة الجديدة.',
+          effect: 'يستخدم الطابور النص أو الترتيب أو المحاولة الجديدة من الحجز التالي.',
+          success: 'يعرض العنصر النص أو الترتيب المحدّثين، أو محاولة إعادة المحاولة الجديدة وإيصالها.',
+          undo: 'حرّر مرة أخرى قبل البدء أو أعد الترتيب إلى ما كان. إعادة محاولة نُفّذت لا يمكن التراجع عنها؛ وآثارها تبقى.',
+          recovery: 'إذا فشلت إعادة المحاولة مرة أخرى، فاقرأ الخطأ ورابط مساعدته، وأصلح السبب، ثم أعد المحاولة أو ابدأ طلبًا جديدًا.',
+          irreversibility: 'التحرير قبل الحجز وإعادة الترتيب قابلان للعكس؛ وآثار تشغيل أعيدت محاولته ليست كذلك.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'صحّح خطأ إملائيًا في طلب تجريبي منتظر عبر التحرير، أو أعد محاولة تشغيل تجريبي فاشل بعد تصحيح وجهته.' },
+        ],
+      },
+    },
+  },
+
+  'chat-overview': {
+    articleId: 'chat-and-steer',
+    slug: 'chat-and-steer',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Chat',
+        plainAnswer: 'Chat is the conversation workspace where you write prompts, see answers and steer or stop active runs.',
+        sections: {
+          what: 'Chat is the conversation workspace where you write prompts, see answers and steer or stop active runs.',
+          when: 'Open Chat to start a prompt, review an answer, or use Steer on an active run.',
+          how: 'Type in the composer and send; use the per-message controls for steer, stop, copy or retry. The header shows the workspace and model.',
+          prerequisites: 'A workspace you can write to, an eligible model and destination, and typically a signed-in account.',
+          scope: 'This conversation and workspace only; other conversations and accounts stay separate.',
+          dataDestination: 'The conversation stays local until a prompt is sent to its selected model or destination.',
+          cost: 'Reading is free; sending uses the model usual budget.',
+          effect: 'Reading this help changes nothing.',
+          success: 'The message appears with a reply or a clear error and its help link.',
+          undo: 'Drafts can be edited; sent prompts cannot be recalled. Stop a run if it is going wrong.',
+          recovery: 'If send fails, check the error, model availability and budget, then retry or choose another destination.',
+          irreversibility: 'Sent prompts and run side effects may not be reversible.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'In example-workspace, type a harmless prompt, send it to a local demo model, then review the reply.' },
+        ],
+      },
+      ar: {
+        title: 'المحادثة',
+        plainAnswer: 'المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوجّه التشغيلات النشطة أو توقفها.',
+        sections: {
+          what: 'المحادثة هي مساحة العمل الحوارية حيث تكتب الطلبات وترى الإجابات وتوجّه التشغيلات النشطة أو توقفها.',
+          when: 'افتح المحادثة لبدء طلب أو مراجعة إجابة أو استخدام Steer على تشغيل نشط.',
+          how: 'اكتب في المحرر وأرسل؛ واستخدم عناصر التحكم لكل رسالة للتوجيه أو الإيقاف أو النسخ أو إعادة المحاولة. ويعرض الرأس مساحة العمل والنموذج.',
+          prerequisites: 'مساحة عمل يمكنك الكتابة فيها، ونموذج ووجهة مؤهلان، وعادةً حساب مسجّل الدخول.',
+          scope: 'هذه المحادثة ومساحة العمل هذه فقط؛ وتبقى المحادثات والحسابات الأخرى منفصلة.',
+          dataDestination: 'تبقى المحادثة محلية حتى يُرسل الطلب إلى نموذجه أو وجهته المختارة.',
+          cost: 'القراءة مجانية؛ والإرسال يستخدم ميزانية النموذج المعتادة.',
+          effect: 'قراءة هذه المساعدة لا تغيّر شيئًا.',
+          success: 'تظهر الرسالة مع رد أو خطأ واضح ورابط مساعدته.',
+          undo: 'يمكن تحرير المسودات؛ والطلبات المرسلة لا يمكن سحبها. أوقف التشغيل إذا كان يسير بشكل خاطئ.',
+          recovery: 'إذا فشل الإرسال، فتحقق من الخطأ وتوفر النموذج والميزانية، ثم أعد المحاولة أو اختر وجهة أخرى.',
+          irreversibility: 'الطلبات المرسلة وآثار التشغيل قد لا تكون قابلة للعكس.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'في example-workspace، اكتب طلبًا غير ضار، وأرسله إلى نموذج تجريبي محلي، ثم راجع الرد.' },
+        ],
+      },
+    },
+  },
+
+  'permissions-overview': {
+    articleId: 'permissions-and-access',
+    slug: 'permissions-and-access',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Permissions and security',
+        plainAnswer: 'Permissions and security control the default permission mode, allowed capabilities, network access, auto-lock and diagnostics sharing.',
+        sections: {
+          what: 'Permissions and security control the default permission mode, allowed capabilities, network access, auto-lock and diagnostics sharing.',
+          when: 'Review before changing what agents may do or before granting a temporary exception.',
+          how: 'Open Settings → Permissions Privacy & Security. Pick a mode or capability; narrower scopes may only reduce it.',
+          prerequisites: 'A signed-in account with access to the workspace; some settings are owner-only.',
+          scope: 'Applies to this account and workspace and to future actions; not to other accounts.',
+          dataDestination: 'Local settings. Diagnostics sharing stays off unless you choose it; nothing is sent automatically.',
+          cost: 'Changing settings is free.',
+          effect: 'Changes what agents are allowed to do; no existing action is undone.',
+          success: 'The screen shows the saved setting and the effective value.',
+          undo: 'Set it back to the previous value.',
+          recovery: 'If a control is disabled, read why, confirm your role, then retry.',
+          irreversibility: 'The setting is reversible; earlier actions may not be.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Set the default mode to Manual for example-workspace to keep demo runs read-only.' },
+        ],
+      },
+      ar: {
+        title: 'الأذونات والأمان',
+        plainAnswer: 'الأذونات والأمان تتحكم في وضع الأذونات الافتراضي والقدرات المسموحة وصول الشبكة والقفل التلقائي ومشاركة التشخيص.',
+        sections: {
+          what: 'الأذونات والأمان تتحكم في وضع الأذونات الافتراضي والقدرات المسموحة ووصول الشبكة والقفل التلقائي ومشاركة التشخيص.',
+          when: 'راجعها قبل تغيير ما يمكن للوكلاء فعله أو قبل منح استثناء مؤقت.',
+          how: 'افتح الإعدادات ← الأذونات والخصوصية والأمان. اختر وضعًا أو قدرة؛ والنطاقات الأضيق لا يمكنها إلا تقليلها.',
+          prerequisites: 'حساب مسجّل الدخول لديه صلاحية الوصول إلى مساحة العمل؛ وبعض الإعدادات للمالك فقط.',
+          scope: 'تنطبق على هذا الحساب ومساحة العمل وعلى الأفعال المستقبلية؛ وليس على الحسابات الأخرى.',
+          dataDestination: 'إعدادات محلية. مشاركة التشخيص تبقى متوقفة ما لم تخترها؛ ولا يُرسل شيء تلقائيًا.',
+          cost: 'تغيير الإعدادات مجاني.',
+          effect: 'يغيّر ما يُسمح للوكلاء بفعله؛ ولا يُلغي أي فعل موجود.',
+          success: 'تعرض الشاشة الإعداد المحفوظ والقيمة الفعلية.',
+          undo: 'أعِده إلى قيمته السابقة.',
+          recovery: 'إذا كان عنصر تحكم معطّلًا، فاقرأ السبب وتأكد من دورك ثم أعد المحاولة.',
+          irreversibility: 'الإعداد قابل للعكس؛ والأفعال السابقة قد لا تكون كذلك.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'اضبط الوضع الافتراضي على «يدوي» لـ example-workspace لإبقاء التشغيلات التجريبية للقراءة فقط.' },
+        ],
+      },
+    },
+  },
+
+  'plugins-overview': {
+    articleId: 'plugins-and-permissions',
+    slug: 'plugins-and-permissions',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Plugins',
+        plainAnswer: 'Plugins add capabilities and external connections that you explicitly install and grant.',
+        sections: {
+          what: 'Plugins add capabilities and external connections that you explicitly install and grant.',
+          when: 'Open it to install a plugin, review scopes, connect an account or revoke access.',
+          how: 'Read the manifest and scopes, approve only what is needed, and finish any provider sign-in.',
+          prerequisites: 'An installed, allowed plugin and the right to grant its scopes.',
+          scope: 'The listed scopes for that plugin and connection in this account only.',
+          dataDestination: 'Local for local plugins; otherwise the named provider receives request data.',
+          cost: 'Plugins are free unless their provider charges.',
+          effect: 'Granting enables the plugin within its scopes.',
+          success: 'The plugin shows connected with its scopes.',
+          undo: 'Revoke the grant or connection.',
+          recovery: 'Disconnect and reconnect if the grant is stale or missing.',
+          irreversibility: 'Data already sent to a provider may not be recoverable.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Install a demo plugin and approve only the read scope for example-workspace.' },
+        ],
+      },
+      ar: {
+        title: 'الإضافات',
+        plainAnswer: 'الإضافات تضيف قدرات واتصالات خارجية تثبّتها وتمنحها صراحةً.',
+        sections: {
+          what: 'الإضافات تضيف قدرات واتصالات خارجية تثبّتها وتمنحها صراحةً.',
+          when: 'افتحها لتثبيت إضافة أو مراجعة النطاقات أو ربط حساب أو إلغاء الوصول.',
+          how: 'اقرأ البيان والنطاقات، ووافق على ما تحتاجه فقط، وأكمل أي تسجيل دخول للمزوّد.',
+          prerequisites: 'إضافة مثبتة ومسموح بها وحق في منح نطاقاتها.',
+          scope: 'النطاقات المذكورة لتلك الإضافة والاتصال في هذا الحساب فقط.',
+          dataDestination: 'محلية للإضافات المحلية؛ وإلا يتلقى المزوّد المسمى بيانات الطلب.',
+          cost: 'الإضافات مجانية ما لم يتقاضَ مزوّدها.',
+          effect: 'المنح يمكّن الإضافة ضمن نطاقاتها.',
+          success: 'تعرض الإضافة «متصل» مع نطاقاتها.',
+          undo: 'ألغِ المنحة أو الاتصال.',
+          recovery: 'افصل وأعد الاتصال إذا كانت المنحة قديمة أو مفقودة.',
+          irreversibility: 'البيانات المُرسلة بالفعل إلى مزوّد قد لا تكون قابلة للاستعادة.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'ثبّت إضافة تجريبية ووافق على نطاق القراءة فقط لـ example-workspace.' },
+        ],
+      },
+    },
+  },
+
+  'remote-overview': {
+    articleId: 'remote-control',
+    slug: 'remote-control-and-devices',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Remote Control & Devices',
+        plainAnswer: 'Remote control lets a paired device view and act through scoped credentials; Full Admin is never remotely grantable.',
+        sections: {
+          what: 'Remote control lets a paired device view and act through scoped credentials.',
+          when: 'Use it to pair a phone, review devices or revoke access.',
+          how: 'Create a short-lived pairing code on the desktop, confirm the device, and pick only the needed scopes.',
+          prerequisites: 'Owner signed in on the desktop; pairing confirmed; device fingerprint matches.',
+          scope: 'One account and device, selected workspace scope and expiry; Full Admin is never grantable.',
+          dataDestination: 'Commands travel through the configured relay to the desktop; view data is redacted.',
+          cost: 'Free to pair; submitted prompts use normal budget.',
+          effect: 'A device can only act within its scopes.',
+          success: 'The device shows paired and the host confirms commands with receipts.',
+          undo: 'Revoke the credential; open connections end immediately.',
+          recovery: 'Lost device? Revoke it and other pairings, then pair again.',
+          irreversibility: 'Executed commands are not undone by revoking.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Pair a demo phone with view only, then revoke it to end the connection immediately.' },
+        ],
+      },
+      ar: {
+        title: 'التحكم عن بُعد والأجهزة',
+        plainAnswer: 'التحكم عن بُعد يتيح لجهاز مقترن العرض والعمل عبر بيانات اعتماد محددة النطاق؛ ولا يُمنح الوصول الكامل Admin عن بُعد أبدًا.',
+        sections: {
+          what: 'التحكم عن بُعد يتيح لجهاز مقترن العرض والعمل عبر بيانات اعتماد محددة النطاق.',
+          when: 'استخدمه لاقتران هاتف أو مراجعة الأجهزة أو إلغاء الوصول.',
+          how: 'أنشئ رمز اقتران قصير العمر على سطح المكتب، وأكّد الجهاز، واختر النطاقات اللازمة فقط.',
+          prerequisites: 'المالك مسجّل الدخول على سطح المكتب؛ الاقتران مؤكد؛ بصمة الجهاز مطابقة.',
+          scope: 'حساب واحد وجهاز واحد ونطاق مساحة عمل مختار وانتهاء؛ والوصول الكامل Admin لا يُمنح أبدًا.',
+          dataDestination: 'تنتقل الأوامر عبر المرحّل المُعد إلى سطح المكتب؛ وبيانات العرض محجوبة.',
+          cost: 'الاقتران مجاني؛ والطلبات المرسلة تستخدم الميزانية المعتادة.',
+          effect: 'يمكن للجهاز أن يتصرف ضمن نطاقاته فقط.',
+          success: 'يعرض الجهاز «مقترن» ويؤكد المضيف الأوامر بإيصالات.',
+          undo: 'ألغِ بيانات الاعتماد؛ وتنتهي الاتصالات المفتوحة فورًا.',
+          recovery: 'فقدت الجهاز؟ ألغِه وألغِ الاقترانات الأخرى ثم اقترن من جديد.',
+          irreversibility: 'الأوامر المنفّذة لا تُلغى بالإلغاء.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'اقترن هاتفًا تجريبيًا بنطاق view فقط، ثم ألغِه لإنهاء الاتصال فورًا.' },
+        ],
+      },
+    },
+  },
+
+  'workspace-overview': {
+    articleId: 'workspaces-and-isolation',
+    slug: 'workspaces-and-isolation',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Workspaces',
+        plainAnswer: 'Workspaces keep each project data, conversations, memory and grants separate.',
+        sections: {
+          what: 'Workspaces keep each project data, conversations, memory and grants separate.',
+          when: 'Use it to switch or manage a workspace, or to confirm the boundary before an action.',
+          how: 'Choose the workspace in the picker; the header shows the active boundary.',
+          prerequisites: 'Active membership in the target workspace.',
+          scope: 'Only the selected workspace and its projects; never another account or workspace.',
+          dataDestination: 'Everything stays within the workspace until a destination you approve is used.',
+          cost: 'Free; work is charged to that workspace.',
+          effect: 'Switching changes which data and permissions apply.',
+          success: 'The header shows the chosen workspace and actions record its id.',
+          undo: 'Switch back at any time.',
+          recovery: 'If access is denied, check membership and the account you are signed in to.',
+          irreversibility: 'Switching is reversible; changes already made are not moved.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Switch from example-workspace to example-workspace-2; conversations and files from the first are not shown in the second.' },
+        ],
+      },
+      ar: {
+        title: 'مساحات العمل',
+        plainAnswer: 'تُبقي مساحات العمل بيانات كل مشروع ومحادثاته وذاكرته ومنحه منفصلة.',
+        sections: {
+          what: 'تُبقي مساحات العمل بيانات كل مشروع ومحادثاته وذاكرته ومنحه منفصلة.',
+          when: 'استخدمها لتبديل مساحة عمل أو إدارتها، أو لتأكيد الحد قبل أي فعل.',
+          how: 'اختر مساحة العمل في المنتقي؛ ويعرض الرأس الحد النشط.',
+          prerequisites: 'عضوية نشطة في مساحة العمل المستهدفة.',
+          scope: 'مساحة العمل المختارة ومشاريعها فقط؛ وليس حسابًا أو مساحة عمل أخرى أبدًا.',
+          dataDestination: 'يبقى كل شيء داخل مساحة العمل حتى تُستخدم وجهة توافق عليها.',
+          cost: 'مجاني؛ والعمل يُحتسب على مساحة العمل تلك.',
+          effect: 'التبديل يغيّر البيانات والأذونات المطبقة.',
+          success: 'يعرض الرأس مساحة العمل المختارة وتسجل الأفعال معرفها.',
+          undo: 'ارجع إلى السابقة في أي وقت.',
+          recovery: 'إذا رُفض الوصول، فتحقق من العضوية والحساب الذي سجّلت الدخول إليه.',
+          irreversibility: 'التبديل قابل للعكس؛ والتغييرات التي تمت بالفعل لا تُنقل.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'بدّل من example-workspace إلى example-workspace-2؛ لا تظهر محادثات الأولى وملفاتها في الثانية.' },
+        ],
+      },
+    },
+  },
+
+  'backup-overview': {
+    articleId: 'backup-and-recovery',
+    slug: 'backup-and-recovery',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Backup & recovery',
+        plainAnswer: 'Backup and recovery lets you save a copy of your data and restore it when something goes wrong.',
+        sections: {
+          what: 'Backup and recovery lets you save a copy of your data and restore it when something goes wrong.',
+          when: 'Create a backup before risky changes; restore only when you need to go back.',
+          how: 'Create a backup, keep it in a trusted place, and choose Restore with the matching backup.',
+          prerequisites: 'Access to the profile or workspace data and a compatible backup file.',
+          scope: 'The chosen profile or workspace; restore replaces its current state with the backup snapshot.',
+          dataDestination: 'Wherever you save the backup. Restore reads it from that location.',
+          cost: 'Usually free; storage costs may apply.',
+          effect: 'Creating a backup copies data; restoring replaces current data with the backup.',
+          success: 'Verification shows the backup is readable; after restore, a check confirms the data matches.',
+          undo: 'Take a fresh backup before restoring; a restore can itself be reversed only by another backup.',
+          recovery: 'If restore fails, keep the current data, verify the backup file and try again on a disposable profile.',
+          irreversibility: 'Restore overwrites newer data with older; changes after the backup are lost.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Create example-backup.zip from a disposable demo profile, then restore it into a second disposable profile to verify it.' },
+        ],
+      },
+      ar: {
+        title: 'النسخ الاحتياطي والتعافي',
+        plainAnswer: 'يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ.',
+        sections: {
+          what: 'يتيح النسخ الاحتياطي والتعافي حفظ نسخة من بياناتك واستعادتها عند حدوث خطأ.',
+          when: 'أنشئ نسخة احتياطية قبل التغييرات الخطرة؛ واستعد فقط عندما تحتاج إلى الرجوع.',
+          how: 'أنشئ نسخة احتياطية، واحفظها في مكان موثوق، واختر «استعادة» مع النسخة المطابقة.',
+          prerequisites: 'الوصول إلى بيانات الملف الشخصي أو مساحة العمل وملف نسخة احتياطية متوافق.',
+          scope: 'الملف الشخصي أو مساحة العمل المختارة؛ والاستعادة تستبدل حالتها الحالية بلقطة النسخة الاحتياطية.',
+          dataDestination: 'حيث تحفظ النسخة الاحتياطية. وتقرأ الاستعادة منها من ذلك الموقع.',
+          cost: 'مجاني عادة؛ وقد تُطبّق تكاليف تخزين.',
+          effect: 'إنشاء النسخة ينسخ البيانات؛ والاستعادة تستبدل البيانات الحالية بالنسخة.',
+          success: 'التحقق يبيّن أن النسخة مقروءة؛ وبعد الاستعادة يؤكد فحص أن البيانات مطابقة.',
+          undo: 'خذ نسخة جديدة قبل الاستعادة؛ والاستعادة نفسها لا يمكن عكسها إلا بنسخة أخرى.',
+          recovery: 'إذا فشلت الاستعادة، فأبقِ البيانات الحالية، وتحقق من ملف النسخة، وحاول مجددًا في ملف شخصي مؤقت.',
+          irreversibility: 'الاستعادة تستبدل البيانات الأحدث بالأقدم؛ والتغييرات بعد النسخة الاحتياطية تُفقد.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'أنشئ example-backup.zip من ملف تجريبي مؤقت، ثم استعده إلى ملف مؤقت ثانٍ للتحقق منه.' },
+        ],
+      },
+    },
+  },
+
+  'emergency-stop': {
+    articleId: 'emergency-stop-and-recovery',
+    slug: 'emergency-stop-and-recovery',
+    anchor: 'overview',
+    locales: {
+      en: {
+        title: 'Emergency stop',
+        plainAnswer: 'Emergency stop asks the runtime to stop starting new work for the chosen task, project, workspace or account. New work is blocked; in-flight work may not be recoverable.',
+        sections: {
+          what: 'Emergency stop asks the runtime to stop starting new work for the chosen task, project, workspace or account.',
+          when: 'Use it when work is going wrong or a runaway or unsafe action must stop now.',
+          how: 'Choose the emergency stop scope and confirm. The runtime records the stop request and blocks new claims.',
+          prerequisites: 'You need access to the chosen scope; from a remote device the granted emergency_stop scope is required.',
+          scope: 'The selected scope only; other workspaces and accounts are not stopped unless you choose them.',
+          dataDestination: 'Local runtime control. No new model requests are made for blocked work.',
+          cost: 'Stopping is free; work already executed remains charged.',
+          effect: 'New work is blocked immediately; in-flight work may not be recoverable and is reported honestly.',
+          success: 'The stop is shown only after the host confirms. Remote requests stay pending until the host receipt.',
+          undo: 'After the cause is fixed, explicitly clear the stop before new work can proceed.',
+          recovery: 'Review blocked items and interrupted runs, then clear the stop or retry what stopped. In-flight work may need a rerun.',
+          irreversibility: 'Stopping does not undo finished steps; interrupted in-flight work may be unrecoverable.',
+        },
+        examples: [
+          { title: 'Synthetic example', body: 'Stop the demo workspace while a demo run is active. New demo prompts are blocked until you clear the stop.' },
+        ],
+      },
+      ar: {
+        title: 'الإيقاف الطارئ',
+        plainAnswer: 'يطلب الإيقاف الطارئ من التشغيل التوقف عن بدء عمل جديد للمهمة أو المشروع أو مساحة العمل أو الحساب المختار. يُحجب العمل الجديد؛ وقد لا يكون العمل الجاري قابلًا للاستعادة.',
+        sections: {
+          what: 'يطلب الإيقاف الطارئ من التشغيل التوقف عن بدء عمل جديد للمهمة أو المشروع أو مساحة العمل أو الحساب المختار.',
+          when: 'استخدمه عندما يسير العمل بشكل خاطئ أو يجب إيقاف فعل جامح أو غير آمن الآن.',
+          how: 'اختر نطاق الإيقاف الطارئ وأكّد. يسجل التشغيل طلب الإيقاف ويحجب الحجوزات الجديدة.',
+          prerequisites: 'تحتاج صلاحية الوصول إلى النطاق المختار؛ ومن جهاز بعيد يلزم نطاق emergency_stop الممنوح.',
+          scope: 'النطاق المختار فقط؛ ولا تتوقف مساحات العمل والحسابات الأخرى إلا إذا اخترتها.',
+          dataDestination: 'تحكم محلي في التشغيل. ولا تُرسل طلبات نموذج جديدة للعمل المحجوب.',
+          cost: 'الإيقاف مجاني؛ والعمل المنفّذ يبقى محتسبًا.',
+          effect: 'يُحجب العمل الجديد فورًا؛ والعمل الجاري قد لا يكون قابلًا للاستعادة ويُبلّغ عنه بصدق.',
+          success: 'يظهر الإيقاف فقط بعد تأكيد المضيف. والطلبات البعيدة تبقى معلقة حتى إيصال المضيف.',
+          undo: 'بعد إصلاح السبب، امسح الإيقاف صراحة قبل أن يستمر العمل الجديد.',
+          recovery: 'راجع العناصر المحجوبة والتشغيلات المنقطعة، ثم امسح الإيقاف أو أعد محاولة ما توقف. والعمل الجاري قد يحتاج إعادة تشغيل.',
+          irreversibility: 'الإيقاف لا يلغي الخطوات المكتملة؛ والعمل الجاري المنقطع قد يكون غير قابل للاستعادة.',
+        },
+        examples: [
+          { title: 'مثال اصطناعي', body: 'أوقف مساحة العمل التجريبية أثناء تشغيل تجريبي نشط. تُحجب الطلبات التجريبية الجديدة حتى تمسح الإيقاف.' },
+        ],
+      },
+    },
+  },
+};
+
+export const CONTEXTUAL_HELP_CONTENT = deepFreeze(CONTENT_DEFINITIONS);
+
+const ENTRY_DEFINITIONS = [
+  // Consequential confirmations: the seven V10 H04 topics. Each is shown
+  // before confirm and carries the full required-section set.
+  { helpId: 'confirm.permission-mode', kind: 'confirmation', topic: 'permission-mode', tier: 'consequential', contentId: 'permission-mode' },
+  { helpId: 'confirm.model-destination', kind: 'confirmation', topic: 'model-destination', tier: 'consequential', contentId: 'model-destination' },
+  { helpId: 'confirm.plugin-grant', kind: 'confirmation', topic: 'plugin-grant', tier: 'consequential', contentId: 'plugin-grant' },
+  { helpId: 'confirm.workspace-boundary', kind: 'confirmation', topic: 'workspace-boundary', tier: 'consequential', contentId: 'workspace-boundary' },
+  { helpId: 'confirm.queue-action', kind: 'confirmation', topic: 'queue-action', tier: 'consequential', contentId: 'queue-action' },
+  { helpId: 'confirm.remote-access', kind: 'confirmation', topic: 'remote-access', tier: 'consequential', contentId: 'remote-access' },
+  { helpId: 'confirm.destructive-recovery', kind: 'confirmation', topic: 'destructive-recovery', tier: 'consequential', contentId: 'destructive-recovery' },
+
+  // Principal surfaces — the contextual `?` next to a section heading.
+  { helpId: 'surface.chat', kind: 'surface', surface: 'chat', tier: 'routine', contentId: 'chat-overview' },
+  { helpId: 'surface.queue', kind: 'surface', surface: 'queue', tier: 'routine', contentId: 'queue-overview' },
+  { helpId: 'surface.settings.permissions', kind: 'surface', surface: 'settings.permissions', tier: 'routine', contentId: 'permissions-overview' },
+  { helpId: 'surface.settings.plugins', kind: 'surface', surface: 'settings.plugins', tier: 'routine', contentId: 'plugins-overview' },
+  { helpId: 'surface.remote', kind: 'surface', surface: 'remote', tier: 'routine', contentId: 'remote-overview' },
+  { helpId: 'surface.workspace', kind: 'surface', surface: 'workspace', tier: 'routine', contentId: 'workspace-overview' },
+  { helpId: 'surface.backup', kind: 'surface', surface: 'backup', tier: 'routine', contentId: 'backup-overview' },
+
+  // Permission mode + Full Admin hard boundaries.
+  { helpId: 'settings.permissions.mode', kind: 'control', surface: 'settings.permissions', control: 'mode', tier: 'consequential', contentId: 'permission-mode' },
+  { helpId: 'settings.permissions.full-admin', kind: 'control', surface: 'settings.permissions', control: 'full-admin', tier: 'consequential', contentId: 'full-admin' },
+
+  // Model / destination choices.
+  { helpId: 'chat.model', kind: 'control', surface: 'chat', control: 'model', tier: 'consequential', contentId: 'model-destination' },
+  { helpId: 'settings.models.default-model', kind: 'control', surface: 'settings.models', control: 'default-model', tier: 'consequential', contentId: 'model-destination' },
+  { helpId: 'settings.models.routing', kind: 'control', surface: 'settings.models', control: 'routing', tier: 'consequential', contentId: 'model-destination' },
+
+  // Plugin grants.
+  { helpId: 'settings.plugins.grant', kind: 'control', surface: 'settings.plugins', control: 'grant', tier: 'consequential', contentId: 'plugin-grant' },
+  { helpId: 'settings.plugins.allow-unverified', kind: 'control', surface: 'settings.plugins', control: 'allow-unverified', tier: 'consequential', contentId: 'plugin-grant' },
+  { helpId: 'settings.plugins.revoke', kind: 'control', surface: 'settings.plugins', control: 'revoke', tier: 'consequential', contentId: 'plugin-grant' },
+
+  // Workspace boundaries.
+  { helpId: 'workspace.switch', kind: 'control', surface: 'workspace', control: 'switch', tier: 'routine', contentId: 'workspace-boundary' },
+  { helpId: 'workspace.isolation', kind: 'control', surface: 'workspace', control: 'isolation', tier: 'routine', contentId: 'workspace-boundary' },
+  { helpId: 'workspace.delete', kind: 'control', surface: 'workspace', control: 'delete', tier: 'consequential', contentId: 'destructive-recovery' },
+
+  // Remote access.
+  { helpId: 'remote.scopes', kind: 'control', surface: 'remote', control: 'scopes', tier: 'consequential', contentId: 'remote-access' },
+  { helpId: 'remote.pair', kind: 'control', surface: 'remote', control: 'pair', tier: 'consequential', contentId: 'remote-access' },
+  { helpId: 'remote.revoke-device', kind: 'control', surface: 'remote', control: 'revoke-device', tier: 'consequential', contentId: 'remote-access' },
+
+  // Destructive / recovery controls.
+  { helpId: 'backup.restore', kind: 'control', surface: 'backup', control: 'restore', tier: 'consequential', contentId: 'destructive-recovery' },
+  { helpId: 'chat.emergency-stop', kind: 'control', surface: 'chat', control: 'emergency-stop', tier: 'consequential', contentId: 'emergency-stop' },
+
+  // Steer: generic control, four explicit stages, and the disabled state.
+  { helpId: 'chat.steer', kind: 'control', surface: 'chat', control: 'steer', tier: 'consequential', contentId: 'steer' },
+  { helpId: 'chat.steer.stage.submission', kind: 'control', surface: 'chat', control: 'steer', action: 'submission', tier: 'consequential', contentId: 'steer-submission' },
+  { helpId: 'chat.steer.stage.delivery', kind: 'control', surface: 'chat', control: 'steer', action: 'delivery', tier: 'consequential', contentId: 'steer-delivery' },
+  { helpId: 'chat.steer.stage.incorporation', kind: 'control', surface: 'chat', control: 'steer', action: 'incorporation', tier: 'consequential', contentId: 'steer-incorporation' },
+  { helpId: 'chat.steer.stage.completion', kind: 'control', surface: 'chat', control: 'steer', action: 'completion', tier: 'consequential', contentId: 'steer-completion' },
+  { helpId: 'chat.steer.disabled', kind: 'control', surface: 'chat', control: 'steer', state: 'disabled', tier: 'consequential', contentId: 'steer-disabled' },
+
+  // Queue actions (including the disabled Send now state).
+  { helpId: 'queue.send-now', kind: 'control', surface: 'queue', control: 'send-now', tier: 'consequential', contentId: 'queue-send-now' },
+  { helpId: 'queue.send-now.disabled', kind: 'control', surface: 'queue', control: 'send-now', state: 'disabled', tier: 'consequential', contentId: 'queue-send-now-disabled' },
+  { helpId: 'queue.pause', kind: 'control', surface: 'queue', control: 'pause', tier: 'routine', contentId: 'queue-pause-resume' },
+  { helpId: 'queue.resume', kind: 'control', surface: 'queue', control: 'resume', tier: 'routine', contentId: 'queue-pause-resume' },
+  { helpId: 'queue.cancel', kind: 'control', surface: 'queue', control: 'cancel', tier: 'consequential', contentId: 'queue-cancel' },
+  { helpId: 'queue.delete', kind: 'control', surface: 'queue', control: 'delete', tier: 'consequential', contentId: 'queue-delete' },
+  { helpId: 'queue.edit', kind: 'control', surface: 'queue', control: 'edit', tier: 'routine', contentId: 'queue-edit-retry-reorder' },
+  { helpId: 'queue.retry', kind: 'control', surface: 'queue', control: 'retry', tier: 'routine', contentId: 'queue-edit-retry-reorder' },
+  { helpId: 'queue.reorder', kind: 'control', surface: 'queue', control: 'reorder', tier: 'routine', contentId: 'queue-edit-retry-reorder' },
+];
+
+export const CONTEXTUAL_HELP_ENTRIES = deepFreeze(ENTRY_DEFINITIONS);
+
+/** Cached default registry; built lazily on first use and always frozen. */
+export const CONTEXTUAL_HELP_REGISTRY = getDefaultContextualHelpRegistry();
