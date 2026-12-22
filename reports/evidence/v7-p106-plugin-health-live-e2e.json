@@ -1,0 +1,164 @@
+{
+  "kind": "v7-p106-plugin-health-live-e2e",
+  "startedAt": "2026-12-22T21:37:58.728Z",
+  "finishedAt": "2026-12-22T21:38:09.162Z",
+  "ok": true,
+  "envGated": true,
+  "browser": "161.0.8219.4",
+  "environment": {
+    "playwright": "/tmp/w47-pw/node_modules/playwright-core",
+    "runtime": "temp runtime per scenario, dynamic loopback port, loopback test IdP; no vendor network"
+  },
+  "fixtures": {
+    "catalog": "REAL merged 40-entry catalog (CATALOG_VERSION/CATALOG_AS_OF) via /api/v1/plugins/catalog",
+    "localAdapters": "REAL local probes via /api/v1/plugins/adapters/status in scenario A and B (no proxy)",
+    "connections": "scenario B: configured provider flows + injected pluginConnectionVerify fixture identities/tokens through real begin/callback routes; Gmail credential removed from the injected memory vault then runtime restarted so the real lifecycle marks Reconnect required",
+    "gitAction": "scenario B: real /api/v1/plugins/git/action invoked from Discover against a temp approved Git repo (read-only status)"
+  },
+  "screenshots": [
+    "v7-p106-plugin-health-default-desktop.png",
+    "v7-p106-plugin-health-guide-desktop.png",
+    "v7-p106-plugin-health-default-mobile.png",
+    "v7-p106-plugin-health-connected-desktop.png",
+    "v7-p106-plugin-health-verified-desktop.png",
+    "v7-p106-plugin-health-connected-mobile.png",
+    "v7-p106-plugin-health-git-success-desktop.png"
+  ],
+  "checks": {
+    "default": {
+      "name": "default-real-catalog",
+      "startedAt": "2026-12-22T21:37:58.896Z",
+      "stateCounts": {
+        "configuration-required": 34,
+        "available": 5,
+        "unavailable": 1
+      },
+      "ok": true,
+      "port": 53640,
+      "apiGate": {
+        "ownerStatus": 200,
+        "signedOutStatus": 401
+      },
+      "rows": 40,
+      "liveVerified": 5,
+      "configurationRequired": 35,
+      "waveCounts": [
+        8,
+        9,
+        4,
+        19
+      ],
+      "catalogAsOf": "2026-12-21",
+      "search": {
+        "query": "github",
+        "rows": 1
+      },
+      "categoryFilter": {
+        "category": "local-tools",
+        "rows": 5
+      },
+      "stateFilter": {
+        "state": "configuration-required",
+        "rows": 34,
+        "expected": 34
+      },
+      "guide": {
+        "id": "aws",
+        "hasSteps": true,
+        "statesNoCredentialUI": true
+      },
+      "guidedConnections": {
+        "providers": 8,
+        "notConfigured": 8,
+        "connectButtons": 0,
+        "tabSelected": "true"
+      },
+      "errors": {
+        "console": [],
+        "page": [],
+        "server": [],
+        "failed": []
+      },
+      "mobile": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "rootRight": 378,
+        "rootWidth": 366,
+        "rowCount": 40,
+        "chipScrollable": true,
+        "topLabel": "Configuration Required"
+      },
+      "finishedAt": "2026-12-22T21:38:04.471Z"
+    },
+    "connected": {
+      "name": "fixture-connection-states",
+      "startedAt": "2026-12-22T21:38:04.479Z",
+      "stateCounts": {
+        "configuration-required": 26,
+        "verified": 1,
+        "available": 9,
+        "enabled": 1,
+        "limited": 1,
+        "expired": 1,
+        "unavailable": 1
+      },
+      "ok": true,
+      "port": 53703,
+      "connectionFixtures": {
+        "github": "Connected",
+        "gitlab": "Connected · Limited",
+        "gmail": "Reconnect required",
+        "configuredFlows": 8,
+        "accountLabels": {
+          "github": "W282 GitHub Owner",
+          "gitlab": "W282 GitLab Limited",
+          "gmail": "W282 Gmail Account"
+        },
+        "note": "injected verify fixtures via existing begin/callback routes; Gmail vault credential removed + runtime restarted; NOT live vendor verification"
+      },
+      "rows": 40,
+      "liveVerified": 5,
+      "verifiedFilter": {
+        "state": "verified",
+        "rows": 1,
+        "id": "github"
+      },
+      "mobile": {
+        "innerWidth": 390,
+        "docScrollWidth": 390,
+        "rootRight": 378,
+        "rowCount": 40
+      },
+      "gitAction": {
+        "route": "POST /api/v1/plugins/git/action",
+        "actionId": "status",
+        "http": 200,
+        "ok": true,
+        "scoped": "read-only status in approved temp repo"
+      },
+      "afterGitAction": {
+        "gitState": "enabled",
+        "lastSuccessVisible": true,
+        "liveVerifiedRowsUnchanged": 5
+      },
+      "errors": {
+        "console": [],
+        "page": [],
+        "server": [],
+        "failed": []
+      },
+      "finishedAt": "2026-12-22T21:38:09.158Z"
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "serverErrors": [],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium 1440×900 desktop + 390×844 viewport emulation only; no physical phone or screen-reader pass is claimed.",
+    "Scenario B OAuth identities and credentials are loopback/injected fixtures (no vendor network). They are NOT live vendor integrations and do not change the 5/40 catalog live-verified baseline.",
+    "Only one live local scoped action (Git status, read-only) is re-run in this E2E. The other 4 catalog live-verified local adapters come from the catalog snapshot, not re-verified here; the 35 configuration-required integrations have no live action result and show Unknown/no-claim.",
+    "The Gmail Authentication Expired state is produced by deleting one injected memory-vault credential and restarting the temp runtime; it is fixture evidence for the real lifecycle state, not a real vendor token expiry.",
+    "No real provider credential, paid API, external network or owner data directory is used."
+  ]
+}

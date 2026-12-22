@@ -1624,7 +1624,9 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
 .ph-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 12px; min-width: 0; }
 .ph-fact { display: grid; gap: 1px; min-width: 0; }
 .ph-fact dt { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
-.ph-fact dd { margin: 0; display: grid; gap: 2px; min-width: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.ph-fact dd { margin: 0; min-width: 0; font-size: 12.5px; overflow-wrap: anywhere; }
+.ph-fact dd > strong, .ph-fact dd > span { display: block; }
+.ph-fact dd code { display: inline-block; margin: 1px 3px 1px 0; }
 .ph-fact code, .ph-reqs code, .ph-steps code { font-size: 11px; padding: 1px 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); overflow-wrap: anywhere; word-break: break-word; }
 .ph-foot { display: grid; gap: 6px; min-width: 0; }
 .ph-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; min-width: 0; }

@@ -23803,7 +23803,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
-  if (state.view === 'plugins' && handlePluginHealthChange(t)) return;
+  if (state.view === 'plugins' && handlePluginHealthChange(e)) return;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
   if (state.view === 'settings' && handleSettingsV7DataChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;

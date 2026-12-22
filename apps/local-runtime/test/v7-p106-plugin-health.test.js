@@ -353,7 +353,7 @@ test('V7 P1-06 health center static: real routes only, eight states + Unknown, i
   assert.ok(SOURCE.includes('no successful operation history returned by this runtime'), 'missing operation history is an honest Unknown');
   assert.ok(SOURCE.includes('pluginHealthRedact('), 'display redaction exists');
   assert.ok(SOURCE.includes('pluginHealthEnsureWorkspace()'), 'health data is scoped to the current workspace');
-  assert.ok(SOURCE.includes("if (state.view === 'plugins' && handlePluginHealthChange(t)) return;"), 'health sort/category change is delegated');
+  assert.ok(SOURCE.includes("if (state.view === 'plugins' && handlePluginHealthChange(e)) return;"), 'health sort/category change is delegated with the change event');
   assert.ok(SOURCE.includes('if (handlePluginHealthInput(e)) return;') && SOURCE.includes('if (handlePluginHealthKeydown(e)) return;'), 'health search input/keydown are delegated');
   assert.ok(SOURCE.includes('if (t.dataset.pluginHealthAction) { handlePluginHealthClick(t); return; }'), 'health actions are delegated from the shared view click handler');
 
