@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-303 — Perf targets measured, Routing/Auto Team UI, register + bilingual handover; 2389 tests
+
+**Status: active; full suite 2389/2347/0/42; no workers.**
+
+- w237 merged (2a36437/bda0ff6): opt-in headless Chromium perf exercise temp runtime loopback IdP: warm send feedback n20 p50 33.3/p95 35.0ms (target <=200 met); cold composer fresh context n12 p50 110.35/p95 125.865ms (target <=5s met; Chromium/runtime already warm not OS cold); persisted stop barrier n12 p50 1.115/p95 2.374ms (target <=1s met; host DB state visible p95 3.886, loopback roundtrip 3.6; no remote/network cancellation/CPU/battery/streaming/mobile/14-day measured).
+- w238 merged (01519d6/814578a): Settings V7 Routing & Auto Team card/sidebar/search real 53-route APIs: inventory observed state JSON edit, decision tester reasons/rejected/blockers/options/strict/quota/local-only, handoff preview redaction, workspace/agents, plans create/edit/assign/activate revision/conflict, ownership grant/transfer/revoke, handoff redacted, review findings. 11 VM + live Chromium 1/1 5 shots; subsets of routes unsupported/read-only; no dispatch/spend. w239 merged (0b9cd36/da8fdf3): V7 register refresh 225 rows -> Live 22, Simulated 5, Partial 154, Pending 6, Blocked 2, Config 36; matrix all versions; V7_OWNER_HANDOVER_BILINGUAL.md Arabic exec summary + English evidence index/owner guide, verdict Candidate with limitations NOT Ready. Full suite green.
+
 ## CP-2026-12-22-302 — Routing/Auto Team APIs wired, E3 rerun confirms fixes, benchmark loopback flake fixed; 2376 tests
 
 **Status: active; full suite 2376/2336/0/40; no workers.**
