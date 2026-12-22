@@ -1,0 +1,240 @@
+{
+  "kind": "v7-context-backup-ui-live-e2e",
+  "startedAt": "2026-12-22T14:46:00.827Z",
+  "finishedAt": "2026-12-22T14:46:15.950Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 49667,
+    "schedulerStarted": false,
+    "clock": "injected v7Now; advanced +60s before the second backup"
+  },
+  "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+  "seededProfileFiles": [
+    "brand.json",
+    "capture-settings.json",
+    "attachments/welcome.txt",
+    "attachments/notes.log"
+  ],
+  "checks": {
+    "signIn": {
+      "signedIn": true,
+      "workspaceIdFromRoute": "w_93d1ecd32632caf0",
+      "testMode": true
+    },
+    "project": {
+      "projectId": "p_9c10071e"
+    },
+    "searchAndNav": {
+      "initialNav": {
+        "legacy": 20,
+        "v7Controls": 1,
+        "v7Data": 1,
+        "canonicalCards": 15,
+        "dataGroup": true,
+        "controlsGroup": true,
+        "dataCard": true,
+        "accountCurrent": true,
+        "ownerNote": "Owner-only. Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state."
+      },
+      "search": {
+        "cardVisible": true,
+        "navVisible": true,
+        "controlsHidden": true,
+        "accountHidden": true,
+        "status": "1 matching settings panel",
+        "navStatus": "1 of 21 matching",
+        "searchFocused": true
+      },
+      "navClickFocusedData": true
+    },
+    "contextEntryCreate": {
+      "entryId": "ctx-000001",
+      "status": "proposed",
+      "trustLevel": "trusted",
+      "redactionKinds": [
+        "email"
+      ],
+      "rawEmailAbsent": true
+    },
+    "contextLifecycle": {
+      "entryId": "ctx-000001",
+      "approve": true,
+      "pin": true,
+      "review": true,
+      "secondId": "ctx-000002",
+      "exclude": true,
+      "revoke": true,
+      "delete": true,
+      "tombstoneContent": null
+    },
+    "contextQueryPolicy": {
+      "deniedBeforePolicy": {
+        "allowed": false,
+        "code": "provider_destination_not_approved",
+        "items": 0
+      },
+      "summarizeEntryVisible": true,
+      "policySaved": true,
+      "rebuildGenerationBefore": 0,
+      "rebuildGenerationAfter": 1,
+      "allowedRetrieveReturned": 1,
+      "redactedExcerptShown": true,
+      "rawEmailInDom": false,
+      "auditVisible": true
+    },
+    "backupCreate": {
+      "id": "v7b_fe5bf5b8-2690-49bc-ad56-5489115808d8",
+      "sources": [
+        "settings",
+        "attachments"
+      ],
+      "excludedGlobs": [
+        "*.log"
+      ],
+      "excludedNoteLog": true,
+      "filesInManifest": 3,
+      "passphraseCleared": true,
+      "passphraseEchoed": false
+    },
+    "restoreDirCommit": {
+      "stagingId": "stg_b12f2ccce0c90034203f",
+      "stagedFileCount": 1,
+      "restoredFileWritten": true,
+      "liveUntouched": true
+    },
+    "liveCommit": {
+      "stagingId": "stg_59929dc9fe480b2908cb",
+      "stagedFileCount": 2,
+      "confirmDialogs": 2,
+      "brandRestored": true,
+      "attachmentRestored": true
+    },
+    "discard": {
+      "stagingId": "stg_9a47a9151456f00d0b40",
+      "rowRemoved": true
+    },
+    "retention": {
+      "keepLast": 1,
+      "plannedRemoved": [
+        "v7b_fe5bf5b8-2690-49bc-ad56-5489115808d8"
+      ],
+      "plannedKept": [
+        "v7b_8a4d9b33-949f-4f10-b5e2-de1b8937d3fe"
+      ],
+      "countAfterPlan": 2,
+      "countAfterApply": 1,
+      "remainingId": "v7b_8a4d9b33-949f-4f10-b5e2-de1b8937d3fe"
+    },
+    "mobile": {
+      "viewport": "390×844",
+      "collapsedByDefault": true,
+      "toggleOpened": true,
+      "navClickFocusedData": true,
+      "overflow": {
+        "view": 0,
+        "document": 0,
+        "cardWidth": 366,
+        "tableWrapperOverflow": 390
+      },
+      "entryOverflow": {
+        "view": 0,
+        "document": 0
+      }
+    },
+    "baselineUpdatesStatus503": 2,
+    "noPageErrors": true
+  },
+  "screenshots": [
+    "v7-context-backup-ui-desktop-context.png",
+    "v7-context-backup-ui-desktop-context-query.png",
+    "v7-context-backup-ui-desktop-backups.png",
+    "v7-context-backup-ui-desktop-live-commit.png",
+    "v7-context-backup-ui-desktop-retention.png",
+    "v7-context-backup-ui-mobile.png",
+    "v7-context-backup-ui-mobile-entries.png"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Approve context entry \"Live UI project rule\"? The runtime records the owner actor; external-origin content can only reach reviewed trust."
+    },
+    {
+      "type": "confirm",
+      "message": "Pin context entry \"Live UI project rule\"? Pinning affects ordering only and never bypasses approval, exclusion, expiry or revocation."
+    },
+    {
+      "type": "confirm",
+      "message": "Mark context entry \"Live UI project rule\" as reviewed now? This resets its review date."
+    },
+    {
+      "type": "confirm",
+      "message": "Exclude context entry \"Temporary excluded note\" from retrieval and summaries? It stays visible in this owner list."
+    },
+    {
+      "type": "confirm",
+      "message": "Revoke context entry \"Temporary excluded note\"? It is removed from retrieval, summaries, caches and export immediately; content stays visible to the owner until delete."
+    },
+    {
+      "type": "confirm",
+      "message": "Delete context entry \"Temporary excluded note\" permanently? Title, content, scope and source are wiped; only a content-free tombstone remains."
+    },
+    {
+      "type": "confirm",
+      "message": "Rebuild the context index? Caches are cleared and the index generation increments; entry content is unchanged."
+    },
+    {
+      "type": "confirm",
+      "message": "Stage restore for backup v7b_fe5bf5b8-2690-49bc-ad56-5489115808d8? Staged plaintext is written only under the controlled staging directory; the live profile is not changed by staging."
+    },
+    {
+      "type": "confirm",
+      "message": "Commit staged restore stg_b12f2ccce0c90034203f to the controlled restore directory? Restored files and preserved originals are written there; live profile files are not changed."
+    },
+    {
+      "type": "confirm",
+      "message": "Stage restore for backup v7b_fe5bf5b8-2690-49bc-ad56-5489115808d8? Staged plaintext is written only under the controlled staging directory; the live profile is not changed by staging."
+    },
+    {
+      "type": "confirm",
+      "message": "Write staged restore stg_59929dc9fe480b2908cb to LIVE profile files? Live allow-listed profile files may be replaced; preserved originals are written under the restore dir first. The live SQLite database is never touched."
+    },
+    {
+      "type": "confirm",
+      "message": "Final confirmation for LIVE restore stg_59929dc9fe480b2908cb: apply staged changes to the live profile now? Virtual snapshot files cannot be applied live and the security gate is re-checked."
+    },
+    {
+      "type": "confirm",
+      "message": "Stage restore for backup v7b_8a4d9b33-949f-4f10-b5e2-de1b8937d3fe? Staged plaintext is written only under the controlled staging directory; the live profile is not changed by staging."
+    },
+    {
+      "type": "confirm",
+      "message": "Discard staging stg_9a47a9151456f00d0b40? Its staging metadata and directory are removed. This cannot be undone."
+    },
+    {
+      "type": "confirm",
+      "message": "Apply retention now? This permanently deletes 1 archive file(s) and record(s): v7b_fe5bf5b8-2690-49bc-ad56-5489115808d8. This cannot be undone."
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:49667/api/v1/updates/status",
+    "503 http://127.0.0.1:49667/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
+    "The runtime is a temp in-memory SQLite DB + fresh temp data dir with an injected v7Now clock; only synthetic fixture profile files and a synthetic passphrase are used. No real owner data, production data, external network or vendor call is involved.",
+    "Safe-snapshot is a redacted JSON snapshot (not a lossless SQL restore). Virtual snapshot files cannot be applied live; this test stages and live-applies only the plain profile files.",
+    "The passphrase was typed into the password input for create/verify/preview/stage and cleared after each attempt; evidence contains no passphrase value. It is never persisted in state, localStorage, URLs, responses or the temp DB by the asserted checks.",
+    "Security epoch/revocation metadata is seeded through the real owner POST /api/v1/v7/backups/security route; the UI itself reads it read-only and offers no mutation.",
+    "Pre-existing baseline: Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in a temp runtime without an update root. Those known responses are counted and excluded from the zero-unexpected-error assertion; V7 Data routes add none."
+  ],
+  "browser": "161.0.8219.4"
+}

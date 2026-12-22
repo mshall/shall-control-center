@@ -2189,6 +2189,8 @@ async function loadCurrentView() {
       // V7 Controls: owner-only status/budget/hardware/watchdog real routes.
       // The loader records honest per-section loading/error/unsupported state.
       loadSettingsV7({ reason: 'settings-open' }).catch(() => {});
+      // V7 Data & Memory: owner-only Context Manager + encrypted backup routes.
+      loadSettingsV7Data({ reason: 'settings-open' }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -9366,6 +9368,19 @@ const SETTINGS_V7_CONTROLS_SEARCH = Object.freeze({
   keywordsAr: 'v7 عناصر تحكم مركز التحكم الميزانية الإنفاق الحدود السقف اليومي الشهري الرموز الوقت العملة الحجوزات التحذيرات العتاد الأجهزة الملف الشخصي اقتصادي متوازن الأداء الخانق التفسيرات المراقب التشغيل الأحداث إعادة التحديث المالك فقط',
 });
 
+// V7 Data & Memory is a second supplemental Settings destination for the
+// Context Manager + encrypted backup / staged restore owner routes. It uses
+// its own match flag, nav attribute (data-v7-data-nav) and group attribute so
+// the canonical 15-section index, the pinned w202 20-entry sidebar and the
+// additive w220 V7 Controls attributes/counts stay exactly as they were.
+const SETTINGS_V7_DATA_SEARCH = Object.freeze({
+  id: 'v7-data', titleEn: 'V7 Data & Memory', titleAr: 'بيانات وذاكرة V7',
+  descriptionEn: 'Owner-only Context Manager entries, provider destinations and encrypted backup / staged restore actions from the wired V7 runtime.',
+  descriptionAr: 'إدارة المالك لمدخلات مدير السياق ووجهات المزوّد والنسخ الاحتياطي المشفّر واستعادة الملفات المختارة من بيئة V7 الموصولة.',
+  keywordsEn: 'v7 data memory context manager knowledge entries approve pin exclude revoke delete review rebuild retrieve summarize provider destination policy policies audit backup backups encrypted archive archives passphrase verify preview stage staging restore selective commit discard retention security epochs revoked sources refresh',
+  keywordsAr: 'v7 بيانات ذاكرة السياق المدخلات الموافقة التثبيت الاستبعاد الإبطال الحذف المراجعة إعادة البناء الاسترجاع التلخيص المزوّد السياسات التدقيق النسخ الاحتياطي المشفر الأرشيف كلمة المرور التحقق المعاينة التجهيز الاستعادة الانتقائية الالتزام التخلص الاحتفاظ الأمان الأجهزة',
+});
+
 // V6.5 settings UX — three entirely new Settings panels (Themes, Plugins and
 // System permissions). They are supplemental like sharing/capture: they use
 // data-settings-card (NOT the canonical data-settings-section namespace), so
@@ -9417,7 +9432,7 @@ function filterSettingsSections(query = settingsSearchQuery) {
   const raw = String(query ?? '');
   const tokens = settingsSearchTokens(raw);
   const total = SETTINGS_SEARCH_SECTIONS.length;
-  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false };
+  if (!tokens.length) return { query: raw.trim(), active: false, total, matchedIds: [], matchedCount: 0, sharingMatch: false, captureMatch: false, panelMatches: [], panelMatch: false, v7ControlsMatch: false, v7DataMatch: false };
   const matchedIds = SETTINGS_SEARCH_SECTIONS.filter((section) => {
     const haystack = normalizeSettingsSearchText(`${section.titleEn} ${section.titleAr} ${section.keywordsEn} ${section.keywordsAr}`);
     return tokens.every((token) => haystack.includes(token));
@@ -9434,7 +9449,11 @@ function filterSettingsSections(query = settingsSearchQuery) {
   // panels stay exactly three (SETTINGS_PANEL_IDS.length === 3 is pinned).
   const v7Haystack = normalizeSettingsSearchText(`${SETTINGS_V7_CONTROLS_SEARCH.titleEn} ${SETTINGS_V7_CONTROLS_SEARCH.titleAr} ${SETTINGS_V7_CONTROLS_SEARCH.descriptionEn} ${SETTINGS_V7_CONTROLS_SEARCH.descriptionAr} ${SETTINGS_V7_CONTROLS_SEARCH.keywordsEn} ${SETTINGS_V7_CONTROLS_SEARCH.keywordsAr}`);
   const v7ControlsMatch = tokens.every((token) => v7Haystack.includes(token));
-  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch };
+  // V7 Data & Memory keeps its own flag too: the pinned supplemental-panel
+  // list stays three and the additive V7 Controls flag is untouched.
+  const v7DataHaystack = normalizeSettingsSearchText(`${SETTINGS_V7_DATA_SEARCH.titleEn} ${SETTINGS_V7_DATA_SEARCH.titleAr} ${SETTINGS_V7_DATA_SEARCH.descriptionEn} ${SETTINGS_V7_DATA_SEARCH.descriptionAr} ${SETTINGS_V7_DATA_SEARCH.keywordsEn} ${SETTINGS_V7_DATA_SEARCH.keywordsAr}`);
+  const v7DataMatch = tokens.every((token) => v7DataHaystack.includes(token));
+  return { query: raw.trim(), active: true, total, matchedIds, matchedCount: matchedIds.length, sharingMatch, captureMatch, panelMatches, panelMatch: panelMatches.length > 0, v7ControlsMatch, v7DataMatch };
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9457,7 +9476,7 @@ function settingsSearchStatusText(filter) {
     // V6.5 settings UX: a query that matches only a new supplemental panel
     // (for example "accessibility helper") must not look like an empty result.
     const panelMatches = Array.isArray(filter.panelMatches) ? filter.panelMatches.length : 0;
-    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0);
+    const supplementalMatches = panelMatches + (filter.v7ControlsMatch ? 1 : 0) + (filter.v7DataMatch ? 1 : 0);
     if (supplementalMatches > 0) {
       return currentLocale() === 'ar'
         ? `${supplementalMatches} من أقسام الإعدادات الجديدة`
@@ -9536,6 +9555,7 @@ function settingsNavDescriptor(id) {
   if (id === 'sharing') return SETTINGS_SHARING_SEARCH;
   if (id === 'capture') return SETTINGS_CAPTURE_SEARCH;
   if (id === 'v7-controls') return SETTINGS_V7_CONTROLS_SEARCH;
+  if (id === 'v7-data') return SETTINGS_V7_DATA_SEARCH;
   return SETTINGS_PANEL_SEARCH.find((panel) => panel.id === id) || null;
 }
 function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9543,6 +9563,7 @@ function settingsPanelVisible(id, filter = filterSettingsSections(settingsSearch
   if (id === 'sharing') return Boolean(filter.sharingMatch || settingsRegistryRevealsCard('sharing', filter.query));
   if (id === 'capture') return Boolean(filter.captureMatch);
   if (id === 'v7-controls') return Boolean(filter.v7ControlsMatch);
+  if (id === 'v7-data') return Boolean(filter.v7DataMatch);
   return Array.isArray(filter.panelMatches) && filter.panelMatches.includes(id);
 }
 function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSearchQuery)) {
@@ -9552,6 +9573,7 @@ function settingsPanelHiddenAttr(id, filter = filterSettingsSections(settingsSea
 function settingsNavEntryVisible(id, filter = filterSettingsSections(settingsSearchQuery)) {
   if (!filter.active) return true;
   if (id === 'v7-controls') return settingsPanelVisible(id, filter);
+  if (id === 'v7-data') return settingsPanelVisible(id, filter);
   if (id === 'sharing' || id === 'capture' || SETTINGS_PANEL_IDS.includes(id)) return settingsPanelVisible(id, filter);
   if (filter.matchedIds.includes(id)) return true;
   // Same registry card reveal rule the content uses (e.g. "font size").
@@ -9575,10 +9597,15 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   const v7Visible = settingsPanelVisible('v7-controls', filter);
   const v7Label = isAr ? (SETTINGS_V7_CONTROLS_SEARCH.titleAr || SETTINGS_V7_CONTROLS_SEARCH.titleEn) : SETTINGS_V7_CONTROLS_SEARCH.titleEn;
   const v7GroupLabel = isAr ? 'عناصر تحكم V7' : 'V7 controls';
-  const activeId = (settingsActiveSectionId === 'v7-controls' && v7Visible)
+  const v7DataVisible = settingsPanelVisible('v7-data', filter);
+  const v7DataLabel = isAr ? (SETTINGS_V7_DATA_SEARCH.titleAr || SETTINGS_V7_DATA_SEARCH.titleEn) : SETTINGS_V7_DATA_SEARCH.titleEn;
+  const v7DataGroupLabel = isAr ? 'بيانات V7' : 'V7 data & memory';
+  const additiveActive = (settingsActiveSectionId === 'v7-controls' && v7Visible) || (settingsActiveSectionId === 'v7-data' && v7DataVisible);
+  const activeId = additiveActive
     ? ''
     : (visibleSet.has(settingsActiveSectionId) ? settingsActiveSectionId : (visibleIds[0] || ''));
   const v7Active = v7Visible && (settingsActiveSectionId === 'v7-controls' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0));
+  const v7DataActive = v7DataVisible && (settingsActiveSectionId === 'v7-data' || (!visibleSet.has(settingsActiveSectionId) && visibleIds.length === 0 && !v7Active));
   const groupsHtml = SETTINGS_NAV_GROUPS.map((group) => {
     const groupVisible = group.entries.some((id) => visibleSet.has(id));
     const items = group.entries.map((id) => {
@@ -9591,9 +9618,10 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
     return `<div class="settings-nav-group" data-settings-nav-group="${esc(group.id)}"${groupVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(isAr ? (group.labelAr || group.label) : group.label)}</div>${items}</div>`;
   }).join('');
   const v7GroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-settings-nav-group="v7-controls"${v7Visible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7GroupLabel)}</div><button type="button" class="settings-nav-item${v7Active ? ' active' : ''}" data-v7-settings-nav="v7-controls"${v7Active ? ' aria-current="true"' : ''}${v7Visible ? '' : ' hidden'}>${esc(v7Label)}</button></div>`;
-  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0);
-  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0);
-  const empty = filter.active && visibleIds.length === 0 && !v7Visible
+  const v7DataGroupHtml = `<div class="settings-nav-group settings-nav-group-v7" data-v7-data-nav-group="v7-data"${v7DataVisible ? '' : ' hidden'}><div class="settings-nav-group-label">${esc(v7DataGroupLabel)}</div><button type="button" class="settings-nav-item${v7DataActive ? ' active' : ''}" data-v7-data-nav="v7-data"${v7DataActive ? ' aria-current="true"' : ''}${v7DataVisible ? '' : ' hidden'}>${esc(v7DataLabel)}</button></div>`;
+  const navVisibleCount = visibleIds.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0);
+  const navTotalCount = SETTINGS_NAV_IDS.length + (filter.active && v7Visible ? 1 : 0) + (filter.active && v7DataVisible ? 1 : 0);
+  const empty = filter.active && visibleIds.length === 0 && !v7Visible && !v7DataVisible
     ? `<p class="settings-nav-empty muted small" data-settings-nav-empty="1">${isAr ? `لا توجد أقسام تطابق «${esc(filter.query)}». امسح البحث لعرض كل الأقسام.` : `No sections match “${esc(filter.query)}”. Clear the search to see every section.`}</p>`
     : '';
   let narrow = false;
@@ -9605,7 +9633,7 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
         <div class="settings-nav-body" id="v3-settings-nav-body"${open ? '' : ' hidden'}>
           ${settingsSearchHtml(filter)}
           <div class="settings-nav-status muted small" id="v3-settings-nav-status" data-settings-nav-status>${esc(settingsNavStatusText(navVisibleCount, navTotalCount, filter))}</div>
-          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}</nav>
+          <nav class="settings-nav-groups" id="v3-settings-nav-groups" aria-label="${isAr ? 'أقسام الإعدادات' : 'Settings sections'}">${groupsHtml}${v7GroupHtml}${v7DataGroupHtml}</nav>
           ${empty}
         </div>
       </div>`;
@@ -9613,9 +9641,9 @@ function settingsNavHtml(filter = filterSettingsSections(settingsSearchQuery)) {
 function updateSettingsNavActiveDom() {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
   let nodes = [];
-  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav]')]; } catch { nodes = []; }
+  try { nodes = [...document.querySelectorAll('[data-settings-nav], [data-v7-settings-nav], [data-v7-data-nav]')]; } catch { nodes = []; }
   for (const node of nodes) {
-    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || '') : '';
+    const id = node.dataset ? (node.dataset.settingsNav || node.dataset.v7SettingsNav || node.dataset.v7DataNav || '') : '';
     const hidden = typeof node.hasAttribute === 'function' && node.hasAttribute('hidden');
     const active = id === settingsActiveSectionId && !hidden;
     if (node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('active', active);
@@ -9624,19 +9652,19 @@ function updateSettingsNavActiveDom() {
   }
 }
 function setSettingsActiveNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data') return false;
   settingsActiveSectionId = id;
   updateSettingsNavActiveDom();
   return true;
 }
 function settingsAnchorForId(id) {
   if (!id || typeof document === 'undefined' || typeof document.querySelector !== 'function') return null;
-  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || SETTINGS_PANEL_IDS.includes(id))
+  const selector = (id === 'sharing' || id === 'capture' || id === 'v7-controls' || id === 'v7-data' || SETTINGS_PANEL_IDS.includes(id))
     ? `[data-settings-card="${id}"]` : `[data-settings-section="${id}"]`;
   try { return document.querySelector(selector); } catch { return null; }
 }
 function selectSettingsNav(id) {
-  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls') return false;
+  if (!SETTINGS_NAV_IDS.includes(id) && id !== 'v7-controls' && id !== 'v7-data') return false;
   let el = settingsAnchorForId(id);
   if (el && typeof el.hasAttribute === 'function' && el.hasAttribute('hidden') && settingsSearchQuery) {
     // A hidden destination (for example a nav entry kept alive by a registry
@@ -9680,7 +9708,7 @@ function syncActiveSettingsFromScroll() {
   // The additive V7 card follows the canonical/supplemental cards in the DOM,
   // so without this the legacy nav order would leave Diagnostics highlighted
   // while the user is visibly inside V7 Controls.
-  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls']) {
+  for (const id of [...SETTINGS_NAV_IDS, 'v7-controls', 'v7-data']) {
     const el = settingsAnchorForId(id);
     if (!el || typeof el.getBoundingClientRect !== 'function') continue;
     if (el.hasAttribute && el.hasAttribute('hidden')) continue;
@@ -11635,6 +11663,7 @@ function renderSettings() {
       ${settingsPluginsHtml(settingsFilter)}
       ${settingsSystemPermissionsHtml(settingsFilter)}
       ${settingsV7ControlsHtml(settingsFilter)}
+      ${settingsV7DataHtml(settingsFilter)}
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
@@ -12427,6 +12456,1280 @@ async function setSettingsV7HardwareProfile(profile) {
     paintSettingsV7ControlsPanel();
   }
   return changed;
+}
+
+// ---------------------------------------------------------------------------
+// V7 Data & Memory (C3 Context Manager · C4 encrypted backup / staged restore)
+//
+// Owner-only Settings destination backed ONLY by the real w221 routes:
+//   GET  /api/v1/v7/context/status
+//   GET  /api/v1/v7/context/entries?limit=500&includeDeleted=1
+//   POST /api/v1/v7/context/entries
+//   POST /api/v1/v7/context/entries/:id/approve|pin|exclude|revoke|review|delete
+//   POST /api/v1/v7/context/rebuild
+//   POST /api/v1/v7/context/retrieve|summarize
+//   GET  /api/v1/v7/context/policies · POST /api/v1/v7/context/policies
+//   GET  /api/v1/v7/context/audit?limit=30
+//   GET  /api/v1/v7/backups/status · GET /api/v1/v7/backups
+//   GET  /api/v1/v7/backups/sources · GET /api/v1/v7/backups/security
+//   GET  /api/v1/v7/backups/staging
+//   POST /api/v1/v7/backups
+//   POST /api/v1/v7/backups/:id/verify|preview|stage
+//   POST /api/v1/v7/backups/staging/:stagingId/commit|discard
+//   POST /api/v1/v7/backups/retention/plan|apply
+// No local mirror is authoritative: every load re-reads those GET routes,
+// every mutation re-reads them before state is painted, and 401/403/404/503
+// or an unexpected payload fails closed (no stale data stays visible).
+// The backup passphrase is read from the password input only at submit time;
+// it is never stored in state, rendered, logged or persisted by this client.
+// ---------------------------------------------------------------------------
+const V7_DATA = Object.freeze({
+  contextStatus: '/api/v1/v7/context/status',
+  contextEntries: '/api/v1/v7/context/entries',
+  contextEntriesQuery: '/api/v1/v7/context/entries?limit=500&includeDeleted=1',
+  contextPolicies: '/api/v1/v7/context/policies',
+  contextAudit: '/api/v1/v7/context/audit?limit=30',
+  contextRebuild: '/api/v1/v7/context/rebuild',
+  contextRetrieve: '/api/v1/v7/context/retrieve',
+  contextSummarize: '/api/v1/v7/context/summarize',
+  backupStatus: '/api/v1/v7/backups/status',
+  backupList: '/api/v1/v7/backups',
+  backupSources: '/api/v1/v7/backups/sources',
+  backupSecurity: '/api/v1/v7/backups/security',
+  backupStaging: '/api/v1/v7/backups/staging',
+  backupRetentionPlan: '/api/v1/v7/backups/retention/plan',
+  backupRetentionApply: '/api/v1/v7/backups/retention/apply',
+});
+const V7_DATA_LOAD_REQUESTS = Object.freeze([
+  Object.freeze({ key: 'contextStatus', path: V7_DATA.contextStatus, label: 'Context status' }),
+  Object.freeze({ key: 'contextEntries', path: V7_DATA.contextEntriesQuery, label: 'Context entries' }),
+  Object.freeze({ key: 'contextPolicies', path: V7_DATA.contextPolicies, label: 'Context policies' }),
+  Object.freeze({ key: 'contextAudit', path: V7_DATA.contextAudit, label: 'Context audit' }),
+  Object.freeze({ key: 'backupStatus', path: V7_DATA.backupStatus, label: 'Backup status' }),
+  Object.freeze({ key: 'backupList', path: V7_DATA.backupList, label: 'Backup list' }),
+  Object.freeze({ key: 'backupSources', path: V7_DATA.backupSources, label: 'Backup sources' }),
+  Object.freeze({ key: 'backupSecurity', path: V7_DATA.backupSecurity, label: 'Backup security' }),
+  Object.freeze({ key: 'backupStaging', path: V7_DATA.backupStaging, label: 'Backup staging' }),
+]);
+const V7_DATA_LAYERS = Object.freeze(['personal_preference', 'workspace_rule', 'project_knowledge', 'run_state', 'shared_knowledge']);
+const V7_DATA_CATEGORIES = Object.freeze(['preference', 'requirement', 'decision', 'convention', 'terminology', 'known_issue', 'technical_debt', 'roadmap', 'lesson', 'previous_prompt', 'verified_outcome', 'run_note', 'reference']);
+const V7_DATA_STATUSES = Object.freeze(['proposed', 'approved', 'excluded', 'expired', 'revoked', 'deleted']);
+const V7_DATA_ENTRY_ACTIONS = Object.freeze(['approve', 'pin', 'exclude', 'revoke', 'review', 'delete']);
+const V7_DATA_RESULT_KEYS = Object.freeze(['retrieve', 'summarize', 'verify', 'preview', 'stage', 'commit', 'retentionPlan', 'rebuild']);
+const V7_DATA_PASSPHRASE_ID = 'v3-v7data-passphrase';
+const settingsV7DataUi = {
+  loaded: false, loading: false, loadedAt: null, loadSeq: 0,
+  blocked: false, blockedKind: null, blockedMessage: null,
+  context: { status: null, entries: [], entriesMeta: null, policies: [], audit: [] },
+  backups: { status: null, list: [], sources: [], security: null, staging: [] },
+  sectionErrors: {},
+  busy: null, actionError: null, actionNotice: null,
+  filters: { entryQuery: '', entryLayer: '', entryStatus: '' },
+  entryForm: { layer: 'project_knowledge', category: 'decision', title: '', content: '', topic: '', scopeId: '', runId: '' },
+  policyForm: { projectId: '', destinations: 'local', sensitivity: 'sensitive' },
+  retrieveForm: { scopeType: 'projectId', scopeId: '', query: '', providerDestination: 'local' },
+  summarizeForm: { scopeType: 'projectId', scopeId: '', providerDestination: 'local' },
+  backupForm: { selectedSources: {}, excludeGlobs: '', selection: '', replacePaths: '' },
+  retentionForm: { keepLast: '', keepDays: '' },
+  results: { retrieve: null, summarize: null, verify: null, preview: null, stage: null, commit: null, retentionPlan: null, rebuild: null },
+  sourcesInitialised: false,
+  formDefaultsApplied: false,
+};
+
+function resetV7DataResults() {
+  for (const key of V7_DATA_RESULT_KEYS) settingsV7DataUi.results[key] = null;
+}
+function v7DataShapeError(label) {
+  return { kind: 'invalid', status: 200, code: 'ui/unexpected-shape', message: `${label} returned an unexpected payload; it is treated as unavailable.` };
+}
+function v7DataStatusUnavailable(family, raw) {
+  const fallback = family === 'Context' ? 'v7/context-state-unreadable' : 'v7/backup-state-unreadable';
+  const code = String(raw && raw.code ? raw.code : fallback);
+  return {
+    kind: 'unavailable', code,
+    message: `${family} state is unreadable (${code}). No ${family === 'Context' ? 'context entries, policies, audit or retrieval results' : 'backup archives, sources, staging or security state'} are shown.`,
+  };
+}
+function v7DataUiError(error, label) {
+  const status = Number(error && error.status) || 0;
+  const data = v7IsRecord(error && error.data) ? error.data : {};
+  const code = String((error && error.code) || data.code || '');
+  const serverMessage = typeof data.error === 'string' ? data.error : (typeof (error && error.message) === 'string' ? error.message : '');
+  if (status === 401 || code === 'auth/not-signed-in' || (error && error.code === 'auth/epoch-changed')) {
+    return { kind: 'owner', status, code, message: 'Owner-only: sign in with the instance owner account to read V7 data & memory.' };
+  }
+  if (status === 403) {
+    return { kind: 'owner', status, code, message: 'Owner-only: this signed-in account is not the instance owner. V7 data & memory require the owner account.' };
+  }
+  if (status === 404) {
+    return { kind: 'unsupported', status, code, message: `${label} is not supported by this runtime (404). No data or controls are shown for this section.` };
+  }
+  if (status === 503) {
+    return { kind: 'unavailable', status, code, message: `${label} is unavailable (503${code ? ` · ${code}` : ''}). ${serverMessage || 'The runtime state could not be read.'}` };
+  }
+  if (status) {
+    return { kind: 'error', status, code, message: `${label} failed (${status}${code ? ` · ${code}` : ''}). ${serverMessage || 'No detail was returned.'}` };
+  }
+  return { kind: 'network', status: 0, code, message: `${label} could not be reached. ${serverMessage || 'Check the local runtime and retry.'}` };
+}
+function v7DataErrorBoxHtml(error, key) {
+  const kind = (error && error.kind) || 'error';
+  const title = kind === 'unsupported' ? 'Not supported by this runtime'
+    : kind === 'unavailable' ? 'V7 data unavailable'
+      : kind === 'invalid' ? 'Unexpected runtime response'
+        : kind === 'owner' ? 'Owner-only'
+          : kind === 'network' ? 'Runtime unreachable' : 'Request failed';
+  const statusAttr = error && error.status ? ` data-v7data-error-status="${esc(error.status)}"` : '';
+  return `<div class="v7-alert" role="alert" data-v7data-error="${esc(key)}" data-v7data-error-kind="${esc(kind)}"${statusAttr}><strong>${esc(title)}.</strong> ${esc((error && error.message) || 'The request failed.')}</div>`;
+}
+function v7DataSectionContentHtml(key, render) {
+  const ui = settingsV7DataUi;
+  if (ui.sectionErrors[key]) return v7DataErrorBoxHtml(ui.sectionErrors[key], key);
+  if (ui.loading && !ui.loaded) return `<div class="v7-loading" role="status" data-v7data-loading="${esc(key)}">Loading ${esc(key)} from the runtime…</div>`;
+  if (!ui.loaded) return `<div class="v7-idle muted small" data-v7data-empty="${esc(key)}">Not loaded yet. Choose Refresh to read the live runtime state.</div>`;
+  return render();
+}
+function v7DataSectionShell(key, title, intro, content) {
+  return `<section class="v7-section" data-v7data-section="${esc(key)}" aria-labelledby="v3-v7data-${esc(key)}-title">
+      <div class="v7-section-head"><h4 id="v3-v7data-${esc(key)}-title">${esc(title)}</h4><p class="muted small">${esc(intro)}</p></div>
+      ${content}
+    </section>`;
+}
+function v7DataEntryScopeText(entry) {
+  const scope = entry && entry.scope;
+  if (!scope || typeof scope !== 'object') return '—';
+  const parts = Object.entries(scope).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : String(value)}`);
+  return parts.length ? parts.join(' · ') : '—';
+}
+function v7DataShortText(value, max = 160) {
+  const text = String(value == null ? '' : value);
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+function v7DataStatusBadge(status) {
+  const s = String(status || 'unknown');
+  const cls = s === 'approved' ? 'green' : s === 'proposed' ? 'blue' : (s === 'deleted' || s === 'revoked') ? 'red' : 'orange';
+  return `<span class="badge ${cls}">${esc(s)}</span>`;
+}
+function v7DataFmtOptionalWhen(value) {
+  return value === null || value === undefined || value === '' ? '—' : v7FmtWhen(value);
+}
+function v7DataIsBusy() { return Boolean(settingsV7DataUi.busy || settingsV7DataUi.loading); }
+
+async function loadSettingsV7Data(options = {}) {
+  const ui = settingsV7DataUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loading = false; ui.loaded = true; ui.blocked = true; ui.blockedKind = 'owner';
+    ui.blockedMessage = 'This account is signed in but is not the instance owner. V7 data & memory cannot be read or changed; no request was sent.';
+    ui.context = { status: null, entries: [], entriesMeta: null, policies: [], audit: [] };
+    ui.backups = { status: null, list: [], sources: [], security: null, staging: [] };
+    ui.sectionErrors = {}; resetV7DataResults();
+    paintSettingsV7DataPanel();
+    return false;
+  }
+  if (ui.loading) return false;
+  const seq = ++ui.loadSeq;
+  ui.loading = true;
+  // A reload repaints the backup form: never carry a typed passphrase across
+  // loads (the real DOM swap clears the password input; this also covers any
+  // host that keeps the old input node alive).
+  v7DataClearPassphrase();
+  resetV7DataResults();
+  paintSettingsV7DataPanel();
+  const results = await Promise.all(V7_DATA_LOAD_REQUESTS.map(async (request) => {
+    try { return { ...request, value: await api(request.path), error: null }; }
+    catch (error) { return { ...request, value: null, error: v7DataUiError(error, request.label) }; }
+  }));
+  if (seq !== ui.loadSeq) return false;
+  const ownerError = results.find((result) => result.error && result.error.kind === 'owner');
+  if (ownerError) {
+    ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+    ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = ownerError.error.message;
+    ui.context = { status: null, entries: [], entriesMeta: null, policies: [], audit: [] };
+    ui.backups = { status: null, list: [], sources: [], security: null, staging: [] };
+    ui.sectionErrors = {};
+    paintSettingsV7DataPanel();
+    return false;
+  }
+  const byKey = {}; for (const result of results) byKey[result.key] = result;
+  const errors = {};
+  const ctx = { status: null, entries: [], entriesMeta: null, policies: [], audit: [] };
+  const bak = { status: null, list: [], sources: [], security: null, staging: [] };
+
+  let contextUnreadable = null;
+  const cs = byKey.contextStatus;
+  if (cs.error) errors.context = cs.error;
+  else if (!v7IsRecord(cs.value) || typeof cs.value.ok !== 'boolean') errors.context = v7DataShapeError('Context status');
+  else if (cs.value.ok !== true) contextUnreadable = v7DataStatusUnavailable('Context', cs.value);
+  else if (!v7IsRecord(cs.value.counts)) errors.context = v7DataShapeError('Context status');
+  else ctx.status = cs.value;
+
+  const en = byKey.contextEntries;
+  if (en.error) errors.entries = en.error;
+  else if (!v7IsRecord(en.value) || !Array.isArray(en.value.entries) || typeof en.value.count !== 'number') errors.entries = v7DataShapeError('Context entries');
+  else { ctx.entries = en.value.entries; ctx.entriesMeta = { count: en.value.count, revision: en.value.revision ?? null, indexGeneration: en.value.indexGeneration ?? null }; }
+
+  const po = byKey.contextPolicies;
+  if (po.error) errors.policies = po.error;
+  else if (!v7IsRecord(po.value) || !Array.isArray(po.value.policies)) errors.policies = v7DataShapeError('Context policies');
+  else ctx.policies = po.value.policies;
+
+  const au = byKey.contextAudit;
+  if (au.error) errors.audit = au.error;
+  else if (!v7IsRecord(au.value) || !Array.isArray(au.value.audit)) errors.audit = v7DataShapeError('Context audit');
+  else ctx.audit = au.value.audit;
+
+  let backupsUnreadable = null;
+  const bs = byKey.backupStatus;
+  const bl = byKey.backupList;
+  if (bs.error) errors.backups = bs.error;
+  else if (!v7IsRecord(bs.value) || typeof bs.value.ok !== 'boolean') errors.backups = v7DataShapeError('Backup status');
+  else if (bs.value.ok !== true) backupsUnreadable = v7DataStatusUnavailable('Backup', bs.value);
+  if (!errors.backups) {
+    if (bl.error) errors.backups = bl.error;
+    else if (!v7IsRecord(bl.value) || !Array.isArray(bl.value.backups)) errors.backups = v7DataShapeError('Backup list');
+    else { bak.status = bs.value; bak.list = bl.value.backups; }
+  }
+  const so = byKey.backupSources;
+  if (so.error) errors.sources = so.error;
+  else if (!v7IsRecord(so.value) || !Array.isArray(so.value.sources) || so.value.sources.some((source) => !v7IsRecord(source) || typeof source.id !== 'string')) errors.sources = v7DataShapeError('Backup sources');
+  else { bak.sources = so.value.sources; bak.defaultExclusions = typeof so.value.defaultExclusions === 'string' ? so.value.defaultExclusions : ''; }
+
+  const se = byKey.backupSecurity;
+  if (se.error) errors.security = se.error;
+  else if (!v7IsRecord(se.value) || se.value.ok !== true || !v7IsRecord(se.value.security)) errors.security = v7DataShapeError('Backup security');
+  else bak.security = se.value;
+
+  const st = byKey.backupStaging;
+  if (st.error) errors.staging = st.error;
+  else if (!v7IsRecord(st.value) || !Array.isArray(st.value.staging) || st.value.staging.some((item) => !v7IsRecord(item) || typeof item.stagingId !== 'string')) errors.staging = v7DataShapeError('Backup staging');
+  else bak.staging = st.value.staging;
+
+  if (contextUnreadable) {
+    for (const key of ['context', 'entries', 'policies', 'audit', 'query']) if (!errors[key]) errors[key] = contextUnreadable;
+    ctx.status = null; ctx.entries = []; ctx.entriesMeta = null; ctx.policies = []; ctx.audit = [];
+  }
+  if (backupsUnreadable) {
+    for (const key of ['backups', 'sources', 'security', 'staging']) if (!errors[key]) errors[key] = backupsUnreadable;
+    bak.status = null; bak.list = []; bak.sources = []; bak.security = null; bak.staging = [];
+  }
+
+  ui.blocked = false; ui.blockedKind = null; ui.blockedMessage = null;
+  ui.context = ctx; ui.backups = bak; ui.sectionErrors = errors;
+  ui.loading = false; ui.loaded = true; ui.loadedAt = Date.now();
+
+  if (!ui.formDefaultsApplied) {
+    ui.formDefaultsApplied = true;
+    const projectId = String(state.projectId || '');
+    if (!ui.entryForm.scopeId && projectId) ui.entryForm.scopeId = projectId;
+    if (!ui.policyForm.projectId && projectId) ui.policyForm.projectId = projectId;
+    if (!ui.retrieveForm.scopeId && projectId) ui.retrieveForm.scopeId = projectId;
+    if (!ui.summarizeForm.scopeId && projectId) ui.summarizeForm.scopeId = projectId;
+  }
+  if (bak.sources.length && !ui.sourcesInitialised) {
+    ui.sourcesInitialised = true;
+    for (const source of bak.sources) ui.backupForm.selectedSources[source.id] = source.available === true;
+  }
+  paintSettingsV7DataPanel();
+  return Object.keys(errors).length === 0;
+}
+function refreshSettingsV7Data() {
+  const ui = settingsV7DataUi;
+  ui.actionError = null; ui.actionNotice = null;
+  return loadSettingsV7Data({ reason: 'manual-refresh' });
+}
+
+function v7DataEnvelopeScopeText(scope) {
+  if (!v7IsRecord(scope)) return '—';
+  const parts = Object.entries(scope).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : String(value)}`);
+  return parts.length ? parts.join(' · ') : '—';
+}
+function v7DataPolicyDenialHtml(result) {
+  const dests = Array.isArray(result.approvedProviderDestinations) ? result.approvedProviderDestinations : [];
+  return `<div class="v7-alert" role="status" data-v7data-policy-denied="1"><strong>Provider destination not approved.</strong> ${esc(result.message || 'The provider destination is not allowed for this scope; nothing was returned.')} ${dests.length ? `Approved destinations: ${dests.map((dest) => `<code>${esc(dest)}</code>`).join(', ')}.` : ''}</div>`;
+}
+function v7DataContextStatusHtml() {
+  const s = settingsV7DataUi.context.status;
+  if (!v7IsRecord(s)) return '<p class="muted small">Context status was not reported.</p>';
+  const counts = v7IsRecord(s.counts) ? s.counts : {};
+  const byStatus = v7IsRecord(counts.byStatus) ? counts.byStatus : {};
+  const cache = v7IsRecord(s.cache) ? s.cache : {};
+  const statusBits = Object.entries(byStatus).map(([key, value]) => `<span class="badge neutral" data-v7data-status-count="${esc(key)}">${esc(key)} <strong>${esc(v7FmtInt(value))}</strong></span>`).join(' ');
+  return `<div class="v7-kpi-grid" data-v7data-context-status="1">
+      <div class="v7-kpi"><span class="muted small">Context entries</span><strong data-v7data-count="entries">${esc(v7FmtInt(counts.entries))}</strong><span class="muted small">managed records</span></div>
+      <div class="v7-kpi"><span class="muted small">Revision</span><strong data-v7data-context-revision="1">${esc(v7FmtInt(s.revision))}</strong><span class="muted small">index generation <span data-v7data-context-index="1">${esc(v7FmtInt(s.indexGeneration))}</span></span></div>
+      <div class="v7-kpi"><span class="muted small">Policies</span><strong data-v7data-count="policies">${esc(v7FmtInt(s.policyCount ?? counts.policies))}</strong><span class="muted small">audit records ${esc(v7FmtInt(counts.audit))}</span></div>
+      <div class="v7-kpi"><span class="muted small">Caches</span><strong>${esc(v7FmtInt(cache.summaries))} / ${esc(v7FmtInt(cache.retrievals))}</strong><span class="muted small">summaries / retrievals</span></div>
+    </div>
+    ${statusBits ? `<div class="v7-summary-row" data-v7data-context-by-status="1">${statusBits}</div>` : ''}
+    <p class="muted small" data-v7data-context-meta="1">State key <code>${esc(s.stateKey || 'not reported')}</code> · schema <code>${esc(s.schema || 'not reported')}</code> v${esc(s.version ?? '?')} · saved ${esc(v7DataFmtOptionalWhen(s.savedAt))}.</p>`;
+}
+function v7DataFilteredEntries() {
+  const ui = settingsV7DataUi;
+  const tokens = settingsSearchTokens(ui.filters.entryQuery || '');
+  return (Array.isArray(ui.context.entries) ? ui.context.entries : []).filter((entry) => {
+    if (!v7IsRecord(entry)) return false;
+    if (ui.filters.entryLayer && entry.layer !== ui.filters.entryLayer) return false;
+    if (ui.filters.entryStatus && entry.status !== ui.filters.entryStatus) return false;
+    if (!tokens.length) return true;
+    const haystack = normalizeSettingsSearchText(`${entry.id || ''} ${entry.title || ''} ${entry.category || ''} ${entry.topic || ''} ${entry.layer || ''} ${entry.status || ''} ${entry.trustLevel || ''} ${entry.providerDestination || ''} ${v7DataEntryScopeText(entry)}`);
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+function v7DataEntryFormHtml() {
+  const ui = settingsV7DataUi;
+  const f = ui.entryForm;
+  const busy = v7DataIsBusy();
+  const options = (values, selected) => values.map((value) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(value)}</option>`).join('');
+  const scopeKey = f.layer === 'personal_preference' ? 'ownerId' : f.layer === 'workspace_rule' ? 'workspaceId' : f.layer === 'run_state' ? 'projectId' : f.layer === 'shared_knowledge' ? 'shareId' : 'projectId';
+  return `<form class="v7-limit-form v7d-form" id="v3-v7data-entry-form" novalidate autocomplete="off" aria-label="Create a context entry">
+      <div class="v7-form-title"><strong>Create simple context entry</strong><span class="muted small">Server-derived owner provenance; created as <code>proposed</code>. Approve it below to make it eligible.</span></div>
+      <div class="v7-field"><label for="v3-v7data-entry-layer">Layer</label><select class="select" id="v3-v7data-entry-layer" data-v7data-field="entry.layer"${busy ? ' disabled' : ''}>${options(V7_DATA_LAYERS, f.layer)}</select></div>
+      <div class="v7-field"><label for="v3-v7data-entry-category">Category</label><select class="select" id="v3-v7data-entry-category" data-v7data-field="entry.category"${busy ? ' disabled' : ''}>${options(V7_DATA_CATEGORIES, f.category)}</select></div>
+      <div class="v7-field"><label for="v3-v7data-entry-scope">Scope id (${esc(scopeKey)})</label><input class="input" id="v3-v7data-entry-scope" data-v7data-field="entry.scopeId" type="text" value="${esc(f.scopeId || '')}" placeholder="real ${esc(scopeKey)} in the owner tenant" maxlength="120"${busy ? ' disabled' : ''} /></div>
+      ${f.layer === 'run_state' ? `<div class="v7-field"><label for="v3-v7data-entry-run">Run id</label><input class="input" id="v3-v7data-entry-run" data-v7data-field="entry.runId" type="text" value="${esc(f.runId || '')}" placeholder="real run id" maxlength="120"${busy ? ' disabled' : ''} /></div>` : ''}
+      <div class="v7-field"><label for="v3-v7data-entry-title">Title</label><input class="input" id="v3-v7data-entry-title" data-v7data-field="entry.title" type="text" value="${esc(f.title || '')}" maxlength="240" placeholder="short entry title"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field"><label for="v3-v7data-entry-topic">Topic (optional)</label><input class="input" id="v3-v7data-entry-topic" data-v7data-field="entry.topic" type="text" value="${esc(f.topic || '')}" maxlength="200" placeholder="significance topic"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field v7d-field-wide"><label for="v3-v7data-entry-content">Content</label><textarea class="input" id="v3-v7data-entry-content" data-v7data-field="entry.content" rows="3" maxlength="6000" placeholder="Owner-sourced context content; the runtime redacts secrets and sensitive patterns at rest."${busy ? ' disabled' : ''}>${esc(f.content || '')}</textarea></div>
+      <div class="v7-form-actions"><button type="submit" class="btn primary" id="v3-v7data-entry-save"${busy ? ' disabled' : ''}>${ui.busy === 'entry:create' ? 'Creating…' : 'Create entry'}</button><span class="muted small">Layer scope keys must match exactly: personal_preference→ownerId, workspace_rule→workspaceId, project_knowledge→projectId, run_state→projectId+runId, shared_knowledge→shareId. Secrets and common identifier patterns are redacted by the runtime before storage.</span></div>
+    </form>`;
+}
+function v7DataEntryRowHtml(entry) {
+  const id = String(entry.id || '');
+  const status = String(entry.status || 'unknown');
+  const deleted = status === 'deleted';
+  const disabled = v7DataIsBusy() ? ' disabled' : '';
+  const action = (name, label, cls = '') => `<button type="button" class="btn small${cls}" data-v7data-entry-action="${esc(name)}" data-v7data-entry-id="${esc(id)}"${disabled}>${esc(label)}</button>`;
+  const buttons = [];
+  if (status === 'proposed') buttons.push(action('approve', 'Approve'));
+  if (status === 'proposed' || status === 'approved') {
+    buttons.push(action('pin', entry.pinned ? 'Unpin' : 'Pin'));
+    buttons.push(action('exclude', 'Exclude'));
+    buttons.push(action('review', 'Review'));
+  }
+  if (status !== 'deleted' && status !== 'revoked') buttons.push(action('revoke', 'Revoke'));
+  if (status !== 'deleted') buttons.push(action('delete', 'Delete', ' danger'));
+  const redaction = v7IsRecord(entry.redaction) && entry.redaction.count > 0
+    ? `<span class="badge orange" data-v7data-entry-redaction="1">redacted ${esc(v7FmtInt(entry.redaction.count))}${Array.isArray(entry.redaction.kinds) && entry.redaction.kinds.length ? ` · ${esc(entry.redaction.kinds.join(', '))}` : ''}</span>`
+    : '';
+  const title = deleted ? '(deleted tombstone — content purged)' : (entry.title || '(untitled)');
+  return `<tr data-v7data-entry="${esc(id)}" data-v7data-entry-status="${esc(status)}">
+      <td><code>${esc(id)}</code><div><strong data-v7data-entry-title="1">${esc(title)}</strong></div><div class="muted small">${esc(entry.category || 'category —')}${entry.topic ? ` · topic ${esc(entry.topic)}` : ''}${entry.stale ? ' · <span class="badge orange">review due</span>' : ''} ${redaction}</div></td>
+      <td>${esc(entry.layer || '—')}</td>
+      <td data-v7data-entry-scope="1">${esc(v7DataEntryScopeText(entry))}</td>
+      <td>${v7DataStatusBadge(status)}</td>
+      <td data-v7data-entry-trust="1">${esc(entry.trustLevel || '—')}</td>
+      <td data-v7data-entry-pinned="${entry.pinned ? 'true' : 'false'}">${entry.pinned ? '<span class="badge accent">pinned</span>' : '<span class="muted small">no</span>'}</td>
+      <td><div class="v7d-actions">${buttons.length ? buttons.join(' ') : '<span class="muted small">no actions</span>'}</div></td>
+    </tr>`;
+}
+function v7DataEntriesTableHtml() {
+  const ui = settingsV7DataUi;
+  const all = Array.isArray(ui.context.entries) ? ui.context.entries : [];
+  const filtered = v7DataFilteredEntries();
+  const filters = ui.filters;
+  const meta = v7IsRecord(ui.context.entriesMeta) ? ui.context.entriesMeta : {};
+  const layerOptions = V7_DATA_LAYERS.map((layer) => `<option value="${esc(layer)}"${filters.entryLayer === layer ? ' selected' : ''}>${esc(layer)}</option>`).join('');
+  const statusOptions = V7_DATA_STATUSES.map((status) => `<option value="${esc(status)}"${filters.entryStatus === status ? ' selected' : ''}>${esc(status)}</option>`).join('');
+  const rows = filtered.map(v7DataEntryRowHtml).join('');
+  return `<div class="v7d-filter-row v7-limit-form v7d-form" aria-label="Filter context entries">
+      <div class="v7-field"><label for="v3-v7data-entry-search">Filter entries</label><input class="input" id="v3-v7data-entry-search" data-v7data-field="filters.entryQuery" type="search" value="${esc(filters.entryQuery || '')}" placeholder="id, title, layer, status, scope…" autocomplete="off" spellcheck="false" /></div>
+      <div class="v7-field"><label for="v3-v7data-entry-layer-filter">Layer filter</label><select class="select" id="v3-v7data-entry-layer-filter" data-v7data-field="filters.entryLayer"><option value=""${!filters.entryLayer ? ' selected' : ''}>All layers</option>${layerOptions}</select></div>
+      <div class="v7-field"><label for="v3-v7data-entry-status-filter">Status filter</label><select class="select" id="v3-v7data-entry-status-filter" data-v7data-field="filters.entryStatus"><option value=""${!filters.entryStatus ? ' selected' : ''}>All statuses</option>${statusOptions}</select></div>
+    </div>
+    <p class="muted small" data-v7data-entries-count="1">Showing ${esc(v7FmtInt(filtered.length))} of ${esc(v7FmtInt(all.length))} loaded entries${meta.count != null ? ` (server reported ${esc(v7FmtInt(meta.count))})` : ''} · list limit 500, deleted included as content-free tombstones.</p>
+    <div class="v7d-table-wrap" role="region" aria-label="Context entries table" tabindex="0">
+      <table class="v7d-table">
+        <thead><tr><th scope="col">Entry</th><th scope="col">Layer</th><th scope="col">Scope</th><th scope="col">Status</th><th scope="col">Trust</th><th scope="col">Pinned</th><th scope="col">Actions</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="7" class="muted small" data-v7data-entries-empty="1">${all.length ? 'No entries match these filters. Clear the filter to see the loaded entries.' : 'No context entries exist yet. Create one above to get started.'}</td></tr>`}</tbody>
+      </table>
+    </div>`;
+}
+function v7DataScopeFieldsHtml(prefix, form, busy) {
+  const types = ['projectId', 'workspaceId', 'ownerId'];
+  const typeOptions = types.map((type) => `<option value="${esc(type)}"${form.scopeType === type ? ' selected' : ''}>${esc(type)}</option>`).join('');
+  return `<div class="v7-field"><label for="v3-v7data-${esc(prefix)}-scope-type">Scope type</label><select class="select" id="v3-v7data-${esc(prefix)}-scope-type" data-v7data-field="${esc(prefix)}.scopeType"${busy ? ' disabled' : ''}>${typeOptions}</select></div>
+      <div class="v7-field"><label for="v3-v7data-${esc(prefix)}-scope-id">Scope id</label><input class="input" id="v3-v7data-${esc(prefix)}-scope-id" data-v7data-field="${esc(prefix)}.scopeId" type="text" value="${esc(form.scopeId || '')}" maxlength="120" placeholder="real workspace / project / owner id"${busy ? ' disabled' : ''} /></div>`;
+}
+function v7DataRetrieveResultHtml() {
+  const held = settingsV7DataUi.results.retrieve;
+  if (!held || !v7IsRecord(held.result)) return '';
+  const result = held.result;
+  const allowed = result.allowed === true;
+  const head = `<div class="v7-row-head"><strong>Retrieve result</strong> <span class="badge ${allowed ? 'green' : 'red'}">${allowed ? 'allowed' : 'denied'}</span> <span class="muted small">at ${esc(v7DataFmtOptionalWhen(held.at))} · revision ${esc(v7FmtInt(result.revision))} · scope ${esc(v7DataEnvelopeScopeText(result.scope))} · destination <code>${esc(result.providerDestination || '—')}</code></span></div>`;
+  if (!allowed) return `<div class="v7d-result" data-v7data-retrieve-result="denied">${head}${v7DataPolicyDenialHtml(result)}</div>`;
+  const items = Array.isArray(result.items) ? result.items : [];
+  const counts = v7IsRecord(result.counts) ? result.counts : {};
+  const contradictions = Array.isArray(result.contradictions) ? result.contradictions : [];
+  return `<div class="v7d-result" data-v7data-retrieve-result="allowed">
+      ${head}
+      <p class="muted small" data-v7data-retrieve-summary="1">Query <code>${esc(result.query || '(all eligible)')}</code> · returned ${esc(v7FmtInt(result.returned ?? items.length))} of ${esc(v7FmtInt(result.total))} eligible · requirements ${esc(v7FmtInt(counts.requirements))} · contradictions ${esc(v7FmtInt(counts.contradictions))} · max content chars ${esc(result.maxContentChars == null ? 'not clipped' : String(result.maxContentChars))}. Excerpts below are server-redacted.</p>
+      ${items.length ? `<div class="v7d-result-list">${items.map((item, index) => `<article class="v7-row" data-v7data-retrieve-item="${esc(item.id || index)}">
+          <div class="v7-row-head"><strong>${esc(item.title || '(no title)')}</strong> <span class="badge neutral">${esc(item.itemType || 'item')}</span> <code>${esc(item.id || '—')}</code> ${item.trustLevel ? `<span class="badge neutral">trust ${esc(item.trustLevel)}</span>` : ''} ${item.pinned ? '<span class="badge accent">pinned</span>' : ''} ${item.stale ? '<span class="badge orange">stale</span>' : ''} ${item.truncated ? '<span class="badge orange">truncated</span>' : ''} ${item.overridden ? '<span class="badge orange">overridden</span>' : ''}</div>
+          <div class="muted small">layer ${esc(item.layer || '—')} · score ${esc(v7FmtInt(item.score))}${item.providerDestination ? ` · destination ${esc(item.providerDestination)}` : ''}</div>
+          <p class="v7d-excerpt" data-v7data-excerpt="1">${esc(item.excerpt || v7DataShortText(item.content, 160) || '(no excerpt returned)')}</p>
+        </article>`).join('')}</div>` : '<p class="muted small" data-v7data-retrieve-empty="1">No eligible context items matched. Excluded, revoked, expired, proposed and other-destination entries are never returned.</p>'}
+      ${contradictions.length ? `<details class="v7-details" data-v7data-contradictions="1"><summary>Contradictions (${esc(v7FmtInt(contradictions.length))})</summary><ul class="v7-compact-list">${contradictions.map((item) => `<li>${esc(item.message || item.type || 'contradiction')}</li>`).join('')}</ul></details>` : ''}
+    </div>`;
+}
+function v7DataSummarizeResultHtml() {
+  const held = settingsV7DataUi.results.summarize;
+  if (!held || !v7IsRecord(held.result)) return '';
+  const result = held.result;
+  const allowed = result.allowed === true;
+  const head = `<div class="v7-row-head"><strong>Summarize result</strong> <span class="badge ${allowed ? 'green' : 'red'}">${allowed ? 'allowed' : 'denied'}</span> <span class="muted small">at ${esc(v7DataFmtOptionalWhen(held.at))} · revision ${esc(v7FmtInt(result.revision))} · scope ${esc(v7DataEnvelopeScopeText(result.scope))} · destination <code>${esc(result.providerDestination || '—')}</code></span></div>`;
+  if (!allowed) return `<div class="v7d-result" data-v7data-summarize-result="denied">${head}${v7DataPolicyDenialHtml(result)}</div>`;
+  const entries = Array.isArray(result.entries) ? result.entries : [];
+  const byLayer = v7IsRecord(result.byLayer) ? result.byLayer : {};
+  const byTrust = v7IsRecord(result.byTrust) ? result.byTrust : {};
+  const bits = (map, prefix) => Object.entries(map).filter(([, value]) => Number(value) > 0).map(([key, value]) => `<span class="badge neutral" data-v7data-${esc(prefix)}="${esc(key)}">${esc(key)} <strong>${esc(v7FmtInt(value))}</strong></span>`).join(' ');
+  return `<div class="v7d-result" data-v7data-summarize-result="allowed">
+      ${head}
+      <p class="muted small" data-v7data-summarize-summary="1">Eligible ${esc(v7FmtInt(result.total))} · stale ${esc(v7FmtInt(result.stale))} · pinned ${esc(v7FmtInt(result.pinned))} · returned ${esc(v7FmtInt(entries.length))} entries. Summaries expose titles and metadata only (no content).</p>
+      <div class="v7-summary-row">${bits(byLayer, 'summarize-layer')} ${bits(byTrust, 'summarize-trust')}</div>
+      ${entries.length ? `<ul class="v7-compact-list" data-v7data-summarize-entries="1">${entries.map((entry) => `<li data-v7data-summarize-entry="${esc(entry.id)}"><strong>${esc(entry.title || '(untitled)')}</strong> <code>${esc(entry.id)}</code> · ${esc(entry.layer || '—')} · trust ${esc(entry.trustLevel || '—')}${entry.pinned ? ' · pinned' : ''}${entry.stale ? ' · stale' : ''} · ${esc(entry.providerDestination || '—')} · ${esc(v7DataFmtOptionalWhen(entry.updatedAt))}</li>`).join('')}</ul>` : '<p class="muted small" data-v7data-summarize-empty="1">No eligible context entries for this scope and destination.</p>'}
+    </div>`;
+}
+function v7DataQuerySectionHtml() {
+  const ui = settingsV7DataUi;
+  const busy = v7DataIsBusy();
+  const ret = ui.retrieveForm;
+  const sum = ui.summarizeForm;
+  return `<form class="v7-limit-form v7d-form" id="v3-v7data-retrieve-form" novalidate autocomplete="off" aria-label="Retrieve context entries">
+      <div class="v7-form-title"><strong>Retrieve</strong><span class="muted small">Eligible entries only (approved, in scope, provider-policy allowed). Results are redacted excerpts from the runtime.</span></div>
+      ${v7DataScopeFieldsHtml('retrieve', ret, busy)}
+      <div class="v7-field"><label for="v3-v7data-retrieve-query">Query</label><input class="input" id="v3-v7data-retrieve-query" data-v7data-field="retrieve.query" type="text" value="${esc(ret.query || '')}" maxlength="500" placeholder="words to match (optional)"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field"><label for="v3-v7data-retrieve-destination">Provider destination</label><input class="input" id="v3-v7data-retrieve-destination" data-v7data-field="retrieve.providerDestination" type="text" value="${esc(ret.providerDestination || 'local')}" maxlength="80" placeholder="local"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-form-actions"><button type="submit" class="btn primary" id="v3-v7data-retrieve-run"${busy ? ' disabled' : ''}>${ui.busy === 'retrieve' ? 'Retrieving…' : 'Retrieve'}</button><span class="muted small">No currentRequirements are sent from this page; the runtime may reject a scope it does not know.</span></div>
+    </form>
+    ${v7DataRetrieveResultHtml()}
+    <form class="v7-limit-form v7d-form" id="v3-v7data-summarize-form" novalidate autocomplete="off" aria-label="Summarize context entries">
+      <div class="v7-form-title"><strong>Summarize</strong><span class="muted small">Counts and titles only for eligible entries; no content is returned by summarize.</span></div>
+      ${v7DataScopeFieldsHtml('summarize', sum, busy)}
+      <div class="v7-field"><label for="v3-v7data-summarize-destination">Provider destination</label><input class="input" id="v3-v7data-summarize-destination" data-v7data-field="summarize.providerDestination" type="text" value="${esc(sum.providerDestination || 'local')}" maxlength="80" placeholder="local"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-form-actions"><button type="submit" class="btn primary" id="v3-v7data-summarize-run"${busy ? ' disabled' : ''}>${ui.busy === 'summarize' ? 'Summarizing…' : 'Summarize'}</button><span class="muted small">Provider destination must be allowed by the project policy; unset policy means local only.</span></div>
+    </form>
+    ${v7DataSummarizeResultHtml()}`;
+}
+function v7DataPoliciesHtml() {
+  const ui = settingsV7DataUi;
+  const policies = Array.isArray(ui.context.policies) ? ui.context.policies : [];
+  const f = ui.policyForm;
+  const busy = v7DataIsBusy();
+  const list = policies.length
+    ? `<div class="v7-list">${policies.map((policy) => `<article class="v7-row" data-v7data-policy="${esc(policy.projectId)}">
+        <div class="v7-row-head"><strong><code>${esc(policy.projectId)}</code></strong> <span class="badge neutral">sensitivity ${esc(policy.sensitivity || '—')}</span> <span class="muted small">updated ${esc(v7DataFmtOptionalWhen(policy.updatedAt))}</span></div>
+        <div class="v7-summary-row"><span class="muted small">approved provider destinations:</span> ${(Array.isArray(policy.approvedProviderDestinations) ? policy.approvedProviderDestinations : []).map((dest) => `<span class="badge accent"><code>${esc(dest)}</code></span>`).join(' ')}</div>
+      </article>`).join('')}</div>`
+    : '<p class="muted small" data-v7data-policies-empty="1">No project provider policies are set. Every project is <strong>local only</strong> (fail closed) until a policy approves more destinations.</p>';
+  const sensitivityOptions = ['standard', 'sensitive', 'restricted'].map((value) => `<option value="${esc(value)}"${f.sensitivity === value ? ' selected' : ''}>${esc(value)}</option>`).join('');
+  return `${list}
+    <form class="v7-limit-form v7d-form" id="v3-v7data-policy-form" novalidate autocomplete="off" aria-label="Set project provider policy">
+      <div class="v7-form-title"><strong>Set project provider policy</strong><span class="muted small">Simple view/set: destinations are a comma-separated list. Saving invalidates retrieval/summary caches in the runtime.</span></div>
+      <div class="v7-field"><label for="v3-v7data-policy-project">Project id</label><input class="input" id="v3-v7data-policy-project" data-v7data-field="policy.projectId" type="text" value="${esc(f.projectId || '')}" maxlength="120" placeholder="real owner-tenant project id"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field"><label for="v3-v7data-policy-destinations">Approved destinations (comma-separated)</label><input class="input" id="v3-v7data-policy-destinations" data-v7data-field="policy.destinations" type="text" value="${esc(f.destinations || '')}" maxlength="400" placeholder="local, cloud-x"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-field"><label for="v3-v7data-policy-sensitivity">Sensitivity</label><select class="select" id="v3-v7data-policy-sensitivity" data-v7data-field="policy.sensitivity"${busy ? ' disabled' : ''}>${sensitivityOptions}</select></div>
+      <div class="v7-form-actions"><button type="submit" class="btn primary" id="v3-v7data-policy-save"${busy ? ' disabled' : ''}>${ui.busy === 'policy:set' ? 'Saving…' : 'Save policy'}</button><span class="muted small">An empty list is rejected: a policy must approve at least one destination. Remove a provider destination by saving a narrower list.</span></div>
+    </form>`;
+}
+function v7DataAuditHtml() {
+  const ui = settingsV7DataUi;
+  const records = Array.isArray(ui.context.audit) ? ui.context.audit : [];
+  if (!records.length) return '<p class="muted small" data-v7data-audit-empty="1">No context audit records are recorded yet.</p>';
+  const latest = records.slice().reverse();
+  const total = v7IsRecord(ui.context.status) && v7IsRecord(ui.context.status.counts) ? ui.context.status.counts.audit : null;
+  return `<p class="muted small" data-v7data-audit-count="1">Showing latest ${esc(v7FmtInt(latest.length))}${total != null ? ` of ${esc(v7FmtInt(total))}` : ''} content-free audit records (request limit 30, newest first).</p>
+    <ol class="v7-event-list v7d-audit-list">${latest.map((record) => {
+      const meta = [];
+      if (record.entryId) meta.push(`entry ${record.entryId}`);
+      if (record.projectId) meta.push(`project ${record.projectId}`);
+      if (record.actor) meta.push(`actor ${record.actor}`);
+      if (record.layer) meta.push(record.layer);
+      if (record.status) meta.push(`status ${record.status}`);
+      if (record.trustLevel) meta.push(`trust ${record.trustLevel}`);
+      if (record.sensitivity) meta.push(`sensitivity ${record.sensitivity}`);
+      if (Array.isArray(record.fields) && record.fields.length) meta.push(`fields ${record.fields.join(', ')}`);
+      return `<li class="v7-event" data-v7data-audit-record="${esc(record.action || 'event')}"><div class="v7-row-head"><span class="badge neutral"><code>${esc(record.action || 'event')}</code></span> <span class="muted small">seq ${esc(v7FmtInt(record.seq))} · ${esc(v7DataFmtOptionalWhen(record.at))}</span></div>${meta.length ? `<div class="muted small">${esc(meta.join(' · '))}</div>` : ''}</li>`;
+    }).join('')}</ol>`;
+}
+
+function v7DataBackupStatusHtml() {
+  const s = settingsV7DataUi.backups.status;
+  if (!v7IsRecord(s)) return '<p class="muted small">Backup status was not reported.</p>';
+  const retention = v7IsRecord(s.retention) ? s.retention : null;
+  return `<div class="v7-kpi-grid" data-v7data-backup-status="1">
+      <div class="v7-kpi"><span class="muted small">Encrypted backups</span><strong data-v7data-count="backups">${esc(v7FmtInt(s.backupCount))}</strong><span class="muted small">archives recorded</span></div>
+      <div class="v7-kpi"><span class="muted small">Staging</span><strong data-v7data-count="staging">${esc(v7FmtInt(s.stagingCount))}</strong><span class="muted small">uncommitted restores</span></div>
+      <div class="v7-kpi"><span class="muted small">Security source</span><strong>${esc(s.securitySource || '—')}</strong><span class="muted small">epochs / revoked ledger</span></div>
+      <div class="v7-kpi"><span class="muted small">Passphrase seam</span><strong>${s.passphraseSeamConfigured === true ? 'configured' : 'not configured'}</strong><span class="muted small">profile dir ${s.profileDirConfigured === true ? 'configured' : 'not configured'}</span></div>
+    </div>
+    <p class="muted small" data-v7data-backup-meta="1">State key <code>${esc(s.stateKey || '—')}</code> · schema <code>${esc(s.schema || '—')}</code> v${esc(s.version ?? '?')} · saved ${esc(v7DataFmtOptionalWhen(s.savedAt))} · archive dir <code>${esc(s.archiveDir || '—')}</code> · staging dir <code>${esc(s.stagingDir || '—')}</code> · restore dir <code>${esc(s.restoreDir || '—')}</code>.</p>
+    <p class="muted small" data-v7data-retention-last="1">Last retention: ${retention ? `keepLast ${esc(retention.keepLast ?? '—')} · keepDays ${esc(retention.keepDays ?? '—')} · applied ${esc(v7DataFmtOptionalWhen(retention.appliedAt))} · removed ${esc(v7FmtInt(retention.removedCount))}` : 'no retention policy has been applied yet'}.</p>
+    <p class="muted small" data-v7data-backup-honesty="1">Safe-snapshot is a privacy-filtered JSON snapshot, not a lossless SQL restore. The live SQLite database is not in the catalog. Runtime collections (schedules, devices, approvals, in-flight writes) are not restored: runtimeInactive ${esc(s.runtimeInactive === true ? 'true' : s.runtimeInactive === false ? 'false' : 'not reported')} · requiresReconciliation ${esc(s.requiresReconciliation === true ? 'true' : s.requiresReconciliation === false ? 'false' : 'not reported')}.</p>`;
+}
+function v7DataBackupListHtml() {
+  const list = Array.isArray(settingsV7DataUi.backups.list) ? settingsV7DataUi.backups.list : [];
+  if (!list.length) return '<p class="muted small" data-v7data-backups-empty="1">No encrypted backups exist yet. Choose server-owned sources and a passphrase above to create the first archive.</p>';
+  const busy = v7DataIsBusy() ? ' disabled' : '';
+  return `<div class="v7-list">${list.map((backup) => {
+    const id = String(backup.id || '');
+    const manifest = v7IsRecord(backup.manifest) ? backup.manifest : {};
+    const counts = v7IsRecord(manifest.counts) ? manifest.counts : {};
+    const files = Array.isArray(manifest.files) ? manifest.files : [];
+    const excluded = Array.isArray(manifest.excluded) ? manifest.excluded : [];
+    const sources = Array.isArray(backup.sources) ? backup.sources : [];
+    const manifestHtml = `<details class="v7-details"><summary>Manifest · ${esc(v7FmtInt(counts.files ?? files.length))} file(s) · ${esc(v7FmtInt(counts.excludedFiles ?? excluded.length))} excluded</summary>
+        ${files.length ? `<ul class="v7-compact-list">${files.slice(0, 60).map((file) => `<li><code>${esc(file.path || '—')}</code> · ${esc(v7FmtBytes(file.size))}</li>`).join('')}</ul>${files.length > 60 ? `<p class="muted small">Showing the first 60 of ${esc(v7FmtInt(files.length))} manifest paths.</p>` : ''}` : '<p class="muted small">No manifest files reported.</p>'}
+        ${excluded.length ? `<p class="muted small">Excluded (path + rule only): ${esc(excluded.slice(0, 20).map((item) => `${item.path || '—'} (${item.rule || 'rule'})`).join(' · '))}${excluded.length > 20 ? ' …' : ''}</p>` : ''}
+      </details>`;
+    return `<article class="v7-row" data-v7data-backup="${esc(id)}">
+        <div class="v7-row-head"><strong><code>${esc(id)}</code></strong> <span class="badge neutral">${esc(v7FmtBytes(backup.bytes))}</span> <span class="muted small">created ${esc(v7DataFmtOptionalWhen(backup.createdAt))}</span></div>
+        <div class="muted small" data-v7data-backup-meta="1">Sources: ${sources.map((source) => `<code>${esc(source)}</code>`).join(', ') || '—'} · archive <code>${esc(backup.archiveFile || '—')}</code> · sha256 <code title="${esc(backup.archiveSha256 || '')}">${esc(String(backup.archiveSha256 || '').slice(0, 16) || '—')}…</code></div>
+        ${manifestHtml}
+        <div class="v7d-actions"><button type="button" class="btn small" data-v7data-backup-verify="${esc(id)}"${busy}>Verify</button><button type="button" class="btn small" data-v7data-backup-preview="${esc(id)}"${busy}>Preview restore</button><button type="button" class="btn small" data-v7data-backup-stage="${esc(id)}"${busy}>Stage restore</button></div>
+      </article>`;
+  }).join('')}</div>`;
+}
+function v7DataRestoreOptionsHtml() {
+  const f = settingsV7DataUi.backupForm;
+  const busy = v7DataIsBusy() ? ' disabled' : '';
+  return `<div class="v7-limit-form v7d-form" aria-label="Restore selection options">
+      <div class="v7-form-title"><strong>Restore selection (applies to Preview restore / Stage restore)</strong><span class="muted small">Optional comma/newline separated archive paths from the backup manifest. Leave selection empty to select every file.</span></div>
+      <div class="v7-field v7d-field-wide"><label for="v3-v7data-restore-selection">Restore only these paths (selection)</label><input class="input" id="v3-v7data-restore-selection" data-v7data-field="backup.selection" type="text" value="${esc(f.selection || '')}" placeholder="profile/attachments/welcome.txt"${busy} /></div>
+      <div class="v7-field v7d-field-wide"><label for="v3-v7data-restore-replace">Replace these paths explicitly (replacePaths)</label><input class="input" id="v3-v7data-restore-replace" data-v7data-field="backup.replacePaths" type="text" value="${esc(f.replacePaths || '')}" placeholder="profile/settings/brand.json"${busy} /></div>
+      <div class="v7-form-actions"><span class="muted small">Unchanged files stay unchanged; differing live files stay <strong>keep-current</strong> unless listed in replacePaths. Replace paths must be selected (or belong to the backup when no selection is set).</span></div>
+    </div>`;
+}
+function v7DataVerifyResultHtml() {
+  const held = settingsV7DataUi.results.verify;
+  if (!held || !v7IsRecord(held.verified)) return '';
+  const verified = held.verified;
+  const manifest = v7IsRecord(verified.manifest) ? verified.manifest : {};
+  const counts = v7IsRecord(manifest.counts) ? manifest.counts : {};
+  return `<div class="v7d-result" data-v7data-verify-result="${esc(held.backupId)}">
+      <div class="v7-row-head"><strong>Backup verified</strong> <span class="badge green">authenticated</span> <code>${esc(held.backupId)}</code> <span class="muted small">at ${esc(v7DataFmtOptionalWhen(held.at))}</span></div>
+      <p class="muted small" data-v7data-verify-summary="1">id ${esc(verified.id || '—')} · created ${esc(v7DataFmtOptionalWhen(verified.createdAt))} · archive ${esc(v7FmtBytes(verified.archiveBytes))} · ${esc(v7FmtInt(verified.fileCount))} file(s) · ${esc(v7FmtBytes(verified.totalBytes))} plaintext · ${esc(v7FmtInt(verified.excludedCount))} excluded · manifest counts files ${esc(v7FmtInt(counts.files))} / excluded ${esc(v7FmtInt(counts.excludedFiles))}. The archive authenticated with the supplied passphrase.</p>
+    </div>`;
+}
+function v7DataPreviewResultHtml() {
+  const held = settingsV7DataUi.results.preview;
+  if (!held || !v7IsRecord(held.preview)) return '';
+  const p = held.preview;
+  const ok = p.ok === true;
+  const summary = v7IsRecord(p.summary) ? p.summary : {};
+  const checks = v7IsRecord(p.checks) ? p.checks : {};
+  const issues = Array.isArray(p.issues) ? p.issues : [];
+  const actions = Array.isArray(p.actions) ? p.actions : [];
+  const security = v7IsRecord(p.security) ? p.security : {};
+  const epochs = (value) => (v7IsRecord(value) ? Object.entries(value).map(([key, v]) => `${key} ${v}`).join(' · ') : '—');
+  return `<div class="v7d-result" data-v7data-preview-result="${esc(held.backupId)}" data-v7data-preview-ok="${ok ? 'true' : 'false'}">
+      <div class="v7-row-head"><strong>Restore preview</strong> <span class="badge ${ok ? 'green' : 'red'}">${ok ? 'ok' : 'blocked'}</span> <code>${esc(held.backupId)}</code> <span class="muted small">at ${esc(v7DataFmtOptionalWhen(held.at))} · nothing was written</span></div>
+      ${issues.length ? `<div class="v7-alert" role="status" data-v7data-preview-issues="1"><strong>Blocking issues (${esc(v7FmtInt(issues.length))}):</strong><ul class="v7-compact-list">${issues.map((issue) => `<li><code>${esc(issue.code || 'issue')}</code> ${esc(issue.message || '')}</li>`).join('')}</ul></div>` : ''}
+      <p class="muted small" data-v7data-preview-checks="1">Checks: integrity ${esc(checks.integrity ?? '—')} · account ${esc(checks.account ?? '—')} · schema ${esc(checks.schema ?? '—')} · space ${esc(checks.space ?? '—')} · security ${esc(checks.security ?? '—')}.</p>
+      <p class="muted small" data-v7data-preview-summary="1">Actions: add ${esc(v7FmtInt(summary.add))} · replace ${esc(v7FmtInt(summary.replace))} · unchanged ${esc(v7FmtInt(summary.unchanged))} · keep-current ${esc(v7FmtInt(summary.keepCurrent))} · not selected ${esc(v7FmtInt(summary.notSelected))} · bytes to write ${esc(v7FmtBytes(summary.bytesToWrite))}.</p>
+      <p class="muted small" data-v7data-preview-security="1">Backup epochs: ${esc(epochs(security.backupEpochs))} · current epochs: ${esc(epochs(security.currentEpochs))} · security ok: ${esc(security.ok === true ? 'yes' : security.ok === false ? 'no' : 'not reported')} · revoked subjects ${esc(v7FmtInt(Array.isArray(security.revokedSubjects) ? security.revokedSubjects.length : 0))} · published keys ${esc(v7FmtInt(security.publishedKeyCount))}.</p>
+      ${actions.length ? `<div class="v7d-table-wrap"><table class="v7d-table v7d-table-compact"><thead><tr><th scope="col">Path</th><th scope="col">Action</th><th scope="col">Reason</th><th scope="col">Size</th></tr></thead><tbody>${actions.map((item) => `<tr data-v7data-preview-action="${esc(item.action || '—')}"><td><code>${esc(item.path || '—')}</code></td><td><span class="badge ${item.action === 'add' || item.action === 'replace' ? 'orange' : 'neutral'}">${esc(item.action || '—')}</span></td><td>${esc(item.reason || '—')}${item.requiresConfirmation ? ' · requiresConfirmation' : ''}</td><td>${esc(v7FmtBytes(item.size))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small" data-v7data-preview-no-actions="1">No file actions reported.</p>'}
+      <p class="muted small">Runtime collections are not restored. The live SQLite database is not in the catalog. The security gate is re-checked at commit; any live file change after staging makes the commit stale.</p>
+    </div>`;
+}
+function v7DataStageResultHtml() {
+  const held = settingsV7DataUi.results.stage;
+  if (!held || !v7IsRecord(held.staging)) return '';
+  const staging = held.staging;
+  const files = Array.isArray(staging.files) ? staging.files : [];
+  return `<div class="v7d-result" data-v7data-stage-result="${esc(staging.stagingId)}">
+      <div class="v7-row-head"><strong>Restore staged</strong> <span class="badge blue">not committed</span> <code>${esc(staging.stagingId)}</code> <span class="muted small">backup ${esc(held.backupId)} · at ${esc(v7DataFmtOptionalWhen(held.at))}</span></div>
+      <p class="muted small" data-v7data-stage-summary="1">Staged ${esc(v7FmtInt(staging.stagedFileCount ?? files.length))} file(s) · preserved ${esc(v7FmtInt(staging.preservedFileCount))} · runtimeInactive ${esc(staging.runtimeInactive === true ? 'true' : 'false')} · requiresReconciliation ${esc(staging.requiresReconciliation === true ? 'true' : 'false')}. Staged only — live profile files are unchanged until a confirmed commit.</p>
+      ${files.length ? `<ul class="v7-compact-list" data-v7data-stage-files="1">${files.slice(0, 40).map((file) => `<li><code>${esc(file.path || '—')}</code> · ${esc(v7FmtBytes(file.size))} · sha256 <code title="${esc(file.sha256 || '')}">${esc(String(file.sha256 || '').slice(0, 12) || '—')}…</code></li>`).join('')}</ul>${files.length > 40 ? `<p class="muted small">Showing the first 40 of ${esc(v7FmtInt(files.length))} staged files.</p>` : ''}` : ''}
+    </div>`;
+}
+function v7DataCommitResultHtml() {
+  const result = settingsV7DataUi.results.commit;
+  if (!v7IsRecord(result)) return '';
+  const restored = Array.isArray(result.restoredPaths) ? result.restoredPaths : [];
+  const unchanged = Array.isArray(result.unchangedPaths) ? result.unchangedPaths : [];
+  const kept = Array.isArray(result.keptCurrentPaths) ? result.keptCurrentPaths : [];
+  const preserved = Array.isArray(result.preservedFiles) ? result.preservedFiles : [];
+  const liveApplied = Array.isArray(result.liveAppliedPaths) ? result.liveAppliedPaths : [];
+  const list = (items) => items.length ? items.map((item) => `<code>${esc(typeof item === 'string' ? item : (item.path || '—'))}</code>`).join(' ') : '<span class="muted small">none</span>';
+  return `<div class="v7d-result" data-v7data-commit-result="${esc(result.stagingId)}" data-v7data-commit-target="${esc(result.target)}">
+      <div class="v7-row-head"><strong>Commit complete</strong> <span class="badge green">committed</span> <span class="badge neutral">target ${esc(result.target)}</span> <code>${esc(result.stagingId)}</code> <span class="muted small">at ${esc(v7DataFmtOptionalWhen(result.committedAt))}</span></div>
+      <p class="muted small" data-v7data-commit-summary="1">restoreDir <code>${esc(result.restoreDir || '—')}</code> · restored ${esc(v7FmtInt(restored.length))} · unchanged ${esc(v7FmtInt(unchanged.length))} · kept-current ${esc(v7FmtInt(kept.length))} · preserved ${esc(v7FmtInt(preserved.length))} · live applied ${esc(v7FmtInt(liveApplied.length))}.</p>
+      <ul class="v7-compact-list" data-v7data-commit-paths="1"><li>Restored: ${list(restored)}</li>${liveApplied.length ? `<li>Live applied: ${list(liveApplied)}</li>` : ''}<li>Unchanged: ${list(unchanged)}</li><li>Kept current: ${list(kept)}</li><li>Preserved originals: ${list(preserved.map((item) => ({ path: item.path })))}</li></ul>
+      <p class="muted small">runtimeInactive ${esc(result.runtimeInactive === true ? 'true' : 'false')} · requiresReconciliation ${esc(result.requiresReconciliation === true ? 'true' : 'false')}. Restored runtime collections are not activated by this restore.</p>
+    </div>`;
+}
+function v7DataBackupResultsHtml() {
+  const results = settingsV7DataUi.results;
+  const html = `${v7DataVerifyResultHtml()}${v7DataPreviewResultHtml()}${v7DataStageResultHtml()}${v7DataCommitResultHtml()}`;
+  return html ? `<div class="v7d-results" data-v7data-results="1">${html}</div>` : '';
+}
+function v7DataRebuildResultHtml() {
+  const result = settingsV7DataUi.results.rebuild;
+  if (!v7IsRecord(result)) return '';
+  return `<div class="v7d-result" data-v7data-rebuild-result="1"><strong>Index rebuilt.</strong> <span class="muted small">${esc(v7FmtInt(result.indexed))} approved entries indexed · revision ${esc(v7FmtInt(result.revision))} · index generation ${esc(v7FmtInt(result.indexGeneration))} · at ${esc(v7DataFmtOptionalWhen(result.at))}.</span></div>`;
+}
+function v7DataSourcesHtml() {
+  const ui = settingsV7DataUi;
+  const sources = Array.isArray(ui.backups.sources) ? ui.backups.sources : [];
+  const selected = v7IsRecord(ui.backupForm.selectedSources) ? ui.backupForm.selectedSources : {};
+  const busy = v7DataIsBusy();
+  if (!sources.length) return '<p class="muted small" data-v7data-sources-empty="1">No backup sources were reported by the runtime.</p>';
+  const rows = sources.map((source) => {
+    const id = String(source.id || '');
+    const available = source.available === true;
+    return `<li class="v7-row" data-v7data-source-row="${esc(id)}"><label class="v7d-source-label"><input type="checkbox" data-v7data-source="${esc(id)}"${selected[id] === true ? ' checked' : ''}${(!available || busy) ? ' disabled' : ''} /> <strong>${esc(source.label || id)}</strong> <code>${esc(id)}</code> <span class="badge ${available ? 'green' : 'neutral'}">${available ? 'available' : 'no files'}</span> <span class="muted small">${esc(source.kind || '—')} · ${esc(v7FmtInt(source.fileCount))} file(s) · ${esc(v7FmtBytes(source.bytes))}</span></label></li>`;
+  }).join('');
+  return `<ul class="v7d-source-list" data-v7data-sources="1">${rows}</ul>
+    <p class="muted small" data-v7data-default-exclusions="1">Default exclusions: ${esc(ui.backups.defaultExclusions || 'encrypted-backup default secret path denylist')}. Secret-named paths are always excluded; <code>includeSecretPaths</code> is never offered. Server-owned source ids only — no filesystem path field exists.</p>`;
+}
+function v7DataBackupFormHtml() {
+  const ui = settingsV7DataUi;
+  const f = ui.backupForm;
+  const busy = v7DataIsBusy();
+  const seam = ui.backups.status && ui.backups.status.passphraseSeamConfigured === true;
+  return `<form class="v7-limit-form v7d-form" id="v3-v7data-backup-form" novalidate autocomplete="off" aria-label="Create an encrypted backup">
+      <div class="v7-form-title"><strong>Create encrypted backup</strong><span class="muted small">Only the checked server-owned sources are archived; no filesystem path can be supplied, and raw archive bytes are never shown or downloadable here.</span></div>
+      <div class="v7-field v7d-field-wide"><label for="${V7_DATA_PASSPHRASE_ID}">Backup passphrase</label><input class="input" id="${V7_DATA_PASSPHRASE_ID}" data-v7data-passphrase="1" type="password" name="v7-backup-passphrase" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="v3-v7data-passphrase-help"${busy ? ' disabled' : ''} /><span id="v3-v7data-passphrase-help" class="muted small">At least 12 characters${seam ? ' — or leave blank when the runtime passphrase seam is configured' : ' (required: the runtime reports no server-side passphrase seam)'}. Held only in this input for the current request; never stored in state, logged, persisted or re-rendered. The field is cleared after each attempt.</span></div>
+      <div class="v7-field"><label for="v3-v7data-exclude-globs">Exclude globs (optional, comma/newline)</label><input class="input" id="v3-v7data-exclude-globs" data-v7data-field="backup.excludeGlobs" type="text" value="${esc(f.excludeGlobs || '')}" placeholder="*.log, *.tmp"${busy ? ' disabled' : ''} /></div>
+      <div class="v7-form-actions"><button type="submit" class="btn primary" id="v3-v7data-backup-create"${busy ? ' disabled' : ''}>${ui.busy === 'backup:create' ? 'Encrypting…' : 'Create encrypted backup'}</button><span class="muted small">The passphrase is sent only in this request body. The default secret-path denylist always applies; <code>includeSecretPaths</code> is never sent.</span></div>
+    </form>`;
+}
+function v7DataStagingHtml() {
+  const ui = settingsV7DataUi;
+  const list = Array.isArray(ui.backups.staging) ? ui.backups.staging : [];
+  if (!list.length) return '<p class="muted small" data-v7data-staging-empty="1">No restore staging records exist. Preview and then stage a backup above.</p>';
+  const busy = v7DataIsBusy() ? ' disabled' : '';
+  return `<div class="v7-list">${list.map((item) => {
+    const id = String(item.stagingId || '');
+    const committed = Boolean(item.committedAt);
+    const selectionText = item.selection == null
+      ? 'all files'
+      : Array.isArray(item.selection) ? `${item.selection.length} selected path(s)`
+        : Array.isArray(item.selection.paths) ? `${item.selection.paths.length} selected path(s)` : 'custom selection';
+    return `<article class="v7-row" data-v7data-staging="${esc(id)}" data-v7data-staging-committed="${committed ? 'true' : 'false'}">
+        <div class="v7-row-head"><strong><code>${esc(id)}</code></strong> <span class="badge ${committed ? 'green' : 'blue'}">${committed ? `committed → ${esc(item.commitTarget || 'restore-dir')}` : 'staged — not committed'}</span> <span class="muted small">archive ${esc(item.archiveId || '—')} · created ${esc(v7DataFmtOptionalWhen(item.createdAt))}</span></div>
+        <div class="muted small">staged files ${esc(v7FmtInt(item.stagedFileCount))} · preserved ${esc(v7FmtInt(item.preservedFileCount))} · selection ${esc(selectionText)} · replace paths ${esc(Array.isArray(item.replacePaths) && item.replacePaths.length ? item.replacePaths.join(', ') : 'none')}${item.overwriteExisting === true ? ' · overwriteExisting' : ''}.</div>
+        ${committed
+          ? `<div class="muted small" data-v7data-staging-committed-note="1">Committed at ${esc(v7DataFmtOptionalWhen(item.committedAt))} · target ${esc(item.commitTarget || 'restore-dir')}. Committed staging cannot be committed again.</div>`
+          : `<div class="v7d-actions"><button type="button" class="btn small" data-v7data-staging-commit="${esc(id)}" data-v7data-commit-target="restore-dir"${busy}>Commit to restore dir</button><button type="button" class="btn small danger" data-v7data-staging-commit="${esc(id)}" data-v7data-commit-target="live"${busy}>Apply to live profile…</button><button type="button" class="btn small" data-v7data-staging-discard="${esc(id)}"${busy}>Discard</button></div>`}
+      </article>`;
+  }).join('')}</div>
+    <p class="muted small">Commit to restore dir writes restored files under the controlled restore directory (live files untouched). Apply to live profile re-checks the security gate, requires two confirmations, and cannot apply virtual snapshot files (use restore-dir).</p>`;
+}
+function v7DataRetentionHtml() {
+  const ui = settingsV7DataUi;
+  const f = ui.retentionForm;
+  const busy = v7DataIsBusy() ? ' disabled' : '';
+  const held = ui.results.retentionPlan;
+  const form = `<form class="v7-limit-form v7d-form" id="v3-v7data-retention-form" novalidate autocomplete="off" aria-label="Plan and apply backup retention">
+      <div class="v7-form-title"><strong>Backup retention</strong><span class="muted small">Plan first (nothing is deleted); apply is a separate confirmed step that deletes archive files and records.</span></div>
+      <div class="v7-field"><label for="v3-v7data-retention-keep-last">keepLast (positive integer)</label><input class="input" id="v3-v7data-retention-keep-last" data-v7data-field="retention.keepLast" type="number" inputmode="numeric" min="1" step="1" value="${esc(f.keepLast || '')}" placeholder="e.g. 3"${busy} /></div>
+      <div class="v7-field"><label for="v3-v7data-retention-keep-days">keepDays (non-negative number)</label><input class="input" id="v3-v7data-retention-keep-days" data-v7data-field="retention.keepDays" type="number" inputmode="decimal" min="0" step="any" value="${esc(f.keepDays || '')}" placeholder="e.g. 14"${busy} /></div>
+      <div class="v7-form-actions"><button type="submit" class="btn primary" id="v3-v7data-retention-plan"${busy}>${ui.busy === 'retention:plan' ? 'Planning…' : 'Plan retention'}</button><span class="muted small">At least one of keepLast / keepDays is required. Planning uses the runtime clock. Apply repeats the same policy and re-evaluates it.</span></div>
+    </form>`;
+  if (!held || !v7IsRecord(held.plan)) return form;
+  const plan = held.plan;
+  const keptIds = Array.isArray(plan.keptIds) ? plan.keptIds : [];
+  const removedIds = Array.isArray(plan.removedIds) ? plan.removedIds : [];
+  const policyText = Object.entries(held.policy || {}).map(([key, value]) => `${key} ${value}`).join(' · ');
+  return `${form}
+    <div class="v7d-result" data-v7data-retention-plan-result="1">
+      <div class="v7-row-head"><strong>Retention plan</strong> <span class="badge ${removedIds.length ? 'orange' : 'green'}">${removedIds.length ? `${esc(v7FmtInt(removedIds.length))} to remove` : 'nothing to remove'}</span> <span class="muted small">policy ${esc(policyText)} · at ${esc(v7DataFmtOptionalWhen(held.at))} · nothing deleted yet</span></div>
+      <p class="muted small" data-v7data-retention-plan-summary="1">Kept ${esc(v7FmtInt(keptIds.length))}: ${keptIds.length ? keptIds.map((id) => `<code>${esc(id)}</code>`).join(' ') : 'none'} · Removed ${esc(v7FmtInt(removedIds.length))}: ${removedIds.length ? removedIds.map((id) => `<code>${esc(id)}</code>`).join(' ') : 'none'}.</p>
+      <button type="button" class="btn small danger" id="v3-v7data-retention-apply" data-v7data-retention-apply="1"${busy}>Apply retention — delete ${esc(v7FmtInt(removedIds.length))} archive(s)…</button>
+    </div>`;
+}
+function v7DataSecurityHtml() {
+  const held = settingsV7DataUi.backups.security;
+  if (!v7IsRecord(held)) return '';
+  const security = v7IsRecord(held.security) ? held.security : {};
+  const epochs = v7IsRecord(security.epochs) ? security.epochs : {};
+  const revoked = Array.isArray(security.revoked) ? security.revoked : [];
+  const published = Array.isArray(security.published) ? security.published : [];
+  return `<div class="v7-kpi-grid">${['access', 'device', 'publication'].map((domain) => `<div class="v7-kpi" data-v7data-epoch="${esc(domain)}"><span class="muted small">${esc(domain)} epoch</span><strong>${esc(v7FmtInt(epochs[domain]))}</strong></div>`).join('')}</div>
+    <p class="muted small" data-v7data-security-source="1">Ledger source <code>${esc(held.source || '—')}</code> · state key <code>${esc(held.stateKey || '—')}</code>. Read-only here: this simple view does not expose epoch/revocation mutation (POST /api/v1/v7/backups/security is not called by this page).</p>
+    <div class="v7-subhead">Revoked subjects (${esc(v7FmtInt(revoked.length))})</div>
+    ${revoked.length ? `<ul class="v7-compact-list" data-v7data-revoked="1">${revoked.map((item) => `<li><code>${esc(item.id || '—')}</code> · subject ${esc(item.subject || '—')}${item.revokedAt ? ` · revoked ${esc(v7DataFmtOptionalWhen(item.revokedAt))}` : ''}</li>`).join('')}</ul>` : '<p class="muted small" data-v7data-revoked-empty="1">No revocation entries are recorded.</p>'}
+    <div class="v7-subhead">Published keys (${esc(v7FmtInt(published.length))})</div>
+    ${published.length ? `<ul class="v7-compact-list" data-v7data-published="1">${published.map((item) => `<li><code>${esc(item.key || '—')}</code>${item.at ? ` · ${esc(v7DataFmtOptionalWhen(item.at))}` : ''}</li>`).join('')}</ul>` : '<p class="muted small" data-v7data-published-empty="1">No published keys are recorded.</p>'}`;
+}
+function settingsV7DataBodyHtml() {
+  const ui = settingsV7DataUi;
+  if (ui.blocked) {
+    return `<div class="v7-alert" role="alert" data-v7data-blocked="1" data-v7data-owner-only-blocked="1"><strong>Owner-only.</strong> ${esc(ui.blockedMessage || 'This account cannot read or change V7 data & memory.')} <button type="button" class="btn small" data-v7data-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Checking…' : 'Retry'}</button></div>`;
+  }
+  const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7data-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7data-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
+  const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7data-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7data-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
+  const context = v7DataSectionShell('context', 'Context status', 'GET /api/v1/v7/context/status — owner-visible counts, revision and cache state only.', v7DataSectionContentHtml('context', v7DataContextStatusHtml));
+  const entries = v7DataSectionShell('entries', 'Context entries', 'GET /api/v1/v7/context/entries?limit=500&includeDeleted=1 — create, approve, pin, exclude, review, revoke, delete and rebuild.', v7DataSectionContentHtml('entries', () => `${v7DataEntryFormHtml()}${v7DataEntriesTableHtml()}<div class="v7-toolbar"><button type="button" class="btn" data-v7data-rebuild="1"${v7DataIsBusy() ? ' disabled' : ''}>Rebuild context index</button><span class="muted small">POST /api/v1/v7/context/rebuild — clears caches and bumps index generation by one. Confirm first; no entry content changes.</span></div>${v7DataRebuildResultHtml()}`));
+  const query = v7DataSectionShell('query', 'Retrieve & summarize', 'POST /api/v1/v7/context/retrieve and /summarize — eligible approved context only; policy-denied requests return nothing.', v7DataSectionContentHtml('query', v7DataQuerySectionHtml));
+  const policies = v7DataSectionShell('policies', 'Provider policies', 'GET/POST /api/v1/v7/context/policies — per-project approved provider destinations; unset policy means local only.', v7DataSectionContentHtml('policies', v7DataPoliciesHtml));
+  const audit = v7DataSectionShell('audit', 'Context audit', 'GET /api/v1/v7/context/audit?limit=30 — content-free action history, newest first.', v7DataSectionContentHtml('audit', v7DataAuditHtml));
+  const backups = v7DataSectionShell('backups', 'Backups & archives', 'GET /api/v1/v7/backups/status + /api/v1/v7/backups — state, archives and honest restore limits.', v7DataSectionContentHtml('backups', () => `${v7DataBackupStatusHtml()}${v7DataBackupListHtml()}${v7DataBackupResultsHtml()}${v7DataRestoreOptionsHtml()}`));
+  const sources = v7DataSectionShell('sources', 'Backup sources & create', 'GET /api/v1/v7/backups/sources + POST /api/v1/v7/backups — server-owned source ids only; the passphrase is sent in the request body only.', v7DataSectionContentHtml('sources', () => `${v7DataSourcesHtml()}${v7DataBackupFormHtml()}`));
+  const staging = v7DataSectionShell('staging', 'Restore staging', 'GET /api/v1/v7/backups/staging — staged restores; commit (restore-dir or confirmed live) or discard.', v7DataSectionContentHtml('staging', v7DataStagingHtml));
+  const retention = v7DataSectionShell('retention', 'Retention', 'POST /api/v1/v7/backups/retention/plan then /apply — apply requires explicit confirmation and deletes archives.', v7DataSectionContentHtml('retention', v7DataRetentionHtml));
+  const security = v7DataSectionShell('security', 'Security epochs & revocations', 'GET /api/v1/v7/backups/security — current epochs and revoked subjects; shown read-only.', v7DataSectionContentHtml('security', v7DataSecurityHtml));
+  return `${toolbar}${action}${context}${entries}${query}${policies}${audit}${backups}${sources}${staging}${retention}${security}`;
+}
+function settingsV7DataHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-data" data-settings-card="v7-data"${settingsPanelHiddenAttr('v7-data', filter)} aria-labelledby="v3-settings-v7-data-title">
+      <div class="v7-head"><div><h3 id="v3-settings-v7-data-title">V7 Data &amp; Memory</h3><p class="muted small">Live owner-only Context Manager and encrypted backup controls from the wired V7 runtime. Review context entries, set provider destinations and stage selective restores. Passphrases are never stored, logged or echoed; raw archive bytes are never shown.</p></div></div>
+      <p class="v7-owner-note muted small" data-v7data-owner-note="1"><strong>Owner-only.</strong> Only the instance owner can read or change these controls. Other signed-in accounts receive 403 and are shown no live state.</p>
+      <div id="v3-settings-v7-data-body" class="v7-body" aria-live="polite">${settingsV7DataBodyHtml()}</div>
+    </section>`;
+}
+function paintSettingsV7DataPanel() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return false;
+  const body = document.getElementById('v3-settings-v7-data-body');
+  if (!body) return false;
+  const active = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+  const activeId = active && active.id ? active.id : null;
+  const activeValue = active && typeof active.value === 'string' ? active.value : null;
+  body.innerHTML = settingsV7DataBodyHtml();
+  if (activeId) {
+    let el = null;
+    try { el = document.getElementById(activeId); } catch { el = null; }
+    if (el) {
+      // Never restore the password field value after a repaint: it is cleared so
+      // the passphrase is held only for the in-flight submit.
+      if (activeValue !== null && el !== active && 'value' in el && activeId !== V7_DATA_PASSPHRASE_ID) {
+        try { el.value = activeValue; } catch { /* best effort */ }
+      }
+      try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* best effort */ }
+    }
+  }
+  return true;
+}
+
+function v7DataUnexpected(message) {
+  const error = new Error(message);
+  error.code = 'ui/unexpected-shape'; error.status = 200;
+  return error;
+}
+function v7DataFormError(message) {
+  const ui = settingsV7DataUi;
+  ui.actionError = message; ui.actionNotice = null;
+  paintSettingsV7DataPanel();
+  return false;
+}
+function v7DataBusyStart(busy) {
+  const ui = settingsV7DataUi;
+  ui.busy = busy; ui.actionError = null; ui.actionNotice = null;
+  paintSettingsV7DataPanel();
+}
+function v7DataSplitList(value) {
+  return String(value || '').split(/[\n,]+/).map((item) => item.trim()).filter(Boolean);
+}
+function v7DataReadPassphrase() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return '';
+  let input = null;
+  try { input = document.getElementById(V7_DATA_PASSPHRASE_ID); } catch { input = null; }
+  return input && typeof input.value === 'string' ? input.value : '';
+}
+function v7DataClearPassphrase() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  let input = null;
+  try { input = document.getElementById(V7_DATA_PASSPHRASE_ID); } catch { input = null; }
+  if (input) { try { input.value = ''; } catch { /* best effort */ } }
+}
+function v7DataPassphraseForCall() {
+  const ui = settingsV7DataUi;
+  const passphrase = v7DataReadPassphrase();
+  if (passphrase.length > 0 && passphrase.length < 12) return { error: 'The backup passphrase must be at least 12 characters. Nothing was sent.' };
+  const seam = ui.backups.status && ui.backups.status.passphraseSeamConfigured === true;
+  if (passphrase.length === 0 && !seam) return { error: 'Enter the backup passphrase (at least 12 characters) before verifying, previewing or staging. Nothing was sent.' };
+  return { passphrase };
+}
+function handleSettingsV7DataFieldInput(target) {
+  const field = target && target.dataset ? target.dataset.v7dataField : '';
+  if (!field) return false;
+  const dot = String(field).indexOf('.');
+  if (dot < 0) return false;
+  const scope = String(field).slice(0, dot);
+  const key = String(field).slice(dot + 1);
+  const maps = {
+    filters: settingsV7DataUi.filters, entry: settingsV7DataUi.entryForm,
+    policy: settingsV7DataUi.policyForm, retrieve: settingsV7DataUi.retrieveForm,
+    summarize: settingsV7DataUi.summarizeForm, backup: settingsV7DataUi.backupForm,
+    retention: settingsV7DataUi.retentionForm,
+  };
+  const form = maps[scope];
+  if (!form || !Object.prototype.hasOwnProperty.call(form, key)) return false;
+  form[key] = String(target.value ?? '');
+  if (scope === 'filters') paintSettingsV7DataPanel();
+  return true;
+}
+function handleSettingsV7DataChange(target) {
+  const sourceId = target && target.dataset ? target.dataset.v7dataSource : '';
+  if (!sourceId) return false;
+  if (!v7IsRecord(settingsV7DataUi.backupForm.selectedSources)) settingsV7DataUi.backupForm.selectedSources = {};
+  settingsV7DataUi.backupForm.selectedSources[String(sourceId)] = Boolean(target.checked);
+  return true;
+}
+
+async function createV7DataEntry() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  const f = ui.entryForm;
+  const layer = String(f.layer || '');
+  const category = String(f.category || '');
+  const title = String(f.title || '').trim();
+  const content = String(f.content || '').trim();
+  const topic = String(f.topic || '').trim();
+  const scopeId = String(f.scopeId || '').trim();
+  const runId = String(f.runId || '').trim();
+  if (!V7_DATA_LAYERS.includes(layer)) return v7DataFormError('Choose a valid context layer before creating an entry.');
+  if (!V7_DATA_CATEGORIES.includes(category)) return v7DataFormError('Choose a valid context category before creating an entry.');
+  if (!title) return v7DataFormError('Enter a title before creating the context entry.');
+  if (title.length > 240) return v7DataFormError('The title must be at most 240 characters.');
+  if (!content) return v7DataFormError('Enter content before creating the context entry.');
+  if (content.length > 6000) return v7DataFormError('The content must be at most 6000 characters.');
+  if (topic.length > 200) return v7DataFormError('The topic must be at most 200 characters.');
+  if (!scopeId) return v7DataFormError('Enter the scope id for the selected layer before creating the entry.');
+  if (layer === 'run_state' && !runId) return v7DataFormError('run_state entries need both a project scope id and a run id.');
+  const scope = layer === 'personal_preference' ? { ownerId: scopeId }
+    : layer === 'workspace_rule' ? { workspaceId: scopeId }
+      : layer === 'project_knowledge' ? { projectId: scopeId }
+        : layer === 'run_state' ? { projectId: scopeId, runId }
+          : { shareId: scopeId };
+  const body = { layer, category, title, content, scope };
+  if (topic) body.topic = topic;
+  v7DataBusyStart('entry:create');
+  let created = null;
+  try {
+    const result = await post(V7_DATA.contextEntries, body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.entry) || typeof result.entry.id !== 'string' || !result.entry.id) {
+      throw v7DataUnexpected('The runtime returned an unexpected context entry payload.');
+    }
+    created = result.entry;
+    ui.actionNotice = `Context entry created (${created.id}) as proposed. Re-reading the live context state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Context entry creation').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-entry-create' });
+  if (created) {
+    ui.actionNotice = `Context entry created (${created.id}) as proposed. Approve it below to make it eligible.`;
+    ui.entryForm.title = ''; ui.entryForm.content = ''; ui.entryForm.topic = '';
+    paintSettingsV7DataPanel();
+  }
+  return Boolean(created);
+}
+
+async function v7DataEntryAction(action, id) {
+  const ui = settingsV7DataUi;
+  if (!V7_DATA_ENTRY_ACTIONS.includes(action) || !id) return false;
+  if (ui.loading || ui.busy) return false;
+  const entry = (Array.isArray(ui.context.entries) ? ui.context.entries : []).find((item) => item && item.id === id);
+  if (!entry) return v7DataFormError('That context entry is not in the loaded state. Refresh to re-read entries.');
+  const name = entry.title || id;
+  const questions = {
+    approve: `Approve context entry "${name}"? The runtime records the owner actor; external-origin content can only reach reviewed trust.`,
+    pin: `${entry.pinned ? 'Unpin' : 'Pin'} context entry "${name}"? Pinning affects ordering only and never bypasses approval, exclusion, expiry or revocation.`,
+    exclude: `Exclude context entry "${name}" from retrieval and summaries? It stays visible in this owner list.`,
+    revoke: `Revoke context entry "${name}"? It is removed from retrieval, summaries, caches and export immediately; content stays visible to the owner until delete.`,
+    review: `Mark context entry "${name}" as reviewed now? This resets its review date.`,
+    delete: `Delete context entry "${name}" permanently? Title, content, scope and source are wiped; only a content-free tombstone remains.`,
+  };
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(questions[action]); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  const body = action === 'pin' ? { pinned: !entry.pinned } : {};
+  v7DataBusyStart(`entry:${action}:${id}`);
+  let ok = false;
+  try {
+    const result = await post(`${V7_DATA.contextEntries}/${encodeURIComponent(id)}/${action}`, body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.entry) || result.entry.id !== id) {
+      throw v7DataUnexpected('The runtime returned an unexpected context entry action payload.');
+    }
+    ok = true;
+    ui.actionNotice = `Context entry ${id}: ${action} accepted. Re-reading the live context state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, `Context ${action}`).message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: `after-entry-${action}` });
+  if (ok) {
+    ui.actionNotice = action === 'pin' ? `Context entry ${id} ${entry.pinned ? 'unpinned' : 'pinned'}.` : `Context entry ${id}: ${action} accepted.`;
+    paintSettingsV7DataPanel();
+  }
+  return ok;
+}
+
+async function rebuildV7DataContext() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm('Rebuild the context index? Caches are cleared and the index generation increments; entry content is unchanged.'); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7DataBusyStart('context:rebuild');
+  let rebuild = null;
+  try {
+    const result = await post(V7_DATA.contextRebuild, {});
+    if (!v7IsRecord(result) || !v7IsRecord(result.rebuild) || result.rebuild.rebuilt !== true) {
+      throw v7DataUnexpected('The runtime returned an unexpected rebuild payload.');
+    }
+    rebuild = result.rebuild;
+    ui.actionNotice = `Context index rebuilt (generation ${rebuild.indexGeneration}). Re-reading the live state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Context index rebuild').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-context-rebuild' });
+  if (rebuild) {
+    ui.results.rebuild = rebuild;
+    ui.actionNotice = `Context index rebuilt: generation ${rebuild.indexGeneration}, ${rebuild.indexed} approved entries indexed.`;
+    paintSettingsV7DataPanel();
+  }
+  return Boolean(rebuild);
+}
+
+function v7DataScopeBody(scopeType, scopeId) {
+  if (!['projectId', 'workspaceId', 'ownerId'].includes(scopeType)) return null;
+  const value = String(scopeId || '').trim();
+  if (!value) return null;
+  return { [scopeType]: value };
+}
+async function retrieveV7DataContext() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  const f = ui.retrieveForm;
+  const scope = v7DataScopeBody(f.scopeType, f.scopeId);
+  if (!scope) return v7DataFormError('Enter a scope id for retrieve (projectId, workspaceId or ownerId).');
+  const destination = String(f.providerDestination || '').trim() || 'local';
+  const query = String(f.query || '').trim();
+  if (query.length > 500) return v7DataFormError('The query must be at most 500 characters.');
+  const body = { scope, providerDestination: destination };
+  if (query) body.query = query;
+  v7DataBusyStart('retrieve');
+  let held = null;
+  try {
+    const result = await post(V7_DATA.contextRetrieve, body);
+    if (!v7IsRecord(result) || typeof result.allowed !== 'boolean') throw v7DataUnexpected('The runtime returned an unexpected retrieve payload.');
+    if (result.allowed === true && (!Array.isArray(result.items) || !v7IsRecord(result.counts))) throw v7DataUnexpected('The runtime returned an unexpected retrieve payload.');
+    if (result.allowed === false && typeof result.code !== 'string') throw v7DataUnexpected('The runtime returned an unexpected retrieve denial payload.');
+    held = { result, at: new Date().toISOString() };
+    ui.actionNotice = result.allowed === true
+      ? `Retrieve returned ${v7FmtInt(result.returned)} of ${v7FmtInt(result.total)} eligible entries.`
+      : 'Retrieve was denied by the provider policy; nothing was returned.';
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Context retrieve').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-retrieve' });
+  if (held) { ui.results.retrieve = held; ui.actionNotice = held.result.allowed === true ? 'Retrieve completed.' : 'Retrieve was denied by the provider policy; nothing was returned.'; paintSettingsV7DataPanel(); }
+  return Boolean(held);
+}
+async function summarizeV7DataContext() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  const f = ui.summarizeForm;
+  const scope = v7DataScopeBody(f.scopeType, f.scopeId);
+  if (!scope) return v7DataFormError('Enter a scope id for summarize (projectId, workspaceId or ownerId).');
+  const destination = String(f.providerDestination || '').trim() || 'local';
+  const body = { scope, providerDestination: destination };
+  v7DataBusyStart('summarize');
+  let held = null;
+  try {
+    const result = await post(V7_DATA.contextSummarize, body);
+    if (!v7IsRecord(result) || typeof result.allowed !== 'boolean') throw v7DataUnexpected('The runtime returned an unexpected summarize payload.');
+    if (result.allowed === true && !Array.isArray(result.entries)) throw v7DataUnexpected('The runtime returned an unexpected summarize payload.');
+    if (result.allowed === false && typeof result.code !== 'string') throw v7DataUnexpected('The runtime returned an unexpected summarize denial payload.');
+    held = { result, at: new Date().toISOString() };
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Context summarize').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-summarize' });
+  if (held) { ui.results.summarize = held; ui.actionNotice = held.result.allowed === true ? `Summarize returned ${v7FmtInt(held.result.total)} eligible entries (titles only).` : 'Summarize was denied by the provider policy; nothing was returned.'; paintSettingsV7DataPanel(); }
+  return Boolean(held);
+}
+async function saveV7DataPolicy() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  const f = ui.policyForm;
+  const projectId = String(f.projectId || '').trim();
+  const destinations = [...new Set(v7DataSplitList(f.destinations))];
+  const sensitivity = String(f.sensitivity || '');
+  if (!projectId) return v7DataFormError('Enter the real owner-tenant project id before saving a policy.');
+  if (!destinations.length) return v7DataFormError('Enter at least one approved provider destination (for example local).');
+  if (!['standard', 'sensitive', 'restricted'].includes(sensitivity)) return v7DataFormError('Choose a valid sensitivity (standard, sensitive or restricted).');
+  const body = { projectId, approvedProviderDestinations: destinations, sensitivity };
+  v7DataBusyStart('policy:set');
+  let saved = null;
+  try {
+    const result = await post(V7_DATA.contextPolicies, body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.policy) || result.policy.projectId !== projectId || !Array.isArray(result.policy.approvedProviderDestinations)) {
+      throw v7DataUnexpected('The runtime returned an unexpected policy payload.');
+    }
+    saved = result.policy;
+    ui.actionNotice = `Provider policy saved for ${projectId}. Re-reading the live context state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Provider policy save').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-policy-save' });
+  if (saved) { ui.actionNotice = `Provider policy saved for ${projectId}: ${saved.approvedProviderDestinations.join(', ')} (sensitivity ${saved.sensitivity || sensitivity}).`; paintSettingsV7DataPanel(); }
+  return Boolean(saved);
+}
+
+function v7DataValidateRestoreLists(backup, selection, replacePaths) {
+  const manifest = backup && v7IsRecord(backup.manifest) ? backup.manifest : {};
+  const known = new Set((Array.isArray(manifest.files) ? manifest.files : []).map((file) => String(file.path || '')));
+  if (known.size === 0) return 'The selected backup has no manifest file list to validate restore paths against.';
+  for (const path of selection) if (!known.has(path)) return `Selection path is not in the backup manifest: ${path}`;
+  const allowed = selection.length ? new Set(selection) : known;
+  for (const path of replacePaths) if (!allowed.has(path)) return `Replace path must be part of the restore selection: ${path}`;
+  return null;
+}
+function v7DataRestoreBody(backup, includeLists) {
+  const pass = v7DataPassphraseForCall();
+  if (pass.error) return { error: pass.error };
+  const body = {};
+  if (pass.passphrase) body.passphrase = pass.passphrase;
+  if (includeLists) {
+    const selection = [...new Set(v7DataSplitList(settingsV7DataUi.backupForm.selection))];
+    const replacePaths = [...new Set(v7DataSplitList(settingsV7DataUi.backupForm.replacePaths))];
+    const listError = v7DataValidateRestoreLists(backup, selection, replacePaths);
+    if (listError) return { error: listError };
+    if (selection.length) body.selection = selection;
+    if (replacePaths.length) body.replacePaths = replacePaths;
+  }
+  return { body };
+}
+async function createV7DataBackup() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  if (!v7IsRecord(ui.backups.status)) return v7DataFormError('Backup status is not loaded; no backup was created.');
+  const availableIds = (Array.isArray(ui.backups.sources) ? ui.backups.sources : []).filter((source) => source && source.available === true).map((source) => String(source.id));
+  const chosen = Object.keys(ui.backupForm.selectedSources || {}).filter((id) => ui.backupForm.selectedSources[id] === true && availableIds.includes(id));
+  if (!chosen.length) return v7DataFormError('Select at least one available backup source before creating a backup.');
+  const pass = v7DataPassphraseForCall();
+  if (pass.error) { v7DataClearPassphrase(); return v7DataFormError(pass.error); }
+  const globs = v7DataSplitList(ui.backupForm.excludeGlobs);
+  const body = { sources: chosen };
+  if (globs.length) body.excludeGlobs = globs;
+  if (pass.passphrase) body.passphrase = pass.passphrase;
+  v7DataBusyStart('backup:create');
+  let created = null;
+  try {
+    const result = await post(V7_DATA.backupList, body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.backup) || typeof result.backup.id !== 'string' || !result.backup.id) {
+      throw v7DataUnexpected('The runtime returned an unexpected backup payload.');
+    }
+    created = result.backup;
+    ui.actionNotice = `Encrypted backup created (${created.id}). The passphrase was cleared from the form and is not stored by this page. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Backup creation').message;
+  } finally { ui.busy = null; delete body.passphrase; v7DataClearPassphrase(); }
+  await loadSettingsV7Data({ reason: 'after-backup-create' });
+  if (created) { ui.actionNotice = `Encrypted backup created (${created.id}). The passphrase was cleared from the form and is not stored by this page.`; paintSettingsV7DataPanel(); }
+  return Boolean(created);
+}
+async function verifyV7DataBackup(id) {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy || !id) return false;
+  const backup = (Array.isArray(ui.backups.list) ? ui.backups.list : []).find((item) => item && item.id === id);
+  if (!backup) return v7DataFormError('That backup is not in the loaded list. Refresh to re-read backups.');
+  const prepared = v7DataRestoreBody(backup, false);
+  if (prepared.error) { v7DataClearPassphrase(); return v7DataFormError(prepared.error); }
+  const body = prepared.body;
+  v7DataBusyStart(`backup:verify:${id}`);
+  let held = null;
+  try {
+    const result = await post(`${V7_DATA.backupList}/${encodeURIComponent(id)}/verify`, body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.verified) || result.verified.ok !== true || result.verified.id !== id) {
+      throw v7DataUnexpected('The runtime returned an unexpected verify payload.');
+    }
+    held = { backupId: id, verified: result.verified, at: new Date().toISOString() };
+    ui.actionNotice = `Backup ${id} verified. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Backup verify').message;
+  } finally { ui.busy = null; delete body.passphrase; v7DataClearPassphrase(); }
+  await loadSettingsV7Data({ reason: 'after-backup-verify' });
+  if (held) { ui.results.verify = held; ui.actionNotice = `Backup ${id} verified: ${held.verified.fileCount} file(s), ${v7FmtBytes(held.verified.totalBytes)} plaintext.`; paintSettingsV7DataPanel(); }
+  return Boolean(held);
+}
+async function previewV7DataBackup(id) {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy || !id) return false;
+  const backup = (Array.isArray(ui.backups.list) ? ui.backups.list : []).find((item) => item && item.id === id);
+  if (!backup) return v7DataFormError('That backup is not in the loaded list. Refresh to re-read backups.');
+  const prepared = v7DataRestoreBody(backup, true);
+  if (prepared.error) { v7DataClearPassphrase(); return v7DataFormError(prepared.error); }
+  const body = prepared.body;
+  v7DataBusyStart(`backup:preview:${id}`);
+  let held = null;
+  try {
+    const result = await post(`${V7_DATA.backupList}/${encodeURIComponent(id)}/preview`, body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.preview) || typeof result.preview.ok !== 'boolean' || !Array.isArray(result.preview.actions) || !Array.isArray(result.preview.issues)) {
+      throw v7DataUnexpected('The runtime returned an unexpected preview payload.');
+    }
+    held = { backupId: id, preview: result.preview, at: new Date().toISOString() };
+    ui.actionNotice = `Restore preview ready (${result.preview.ok === true ? 'no blocking issues' : 'blocking issues found'}); nothing was written. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Backup preview').message;
+  } finally { ui.busy = null; delete body.passphrase; v7DataClearPassphrase(); }
+  await loadSettingsV7Data({ reason: 'after-backup-preview' });
+  if (held) { ui.results.preview = held; ui.actionNotice = held.preview.ok === true ? 'Restore preview ready; nothing was written.' : 'Restore preview returned blocking issues; nothing was written.'; paintSettingsV7DataPanel(); }
+  return Boolean(held);
+}
+async function stageV7DataBackup(id) {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy || !id) return false;
+  const backup = (Array.isArray(ui.backups.list) ? ui.backups.list : []).find((item) => item && item.id === id);
+  if (!backup) return v7DataFormError('That backup is not in the loaded list. Refresh to re-read backups.');
+  const prepared = v7DataRestoreBody(backup, true);
+  if (prepared.error) { v7DataClearPassphrase(); return v7DataFormError(prepared.error); }
+  const body = prepared.body;
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(`Stage restore for backup ${id}? Staged plaintext is written only under the controlled staging directory; the live profile is not changed by staging.`); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7DataBusyStart(`backup:stage:${id}`);
+  let held = null;
+  try {
+    const result = await post(`${V7_DATA.backupList}/${encodeURIComponent(id)}/stage`, body);
+    if (!v7IsRecord(result) || !v7IsRecord(result.staging) || typeof result.staging.stagingId !== 'string' || !/^stg_[a-f0-9]{20}$/.test(result.staging.stagingId)) {
+      throw v7DataUnexpected('The runtime returned an unexpected staging payload.');
+    }
+    held = { backupId: id, staging: result.staging, at: new Date().toISOString() };
+    ui.actionNotice = `Restore staged (${result.staging.stagingId}); nothing is live yet. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Restore staging').message;
+  } finally { ui.busy = null; delete body.passphrase; v7DataClearPassphrase(); }
+  await loadSettingsV7Data({ reason: 'after-backup-stage' });
+  if (held) { ui.results.stage = held; ui.actionNotice = `Restore staged (${held.staging.stagingId}); nothing is live yet. Commit or discard it in the staging list below.`; paintSettingsV7DataPanel(); }
+  return Boolean(held);
+}
+async function commitV7DataStaging(stagingId, target) {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy || !stagingId) return false;
+  if (target !== 'restore-dir' && target !== 'live') return false;
+  const staging = (Array.isArray(ui.backups.staging) ? ui.backups.staging : []).find((item) => item && item.stagingId === stagingId);
+  if (!staging || staging.committedAt) return v7DataFormError('That staging is not in the loaded uncommitted staging list. Refresh to re-read staging.');
+  let confirmed = false;
+  try {
+    if (target === 'live') {
+      confirmed = confirm(`Write staged restore ${stagingId} to LIVE profile files? Live allow-listed profile files may be replaced; preserved originals are written under the restore dir first. The live SQLite database is never touched.`);
+      if (confirmed) confirmed = confirm(`Final confirmation for LIVE restore ${stagingId}: apply staged changes to the live profile now? Virtual snapshot files cannot be applied live and the security gate is re-checked.`);
+    } else {
+      confirmed = confirm(`Commit staged restore ${stagingId} to the controlled restore directory? Restored files and preserved originals are written there; live profile files are not changed.`);
+    }
+  } catch { confirmed = false; }
+  if (!confirmed) return false;
+  const body = target === 'live' ? { target: 'live', confirm: true } : { target: 'restore-dir' };
+  v7DataBusyStart(`commit:${stagingId}:${target}`);
+  let committed = null;
+  try {
+    const result = await post(`${V7_DATA.backupStaging}/${encodeURIComponent(stagingId)}/commit`, body);
+    if (!v7IsRecord(result) || result.committed !== true || result.stagingId !== stagingId) {
+      throw v7DataUnexpected('The runtime returned an unexpected commit payload.');
+    }
+    committed = result;
+    ui.actionNotice = `Restore committed (${stagingId}) to ${result.target}. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Restore commit').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-staging-commit' });
+  if (committed) {
+    ui.results.commit = committed;
+    ui.actionNotice = committed.target === 'live'
+      ? `Restore committed to live profile (${stagingId}): ${Array.isArray(committed.liveAppliedPaths) ? committed.liveAppliedPaths.length : 0} file(s) applied.`
+      : `Restore committed to restore dir (${stagingId}): ${Array.isArray(committed.restoredPaths) ? committed.restoredPaths.length : 0} file(s) restored. Live files untouched.`;
+    paintSettingsV7DataPanel();
+  }
+  return Boolean(committed);
+}
+async function discardV7DataStaging(stagingId) {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy || !stagingId) return false;
+  const staging = (Array.isArray(ui.backups.staging) ? ui.backups.staging : []).find((item) => item && item.stagingId === stagingId);
+  if (!staging) return v7DataFormError('That staging is not in the loaded staging list. Refresh to re-read staging.');
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(`Discard staging ${stagingId}? Its staging metadata and directory are removed. This cannot be undone.`); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  v7DataBusyStart(`discard:${stagingId}`);
+  let discarded = false;
+  try {
+    const result = await post(`${V7_DATA.backupStaging}/${encodeURIComponent(stagingId)}/discard`, {});
+    if (!v7IsRecord(result) || result.discarded !== true || result.stagingId !== stagingId) {
+      throw v7DataUnexpected('The runtime returned an unexpected discard payload.');
+    }
+    discarded = true;
+    ui.actionNotice = `Staging ${stagingId} discarded. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Staging discard').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-staging-discard' });
+  if (discarded) { ui.actionNotice = `Staging ${stagingId} discarded.`; paintSettingsV7DataPanel(); }
+  return discarded;
+}
+function v7DataRetentionPolicyFromForm() {
+  const f = settingsV7DataUi.retentionForm;
+  const policy = {};
+  const rawLast = String(f.keepLast ?? '').trim();
+  const rawDays = String(f.keepDays ?? '').trim();
+  if (!rawLast && !rawDays) return { error: 'Enter keepLast and/or keepDays before planning retention.' };
+  if (rawLast) {
+    if (!/^\d+$/.test(rawLast)) return { error: 'keepLast must be a positive integer.' };
+    const keepLast = Number(rawLast);
+    if (!Number.isSafeInteger(keepLast) || keepLast < 1) return { error: 'keepLast must be a positive integer.' };
+    policy.keepLast = keepLast;
+  }
+  if (rawDays) {
+    const keepDays = Number(rawDays);
+    if (!Number.isFinite(keepDays) || keepDays < 0) return { error: 'keepDays must be a finite non-negative number.' };
+    policy.keepDays = keepDays;
+  }
+  return { policy };
+}
+async function planV7DataRetention() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  const checked = v7DataRetentionPolicyFromForm();
+  if (checked.error) return v7DataFormError(checked.error);
+  const policy = checked.policy;
+  v7DataBusyStart('retention:plan');
+  let held = null;
+  try {
+    const result = await post(V7_DATA.backupRetentionPlan, policy);
+    if (!v7IsRecord(result) || !v7IsRecord(result.plan) || !Array.isArray(result.plan.keptIds) || !Array.isArray(result.plan.removedIds)) {
+      throw v7DataUnexpected('The runtime returned an unexpected retention plan payload.');
+    }
+    held = { policy, plan: result.plan, at: new Date().toISOString() };
+    ui.actionNotice = `Retention plan ready: ${result.plan.keptIds.length} kept, ${result.plan.removedIds.length} to remove. Nothing was deleted. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Retention plan').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-retention-plan' });
+  if (held) { ui.results.retentionPlan = held; ui.actionNotice = `Retention plan ready: ${held.plan.keptIds.length} kept, ${held.plan.removedIds.length} to remove. Nothing was deleted.`; paintSettingsV7DataPanel(); }
+  return Boolean(held);
+}
+async function applyV7DataRetention() {
+  const ui = settingsV7DataUi;
+  if (ui.loading || ui.busy) return false;
+  const held = ui.results.retentionPlan;
+  if (!v7IsRecord(held) || !v7IsRecord(held.policy) || !v7IsRecord(held.plan)) return v7DataFormError('Plan retention first; apply uses the exact policy shown in the plan.');
+  const removedIds = Array.isArray(held.plan.removedIds) ? held.plan.removedIds : [];
+  let confirmed = true;
+  try { if (typeof confirm === 'function') confirmed = confirm(`Apply retention now? This permanently deletes ${removedIds.length} archive file(s) and record(s)${removedIds.length ? `: ${removedIds.join(', ')}` : ''}. This cannot be undone.`); } catch { confirmed = false; }
+  if (!confirmed) return false;
+  const body = { ...held.policy, confirm: true };
+  v7DataBusyStart('retention:apply');
+  let applied = null;
+  try {
+    const result = await post(V7_DATA.backupRetentionApply, body);
+    if (!v7IsRecord(result) || result.applied !== true || !Array.isArray(result.removedIds)) {
+      throw v7DataUnexpected('The runtime returned an unexpected retention apply payload.');
+    }
+    applied = result;
+    ui.actionNotice = `Retention applied: ${result.removedIds.length} archive(s) removed. Re-reading the live backup state…`;
+  } catch (error) {
+    ui.actionError = v7DataUiError(error, 'Retention apply').message;
+  } finally { ui.busy = null; }
+  await loadSettingsV7Data({ reason: 'after-retention-apply' });
+  if (applied) {
+    const planned = [...removedIds].sort().join(', ');
+    const actual = [...applied.removedIds].sort().join(', ');
+    ui.actionNotice = `Retention applied: ${applied.removedIds.length} archive(s) removed${actual !== planned ? ' (removed set differed from the earlier plan)' : ''}. Kept ${Array.isArray(applied.keptIds) ? applied.keptIds.length : 0} archive(s).`;
+    paintSettingsV7DataPanel();
+  }
+  return Boolean(applied);
 }
 
 // ---------------------------------------------------------------------------
@@ -14735,6 +16038,7 @@ async function openAccountSettings() {
       if (result && !result.changed) renderSettings();
     }
     if (state.view === 'settings') loadSettingsV7({ reason: 'account-menu' }).catch(() => {});
+    if (state.view === 'settings') loadSettingsV7Data({ reason: 'account-menu' }).catch(() => {});
     const meta = viewMetaFor('settings'); setHeaderText(meta[0], meta[1]);
     a.settingsOpen = true;
   }
@@ -15787,10 +17091,20 @@ function handleViewClick(e) {
     if (t.id === 'v3-settings-nav-toggle') { toggleSettingsNavCompact(); return; }
     if (t.dataset && t.dataset.settingsNav) { selectSettingsNav(t.dataset.settingsNav); return; }
     if (t.dataset && t.dataset.v7SettingsNav) { selectSettingsNav(t.dataset.v7SettingsNav); return; }
+    if (t.dataset && t.dataset.v7DataNav) { selectSettingsNav(t.dataset.v7DataNav); return; }
     if (t.dataset && t.dataset.v7Refresh !== undefined) { refreshSettingsV7().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitSave !== undefined) { saveSettingsV7Limit().catch(() => {}); return; }
     if (t.dataset && t.dataset.v7LimitRemove) { removeSettingsV7Limit(t.dataset.v7LimitRemove).catch(() => {}); return; }
     if (t.dataset && t.dataset.v7HardwareProfile) { setSettingsV7HardwareProfile(t.dataset.v7HardwareProfile).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataRefresh !== undefined) { refreshSettingsV7Data().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataEntryAction) { v7DataEntryAction(t.dataset.v7dataEntryAction, t.dataset.v7dataEntryId).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataRebuild !== undefined) { rebuildV7DataContext().catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataBackupVerify) { verifyV7DataBackup(t.dataset.v7dataBackupVerify).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataBackupPreview) { previewV7DataBackup(t.dataset.v7dataBackupPreview).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataBackupStage) { stageV7DataBackup(t.dataset.v7dataBackupStage).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataStagingCommit) { commitV7DataStaging(t.dataset.v7dataStagingCommit, t.dataset.v7dataCommitTarget).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataStagingDiscard) { discardV7DataStaging(t.dataset.v7dataStagingDiscard).catch(() => {}); return; }
+    if (t.dataset && t.dataset.v7dataRetentionApply !== undefined) { applyV7DataRetention().catch(() => {}); return; }
     if (t.dataset && t.dataset.settingsGoto) { selectSettingsNav(t.dataset.settingsGoto); return; }
     if (t.id === 'v3-sync-local-models' || (t.dataset && t.dataset.modelsRefresh !== undefined)) { syncSettingsModels(); return; }
     if (t.dataset && t.dataset.modelToggle) { toggleSettingsModel(t.dataset.modelToggle); return; }
@@ -15828,6 +17142,7 @@ function handleViewClick(e) {
 function handleViewChange(e) {
   const t = e.target;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
+  if (state.view === 'settings' && handleSettingsV7DataChange(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t && handleSettingsModelsFilter(t)) return;
   if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
@@ -16310,6 +17625,7 @@ function bindStatic() {
   });
   viewEl.addEventListener('input', (e) => {
     if (state.view === 'settings' && handleSettingsV7FieldInput(e.target)) return;
+    if (state.view === 'settings' && handleSettingsV7DataFieldInput(e.target)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
@@ -16340,6 +17656,14 @@ function bindStatic() {
     if (state.view === 'settings' && e.target && e.target.id === 'v3-v7-limit-form') {
       if (typeof e.preventDefault === 'function') e.preventDefault();
       saveSettingsV7Limit().catch(() => {});
+    }
+    if (state.view === 'settings' && e.target) {
+      if (e.target.id === 'v3-v7data-entry-form') { if (typeof e.preventDefault === 'function') e.preventDefault(); createV7DataEntry().catch(() => {}); return; }
+      if (e.target.id === 'v3-v7data-policy-form') { if (typeof e.preventDefault === 'function') e.preventDefault(); saveV7DataPolicy().catch(() => {}); return; }
+      if (e.target.id === 'v3-v7data-retrieve-form') { if (typeof e.preventDefault === 'function') e.preventDefault(); retrieveV7DataContext().catch(() => {}); return; }
+      if (e.target.id === 'v3-v7data-summarize-form') { if (typeof e.preventDefault === 'function') e.preventDefault(); summarizeV7DataContext().catch(() => {}); return; }
+      if (e.target.id === 'v3-v7data-backup-form') { if (typeof e.preventDefault === 'function') e.preventDefault(); createV7DataBackup().catch(() => {}); return; }
+      if (e.target.id === 'v3-v7data-retention-form') { if (typeof e.preventDefault === 'function') e.preventDefault(); planV7DataRetention().catch(() => {}); return; }
     }
   });
   // Bundled plugin icon probe images: capture-phase load failures fall back to
