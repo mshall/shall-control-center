@@ -236,16 +236,73 @@ export class DurablePromptScheduler {
     };
   }
 
-  /** Requeue expired running leases and cancel queued rows already marked cancelled. */
+  /**
+   * Reconcile stale queue state after a crash or restart. Every statement is a
+   * conditional state transition, so calling this repeatedly (or concurrently
+   * with another scheduler) is idempotent and never claims work by itself.
+   *
+   * - tombstoned queued/waiting rows are deleted-queue tombstones that lost a
+   *   status transition; they are closed instead of being left claimable.
+   * - queued rows already flagged for cancellation become cancelled.
+   * - expired running leases are requeued only when cancellation was not
+   *   requested and the row is not tombstoned; cancelled rows are closed
+   *   rather than resurrected.
+   * - queued/waiting rows cannot own a live lease, so leftover lease fields
+   *   from a crashed writer are cleared (this also unblocks queue edits which
+   *   treat any lease_owner as claimed).
+   * - a pending send-now-next marker on a terminal/cancelled/tombstoned row is
+   *   stale and removed. Markers on queued/waiting rows are kept: the claim
+   *   ordering below honours them after a restart and clears them on claim.
+   *
+   * Returns the number of running rows requeued (existing API).
+   */
   recoverExpired() {
     const nowIso = iso(this.now());
+    const tombstonePresent = `(CASE WHEN json_valid(COALESCE(metadata_json,'{}'))
+      THEN json_extract(COALESCE(metadata_json,'{}'), '$.tombstone') END IS NOT NULL)`;
+    // A tombstone without a matching cancelled status is an inconsistent
+    // delete; it must never become claimable again.
+    this.db.prepare(`UPDATE prompt_runs
+      SET status = 'cancelled', cancel_requested = 1,
+          cancel_reason = COALESCE(cancel_reason, 'queue_deleted'),
+          completed_at = COALESCE(completed_at, ?), updated_at = ?,
+          lease_owner = NULL, lease_expires_at = NULL, heartbeat_at = NULL
+      WHERE status IN ('queued', 'waiting') AND ${tombstonePresent}`).run(nowIso, nowIso);
     this.db.prepare(`UPDATE prompt_runs
       SET status = 'cancelled', completed_at = COALESCE(completed_at, ?), updated_at = ?,
           lease_owner = NULL, lease_expires_at = NULL, heartbeat_at = NULL
       WHERE status = 'queued' AND cancel_requested = 1`).run(nowIso, nowIso);
+    // An expired owner that was already asked to cancel (or whose row was
+    // tombstoned) is finished as cancelled; requeueing it would resurrect
+    // cancelled work for one more dispatch window.
+    this.db.prepare(`UPDATE prompt_runs
+      SET status = 'cancelled', cancel_requested = 1,
+          cancel_reason = COALESCE(cancel_reason, CASE WHEN ${tombstonePresent} THEN 'queue_deleted' END),
+          completed_at = COALESCE(completed_at, ?), updated_at = ?,
+          lease_owner = NULL, lease_expires_at = NULL, heartbeat_at = NULL
+      WHERE status = 'running'
+        AND (lease_owner IS NULL OR lease_expires_at IS NULL OR lease_expires_at <= ?)
+        AND (cancel_requested = 1 OR ${tombstonePresent})`).run(nowIso, nowIso, nowIso);
     const recovered = this.db.prepare(`UPDATE prompt_runs
-      SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL, heartbeat_at = NULL, updated_at = ?
-      WHERE status = 'running' AND (lease_expires_at IS NULL OR lease_expires_at <= ?)`).run(nowIso, nowIso);
+      SET status = 'queued', completed_at = NULL,
+          lease_owner = NULL, lease_expires_at = NULL, heartbeat_at = NULL, updated_at = ?
+      WHERE status = 'running'
+        AND (lease_owner IS NULL OR lease_expires_at IS NULL OR lease_expires_at <= ?)
+        AND cancel_requested = 0 AND NOT ${tombstonePresent}`).run(nowIso, nowIso);
+    // A queued/waiting row is not owned by an in-flight worker. Clearing a
+    // stale lease is safe and idempotent; a real running row is never touched.
+    this.db.prepare(`UPDATE prompt_runs
+      SET lease_owner = NULL, lease_expires_at = NULL, heartbeat_at = NULL, updated_at = ?
+      WHERE status IN ('queued', 'waiting')
+        AND (lease_owner IS NOT NULL OR lease_expires_at IS NOT NULL OR heartbeat_at IS NOT NULL)`).run(nowIso);
+    // Pending "next" intent is only meaningful for queueable rows. Remove it
+    // from terminal/cancelled/tombstoned history so a later restore or reuse
+    // cannot inherit a stale priority jump.
+    this.db.prepare(`UPDATE prompt_runs
+      SET metadata_json = json_remove(metadata_json, '$.sendNowNext'), updated_at = ?
+      WHERE CASE WHEN json_valid(COALESCE(metadata_json,'{}'))
+                   THEN json_extract(metadata_json, '$.sendNowNext') END IS NOT NULL
+        AND (status NOT IN ('queued', 'waiting') OR cancel_requested = 1 OR ${tombstonePresent})`).run(nowIso);
     return Number(recovered.changes ?? 0);
   }
 
@@ -557,11 +614,23 @@ export class DurablePromptScheduler {
     try {
       // Least-recently-served project first inside each priority band. The
       // per-project running count gate prevents one project monopolizing slots.
+      // `sendNowGroom` is a synchronous send-now claim in progress (higher
+      // precedence than every queued item, including pending "next"). A
+      // `sendNowNext` marker is the durable POST /prompts/:id/send-now
+      // (onBusy:'next') intent already persisted in prompt_runs.metadata_json.
+      // Honouring it here makes "claim next when the lane frees" survive a
+      // process restart even when no in-memory watcher was re-armed. Multiple
+      // pending next markers are served in the order they were armed, then by
+      // the normal priority/fairness/insertion order. A tombstoned row is
+      // never claimed even if a stale writer left it in the queued state.
       const candidate = this.db.prepare(`
         SELECT r.id, r.project_id FROM prompt_runs r
         JOIN projects p ON p.id = r.project_id
         WHERE r.status = 'queued' AND r.cancel_requested = 0
+          AND r.lease_owner IS NULL
           AND (r.scheduled_for IS NULL OR r.scheduled_for <= ?)
+          AND NOT (CASE WHEN json_valid(COALESCE(r.metadata_json,'{}'))
+                        THEN json_extract(COALESCE(r.metadata_json,'{}'), '$.tombstone') END IS NOT NULL)
           AND NOT EXISTS (
             SELECT 1 FROM json_each(r.dependencies_json) dep
             JOIN prompt_runs d ON d.id = dep.value
@@ -571,6 +640,15 @@ export class DurablePromptScheduler {
                WHERE a.project_id = r.project_id AND a.status = 'running'
                  AND a.lease_expires_at IS NOT NULL AND a.lease_expires_at > ?) < ?
         ORDER BY
+          CASE
+            WHEN CASE WHEN json_valid(COALESCE(r.metadata_json,'{}'))
+                        THEN json_extract(COALESCE(r.metadata_json,'{}'), '$.sendNowGroom') END IS NOT NULL THEN 0
+            WHEN CASE WHEN json_valid(COALESCE(r.metadata_json,'{}'))
+                        THEN json_extract(COALESCE(r.metadata_json,'{}'), '$.sendNowNext') END IS NOT NULL THEN 1
+            ELSE 2
+          END,
+          COALESCE(CASE WHEN json_valid(COALESCE(r.metadata_json,'{}'))
+            THEN json_extract(COALESCE(r.metadata_json,'{}'), '$.sendNowNext.at') END, ''),
           CASE r.priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
           COALESCE(p.queue_last_dispatched_at, '') ASC,
           r.created_at ASC, r.rowid ASC
@@ -579,10 +657,20 @@ export class DurablePromptScheduler {
         this.db.exec('COMMIT');
         return null;
       }
+      // Clearing the pending-next marker in the same atomic UPDATE as the
+      // claim means a crash can never leave a claimed row with stale "next"
+      // intent, and the goal-aware worker's own clear becomes a no-op.
       const claimed = this.db.prepare(`UPDATE prompt_runs SET
           status = 'running', lease_owner = ?, lease_expires_at = ?, heartbeat_at = ?,
-          started_at = COALESCE(started_at, ?), attempts = attempts + 1, updated_at = ?
-        WHERE id = ? AND status = 'queued' AND cancel_requested = 0`).run(
+          started_at = COALESCE(started_at, ?), attempts = attempts + 1, updated_at = ?,
+          metadata_json = CASE
+            WHEN json_valid(COALESCE(metadata_json,'{}')) THEN
+              CASE WHEN json_extract(COALESCE(metadata_json,'{}'), '$.sendNowNext') IS NOT NULL
+                THEN json_remove(COALESCE(metadata_json,'{}'), '$.sendNowNext')
+                ELSE metadata_json END
+            ELSE metadata_json
+          END
+        WHERE id = ? AND status = 'queued' AND cancel_requested = 0 AND lease_owner IS NULL`).run(
         this.ownerId, leaseIso, nowIso, nowIso, nowIso, candidate.id,
       );
       if (Number(claimed.changes ?? 0) !== 1) { this.db.exec('ROLLBACK'); return null; }
