@@ -1,0 +1,765 @@
+{
+  "kind": "v65-real-model-queue-e2e",
+  "title": "V6.5 inline queue + Goals REAL-MODEL E2E — authenticated temp runtime + real scheduler + default runPromptRun → local Ollama qwen2.5:0.5b",
+  "status": "passed",
+  "ok": true,
+  "branch": "swarm/v65-real-model-queue",
+  "baseCommit": "edd7686",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v65-real-model-queue"
+  },
+  "startedAt": "2026-12-22T11:14:31.285Z",
+  "finishedAt": "2026-12-22T11:14:32.888Z",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "evidenceClass": "LIVE_LOCAL_OLLAMA (loopback only) + REAL DEFAULT runPromptRun WORKER + REAL DurablePromptScheduler + REAL AUTH GATE + GATED LOOPBACK IdP SESSION + TEMP_SQLITE + TEMP_DATA_DIR",
+  "configuration": {
+    "optInEnv": "SHALL_V65_REAL_MODEL_QUEUE_E2E=1",
+    "evidenceEnv": "SHALL_V65_REAL_MODEL_QUEUE_E2E_EVIDENCE (path override; default reports/evidence/v65-real-model-queue-e2e-2026-12-22.json)",
+    "model": "qwen2.5:0.5b",
+    "ollamaEndpoint": "http://127.0.0.1:11434",
+    "appOrigin": "http://127.0.0.1:43127",
+    "idp": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1 only for startLoopbackTestIdentityProvider; SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({authTestIdp}))",
+    "scheduler": {
+      "worker": "NOT overridden — default real runPromptRun",
+      "options": {
+        "pollMs": 100,
+        "leaseMs": 120000,
+        "heartbeatMs": 500,
+        "monitorMs": 25
+      },
+      "configuredConcurrency": "app defaults (SHALL_PROMPT_CONCURRENCY unset)"
+    },
+    "injection": "none for the worker, scheduler, Ollama chat call, model or provider; only the public createApp({authTestIdp}) seam is used for the gated loopback IdP",
+    "storage": "temp SQLite file under mkdtemp + temp dataDir; owner dataDir untouched",
+    "promptMode": "ask (conversational read-only path; never execute/autonomous)",
+    "promptText": "Reply with the single word: pong",
+    "goalCriterion": {
+      "id": "c1",
+      "text": "The local model produces a non-empty reply to the tiny prompt",
+      "weight": 1
+    },
+    "env": {
+      "SHALL_AUTH_TEST_IDP": "1",
+      "SHALL_AUTH_TEST_DATA": "1",
+      "SHALL_GOOGLE_CLIENT_ID": "gated test client id",
+      "SHALL_GOOGLE_REDIRECT_URI": "http://127.0.0.1:43127/api/v1/auth/google/callback",
+      "SHALL_AUTH_COOKIE_SECURE": null,
+      "NODE_ENV": null,
+      "SHALL_RELEASE": null,
+      "SHALL_CHANNEL": null,
+      "SHALL_API_TOKEN": null,
+      "SHALL_OLLAMA_URL": null,
+      "SHALL_RESOURCE_PROFILE_AWARE": null,
+      "SHALL_MODEL_RELEASE_ENABLED": null
+    }
+  },
+  "preflight": {
+    "ollamaEndpoint": "http://127.0.0.1:11434",
+    "ps": [],
+    "psModelNames": [],
+    "tagsModelNames": [
+      "gpt-oss:20b",
+      "qwen2.5-coder:7b",
+      "qwen2.5:0.5b",
+      "qwen3-coder:30b"
+    ],
+    "targetInstalled": true,
+    "targetRunning": false,
+    "otherRunningModels": [],
+    "hostFacts": {
+      "platform": "darwin",
+      "sampledAt": "2026-12-22T11:14:31.286Z",
+      "power": {
+        "onAc": true,
+        "source": "ac",
+        "lowPowerMode": false
+      },
+      "battery": {
+        "present": true,
+        "percent": 100,
+        "charging": false
+      },
+      "thermal": "nominal",
+      "loadAverage1m": 5.58,
+      "memoryPressure": {
+        "level": "normal",
+        "code": 1,
+        "source": "kern.memorystatus_vm_pressure_level"
+      },
+      "swapUsedBytes": 15247930818.56,
+      "swapTotalBytes": 16106127360,
+      "diskFreeBytes": 231725338624,
+      "limitations": []
+    }
+  },
+  "auth": {
+    "authConfigured": true,
+    "bootstrapOwner": {
+      "email": "v65-real-model-queue-e2e@shall.test",
+      "displayName": "V65 Real Model Queue E2E Owner",
+      "isBootstrap": true,
+      "linkedAccountId": "acc_u_23b59a09f036d9a9",
+      "linkedIdempotent": false
+    },
+    "signIn": {
+      "startStatus": 200,
+      "authorizeStatus": 302,
+      "callbackStatus": 302,
+      "callbackLocation": "/v3",
+      "bindingCookiePresent": true,
+      "sessionCookie": {
+        "present": true,
+        "httpOnly": true,
+        "sameSiteStrict": true,
+        "pathRoot": true,
+        "valueLengthAtLeast32": true
+      }
+    },
+    "authStatus": {
+      "configured": true,
+      "testMode": true,
+      "signedIn": true
+    },
+    "me": {
+      "signedIn": true,
+      "principalUserId": "u_23b59a09f036d9a9",
+      "principalIsOwner": true,
+      "roles": [
+        "org_owner"
+      ],
+      "identityProvider": "google",
+      "identitySubject": "google-sub-w193-real-model-owner",
+      "identityIssuer": "https://accounts.google.com",
+      "sessionTokenAbsentFromResponse": true
+    },
+    "unauthenticatedApi": {
+      "path": "/api/v1/goals",
+      "method": "GET",
+      "status": 401,
+      "code": "auth/not-signed-in"
+    },
+    "loopbackIdp": {
+      "origin": "http://127.0.0.1:55132",
+      "testOnly": true,
+      "requestCount": 2,
+      "requestLog": {
+        "GET /o/oauth2/v2/auth code_issued": 1,
+        "POST /token token_issued": 1
+      }
+    },
+    "sessionCookieValueNotRecorded": true
+  },
+  "modelSync": {
+    "httpStatus": 200,
+    "synced": 4,
+    "inserted": 4,
+    "updated": 0,
+    "allModels": [
+      {
+        "id": "m_7c0e6bc9",
+        "identifier": "gpt-oss:20b",
+        "lifecycle": "active"
+      },
+      {
+        "id": "m_c7ab4bee",
+        "identifier": "qwen2.5-coder:7b",
+        "lifecycle": "active"
+      },
+      {
+        "id": "m_97fd20a6",
+        "identifier": "qwen2.5:0.5b",
+        "lifecycle": "active"
+      },
+      {
+        "id": "m_95ee443e",
+        "identifier": "qwen3-coder:30b",
+        "lifecycle": "active"
+      }
+    ],
+    "target": {
+      "id": "m_97fd20a6",
+      "identifier": "qwen2.5:0.5b",
+      "lifecycle": "active"
+    },
+    "note": "POST /api/v1/models/sync-local → app ollamaRuntime.listInstalledModels() → real /api/tags; no install/pull route called"
+  },
+  "project": {
+    "id": "p_ccde3afb",
+    "name": "V6.5 Real Model Queue E2E",
+    "workspaceId": "w_064c4e44ea8fea0c",
+    "httpStatus": 201
+  },
+  "goalBefore": {
+    "httpStatus": 201,
+    "goal": {
+      "id": "goal_e5b33879e1ad7c7132",
+      "state": "draft",
+      "stateLabel": "Draft",
+      "title": "V6.5 real-model queue goal",
+      "priority": "normal",
+      "isDone": false,
+      "dispatchFrozen": false,
+      "roundGuard": {
+        "maxRounds": 25,
+        "roundsUsed": 0,
+        "remaining": 25,
+        "exhausted": false
+      },
+      "progress": {
+        "assessing": false,
+        "percent": 0,
+        "verifiedWeight": 0,
+        "totalWeight": 1,
+        "criteriaVerified": 0,
+        "criteriaTotal": 1
+      },
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "The local model produces a non-empty reply to the tiny prompt",
+          "weight": 1,
+          "status": "unverified"
+        }
+      ],
+      "dispatch": {
+        "allowed": false,
+        "reasons": [
+          {
+            "code": "goal_not_active",
+            "message": "goal is draft; only an active goal may dispatch",
+            "state": "draft"
+          }
+        ]
+      },
+      "revision": {
+        "number": 1,
+        "hashPrefix": "04702abe0f8e"
+      }
+    }
+  },
+  "goalActivate": {
+    "httpStatus": 200,
+    "state": "active",
+    "releasedPromptCount": 0,
+    "dispatch": {
+      "allowed": true,
+      "reasons": []
+    },
+    "goal": {
+      "id": "goal_e5b33879e1ad7c7132",
+      "state": "active",
+      "stateLabel": "Active",
+      "title": "V6.5 real-model queue goal",
+      "priority": "normal",
+      "isDone": false,
+      "dispatchFrozen": false,
+      "roundGuard": {
+        "maxRounds": 25,
+        "roundsUsed": 0,
+        "remaining": 25,
+        "exhausted": false
+      },
+      "progress": {
+        "assessing": false,
+        "percent": 0,
+        "verifiedWeight": 0,
+        "totalWeight": 1,
+        "criteriaVerified": 0,
+        "criteriaTotal": 1
+      },
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "The local model produces a non-empty reply to the tiny prompt",
+          "weight": 1,
+          "status": "unverified"
+        }
+      ],
+      "dispatch": {
+        "allowed": true,
+        "reasons": []
+      },
+      "revision": {
+        "number": 1,
+        "hashPrefix": "04702abe0f8e"
+      }
+    }
+  },
+  "promptBefore": {
+    "id": "pr_1133e0c9",
+    "status": "queued",
+    "mode": "ask",
+    "permissionMode": "auto",
+    "requestedModelId": "m_97fd20a6",
+    "queuePosition": 1,
+    "goals": [
+      {
+        "id": "goal_e5b33879e1ad7c7132",
+        "title": "V6.5 real-model queue goal",
+        "state": "active",
+        "attachmentId": "gatt_b82d2d77bc0e138d47",
+        "roundGuard": {
+          "maxRounds": 25,
+          "roundsUsed": 0,
+          "remaining": 25,
+          "exhausted": false
+        },
+        "progress": {
+          "assessing": false,
+          "percent": 0,
+          "verifiedWeight": 0,
+          "totalWeight": 1,
+          "criteriaVerified": 0,
+          "criteriaTotal": 1
+        }
+      }
+    ],
+    "goalId": "goal_e5b33879e1ad7c7132",
+    "capacity": {
+      "type": "local_model",
+      "identifier": "qwen2.5:0.5b",
+      "modelId": "m_97fd20a6",
+      "modelIdentifier": "qwen2.5:0.5b",
+      "explicit": true
+    },
+    "detail": {
+      "status": "queued",
+      "attempts": 0,
+      "outputText": null,
+      "model": null,
+      "steps": [
+        {
+          "ts": "2026-12-22T11:14:31.556Z",
+          "label": "Queued",
+          "detail": "explicit project p_ccde3afb · mode ask · permission auto · model explicit · priority medium"
+        }
+      ],
+      "blockedReasons": []
+    }
+  },
+  "scheduler": {
+    "beforeStart": {
+      "started": false,
+      "stopping": false,
+      "active": 0,
+      "concurrency": 2,
+      "effectiveConcurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 100
+    },
+    "afterStart": {
+      "started": true,
+      "stopping": false,
+      "active": 0,
+      "concurrency": 2,
+      "effectiveConcurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 100
+    },
+    "afterRun": {
+      "started": true,
+      "stopping": false,
+      "active": 0,
+      "concurrency": 2,
+      "effectiveConcurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 100
+    },
+    "idle": true,
+    "transitionsObservedByPolling": [
+      {
+        "at": "2026-12-22T11:14:31.559Z",
+        "status": "queued",
+        "attempts": 0,
+        "schedulerActive": 0
+      },
+      {
+        "at": "2026-12-22T11:14:31.612Z",
+        "status": "running",
+        "attempts": 1,
+        "schedulerActive": 1
+      },
+      {
+        "at": "2026-12-22T11:14:32.418Z",
+        "status": "completed",
+        "attempts": 1,
+        "schedulerActive": 0
+      }
+    ]
+  },
+  "run": {
+    "durationMs": 861,
+    "startedAt": "2026-12-22T11:14:31.557Z",
+    "completedAt": "2026-12-22T11:14:32.411Z",
+    "observedStatuses": [
+      "queued",
+      "running",
+      "completed"
+    ],
+    "attempts": 1,
+    "claimedOnce": true,
+    "status": "completed",
+    "error": null,
+    "model": "qwen2.5:0.5b",
+    "provider": null,
+    "outputText": "Pong!",
+    "outputChars": 5,
+    "outputTrimmedChars": 5,
+    "outputSha256": "3289e67adf7e25df3415cdbf8526352b57262c96938768527a22b92a783d2127",
+    "outputContainsRequestedToken": true,
+    "outputEqualsPrompt": false,
+    "leaseOwnerAfter": null,
+    "startedAtColumn": "2026-12-22T11:14:31.559Z",
+    "completedAtColumn": "2026-12-22T11:14:32.411Z",
+    "workItemId": null,
+    "mode": "ask",
+    "permissionMode": "auto",
+    "requestedModelId": "m_97fd20a6",
+    "capacity": {
+      "type": "local_model",
+      "identifier": "qwen2.5:0.5b",
+      "modelId": "m_97fd20a6",
+      "modelIdentifier": "qwen2.5:0.5b",
+      "explicit": true
+    },
+    "steps": [
+      {
+        "ts": "2026-12-22T11:14:31.556Z",
+        "label": "Queued",
+        "detail": "explicit project p_ccde3afb · mode ask · permission auto · model explicit · priority medium"
+      },
+      {
+        "ts": "2026-12-22T11:14:31.560Z",
+        "label": "Goal dispatch claimed",
+        "detail": "goal goal_e5b33879e1ad7c7132 · round 1/25"
+      },
+      {
+        "ts": "2026-12-22T11:14:31.561Z",
+        "label": "Prompt received",
+        "detail": "32 chars · priority medium · mode ask · permission auto"
+      },
+      {
+        "ts": "2026-12-22T11:14:31.561Z",
+        "label": "Context",
+        "detail": "project p_ccde3afb · repository none · execution ex_8a6af03e-8e17-480c-83a1-f68e1eb5dfb0"
+      },
+      {
+        "ts": "2026-12-22T11:14:31.561Z",
+        "label": "Classification",
+        "detail": "INTERNAL · allowed"
+      },
+      {
+        "ts": "2026-12-22T11:14:31.562Z",
+        "label": "Dispatch",
+        "detail": "local conversational model \"qwen2.5:0.5b\" via Ollama chat (read-only)"
+      },
+      {
+        "ts": "2026-12-22T11:14:32.411Z",
+        "label": "Answered",
+        "detail": "0.848s · 5 chars · no work item created"
+      }
+    ],
+    "stepLabels": [
+      "Queued",
+      "Goal dispatch claimed",
+      "Prompt received",
+      "Context",
+      "Classification",
+      "Dispatch",
+      "Answered"
+    ],
+    "workItemsInProject": 0,
+    "promptRowsInProject": 1,
+    "noSecondClaimAfterMs": 400,
+    "stillCompletedAfterWait": true
+  },
+  "promptAfter": {
+    "id": "pr_1133e0c9",
+    "status": "completed",
+    "mode": "ask",
+    "requestedModelId": "m_97fd20a6",
+    "queuePosition": null,
+    "goals": [
+      {
+        "id": "goal_e5b33879e1ad7c7132",
+        "title": "V6.5 real-model queue goal",
+        "state": "active",
+        "attachmentId": "gatt_b82d2d77bc0e138d47",
+        "roundGuard": {
+          "maxRounds": 25,
+          "roundsUsed": 1,
+          "remaining": 24,
+          "exhausted": false
+        },
+        "progress": {
+          "assessing": false,
+          "percent": 0,
+          "verifiedWeight": 0,
+          "totalWeight": 1,
+          "criteriaVerified": 0,
+          "criteriaTotal": 1
+        }
+      }
+    ],
+    "goalId": "goal_e5b33879e1ad7c7132",
+    "detail": {
+      "status": "completed",
+      "attempts": 1,
+      "model": "qwen2.5:0.5b",
+      "provider": null,
+      "error": null,
+      "outputText": "Pong!",
+      "outputChars": 5,
+      "workItemId": null,
+      "modelRecorded": "qwen2.5:0.5b",
+      "leaseOwner": null,
+      "completedAt": "2026-12-22T11:14:32.411Z",
+      "steps": [
+        {
+          "ts": "2026-12-22T11:14:31.556Z",
+          "label": "Queued",
+          "detail": "explicit project p_ccde3afb · mode ask · permission auto · model explicit · priority medium"
+        },
+        {
+          "ts": "2026-12-22T11:14:31.560Z",
+          "label": "Goal dispatch claimed",
+          "detail": "goal goal_e5b33879e1ad7c7132 · round 1/25"
+        },
+        {
+          "ts": "2026-12-22T11:14:31.561Z",
+          "label": "Prompt received",
+          "detail": "32 chars · priority medium · mode ask · permission auto"
+        },
+        {
+          "ts": "2026-12-22T11:14:31.561Z",
+          "label": "Context",
+          "detail": "project p_ccde3afb · repository none · execution ex_8a6af03e-8e17-480c-83a1-f68e1eb5dfb0"
+        },
+        {
+          "ts": "2026-12-22T11:14:31.561Z",
+          "label": "Classification",
+          "detail": "INTERNAL · allowed"
+        },
+        {
+          "ts": "2026-12-22T11:14:31.562Z",
+          "label": "Dispatch",
+          "detail": "local conversational model \"qwen2.5:0.5b\" via Ollama chat (read-only)"
+        },
+        {
+          "ts": "2026-12-22T11:14:32.411Z",
+          "label": "Answered",
+          "detail": "0.848s · 5 chars · no work item created"
+        }
+      ]
+    }
+  },
+  "goalAfterRun": {
+    "httpStatus": 200,
+    "goal": {
+      "id": "goal_e5b33879e1ad7c7132",
+      "state": "active",
+      "stateLabel": "Active",
+      "title": "V6.5 real-model queue goal",
+      "priority": "normal",
+      "isDone": false,
+      "dispatchFrozen": false,
+      "roundGuard": {
+        "maxRounds": 25,
+        "roundsUsed": 1,
+        "remaining": 24,
+        "exhausted": false
+      },
+      "progress": {
+        "assessing": false,
+        "percent": 0,
+        "verifiedWeight": 0,
+        "totalWeight": 1,
+        "criteriaVerified": 0,
+        "criteriaTotal": 1
+      },
+      "criteria": [
+        {
+          "id": "c1",
+          "text": "The local model produces a non-empty reply to the tiny prompt",
+          "weight": 1,
+          "status": "unverified"
+        }
+      ],
+      "dispatch": {
+        "allowed": true,
+        "reasons": []
+      },
+      "revision": {
+        "number": 1,
+        "hashPrefix": "04702abe0f8e"
+      }
+    }
+  },
+  "goalHistory": {
+    "httpStatus": 200,
+    "eventTypes": [
+      "created",
+      "activated",
+      "attached",
+      "dispatch_claimed"
+    ],
+    "dispatchClaimedEvents": [
+      {
+        "type": "dispatch_claimed",
+        "actorUserId": "u_23b59a09f036d9a9",
+        "createdAt": "2026-12-22T11:14:31.560Z",
+        "detail": {
+          "goalId": "goal_e5b33879e1ad7c7132",
+          "workspaceId": "w_064c4e44ea8fea0c",
+          "kind": "dispatch",
+          "resultKey": null,
+          "promptRunId": "pr_1133e0c9",
+          "round": 1,
+          "maxRounds": 25
+        }
+      }
+    ],
+    "eventCount": 4
+  },
+  "goalProgressAfterVerify": {
+    "httpStatus": 200,
+    "state": "active",
+    "isDone": false,
+    "progress": {
+      "assessing": false,
+      "percent": 100,
+      "verifiedWeight": 1,
+      "totalWeight": 1,
+      "criteriaVerified": 1,
+      "criteriaTotal": 1
+    },
+    "roundGuard": {
+      "maxRounds": 25,
+      "roundsUsed": 1,
+      "remaining": 24,
+      "exhausted": false
+    },
+    "proof": {
+      "evidenceCount": 1,
+      "verificationCount": 1,
+      "verifications": [
+        {
+          "id": "gver_dbd832155b3e8916bc",
+          "criterionId": "c1",
+          "criterionHash": "f38d85bd4c871e49cd2ae5b76ad96d44cfea5ca6f45f592d69437ecf5be7fe4a",
+          "revisionNumber": 1,
+          "verdict": "verified",
+          "evidenceId": "gevid_1ced9a34fc79b93610",
+          "verifiedBy": "u_23b59a09f036d9a9",
+          "note": "Test-attested owner verification of the real local model output_text (explicit /evidence + /verify calls; not automatic model self-certification).",
+          "createdAt": "2026-12-22T11:14:32.840Z"
+        }
+      ]
+    },
+    "note": "Automatic progress after the model run was 0%; 100% was reached only through the explicit evidence + verified verdict above."
+  },
+  "goalEvidence": {
+    "httpStatus": 201,
+    "id": "gevid_1ced9a34fc79b93610",
+    "criterionId": "c1",
+    "kind": "output",
+    "title": "qwen2.5:0.5b output from prompt pr_1133e0c9",
+    "locator": "prompt_run:pr_1133e0c9",
+    "digest": "sha256:3289e67adf7e25df3415cdbf8526352b57262c96938768527a22b92a783d2127",
+    "summary": "Pong!"
+  },
+  "goalVerify": {
+    "httpStatus": 200,
+    "criterionId": "c1",
+    "evidenceId": "gevid_1ced9a34fc79b93610",
+    "verdict": "verified",
+    "state": "active",
+    "roundGuard": {
+      "maxRounds": 25,
+      "roundsUsed": 1,
+      "remaining": 24,
+      "exhausted": false
+    },
+    "progress": {
+      "assessing": false,
+      "percent": 100,
+      "verifiedWeight": 1,
+      "totalWeight": 1,
+      "criteriaVerified": 1,
+      "criteriaTotal": 1
+    }
+  },
+  "promptScopeEvents": {
+    "httpStatus": 200,
+    "events": [],
+    "note": "GET /api/v1/prompts/:id/events is the progress-scope event feed (acceptance criteria); this prompt had no prompt-level criteria, so it is empty. The real run timeline is steps_json above + the Goal history dispatch_claimed event."
+  },
+  "ollamaAfterRun": {
+    "observedAt": "2026-12-22T11:14:32.844Z",
+    "psModelNames": [
+      "qwen2.5:0.5b"
+    ],
+    "ps": [
+      {
+        "name": "qwen2.5:0.5b",
+        "sizeBytes": 693874195,
+        "sizeVram": 693874195,
+        "expiresAt": "2026-12-22T15:19:32.409984+04:00",
+        "contextWindow": 16384
+      }
+    ],
+    "targetResidentAfterRun": true,
+    "targetContextWindow": 16384,
+    "otherRunningModels": [],
+    "note": "not asserted: the default chat request uses Ollama keep-alive; residency is cleaned up in finally. The \"Dispatch ... Ollama chat\" step + this post-run /api/ps observation show the real local model was loaded."
+  },
+  "cleanup": {
+    "attempted": true,
+    "model": "qwen2.5:0.5b",
+    "targetWasRunningBeforeTest": false,
+    "schedulerStopped": true,
+    "unloadAttempted": true,
+    "unloadOk": true,
+    "unloadError": null,
+    "targetListedAfterUnload": false,
+    "tagsAfterNames": [
+      "gpt-oss:20b",
+      "qwen2.5-coder:7b",
+      "qwen2.5:0.5b",
+      "qwen3-coder:30b"
+    ],
+    "targetStillInstalled": true,
+    "otherRunningModelsStillRunning": [],
+    "tempDirRemoved": true,
+    "envRestored": true,
+    "schedulerStopResult": {
+      "settled": true,
+      "active": 0
+    },
+    "unloadResult": {
+      "name": "qwen2.5:0.5b",
+      "reached": true,
+      "done": true,
+      "doneReason": "unload",
+      "keepAlive": 0
+    },
+    "psModelNamesAfter": [],
+    "installedSetUnchanged": true,
+    "dbClosed": true,
+    "idpClosed": true
+  },
+  "defectsFound": [],
+  "limits": [
+    "Single live run on this Mac against the local Ollama HTTP API (127.0.0.1:11434 only). No external network, no pull/download/install/delete.",
+    "Only the pre-installed tiny model qwen2.5:0.5b is touched: it is loaded implicitly by the default chat call and its warm residency is unloaded in cleanup via the existing createOllamaRuntimeClient().unloadModel (POST /api/generate keep_alive:0). No removeModel call is made.",
+    "The prompt is conversational mode \"ask\", so the default runPromptRun uses its read-only Ollama chat path. No execute/autonomous coding agent, tool call, work item, execution directory, git or shell is involved.",
+    "The Goal acceptance criterion is verified by an EXPLICIT test-attested owner verdict through the real /evidence and /verify HTTP routes (kind \"output\", digest of output_text). Goal progress is evidence-verified and does NOT advance automatically from prompt completion: it stayed 0% after the model run and reached 100% only after that explicit verification.",
+    "The gated loopback test IdP is a test seam (SHALL_AUTH_TEST_IDP/SHALL_AUTH_TEST_DATA/createApp({authTestIdp})); it is not Google and no real credential or Keychain was touched. Identity↔owner linking uses the existing AccountMigrationService test-verified identity hook.",
+    "The app is driven in-process through Hono app.request (no listening HTTP port); the gated IdP is the only loopback listener. No browser/UI is exercised.",
+    "One host sample at preflight (power/battery/thermal/kernel memory pressure/load/swap) is point-in-time and not pinned. The host guard refuses critical memory pressure or thermal state; warning/normal states proceed and are recorded.",
+    "Output is asserted non-empty and its length equals the default worker \"Answered ... N chars\" step; whether it contains the requested token is recorded as an observation, not a hard assertion (a tiny 0.5b model is not a deterministic fixture)."
+  ]
+}
