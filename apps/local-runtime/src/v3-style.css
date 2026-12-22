@@ -1544,3 +1544,39 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   .v7rt-form .btn, [data-v7rt-section] .v7-toolbar .btn, [data-v7rt-section] .v7-row .btn { min-height: 38px; }
   .v7rt-json { font-size: 11px; }
 }
+
+/* V7.1 P0-12 Autonomy Qualification — additive on-demand section inside the
+   existing V7 Controls card. Theme tokens only (no fixed colours, no external
+   assets); long ids/notes wrap and forms collapse to one column on phones. */
+.v7q { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.v7q-detail, .v7q-status, .v7q-elapsed, .v7q-summary, .v7q-start, .v7q-detail-head { display: grid; gap: 8px; min-width: 0; }
+.v7q-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.v7q-window, .v7q-item, .v7q-plan { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.v7q-plan-selected { border-color: var(--accent); }
+.v7q-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.v7q-actions .btn { min-width: 0; min-height: 30px; }
+.v7q-actions .muted { flex: 1 1 200px; min-width: 0; }
+.v7q-check { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; font-weight: 400; overflow-wrap: anywhere; font-size: 12px; }
+.v7q-check input[type="checkbox"] { flex: 0 0 auto; }
+.v7q-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 10px; align-items: end; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2); min-width: 0; }
+.v7q-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 10px; align-items: end; min-width: 0; }
+.v7q-wide { grid-column: 1 / -1; }
+.v7q-form .input, .v7q-form .select, .v7q-detail .input, .v7q-detail .select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.v7q-condition { font-size: 12.5px; line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
+.v7q-remedy { border-inline-start: 3px solid var(--accent); padding: 3px 0 3px 8px; margin-top: 3px; font-size: 12.5px; overflow-wrap: anywhere; }
+.v7q-note { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.v7q-bars { display: grid; gap: 5px; min-width: 0; }
+.v7q-bar-row { display: grid; gap: 2px; min-width: 0; }
+.v7q-bar { height: 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); overflow: hidden; min-width: 0; }
+.v7q-bar > span { display: block; height: 100%; background: var(--accent); min-width: 0; }
+.v7q code { overflow-wrap: anywhere; word-break: break-word; }
+.v7q h4, .v7q h5 { overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .v7q-form, .v7q-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .v7q-actions .btn, .v7q-form .btn { min-height: 38px; }
+  .v7q-actions { align-items: stretch; }
+  .v7q .v7-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  .v7q .v7-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+}
