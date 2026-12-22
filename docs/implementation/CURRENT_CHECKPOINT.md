@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-308 - Night Shift real prompt execution + B2.2 provider update/rollback core; 2447 tests
+
+**Status: active; full suite 2447/2403/0/44; no workers.**
+
+- w255 merged (916f07e/7686752): nightShiftExecutor.js + app.js SHALL_NIGHT_SHIFT_EXECUTOR=1 default off; owner POST /api/v1/v7/night-shift/execute {limit} transactional tick -> controller tick/dispatchNext -> materialize approved non-forbidden tasks as real ask/auto prompts stable commandId ns:<sessionId>:<taskId>:<attempt>, scheduler worker wrapper/reconcile; stop/window expiry/budget/parallelism/ws write scopes/purchase/production forbidden by controller; unknown cost blocks paid dispatch until resolved; unknown-cost resolve route; stop cancels queued/waiting prompts, active prompt marked checkpoint no kill; 12 tests temp SQLite 67 migrations/idp; limits no tool sandbox beyond ask/auto, unknown cost omitted not zero, no kill, no separate pause verb, session budget separate from budgetLedger, single writer, opt-in timer, no UI. w256 merged (7e8ba56/cb20eb2): providerUpdates.js pure update eligibility/staged apply/smoke/switch/commit/retention/rollback/interrupted resume core (28 tests); no network/install/wiring. Full suite green; artifacts at 0946eb3 predate these two.
+
 ## CP-2026-12-22-307 - Owner mobile-command inbox executes submit_prompt once safely; full suite 2407 tests
 
 **Status: active; full suite 2407/2363/0/44; secret scan passed 1319 files 0 findings; no workers.**
