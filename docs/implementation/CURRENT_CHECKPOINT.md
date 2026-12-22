@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-277 — Round 79: per-execution scrub/isolation merged; 1940 tests green; waiting on restart recovery E2E
+
+**Status: goal round 79; V6.5/V6.4 active; 5/40 live verified; real Google unverified; desktop locked (CUA).**
+
+- Merged w176 (`2a4f935`): scrubbed per-execution env for shared/non-owner, per-execution HOME/TMPDIR/XDG 0700, legacy owner inherited, passed runner/codingAgent/git evidence, context cannot inject env; 4 tests pass. Full suite **1940 tests, 1914 pass, 0 fail, 26 skipped**. w177 combined restart recovery test still running; no pause.
+
 ## CP-2026-12-22-276 — Round 78: CUA desktop locked; native click/notification/screen-reader verification still unobserved
 
 **Status: goal round 78; V6.5/V6.4 active; 5/40 live verified; real Google unverified; desktop locked (sessionLocked true) screenRecording false.**
