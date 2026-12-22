@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-267 — Round 69: spec approval actor model + final DMG + 23/23 opt-in sweep; 1869 tests
+
+**Status: goal round 69; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w155 (`9b94295`): principal-aware spec APPROVE via w58 project approve, session userId recorded approved_by/changed_by, roles matrix, read/write share denied, foreign 404, body actor/approval ignored, legacy owner sentinel unchanged; 4 new tests + specs 4. Updated old owner-only APPROVE assertion.
+- Merged w156 final DMG at 0933435 (Stable ca2693b0…, Dev 43234450…; 1447 files/30 links/65 migrations; ad-hoc; no GUI smoke exact).
+- Merged w157 sweep at 0933435: 23 gates + probe 24/24 pass, 49/49 tests, 149 screenshots; offline outbox new gate pass; model-release-live qwen2.5:0.5b loaded/released cleanup; npm test 1878/1853/0/25; no defects. Full suite first run transient benchmark 67 vs100 under parallel load; standalone 11/11 + immediate rerun **1869 tests, 1844 pass, 0 fail, 25 skipped**. No active workers.
+
 ## CP-2026-12-22-266 — Round 68: live offline outbox E2E + 22/22 opt-in sweep; 1865 tests
 
 **Status: goal round 68; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
