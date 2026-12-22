@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-309 - Hardware Intelligence idle-model unload wiring opt-in; 2459 tests
+
+**Status: active; full suite 2459/2415/0/44; no workers.**
+
+- w259 merged (5c61e03/4f97c92): SHALL_V7_HARDWARE_UNLOAD=1 / createApp v7HardwareUnload default OFF; timeout env default 5000 clamp 1..60000, cooldown default 30000 exponential failure capped 10min. Uses runHardwareIntelligenceCycle with real ollamaRuntime.unloadModel(name) only, requires complete non-failSafe facts + modelResidency available, refreshes/revalidates freshest loadedModels before call; only managed proven-idle not busy/pinned/loading; never delete/pull/kill. Persists hardware.unloads + awaitingUnload in v7.runtime.state.v1; audit v7.model_unload_requested/_unloaded/_failed/_skipped; owner status hardware.release; triggers evaluate/profile/admission tick/v7 watchdog tick only flag; no real model unloaded in tests; 12 tests. Limits fixture only no real Ollama unload; timeout stops waiting not HTTP; ownership process-local allow-list (restart without allowlist marker never unloads); busy in-process + /api/ps hints small race; no separate cadence/UI; single-process KV. Full suite green; installed apps rebuild pending latest.
+
 ## CP-2026-12-22-308 - Night Shift real prompt execution + B2.2 provider update/rollback core; 2447 tests
 
 **Status: active; full suite 2447/2403/0/44; no workers.**
