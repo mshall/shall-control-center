@@ -38,6 +38,13 @@ export const UPDATE_CENTER_CHANNELS = Object.freeze(['stable', 'beta', 'developm
 export const UPDATE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', development: 'Development' });
 export const UPDATE_CENTER_AUTO_INSTALL_SUPPORTED = false;
 
+// V6.4 §8 D08 — the shipped content updater refuses macOS app-bundle shapes
+// (guard `appBundleSafety`, code `unsupported_app_bundle`): there is no signed
+// app-bundle updater in this build. This exact owner-facing sentence must stay
+// byte-identical to what the Settings → Updates & Versions UI shows.
+export const APP_BUNDLE_DISABLED_STATEMENT = 'App bundle updates are disabled in this build — a signed app-bundle updater is required';
+export const APP_BUNDLE_REQUIRED_CAPABILITY = 'signed_app_bundle_updater';
+
 // Registry-compatible descriptors for the lead to paste into settingsRegistry.js.
 // Nothing here is registered automatically (settingsRegistry.js is out of scope).
 export const UPDATE_CENTER_SETTINGS_SECTION = Object.freeze({
@@ -192,6 +199,7 @@ const CODE_HELP = Object.freeze({
   payload_too_large: 'The candidate payload is larger than the allowed limit.',
   unsafe_artifact_target: 'A candidate artifact target path is unsafe or uses a disallowed extension.',
   unsafe_artifact_path: 'A candidate artifact source path is unsafe.',
+  unsupported_app_bundle: `${APP_BUNDLE_DISABLED_STATEMENT}. This content updater cannot verify or re-sign a macOS app bundle, so the update was refused before consent or any file change.`,
   duplicate_artifact_target: 'Two candidate artifacts target the same path.',
   duplicate_artifact_path: 'Two candidate artifacts use the same source path.',
   too_many_artifacts: 'The candidate lists too many artifacts.',
@@ -260,6 +268,7 @@ const GATE_LABELS = Object.freeze({
   disk: 'Disk space',
   backup: 'Backup',
   failureBudget: 'Failed-attempt limit',
+  appBundleSafety: 'App bundle safety',
 });
 
 /** Normalise one preview gate and give it an accessible summary sentence. */
@@ -306,16 +315,21 @@ export function describeGate(rawGate) {
     summary = ok
       ? 'No failed-attempt limit is active.'
       : `Recent failed attempts block updates${firstString(detail.retryAfter) ? ` until ${formatTimestamp(detail.retryAfter)}` : ''}.`;
+  } else if (id === 'appBundleSafety') {
+    summary = ok
+      ? 'No app bundle markers were found; plain content updates remain available.'
+      : `${APP_BUNDLE_DISABLED_STATEMENT}. Preview and install are refused before consent or any file change.`;
   } else {
     summary = ok ? 'Passed.' : (explainUpdateCode(code) ?? 'Blocked.');
   }
-  return { id, ok, code, detail, label: GATE_LABELS[id] ?? titleCaseCode(id), summary };
+  return { id, ok, code, detail, label: GATE_LABELS[id] ?? titleCaseCode(id), summary, message: firstString(gate.message) };
 }
 
 /** Classify a blocker/report code into the UI's stable blocker kinds. */
 export function blockerKind(code, gate) {
   const c = String(code ?? '');
   const g = String(gate ?? '');
+  if (c === 'unsupported_app_bundle' || g === 'appBundleSafety') return 'app-bundle';
   if (c === 'data_schema_incompatible' || c === 'invalid_data_schema_version' || c === 'data_schema_mismatch') return 'schema';
   if (c === 'active_tasks_unknown' || c === 'active_tasks_running' || g === 'activeTasks') return 'active-task';
   if (c === 'insufficient_disk' || c === 'disk_unknown' || g === 'disk') return 'disk';
@@ -338,6 +352,7 @@ const BLOCKER_TITLES = Object.freeze({
   'failure-budget': 'Failed-attempt limit',
   channel: 'Update channel',
   consent: 'Preview consent',
+  'app-bundle': 'App bundle updates are disabled in this build',
   other: 'Update blocked',
 });
 
@@ -351,6 +366,7 @@ const BLOCKER_REMEDIES = Object.freeze({
   'failure-budget': 'Too many recent failed attempts for this candidate. Wait until the retry time or try a different candidate.',
   channel: 'Switch to the matching channel (or check the candidate for the current channel), then check again. A channel switch drops pending consent.',
   consent: 'Preview again to issue a fresh one-time consent token, then confirm the install while idle.',
+  'app-bundle': 'This build has no signed app-bundle updater. Use a plain content install root for the generic check/preview/install flow. To move the app to a new build, open the app bundle and update or reinstall it with a signed app-bundle updater, then restart it manually. Nothing was installed.',
   other: 'Resolve the reported blocker, then preview again. Nothing has been installed.',
 });
 
@@ -365,11 +381,85 @@ export function describeBlocker(rawBlocker) {
   else if (kind === 'schema') title = 'Data schema mismatch';
   else if (kind === 'failure-budget') title = code === 'too_many_failures' ? 'Failed-attempt limit reached' : title;
   const message = firstString(blocker.message) ?? explainUpdateCode(code);
-  return {
+  const out = {
     gate, code, kind, title, message,
     remedy: BLOCKER_REMEDIES[kind] ?? BLOCKER_REMEDIES.other,
     retryAfter: firstString(blocker.retryAfter),
   };
+  if (kind === 'app-bundle') {
+    out.safety = normalizeAppBundleSafety(blocker.safety ?? blocker.appBundleSafety)
+      ?? normalizeAppBundleSafety({ ...blocker, ok: false, code });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// macOS app-bundle safety gate (V6.4 §8 D08)
+//
+// The engine refuses bundle-shaped managed trees/roots and bundle-target
+// candidates with code `unsupported_app_bundle` (gate id `appBundleSafety`,
+// requiredCapability `signed_app_bundle_updater`). A runtime may also report
+// that block in updates status via `appBundleSafety`, `gates[]`, `blockers[]`
+// or a top-level `code`. All shapes normalise to one bounded display object;
+// every string is control-character-stripped here and HTML-escaped at render.
+// ---------------------------------------------------------------------------
+
+function safeAppBundleText(value, max = 400) {
+  if (typeof value !== 'string') return null;
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  return cleaned ? clampString(cleaned, max) : null;
+}
+
+/** Normalise an `appBundleSafety` gate/blocker/status object for display. */
+export function normalizeAppBundleSafety(raw) {
+  let source = raw;
+  if (typeof raw === 'string' && raw.trim()) source = { ok: false, code: raw.trim() };
+  const safety = asObject(source);
+  if (!safety) return null;
+  const ok = safety.ok === true;
+  return {
+    ok,
+    code: safeAppBundleText(safety.code, 120) ?? (ok ? null : 'unsupported_app_bundle'),
+    scope: safeAppBundleText(safety.scope, 120),
+    reason: safeAppBundleText(safety.reason, 120),
+    path: safeAppBundleText(safety.path, 300),
+    target: safeAppBundleText(safety.target, 300),
+    requiredCapability: safeAppBundleText(safety.requiredCapability, 120) ?? (ok ? null : APP_BUNDLE_REQUIRED_CAPABILITY),
+    message: safeAppBundleText(safety.message, 1200),
+  };
+}
+
+/**
+ * Find a blocking app-bundle safety signal in a status/preview/check shape.
+ * Returns the normalised blocked safety, or null when the shape is plain
+ * (explicitly `ok:true` safety objects are treated as not blocked).
+ */
+function findBlockedAppBundleSafety(raw) {
+  if (!isPlainObject(raw)) return null;
+  if (raw.appBundleSafety === false) return normalizeAppBundleSafety({ ok: false, code: 'unsupported_app_bundle' });
+  if (raw.appBundleSafety !== undefined && raw.appBundleSafety !== null) {
+    const direct = normalizeAppBundleSafety(raw.appBundleSafety);
+    if (direct && direct.ok !== true) return direct;
+    if (direct && direct.ok === true) return null;
+  }
+  const gates = Array.isArray(raw.gates) ? raw.gates.filter(isPlainObject) : [];
+  for (const gate of gates) {
+    if (firstString(gate.id) !== 'appBundleSafety' || gate.ok === true) continue;
+    return normalizeAppBundleSafety({ ...gate, ok: false });
+  }
+  const blockers = Array.isArray(raw.blockers) ? raw.blockers.filter(isPlainObject) : [];
+  for (const blocker of blockers) {
+    if (firstString(blocker.gate) !== 'appBundleSafety' && firstString(blocker.code) !== 'unsupported_app_bundle') continue;
+    const inner = asObject(blocker.appBundleSafety) ?? {};
+    return normalizeAppBundleSafety({
+      ...inner, ...blocker, ok: false,
+      code: firstString(blocker.code, inner.code) ?? 'unsupported_app_bundle',
+    });
+  }
+  if (firstString(raw.code) === 'unsupported_app_bundle') {
+    return normalizeAppBundleSafety({ ...raw, ok: false });
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -485,6 +575,7 @@ export function normalizeStatus(raw) {
       recent: audit,
     },
     recovery: asObject(raw.recovery),
+    appBundleSafety: findBlockedAppBundleSafety(raw),
   };
 }
 
@@ -514,14 +605,18 @@ function normalizeBackup(raw) {
 export function normalizePreviewResult(raw) {
   if (!isPlainObject(raw)) return null;
   const ok = raw.ok === true;
+  const appBundleSafety = findBlockedAppBundleSafety(raw);
   const gates = Array.isArray(raw.gates) ? raw.gates.filter(isPlainObject).map(describeGate) : [];
   let blockers = Array.isArray(raw.blockers) ? raw.blockers.filter(isPlainObject).map(describeBlocker) : [];
   if (!blockers.length) {
     for (const gate of gates) {
-      if (!gate.ok) blockers.push(describeBlocker({ gate: gate.id, code: gate.code ?? 'blocked', message: gate.summary }));
+      if (!gate.ok) blockers.push(describeBlocker({ gate: gate.id, code: gate.code ?? 'blocked', message: gate.message ?? gate.summary }));
     }
   }
   if (!blockers.length && !ok) blockers.push(describeBlocker({ gate: 'preview', code: raw.code ?? 'blocked', message: raw.message }));
+  if (appBundleSafety) {
+    blockers = blockers.map((blocker) => (blocker.kind === 'app-bundle' ? { ...blocker, safety: appBundleSafety } : blocker));
+  }
   return {
     ok,
     code: firstString(raw.code),
@@ -540,6 +635,7 @@ export function normalizePreviewResult(raw) {
     failures: Number.isInteger(raw.failures) ? raw.failures : null,
     recovery: asObject(raw.recovery),
     autoInstall: raw.autoInstall === true,
+    appBundleSafety,
   };
 }
 
@@ -627,11 +723,16 @@ export function buildLastResult(action, rawResult, at) {
       entry.message = `Review the gates, then confirm the install while idle. The one-time consent token expires at ${formatTimestamp(result.consent?.expiresAt)} and is not shown.`;
     } else {
       entry.outcome = 'blocked';
-      entry.title = 'Preview blocked';
-      const firstBlocker = Array.isArray(result.blockers) ? result.blockers[0] : null;
-      entry.message = firstBlocker
-        ? `The update is blocked: ${firstString(firstBlocker.message) ?? explainUpdateCode(code)}`
-        : explainUpdateCode(code);
+      if (code === 'unsupported_app_bundle') {
+        entry.title = 'App bundle updates are disabled in this build';
+        entry.message = explainUpdateCode(code);
+      } else {
+        entry.title = 'Preview blocked';
+        const firstBlocker = Array.isArray(result.blockers) ? result.blockers[0] : null;
+        entry.message = firstBlocker
+          ? `The update is blocked: ${firstString(firstBlocker.message) ?? explainUpdateCode(code)}`
+          : explainUpdateCode(code);
+      }
       if (firstString(result.retryAfter)) entry.message += ` Retry after ${formatTimestamp(result.retryAfter)}.`;
     }
   } else if (action === 'apply') {
@@ -659,6 +760,10 @@ export function buildLastResult(action, rawResult, at) {
     } else if (code === 'active_tasks_unknown' || code === 'active_tasks_running') {
       entry.outcome = 'blocked';
       entry.title = 'Update blocked — active tasks';
+      entry.message = explainUpdateCode(code);
+    } else if (code === 'unsupported_app_bundle') {
+      entry.outcome = 'blocked';
+      entry.title = 'App bundle updates are disabled in this build';
       entry.message = explainUpdateCode(code);
     } else if (code && code.startsWith('consent_')) {
       entry.outcome = 'blocked';
@@ -835,6 +940,9 @@ export function updateCenterReducer(state, event) {
     case 'confirm/set': {
       const value = e.value === 'install' || e.value === 'rollback' ? e.value : null;
       if (value === 'install') {
+        // The app-bundle safety guard blocks install/apply outright, even if a
+        // ready preview was captured before the status learned about it.
+        if (findBlockedAppBundleSafety(s.status) || findBlockedAppBundleSafety(s.preview)) return s;
         if (!(isPlainObject(s.preview) && s.preview.ok === true) || !effectiveConsentOf(s) || s.deferred === true) return s;
       }
       if (value === 'rollback') {
@@ -1050,6 +1158,13 @@ export function selectUpdateCenter(state, options = {}) {
   const status = s.status && s.status.ok === true ? normalizeStatus(s.status) : null;
   const check = s.check ? normalizeCheckResult(s.check) : null;
   const preview = s.preview ? normalizePreviewResult(s.preview) : null;
+  // V6.4 §8 D08: either the runtime's status or a refused preview tells us the
+  // app-bundle safety gate blocked updates. Preview is the more specific fact.
+  const statusAppBundle = status?.appBundleSafety && status.appBundleSafety.ok !== true ? status.appBundleSafety : null;
+  const previewAppBundle = preview?.appBundleSafety && preview.appBundleSafety.ok !== true ? preview.appBundleSafety : null;
+  const appBundleSafety = previewAppBundle ?? statusAppBundle ?? null;
+  const appBundleBlocked = !!appBundleSafety;
+  const appBundleSource = previewAppBundle ? 'preview' : (statusAppBundle ? 'status' : null);
   const rawActive = opts.activeTasks !== undefined ? opts.activeTasks : s.activeTasks;
   const activeTasks = Number.isInteger(rawActive) && rawActive >= 0 ? rawActive : null;
   // Accept either reducer state (state.consent) or raw engine-shaped state
@@ -1062,14 +1177,16 @@ export function selectUpdateCenter(state, options = {}) {
   const consentExpired = consentPresent ? !(Number.isFinite(consentExpiresMs) && nowMs < consentExpiresMs) : false;
   const consentValid = consentPresent && !consentExpired;
   const previewOk = !!(preview && preview.ok === true);
-  const previewReady = previewOk && consentValid;
+  const previewReady = previewOk && consentValid && !appBundleBlocked;
   const deferred = s.deferred === true;
   const candidate = check && check.ok === true && check.available === true ? check : null;
   const busy = typeof s.busy === 'string' && s.busy ? s.busy : null;
   const backupId = status?.backupId ?? null;
   const rollbackAvailable = typeof backupId === 'string' && backupId.length > 0;
   const consentUsable = consentPresent && !consentExpired;
-  const previewStatus = !preview ? 'idle' : (previewOk ? (deferred ? 'deferred' : (consentUsable ? 'ready' : 'expired')) : 'blocked');
+  const previewStatus = appBundleBlocked
+    ? 'blocked'
+    : (!preview ? 'idle' : (previewOk ? (deferred ? 'deferred' : (consentUsable ? 'ready' : 'expired')) : 'blocked'));
   const confirm = s.confirm === 'install' || s.confirm === 'rollback' ? s.confirm : null;
 
   // The preview response's activeTasks gate is a snapshot from preview time.
@@ -1088,16 +1205,20 @@ export function selectUpdateCenter(state, options = {}) {
   }
 
   let installBlock = null;
-  if (!busy && previewOk && confirm === 'install' && !deferred) {
-    if (!consentPresent) installBlock = { code: 'consent_required', kind: 'consent', message: 'Preview again to issue a fresh one-time consent token.' };
-    else if (consentExpired) installBlock = { code: 'consent_expired', kind: 'consent', message: `The preview consent expired at ${formatTimestamp(consentExpiresAt)}. Preview again to issue a fresh token.` };
-    else if (activeTasks === null) installBlock = { code: 'active_tasks_unknown', kind: 'active-task', message: 'Active tasks were not verified. The update stays disabled until the count is a verified 0.' };
-    else if (activeTasks > 0) installBlock = { code: 'active_tasks_running', kind: 'active-task', message: `${activeTasks} active task(s) are running. Update when idle: wait for them to finish, then preview again.` };
+  if (!busy && confirm === 'install' && !deferred) {
+    if (appBundleBlocked) {
+      installBlock = { code: 'unsupported_app_bundle', kind: 'app-bundle', message: `${APP_BUNDLE_DISABLED_STATEMENT}.` };
+    } else if (previewOk) {
+      if (!consentPresent) installBlock = { code: 'consent_required', kind: 'consent', message: 'Preview again to issue a fresh one-time consent token.' };
+      else if (consentExpired) installBlock = { code: 'consent_expired', kind: 'consent', message: `The preview consent expired at ${formatTimestamp(consentExpiresAt)}. Preview again to issue a fresh token.` };
+      else if (activeTasks === null) installBlock = { code: 'active_tasks_unknown', kind: 'active-task', message: 'Active tasks were not verified. The update stays disabled until the count is a verified 0.' };
+      else if (activeTasks > 0) installBlock = { code: 'active_tasks_running', kind: 'active-task', message: `${activeTasks} active task(s) are running. Update when idle: wait for them to finish, then preview again.` };
+    }
   }
 
   const stagedByChannel = status?.stagedCandidates ?? null;
   const currentStaged = status?.channel ? (stagedByChannel?.[status.channel] ?? []) : [];
-  const canInstall = !!(previewReady && !deferred && confirm === 'install' && activeTasks === 0 && !busy);
+  const canInstall = !!(previewReady && !deferred && confirm === 'install' && activeTasks === 0 && !busy && !appBundleBlocked);
 
   const view = {
     now: nowMs,
@@ -1116,6 +1237,12 @@ export function selectUpdateCenter(state, options = {}) {
       runtimeReportedAutoInstall: status?.autoInstall === true,
     },
     automaticInstall: { supported: UPDATE_CENTER_AUTO_INSTALL_SUPPORTED, enabled: false, label: 'Disabled — not supported' },
+    appBundle: {
+      disabled: appBundleBlocked,
+      source: appBundleSource,
+      statement: APP_BUNDLE_DISABLED_STATEMENT,
+      safety: appBundleSafety,
+    },
     channels: UPDATE_CENTER_CHANNELS.map((id) => ({
       id, label: channelLabel(id), current: status?.channel === id,
       disabled: !!busy || !status || !UPDATE_CENTER_CHANNELS.includes(status?.channel ?? ''),
@@ -1162,15 +1289,17 @@ export function selectUpdateCenter(state, options = {}) {
     busy,
     actions: {
       refresh: !busy,
-      check: !busy && !!(status && status.version),
-      preview: !busy && !!candidate,
-      askInstall: !busy && previewReady && !deferred && previewStatus === 'ready' && confirm !== 'install',
+      // A status-level app-bundle block disables Check too; a refused preview
+      // leaves Check available so the owner can re-check after fixing the tree.
+      check: !busy && !!(status && status.version) && !statusAppBundle,
+      preview: !busy && !!candidate && !appBundleBlocked,
+      askInstall: !busy && previewReady && !deferred && previewStatus === 'ready' && confirm !== 'install' && !appBundleBlocked,
       askRollback: !busy && rollbackAvailable && confirm !== 'rollback',
       apply: canInstall,
       rollback: !busy && rollbackAvailable && confirm === 'rollback',
-      defer: !busy && previewReady,
-      resume: !busy && deferred && previewOk && consentValid,
-      taskRetry: !busy && previewOk && consentValid,
+      defer: !busy && previewReady && !appBundleBlocked,
+      resume: !busy && deferred && previewOk && consentValid && !appBundleBlocked,
+      taskRetry: !busy && previewOk && consentValid && !appBundleBlocked,
       channel: !busy && !!status,
     },
   };
@@ -1252,10 +1381,46 @@ function renderGatesList(ctx, gates) {
   return `<ul class="update-center__gates" data-update-gates aria-label="Preview gates">${items}</ul>`;
 }
 
+function appBundleFactsHtml(ctx, safety) {
+  if (!safety) return '';
+  const rows = [];
+  const add = (label, value) => {
+    if (value) rows.push(`<div><dt>${ctx.txt(label)}</dt><dd><code>${ctx.txt(value)}</code></dd></div>`);
+  };
+  add('Scope', safety.scope);
+  add('Reason', safety.reason);
+  add('Path', safety.path);
+  if (safety.target && safety.target !== safety.path) add('Target', safety.target);
+  add('Required capability', safety.requiredCapability);
+  return rows.length ? `<dl class="update-center__facts" data-update-app-bundle-details>${rows.join('')}</dl>` : '';
+}
+
 function renderBlockersList(ctx, blockers) {
   if (!Array.isArray(blockers) || blockers.length === 0) return '';
-  const items = blockers.map((blocker) => `<li class="update-center__blocker" data-update-blocker="${ctx.attr(blocker.kind)}" data-update-blocker-gate="${ctx.attr(blocker.gate)}" data-update-code="${ctx.attr(blocker.code)}"><strong>${ctx.txt(blocker.title)}</strong><p>${ctx.txt(blocker.message)}</p><p class="muted small">${ctx.txt(blocker.remedy)}</p></li>`).join('');
+  const items = blockers.map((blocker) => {
+    const safety = blocker.kind === 'app-bundle' ? appBundleFactsHtml(ctx, blocker.safety) : '';
+    return `<li class="update-center__blocker" data-update-blocker="${ctx.attr(blocker.kind)}" data-update-blocker-gate="${ctx.attr(blocker.gate)}" data-update-code="${ctx.attr(blocker.code)}"><strong>${ctx.txt(blocker.title)}</strong><p>${ctx.txt(blocker.message)}</p>${safety}<p class="muted small">${ctx.txt(blocker.remedy)}</p></li>`;
+  }).join('');
   return `<ul class="update-center__blockers" data-update-blockers aria-label="Update blockers">${items}</ul>`;
+}
+
+/**
+ * V6.4 §8 D08: the honest app-bundle safety banner. Shown when updates status
+ * reports appBundleSafety or a preview was refused `unsupported_app_bundle`.
+ * Reason/path/target values are bounded by normalizeAppBundleSafety and escaped
+ * through txt(); the guidance says plainly that nothing was installed.
+ */
+function renderAppBundleBlock(ctx) {
+  const { view, txt, attr } = ctx;
+  if (!view.appBundle.disabled) return '';
+  const safety = view.appBundle.safety ?? {};
+  const message = safety.message ?? explainUpdateCode('unsupported_app_bundle');
+  return `<div class="update-center__panel update-center__warning" role="alert" data-update-app-bundle="disabled" data-update-app-bundle-source="${attr(view.appBundle.source ?? 'status')}" data-update-code="${attr(safety.code ?? 'unsupported_app_bundle')}">
+    <h4 data-update-app-bundle-title>${txt(APP_BUNDLE_DISABLED_STATEMENT)}</h4>
+    <p data-update-app-bundle-message>${txt(message)}</p>
+    ${appBundleFactsHtml(ctx, safety)}
+    <p class="muted small" data-update-app-bundle-guidance>This bundled updater only handles plain content files; it cannot verify, replace or re-sign a macOS app-bundle code signature. Preview and install are disabled for this install and no consent or apply request is sent. The generic check/preview/install flow stays available for plain (non-bundle) install roots. To move to a new build, open the app bundle and update or reinstall it with a signed app-bundle updater, then restart the app manually.</p>
+  </div>`;
 }
 
 function renderInstalledBlock(ctx) {
@@ -1305,10 +1470,13 @@ function renderCheckControls(ctx) {
   const busy = view.busy;
   const checkDisabled = !view.actions.check;
   const refreshDisabled = !view.actions.refresh;
+  const hint = view.appBundle.disabled
+    ? `${APP_BUNDLE_DISABLED_STATEMENT}. Preview and install are unavailable for this install.`
+    : 'Checks a local candidate for this channel. No network download; nothing installs without preview and explicit consent.';
   return `<div class="update-center__row" data-update-check-controls>
     <button type="button" class="btn primary" data-update-action="check" id="${id}-check" aria-describedby="${id}-check-hint"${checkDisabled ? ' disabled aria-disabled="true"' : ''}>${txt(busy === 'check' ? 'Checking…' : 'Check now')}</button>
     <button type="button" class="btn" data-update-action="refresh"${refreshDisabled ? ' disabled aria-disabled="true"' : ''}>${txt(busy === 'refresh' ? 'Refreshing…' : 'Refresh status')}</button>
-    <span class="muted small" id="${id}-check-hint">Checks a local candidate for this channel. No network download; nothing installs without preview and explicit consent.</span>
+    <span class="muted small" id="${id}-check-hint">${txt(hint)}</span>
   </div>`;
 }
 
@@ -1367,6 +1535,9 @@ function renderCheckResult(ctx) {
     ? `<ul data-update-changelog>${c.changelog.map((line) => `<li>${txt(line)}</li>`).join('')}</ul>`
     : `<p class="muted small" data-update-changelog="empty">No changelog was provided with this candidate.</p>`;
   const previewDisabled = !view.actions.preview;
+  const previewHint = view.appBundle.disabled
+    ? `${APP_BUNDLE_DISABLED_STATEMENT}. Preview and install are disabled for this install; nothing was installed.`
+    : 'Preview verifies the staged candidate, checks compatibility, active tasks, disk and backup, and issues a one-time consent token. Nothing is installed.';
   return `<div class="update-center__panel" data-update-candidate="${attr(c.candidateId ?? '')}" data-update-available="true">
     <div class="update-center__row">
       <h4>Update available — version ${txt(c.version ?? 'unknown')}</h4>
@@ -1387,7 +1558,7 @@ function renderCheckResult(ctx) {
     ${changelog}
     <div class="update-center__row">
       <button type="button" class="btn primary" data-update-action="preview" data-candidate="${attr(c.candidateId ?? '')}" aria-describedby="${id}-preview-hint"${previewDisabled ? ' disabled aria-disabled="true"' : ''}>${txt(view.busy === 'preview' ? 'Previewing…' : 'Preview update')}</button>
-      <span class="muted small" id="${id}-preview-hint">Preview verifies the staged candidate, checks compatibility, active tasks, disk and backup, and issues a one-time consent token. Nothing is installed.</span>
+      <span class="muted small" id="${id}-preview-hint">${txt(previewHint)}</span>
     </div>
   </div>`;
 }
@@ -1428,18 +1599,32 @@ function renderPreviewBlock(ctx) {
   const preview = view.preview;
   if (!preview) return '';
   const busy = view.busy;
+  if (view.appBundle.disabled && preview.ok === true) {
+    // A ready preview was held when the status learned that this install is an
+    // app bundle: never show "Ready to install". Replace it with the refusal.
+    const gates = renderGatesList(ctx, preview.gates);
+    return `<div class="update-center__panel update-center__warning" role="alert" data-update-preview="blocked" data-update-code="${attr(view.appBundle.safety?.code ?? 'unsupported_app_bundle')}">
+      <h4>${txt(APP_BUNDLE_DISABLED_STATEMENT)}</h4>
+      <p>${txt('Preview and install are disabled for this install. Nothing was installed and no consent token is valid.')}</p>
+      ${gates ? `<h5>Preview gates</h5>${gates}` : ''}
+    </div>`;
+  }
   if (preview.ok !== true) {
     const candidateId = preview.candidateId ?? view.check.candidate?.candidateId ?? '';
     const retry = preview.retryAfter ? ` Retry after ${formatTimestamp(preview.retryAfter)}.` : '';
     const gates = renderGatesList(ctx, preview.gates);
+    const previewAgainDisabled = !view.actions.preview;
+    const blockedHint = view.appBundle.disabled
+      ? 'Preview is disabled for this install — a signed app-bundle updater is required. Nothing was installed.'
+      : 'Fix the blockers above, then preview again. Nothing was installed.';
     return `<div class="update-center__panel update-center__warning" role="alert" data-update-preview="blocked" data-update-code="${attr(preview.code ?? 'blocked')}">
-      <h4>Update blocked</h4>
+      <h4>${txt(view.appBundle.disabled ? 'App bundle updates are disabled in this build' : 'Update blocked')}</h4>
       <p>${txt(explainUpdateCode(preview.code))}${txt(retry)}</p>
       ${renderBlockersList(ctx, preview.blockers)}
       ${gates ? `<h5>Preview gates</h5>${gates}` : ''}
       <div class="update-center__row">
-        <button type="button" class="btn" data-update-action="preview" data-candidate="${attr(candidateId)}"${busy ? ' disabled aria-disabled="true"' : ''}>${txt(busy === 'preview' ? 'Previewing…' : 'Preview again')}</button>
-        <span class="muted small">Fix the blockers above, then preview again. Nothing was installed.</span>
+        <button type="button" class="btn" data-update-action="preview" data-candidate="${attr(candidateId)}"${previewAgainDisabled ? ' disabled aria-disabled="true"' : ''}>${txt(busy === 'preview' ? 'Previewing…' : 'Preview again')}</button>
+        <span class="muted small">${txt(blockedHint)}</span>
       </div>
     </div>`;
   }
@@ -1667,11 +1852,12 @@ export function renderUpdateCenter(state, options = {}) {
     ? `<p class="update-center__warning" role="alert" data-update-auto-install-warning>${txt('The runtime reported autoInstall:true. Automatic installation is not supported and stays disabled here; preview and explicit consent are still required.')}</p>`
     : '';
 
-  return `<section class="card setting-card update-center" id="${id}" tabindex="-1" data-update-center data-update-phase="${attr(phase)}" aria-labelledby="${id}-title" aria-busy="${busy ? 'true' : 'false'}">${opts.includeStyles === false ? '' : `<style>${UPDATE_CENTER_STYLES}</style>`}
+  return `<section class="card setting-card update-center" id="${id}" tabindex="-1" data-update-center data-update-phase="${attr(phase)}" data-update-app-bundle-disabled="${view.appBundle.disabled ? 'true' : 'false'}" aria-labelledby="${id}-title" aria-busy="${busy ? 'true' : 'false'}">${opts.includeStyles === false ? '' : `<style>${UPDATE_CENTER_STYLES}</style>`}
   <header>
     <h3 id="${id}-title">Updates &amp; Versions</h3>
     <p>Local, verified update candidates with explicit consent. Nothing is downloaded or installed automatically.</p>
   </header>
+  ${renderAppBundleBlock(ctx)}
   ${error}
   ${notice}
   ${recovery}
@@ -1780,7 +1966,17 @@ export function createUpdateCenterController(options = {}) {
     return result.value;
   }
 
+  // V6.4 §8 D08: a local refusal before any adapter call. Nothing is POSTed for
+  // preview/apply while the app-bundle safety gate blocks this install.
+  function refuseAppBundleLocal(action) {
+    const payload = { code: 'unsupported_app_bundle', message: explainUpdateCode('unsupported_app_bundle') };
+    dispatch({ type: 'action/error', action, error: payload, at: now() });
+    return { ok: false, code: payload.code, message: payload.message, thrown: true };
+  }
+
   async function checkNow() {
+    const currentView = selectUpdateCenter(state, { now: now() });
+    if (currentView.appBundle.disabled && currentView.appBundle.source === 'status') return refuseAppBundleLocal('check');
     const result = await invoke('check', () => requireFn('checkNow')({ channel: state.status?.channel ?? null }));
     if (!result.ok) return { ok: false, code: result.error.code, message: result.error.message, thrown: true };
     dispatch({ type: 'check/loaded', result: result.value, at: now() });
@@ -1808,6 +2004,7 @@ export function createUpdateCenterController(options = {}) {
   }
 
   async function preview(candidateId) {
+    if (selectUpdateCenter(state, { now: now() }).appBundle.disabled) return refuseAppBundleLocal('preview');
     const chosen = firstString(candidateId, state.candidateId, state.check?.candidateId) ?? state.candidateId ?? state.check?.candidateId ?? null;
     const activeTasks = await resolveActiveTasks();
     const result = await invoke('preview', () => requireFn('previewUpdate')({
@@ -1821,6 +2018,7 @@ export function createUpdateCenterController(options = {}) {
   }
 
   async function applyUpdate() {
+    if (selectUpdateCenter(state, { now: now() }).appBundle.disabled) return refuseAppBundleLocal('apply');
     const previewState = state.preview;
     const consent = state.consent;
     if (!isPlainObject(previewState) || previewState.ok !== true || !consent || typeof consent.token !== 'string'
