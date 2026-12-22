@@ -1156,8 +1156,8 @@ test('V6.4 A05 follow-up: builtin template exports are shared, custom templates 
       assert.equal((await adminUsage.json()).code, 'authz/forbidden');
       const unscopedUsage = await getWithCookie(runtime.app,
         '/api/v1/outcome-economics/usage', accounts.other.cookie);
-      assert.equal(unscopedUsage.status, 403);
-      assert.equal((await unscopedUsage.json()).code, 'authz/route-not-wired');
+      assert.equal(unscopedUsage.status, 200);
+      assert.deepEqual((await unscopedUsage.json()).usage, [], 'unscoped usage is own-attributed only');
 
       const outcomeCreate = await requestWithCookie(runtime.app, 'POST', '/api/v1/outcome-economics/outcomes', {
         cookie: accounts.other.cookie,
@@ -1284,7 +1284,8 @@ test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-l
 
       // V6.4 A05 last slice: the static engine adapter catalogue and built-in
       // creative providers are shared metadata; the unscoped permission audit
-      // returns only the caller's own rows. Unscoped usage stays owner-only.
+      // returns only the caller's own rows. Unscoped outcome-economics lists
+      // are scoped to the caller's own created_by attribution.
       const engines = await getWithCookie(runtime.app, '/api/v1/game-studio/engines', accounts.other.cookie);
       assert.equal(engines.status, 200, await engines.clone().text());
       assert.deepEqual((await engines.json()).engines, [], 'detected local engine rows stay owner-only');
@@ -1295,13 +1296,13 @@ test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-l
       const ownAudit = await getWithCookie(runtime.app, '/api/v1/permissions/audit', accounts.other.cookie);
       assert.equal(ownAudit.status, 200, await ownAudit.clone().text());
       assert.deepEqual((await ownAudit.json()).events, []);
-      const deniedPaths = [
-        '/api/v1/outcome-economics/usage',
-      ];
-      for (const path of deniedPaths) {
-        const denied = await getWithCookie(runtime.app, path, accounts.other.cookie);
-        assert.equal(denied.status, 403, `${path} must stay fail-closed`);
-        assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
+      for (const [path, key] of [
+        ['/api/v1/outcome-economics/usage', 'usage'],
+        ['/api/v1/outcome-economics/outcomes', 'outcomes'],
+      ]) {
+        const scoped = await getWithCookie(runtime.app, path, accounts.other.cookie);
+        assert.equal(scoped.status, 200, `${path} should be own-scoped: ${await scoped.clone().text()}`);
+        assert.deepEqual((await scoped.json())[key], [], `${path} must not expose owner-only rows`);
       }
       // Migration 0065: the three event feeds are SQL-scoped lists now. In this
       // fresh runtime there are no rows attributed to B and no legacy rows.

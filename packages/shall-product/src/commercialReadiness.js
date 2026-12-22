@@ -25,16 +25,20 @@ export class CommercialReadinessService {
   templateList() { return EDITION_TEMPLATES.map((t) => ({ ...t, includedFeatures: [...t.includedFeatures] })); }
   #editionRow(id) { return this.db.prepare('SELECT * FROM commercial_editions WHERE id = ?').get(id) ?? null; }
   #editionView(r) { if (!r) return null; return { id: r.id, tenantId: r.tenant_id, key: r.key, name: r.name, description: r.description ?? null, licenseModel: r.license_model, seatLimit: r.seat_limit ?? null, includedFeatures: JSON.parse(r.included_features_json || '[]'), limits: JSON.parse(r.limits_json || '{}'), status: r.status, createdBy: r.created_by, createdAt: r.created_at, updatedAt: r.updated_at }; }
-  createEdition({ tenantId, key, name, description = null, licenseModel = 'subscription', seatLimit = null, includedFeatures = [], limits = {} } = {}) {
+  createEdition({ tenantId, key, name, description = null, licenseModel = 'subscription', seatLimit = null, includedFeatures = [], limits = {}, actor = 'owner' } = {}) {
     this.#tenant(tenantId);
     if (!/^[a-z0-9][a-z0-9_-]{1,63}$/.test(key ?? '')) throw new Error('edition key must be 2–64 lowercase letters, digits, dashes or underscores');
     if (!['free','subscription','one_time','self_hosted','internal'].includes(licenseModel)) throw new Error('invalid license model');
     if (seatLimit != null && (!Number.isInteger(Number(seatLimit)) || Number(seatLimit) <= 0)) throw new Error('seatLimit must be a positive integer or null');
     if (limits == null || typeof limits !== 'object' || Array.isArray(limits)) throw new Error('limits must be an object');
+    // V6.4 A05 actor-template: `actor` is the verified principal text when a
+    // route passes it (the route ignores any body value). Defaults to the
+    // legacy 'owner' sentinel for unconfigured/legacy callers.
+    const createdBy = actorText(actor);
     const id = `ce_${randomUUID().slice(0, 12)}`; const at = now();
-    try { this.db.prepare('INSERT INTO commercial_editions (id,tenant_id,key,name,description,license_model,seat_limit,included_features_json,limits_json,status,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, tenantId, key, text(name, 'name', 160, true), text(description, 'description', 2000), licenseModel, seatLimit == null ? null : Number(seatLimit), JSON.stringify(features(includedFeatures)), JSON.stringify(limits), 'active', 'owner', at, at); }
+    try { this.db.prepare('INSERT INTO commercial_editions (id,tenant_id,key,name,description,license_model,seat_limit,included_features_json,limits_json,status,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id, tenantId, key, text(name, 'name', 160, true), text(description, 'description', 2000), licenseModel, seatLimit == null ? null : Number(seatLimit), JSON.stringify(features(includedFeatures)), JSON.stringify(limits), 'active', createdBy, at, at); }
     catch (error) { if (/UNIQUE/i.test(error.message)) throw new Error('edition key already exists for this tenant'); throw error; }
-    this.#event(tenantId, 'edition_created', 'owner', { editionId: id, key, licenseModel, seatLimit, includedFeatures: features(includedFeatures) });
+    this.#event(tenantId, 'edition_created', createdBy, { editionId: id, key, licenseModel, seatLimit, includedFeatures: features(includedFeatures) });
     return this.getEdition(id);
   }
   getEdition(id) { return this.#editionView(this.#editionRow(id)); }

@@ -1018,10 +1018,18 @@ test('V6.4 A05 isolation: game cost routes are org_owner-only and export routes 
       'B spec export of A project');
 
       // ---- explicitly owner-only cost surfaces stay fail-closed -------------
-      for (const path of ['/api/v1/cost', '/api/v1/outcome-economics/usage']) {
-        const denied = await getWithCookie(runtime.app, path, accounts.other.cookie);
-        assert.equal(denied.status, 403, `${path} should stay owner-only: ${await denied.clone().text()}`);
-        assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
+      const costDenied = await getWithCookie(runtime.app, '/api/v1/cost', accounts.other.cookie);
+      assert.equal(costDenied.status, 403, '/api/v1/cost should stay owner-only');
+      assert.equal((await costDenied.json()).code, 'authz/route-not-wired');
+      // Unscoped outcome-economics lists are now scoped to the caller's own
+      // created_by attribution (SQL before LIMIT) instead of owner-only.
+      for (const [path, key] of [
+        ['/api/v1/outcome-economics/outcomes', 'outcomes'],
+        ['/api/v1/outcome-economics/usage', 'usage'],
+      ]) {
+        const ownList = await getWithCookie(runtime.app, path, accounts.other.cookie);
+        assert.equal(ownList.status, 200, `${path} should be own-scoped: ${await ownList.clone().text()}`);
+        assert.deepEqual((await ownList.json())[key], []);
       }
     });
   } finally { await provider.close(); }

@@ -2611,10 +2611,12 @@ export function createApp({
 
     // ---- V6.4 A05 follow-up: outcome economics --------------------------------
     // Explicit projectId keeps the project predicate in SQL before the
-    // service's LIMIT 1000. Unscoped (cross-project) aggregates stay exactly on
-    // the legacy path for the instance owner and route-not-wired for anyone
-    // else. Cost-bearing reads/writes need the w58 `cost` action, which is
-    // org_owner-only by role and never granted by a read/write share.
+    // service's LIMIT 1000. An unscoped (cross-project) list is scoped to rows
+    // attributed to the caller's own session actor (created_by = the verified
+    // user id, or the legacy 'owner' sentinel for the instance owner) in SQL
+    // BEFORE LIMIT 1000. Cost-bearing reads/writes need the w58 `cost` action,
+    // which is org_owner-only by role and never granted by a read/write share;
+    // an unscoped usage list additionally needs a tenant cost authority.
     if (path === '/api/v1/outcome-economics/outcomes' || path === '/api/v1/outcome-economics/usage') {
       const usage = path.endsWith('/usage');
       if (read) {
@@ -2624,7 +2626,11 @@ export function createApp({
           if (denied) return denied;
           return null;
         }
-        if (authIsInstanceOwner(ctx)) return null;
+        if (usage && !authzTenantCostAllowed(ctx)) {
+          return authGateDeny(c, 403, 'authz/forbidden',
+            'unscoped usage requires the cost authority for an organization in this tenant');
+        }
+        return null; // handler filters by the session actor's own created_by
       } else {
         const body = await c.req.json().catch(() => null);
         const projectId = authzRequestProjectId(c, body);
@@ -12605,10 +12611,35 @@ export function createApp({
   });
 
   // --- V5.0 Engineering Cost per Outcome ---------------------------------------
-  app.get('/api/v1/outcome-economics/outcomes', (c) => { try { return c.json({ projectId: c.req.query('projectId') ?? null, outcomes: outcomeEconomics.listOutcomes({ projectId: c.req.query('projectId') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null }) }); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/outcome-economics/outcomes', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(outcomeEconomics.recordOutcome(body), 201); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/outcome-economics/usage', (c) => { try { return c.json({ projectId: c.req.query('projectId') ?? null, usage: outcomeEconomics.listUsage({ projectId: c.req.query('projectId') ?? null, costClass: c.req.query('costClass') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null }) }); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/outcome-economics/usage', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(outcomeEconomics.recordUsage(body), 201); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/outcome-economics/outcomes', (c) => {
+    try {
+      const projectId = c.req.query('projectId') ?? null;
+      // Unscoped session list: own attributed rows only (SQL before LIMIT).
+      // An explicit projectId is authorized by the project predicate instead.
+      const createdBy = c.get('authContext') && !projectId ? sessionActorForRequest(c) : null;
+      return c.json({ projectId, outcomes: outcomeEconomics.listOutcomes({ projectId, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null, createdBy }) });
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/outcome-economics/outcomes', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      // Verified session actor wins over any body createdBy; legacy keeps 'owner'.
+      return c.json(outcomeEconomics.recordOutcome({ ...body, createdBy: sessionActorForRequest(c) ?? 'owner' }), 201);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/outcome-economics/usage', (c) => {
+    try {
+      const projectId = c.req.query('projectId') ?? null;
+      const createdBy = c.get('authContext') && !projectId ? sessionActorForRequest(c) : null;
+      return c.json({ projectId, usage: outcomeEconomics.listUsage({ projectId, costClass: c.req.query('costClass') ?? null, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null, createdBy }) });
+    } catch (error) { return productError(c, error); }
+  });
+  app.post('/api/v1/outcome-economics/usage', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      return c.json(outcomeEconomics.recordUsage({ ...body, createdBy: sessionActorForRequest(c) ?? 'owner' }), 201);
+    } catch (error) { return productError(c, error); }
+  });
   app.get('/api/v1/outcome-economics/analytics', (c) => { const projectId = c.req.query('projectId'); if (!projectId) return c.json({ error: 'projectId is required' }, 400); try { return c.json(outcomeEconomics.analytics({ projectId, from: c.req.query('from') ?? null, to: c.req.query('to') ?? null })); } catch (error) { return productError(c, error); } });
   // Source-tracked usage batch capture (all-or-nothing, idempotent replay) and
   // the standalone economics joins view. Existing usage/analytics routes above
@@ -12716,13 +12747,15 @@ export function createApp({
 
   // --- V5.0 Shall Design Studio ------------------------------------------------
   app.get('/api/v1/design/systems', (c) => { try { return c.json({ systems: designStudio.listSystems({ projectId: c.req.query('projectId') }) }); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/design/systems', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.createSystem(body), 201); } catch (error) { return productError(c, error); } });
+  // Session attribution: a verified principal is recorded as created_by
+  // (instance owner keeps the legacy 'owner' sentinel); body createdBy ignored.
+  app.post('/api/v1/design/systems', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.createSystem({ ...body, createdBy: sessionActorForRequest(c) ?? 'owner' }), 201); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/design/systems/:id', (c) => { const s = designStudio.getSystem(c.req.param('id')); const projectId = c.req.query('projectId') ?? null; if (!s || (projectId && s.projectId !== projectId)) return c.json({ error: 'design system not found in the explicit project' }, 404); return c.json(s); });
   app.post('/api/v1/design/systems/:id/approve', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.approveSystem(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/design/systems/:id/tokens', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addToken(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/design/systems/:id/components', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addComponent(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/design/components/:id/update', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.updateComponent(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
-  app.post('/api/v1/design/systems/:id/annotations', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addAnnotation(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); } });
+  app.post('/api/v1/design/systems/:id/annotations', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.addAnnotation(c.req.param('id'), { ...body, createdBy: sessionActorForRequest(c) ?? 'owner' }), 201); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/design/annotations/:id/status', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(designStudio.updateAnnotation(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/design/systems/:id/tokens/export', (c) => { try { return c.json(designStudio.exportTokens(c.req.param('id'))); } catch (error) { return productError(c, error); } });
   // Deterministic CSS token export and read-only token snapshot diff. Both
@@ -12855,7 +12888,9 @@ export function createApp({
       const scope = eventScopeForRequest(c, body);
       if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
       const before = eventRowIdCeiling('commercial_events');
-      const result = commercial.createEdition({ ...body, tenantId: commercialTenantForRequest(c) });
+      const result = commercial.createEdition({
+        ...body, actor: sessionActorForRequest(c) ?? 'owner', tenantId: commercialTenantForRequest(c),
+      });
       stampCommercialEvents(c, before, scope);
       return c.json(result, 201);
     } catch (error) { return productError(c, error); }
