@@ -1,14 +1,15 @@
 # V6.5 §O02 — Resource-profile evaluator wired into the durable scheduler (injected snapshots, hysteresis persistence, CPU-share ceiling)
 
-**Status:** BUILT · FIXTURE_TESTED (worktree branch `swarm/v65-resource-wire`, base `ff349f2`; not merged; **app.js not edited**, so the wiring is inert until the integration call below is added)
+**Status:** BUILT · WIRED (env-gated `SHALL_RESOURCE_PROFILE_AWARE=1`, default off) · FIXTURE_TESTED — worktree branch `swarm/v65-resource-wire`, merged with the integration branch at `2c9a4e7` (includes w116), not merged back yet
 **Scope files:**
 - `packages/shall-execute/src/scheduler.js` (edited)
+- `apps/local-runtime/src/app.js` (edited: env-gated wiring only)
 - `apps/local-runtime/src/resourceSchedulerAdapter.js` (new)
 - `packages/shall-execute/test/resource-profile.test.js` (new)
 - `apps/local-runtime/test/v65-resource-wire.test.js` (new)
 - `docs/implementation/workstreams/v65-resource-wire.md` (new)
 
-No `app.js`, `index.js`, package.json, migration, schema, settings key or UI file was edited.
+No `index.js`, package.json, migration, schema, settings key or UI file was edited.
 
 ## Gap closed
 
@@ -116,56 +117,48 @@ const option = createResourceSchedulerProfile({
 - **State file.** Restores the state with `parseResourceProfileState()` at creation (missing file = `null`; corrupt file = `null` + a risk string). `onState` writes only when the digest (state minus `updatedAt`) changes, atomically via a same-directory temp file + rename, mode `0o600`, creating the directory if needed. `RESOURCE_PROFILE_SCHEDULER_STATE_FILE = 'resource-profile-state.json'` and `resourceProfileStatePath(dataDir)` are exported.
 - **No OS probing in this module**: `facts` and `collect` are injection points. No `pmset`, no process kill, no unload, no sleep.
 
-## What is NOT wired (needs the host)
+## App wiring (applied in `apps/local-runtime/src/app.js`)
 
-1. **app.js is untouched.** The feature is inactive until the integration call below is added. Because `resourceProfile.enabled` is explicit opt-in, merely merging this branch changes no production behaviour.
-2. **No real power/battery/thermal probe exists at this base** (`sampleResources()` returns `thermal: null` and has no power/battery read). Until the host supplies complete facts, the evaluator intentionally fails safe at **1 slot + postponed indexing** — so gate the integration behind an env flag and only enable it once the probe exists.
-3. **No indexing worker / job kind** exists at this base; the scheduler exposes `indexingPostponed()` / `status.resourceProfile.indexingPostpone` only. The owner of future indexing work must skip **new** indexing claims while true and never cancel in-flight jobs.
-4. **No model unload call.** `status.resourceProfile.releaseIdleModelIds` (only `owner: 'shall'`, unpinned, not busy, proven idle, oldest first) and `maxLoadedModels` / `modelRuntime` are surfaced for the existing model runtime to apply via its own unload API after verifying no active lease. The scheduler never calls unload or kills a process.
-5. **No UI / settings key** for the eight profiles, keep-awake or hints.
-
-### Exact app.js integration call (not applied)
-
-1. Import near the other local-runtime imports:
+1. `import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';`
+2. Next to `resourceAwareEnvPolicy`, inside `createApp()`:
 
 ```js
-import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
-```
-
-2. Inside `createApp()`, after `effectiveDataDir` exists and next to `resourceAwareEnvPolicy` (around the `/api/v1/execution/resources` block):
-
-```js
-const resourceProfileScheduler = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1'
+// Host facts come only from fields already present on the existing resource
+// sample; this adds no OS probe. sampleResources() provides cpu/memory/swap/
+// disk via flat aliases but not power/battery/thermal (thermal is null), so
+// those stay missing and the pure evaluator fails safe.
+const hostResourceFacts = ({ sample } = {}) => { /* forwards power/battery/thermal/compilation/loadedModels when present on sample */ };
+const resourceProfileAware = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1'
   ? createResourceSchedulerProfile({
       dataDir: effectiveDataDir,
       profile: process.env.SHALL_RESOURCE_PROFILE ?? 'balanced',
-      // Host-owned, read-only probe. NOT implemented by this workstream.
-      // Return { power: { onAc, lowPowerMode? }, battery: { present, percent?, charging? },
-      //          thermal: 'nominal'|'fair'|'serious'|'critical',
-      //          compilation?: { active, queued? }, loadedModels?: [...] }.
-      // Keep it cheap/cached; facts are re-read at most every factsIntervalMs.
-      facts: ({ now }) => hostResourceFacts(now),
+      facts: hostResourceFacts,
     })
   : undefined;
 ```
 
-3. Pass it to the existing scheduler constructor (only the new spread line is added):
+3. The existing `new DurablePromptScheduler({...})` now has one extra spread next to `resourcePolicy` and **before** `...schedulerRestOptions`:
 
 ```js
-const scheduler = new DurablePromptScheduler({
-  db, worker: (run, ctx) => goalAwarePromptWorker(run, ctx, promptWorker),
-  concurrency: Number(process.env.SHALL_PROMPT_CONCURRENCY ?? 2),
-  perProjectConcurrency: Number(process.env.SHALL_PROJECT_CONCURRENCY ?? 1),
-  pollMs: Number(process.env.SHALL_PROMPT_POLL_MS ?? 500),
-  ...(resourceAwareEnvPolicy ? { resourcePolicy: resourceAwareEnvPolicy } : {}),
-  ...(resourceProfileScheduler ? { resourceProfile: resourceProfileScheduler } : {}),
-  ...schedulerRestOptions,
-});
+...(resourceAwareEnvPolicy ? { resourcePolicy: resourceAwareEnvPolicy } : {}),
+...(resourceProfileAware ? { resourceProfile: resourceProfileAware } : {}),
+...schedulerRestOptions,
 ```
 
-`hostResourceFacts` is a placeholder for the host probe — it does not exist at this base. If the env flag is turned on without it, the scheduler will hold at **one** new claim and report `missingFacts` (intended fail-safe, not an outage of existing work). When `SHALL_RESOURCE_AWARE=1` is also set, the adapter reuses that policy's `sampleResources()` sample for cpu/memory/swap/disk, so the probe only needs `power`, `battery`, `thermal` (+ optional `compilation`, `loadedModels`).
+Behaviour:
+- **Default off** (`SHALL_RESOURCE_PROFILE_AWARE` unset): `resourceProfile` is not created, no state file is written and the scheduler is exactly the previous one (existing resourcePolicy is unaffected).
+- **Flag on**: the adapter reuses the existing `resourcePolicy` sample when `SHALL_RESOURCE_AWARE=1` (otherwise its own `sampleResources()` call at the 5 s reuse cadence), adds `hostResourceFacts`, applies the profile ceiling and persists state to `<effectiveDataDir>/resource-profile-state.json`. The existing `GET /api/v1/execution/resources` response now carries `resourceProfile` (unchanged endpoint).
+- **Telemetry limit**: with the real `sampleResources()` sample there are no `power`, `battery` or `thermal` facts, so flag-on holds new claims at **one** slot and postpones indexing (intended fail-safe). Keep the flag off until a real host probe supplies those facts. The `SHALL_RESOURCE_PROFILE` env var is shared with the existing `resourcePolicy.profile` name.
+- **Test seam**: `createApp({ scheduler: { ... } })` options are spread last into the constructor. App-level tests inject a synthetic sample via `scheduler.resourcePolicy.sampler` (flat cpu/memory/swap/disk plus `power`, `battery`, `thermal`); the adapter reuses that sample and `hostResourceFacts` forwards the fields. No extra test-only hook exists in app.js.
 
-4. Optional consumers (owner services, not the scheduler):
+### Still not wired (host follow-ups)
+
+1. **No real power/battery/thermal probe exists at this base** (`sampleResources()` returns `thermal: null` and has no power/battery read). Flag-on with real sampling therefore fails safe at one slot; add a real read-only host probe (or keep the flag off).
+2. **No indexing worker / job kind** exists at this base; the scheduler exposes `indexingPostponed()` / `status.resourceProfile.indexingPostpone` only. The owner of future indexing work must skip **new** indexing claims while true and never cancel in-flight jobs.
+3. **No model unload call.** `status.resourceProfile.releaseIdleModelIds` (only `owner: 'shall'`, unpinned, not busy, proven idle, oldest first) and `maxLoadedModels` / `modelRuntime` are surfaced for the existing model runtime to apply via its own unload API after verifying no active lease. The scheduler never calls unload or kills a process.
+4. **No UI / settings key** for the eight profiles, keep-awake or hints.
+
+Optional consumers (owner services, not the scheduler):
 
 ```js
 const profileStatus = scheduler.resourceStatus().resourceProfile;
@@ -181,13 +174,16 @@ node --test packages/shall-execute/test/resource-profile.test.js
 → tests 9, pass 9, fail 0
 
 node --test apps/local-runtime/test/v65-resource-wire.test.js
-→ tests 5, pass 5, fail 0
+→ tests 7, pass 7, fail 0
 
 node --test packages/shall-execute/test/scheduler-resource-aware.test.js
 → tests 14, pass 14, fail 0 (existing resourcePolicy behaviour unchanged)
 
+node --test apps/local-runtime/test/*.test.js
+→ tests 744, pass 731, fail 0, cancelled 0, skipped 13, exit 0
+
 node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
-→ tests 1645, pass 1630, fail 0, cancelled 0, skipped 15 (pre-existing skips), exit 0
+→ tests 1651, pass 1636, fail 0, cancelled 0, skipped 15 (pre-existing skips), exit 0
 ```
 
 All scheduler tests use a **temp SQLite file** (real `openStore(path)` + `migrate`), a controlled worker promise and an injected fake clock; host facts are pure fixture objects.
@@ -203,17 +199,19 @@ All scheduler tests use a **temp SQLite file** (real `openStore(path)` + `migrat
 8. Model contract: `maxConcurrent=1` battery saver snapshot exposes `maxLoadedModels 0` and only `owned-idle-old` in `releaseIdleModelIds` (owned busy/pinned, other-owned, unknown-owner excluded); `process.kill` is patched to count calls → 0; source scan asserts scheduler.js has no kill/spawn/exec references.
 9. A throwing `onState` is recorded as a risk but balanced claims still cap at 2 and scheduling continues.
 
-`apps/local-runtime/test/v65-resource-wire.test.js` (5):
+`apps/local-runtime/test/v65-resource-wire.test.js` (7):
 1. Adapter composes a `sampleResources`-shaped flat sample + host facts → balanced caps 4 configured claims to 2, no missing facts, state JSON written and parseable.
 2. Missing thermal fact (sampleResources returns `thermal: null`) → evaluator holds at 1, lists `thermal` missing, postpones indexing.
 3. Adapter state file survives restart: thermal-serious run writes state; new adapter on the same `dataDir` restores it; healthy run holds at 1 (`transition.type === 'hold'`), then fake clock +180 s relaxes and writes `maxConcurrency 4`.
 4. Corrupt state file → risk string, starts fresh (`state null`) without throwing, still caps at 2 and atomically replaces the file with valid state.
 5. Snapshot/facts collection is cached by `sampleIntervalMs` / `factsIntervalMs` and by scheduler sample identity (no probe per tick).
+6. **App-level default off:** `createApp` with the env flag unset → `GET /api/v1/execution/resources` reports `resourceProfile.enabled=false` and `report=null`, top-level `enabled=false`, `effectiveConcurrency === scheduler.concurrency`, `scheduler.resourceProfile.config === null`, and no state file is written to `dataDir`.
+7. **App-level flag on:** `createApp` with `SHALL_RESOURCE_PROFILE_AWARE=1` + `SHALL_RESOURCE_PROFILE=balanced` and a synthetic complete sample injected through `scheduler.resourcePolicy.sampler` (performance recommendation 4, concurrency 4) → balanced profile caps claims to 2; the endpoint reports `recommendedConcurrency 4`, `effectiveConcurrency 2`, `resourceProfile.effectiveProfile 'balanced'`, empty `missingFacts`, and the state file is written. Removing `thermal` from the sample (+6 s fake clock, past the sample interval and 5 s host-facts reuse window) tightens to 1 with `missingFacts ['thermal']` and `indexingPostpone true` without aborting the two active claims; after they drain only one new claim starts.
 
 ## Limits of evidence
 
-- Injected synthetic snapshots only: no real OS power/battery/thermal sample, no live `pmset`/native probe, no wall-clock soak.
-- **app.js is not wired**; no HTTP route/UI shows `resourceProfile`; production behaviour is unchanged until the integration above is applied.
+- Injected synthetic snapshots only: no real OS power/battery/thermal sample, no live `pmset`/native probe, no wall-clock soak. The app wiring is env-gated OFF by default; flag-on with the real `sampleResources()` sample holds new claims at 1 slot because power/battery/thermal are absent.
+- No UI renders `resourceProfile` (the existing `/api/v1/execution/resources` JSON now includes it).
 - No actual model unload or indexing deferral was observed: the scheduler only exposes the limits, release ids and postpone flag. O02 requires those observed effects plus real facts to be collected before it can be called Passed.
 - `evaluateResourceProfile` still honours its own policy guarantees (never kills processes, never mutates OS sleep/security settings, only releases owned idle models); this workstream adds no OS/process/security call.
 - When the host facts are unavailable the profile gate is deliberately conservative (one slot), so enabling the env flag before a complete probe exists throttles new claims.
