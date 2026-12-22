@@ -41,14 +41,33 @@ const files = {};
 try {
   if (!CHECK) mkdirSync(OUT, { recursive: true });
   const generated = new Map();
-  const render = (name, options) => {
-    const path = join(CHECK ? tmp : OUT, name); mkdirSync(dirname(path), { recursive: true });
+  const rasterise = (name, options, path) => {
+    mkdirSync(dirname(path), { recursive: true });
     const svgPath = join(tmp, `${name.replace(/[\/]/g, '_')}.svg`);
     writeFileSync(svgPath, wrapper(options));
     const res = spawnSync('/usr/bin/sips', ['-s', 'format', 'png', svgPath, '--out', path], { encoding: 'utf8' });
     if (res.status !== 0) throw new Error(`sips failed for ${name}: ${res.stderr}`);
+    return path;
+  };
+  const render = (name, options) => {
+    const path = join(CHECK ? tmp : OUT, name);
+    rasterise(name, options, path);
     generated.set(name, { file: name, width: options.size, height: options.size, background: options.background ?? 'transparent', source: 'shall-53B-mark.svg', bytes: readFileSync(path).length, sha256: sha(readFileSync(path)) });
     return path;
+  };
+  // PNG-in-ICO container: ICONDIR + ICONDIRENTRY per image + PNG payloads in order.
+  const pngInIco = (pngs) => {
+    const header = Buffer.alloc(6); header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(pngs.length, 4);
+    const entries = Buffer.alloc(16 * pngs.length); let offset = 6 + entries.length;
+    pngs.forEach(({ size, data }, i) => {
+      const o = i * 16;
+      entries.writeUInt8(size >= 256 ? 0 : size, o); entries.writeUInt8(size >= 256 ? 0 : size, o + 1);
+      entries.writeUInt8(0, o + 2); entries.writeUInt8(0, o + 3);
+      entries.writeUInt16LE(1, o + 4); entries.writeUInt16LE(32, o + 6);
+      entries.writeUInt32LE(data.length, o + 8); entries.writeUInt32LE(offset, o + 12);
+      offset += data.length;
+    });
+    return Buffer.concat([header, entries, ...pngs.map((p) => p.data)]);
   };
   for (const size of [16, 32, 48]) render(`web/favicon-${size}.png`, { size, background: 'transparent' });
   render('web/apple-touch-icon-180.png', { size: 180, background: '#F5F1E9', safeZone: true });
@@ -63,15 +82,19 @@ try {
   const icnsBytes = readFileSync(icnsPath); generated.set('macos/Shall.icns', { file: 'macos/Shall.icns', format: 'icns', background: '#FFFFFF', source: 'shall-53B-mark.svg', bytes: icnsBytes.length, sha256: sha(icnsBytes) });
   // ICO container embedding the approved-size PNGs (PNG-in-ICO is deterministic).
   const pngs = [16, 32, 48].map((size) => ({ size, data: readFileSync(CHECK ? join(tmp, `web/favicon-${size}.png`) : join(OUT, `web/favicon-${size}.png`)) }));
-  const header = Buffer.alloc(6); header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(pngs.length, 4);
-  const entries = Buffer.alloc(16 * pngs.length); let offset = 6 + entries.length;
-  pngs.forEach(({ size, data }, i) => { const o = i * 16; entries.writeUInt8(size >= 256 ? 0 : size, o); entries.writeUInt8(size >= 256 ? 0 : size, o + 1); entries.writeUInt8(0, o + 2); entries.writeUInt8(0, o + 3); entries.writeUInt16LE(1, o + 4); entries.writeUInt16LE(32, o + 6); entries.writeUInt32LE(data.length, o + 8); entries.writeUInt32LE(offset, o + 12); offset += data.length; });
-  const ico = Buffer.concat([header, entries, ...pngs.map((p) => p.data)]); const icoPath = join(CHECK ? tmp : OUT, 'web/favicon.ico'); if (!CHECK) writeFileSync(icoPath, ico);
+  const ico = pngInIco(pngs); const icoPath = join(CHECK ? tmp : OUT, 'web/favicon.ico'); if (!CHECK) writeFileSync(icoPath, ico);
   generated.set('web/favicon.ico', { file: 'web/favicon.ico', format: 'ico', sizes: [16, 32, 48], source: 'shall-53B-mark.svg', bytes: ico.length, sha256: sha(ico) });
+  // Windows shortcut icon: the SAME opaque white rounded-square tile as macOS, rendered
+  // at the seven standard Windows icon sizes and assembled as PNG-in-ICO. The web
+  // favicons above keep their transparent artwork unchanged.
+  const windowsSizes = [16, 24, 32, 48, 64, 128, 256];
+  const windowsPngs = windowsSizes.map((size) => ({ size, data: readFileSync(rasterise(`windows-Shall-${size}.png`, { size, background: '#FFFFFF', tile: true }, join(tmp, `windows-Shall-${size}.png`))) }));
+  const windowsIco = pngInIco(windowsPngs); const windowsIcoPath = join(CHECK ? tmp : OUT, 'windows/Shall.ico'); mkdirSync(dirname(windowsIcoPath), { recursive: true }); writeFileSync(windowsIcoPath, windowsIco);
+  generated.set('windows/Shall.ico', { file: 'windows/Shall.ico', format: 'ico', sizes: windowsSizes, background: '#FFFFFF', source: 'shall-53B-mark.svg', bytes: windowsIco.length, sha256: sha(windowsIco) });
   if (!CHECK) {
     // Packaging: copy the generated ICNS to the existing macOS app bundle template.
     const dst = join(ROOT, 'packaging', 'macos', 'Shall Control Center.app', 'Contents', 'Resources', 'Shall.icns'); mkdirSync(dirname(dst), { recursive: true }); writeFileSync(dst, icnsBytes);
-    manifest.derivatives = { ...(manifest.derivatives || {}), markSource: 'shall-53B-mark.svg', generatedBy: 'scripts/build-brand-assets.mjs', toolchain: 'Node + macOS sips + iconutil', macOSIconTreatment: 'white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; mark colors unchanged', files: Object.fromEntries([...generated.entries()].sort(([a], [b]) => a.localeCompare(b))) };
+    manifest.derivatives = { ...(manifest.derivatives || {}), markSource: 'shall-53B-mark.svg', generatedBy: 'scripts/build-brand-assets.mjs', toolchain: 'Node + macOS sips + iconutil; PNG-in-ICO assembled in Node', macOSIconTreatment: 'white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; mark colors unchanged', windowsIconTreatment: 'white rounded-square tile (8/112 safe margin, 22/112 corner radius, 76/112 mark width), transparent corners; PNG-in-ICO at 16/24/32/48/64/128/256 px; mark colors unchanged', files: Object.fromEntries([...generated.entries()].sort(([a], [b]) => a.localeCompare(b))) };
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
     console.log(`Built ${generated.size} brand derivatives from ${manifest.originals.mark.fileName} (version ${manifest.assetVersion}).`);
   } else {

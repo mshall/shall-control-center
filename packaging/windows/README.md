@@ -70,7 +70,7 @@ Inside the extracted package:
 | `runtime\node\node.exe`, `runtime\node\LICENSE` | bundled official Node.js win-x64 runtime |
 | `app\` | unchanged runtime payload (local runtime source, packages, brand assets, production `node_modules`) |
 | `windows-channel.json` | channel defaults used by the launchers (name, profile, port) |
-| `Shall Control Center.ico` | bundled brand icon for shortcuts (the `.cmd` files themselves cannot show a custom icon) |
+| `Shall Control Center.ico` | bundled white-tiled 53B brand icon for shortcuts, 16/24/32/48/64/128/256 px PNG-in-ICO with transparent corners (the `.cmd` files themselves cannot show a custom icon) |
 | `package-manifest.json`, `SHA256SUMS.txt` | file hashes, Node source/checksums, build metadata |
 
 Under `%LOCALAPPDATA%\ShallControlCenter\<profile>` (never the install folder):
@@ -101,7 +101,10 @@ data and logs.
   may warn on first launch; this build does not claim a trusted publisher.
 - No installer, auto-update, Start-menu/desktop shortcut, file association,
   URL scheme or launch-at-login is registered. The `.ico` is provided for
-  shortcuts you create yourself.
+  shortcuts you create yourself: it is the opaque white rounded-square 53B
+  tile behind the approved mark, with transparent corners, matching the macOS
+  app-icon treatment. The in-app browser/PWA favicons remain the original
+  transparent web derivatives.
 - The runtime stays browser-hosted (Edge/Chrome `--app` window); there is no
   native Windows window, tray icon or native notifications integration.
 - No admin rights are required; nothing is written outside `%LOCALAPPDATA%`
