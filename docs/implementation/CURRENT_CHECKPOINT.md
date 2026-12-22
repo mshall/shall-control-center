@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-274 — Round 76: registers, final DMG and 24-gate opt-in sweep at 6c660c5; 1936 tests
+
+**Status: goal round 76; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w173 registers/gap review at 6c660c5, counts unchanged 11P/1P*/25 Partial/39 Pending/3 Blocked. Merged w175 DMG at 6c660c5 Stable 91d1cfda… / Dev 86dd82fd…; 1448 files/30 symlinks/65 migrations; manifests/attach/ad-hoc; no GUI smoke exact. Merged w174 sweep at 6c660c5: 24 gates + probe 25/25 pass, 61/61 tests, 151 screenshots, bundle UI live 12/12 real status zero POSTs, model-release cleanup; npm test 1949/1923/0/26, no defects. Updated D01 pointer. Full suite **1936 tests, 1910 pass, 0 fail, 26 skipped**. No active workers.
+
 ## CP-2026-12-22-273 — Round 75: backend update status appBundleSafety + real-status live UI; 1936 tests
 
 **Status: goal round 75; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
