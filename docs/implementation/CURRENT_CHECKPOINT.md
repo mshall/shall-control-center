@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-252 — Round 54: Goals complete/archive/history + live host resource facts wired; 1686 tests
+
+**Status: goal round 54; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w119: Goals lifecycle 7 routes + UI; complete Verifying-only with service blockers, history/integrity/revisions, checkpoint/approve, archive/restore→Paused, deleted restore, prompt hold/release; 7 tests + live Chromium E2E 1/1 pass in main; 3 screenshots; limits service-only methods/approve gate/desktop.
+- Merged w118 follow-up: createHostResourceFacts wired into app.js, provider only constructed when SHALL_RESOURCE_PROFILE_AWARE=1; live enabled run complete facts (power AC, battery 100, thermal nominal, CPU 18, memory pressure warning, load/swap/disk), balanced cap 1; synthetic seam tests preserved; 15 probe + 8 resource-wire tests; no observed actual claim-count/unload/indexing effect from real facts yet (O02 still partial).
+- Full suite **1686 tests, 1669 pass, 0 fail, 17 skipped**. No active workers.
+
 ## CP-2026-12-22-251 — Round 53: execution isolation, lock reload UI, resource scheduler wiring; 1662 tests
 
 **Status: goal round 53; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
