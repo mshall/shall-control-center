@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-312 - P0-01 real local worker evidence adapter + P0-05 integration queue pure core; 2484 tests
+
+**Status: active; P0-01/P0-05 Partial; core suite 2484/2440/0/44; secret scan 0; no workers.**
+
+- w266 merged (45289ab/806b4ee): lifecycleEvidence.js + app.js/lifecycleRuntime.js; lifecycle LocalCodingAgent wraps commandRunner with allowlisted real receipts/output sha256 and hashes actual changed/created files with realpath containment/bounds; emits bound lifecycleResult; review mode runs deterministic local acceptance in clean temp copy (no model claims), stale/wrong binding evidence rejected, no receipt blocked; 5 tests + existing 3; fixture deterministic local fake model, no external provider/LLM; provider CLI no emission; no integration delivery; no UI.
+- w267 merged (81f4de0/5ba9608): integrationQueue.js pure core 14 tests per-target queue/writer lease token/heartbeat/expiry/exclusive resource keys/exact candidate combined checks/joint failure semantic conflict/base drift requeue/rebase/revalidate/diagnostics choices; unwired no HTTP/DB/CAS/real git/workspace/checks/UI; pure only. Core full suite 2484/2440/0/44; secret scan 1350 files 0.
+
 ## CP-2026-12-22-311 - V7.1 P0-01 first vertical slice merged; core suite 2465 tests
 
 **Status: active; P0-01 Partial; full core suite 2465/2421/0/44; secret scan 0; no workers.**
