@@ -1,0 +1,1140 @@
+{
+  "kind": "v7-final-windows-tip-artifact-verification",
+  "schema": 1,
+  "evidenceId": "v7-final-windows-tip-2026-12-22",
+  "worker": "w249-final-windows",
+  "generatedAt": "2026-12-22T17:11:14.891Z",
+  "timeline": {
+    "tree": "tree-5b69afa374319480",
+    "tasks": [
+      "g-windows-run",
+      "v7-windows-artifact"
+    ],
+    "note": "Latest assignment carried no replacement task ids; prior Windows tasks for this tree are referenced. Confirm with lead if a new task id applies."
+  },
+  "worktree": {
+    "path": ".worktrees/worker-249-final-windows",
+    "branch": "swarm/v7-tip-windows",
+    "baseCommit": "14a47e5891b028897d1a4d1267f72b32589f7016",
+    "cleanAtBuildStart": true,
+    "sourceGitInBothManifests": {
+      "commit": "14a47e5891b028897d1a4d1267f72b32589f7016",
+      "branch": "swarm/v7-tip-windows",
+      "dirty": false
+    },
+    "artifactsGitignored": true,
+    "commitScope": [
+      "reports/evidence/v7-final-windows-tip-2026-12-22.json",
+      "docs/implementation/workstreams/v7-final-windows-tip.md"
+    ]
+  },
+  "supersedes": {
+    "previousEvidence": "reports/evidence/v7-final-windows-2026-12-22.json",
+    "previousBaseCommit": "4ff938aa1090bbce44b6c6acd3f28f3050584d46",
+    "note": "New file only: w241 evidence/docs are left untouched and remain valid for base 4ff938a. This file records the tip-state 14a47e5 rebuild, white-tile icon, V7 routing/team modules + /remote PWA assets/settings copy and tests."
+  },
+  "status": {
+    "artifact": "BUILT",
+    "staticAndArchiveVerification": "STATIC_VERIFIED",
+    "packageTests": "TESTED_ON_MACOS_WITH_LOCAL_NODE",
+    "windowsRuntimeExecution": "UNVERIFIED",
+    "labels": [
+      "BUILT",
+      "STATIC_VERIFIED",
+      "PACKAGE_TESTED",
+      "WINDOWS_RUNTIME_EXECUTION_UNVERIFIED"
+    ]
+  },
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "hostNode": "v24.15.0",
+    "hostNpm": "11.12.1",
+    "hostPwsh": "PowerShell 7.7.1 on Unix (macOS, not Windows PowerShell 5.1)",
+    "windowsVmAvailable": false,
+    "wineAvailable": false,
+    "windowsContainerAvailable": false
+  },
+  "build": {
+    "command": "node scripts/build-windows-portable.mjs --channel all",
+    "cwd": ".worktrees/worker-249-final-windows",
+    "exitCode": 0,
+    "stdoutOk": true,
+    "stderrFacts": [
+      "Node runtime: v24.24.0 win-x64 (cache), zip sha256 97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc, node.exe sha256 48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+      "staged runtime payload (stable)",
+      "running npm ci --omit=dev --ignore-scripts inside the staged runtime payload",
+      "materialised 28 workspace links into real node_modules directories",
+      "writing Shall-Control-Center-0.1.0-windows-x64-portable.zip (1768 entries)",
+      "staged runtime payload (development)",
+      "running npm ci --omit=dev --ignore-scripts inside the staged runtime payload",
+      "materialised 28 workspace links into real node_modules directories",
+      "writing Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip (1768 entries)",
+      "exit=0"
+    ],
+    "builderProvenance": {
+      "builderSha256": "6d3d828b0ba75a2926afb10563d43e08829e21549a70da11b17d34ba866abc79",
+      "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+      "packageJsonSha256": "88d23430aeb29278cb2b05bde03be9bc58193c7fb87b7e2bee68bb130b86f9a1",
+      "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+      "templateHashesStable": {
+        "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+        "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+        "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+        "Shall Control Center.cmd": "e4f5245b369351e5ae8f227e5fd5890f691fc64ea0d5f69c436dfd58da4f8513",
+        "Stop Shall Control Center.cmd": "bb94b68bca99dae4bec0c7f6dcacc1b892063a5585d9ff20cfbefb9e0141c178"
+      },
+      "templateHashesDevelopment": {
+        "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+        "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+        "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+        "Shall Control Center Dev.cmd": "b4abbd315a1867e1bb725b1535fb9b012a6b6c007dec08e6dd065de2612af965",
+        "Stop Shall Control Center Dev.cmd": "db9e5eb6632eb2bd541132b2d550a9a82e312b9e2da70107a27c403ac201083b"
+      }
+    },
+    "artifacts": [
+      {
+        "channel": "stable",
+        "appName": "Shall Control Center",
+        "version": "0.1.0",
+        "port": 3997,
+        "generatedAt": "2026-12-22T17:08:43.319Z",
+        "zip": {
+          "file": "artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.zip",
+          "size": 46825310,
+          "sha256": "9ebcbbe062d273e9099dcee0a0c70bc22c6fafcd34368e1456b888e01d18f44b"
+        },
+        "rootDirectory": "Shall-Control-Center-0.1.0-windows-x64-portable",
+        "entryCount": 1768,
+        "manifestFileCount": 1766,
+        "manifestTotalBytes": 128878615,
+        "extractedBytes": 129424323,
+        "filesOutsideRoot": 0,
+        "symlinkEntries": 0,
+        "internalManifest": {
+          "pathInsideZip": "package-manifest.json",
+          "size": 334077,
+          "sha256": "7c14f7bd5908e760cbac5eddddb068846023e00c913abf86b766c6bd25c0057e",
+          "generatedAt": "2026-12-22T17:08:43.319Z"
+        },
+        "externalManifest": {
+          "file": "artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.manifest.json",
+          "size": 334143,
+          "sha256": "b6634812851f093ea5fb3ab28b45c1789e534bcf4bfa0751ba5d3a7c7ffa719f",
+          "equalsInternalExceptArtifactSizeAndSha": true,
+          "artifactShaMatchesZip": true,
+          "artifactSizeMatchesZip": true
+        },
+        "checksumSidecar": {
+          "file": "artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.zip.sha256",
+          "size": 118,
+          "content": "9ebcbbe062d273e9099dcee0a0c70bc22c6fafcd34368e1456b888e01d18f44b  Shall-Control-Center-0.1.0-windows-x64-portable.zip\n",
+          "matchesZip": true,
+          "namesThisZip": true
+        },
+        "sha256sums": {
+          "path": "SHA256SUMS.txt",
+          "size": 211631,
+          "sha256": "f4af159f6663ddee8745b18606f320e2e2c581b76f040ec6a7e89ff41faec9b5",
+          "lines": 1767,
+          "malformedLines": 0,
+          "mismatches": 0,
+          "mismatchSample": [],
+          "coversManifest": true,
+          "coversSumsItself": false,
+          "coversAllManifestFiles": true
+        },
+        "windowsChannelJsonSha256": "701e170d404b3100450dc89cca8bb4b0e5e72d6ca6f798530365875ed71cc357",
+        "manifestEntryChecks": {
+          "checked": 1766,
+          "mismatches": 0,
+          "sample": [],
+          "extraFilesInRoot": []
+        },
+        "icon": {
+          "archivePath": "Shall Control Center.ico",
+          "bytes": 15284,
+          "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "sha256Expected": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "equalsRepoSourceSha256": true,
+          "appPayloadCopySha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "appPayloadCopyEquals": true,
+          "inspectIco": {
+            "ok": true,
+            "reason": null,
+            "count": 7,
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "problems": []
+          },
+          "manifestIcon": {
+            "file": "Shall Control Center.ico",
+            "source": "brand/shall-53B/derivatives/windows/Shall.ico",
+            "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+            "bytes": 15284,
+            "format": "ico",
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "background": "#FFFFFF",
+            "note": "White rounded-square 53B tile behind the approved mark, PNG-in-ICO at 16/24/32/48/64/128/256 px (transparent corners; mark colors unchanged). Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon."
+          },
+          "manifestExecutableIcon": "Shall Control Center.ico",
+          "windowsChannelJsonIcon": "Shall Control Center.ico",
+          "manifestIconEqualsChannelJson": true,
+          "manifestFilesEntry": {
+            "path": "Shall Control Center.ico",
+            "size": 15284,
+            "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46"
+          },
+          "manifestFilesEntryMatches": true,
+          "allIconIdentityFieldsMatch": true,
+          "limitsIconSentence": "The bundled shortcut icon is the white rounded-square 53B tile behind the approved mark (PNG-in-ICO at 16/24/32/48/64/128/256 px, transparent corners). The .cmd launchers cannot show a custom Explorer icon; the .ico is for shortcuts the user creates. The web favicon derivatives stay transparent.",
+          "limitsMentionWhiteTile": true,
+          "limitsNoPendingOrFaviconWording": true,
+          "webFaviconSha256": "9e80b9d5920eedb605889d1d2b28c3ed6093058b912873a4c432314d2edae904"
+        },
+        "sources": {
+          "git": {
+            "commit": "14a47e5891b028897d1a4d1267f72b32589f7016",
+            "branch": "swarm/v7-tip-windows",
+            "dirty": false
+          },
+          "builderSha256": "6d3d828b0ba75a2926afb10563d43e08829e21549a70da11b17d34ba866abc79",
+          "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+          "packageJsonSha256": "88d23430aeb29278cb2b05bde03be9bc58193c7fb87b7e2bee68bb130b86f9a1",
+          "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+          "templateHashes": {
+            "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+            "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+            "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+            "Shall Control Center.cmd": "e4f5245b369351e5ae8f227e5fd5890f691fc64ea0d5f69c436dfd58da4f8513",
+            "Stop Shall Control Center.cmd": "bb94b68bca99dae4bec0c7f6dcacc1b892063a5585d9ff20cfbefb9e0141c178"
+          }
+        },
+        "node": {
+          "version": "v24.24.0",
+          "target": "win-x64",
+          "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+          "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+          "exePath": "runtime/node/node.exe",
+          "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+          "exeBytes": 91081032,
+          "licensePath": "runtime/node/LICENSE",
+          "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+          "pe": {
+            "ok": true,
+            "reason": null,
+            "peOffset": 120,
+            "machine": 34404,
+            "optionalMagic": 523,
+            "machineHex": "0x8664",
+            "optionalMagicHex": "0x20b"
+          },
+          "expectedVersionOutput": "v24.24.0"
+        },
+        "scans": {
+          "projectTestPathHits": [],
+          "thirdPartyDependencyTestFiles": [
+            "app/node_modules/dijkstrajs/test/dijkstra.test.js"
+          ],
+          "macDerivativePathHits": [],
+          "macOrIosBinaryAssetPathHits": [],
+          "exePaths": [
+            "runtime/node/node.exe"
+          ],
+          "dllOrNodeNativePaths": [],
+          "ELFOrMachOMagicHitsExcludingNodeExe": [],
+          "generatedIosBuildPathHits": [],
+          "swiftSourcePaths": [
+            "app/game/reference/ios/LanternMeadows/LanternMeadowsApp.swift"
+          ]
+        },
+        "verification": {
+          "builderVerifyOk": true,
+          "builderVerifyProblems": [],
+          "unzipTest": "No errors detected in compressed data",
+          "sidecarShasumCheck": "OK",
+          "sha256sumsShasumCheckLinesOk": 1767,
+          "sha256sumsShasumCheckFailures": 0,
+          "manifestEntriesChecked": 1766,
+          "manifestEntryHashOrSizeMismatches": 0,
+          "externalManifestEqualsInternalExceptArtifact": true,
+          "artifactShaMatchesZip": true,
+          "artifactSizeMatchesZip": true
+        }
+      },
+      {
+        "channel": "development",
+        "appName": "Shall Control Center Dev",
+        "version": "0.1.0",
+        "port": 3998,
+        "generatedAt": "2026-12-22T17:08:48.971Z",
+        "zip": {
+          "file": "artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip",
+          "size": 46839505,
+          "sha256": "38912bbc1b4e7e64c2fc15b290fed8f3df4331cc92195a804455b9b3470942c5"
+        },
+        "rootDirectory": "Shall-Control-Center-Dev-0.1.0-windows-x64-portable",
+        "entryCount": 1768,
+        "manifestFileCount": 1766,
+        "manifestTotalBytes": 128878668,
+        "extractedBytes": 129424445,
+        "filesOutsideRoot": 0,
+        "symlinkEntries": 0,
+        "internalManifest": {
+          "pathInsideZip": "package-manifest.json",
+          "size": 334134,
+          "sha256": "319812852df440cc1676faeb4d6d7e575f5b815a7a1935700bd162ab9432624f",
+          "generatedAt": "2026-12-22T17:08:48.971Z"
+        },
+        "externalManifest": {
+          "file": "artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.manifest.json",
+          "size": 334200,
+          "sha256": "c40e61ad3e60255cd6ad91e7c8a01ebc030f6c05b94a21362294193556893387",
+          "equalsInternalExceptArtifactSizeAndSha": true,
+          "artifactShaMatchesZip": true,
+          "artifactSizeMatchesZip": true
+        },
+        "checksumSidecar": {
+          "file": "artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip.sha256",
+          "size": 122,
+          "content": "38912bbc1b4e7e64c2fc15b290fed8f3df4331cc92195a804455b9b3470942c5  Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip\n",
+          "matchesZip": true,
+          "namesThisZip": true
+        },
+        "sha256sums": {
+          "path": "SHA256SUMS.txt",
+          "size": 211643,
+          "sha256": "3403d9139ce0fee92f34c1a8083485e87a3bc93c573a2ef535c522de844f3e07",
+          "lines": 1767,
+          "malformedLines": 0,
+          "mismatches": 0,
+          "mismatchSample": [],
+          "coversManifest": true,
+          "coversSumsItself": false,
+          "coversAllManifestFiles": true
+        },
+        "windowsChannelJsonSha256": "194e08457542dbdc9535f32a8be47fd28b0c001e650c95dcf3c1258078a73246",
+        "manifestEntryChecks": {
+          "checked": 1766,
+          "mismatches": 0,
+          "sample": [],
+          "extraFilesInRoot": []
+        },
+        "icon": {
+          "archivePath": "Shall Control Center Dev.ico",
+          "bytes": 15284,
+          "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "sha256Expected": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "equalsRepoSourceSha256": true,
+          "appPayloadCopySha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+          "appPayloadCopyEquals": true,
+          "inspectIco": {
+            "ok": true,
+            "reason": null,
+            "count": 7,
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "problems": []
+          },
+          "manifestIcon": {
+            "file": "Shall Control Center Dev.ico",
+            "source": "brand/shall-53B/derivatives/windows/Shall.ico",
+            "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46",
+            "bytes": 15284,
+            "format": "ico",
+            "sizes": [
+              16,
+              24,
+              32,
+              48,
+              64,
+              128,
+              256
+            ],
+            "background": "#FFFFFF",
+            "note": "White rounded-square 53B tile behind the approved mark, PNG-in-ICO at 16/24/32/48/64/128/256 px (transparent corners; mark colors unchanged). Provided for shortcuts the user creates; the .cmd launchers cannot show a custom Explorer icon."
+          },
+          "manifestExecutableIcon": "Shall Control Center Dev.ico",
+          "windowsChannelJsonIcon": "Shall Control Center Dev.ico",
+          "manifestIconEqualsChannelJson": true,
+          "manifestFilesEntry": {
+            "path": "Shall Control Center Dev.ico",
+            "size": 15284,
+            "sha256": "89163d6aa431d7a938e42551cc0875c67d59f28ec146306c923f0d7a06fc2b46"
+          },
+          "manifestFilesEntryMatches": true,
+          "allIconIdentityFieldsMatch": true,
+          "limitsIconSentence": "The bundled shortcut icon is the white rounded-square 53B tile behind the approved mark (PNG-in-ICO at 16/24/32/48/64/128/256 px, transparent corners). The .cmd launchers cannot show a custom Explorer icon; the .ico is for shortcuts the user creates. The web favicon derivatives stay transparent.",
+          "limitsMentionWhiteTile": true,
+          "limitsNoPendingOrFaviconWording": true,
+          "webFaviconSha256": "9e80b9d5920eedb605889d1d2b28c3ed6093058b912873a4c432314d2edae904"
+        },
+        "sources": {
+          "git": {
+            "commit": "14a47e5891b028897d1a4d1267f72b32589f7016",
+            "branch": "swarm/v7-tip-windows",
+            "dirty": false
+          },
+          "builderSha256": "6d3d828b0ba75a2926afb10563d43e08829e21549a70da11b17d34ba866abc79",
+          "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+          "packageJsonSha256": "88d23430aeb29278cb2b05bde03be9bc58193c7fb87b7e2bee68bb130b86f9a1",
+          "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+          "templateHashes": {
+            "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+            "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+            "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+            "Shall Control Center Dev.cmd": "b4abbd315a1867e1bb725b1535fb9b012a6b6c007dec08e6dd065de2612af965",
+            "Stop Shall Control Center Dev.cmd": "db9e5eb6632eb2bd541132b2d550a9a82e312b9e2da70107a27c403ac201083b"
+          }
+        },
+        "node": {
+          "version": "v24.24.0",
+          "target": "win-x64",
+          "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+          "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+          "exePath": "runtime/node/node.exe",
+          "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+          "exeBytes": 91081032,
+          "licensePath": "runtime/node/LICENSE",
+          "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+          "pe": {
+            "ok": true,
+            "reason": null,
+            "peOffset": 120,
+            "machine": 34404,
+            "optionalMagic": 523,
+            "machineHex": "0x8664",
+            "optionalMagicHex": "0x20b"
+          },
+          "expectedVersionOutput": "v24.24.0"
+        },
+        "scans": {
+          "projectTestPathHits": [],
+          "thirdPartyDependencyTestFiles": [
+            "app/node_modules/dijkstrajs/test/dijkstra.test.js"
+          ],
+          "macDerivativePathHits": [],
+          "macOrIosBinaryAssetPathHits": [],
+          "exePaths": [
+            "runtime/node/node.exe"
+          ],
+          "dllOrNodeNativePaths": [],
+          "ELFOrMachOMagicHitsExcludingNodeExe": [],
+          "generatedIosBuildPathHits": [],
+          "swiftSourcePaths": [
+            "app/game/reference/ios/LanternMeadows/LanternMeadowsApp.swift"
+          ]
+        },
+        "verification": {
+          "builderVerifyOk": true,
+          "builderVerifyProblems": [],
+          "unzipTest": "No errors detected in compressed data",
+          "sidecarShasumCheck": "OK",
+          "sha256sumsShasumCheckLinesOk": 1767,
+          "sha256sumsShasumCheckFailures": 0,
+          "manifestEntriesChecked": 1766,
+          "manifestEntryHashOrSizeMismatches": 0,
+          "externalManifestEqualsInternalExceptArtifact": true,
+          "artifactShaMatchesZip": true,
+          "artifactSizeMatchesZip": true
+        }
+      }
+    ],
+    "channelDifference": {
+      "notes": "Stable and Development runtime JS is byte-identical (existing v64 Windows design: no runtime brand patch). Files that differ: SHA256SUMS.txt, launcher/stop .cmd names and contents, icon file name, package-manifest.json, windows-channel.json.",
+      "onlyStable": [
+        "Shall Control Center.cmd",
+        "Shall Control Center.ico",
+        "Stop Shall Control Center.cmd"
+      ],
+      "onlyDevelopment": [
+        "Shall Control Center Dev.cmd",
+        "Shall Control Center Dev.ico",
+        "Stop Shall Control Center Dev.cmd"
+      ],
+      "samePathDifferentContent": [
+        "SHA256SUMS.txt",
+        "package-manifest.json",
+        "windows-channel.json"
+      ]
+    }
+  },
+  "nodeRuntime": {
+    "version": "v24.24.0",
+    "target": "win-x64",
+    "source": "cache",
+    "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+    "zipFileName": "node-v24.24.0-win-x64.zip",
+    "zipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+    "exeBytes": 91081032,
+    "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+    "licenseBytes": 160555,
+    "pe": {
+      "ok": true,
+      "reason": null,
+      "peOffset": 120,
+      "machine": 34404,
+      "optionalMagic": 523,
+      "machineHex": "0x8664",
+      "optionalMagicHex": "0x20b"
+    },
+    "officialZipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "officialZipSha256MatchesPinnedConstant": true,
+    "pathInsideZip": "runtime/node/node.exe",
+    "manifestExpectedVersionOutput": "v24.24.0",
+    "versionVerificationMethod": "static provenance only: cached official node-v24.24.0-win-x64.zip SHA-256 equals the pinned value, node.exe SHA-256/size equal manifest, PE header is PE32+ AMD64",
+    "bundledNodeExeExecuted": false,
+    "executionOnWindows": "UNVERIFIED"
+  },
+  "contentVerification": {
+    "appliesToBothChannels": true,
+    "identicalRuntimeAssetsInBothChannels": true,
+    "identicalInBothChannelsForRuntimeAssets": true,
+    "runtimeSrcFilesExpected": 40,
+    "runtimeSrcFilesPresent": 40,
+    "runtimeSrcFilesAllHashMatchSource": true,
+    "runtimeSrcFilesIdenticalInBothChannels": true,
+    "runtimeSrcFileChecks": [
+      {
+        "path": "app/apps/local-runtime/src/app.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/brand.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/branding.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/captureService.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/editor/prompt-editor-core.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/experienceRoute.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/gameReference.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/hostResourceFacts.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/index.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/integrations.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/logoMotion.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/modelMarketplace.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/modelReleaseAdapter.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/ownerReport.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/pluginDiscover.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/app.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/index.html",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/style.css",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/sw.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remoteMobile.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/repairExecutor.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/repairPlanner.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/resourceSchedulerAdapter.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/scheduleExecutor.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/server.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/settingsRegistry.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/shell.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/shortcuts.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/sidebarModel.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/specReport.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/updateCenter.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v3-client.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v3-shell.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v3-style.css",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7ContextBackup.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7Orchestration.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7RemoteRuntime.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7RoutingTeamRuntime.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7Runtime.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      }
+    ],
+    "v7Modules": [
+      "apps/local-runtime/src/remoteMobile.js",
+      "apps/local-runtime/src/v7ContextBackup.js",
+      "apps/local-runtime/src/v7Orchestration.js",
+      "apps/local-runtime/src/v7RemoteRuntime.js",
+      "apps/local-runtime/src/v7RoutingTeamRuntime.js",
+      "apps/local-runtime/src/v7Runtime.js"
+    ],
+    "v7ModuleChecks": [
+      {
+        "path": "app/apps/local-runtime/src/remoteMobile.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7ContextBackup.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7Orchestration.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7RemoteRuntime.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7RoutingTeamRuntime.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/v7Runtime.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      }
+    ],
+    "remotePwaAssets": [
+      "apps/local-runtime/src/remote-mobile/app.js",
+      "apps/local-runtime/src/remote-mobile/index.html",
+      "apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+      "apps/local-runtime/src/remote-mobile/style.css",
+      "apps/local-runtime/src/remote-mobile/sw.js"
+    ],
+    "remotePwaAssetChecks": [
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/app.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/index.html",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/manifest.webmanifest",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/style.css",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      },
+      {
+        "path": "app/apps/local-runtime/src/remote-mobile/sw.js",
+        "present": true,
+        "presentInDevelopment": true,
+        "hashMatchesSource": true,
+        "identicalInBothChannels": true
+      }
+    ],
+    "settingsCopy": {
+      "shippedPath": "app/apps/local-runtime/src/v3-client.js",
+      "shippedSha256": "6b5ed9459faea3879a4af341c6ec8f7758e1be23d266279cb0df07b780ff02b0",
+      "equalsRepoSource": true,
+      "fixedSettingsCardIdsInShippedClient": [
+        "capture",
+        "plugins",
+        "remote-control",
+        "schedules",
+        "sharing",
+        "system-permissions",
+        "themes",
+        "v7-controls",
+        "v7-data",
+        "v7-mission",
+        "v7-routing"
+      ],
+      "allExpectedFixedSettingsCardIdsPresent": true,
+      "w245Markers": {
+        "v7RemotePhonePagePath": true,
+        "v7RemoteMobileTransportView": true,
+        "data-remote-phone-link=": true,
+        "data-remote-phone-link-row=": true,
+        "Open phone page": true,
+        "wired_local_loopback_lan_http": true,
+        "data-remote-mobile-transport=": true,
+        "data-remote-mobile-transport-reported=": true,
+        "data-remote-mobile-transport-available=": true,
+        "data-remote-section=\"phone-transport\"": true,
+        "Local loopback/LAN HTTP only — not off-LAN verified.": true,
+        "HTTPS is required for the service worker": true
+      },
+      "w245RealMarkersAllTrue": true,
+      "routingUiMarkers": {
+        "data-settings-card=\"v7-routing\"": true,
+        "id=\"v3-settings-v7-routing\"": true,
+        "data-v7-routing-nav=\"v7-routing\"": true,
+        "data-v7-routing-nav-group=\"v7-routing\"": true,
+        "SETTINGS_V7_ROUTING_SEARCH": true,
+        "v7RoutingMatch": true,
+        "ownerOnlyUiAllowed": true,
+        "data-v7rt-section=\"routing\"": true,
+        "data-v7rt-section=\"team\"": true,
+        "data-v7rt-section=\"decision\"": true,
+        "data-v7rt-section=\"reviews\"": true,
+        "data-v7rt-section=\"plan-detail\"": true,
+        "/api/v1/v7/routing/status": true,
+        "/api/v1/v7/routing/inventory": true,
+        "/api/v1/v7/routing/decide": true,
+        "/api/v1/v7/routing/handoff/plan": true,
+        "/api/v1/v7/team/status": true,
+        "/api/v1/v7/team/workspaces": true,
+        "/api/v1/v7/team/agents": true,
+        "/api/v1/v7/team/plans": true,
+        "/api/v1/v7/team/reviews": true
+      },
+      "allRoutingUiMarkersTrue": true,
+      "cssMarkers": {
+        "phoneLinkRow": true,
+        "phoneLink": true,
+        "v7rtWide": true,
+        "v7rtJson": true,
+        "dataV7rtSection": true
+      },
+      "styleEqualsRepoSource": true,
+      "appJsSha256": "7a241b4a0b2a70e182d529caf3de474a395e69c29ed9dd40be4a4a1d31b32e39",
+      "appJsEqualsRepoSource": true,
+      "appjsRemoteMarkers": {
+        "importRemoteMobile": true,
+        "readsRemoteMobileHtml": true,
+        "readsRemoteMobileJs": true,
+        "readsRemoteMobileCss": true,
+        "readsRemoteMobileManifest": true,
+        "readsRemoteMobileSw": true,
+        "mobileRouteRegistrations": 15,
+        "staticRoutesRegistered": [
+          "/remote/",
+          "/remote/app.js",
+          "/remote/style.css",
+          "/remote/manifest.webmanifest",
+          "/remote/sw.js"
+        ],
+        "allFiveStaticRoutesRegistered": true,
+        "authGatePrefix": true
+      },
+      "mobileTransportMarkers": {
+        "v7RemoteRuntimeState": true,
+        "v7RemoteRuntimePhonePage": true,
+        "v7RemoteRuntimeApiBase": true,
+        "v7RemoteRuntimeTlsFalse": true,
+        "v7RemoteRuntimeOffLanFalse": true,
+        "remoteMobileState": true,
+        "remoteMobilePhonePage": true,
+        "remoteMobileOwnerCookieFalse": true
+      },
+      "v7RemoteRuntimeSha256": "294e1c9f245742a0e2af1f7cde8ee5a744cf10c67d8c8c4521bed70397e318d2",
+      "v7RemoteRuntimeEqualsRepoSource": true,
+      "remoteMobileJsSha256": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+      "remoteMobileJsEqualsRepoSource": true,
+      "v3ClientHasNoStaleNoTransportCopy": true,
+      "keySourceHashes": {
+        "app/apps/local-runtime/src/v3-client.js": "6b5ed9459faea3879a4af341c6ec8f7758e1be23d266279cb0df07b780ff02b0",
+        "app/apps/local-runtime/src/v3-style.css": "e6176b59bda375ce78622e7277dbee7a7aba549608f36c1a0503aad678d2628c",
+        "app/apps/local-runtime/src/app.js": "7a241b4a0b2a70e182d529caf3de474a395e69c29ed9dd40be4a4a1d31b32e39",
+        "app/apps/local-runtime/src/v7RemoteRuntime.js": "294e1c9f245742a0e2af1f7cde8ee5a744cf10c67d8c8c4521bed70397e318d2",
+        "app/apps/local-runtime/src/remoteMobile.js": "acc0b47ce12f830fae10e483a6fdeb6c69c8e05081bab14fdd60b65754e48558",
+        "app/apps/local-runtime/src/v7RoutingTeamRuntime.js": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+        "app/apps/local-runtime/src/remote-mobile/index.html": "7c60640d993a099e0adb1300ec7c10695fd714e7b782286c2effdfc5e64d7d6b",
+        "app/apps/local-runtime/src/remote-mobile/app.js": "1c36e3648ec2937d0fea5193ac9c3aae260843d18b633bd37f7b49f8837cb4dd",
+        "app/apps/local-runtime/src/remote-mobile/style.css": "eeaff846a666c25f3415bf67811b7f89b95b39d8c094d38e8b96ca6841c33b87",
+        "app/apps/local-runtime/src/remote-mobile/manifest.webmanifest": "ff8fbac8933ed1743047d86d025908d5a7477da8dc01740f71f80893be9ac605",
+        "app/apps/local-runtime/src/remote-mobile/sw.js": "6d40f4e250e71f182f7482cbf2af606e77e6602a5535eeb775e98badd99af0f9"
+      },
+      "v7RouteRegistrations": {
+        "routing": 15,
+        "team": 38,
+        "total": 128
+      }
+    },
+    "payloadCompleteness": {
+      "trackedFilesInPayloadDirs": 751,
+      "excludedProjectTestDirectoryFiles": 317,
+      "excludedByFileNamePattern": 0,
+      "excludedMacosDerivativeFiles": 11,
+      "expectedAppFiles": 423,
+      "actualAppFilesExcludingNodeModules": 423,
+      "missingFiles": [],
+      "extraFiles": [],
+      "hashMismatches": []
+    },
+    "channelDiff": {
+      "onlyStable": [
+        "Shall Control Center.cmd",
+        "Shall Control Center.ico",
+        "Stop Shall Control Center.cmd"
+      ],
+      "onlyDev": [
+        "Shall Control Center Dev.cmd",
+        "Shall Control Center Dev.ico",
+        "Stop Shall Control Center Dev.cmd"
+      ],
+      "samePathDifferentContent": [
+        "SHA256SUMS.txt",
+        "package-manifest.json",
+        "windows-channel.json"
+      ]
+    },
+    "countsMatchBetweenChannels": true
+  },
+  "powershellParse": {
+    "tool": "PowerShell 7.7.1 on Unix (macOS, not Windows PowerShell 5.1)",
+    "method": "[System.Management.Automation.Language.Parser]::ParseFile on extracted archive copies",
+    "rows": [
+      {
+        "channel": "stable",
+        "script": "packaging/windows/launch.ps1",
+        "tokens": 1770,
+        "parseErrors": 0,
+        "errors": []
+      },
+      {
+        "channel": "stable",
+        "script": "packaging/windows/stop.ps1",
+        "tokens": 984,
+        "parseErrors": 0,
+        "errors": []
+      },
+      {
+        "channel": "development",
+        "script": "packaging/windows/launch.ps1",
+        "tokens": 1770,
+        "parseErrors": 0,
+        "errors": []
+      },
+      {
+        "channel": "development",
+        "script": "packaging/windows/stop.ps1",
+        "tokens": 984,
+        "parseErrors": 0,
+        "errors": []
+      }
+    ],
+    "totalScripts": 4,
+    "totalParseErrors": 0,
+    "windowsPowerShell51ParsedOrExecuted": false
+  },
+  "tests": {
+    "setup": {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund",
+      "exitCode": 0,
+      "note": "Worktree-only gitignored node_modules for running tests; the main build had already completed from a clean tree (git status empty). This install does not change tracked files."
+    },
+    "default": {
+      "command": "node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "exitCode": 0,
+      "summary": {
+        "tests": 11,
+        "suites": 0,
+        "pass": 10,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "durationMs": 1062.407958
+      },
+      "skippedReason": "set SHALL_WINDOWS_PACKAGE_E2E=1 to run the network/npm build",
+      "notes": "Static/unit tests, cached Node ZIP PE check, and launcher-host lifecycle on local macOS Node.js; not Windows execution."
+    },
+    "optInFullBuild": {
+      "command": "SHALL_WINDOWS_PACKAGE_E2E=1 node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "exitCode": 0,
+      "summary": {
+        "tests": 11,
+        "suites": 0,
+        "pass": 11,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 8430.895917
+      },
+      "notes": "Full stable-channel temp build with npm ci + verifyWindowsZip; scratch outputs removed by the test. The main artifacts were built before this run."
+    }
+  },
+  "limitations": [
+    "WINDOWS RUNTIME EXECUTION IS UNVERIFIED. No Windows VM, Wine or Windows container was available. The bundled node.exe, .cmd launchers, .ps1 scripts, named mutex, port probe, Win32_Process identity check, browser app-mode window, SQLite on Windows, graceful shutdown and data persistence were not executed on Windows.",
+    "Bundled Node version v24.24.0 win-x64 is verified statically (pinned official ZIP SHA-256, node.exe SHA-256 and PE32+ AMD64 header); node.exe --version was not executed.",
+    "PowerShell scripts were parsed only with PowerShell 7.7.1 on macOS (Unix), not Windows PowerShell 5.1; PowerShell runtime behavior remains unverified.",
+    "The new /remote/ PWA assets, mobile transport status/copy and /api/v1/remote-mobile routes were verified statically in the archive only. They were not exercised on Windows, on a real phone, or off-LAN. The w243 Chromium/loopback evidence remains source-level evidence, and PWA install over plain-HTTP LAN is expected to be unavailable (HTTPS required).",
+    "Archives are portable unsigned ZIPs only: no installer, auto-update, code signing, Start-menu shortcut, native WinUI/WebView2 shell, file association or ARM64 build (inherited from v64).",
+    "A single platform-specific source file from the tracked game reference tree (app/game/reference/ios/LanternMeadows/LanternMeadowsApp.swift) is included by the shared payload; no generated iOS build output, IPA, App bundle, Mach-O or xcode project is present.",
+    "One test file shipped by the third-party production dependency dijkstrajs is present under app/node_modules; no project test files are included (317 test-directory files excluded).",
+    "Build outputs are gitignored in this worktree only and are not committed. Reproduce with node scripts/build-windows-portable.mjs --channel all (cached Node ZIP required or downloaded).",
+    "Development and stable runtime JS is byte-identical in this v64 builder; channel separation is via launcher names, channel JSON, port and state profile. Any dev-specific UI branding is outside this artifact change.",
+    "No source, test, script or packaging template was edited for this task; no genuine build defect was encountered."
+  ],
+  "manualTestMatrix": {
+    "status": "UNVERIFIED",
+    "destination": "docs/implementation/workstreams/v7-final-windows-tip.md",
+    "scope": "Windows x64 host, Windows PowerShell 5.1, both channels, V7 Settings + /remote phone page smoke",
+    "windowsVmRunByThisWorker": false
+  }
+}
