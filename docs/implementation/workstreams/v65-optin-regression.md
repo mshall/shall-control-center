@@ -1,21 +1,31 @@
 # V6.5 opt-in acceptance E2E regression sweep (w126)
 
-**Status:** SWEEP_COMPLETED_WITH_FAILURES · 14/15 opt-in gates passed on the batch run; **shares** is a reproducible flaky failure · baseline `npm test` has 1 fail (queue-undo ms clock race) · **no code/test edits** · not merged, not pushed
-**Worker:** w126-optin-regression · **Branch:** `swarm/v65-optin-regression` · **Base:** `69f30a9` (`docs(v64): record round 56 outbox wiring, native startup/recovery and test hardening`)
+**Status:** FOLLOW-UP FIXES APPLIED AND VERIFIED (commit `c5343c7`) · initial sweep at `69f30a9`: 14/15 opt-in gates passed, shares flaky, baseline 1 fail → **after fix: full `npm test` 1763 tests / 1746 pass / 0 fail / 17 skipped; shares E2E 10/10; delete/undo loop 30/30; queue browser E2E 1/1** · not merged, not pushed
+**Worker:** w126-optin-regression · **Branch:** `swarm/v65-optin-regression` · **Base:** `69f30a9` (`docs(v64): record round 56 outbox wiring, native startup/recovery and test hardening`) · commits `2e47e2b` (initial report) → `c5343c7` (fixes)
 **Worktree:** `.worktrees/worker-126-optin-regression` · **Timeline:** tree `tree-4f4d64d567ae884a` · task `v65-optin-regression`
-**As of:** 2026-12-22 07:48 UTC (11:48 Asia/Dubai)
-**Machine-readable report:** `reports/evidence/v65-optin-regression-2026-12-22.json`
+**As of:** 2026-12-22 07:55 UTC (11:55 Asia/Dubai)
+**Machine-readable report:** `reports/evidence/v65-optin-regression-2026-12-22.json` (contains the initial sweep + `followUpFixes`)
 
-> **Headline:** all 15 env-gated acceptance tests available at `69f30a9` (13 headless-Chromium browser E2Es + channel isolation + cold packaged GUI) plus the optional playwright adapter live probe were run sequentially at `69f30a9` with real `playwright-core@1.66.1` / Chromium `161.0.8219.4` and no test weakening. **14 of 15 gates passed**; **`v64-shares-live-e2e` failed** on its final `requestFailures` assertion with `GET /api/v1/projects net::ERR_ABORTED` (2/8 runs, test brittleness). **Default `npm test` baseline: 1762 tests, 1744 pass, 1 fail, 17 skipped** — the fail is a real millisecond clock race in `queueDeleteHandler`. Both defects are reported, not fixed (code/test edits were out of scope).
+> **Headline:** all 15 env-gated acceptance tests available at `69f30a9` (13 headless-Chromium browser E2Es + channel isolation + cold packaged GUI) plus the optional playwright adapter live probe were run sequentially at `69f30a9` with real `playwright-core@1.66.1` / Chromium `161.0.8219.4` and no test weakening. **14 of 15 gates passed**; **`v64-shares-live-e2e` failed** on its final `requestFailures` assertion with `GET /api/v1/projects net::ERR_ABORTED` (2/8 runs, test brittleness). **Default `npm test` baseline: 1762 tests, 1744 pass, 1 fail, 17 skipped** — the fail is a real millisecond clock race in `queueDeleteHandler`. Both defects were first reported (no edits in the initial sweep), then **lead-approved fixes were applied in `c5343c7` and all targeted reruns are green (§9)**.
 
-## 1. Scope files (only these two added)
+## 1. Scope files
+
+Initial report commit `2e47e2b` (only these two added):
 
 | File | Change |
 | --- | --- |
-| `reports/evidence/v65-optin-regression-2026-12-22.json` | New machine-readable report: environment, per-run command/duration/counts/highlights, baseline failure, repeat/flake data, defects, limits. |
+| `reports/evidence/v65-optin-regression-2026-12-22.json` | New machine-readable report: environment, per-run command/duration/counts/highlights, baseline failure, repeat/flake data, defects, limits; followed by the `followUpFixes` block. |
 | `docs/implementation/workstreams/v65-optin-regression.md` | This handoff. |
 
-No code, test, manifest, lockfile or other doc edits. `npm ci` created `node_modules/` (gitignored) because the worktree had none. `git status --porcelain` was empty before the sweep and only these two new files were added at commit time. No merge, push or `main` edit.
+Lead-approved follow-up commit `c5343c7` additionally changed (see §9):
+
+| File | Change |
+| --- | --- |
+| `apps/local-runtime/src/app.js` | `queueDeleteHandler`: `expiresAt` derived from the same `at` as `deletedAt` (one clock read). |
+| `apps/local-runtime/test/v64-shares-live-e2e.test.js` | `requestFailures` accounting tolerates only optional background `GET … net::ERR_ABORTED` (never `/api/v1/shares*` or `/api/v1/auth`); owner + recipient failures asserted; tolerated aborts recorded in evidence. |
+| `apps/local-runtime/test/v65-goals-queue-api.test.js` | New deterministic 1 ms `Date.now`-skew regression test for the Undo window. |
+
+No manifest, lockfile, other doc or other code/test edits. `npm ci` created `node_modules/` (gitignored) because the worktree had none. No merge, push or `main` edit.
 
 ## 2. Environment and method
 
@@ -121,7 +131,7 @@ Skipped 17 = **15 opt-in env-gated E2E tests** + `vendor/cezar` submodule uninit
 
 **Root cause (code):** `apps/local-runtime/src/app.js` `queueDeleteHandler` reads the clock twice — `const at = queueNowIso()` (line 4833: `new Date().toISOString()`) is used for `deletedAt`, then `expiresAt: new Date(Date.now() + QUEUE_UNDO_WINDOW_MS).toISOString()` (around line 7296). If the millisecond ticks between those two reads, `expiresAt − deletedAt` is **60001** (or 59999 the other way) instead of exactly 60_000. The test asserts exact equality.
 **Intermittent:** isolated reruns of `--test-name-pattern="inline queue delete"` passed 3/3, then a 20-run loop produced **1 failure with 60001** (1/20). The baseline full-suite run hit it; later isolated reruns passed.
-**Suggested fix (not applied):** derive `expiresAt` from the same `at` value, e.g. `new Date(Date.parse(at) + QUEUE_UNDO_WINDOW_MS).toISOString()`.
+**Fix applied in `c5343c7` (§9):** `expiresAt` is now derived from the same `at` value: `new Date(Date.parse(at) + QUEUE_UNDO_WINDOW_MS).toISOString()`.
 
 ## 5. Flaky opt-in failure — shares `requestFailures` (`OPTIN-REG-1`)
 
@@ -130,15 +140,15 @@ Skipped 17 = **15 opt-in env-gated E2E tests** + `vendor/cezar` submodule uninit
 - **Rate:** failed **2 of 8 runs** (batch run + rerun 6); passed 6/8 (two initial isolated reruns + 5 in the loop). Every failure had the same single line and same assertion.
 - **Root cause:** Chromium reports an in-flight optional background `GET /api/v1/projects` as `net::ERR_ABORTED` when the recipient page reloads (navigation abort, not an HTTP/share failure). The later `v64-myshares-live-e2e.test.js` (w101) was already adapted to tolerate `net::ERR_ABORTED` navigation aborts on optional background refreshes (lines ~999–1008, `abortedOptional`, while keeping any `/api/v1/shares/mine` failure fatal) — the older shares test still requires `requestFailures` to be exactly `[]`.
 - **Not an authorization failure:** every assertion before line 1030 passed in the failed runs (create 201, duplicate 409, audit, revoke 200, B loses access 404, reload recovery, sidebar empty, names gone).
-- **Suggested fix (not applied):** align the shares test's request-failure accounting with the myshares test (ignore only `net::ERR_ABORTED` from optional background refreshes; keep `/api/v1/shares*` failures fatal).
+- **Suggested fix (applied in `c5343c7`, §9):** align the shares test's request-failure accounting with the myshares test (ignore only `net::ERR_ABORTED` from optional background refreshes; keep `/api/v1/shares*` failures fatal).
 - Evidence for the failed runs: `/tmp/w126-optin/evidence/v64-shares-live-e2e-2026-12-22.json` (`ok:false`) and `...-rerun6.json`; passing reruns `...-rerun{1,2,3,4,5,7}.json`. Not committed.
 
-## 6. Defects (reported, not fixed — code/test edits out of scope)
+## 6. Defects (initial sweep; both fixed in follow-up `c5343c7` — see §9)
 
 | ID | Severity | File | Summary | Status |
 | --- | --- | --- | --- | --- |
-| OPTIN-REG-1 | low | `apps/local-runtime/test/v64-shares-live-e2e.test.js:1030` | Shares E2E fails 2/8 runs on `GET /api/v1/projects net::ERR_ABORTED` navigation abort counted as request failure; myshares test already tolerates this. | Open (report only) |
-| OPTIN-REG-2 | low | `apps/local-runtime/src/app.js` `queueDeleteHandler` (~7293-7296) / `apps/local-runtime/test/v65-goals-queue-api.test.js:399` | Tombstone `expiresAt − deletedAt` can be 60001/59999 ms because of two separate clock reads; baseline full-suite failure (1/20 isolated loop). | Open (report only) |
+| OPTIN-REG-1 | low | `apps/local-runtime/test/v64-shares-live-e2e.test.js:1030` | Shares E2E fails 2/8 runs on `GET /api/v1/projects net::ERR_ABORTED` navigation abort counted as request failure; myshares test already tolerates this. | Fixed in `c5343c7`, verified §9 |
+| OPTIN-REG-2 | low | `apps/local-runtime/src/app.js` `queueDeleteHandler` (~7293-7296) / `apps/local-runtime/test/v65-goals-queue-api.test.js:399` | Tombstone `expiresAt − deletedAt` can be 60001/59999 ms because of two separate clock reads; baseline full-suite failure (1/20 isolated loop). | Fixed in `c5343c7`, verified §9 |
 
 ## 7. Limits
 
@@ -153,5 +163,43 @@ Skipped 17 = **15 opt-in env-gated E2E tests** + `vendor/cezar` submodule uninit
 
 ## 8. Session state / next action
 
-- Worktree `.worktrees/worker-126-optin-regression`, branch `swarm/v65-optin-regression`, HEAD = `69f30a9` + this report/handoff commit; clean after commit.
-- Next for the integrator/lead: (1) decide whether to fix OPTIN-REG-2 by deriving `expiresAt` from `at` and OPTIN-REG-1 by tolerating only optional `net::ERR_ABORTED` aborts in the shares test; (2) re-run `npm test` and `SHALL_V64_SHARES_E2E=1 node --test apps/local-runtime/test/v64-shares-live-e2e.test.js` after those fixes; (3) no product-authorization regression was found in the opt-in sweep.
+- Worktree `.worktrees/worker-126-optin-regression`, branch `swarm/v65-optin-regression`: base `69f30a9` → `2e47e2b` (initial report) → `c5343c7` (fixes) → this report/handoff update commit.
+- All requested reruns after the fix are green (§9). Nothing further is pending in this workstream; the integrator may merge the branch.
+- No product-authorization regression was found in the opt-in sweep.
+
+## 9. Follow-up fixes (lead-approved) — commit `c5343c7`
+
+**Status:** FIXED_AND_VERIFIED · commit `c5343c7` `fix(v65): exact queue undo window and tolerate optional nav aborts in shares E2E` · branch `swarm/v65-optin-regression` · base `69f30a9`.
+
+### 9.1 `OPTIN-REG-2` — one clock read for the Undo window (`apps/local-runtime/src/app.js`)
+
+`queueDeleteHandler` now computes `expiresAt: new Date(Date.parse(at) + QUEUE_UNDO_WINDOW_MS).toISOString()` from the same `at` used for `deletedAt` (was a second `Date.now()` read). The Undo window is exactly 60 000 ms for every delete.
+
+**Deterministic regression** added to `apps/local-runtime/test/v65-goals-queue-api.test.js`: it overrides `Date.now` to be +1 ms while `new Date()` stays real, deletes a queued prompt, and asserts `expiresAt − deletedAt === 60_000` and `expiresAt === deletedAt + 60_000`. Negative control: with only `app.js` reverted to `69f30a9`, this exact test fails **60001 !== 60000**; with the fix it passes.
+
+### 9.2 `OPTIN-REG-1` — optional background navigation aborts (`apps/local-runtime/test/v64-shares-live-e2e.test.js`)
+
+Replaced `assert.deepEqual(diagB.requestFailures, [])` with:
+
+```js
+const abortedOptional = (line) => /^GET \S+ net::ERR_ABORTED$/.test(line)
+  && !line.includes('/api/v1/shares') && !line.includes('/api/v1/auth');
+```
+
+- Only background `GET ... net::ERR_ABORTED` lines are tolerated; any `net::ERR_ABORTED` on `/api/v1/shares*` or `/api/v1/auth` stays fatal, as does any non-abort failure, any non-GET abort, any page error, any unexpected HTTP error.
+- Both `ownerFailures` and `recipientFailures` (after filtering) must now be empty — the owner assertion is new.
+- Tolerated lines are recorded in `evidence.checks.toleratedNavigationAborts` (17 checks per run now; all 16 prior share checks unchanged).
+
+### 9.3 Reruns after the fix (all in this worktree at `c5343c7`)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| goals-queue file | `node --test --test-reporter=spec apps/local-runtime/test/v65-goals-queue-api.test.js` | **10 tests, 10 pass, 0 fail** (1.6 s) |
+| delete/undo loop | 30 × `node --test --test-name-pattern="inline queue delete" apps/local-runtime/test/v65-goals-queue-api.test.js` | **30/30 iterations pass** (2 tests each: original + new regression; 60 test executions, 0 fail) |
+| whole suite | `npm test` | **exit 0, 1763 tests, 1746 pass, 0 fail, 17 skipped**, 71 s wall, 26 workspaces (pre-fix: 1762 / 1744 / 1 / 17; +1 new regression, the failing test now passes) |
+| shares E2E ×10 | `SHALL_V64_SHARES_E2E=1 SHALL_V64_SHARES_E2E_SCREENSHOT_DIR=/tmp/... SHALL_V64_SHARES_E2E_EVIDENCE=/tmp/... node --test ... apps/local-runtime/test/v64-shares-live-e2e.test.js` | **10/10 pass** (2–3 s each), `ok:true`, 17 checks, 5 screenshots per run |
+| queue browser E2E | `SHALL_V65_QUEUE_E2E=1 ... node --test ... apps/local-runtime/test/v65-queue-browser-e2e.test.js` | **1/1 pass**, 11 checks, 13 screenshots (delete/Undo browser flow still works with the new expiry derivation) |
+
+Shares reruns recorded tolerated aborts: recipient `GET /api/v1/projects net::ERR_ABORTED` in **7 of 10** runs and owner `GET /api/v1/plugins/adapters/status net::ERR_ABORTED` in **9 of 10** runs — i.e. the old strict assertion would have failed on the majority of aborts; with the fix all 10 pass and every functional share assertion still runs.
+
+**Follow-up limits:** the other 12 opt-in gates were not re-run after the fix (their code paths are unchanged; they passed pre-fix). Only `npm test` was run once after the fix, plus the repeats above. Evidence/screenshots from the post-fix runs are in `/tmp/w126-optin/postfix/` (not committed; the report JSON `followUpFixes.verificationAfterFix` holds counts/paths). `Date.now` is overridden only for the single delete request and restored in `finally`.

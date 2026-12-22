@@ -641,7 +641,10 @@
       "file": "apps/local-runtime/test/v64-shares-live-e2e.test.js:1030",
       "summary": "Shares live E2E fails intermittently: recipient requestFailures contains \"GET /api/v1/projects net::ERR_ABORTED\" after pageB.reload(); observed 2/8 runs. The newer myshares E2E already tolerates such navigation aborts.",
       "evidence": "shares batch run and shares rerun 6 logs/evidence ok=false",
-      "action": "not fixed (scope: report only)"
+      "action": "not fixed (scope: report only)",
+      "status": "fixed-verified",
+      "fixCommit": "c5343c7558c38d4add13920846a844ea8181d355",
+      "resolution": "v64-shares-live-e2e.test.js requestFailures accounting now tolerates only an optional background `GET <path> net::ERR_ABORTED` navigation abort, excluding any /api/v1/shares or /api/v1/auth path; owner and recipient remaining failures must both be [] and are asserted; tolerated aborts are recorded in evidence.checks.toleratedNavigationAborts. All 16 prior share checks unchanged."
     },
     {
       "id": "OPTIN-REG-2",
@@ -649,7 +652,10 @@
       "kind": "implementation timing race exposed by exact-duration assertion",
       "file": "apps/local-runtime/src/app.js queueDeleteHandler (~lines 7293-7296); test apps/local-runtime/test/v65-goals-queue-api.test.js:399",
       "summary": "tombstone expiresAt - deletedAt is sometimes 60001ms (or 59999) because deletedAt and expiresAt use two separate Date reads. Baseline npm test failed here once; isolated loop failed 1/20 with 60001 !== 60000; otherwise passes.",
-      "action": "not fixed (scope: report only); suggested derive expiresAt from the same at timestamp"
+      "action": "not fixed (scope: report only); suggested derive expiresAt from the same at timestamp",
+      "status": "fixed-verified",
+      "fixCommit": "c5343c7558c38d4add13920846a844ea8181d355",
+      "resolution": "app.js queueDeleteHandler now sets expiresAt = new Date(Date.parse(at) + QUEUE_UNDO_WINDOW_MS).toISOString() using the same `at` as deletedAt (one clock read). New deterministic regression test in v65-goals-queue-api.test.js overrides Date.now to be +1 ms while new Date() stays real; it fails on the old code with 60001 !== 60000 and passes on the fix."
     }
   ],
   "limits": [
@@ -662,5 +668,136 @@
     "Screenshots/evidence were written to /tmp/w126-optin (not committed) so the worktree stayed clean; only this report JSON and the handoff doc are committed.",
     "npm ci created node_modules/ (gitignored) in this worktree; no package manifest/lockfile change.",
     "Timeline IDs were taken from the assignment message: tree=tree-4f4d64d567ae884a, task=v65-optin-regression (no timeline tool available at this delegation depth)."
-  ]
+  ],
+  "followUpFixes": {
+    "requestedBy": "lead",
+    "branch": "swarm/v65-optin-regression",
+    "fixCommit": "c5343c7558c38d4add13920846a844ea8181d355",
+    "fixCommitSubject": "fix(v65): exact queue undo window and tolerate optional nav aborts in shares E2E",
+    "status": "fixed-verified",
+    "defectsFixed": [
+      "OPTIN-REG-1",
+      "OPTIN-REG-2"
+    ],
+    "changedFiles": [
+      "apps/local-runtime/src/app.js",
+      "apps/local-runtime/test/v64-shares-live-e2e.test.js",
+      "apps/local-runtime/test/v65-goals-queue-api.test.js"
+    ],
+    "changes": {
+      "OPTIN-REG-2": {
+        "file": "apps/local-runtime/src/app.js",
+        "what": "queueDeleteHandler derives the tombstone expiresAt from the same `at` timestamp as deletedAt: expiresAt = new Date(Date.parse(at) + QUEUE_UNDO_WINDOW_MS).toISOString() (was a second Date.now() read). Undo window is exactly QUEUE_UNDO_WINDOW_MS again for every delete.",
+        "regression": {
+          "file": "apps/local-runtime/test/v65-goals-queue-api.test.js",
+          "test": "V6.5 inline queue delete: the Undo deadline is derived from deletedAt with one clock read (1 ms Date.now skew regression)",
+          "what": "Creates a prompt, overrides Date.now to be +1 ms while new Date() stays real, deletes from the queue, asserts expiresAt − deletedAt === 60_000 and expiresAt === deletedAt + 60_000.",
+          "negativeControl": "With only app.js reverted to 69f30a9 (fix patch saved/restored), this exact test fails: \"60001 !== 60000\" (exit 1); with the fix it passes. Logs: /tmp/w126-optin/regression-old-code.log."
+        }
+      },
+      "OPTIN-REG-1": {
+        "file": "apps/local-runtime/test/v64-shares-live-e2e.test.js",
+        "what": "Replaced assert.deepEqual(diagB.requestFailures, []) with abortedOptional predicate (only /^GET \\S+ net::ERR_ABORTED$/ and not /api/v1/shares and not /api/v1/auth), asserts ownerFailures and recipientFailures are both [], and records tolerated aborts in evidence.checks.toleratedNavigationAborts.",
+        "stillFatal": "any non-abort failure; any GET abort on /api/v1/shares* or /api/v1/auth; any POST/PATCH/DELETE abort; page errors; unexpected HTTP errors; all existing share/revoke/audit/secret checks unchanged."
+      }
+    },
+    "verificationAfterFix": {
+      "goalsQueueFile": {
+        "command": "node --test --test-reporter=spec apps/local-runtime/test/v65-goals-queue-api.test.js",
+        "exitCode": 0,
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0,
+        "nodeDurationMs": 1635.9,
+        "log": "/tmp/w126-optin/postfix-goals-queue-file.log"
+      },
+      "deleteUndoLoop": {
+        "command": "for i in 1..30: node --test --test-reporter=dot --test-name-pattern=\"inline queue delete\" apps/local-runtime/test/v65-goals-queue-api.test.js",
+        "iterations": 30,
+        "passed": 30,
+        "failed": 0,
+        "testsPerIteration": 2,
+        "testsMatchedPerIteration": [
+          "V6.5 inline queue delete + Undo: atomic tombstone, preserved conversation/goal/dependencies and order, revalidating Undo and expiry",
+          "V6.5 inline queue delete: the Undo deadline is derived from deletedAt with one clock read (1 ms Date.now skew regression)"
+        ],
+        "beforeFixComparison": "pre-fix 20-iteration loop failed 1/20 with 60001 !== 60000",
+        "logs": "/tmp/w126-optin/postfix-qd-loop-{1..30}.log"
+      },
+      "fullSuite": {
+        "command": "npm test",
+        "exitCode": 0,
+        "durationSec": 71,
+        "finishedAt": "2026-12-22T03:52:20Z",
+        "workspacesRun": 26,
+        "tests": 1763,
+        "pass": 1746,
+        "fail": 0,
+        "skipped": 17,
+        "cancelled": 0,
+        "todo": 0,
+        "sumWorkspaceTestDurationMs": 69493.2,
+        "beforeFix": {
+          "tests": 1762,
+          "pass": 1744,
+          "fail": 1,
+          "skipped": 17
+        },
+        "delta": "+1 new regression test; the 1 pre-fix failure now passes; 0 fail",
+        "log": "/tmp/w126-optin/postfix-full-suite.log"
+      },
+      "sharesE2E": {
+        "command": "SHALL_V64_SHARES_E2E=1 SHALL_V64_SHARES_E2E_SCREENSHOT_DIR=/tmp/w126-optin/postfix/screenshots/shares-<i> SHALL_V64_SHARES_E2E_EVIDENCE=/tmp/w126-optin/postfix/evidence/v64-shares-live-e2e-postfix-<i>.json node --test --test-reporter=spec apps/local-runtime/test/v64-shares-live-e2e.test.js",
+        "runs": 10,
+        "passed": 10,
+        "failed": 0,
+        "wallSecondsPerRun": "2-3s",
+        "allEvidenceOk": true,
+        "checksPerRun": 17,
+        "screenshotsPerRun": 5,
+        "toleratedNavigationAbortsObserved": {
+          "recipient": {
+            "line": "GET /api/v1/projects net::ERR_ABORTED",
+            "runs": 7,
+            "of": 10
+          },
+          "owner": {
+            "line": "GET /api/v1/plugins/adapters/status net::ERR_ABORTED",
+            "runs": 9,
+            "of": 10
+          },
+          "note": "These arrival frequencies (7/10 recipient aborts) show the old strict assertion was failing only when the reload landed while the background GET was in flight; all 10 runs passed the fixed accounting and every functional share assertion."
+        },
+        "beforeFix": "2 failures in 8 runs, same requestFailures assertion",
+        "logs": "/tmp/w126-optin/postfix/logs/shares-{1..10}.log",
+        "evidence": "/tmp/w126-optin/postfix/evidence/v64-shares-live-e2e-postfix-{1..10}.json"
+      },
+      "queueBrowserE2E": {
+        "command": "SHALL_V65_QUEUE_E2E=1 SHALL_V65_QUEUE_E2E_SCREENSHOT_DIR=/tmp/w126-optin/postfix/screenshots/queue SHALL_V65_QUEUE_E2E_EVIDENCE=/tmp/w126-optin/postfix/evidence/v65-queue-browser-e2e-postfix.json node --test --test-reporter=spec apps/local-runtime/test/v65-queue-browser-e2e.test.js",
+        "exitCode": 0,
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "skipped": 0,
+        "nodeDurationMs": 11716.6,
+        "evidenceOk": true,
+        "checks": 11,
+        "screenshots": 13,
+        "purpose": "re-verify the queue delete/Undo browser flow still passes after deriving expiresAt from deletedAt",
+        "log": "/tmp/w126-optin/postfix/logs/queue.log"
+      }
+    },
+    "limits": [
+      "Reruns after the fix: goals-queue file once (10/10), delete/undo pattern loop 30x (60 test executions, all pass), full npm test once (1763/1746 pass, 0 fail, 17 skipped), shares E2E 10x (10/10 pass), queue browser E2E once (1/1 pass). The other 12 opt-in gates were not re-run (unchanged code paths; they passed pre-fix).",
+      "The shares tolerance still only ignores `GET ... net::ERR_ABORTED` lines that are not /api/v1/shares or /api/v1/auth; any other request failure remains fatal (owner and recipient now both asserted).",
+      "`Date.now` is overridden only for the duration of the single delete request in the new regression and restored in finally; `new Date()` is unaffected.",
+      "The report JSON is written by hand from captured /tmp logs; temp artifacts are not committed. Timeline IDs tree-4f4d64d567ae884a / v65-optin-regression from the assignment."
+    ]
+  },
+  "latestState": {
+    "afterFixCommit": "c5343c7558c38d4add13920846a844ea8181d355",
+    "status": "all reruns green: full suite 1763 tests / 1746 pass / 0 fail / 17 skipped; shares E2E 10/10; delete/undo loop 30/30; queue browser E2E 1/1",
+    "originalSweepAtBase69f30a9": "14/15 opt-in gates passed, baseline 1762 tests / 1744 pass / 1 fail / 17 skipped (recorded above, unchanged)"
+  }
 }
