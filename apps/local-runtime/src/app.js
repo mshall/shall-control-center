@@ -33,6 +33,7 @@ import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createV7ContextBackup } from './v7ContextBackup.js';
+import { createV7Orchestration, v7OrchestrationErrorStatus } from './v7Orchestration.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
@@ -691,6 +692,10 @@ export function createApp({
   v7BackupPassphrase = process.env.SHALL_V7_BACKUP_PASSPHRASE ?? null,
   v7BackupSecurity = null,
   v7BackupSafeSnapshot = null,
+  // V7 D1/C1 wiring seams: optional clock-free host-readiness supplier for a
+  // Night Shift preview/start, and the default Mission Control timezone.
+  v7NightShiftHostReadiness = null,
+  v7MissionTimezone = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -6543,6 +6548,20 @@ export function createApp({
     safeSnapshot: v7BackupSafeSnapshot,
   });
 
+  // V7 D1 Mission Control + morning report and V7 C1 Night Shift controller
+  // over the canonical store. Read-mostly owner-scoped service; Night Shift
+  // state lives in the single workforce_settings row v7.nightshift.state.v1.
+  // No route in this slice dispatches/executes a task or kills a process.
+  const v7Orchestration = createV7Orchestration({
+    db,
+    ownerUserId: bootstrap.owner.id,
+    now: v7NowFn,
+    runtime: v7Runtime,
+    hostReadiness: v7NightShiftHostReadiness,
+    timezone: typeof v7MissionTimezone === 'string' && v7MissionTimezone.trim()
+      ? v7MissionTimezone.trim() : 'UTC',
+  });
+
   // =========================================================================
   // V7 claim-time enforcement (opt-in, DEFAULT OFF).
   //   - hardware: cap new claims at min(configured concurrency,
@@ -7007,6 +7026,83 @@ export function createApp({
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try { return c.json({ hardware: v7Runtime.setHardwareProfile(parsed.body.profile) }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+
+  // ---- V7 D1 Mission Control / morning report + C1 Night Shift -------------
+  // Owner-only through the existing central auth gate: signed-out -> 401
+  // auth/not-signed-in, signed-in non-owner -> 403 authz/route-not-wired (the
+  // gate's explicit instance-owner fallthrough). The service itself is bound
+  // to bootstrap.owner.id and only reads that owner's tenant; no caller actor/
+  // owner/tenant is trusted. Night Shift actor is always the server-derived
+  // 'owner' sentinel. No dispatch/executor/kill route is exposed: tick only
+  // materialises expiry/dependency skips, and queued/approved work stays in
+  // the durable controller ledger/signals.
+  const v7OrchError = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'v7/error';
+    return c.json({ error: error?.message ?? 'v7 orchestration error', code }, v7OrchestrationErrorStatus(error));
+  };
+  const v7OrchQuery = (c) => {
+    const query = { ...c.req.query() };
+    for (const key of ['workspaceId', 'workspaceIds', 'workspace', 'workspaces',
+      'projectId', 'projectIds', 'project', 'projects', 'agent', 'agentId', 'agentIds', 'agents',
+      'state', 'states', 'priority', 'priorities', 'from', 'since', 'to', 'until']) {
+      let values = null;
+      try { values = c.req.queries?.(key) ?? null; } catch { values = null; }
+      if (Array.isArray(values) && values.length > 1) {
+        query[key] = values.flatMap((value) => String(value).split(',').map((part) => part.trim()).filter(Boolean));
+      }
+    }
+    return query;
+  };
+  const v7OrchBody = async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return { ok: false };
+    return parsed;
+  };
+
+  app.get('/api/v1/v7/mission-control', (c) => {
+    try { return c.json(v7Orchestration.missionControl(v7OrchQuery(c))); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.get('/api/v1/v7/morning-report', (c) => {
+    try { return c.json(v7Orchestration.morningReport(v7OrchQuery(c))); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.get('/api/v1/v7/night-shift/status', (c) => {
+    try { return c.json(v7Orchestration.nightShift.status()); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.post('/api/v1/v7/night-shift/preview', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Orchestration.nightShift.preview(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.post('/api/v1/v7/night-shift/start', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Orchestration.nightShift.start(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.post('/api/v1/v7/night-shift/tick', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Orchestration.nightShift.tick(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.post('/api/v1/v7/night-shift/stop', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Orchestration.nightShift.stop(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.post('/api/v1/v7/night-shift/resume', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Orchestration.nightShift.resume(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.post('/api/v1/v7/night-shift/reconcile', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Orchestration.nightShift.reconcile(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+  app.post('/api/v1/v7/night-shift/decide', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Orchestration.nightShift.decide(parsed.body)); } catch (error) { return v7OrchError(c, error); }
   });
 
   // Live, project-relative queue ranks in the scheduler's within-project claim
@@ -14221,7 +14317,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer,
-    v7Runtime, v7WatchdogTimer, v7ContextBackup,
+    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration,
     emergencyControl,
     offlineOutbox,
     closeOfflineOutboxes,
