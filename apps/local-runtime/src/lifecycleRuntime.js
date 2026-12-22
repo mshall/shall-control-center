@@ -17,10 +17,12 @@
 //   - Phase 1 stops at ready_for_integration + PR *draft metadata*. No merge,
 //     branch creation, worktree mutation, integration queue or delivery exists.
 //   - Structured acceptance evidence comes from the in-process scheduler worker
-//     result (`outcome.lifecycleResult`). The existing LocalCodingAgent/provider
-//     prompt worker does NOT produce that shape yet, so in production a Run can
-//     reach a claimed prompt but will not be marked ready until a future slice
-//     maps real changed-file/test receipts into lifecycleResult.
+//     result (`outcome.lifecycleResult`). The real local coding path emits it
+//     through lifecycleEvidence.js from actual changed-file hashes and real
+//     command exit receipts (review evidence is observed in a distinct local
+//     review context); a worker without real evidence stays blocked. Provider
+//     CLI workers do not emit this shape. The evidence is still produced by a
+//     deterministic local worker/reviewer in tests, not an external provider.
 //   - Single-process/single SQLite connection serialization only. Cross-process
 //     concurrency is not claimed (the prompt route commandId unique lookup is
 //     the last-resort duplicate guard).
@@ -32,6 +34,7 @@
 //     the full P0-11 classifier/destination ledger.
 
 import { randomUUID, createHash } from 'node:crypto';
+import { lifecycleEvidenceBindingMismatch } from './lifecycleEvidence.js';
 
 export const V7_LIFECYCLE_SCHEMA = 'shall.v7Lifecycle.run.v1';
 export const V7_LIFECYCLE_PROMPT_SCHEMA = 'shall.v7Lifecycle.prompt.v1';
@@ -1195,18 +1198,32 @@ export function createV7LifecycleRuntime({
       return recordStopOutcome(doc, link, target, runRow, workerCtx, outcome);
     }
     const status = typeof outcome?.status === 'string' ? outcome.status : 'failed';
-    const lc = isRecord(outcome?.lifecycleResult) ? outcome.lifecycleResult : null;
+    const lcRaw = isRecord(outcome?.lifecycleResult) ? outcome.lifecycleResult : null;
+    // P0-08 stale-attempt guard: evidence must be bound to the attempt/plan
+    // this prompt is actually for. A payload carrying an older attempt/plan
+    // revision can never satisfy a criterion in the current attempt.
+    const evidenceMismatch = lcRaw ? lifecycleEvidenceBindingMismatch(link, lcRaw) : null;
+    const lc = evidenceMismatch ? null : lcRaw;
+    if (evidenceMismatch) {
+      appendEvent(doc, 'evidence_rejected', {
+        phase: link.phase, taskId: link.taskId ?? null, attempt: link.attempt, promptId: runRow.id,
+        code: 'lifecycle/stale-evidence', field: evidenceMismatch.field,
+        expected: evidenceMismatch.expected, declared: evidenceMismatch.declared,
+      });
+    }
     const outputDigest = sha256Hex(String(outcome?.output ?? ''));
     const baseOutcome = {
       attempt: link.attempt, promptId: runRow.id, status, at: nowIso(), outputDigest,
       errorCode: typeof outcome?.code === 'string' ? outcome.code.slice(0, 120) : null,
       errorSummary: typeof outcome?.error === 'string' ? outcome.error.slice(0, 400) : null,
+      ...(evidenceMismatch ? { evidenceRejected: 'lifecycle/stale-evidence', evidenceRejectedField: evidenceMismatch.field } : {}),
     };
     const receipt = {
       kind: 'prompt_outcome', phase: link.phase, taskId: link.taskId ?? null, attempt: link.attempt,
       promptId: runRow.id, promptStatus: status, schedulerAttempts: schedulerAttempt, workerOwner,
       provider: outcome?.provider ?? null, model: outcome?.model ?? null,
       outputDigest, accepted: false,
+      ...(evidenceMismatch ? { evidenceRejected: 'lifecycle/stale-evidence', evidenceRejectedField: evidenceMismatch.field } : {}),
     };
 
     if (status !== 'completed') {

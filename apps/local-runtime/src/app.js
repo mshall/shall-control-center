@@ -19,6 +19,7 @@ import {
   ExecutionService, DurablePromptScheduler, LocalCodingAgent, ollamaCodingModel,
   createExecutionContext, persistExecutionContext, resolveExecutionDirectory,
   collectGitEvidence, defaultVerificationCommand, ExecutionContextError, buildExecutionEnvironment, ensureExecutionEnvironment,
+  runAllowedCommand, captureWorkspaceSnapshot, validateAllowedArgv,
   listWorktrees, createIsolatedWorktree, releaseWorktree, WorktreeError,
   sampleResources,
   parseToolSelectionInput, readToolSelection, validateToolSelection, toolSelectionsEqual,
@@ -41,7 +42,10 @@ import { createV7Orchestration, v7OrchestrationErrorStatus, V7_NIGHT_SHIFT_STATE
 import { createV7RemoteRuntime, V7RemoteRuntimeError, v7CommandInboxPromptCommandId } from './v7RemoteRuntime.js';
 import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
-import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError } from './lifecycleRuntime.js';
+import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
+import {
+  buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
+} from './lifecycleEvidence.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
@@ -6036,6 +6040,7 @@ export function createApp({
       const cancelled = () => signal.aborted;
       const ctx = JSON.parse(run.context_json ?? 'null');
       if (!ctx || ctx.projectId !== run.project_id) throw new Error('run has no valid immutable execution context');
+      const lifecycleLink = lifecycleLinkFromRun(run);
       // V6.4 A09: re-derive — never snapshot — the initiating principal's
       // authority at claim time. A shared grant that was revoked/expired (or a
       // principal that lost the role) blocks the run before any work item,
@@ -6106,6 +6111,85 @@ export function createApp({
       pushStep(run.id, 'Classification', `${guard.dataClass} · ${guard.decision === 'deny' ? 'blocked: ' + guard.reason : 'allowed'}`);
       if (guard.decision === 'deny') return { status: 'blocked', error: guard.reason };
       if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+
+      // V7.1 P0-01 / P0-08 — lifecycle review prompts are accepted only from a
+      // real local evidence pass, never from conversational model text. The
+      // reviewer observes a fresh copy of the authorized workspace in its own
+      // context: artifact hashes over actual bytes + real exit codes from the
+      // predeclared test commands. Its verdict is derived from those
+      // observations alone (missing evidence becomes a defect finding).
+      if (run.mode === 'review') {
+        const lifecycleLink = lifecycleLinkFromRun(run);
+        if (lifecycleLink && v7Lifecycle) {
+          if (lifecycleLink.phase !== 'review') {
+            return { status: 'blocked', error: 'lifecycle review prompt is not bound to a review phase', code: 'lifecycle/stale-attempt' };
+          }
+          let reviewDoc;
+          try { reviewDoc = v7Lifecycle.getRun(lifecycleLink.runId); }
+          catch (error) { return { status: 'blocked', error: error?.message ?? 'lifecycle state unavailable', code: error?.code ?? 'lifecycle/state-unavailable' }; }
+          const criteria = [];
+          for (const task of Array.isArray(reviewDoc?.tasks) ? reviewDoc.tasks : []) {
+            for (const criterion of Array.isArray(task.acceptanceCriteria) ? task.acceptanceCriteria : []) {
+              criteria.push({ ...criterion, taskId: task.id });
+            }
+          }
+          let reviewTarget;
+          try { reviewTarget = resolveExecutionDirectory(db, ctx); }
+          catch (error) {
+            if (error instanceof ExecutionContextError) return { status: 'blocked', error: error.message, code: error.code };
+            throw error;
+          }
+          const reviewEnv = buildExecutionEnvironment(ctx, {
+            mode: executionEnvironmentMode,
+            tempRoot: join(runtimeDataDir, 'execution-env'),
+          });
+          ensureExecutionEnvironment(reviewEnv);
+          const reviewDir = mkdtempSync(join(tmpdir(), 'shall-lc-review-'));
+          try {
+            copyWorkspaceForReview(reviewTarget.directory, reviewDir);
+            const reviewReceipts = [];
+            const executed = new Set();
+            const timeoutMs = Math.min(120_000, Math.max(1_000, Number(ctx.executionPolicy?.timeoutMs) || 120_000));
+            for (const criterion of criteria) {
+              const verification = criterion?.verification;
+              if (!verification || verification.type !== 'test') continue;
+              const argv = parseCommandText(verification.command);
+              if (!argv) continue; // no declared executable check → no receipt possible
+              const key = argv.join('\u0000');
+              if (executed.has(key)) continue;
+              try { validateAllowedArgv(argv); } catch { continue; }
+              executed.add(key);
+              if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+              const result = await runAllowedCommand(argv, {
+                cwd: reviewDir, timeoutMs, signal: runSignal,
+                ...(reviewEnv?.env ? { env: reviewEnv.env } : {}),
+              });
+              reviewReceipts.push({
+                argv, exitCode: result.exitCode, durationMs: result.durationMs ?? null,
+                timedOut: Boolean(result.timedOut), cancelled: Boolean(result.cancelled),
+                outputSha256: createHash('sha256').update(String(result.output ?? ''), 'utf8').digest('hex'),
+              });
+              pushStep(run.id, 'Lifecycle review check', `${argv.join(' ')} exited ${result.exitCode}`);
+              if (result.cancelled || cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+            }
+            if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
+            const lifecycleResult = buildLifecycleResult({
+              link: lifecycleLink, criteria, root: reviewDir,
+              changedFiles: [], commandReceipts: reviewReceipts, review: true,
+            });
+            pushStep(run.id, 'Lifecycle review evidence', `${lifecycleResult.evidence.artifacts.length} artifact hash(es) · ${lifecycleResult.evidence.tests.length} test receipt(s) · verdict ${lifecycleResult.verdict}`);
+            return {
+              status: 'completed',
+              output: `Local lifecycle review: ${lifecycleResult.verdict} (${lifecycleResult.evidence.tests.length} test receipt(s), ${lifecycleResult.evidence.artifacts.length} artifact hash(es) observed).`,
+              model: 'local-deterministic-acceptance-checker',
+              provider: 'local-evidence-review',
+              lifecycleResult,
+            };
+          } finally {
+            try { rmSync(reviewDir, { recursive: true, force: true }); } catch { /* best-effort cleanup */ }
+          }
+        }
+      }
 
       // Conversational modes are answered without creating engineering work.
       if (run.mode !== 'execute' && run.mode !== 'autonomous') {
@@ -6317,7 +6401,32 @@ export function createApp({
             ? modelRelease.withModelUse(modelId, run)
             : run();
         };
-      const agent = codingAgentOverride ?? new LocalCodingAgent({ modelCall });
+      // V7.1 P0-01 / P0-08 — lifecycle attempts capture the real command
+      // receipts of this run (run_command tool calls + harness verification)
+      // through the same allowlisted runner the agent already uses. Non-
+      // lifecycle prompts keep the exact previous construction.
+      const lifecycleReceipts = [];
+      let lifecycleCommandRunner = null;
+      if (lifecycleLink && v7Lifecycle && !codingAgentOverride) {
+        lifecycleCommandRunner = async (argv, opts) => {
+          const result = await runAllowedCommand(argv, opts);
+          try {
+            lifecycleReceipts.push({
+              argv: Array.isArray(argv) ? argv.map(String) : [],
+              exitCode: result.exitCode,
+              durationMs: result.durationMs ?? null,
+              timedOut: Boolean(result.timedOut),
+              cancelled: Boolean(result.cancelled),
+              outputSha256: createHash('sha256').update(String(result.output ?? ''), 'utf8').digest('hex'),
+            });
+          } catch { /* receipt capture must never change command behaviour */ }
+          return result;
+        };
+      }
+      const agent = codingAgentOverride ?? new LocalCodingAgent({
+        modelCall,
+        ...(lifecycleCommandRunner ? { commandRunner: lifecycleCommandRunner } : {}),
+      });
       const executionEnvironment = buildExecutionEnvironment(ctx, {
         mode: executionEnvironmentMode,
         tempRoot: join(runtimeDataDir, 'execution-env'),
@@ -6342,6 +6451,39 @@ export function createApp({
       if (permissionRevoked()) return revokedResult();
       checkpointForAgent(run, ctx, wiId, decision, agentResult);
       const printable = agentResult.summary ?? (agentResult.changedFiles?.length ? `Changed: ${agentResult.changedFiles.join(', ')}` : 'No summary returned');
+      // V7.1 P0-01 / P0-08 — derive objective lifecycle evidence from what this
+      // attempt actually did: SHA-256 of the real changed/created files inside
+      // the canonical authorized workspace (secret-like paths/content are
+      // skipped) and the real command exit codes captured above. Model text
+      // and self-declared fields are never read as evidence.
+      let lifecycleResult = null;
+      if (lifecycleLink && codingAgentOverride && agentResult?.lifecycleResult
+        && typeof agentResult.lifecycleResult === 'object') {
+        // Explicit injected agent seam (tests): an override may return its own
+        // lifecycleResult; the runtime still applies the stale-attempt binding
+        // and criterion evidence checks to it.
+        lifecycleResult = agentResult.lifecycleResult;
+      }
+      if (lifecycleLink && v7Lifecycle && !codingAgentOverride) {
+        try {
+          const lcDoc = v7Lifecycle.getRun(lifecycleLink.runId);
+          const lcTask = (lcDoc.tasks ?? []).find((t) => t.id === lifecycleLink.taskId) ?? null;
+          const lcCriteria = Array.isArray(lcTask?.acceptanceCriteria)
+            ? lcTask.acceptanceCriteria.map((c) => ({ ...c, taskId: lcTask.id })) : [];
+          let lcChangedFiles = Array.isArray(agentResult.changedFiles) ? agentResult.changedFiles : [];
+          if (!lcChangedFiles.length) {
+            try { lcChangedFiles = captureWorkspaceSnapshot(target.directory).changedFiles; } catch { /* leave evidence empty */ }
+          }
+          lifecycleResult = buildLifecycleResult({
+            link: lifecycleLink, criteria: lcCriteria, root: target.directory,
+            changedFiles: lcChangedFiles, commandReceipts: lifecycleReceipts, review: false,
+          });
+          pushStep(run.id, 'Lifecycle evidence', `${lifecycleResult.evidence.artifacts.length} artifact hash(es) · ${lifecycleResult.evidence.tests.length} test receipt(s) from this attempt`);
+        } catch (error) {
+          lifecycleResult = null;
+          pushStep(run.id, 'Lifecycle evidence', `collection failed: ${String(error?.message ?? error).slice(0, 400)}`);
+        }
+      }
       if (agentResult.status === 'cancelled' || cancelled()) {
         moveWorkItem(run.id, wiId, 'cancelled', 'Cancelled by owner during local coding-agent execution');
         return { status: 'cancelled', error: 'cancelled by owner', model: modelId, output: printable };
@@ -6350,7 +6492,22 @@ export function createApp({
         moveWorkItem(run.id, wiId, 'testing', { verification: agentResult.verification, changedFiles: agentResult.changedFiles, contextHash: ctx.contextHash });
         pushStep(run.id, 'Verified implementation', `${agentResult.changedFiles.length} file(s) changed · ${agentResult.verification.command?.join(' ')} exited 0`);
         collab.publish({ type: 'AGENT_BLOCKED', projectId: run.project_id, workItemId: wiId, actorKind: 'system', payload: { reason: 'implementation verified by tests; independent review still required' } });
-        return { status: 'completed', output: printable, model: modelId, capacity: decision.capacity };
+        return { status: 'completed', output: printable, model: modelId, capacity: decision.capacity, ...(lifecycleResult ? { lifecycleResult } : {}) };
+      }
+      // A lifecycle attempt can still produce real evidence when the coding
+      // agent's own finish gate does not pass (e.g. the seeded failing test):
+      // the outcome is completed with that evidence so the lifecycle runtime
+      // records the unmet criterion and independent review raises a finding.
+      // No evidence at all keeps the original failure/waiting outcome.
+      if (lifecycleLink && lifecycleResult
+        && (lifecycleResult.evidence.tests.length + lifecycleResult.evidence.artifacts.length) > 0) {
+        moveWorkItem(run.id, wiId, 'testing', {
+          verification: agentResult.verification ?? null, changedFiles: agentResult.changedFiles ?? [],
+          contextHash: ctx.contextHash, verified: false,
+        });
+        pushStep(run.id, 'Lifecycle evidence recorded', 'the agent finish gate did not pass; objective evidence awaits independent review');
+        collab.publish({ type: 'AGENT_BLOCKED', projectId: run.project_id, workItemId: wiId, actorKind: 'system', payload: { reason: 'implementation evidence recorded; independent review still required' } });
+        return { status: 'completed', output: printable, model: modelId, capacity: decision.capacity, lifecycleResult };
       }
       if (agentResult.status === 'implemented_unverified') {
         moveWorkItem(run.id, wiId, 'code_review', { changedFiles: agentResult.changedFiles, contextHash: ctx.contextHash, verified: false });
