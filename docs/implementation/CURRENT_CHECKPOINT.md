@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-302 — Routing/Auto Team APIs wired, E3 rerun confirms fixes, benchmark loopback flake fixed; 2376 tests
+
+**Status: active; full suite 2376/2336/0/40; no workers.**
+
+- w234 merged (28de832/27aeda4): v7RoutingTeamRuntime.js + app.js 53 owner routes /v7/routing + /v7/team, two persisted workforce_settings states v7.routing.state.v1/v7.team.state.v1 SHA-256 tamper fail-closed 503, expectedRevision/planRevision 400/409, inventory explicit states/no entitlement inference, strict/quota/local-only/cap decisions, reconciled handoff, workspace configs/plan cycle/shared-write serialization/ownership epoch token invalidation/secret redaction/independent review server-derived/repair limit; planning-only no dispatch/spend/prompt, ownership advisory; 5 tests. Limits no UI/probing/execution/DLP/retention.
+- w235 merged (138d6ed/ba30dde): E3 stress rerun evidence after fixes: 841-message offset+cursor full walks match DB; SQLITE_FULL 507 no orphan; watchdog.runs 204 bounded (200 inactive+4 active), 320 observations plateau 0B after cap; stop timer residual 0; scheduler fairness/leases unchanged; p50/p95 noisy no target claim; 14-day 0; candidate_with_limitations. w236 merged (b68acec/6eb4011): root cause benchmark flake wildcard :: bind alias to existing DBeaver 127.0.0.1 listener returned 403/404 -> score 67; fix explicit server.listen(0,127.0.0.1) both checks + regression deterministic; pre-fix 2/160 failures, post-fix 800 runs 0 failures, full suite twice green; no score weakening. Full suite green.
+
 ## CP-2026-12-22-301 — Opt-in schedule executor + Remote Control Settings UI merged; 2370 tests
 
 **Status: active; full suite 2370/2330/0/40 skip; no workers.**
