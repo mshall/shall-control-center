@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-322 — P0-02 first extraction + G0 Agent Studio contracts merged; V9–V10 final scope steer applied; 2776 tests
+
+**Status: active; Goal revision 17; V9/V10 section 0 applied; core 2776/2729/0/47; secret scan 1422 0; no workers.**
+
+- w289 merged (e6b4336/3173d99): P0-02 first extraction — all 21 prompt + 22 Goal routes moved to promptQueueUseCases.js/promptQueueRoutes.js/goalUseCases.js/goalRoutes.js; app.js 18,271→16,443 lines (−1,828; <16,500 gate met); characterization 5/5/423 asserts + extraction 5/5 pass; auth-mode Goal restore 403 preserved; limits promptQueueUseCases own SQL/HTTP helpers, goalUseCases SQL/HTTP-free, worker gate still app.js, partial on full use-case purity. w290 merged (d308653/f92c040): G0 Agent Studio contracts — 16 portable versioned entities + host-only config, scope/secret/path/immutability/approval/run-graph/workflow validation; 28 tests; pure unwired; impact review; G1 still gate. Final scope steer Shall_V9_to_V10_Final_Scope_DeepSeek_Steer.md read full 103 lines incl FR-04 + closing; goal updated revision 17; crosswalk §15 appended with PF/QA/DE/ML/CV/CP/SH/RS/DS/FR gates; Timeline V9/V10 groups added; FR-01 scope freeze active; V9 implementation deferred; no active workers at arrival.
+
 ## CP-2026-12-23-321 — ExecutionBoundaryFacade + queue/Goals characterization; round cap raised to 10000; 2743 tests
 
 **Status: active; core 2743/2696/0/47; secret scan 1412 0; no workers.**
