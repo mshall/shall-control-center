@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-318 - P0-12 qualification owner UI + P0-03 unified execution-policy core; 2662 tests
+
+**Status: active; core 2662/2616/0/46; secret scan 1389 0; no workers.**
+
+- w278 merged (528040c/e93e966): on-demand Autonomy Qualification UI in V7 Controls over real routes, 6 windows, synthetic scope/build/ack, explicit start confirm with 409 blockers/remedies, tick/pause/resume, due checkpoints, daily log/outcomes/incidents/defects/morning summary, fail closed; 5 VM + live Chromium 1/1 6 shots; default-off blocked 0 days, enabled 30m fixture wall35 active30 paused5 -> 0.0208 days fixture arithmetic not real window. Limits clocks injected, owner-attested build, no host sleep bridge, auto tick off, no UI toggle; real days 0. w279 merged (e89e214/bc7cb3a): executionPolicy.js pure 19 actions×8 categories matrix, scoped full_admin never cross account/workspace/governance, revoke/account switch invalidation, digest-bound approval consume once, most-restrictive conflicts, tools/claims/cost/unattended/egress, unknown deny, 18 tests; unwired runtime. Full suite 2662/2616/0/46; secret scan 1389 0.
+
 ## CP-2026-12-23-317 - P0-12 qualification runtime wired + P1-07 adaptive routing scorecard core; 2638 tests
 
 **Status: active; core 2638/2593/0/45; secret scan 1382 0; no workers.**
