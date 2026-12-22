@@ -1504,6 +1504,11 @@ export function createApp({
         JOIN organizations o ON o.id = w.org_id
         WHERE p.id = ? AND o.tenant_id = ?`).get(rawProject, ctx.principal.tenantId);
       if (!row) return { ok: false, error: 'projectId is not a project in the session tenant' };
+      // Do not let a session stamp an event into a same-tenant project (or
+      // organization) it cannot itself read: w58-readable scope only.
+      if (!authzAccessibleIds(ctx, 'project', 'read').includes(row.id)) {
+        return { ok: false, error: 'projectId is not accessible to this principal' };
+      }
       projectId = row.id; organizationId = row.org_id;
     }
     const rawOrg = typeof requested.organizationId === 'string' ? requested.organizationId.trim() : '';
@@ -1511,6 +1516,9 @@ export function createApp({
       const row = db.prepare('SELECT id FROM organizations WHERE id = ? AND tenant_id = ?')
         .get(rawOrg, ctx.principal.tenantId);
       if (!row) return { ok: false, error: 'organizationId is not an organization in the session tenant' };
+      if (!authzOrganizationIds(ctx).includes(rawOrg)) {
+        return { ok: false, error: 'organizationId is not accessible to this principal' };
+      }
       if (organizationId && organizationId !== rawOrg) return { ok: false, error: 'projectId and organizationId disagree' };
       organizationId = rawOrg;
     }
@@ -1603,6 +1611,143 @@ export function createApp({
       try { detail = JSON.parse(e.detail_json ?? '{}') ?? {}; } catch { detail = {}; }
       return { id: e.id, tenantId: e.tenant_id, type: e.type, actor: e.actor, detail, createdAt: e.created_at };
     });
+  };
+
+  // ---------------------------------------------------------------------------
+  // V6.4 A05 last slice: tenant authority + ownership-derived session helpers.
+  // Every helper below is reached only after the auth gate has admitted a live
+  // session; a session-free (legacy) request keeps the original service paths.
+  // ---------------------------------------------------------------------------
+  // Tenant-wide commercial bookkeeping (editions / plan / overrides / overview)
+  // is an org_owner-level `cost` authority inside the caller's OWN tenant.
+  // w58 has no tenant resource type, so ask the same authorize() core for the
+  // cost scope of each organization in that tenant (the role/action matrix is
+  // AUTHZ_ROLE_ACTIONS: org_owner has cost, org_admin and lower do not, and an
+  // explicit share never grants cost).
+  const authzTenantCostAllowed = (ctx) => {
+    const tenantId = ctx?.principal?.tenantId;
+    if (!tenantId) return false;
+    for (const row of db.prepare('SELECT id FROM organizations WHERE tenant_id = ?').all(tenantId)) {
+      let decision = null;
+      try { decision = principalAuthz.check(ctx, { type: 'cost', scope: { organizationId: row.id } }); } catch { decision = null; }
+      if (decision && decision.allowed === true) return true;
+    }
+    return false;
+  };
+  const authzRequireTenantCost = (c, ctx) => (authzTenantCostAllowed(ctx) ? null
+    : authGateDeny(c, 403, 'authz/forbidden',
+      'commercial entitlement administration requires the cost authority for an organization in this tenant'));
+  // The tenant whose commercial rows a request may read/write. Session: the
+  // verified principal's own tenant (never bootstrap.owner's). Legacy: the
+  // historical single-owner bootstrap tenant.
+  const commercialTenantForRequest = (c) => c.get('authContext')?.principal?.tenantId ?? bootstrap.owner.tenant_id;
+
+  // Model-evolution reviews carry only the legacy created_by text. In auth mode
+  // a session-created review records the verified user (instance owner keeps
+  // the legacy 'owner' sentinel), so that attribution is account-bound. In
+  // addition, migration 0065 attributes model_promotion_events to an account
+  // (tenant) or a project; a review referenced by an attributable event is
+  // visible under the same predicate (read: w58-readable project; write:
+  // w58-writable project). Visibility is applied in SQL before LIMIT 300.
+  const MODEL_REVIEW_EVENT_ATTRIBUTION_SQL = `EXISTS (SELECT 1 FROM model_promotion_events e WHERE e.review_id = r.id
+    AND ((e.account_id = ? AND (e.tenant_id IS NULL OR e.tenant_id = ?))
+      OR (e.project_id IS NOT NULL AND e.project_id IN (SELECT value FROM json_each(?)))))`;
+  const modelReviewOwnedBySession = (ctx, row) => row.created_by === ctx.principal.userId
+    || (authIsInstanceOwner(ctx) && row.created_by === 'owner');
+  const modelReviewEventAttributed = (ctx, reviewId, action = 'read') => Boolean(db.prepare(
+    `SELECT 1 AS ok FROM model_promotion_events e WHERE e.review_id = ?
+      AND ((e.account_id = ? AND (e.tenant_id IS NULL OR e.tenant_id = ?))
+        OR (e.project_id IS NOT NULL AND e.project_id IN (SELECT value FROM json_each(?)))) LIMIT 1`,
+  ).get(reviewId, ctx.principal.accountId, ctx.principal.tenantId,
+    JSON.stringify(authzAccessibleIds(ctx, 'project', action))));
+  const modelEvolutionReviewsForRequest = (c, { taskCategory = null, status = null } = {}) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return modelEvolution.listReviews({ taskCategory, status });
+    const ownerClause = authIsInstanceOwner(ctx) ? "(r.created_by = ? OR r.created_by = 'owner')" : 'r.created_by = ?';
+    const args = [ctx.principal.userId, ctx.principal.accountId, ctx.principal.tenantId,
+      JSON.stringify(authzAccessibleIds(ctx, 'project', 'read'))];
+    let sql = `SELECT r.id FROM model_evolution_reviews r WHERE (${ownerClause} OR ${MODEL_REVIEW_EVENT_ATTRIBUTION_SQL})`;
+    if (taskCategory) { sql += ' AND r.task_category = ?'; args.push(taskCategory); }
+    if (status) { sql += ' AND r.status = ?'; args.push(status); }
+    sql += ' ORDER BY r.updated_at DESC LIMIT 300';
+    return db.prepare(sql).all(...args).map((row) => modelEvolution.getReview(row.id)).filter(Boolean);
+  };
+  const modelEvolutionReviewAccessForRequest = (c, reviewId) => {
+    const ctx = c.get('authContext') ?? null;
+    const row = db.prepare('SELECT * FROM model_evolution_reviews WHERE id = ?').get(reviewId) ?? null;
+    if (!ctx) return { row, exists: Boolean(row), readable: Boolean(row), writable: Boolean(row) };
+    if (!row) return { row: null, exists: false, readable: false, writable: false };
+    const owned = modelReviewOwnedBySession(ctx, row);
+    return {
+      row, exists: true,
+      readable: owned || modelReviewEventAttributed(ctx, reviewId, 'read'),
+      writable: owned || modelReviewEventAttributed(ctx, reviewId, 'write'),
+    };
+  };
+  // model_champions is a global singleton per task_category (its review_id is
+  // the review that last promoted it). A session sees only champion rows that
+  // point at a readable review; a rolled-back champion (review_id NULL) or one
+  // belonging to somebody else's review stays hidden. promote/rollback mutate
+  // that singleton and stay owner-only.
+  const modelEvolutionChampionsForRequest = (c) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return modelEvolution.champions();
+    return modelEvolution.champions().filter((champion) => {
+      if (!champion.review_id) return false;
+      return modelEvolutionReviewAccessForRequest(c, champion.review_id).readable;
+    });
+  };
+  const modelEvolutionSummaryForRequest = (c) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return modelEvolution.summary();
+    const reviews = modelEvolutionReviewsForRequest(c);
+    const champions = modelEvolutionChampionsForRequest(c);
+    const byCategory = {}; const byStatus = {}; const byRecommendation = {};
+    for (const review of reviews) {
+      byCategory[review.taskCategory] = (byCategory[review.taskCategory] ?? 0) + 1;
+      byStatus[review.status] = (byStatus[review.status] ?? 0) + 1;
+      byRecommendation[review.recommendation] = (byRecommendation[review.recommendation] ?? 0) + 1;
+    }
+    return { reviews: reviews.length, byCategory, byStatus, byRecommendation, champions: champions.length };
+  };
+
+  // Built-in creative providers are static repository metadata (the same four
+  // rows GameStudioService#ensureProviders seeds). Owner-registered custom
+  // providers stay visible only to the instance owner; keep this id list in
+  // sync with DEFAULT_PROVIDERS in packages/shall-product/src/gameStudio.js.
+  const GAME_CREATIVE_BUILTIN_PROVIDER_IDS = new Set([
+    'prov_shall_canvas', 'prov_shall_webaudio', 'prov_owner_assets', 'prov_external_marketplace',
+  ]);
+  const gameCreativeProvidersForRequest = (c) => {
+    const list = gameStudio.listCreativeProviders();
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx || authIsInstanceOwner(ctx)) return list;
+    return list.filter((provider) => GAME_CREATIVE_BUILTIN_PROVIDER_IDS.has(provider.id));
+  };
+
+  // A session memory export is rebuilt from the w58-readable memory ids so a
+  // revoked/rejected/expired row can never re-enter through includeDeleted=1
+  // and the integrity digest is recomputed over the exact filtered payload
+  // (the service's digest helper is not exported; this is its canonical JSON
+  // serialisation + sha256 exactly).
+  const memoryExportCanonical = (value) => {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+    if (Array.isArray(value)) return `[${value.map((item) => memoryExportCanonical(item === undefined ? null : item)).join(',')}]`;
+    return `{${Object.keys(value).sort().filter((key) => value[key] !== undefined)
+      .map((key) => `${JSON.stringify(key)}:${memoryExportCanonical(value[key])}`).join(',')}}`;
+  };
+  const memoryExportDigest = (payload) => createHash('sha256').update(memoryExportCanonical(payload)).digest('hex');
+  const memoryExportForRequest = (c, { projectId = null, scope = null, includeDeleted = false } = {}) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return memory.exportBundle({ projectId, scope, includeDeleted });
+    const bundle = memory.exportBundle({ projectId, scope, includeDeleted: false });
+    const allowed = new Set(authzAccessibleIds(ctx, 'memory', 'read'));
+    const entries = bundle.entries.filter((entry) => allowed.has(entry.id));
+    const payload = {
+      format: bundle.format, version: bundle.version, exportedAt: bundle.exportedAt,
+      filters: { ...bundle.filters, includeDeleted: false }, entries,
+    };
+    return { ...payload, integrity: { algorithm: 'sha256', digest: memoryExportDigest(payload) } };
   };
 
   // Per-request authorization after the session has been resolved. Unknown /
@@ -2544,7 +2689,11 @@ export function createApp({
         if (denied) return denied;
         return null;
       }
-      // Unscoped cross-project audit stays instance-owner-only (falls through).
+      // Unscoped (no projectId) audit: the handler passes the verified session
+      // user to permissions.events(), whose SQL predicate is `user_id = ?`
+      // BEFORE LIMIT. Only the caller's own rows are returned, so this is safe
+      // without a project column. Grants / revoke-all remain owner-only.
+      return null;
     }
 
     // ---- V6.4 A05 follow-up: game role catalogue (read) ------------------------
@@ -2566,10 +2715,126 @@ export function createApp({
     // only rows explicitly attributed to the caller's account / a readable
     // project / a readable organization are returned. Legacy rows with NULL
     // ownership never match and stay visible only on the instance-owner legacy
-    // path. Plugin registry/config, model-evolution mutations and commercial
-    // mutators stay on the instance-owner fallthrough.
+    // path. Plugin registry/config, plugin mutators and model-evolution
+    // promote/rollback stay on the instance-owner fallthrough.
     if (read && (path === '/api/v1/model-evolution/events' || path === '/api/v1/commercial/events')) return null;
     if (read && /^\/api\/v1\/plugins\/[^/]+\/events$/.test(path)) return null;
+
+    // ---- V6.4 A05 last slice: model-evolution reviews/champions/summary ----
+    // A session review records the verified user (owner keeps the 'owner'
+    // sentinel) and is also attributed through the migration-0065 promotion
+    // events that reference it (account/tenant or w58-readable project). The
+    // list predicate runs in SQL before LIMIT 300. Mutations need the stronger
+    // (own user or write-level project) attribution. `promote` and `rollback`
+    // mutate the global model_champions singleton per task_category and stay
+    // owner-only on the fallthrough below.
+    if (method === 'POST' && path === '/api/v1/model-evolution/reviews') return null;
+    if (read && (path === '/api/v1/model-evolution/reviews'
+      || path === '/api/v1/model-evolution/champions'
+      || path === '/api/v1/model-evolution/summary')) return null;
+    const modelReviewReadMatch = /^\/api\/v1\/model-evolution\/reviews\/([^/]+)$/.exec(path);
+    if (read && modelReviewReadMatch) {
+      const access = modelEvolutionReviewAccessForRequest(c, decode(modelReviewReadMatch[1]));
+      if (!access.readable) {
+        return authGateDeny(c, 404, 'authz/not-found', 'model evolution review not found for this principal');
+      }
+      return null;
+    }
+    const modelReviewWriteMatch = /^\/api\/v1\/model-evolution\/reviews\/([^/]+)\/(measurements|evaluate)$/.exec(path);
+    if (method === 'POST' && modelReviewWriteMatch) {
+      const access = modelEvolutionReviewAccessForRequest(c, decode(modelReviewWriteMatch[1]));
+      if (!access.readable) {
+        return authGateDeny(c, 404, 'authz/not-found', 'model evolution review not found for this principal');
+      }
+      if (!access.writable) {
+        return authGateDeny(c, 403, 'authz/forbidden', 'this review is readable but not writable by this principal');
+      }
+      return null;
+    }
+
+    // ---- V6.4 A05 last slice: shared static game catalogues -----------------
+    // The engine adapter names and the built-in creative-provider rows are
+    // static repository metadata (like the built-in game role catalogue) and
+    // carry no owner rows: any signed-in principal may read them. Detected
+    // engine registry rows (local install paths/configured state) and
+    // owner-registered custom providers are filtered out in the handlers for a
+    // non-owner, and all engine/provider mutators stay owner-only below.
+    if (read && path === '/api/v1/game-studio/engines') return null;
+    if (read && path === '/api/v1/game-studio/creative-providers') return null;
+
+    // ---- V6.4 A05 last slice: context graph (all rows are project-scoped) ---
+    // context_nodes / context_edges carry project_id and the service already
+    // filters every query by it (index canonical reads are project-filtered
+    // too). Reads need project read; index/link need project write. The search
+    // route was wired earlier and is unaffected.
+    if (method === 'POST' && path === '/api/v1/context-graph/index') {
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for context-graph indexing');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'write' });
+      if (denied) return denied;
+      return null;
+    }
+    if (method === 'POST' && path === '/api/v1/context-graph/links') {
+      const body = await c.req.json().catch(() => null);
+      const projectId = authzRequestProjectId(c, body);
+      if (!projectId) return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required for a context-graph link');
+      const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'write' });
+      if (denied) return denied;
+      return null;
+    }
+    const contextNodeMatch = /^\/api\/v1\/context-graph\/nodes\/([^/]+)$/.exec(path);
+    if (read && contextNodeMatch) {
+      const node = db.prepare('SELECT project_id FROM context_nodes WHERE id = ?').get(decode(contextNodeMatch[1]));
+      if (!node) return authGateDeny(c, 404, 'authz/not-found', 'context node not found for this principal');
+      const denied = authzRequire(c, ctx, { type: 'project', id: node.project_id, action: 'read' });
+      if (denied) return denied;
+      return null;
+    }
+    if (read && /^\/api\/v1\/context-graph\/(preview|summary|nodes|edges|impact)$/.test(path)) {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+      }
+      return null; // missing projectId keeps the handler's existing 400
+    }
+
+    // ---- V6.4 A05 last slice: commercial entitlement bookkeeping ------------
+    // Templates are static product metadata. Every other commercial read and
+    // own-tenant mutator is gated by the caller's w58 `cost` authority on an
+    // organization in its OWN tenant (org_owner only; org_admin/lower and
+    // explicit shares never get cost). Handlers use the session tenant, never
+    // bootstrap.owner's tenant. The commercial/events feed keeps its earlier
+    // account/org/project predicate and is not widened by this block.
+    if (read && path === '/api/v1/commercial/templates') return null;
+    if (read && (path === '/api/v1/commercial/editions' || path === '/api/v1/commercial/plan'
+      || path === '/api/v1/commercial/overview' || path === '/api/v1/commercial/check')) {
+      const denied = authzRequireTenantCost(c, ctx);
+      if (denied) return denied;
+      return null;
+    }
+    if (method === 'POST' && (path === '/api/v1/commercial/editions' || path === '/api/v1/commercial/plan'
+      || path === '/api/v1/commercial/overrides' || path === '/api/v1/commercial/overrides/clear')) {
+      const denied = authzRequireTenantCost(c, ctx);
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.4 A05 last slice: memory export (project-scoped bundle) ---------
+    // Only the explicit-project form is opened. It needs the project `export`
+    // action; the handler drops includeDeleted and filters entries to the
+    // w58-readable memory ids, then re-signs the integrity digest. The global
+    // (no projectId) bundle keeps falling through to the owner-only default.
+    if (read && path === '/api/v1/memory/export') {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'export' });
+        if (denied) return denied;
+        return null;
+      }
+      // no projectId → fall through to the instance-owner default deny below
+    }
 
     // ---- V6.5 A09 D2: principal-scoped state summary and progress ----------
     // Both handlers now compute counts / lists from the caller's w58-accessible
@@ -10006,7 +10271,15 @@ export function createApp({
   app.post('/api/v1/game-studio/games', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.createGame(body), 201); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/game-studio/games/:id', (c) => { const g = gameStudio.getGame(c.req.param('id')); return g ? c.json(g) : c.json({ error: 'game project not found' }, 404); });
   app.post('/api/v1/game-studio/games/:id/gdd', (c) => { try { return c.json(gameStudio.generateGdd(c.req.param('id')), 201); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/game-studio/engines', (c) => c.json({ engines: gameStudio.listEngines(), adapters: ['unreal','unity','godot'] }));
+  // V6.4 A05 last slice: the static engine adapter catalogue is shared with any
+  // signed-in session. Detected registry rows (local install paths/configured
+  // state) stay visible only to the instance owner; discover/configure remain
+  // owner-only mutators on the gate fallthrough.
+  app.get('/api/v1/game-studio/engines', (c) => {
+    const ctx = c.get('authContext') ?? null;
+    const engines = !ctx || authIsInstanceOwner(ctx) ? gameStudio.listEngines() : [];
+    return c.json({ engines, adapters: ['unreal','unity','godot'] });
+  });
   app.post('/api/v1/game-studio/engines/discover', (c) => { try { return c.json({ engines: gameStudio.discoverEngines() }); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/engines/:id/configure', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setEngineConfigured(c.req.param('id'), body.configured !== false)); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/games/:id/scaffold', (c) => { try { const result = gameStudio.scaffoldGame(c.req.param('id')); return c.json({ ...result, game: gameStudio.getGame(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
@@ -10015,7 +10288,7 @@ export function createApp({
   app.post('/api/v1/game-studio/games/:id/budget', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.setBudget(c.req.param('id'), { monthlyLimitCents: body.monthlyLimitCents })); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/games/:id/cost-checks', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.checkCostIntent(c.req.param('id'), body)); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/game-studio/games/:id/cost-events', (c) => { try { return c.json({ events: gameStudio.listCostEvents(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/game-studio/creative-providers', (c) => c.json({ providers: gameStudio.listCreativeProviders(), categories: GAME_CREATIVE_CATEGORIES, costClasses: GAME_COST_CLASSES, note: 'Catalogue only. connected=true means a local procedural integration exists; no external provider is connected.' }));
+  app.get('/api/v1/game-studio/creative-providers', (c) => c.json({ providers: gameCreativeProvidersForRequest(c), categories: GAME_CREATIVE_CATEGORIES, costClasses: GAME_COST_CLASSES, note: 'Catalogue only. connected=true means a local procedural integration exists; no external provider is connected.' }));
   app.post('/api/v1/game-studio/creative-providers', async (c) => { const body = await c.req.json().catch(() => ({})); try { return c.json(gameStudio.registerCreativeProvider({ name: body.name, categories: body.categories, license: body.license ?? null, costClass: body.costClass ?? 'free', notes: body.notes ?? null }), 201); } catch (error) { return productError(c, error); } });
   app.get('/api/v1/game-studio/games/:id/assets', (c) => { try { return c.json({ assets: gameStudio.listAssets({ gameId: c.req.param('id'), kind: c.req.query('kind') ?? null }) }); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/game-studio/games/:id/assets', async (c) => { const body = await c.req.json().catch(() => ({})); try { if (body.kind === 'character') return c.json(gameStudio.createCharacter(c.req.param('id'), { name: body.name, palette: body.palette ?? 'ember' }), 201); if (body.kind === 'world') return c.json(gameStudio.createWorld(c.req.param('id'), { name: body.name, theme: body.theme ?? 'meadow', seed: body.seed ?? null }), 201); if (body.kind === 'animation') return c.json(gameStudio.createAnimation(c.req.param('id'), { name: body.name, characterAssetId: body.characterAssetId, clip: body.clip ?? 'idle', durationMs: body.durationMs ?? 900 }), 201); if (body.kind === 'audio') return c.json(gameStudio.createAudioCue(c.req.param('id'), { name: body.name, waveform: body.waveform ?? 'sine', baseHz: body.baseHz ?? 440, durationMs: body.durationMs ?? 800, notes: Array.isArray(body.notes) ? body.notes : undefined }), 201); if (body.kind === 'cinematic') return c.json(gameStudio.createCinematic(c.req.param('id'), { name: body.name, scene: body.scene ?? 'arrival', characterAssetId: body.characterAssetId || null }), 201); return c.json({ error: 'kind must be character, world, animation, audio or cinematic' }, 400); } catch (error) { return productError(c, error); } });
@@ -10554,7 +10827,10 @@ export function createApp({
       const rawDeleted = c.req.query('includeDeleted');
       if (rawDeleted !== undefined && !['', '0', '1', 'true', 'false'].includes(rawDeleted)) return c.json({ error: 'includeDeleted must be 1/true or 0/false' }, 400);
       const includeDeleted = rawDeleted === '1' || rawDeleted === 'true';
-      const bundle = memory.exportBundle({ projectId, scope, includeDeleted });
+      // V6.4 A05 last slice: for an explicit-project session export the helper
+      // filters entries to w58-readable memory ids, drops includeDeleted and
+      // recomputes the integrity digest over exactly the returned payload.
+      const bundle = memoryExportForRequest(c, { projectId, scope, includeDeleted });
       return c.json(bundle, 200, {
         'content-disposition': 'attachment; filename="shall-memory-export.json"',
         'cache-control': 'no-store',
@@ -10834,10 +11110,15 @@ export function createApp({
   });
 
   // --- V5.0 Intelligent Model Evolution ---------------------------------------
-  app.get('/api/v1/model-evolution/reviews', (c) => c.json({ reviews: modelEvolution.listReviews({ taskCategory: c.req.query('taskCategory') ?? null, status: c.req.query('status') ?? null }) }));
+  app.get('/api/v1/model-evolution/reviews', (c) => c.json({ reviews: modelEvolutionReviewsForRequest(c, { taskCategory: c.req.query('taskCategory') ?? null, status: c.req.query('status') ?? null }) }));
   app.post('/api/v1/model-evolution/reviews', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(modelEvolution.createReview(body), 201); } catch (error) { return productError(c, error); }
+    try {
+      // Auth session: ignore any body createdBy; attribute the review to the
+      // verified principal (instance owner keeps the legacy 'owner' sentinel).
+      const input = c.get('authContext') ? { ...body, createdBy: sessionActorForRequest(c) } : body;
+      return c.json(modelEvolution.createReview(input), 201);
+    } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/model-evolution/reviews/:id', (c) => { const r = modelEvolution.getReview(c.req.param('id')); return r ? c.json(r) : c.json({ error: 'model evolution review not found' }, 404); });
   app.post('/api/v1/model-evolution/reviews/:id/measurements', async (c) => {
@@ -10857,7 +11138,7 @@ export function createApp({
       return c.json(result);
     } catch (error) { return productError(c, error); }
   });
-  app.get('/api/v1/model-evolution/champions', (c) => c.json({ champions: modelEvolution.champions() }));
+  app.get('/api/v1/model-evolution/champions', (c) => c.json({ champions: modelEvolutionChampionsForRequest(c) }));
   app.post('/api/v1/model-evolution/champions/:category/rollback', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
@@ -10871,7 +11152,7 @@ export function createApp({
     } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/model-evolution/events', (c) => c.json({ events: modelEvolutionEventsForRequest(c, { taskCategory: c.req.query('taskCategory') ?? null }) }));
-  app.get('/api/v1/model-evolution/summary', (c) => c.json(modelEvolution.summary()));
+  app.get('/api/v1/model-evolution/summary', (c) => c.json(modelEvolutionSummaryForRequest(c)));
 
   // --- V6.3 Diagnose Shall — read-only runtime diagnostics --------------------
   // Collects only facts this runtime can actually observe: its trusted config
@@ -12567,19 +12848,19 @@ export function createApp({
 
   // --- V5.0 Commercial Readiness / editions & entitlements ----------------------
   app.get('/api/v1/commercial/templates', (c) => c.json({ templates: commercial.templateList() }));
-  app.get('/api/v1/commercial/editions', (c) => c.json({ editions: commercial.listEditions({ tenantId: bootstrap.owner.tenant_id }) }));
+  app.get('/api/v1/commercial/editions', (c) => c.json({ editions: commercial.listEditions({ tenantId: commercialTenantForRequest(c) }) }));
   app.post('/api/v1/commercial/editions', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
       const scope = eventScopeForRequest(c, body);
       if (!scope.ok) return authGateDeny(c, 400, 'authz/invalid-request', scope.error);
       const before = eventRowIdCeiling('commercial_events');
-      const result = commercial.createEdition({ ...body, tenantId: bootstrap.owner.tenant_id });
+      const result = commercial.createEdition({ ...body, tenantId: commercialTenantForRequest(c) });
       stampCommercialEvents(c, before, scope);
       return c.json(result, 201);
     } catch (error) { return productError(c, error); }
   });
-  app.get('/api/v1/commercial/plan', (c) => c.json({ plan: commercial.getPlan(bootstrap.owner.tenant_id) }));
+  app.get('/api/v1/commercial/plan', (c) => c.json({ plan: commercial.getPlan(commercialTenantForRequest(c)) }));
   app.post('/api/v1/commercial/plan', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
@@ -12588,14 +12869,23 @@ export function createApp({
       const actor = sessionActorForRequest(c);
       const before = eventRowIdCeiling('commercial_events');
       const result = commercial.assignPlan({
-        ...body, ...(actor ? { assignedBy: actor } : {}), tenantId: bootstrap.owner.tenant_id,
+        ...body, ...(actor ? { assignedBy: actor } : {}), tenantId: commercialTenantForRequest(c),
       });
       stampCommercialEvents(c, before, scope);
       return c.json(result);
     } catch (error) { return productError(c, error); }
   });
-  app.get('/api/v1/commercial/overview', (c) => { try { return c.json(commercial.overview({ tenantId: bootstrap.owner.tenant_id })); } catch (error) { return productError(c, error); } });
-  app.get('/api/v1/commercial/check', (c) => { try { return c.json(commercial.getPlanFeature(bootstrap.owner.tenant_id, c.req.query('featureKey'))); } catch (error) { return productError(c, error); } });
+  app.get('/api/v1/commercial/overview', (c) => {
+    try {
+      const overview = commercial.overview({ tenantId: commercialTenantForRequest(c) });
+      // overview embeds the tenant event feed; for a session keep the same
+      // account/org/project predicate as GET /commercial/events (never the
+      // tenant-wide raw list, which could contain another account's events).
+      if (c.get('authContext')) overview.events = commercialEventsForRequest(c);
+      return c.json(overview);
+    } catch (error) { return productError(c, error); }
+  });
+  app.get('/api/v1/commercial/check', (c) => { try { return c.json(commercial.getPlanFeature(commercialTenantForRequest(c), c.req.query('featureKey'))); } catch (error) { return productError(c, error); } });
   app.post('/api/v1/commercial/overrides', async (c) => {
     const body = await c.req.json().catch(() => ({}));
     try {
@@ -12604,7 +12894,7 @@ export function createApp({
       const actor = sessionActorForRequest(c);
       const before = eventRowIdCeiling('commercial_events');
       const result = commercial.setOverride({
-        ...body, ...(actor ? { actor } : {}), tenantId: bootstrap.owner.tenant_id,
+        ...body, ...(actor ? { actor } : {}), tenantId: commercialTenantForRequest(c),
       });
       stampCommercialEvents(c, before, scope);
       return c.json(result);
@@ -12618,7 +12908,7 @@ export function createApp({
       const actor = sessionActorForRequest(c);
       const before = eventRowIdCeiling('commercial_events');
       const result = commercial.clearOverride({
-        ...body, ...(actor ? { actor } : {}), tenantId: bootstrap.owner.tenant_id,
+        ...body, ...(actor ? { actor } : {}), tenantId: commercialTenantForRequest(c),
       });
       stampCommercialEvents(c, before, scope);
       return c.json(result);

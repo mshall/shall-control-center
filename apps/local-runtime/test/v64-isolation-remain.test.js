@@ -419,10 +419,19 @@ test('V6.4 A05 follow-up: permissions audit is filtered before LIMIT and only ex
         { cookie: accounts.other.cookie, body: { projectId: secondProject } });
       assert.equal(grantDenied.status, 403);
       assert.equal((await grantDenied.json()).code, 'authz/route-not-wired');
-      // Unscoped cross-project audit stays fail-closed (existing w104 expectation).
+      // V6.4 A05 last slice: the unscoped permission audit now lists only the
+      // verified session user's own rows (the service filters user_id in SQL
+      // before LIMIT); it never exposes the owner's events.
       const unscoped = await getWithCookie(runtime.app, '/api/v1/permissions/audit', accounts.other.cookie);
-      assert.equal(unscoped.status, 403);
-      assert.equal((await unscoped.json()).code, 'authz/route-not-wired');
+      assert.equal(unscoped.status, 200, await unscoped.clone().text());
+      const unscopedEvents = (await unscoped.json()).events;
+      assert.ok(unscopedEvents.every((event) => event.userId === secondUserId));
+      const unscopedIds = unscopedEvents.map((event) => event.id);
+      for (const id of ['pe_w120_second_other_project', 'pe_w120_second_detail', 'pe_w120_second_grant']) {
+        assert.ok(unscopedIds.includes(id), `unscoped audit includes own event ${id}`);
+      }
+      assert.equal(unscopedIds.some((id) => id.startsWith('pe_w120_owner')), false,
+        'unscoped audit never returns the owner\'s events');
     });
   } finally { await provider.close(); }
 });
@@ -1273,12 +1282,21 @@ test('V6.4 A05 follow-up: game role catalogue is gated by game read; ownership-l
         `/api/v1/game-studio/workforce/roles?gameId=${secondGame.id}`, accounts.thirdSession.cookie),
       'D game role catalogue for B game');
 
-      // No safe per-row predicate: engines/providers and plugin state stay owner-only.
+      // V6.4 A05 last slice: the static engine adapter catalogue and built-in
+      // creative providers are shared metadata; the unscoped permission audit
+      // returns only the caller's own rows. Unscoped usage stays owner-only.
+      const engines = await getWithCookie(runtime.app, '/api/v1/game-studio/engines', accounts.other.cookie);
+      assert.equal(engines.status, 200, await engines.clone().text());
+      assert.deepEqual((await engines.json()).engines, [], 'detected local engine rows stay owner-only');
+      const providers = await getWithCookie(runtime.app,
+        '/api/v1/game-studio/creative-providers', accounts.other.cookie);
+      assert.equal(providers.status, 200, await providers.clone().text());
+      assert.ok((await providers.json()).providers.length > 0, 'built-in creative providers are shared');
+      const ownAudit = await getWithCookie(runtime.app, '/api/v1/permissions/audit', accounts.other.cookie);
+      assert.equal(ownAudit.status, 200, await ownAudit.clone().text());
+      assert.deepEqual((await ownAudit.json()).events, []);
       const deniedPaths = [
-        '/api/v1/game-studio/engines',
-        '/api/v1/game-studio/creative-providers',
         '/api/v1/outcome-economics/usage',
-        '/api/v1/permissions/audit',
       ];
       for (const path of deniedPaths) {
         const denied = await getWithCookie(runtime.app, path, accounts.other.cookie);

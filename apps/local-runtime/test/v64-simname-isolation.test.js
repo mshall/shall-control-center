@@ -1187,13 +1187,7 @@ test('V6.5 A05 similar names: model/plugin/commercial event feeds stay own; prov
 
       const gatedOwnerOnly = [
         ['GET', '/api/v1/plugins', undefined],
-        ['GET', '/api/v1/model-evolution/reviews', undefined],
-        ['GET', '/api/v1/model-evolution/champions', undefined],
-        ['GET', '/api/v1/model-evolution/summary', undefined],
-        ['GET', '/api/v1/commercial/editions', undefined],
-        ['GET', '/api/v1/commercial/plan', undefined],
         ['GET', '/api/v1/integrations/providers/github/connect', undefined],
-        ['GET', '/api/v1/game-studio/creative-providers', undefined],
       ];
 
       for (const key of ['a', 'b', 'c']) {
@@ -1585,13 +1579,22 @@ test('V6.5 A05 similar names: INSTANCE OWNER is w58-scoped like any session (D2 
       for (const key of ['a', 'b', 'c']) {
         for (const path of [
           '/api/v1/plugins',
-          '/api/v1/model-evolution/reviews',
-          '/api/v1/commercial/editions',
         ]) {
           const res = await get(runtime.app, path, ctx[key].cookie);
           assert.equal(res.status, 403, `${key}: ${path} must stay fail-closed: ${res.status} ${res.text}`);
           assert.equal(res.body.code, 'authz/route-not-wired', `${key}: ${path}`);
         }
+        // V6.4 A05 last slice: model-evolution reviews and commercial editions
+        // are scoped reads now (session-own reviews; own-tenant entitlement
+        // rows). Neither exposes another account's or tenant's rows.
+        const ownReviews = await get(runtime.app, '/api/v1/model-evolution/reviews', ctx[key].cookie);
+        assert.equal(ownReviews.status, 200, `${key}: own reviews: ${ownReviews.text}`);
+        assert.ok((ownReviews.body.reviews ?? []).every((review) => review.createdBy === ctx[key].userId),
+          `${key}: reviews list only session-created rows`);
+        const ownEditions = await get(runtime.app, '/api/v1/commercial/editions', ctx[key].cookie);
+        assert.equal(ownEditions.status, 200, `${key}: own tenant commercial editions: ${ownEditions.text}`);
+        assert.ok((ownEditions.body.editions ?? []).every((edition) => edition.tenantId === ctx[key].tenantId),
+          `${key}: editions stay inside the caller tenant`);
         const ownConns = await get(runtime.app, '/api/v1/plugins/connections', ctx[key].cookie);
         assert.equal(ownConns.status, 200, `${key}: own provider connections: ${ownConns.text}`);
         assert.equal(ownConns.body.scope.userKey, ctx[key].userId);
