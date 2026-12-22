@@ -1432,3 +1432,14 @@ html[dir="rtl"] .settings-switch.is-on .settings-switch-thumb { transform: trans
   [data-v7m-preview="1"] .v7-toolbar .btn, [data-v7m-reconcile="1"] .v7-toolbar .btn,
   [data-v7m-pending-approval] .v7-toolbar .btn, [data-v7m-night-actions] .btn { min-height: 38px; }
 }
+
+/* V7 C1 follow-up — Mission pending-approval decision controls.
+   Theme tokens only; long digests/ids wrap and buttons meet the mobile tap target. */
+.v7m-approval-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; min-width: 0; }
+.v7m-approval-actions .btn { min-width: 0; min-height: 30px; }
+[data-v7m-approval-binding] code { overflow-wrap: anywhere; word-break: break-word; }
+[data-v7m-runtime-approval][data-v7m-approval-high-impact="1"] .badge.red { white-space: normal; }
+@media (max-width: 620px) {
+  .v7m-approval-actions { flex-direction: column; align-items: stretch; }
+  .v7m-approval-actions .btn { min-height: 38px; width: 100%; }
+}

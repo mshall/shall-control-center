@@ -130,6 +130,45 @@ const APPROVAL_SCOPE_TYPES = Object.freeze({
   tenant: 'tenant',
 });
 
+const APPROVAL_STEP_SCOPES = new Set(['step', 'criterion']);
+
+/**
+ * Map each criterion id to the goals whose CURRENT revision defines it.
+ * A criterion id is only unique inside one goal, so the index keeps every
+ * match: resolution treats 0 (unlinked) and >1 (ambiguous) as unresolvable.
+ */
+function criterionGoalIndex(db) {
+  const map = new Map();
+  let rows;
+  try {
+    rows = db.prepare(`SELECT g.id AS goal_id, r.content_json FROM goals g
+      JOIN goal_revisions r ON r.goal_id = g.id AND r.version = g.current_revision`).all();
+  } catch { return map; }
+  for (const row of rows) {
+    let content = null;
+    try { content = JSON.parse(row.content_json); } catch { continue; }
+    const criteria = Array.isArray(content?.acceptanceCriteria) ? content.acceptanceCriteria : [];
+    for (const criterion of criteria) {
+      if (!criterion || typeof criterion !== 'object' || typeof criterion.id !== 'string' || !criterion.id) continue;
+      const ids = map.get(criterion.id) ?? [];
+      if (!ids.includes(row.goal_id)) ids.push(row.goal_id);
+      map.set(criterion.id, ids);
+    }
+  }
+  return map;
+}
+
+/** Resolve a step/criterion approval row to one exact goal via the index. */
+function approvalStepTarget(row, index) {
+  const scope = String(row?.scope ?? '').trim().toLowerCase();
+  const scopeId = row?.scope_id;
+  if (!APPROVAL_STEP_SCOPES.has(scope)) return null;
+  if (typeof scopeId !== 'string' || !scopeId) return null;
+  const goalIds = index.get(scopeId) ?? [];
+  if (goalIds.length !== 1) return null;
+  return { kind: 'resource', type: 'goal', id: goalIds[0] };
+}
+
 // Canonical set key for each base (non aggregate) resource type.
 const SET_KEY_BY_TYPE = Object.freeze({
   workspace: 'workspaces',
@@ -863,8 +902,13 @@ export class PrincipalAuthorizationService {
 
     for (const event of allCostEvents) if (sets.games.has(event.game_id)) sets.costEvents.add(event.id);
 
+    let approvalCriterionIndex = null;
     for (const approval of allApprovals) {
-      const target = approvalTarget(approval);
+      let target = approvalTarget(approval);
+      if (!target && APPROVAL_STEP_SCOPES.has(String(approval.scope ?? '').trim().toLowerCase())) {
+        if (!approvalCriterionIndex) approvalCriterionIndex = criterionGoalIndex(this.db);
+        target = approvalStepTarget(approval, approvalCriterionIndex);
+      }
       if (!target) continue;
       if (target.kind === 'tenant') {
         if (target.tenantId === actor.tenantId && orgIds.size > 0) sets.approvals.add(approval.id);
@@ -1109,7 +1153,10 @@ export class PrincipalAuthorizationService {
       case 'approval': {
         const a = this.db.prepare('SELECT id, scope, scope_id FROM approvals WHERE id = ?').get(id);
         if (!a) return null;
-        const target = approvalTarget(a);
+        let target = approvalTarget(a);
+        if (!target && APPROVAL_STEP_SCOPES.has(String(a.scope ?? '').trim().toLowerCase())) {
+          target = approvalStepTarget(a, criterionGoalIndex(this.db));
+        }
         if (!target) return { organizationId: null, tenantId: null, unresolved: true };
         if (target.kind === 'tenant') return { organizationId: null, tenantId: target.tenantId, tenantScoped: true };
         if (target.type === 'organization') {
