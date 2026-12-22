@@ -1,0 +1,1293 @@
+{
+  "schema": "shall.v7E3.stress.v1",
+  "kind": "v7-stress-exercise-rerun",
+  "title": "V7.0 E3 synthetic scale / scheduler / pressure exercise — post-w226-fix rerun (honest synthetic observations)",
+  "startedAt": "2026-12-22T15:59:21.547Z",
+  "ok": true,
+  "optInEnv": "SHALL_V7_STRESS_E2=1",
+  "defaultSkipped": true,
+  "testFile": "apps/local-runtime/test/v7-stress-exercise.test.js",
+  "evidencePath": "reports/evidence/v7-stress-rerun-2026-12-22.json",
+  "rerunOf": {
+    "evidence": "reports/evidence/v7-stress-exercise-2026-12-22.json",
+    "note": "The pre-fix w225 snapshot is kept unchanged. This run re-exercises the same fixture after the w226 E3 fixes (a30a4f8) and records before/after values in preFixComparison.",
+    "fixesWorkstream": "docs/implementation/workstreams/v7-e3-fixes.md",
+    "fixesCommit": "a30a4f8"
+  },
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "host": {
+    "cpuCount": 18,
+    "cpuModel": "Apple M5 Pro",
+    "totalMemoryBytes": 68719476736
+  },
+  "classification": "synthetic_scale_fixture_only",
+  "scope": "Temp SQLite FILE DB (all migrations) + temp dataDir; in-process app.request HTTP; real DurablePromptScheduler; deterministic synthetic worker; no real owner data, no provider/model call, no network, no external writes.",
+  "targets": {
+    "source": "V7 master prompt §E3 (initial targets on the owner machine)",
+    "warmInteractionFeedbackP95Ms": 200,
+    "coldComposerP95Ms": 5000,
+    "persistedStopBarrierHostReceiptMs": 1000,
+    "note": "These are targets only. This synthetic in-process fixture measures none of the three directly and does not mark them met."
+  },
+  "fixture": {
+    "workspaces": 4,
+    "workloadProjects": 12,
+    "leaseProbeProjects": 1,
+    "queuedPromptRecordsSeeded": 1000,
+    "queuedCountsPerProject": [
+      200,
+      150,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65,
+      65
+    ],
+    "historyMessagesSeeded": 10000,
+    "historyCountsPerProject": [
+      4000,
+      1000,
+      500,
+      500,
+      500,
+      500,
+      500,
+      500,
+      500,
+      500,
+      500,
+      500
+    ],
+    "conversationsSeeded": 61,
+    "historyEventsSeeded": 10000,
+    "historyEventPrompts": 20,
+    "eventsPerPrompt": 500,
+    "staleLeaseRowsSeeded": 2,
+    "liveLeaseRowsSeeded": 1,
+    "leaseBlockedQueuedRowsSeeded": 1
+  },
+  "memory": {
+    "checkpoints": [
+      {
+        "label": "before_createApp",
+        "at": "2026-12-22T15:59:21.548Z",
+        "rssBytes": 120045568,
+        "heapTotalBytes": 64389120,
+        "heapUsedBytes": 32365080,
+        "externalBytes": 4100250,
+        "arrayBuffersBytes": 87320,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": null
+      },
+      {
+        "label": "after_createApp_boot",
+        "at": "2026-12-22T15:59:21.707Z",
+        "rssBytes": 130629632,
+        "heapTotalBytes": 64913408,
+        "heapUsedBytes": 35472856,
+        "externalBytes": 4336869,
+        "arrayBuffersBytes": 321851,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "after_seed",
+        "at": "2026-12-22T15:59:22.396Z",
+        "rssBytes": 143409152,
+        "heapTotalBytes": 68796416,
+        "heapUsedBytes": 36476056,
+        "externalBytes": 4381775,
+        "arrayBuffersBytes": 327718,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "after_api_benchmarks",
+        "at": "2026-12-22T15:59:25.090Z",
+        "rssBytes": 434126848,
+        "heapTotalBytes": 199131136,
+        "heapUsedBytes": 83491200,
+        "externalBytes": 8959391,
+        "arrayBuffersBytes": 4914816,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "scheduler_active_at_concurrency_limit",
+        "at": "2026-12-22T15:59:25.760Z",
+        "rssBytes": 505348096,
+        "heapTotalBytes": 249430016,
+        "heapUsedBytes": 156246512,
+        "externalBytes": 8960155,
+        "arrayBuffersBytes": 327682,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 3,
+          "timer": false,
+          "started": true
+        }
+      },
+      {
+        "label": "after_scheduler_stop",
+        "at": "2026-12-22T15:59:25.767Z",
+        "rssBytes": 508444672,
+        "heapTotalBytes": 251396096,
+        "heapUsedBytes": 159269424,
+        "externalBytes": 8960155,
+        "arrayBuffersBytes": 327682,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "after_stop_race_timeout_cleared",
+        "at": "2026-12-22T15:59:25.767Z",
+        "rssBytes": 508788736,
+        "heapTotalBytes": 251723776,
+        "heapUsedBytes": 159849936,
+        "externalBytes": 8960155,
+        "arrayBuffersBytes": 327682,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "after_watchdog_retention_observations",
+        "at": "2026-12-22T15:59:26.628Z",
+        "rssBytes": 499073024,
+        "heapTotalBytes": 240566272,
+        "heapUsedBytes": 121966696,
+        "externalBytes": 4372638,
+        "arrayBuffersBytes": 327682,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "after_goal_and_duplicate_variants",
+        "at": "2026-12-22T15:59:26.636Z",
+        "rssBytes": 499187712,
+        "heapTotalBytes": 240566272,
+        "heapUsedBytes": 122679880,
+        "externalBytes": 4398979,
+        "arrayBuffersBytes": 354023,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "after_forced_gc_when_exposed",
+        "at": "2026-12-22T15:59:26.692Z",
+        "rssBytes": 442646528,
+        "heapTotalBytes": 176455680,
+        "heapUsedBytes": 39790976,
+        "externalBytes": 4372638,
+        "arrayBuffersBytes": 327682,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      },
+      {
+        "label": "idle_settling_20ms_after_variants",
+        "at": "2026-12-22T15:59:26.717Z",
+        "rssBytes": 443187200,
+        "heapTotalBytes": 176996352,
+        "heapUsedBytes": 40743520,
+        "externalBytes": 4372638,
+        "arrayBuffersBytes": 327682,
+        "activeResourceCounts": {
+          "PipeWrap": 2
+        },
+        "activeResourceTotal": 2,
+        "scheduler": {
+          "active": 0,
+          "timer": false,
+          "started": false
+        }
+      }
+    ]
+  },
+  "scheduler": {
+    "config": {
+      "concurrency": 3,
+      "perProjectConcurrency": 1,
+      "pollMs": 15,
+      "leaseMs": 800,
+      "heartbeatMs": 50,
+      "monitorMs": 15,
+      "workerDelayMs": 4,
+      "ownerId": "worker_137_c19353bf"
+    },
+    "claimed": 122,
+    "completedByWorker": 119,
+    "requeuedByShutdown": 3,
+    "observedMaxInFlight": 3,
+    "observedMaxPerProjectInFlight": 1,
+    "effectiveConcurrency": 3,
+    "claimedByPriority": {
+      "critical": 122
+    },
+    "regularClaims": 120,
+    "regularClaimsByProject": {
+      "p_79d4aac3": 10,
+      "p_1358878e": 10,
+      "p_5748539d": 10,
+      "p_ae7ae779": 10,
+      "p_823646db": 10,
+      "p_aac360db": 10,
+      "p_bcb36825": 10,
+      "p_d109cbde": 10,
+      "p_d0e4cf45": 10,
+      "p_c82ccd0a": 10,
+      "p_82c05155": 10,
+      "p_75b11a60": 10
+    },
+    "regularClaimsByWorkspace": {
+      "w_c122434644b6e0c9": 30,
+      "w_bd7af2294ee4ef26": 30,
+      "w_7487f26e6e9eef5d": 30,
+      "w_ff251a9229352c09": 30
+    },
+    "fairness": {
+      "projectsClaimed": 12,
+      "minRegularClaimsPerProject": 10,
+      "maxRegularClaimsPerProject": 10,
+      "maxMinusMin": 0,
+      "allTwelveProjectsServed": true,
+      "noStarvationWithinObservationWindow": true,
+      "note": "Least-recently-served project fairness inside the critical priority band. Rows below critical are intentionally not claimed yet (priority ordering), not evidence of starvation."
+    },
+    "ordering": {
+      "allClaimsCritical": true,
+      "lowerPriorityRowsRemainingQueued": {
+        "critical": 141,
+        "high": 248,
+        "low": 246,
+        "medium": 248
+      },
+      "firstClaims": [
+        {
+          "index": 0,
+          "id": "pr_w225_stale_0",
+          "projectId": "p_82c05155",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 1,
+          "id": "pr_w225_stale_1",
+          "projectId": "p_75b11a60",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 2,
+          "id": "pr_w225_q_2_0",
+          "projectId": "p_79d4aac3",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 3,
+          "id": "pr_w225_q_3_0",
+          "projectId": "p_1358878e",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 4,
+          "id": "pr_w225_q_4_0",
+          "projectId": "p_5748539d",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 5,
+          "id": "pr_w225_q_5_0",
+          "projectId": "p_ae7ae779",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 6,
+          "id": "pr_w225_q_6_0",
+          "projectId": "p_823646db",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 7,
+          "id": "pr_w225_q_7_0",
+          "projectId": "p_aac360db",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 8,
+          "id": "pr_w225_q_8_0",
+          "projectId": "p_bcb36825",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 9,
+          "id": "pr_w225_q_9_0",
+          "projectId": "p_d109cbde",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 10,
+          "id": "pr_w225_q_10_0",
+          "projectId": "p_d0e4cf45",
+          "priority": "critical",
+          "held": false
+        },
+        {
+          "index": 11,
+          "id": "pr_w225_q_11_0",
+          "projectId": "p_c82ccd0a",
+          "priority": "critical",
+          "held": false
+        }
+      ]
+    },
+    "leases": {
+      "ownerId": "worker_137_c19353bf",
+      "observedRunningLeaseRows": 3,
+      "distinctProjectsHoldingLeases": 3,
+      "allLeaseOwnersMatchScheduler": true,
+      "heartbeatAdvanced": [
+        {
+          "id": "pr_w225_q_0_33",
+          "heartbeatBefore": "2026-12-22T15:59:25.604Z",
+          "heartbeatAfter": "2026-12-22T15:59:25.756Z",
+          "leaseExpiresBefore": "2026-12-22T15:59:26.404Z",
+          "leaseExpiresAfter": "2026-12-22T15:59:26.556Z"
+        },
+        {
+          "id": "pr_w225_q_11_33",
+          "heartbeatBefore": "2026-12-22T15:59:25.586Z",
+          "heartbeatAfter": "2026-12-22T15:59:25.739Z",
+          "leaseExpiresBefore": "2026-12-22T15:59:26.386Z",
+          "leaseExpiresAfter": "2026-12-22T15:59:26.539Z"
+        },
+        {
+          "id": "pr_w225_q_1_33",
+          "heartbeatBefore": "2026-12-22T15:59:25.607Z",
+          "heartbeatAfter": "2026-12-22T15:59:25.760Z",
+          "leaseExpiresBefore": "2026-12-22T15:59:26.407Z",
+          "leaseExpiresAfter": "2026-12-22T15:59:26.560Z"
+        }
+      ],
+      "heartbeatWaitMs": 150,
+      "tickAtLimitDidNotClaim": true,
+      "runningByProjectAtHold": {
+        "p_75b11a60": 1,
+        "p_82c05155": 1,
+        "p_c1dd39bb": 1,
+        "p_c82ccd0a": 1
+      }
+    },
+    "queueLatencyFromSeedCreatedAtToStartedAtMs": {
+      "n": 120,
+      "minMs": 3344,
+      "p50Ms": 3397,
+      "p95Ms": 3451,
+      "maxMs": 3493,
+      "meanMs": 3398.733
+    },
+    "schedulerStartToHoldEngagedMs": 520,
+    "schedulerStopMs": 5.21,
+    "stopResult": {
+      "settled": true,
+      "active": 0
+    },
+    "settledCounts": {
+      "completed": 10119,
+      "queued": 884,
+      "running": 1
+    },
+    "expectedCounts": {
+      "completed": 10119,
+      "queued": 884,
+      "running": 1
+    },
+    "recoveredStaleClaims": [
+      {
+        "id": "pr_w225_stale_0",
+        "attempts": 2
+      },
+      {
+        "id": "pr_w225_stale_1",
+        "attempts": 2
+      }
+    ],
+    "claimLogLengthNote": "claim cap 120 plus up to 2 claims already launched in the same synchronous tick loop",
+    "stopRaceTimeout": {
+      "residualTimeoutCountRightAfterStop": 0,
+      "bootTimeoutCount": 0,
+      "clearedAfterMs": 0,
+      "note": "w226 E3 fix: scheduler.stop() cleared its settle-vs-timeout race timer before returning; no residual Timeout was observed in active resources."
+    }
+  },
+  "benchmarks": {
+    "prompts_queue_window_limit200": {
+      "label": "GET /api/v1/prompts?projectId=hot&limit=200 (default newest window, asc)",
+      "method": "GET",
+      "urlTemplate": "/api/v1/prompts?projectId=:hotProject&limit=200",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 19.497,
+      "p50Ms": 21.268,
+      "p95Ms": 34.846,
+      "maxMs": 46.599,
+      "meanMs": 23.878,
+      "meanResponseBytes": 239083,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "prompts_history_page_limit500_offset0_desc": {
+      "label": "GET /api/v1/prompts?projectId=hot&limit=500&order=desc&offset=0",
+      "method": "GET",
+      "urlTemplate": "/api/v1/prompts?projectId=:hotProject&limit=500&order=desc&offset=0",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 25.973,
+      "p50Ms": 27.855,
+      "p95Ms": 34.664,
+      "maxMs": 35.332,
+      "meanMs": 29.506,
+      "meanResponseBytes": 648141,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "prompts_history_deep_page_limit500_offset3000_desc": {
+      "label": "GET /api/v1/prompts?projectId=hot&limit=500&order=desc&offset=3000",
+      "method": "GET",
+      "urlTemplate": "/api/v1/prompts?projectId=:hotProject&limit=500&order=desc&offset=3000",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 14.451,
+      "p50Ms": 15.349,
+      "p95Ms": 19.839,
+      "maxMs": 20.914,
+      "meanMs": 16.533,
+      "meanResponseBytes": 680987,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "prompts_last_page_limit500_after_deep_offset": {
+      "label": "GET /api/v1/prompts?projectId=hot&limit=500&order=desc&offset=4000",
+      "method": "GET",
+      "urlTemplate": "/api/v1/prompts?projectId=:hotProject&limit=500&order=desc&offset=4000",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 8.572,
+      "p50Ms": 12.63,
+      "p95Ms": 17.272,
+      "maxMs": 18.917,
+      "meanMs": 12.948,
+      "meanResponseBytes": 273105,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "conversations_list_hot_project": {
+      "label": "GET /api/v1/conversations?projectId=hot",
+      "method": "GET",
+      "urlTemplate": "/api/v1/conversations?projectId=:hotProject",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 0.281,
+      "p50Ms": 0.307,
+      "p95Ms": 0.463,
+      "maxMs": 0.516,
+      "meanMs": 0.352,
+      "meanResponseBytes": 1689,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "conversation_messages_limit500": {
+      "label": "GET /api/v1/conversations/:hot/messages?projectId=hot&limit=500",
+      "method": "GET",
+      "urlTemplate": "/api/v1/conversations/conv_w225_0_0/messages?projectId=:hotProject&limit=500",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 8.169,
+      "p50Ms": 8.837,
+      "p95Ms": 11.909,
+      "maxMs": 16.661,
+      "meanMs": 9.404,
+      "meanResponseBytes": 603616,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "prompt_events_500": {
+      "label": "GET /api/v1/prompts/:hotEventPrompt/events?projectId=hot (500 events)",
+      "method": "GET",
+      "urlTemplate": "/api/v1/prompts/pr_w225_h_0/events?projectId=:hotProject",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 0.579,
+      "p50Ms": 0.6,
+      "p95Ms": 0.698,
+      "maxMs": 3.422,
+      "meanMs": 0.75,
+      "meanResponseBytes": 84402,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "prompt_detail_queued": {
+      "label": "GET /api/v1/prompts/:newestQueued?projectId=hot",
+      "method": "GET",
+      "urlTemplate": "/api/v1/prompts/pr_w225_q_0_199?projectId=:hotProject",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 0.236,
+      "p50Ms": 0.248,
+      "p95Ms": 0.262,
+      "maxMs": 0.286,
+      "meanMs": 0.25,
+      "meanResponseBytes": 1175,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "conversations_other_project_limit200": {
+      "label": "GET /api/v1/prompts?projectId=other&limit=200 (one of 11 smaller projects)",
+      "method": "GET",
+      "urlTemplate": "/api/v1/prompts?projectId=:otherProject&limit=200",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 8.516,
+      "p50Ms": 9.134,
+      "p95Ms": 13.587,
+      "maxMs": 19.062,
+      "meanMs": 9.91,
+      "meanResponseBytes": 261631,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    },
+    "goal_history": {
+      "label": "GET /api/v1/goals/:goalId/history",
+      "method": "GET",
+      "urlTemplate": "/api/v1/goals/goal_00321b664be39e6275/history",
+      "warmupCalls": 3,
+      "n": 20,
+      "minMs": 0.07,
+      "p50Ms": 0.08,
+      "p95Ms": 0.102,
+      "maxMs": 0.107,
+      "meanMs": 0.084,
+      "meanResponseBytes": 1298,
+      "note": "in-process app.request + body read + JSON.parse; no socket, browser rendering or polling."
+    }
+  },
+  "variants": {
+    "staleLease": {
+      "recoveredByRecoverExpired": 2,
+      "staleRows": [
+        {
+          "id": "pr_w225_stale_0",
+          "status": "queued",
+          "lease_owner": null,
+          "lease_expires_at": null,
+          "heartbeat_at": null,
+          "attempts": 1
+        },
+        {
+          "id": "pr_w225_stale_1",
+          "status": "queued",
+          "lease_owner": null,
+          "lease_expires_at": null,
+          "heartbeat_at": null,
+          "attempts": 1
+        }
+      ],
+      "liveLeaseUntouched": {
+        "id": "pr_w225_live_lease",
+        "status": "running",
+        "lease_owner": "w225-live-owner",
+        "lease_expires_at": "2026-12-22T16:09:21.717Z"
+      }
+    },
+    "watchdogRetention": {
+      "scope": "Real v7.runtime.state.v1 on the stress temp DB: after 122 real scheduler claims (119 completed, 3 requeued active), one observePromptRun of the still-running live lease row, then 320 synthetic terminal observeWatchdog calls (~2.6 KB lastDecision records before the cap).",
+      "retentionCapInactiveRuns": 200,
+      "terminalObservationsAdded": 320,
+      "runsBefore": 123,
+      "stateBytesBefore": 321186,
+      "runsAtCapCheckpoint": 204,
+      "stateBytesAtCapCheckpoint": 527346,
+      "observationsBeyondCapCheckpoint": 120,
+      "runsAfter": 204,
+      "stateBytesAfter": 527346,
+      "stateBytesDeltaAfterCapCheckpoint": 0,
+      "activeRunIds": [
+        "pr_w225_q_11_33",
+        "pr_w225_q_0_33",
+        "pr_w225_q_1_33",
+        "pr_w225_live_lease"
+      ],
+      "activeRunIdsRetained": true,
+      "retainedInactiveSyntheticRuns": 200,
+      "newestTerminalRetained": true,
+      "oldestTerminalEvicted": true,
+      "oldestClaimRecordEvicted": true,
+      "watchdogEventCount": 0,
+      "enforcementEscalationKeys": 0,
+      "note": "w226 E3 fix exercised beyond its cap: inactive runs are capped at 200, active runs (durable status queued/waiting/running or still in scheduler.active) are never pruned, and the persisted JSON stays ~flat across 120 observations after the cap checkpoint instead of growing ~2.6 KB per record."
+    },
+    "liveLease": {
+      "stayedRunningDuringExercise": true,
+      "blockedQueuedRowWasNeverClaimed": true,
+      "forcedExpiryLeaseExpiresAt": "2026-12-22T15:59:25.628Z",
+      "recoveredByRecoverExpired": 1,
+      "afterForcedExpiry": {
+        "id": "pr_w225_live_lease",
+        "status": "queued",
+        "lease_owner": null,
+        "lease_expires_at": null,
+        "heartbeat_at": null
+      }
+    },
+    "duplicateCommandId": {
+      "scope": "POST /api/v1/prompts with the queue commandId idempotency key (the replay-safe submission path used by mobile/relay). Not a paired-mobile transport test.",
+      "firstStatus": 201,
+      "firstId": "pr_ec88ef3b",
+      "secondStatus": 200,
+      "secondSameId": true,
+      "secondIdempotent": true,
+      "conflictStatus": 409,
+      "conflictCode": "queue/command-conflict",
+      "rowsAddedForDuplicateKey": 1,
+      "promptCountBefore": 565,
+      "promptCountAfter": 566
+    },
+    "goalLink": {
+      "goalId": "goal_00321b664be39e6275",
+      "createdState": "draft",
+      "linkedPromptId": "pr_w225_q_2_2",
+      "promptStatusBefore": "queued",
+      "promptStatusAfterAttach": "waiting",
+      "attachStatus": 201,
+      "attachHeldPromptIds": [
+        "pr_w225_q_2_2"
+      ],
+      "detachStatus": 200,
+      "promptStatusAfterDetach": "queued",
+      "releasedPromptCount": 1,
+      "goalHistoryStatus": 200,
+      "goalHistoryTopLevelKeys": [
+        "goalId",
+        "revisions",
+        "events"
+      ],
+      "note": "A draft goal holds an attached queued prompt; detaching releases it back to the queue (real goal routes, temp DB)."
+    },
+    "diskPressure": {
+      "scope": "Separate temp SQLite file (separate createApp); PRAGMA max_page_count = current page_count simulates a full disk for growth. No host disk was filled.",
+      "pageCount": 654,
+      "pageSize": 4096,
+      "maxPageCountPerSet": 654,
+      "directInsert": {
+        "threw": true,
+        "name": "Error",
+        "code": "ERR_SQLITE_ERROR",
+        "errcode": 13,
+        "errstr": "database or disk is full",
+        "message": "database or disk is full"
+      },
+      "apiReadUnderPressureStatus": 200,
+      "apiCreateUnderPressureStatus": 507,
+      "apiCreateUnderPressureErrorCode": "storage/full",
+      "apiCreateUnderPressureError": "the local database is full; free disk space and retry this prompt",
+      "apiCreateUnderPressureResponseWasJson": true,
+      "apiCreateUnderPressureBodySnippet": "{\"error\":\"the local database is full; free disk space and retry this prompt\",\"code\":\"storage/full\"}",
+      "promptRowsBefore": 0,
+      "promptRowsAfterFailedCreate": 0,
+      "orphanPromptRowsAfterFailedCreate": 0,
+      "conversationsBefore": 0,
+      "conversationsAfterFailedCreate": 0,
+      "orphanConversationRowsAfterFailedCreate": 0,
+      "observation": "w226 E3 fix: POST /api/v1/prompts returned 507 with JSON code storage/full under SQLITE_FULL; the single prompt+conversation transaction rolled back, so zero orphan prompt or conversation rows persisted. The restored-capacity retry returned 201.",
+      "apiCreateAfterRestoreStatus": 201,
+      "createAfterRestoreId": "pr_0b67fe50",
+      "quickCheckAfterRestore": "ok"
+    }
+  },
+  "notTested": [
+    "UI warm interaction feedback (browser input-to-paint) — not measured; the recorded API p95 values are not a substitute.",
+    "Cold composer usable within 5 s p95 on a healthy local profile — not measured (no browser/UI cold start).",
+    "Persisted stop barrier within 1 s of host receipt — not measured (no UI stop path, no host receipt timestamp, no network/remote cancellation split).",
+    "Baseline vs candidate on the same hardware and fixture — only one candidate-state fixture was run; no baseline build was measured.",
+    "CPU time (process CPU counters), streaming responsiveness, battery impact and failure-rate statistics — not measured.",
+    "Provider outages, interrupted upgrades, real paired mobile reconnect, real Google login/session, accessibility/RTL/small-screen/dark theme.",
+    "The planned 14-day real-use qualification log — 0 days observed; this accelerated synthetic run is separate and does not count as qualification."
+  ],
+  "environment": {
+    "tempRoot": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e3-stress-76W8ca",
+    "dataDir": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e3-stress-76W8ca/data",
+    "dbPath": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v7-e3-stress-76W8ca/stress.sqlite",
+    "note": "Synthetic only; the whole temp root is removed in finally. Paths are recorded for traceability only.",
+    "envReset": "Auth/V7/resource/scheduler env vars were saved, removed for the test and restored in finally."
+  },
+  "seed": {
+    "ms": 665.641,
+    "counts": {
+      "workspaces": 4,
+      "projects": 13,
+      "activeProjects": 13,
+      "queued": 1001,
+      "queuedWorkload": 1000,
+      "completedHistory": 10000,
+      "running": 3,
+      "totalPromptRuns": 11004,
+      "conversations": 61,
+      "historyEvents": 10000,
+      "queuedProjects": 12,
+      "queuedWorkspaces": 4
+    },
+    "dbSizeBytes": {
+      "mainBytes": 12300288,
+      "walBytes": 0,
+      "shmBytes": 32768,
+      "totalBytes": 12333056
+    },
+    "integrityCheck": "ok"
+  },
+  "apiContract": {
+    "p0PromptTotal": 4201,
+    "pagesWalkedWithLimit500": 9,
+    "uniqueIdsCovered": 4201,
+    "newestWindowQueuedRows": 200,
+    "conversationCount": 5,
+    "hotConversationId": "conv_w225_0_0",
+    "hotConversationMessageCount": 841,
+    "messagesLimit500Returned": 500,
+    "hotEventPrompt": "pr_w225_h_0",
+    "eventsReturned": 500,
+    "newestQueuedPromptId": "pr_w225_q_0_199",
+    "queuePositionSample": 201,
+    "messagesOffsetWalkPages": 2,
+    "messagesOffsetWalkPageSizes": [
+      500,
+      341
+    ],
+    "messagesOffsetWalkRows": 841,
+    "messagesOffsetWalkUniqueRows": 841,
+    "messagesCursorWalkPages": 2,
+    "messagesCursorWalkRows": 841,
+    "messagesCursorWalkUniqueRows": 841,
+    "messagesSecondPageReturned": 341,
+    "messagesSecondPageOverlapWithFirst": 0,
+    "messagesBeyondFirst500RowsRead": 341,
+    "messagesCursorMatchesOffset": true,
+    "messagesOffsetWalkMatchesDbOrder": true,
+    "messagesCursorWalkMatchesDbOrder": true,
+    "note": "w226 E3 fix exercised in full: conversations/:id/messages accepts offset and an opaque keyset cursor beyond 500. Both walks cover all rows exactly once in the same oldest-first (created_at, rowid) order as a direct SQLite query; no duplicate or missing id."
+  },
+  "benchmarksMeta": {
+    "ms": 2389.973,
+    "samplesPerEndpoint": 20,
+    "warmupPerEndpoint": 3,
+    "percentile": "nearest-rank (p95 = sorted[ceil(0.95*n)-1])",
+    "order": "sequential, single process, same warm app instance, before scheduler start (queue full, history present)",
+    "includesJsonParse": true,
+    "includesNetwork": false
+  },
+  "growth": {
+    "bootCheckpoint": "after_createApp_boot",
+    "finalCheckpoint": "idle_settling_20ms_after_variants",
+    "activeResourceDeltaFromBoot": {},
+    "bootActiveResourceTotal": 2,
+    "finalActiveResourceTotal": 2,
+    "rssBytesDeltaFromBoot": 312557568,
+    "heapUsedBytesDeltaFromBoot": 5270664,
+    "externalBytesDeltaFromBoot": 35769,
+    "forcedGcAvailable": true,
+    "forcedGcCheckpoint": {
+      "label": "after_forced_gc_when_exposed",
+      "at": "2026-12-22T15:59:26.692Z",
+      "rssBytes": 442646528,
+      "heapTotalBytes": 176455680,
+      "heapUsedBytes": 39790976,
+      "externalBytes": 4372638,
+      "arrayBuffersBytes": 327682,
+      "activeResourceCounts": {
+        "PipeWrap": 2
+      },
+      "activeResourceTotal": 2,
+      "scheduler": {
+        "active": 0,
+        "timer": false,
+        "started": false
+      }
+    },
+    "nodeExecArgv": [
+      "--test-concurrency=0",
+      "--heap-prof-interval=524288",
+      "--test-timeout=0",
+      "--max-http-header-size=16384",
+      "--stack-trace-limit=10",
+      "--report-signal=SIGUSR2",
+      "--heapsnapshot-near-heap-limit=0",
+      "--tls-cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-SHA256:DHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:DHE-RSA-AES256-SHA384:ECDHE-RSA-AES256-SHA256:DHE-RSA-AES256-SHA256:HIGH:!aNULL:!eNULL:!EXPORT:!DES:!RC4:!MD5:!PSK:!SRP:!CAMELLIA",
+      "--watch-kill-signal=SIGTERM",
+      "--inspect-publish-uid=stderr,http",
+      "--cpu-prof-interval=1000",
+      "--test-coverage-functions=0",
+      "--test-coverage-lines=0",
+      "--inspect-port=127.0.0.1:9229",
+      "--test-coverage-branches=0",
+      "--test-isolation=process",
+      "--use-largepages=off",
+      "--network-family-autoselection-attempt-timeout=250",
+      "--secure-heap-min=2",
+      "--v8-pool-size=4",
+      "--node-snapshot",
+      "--trace-event-file-pattern=node_trace.${rotation}.log",
+      "--secure-heap=0",
+      "--expose-gc"
+    ],
+    "schedulerActiveAfterStop": 0,
+    "schedulerTimerAfterStop": false,
+    "stopRaceTimeoutCleared": {
+      "residualTimeoutCountRightAfterStop": 0,
+      "bootTimeoutCount": 0,
+      "clearedAfterMs": 0,
+      "note": "w226 E3 fix: scheduler.stop() cleared its settle-vs-timeout race timer before returning; no residual Timeout was observed in active resources."
+    },
+    "v7WatchdogState": {
+      "after_createApp_boot": {
+        "present": true,
+        "stateJsonBytes": 1277,
+        "watchdogRunCount": 0,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "after_api_benchmarks": {
+        "present": true,
+        "stateJsonBytes": 1277,
+        "watchdogRunCount": 0,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "after_scheduler_stop": {
+        "present": true,
+        "stateJsonBytes": 318586,
+        "watchdogRunCount": 122,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "after_stop_race_timeout_cleared": {
+        "present": true,
+        "stateJsonBytes": 318586,
+        "watchdogRunCount": 122,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "before_watchdog_plateau": {
+        "present": true,
+        "stateJsonBytes": 321186,
+        "watchdogRunCount": 123,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "at_watchdog_plateau_200_observations": {
+        "present": true,
+        "stateJsonBytes": 527346,
+        "watchdogRunCount": 204,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "after_watchdog_320_observations": {
+        "present": true,
+        "stateJsonBytes": 527346,
+        "watchdogRunCount": 204,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "after_goal_and_duplicate_variants": {
+        "present": true,
+        "stateJsonBytes": 527346,
+        "watchdogRunCount": 204,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "after_forced_gc_when_exposed": {
+        "present": true,
+        "stateJsonBytes": 527346,
+        "watchdogRunCount": 204,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      },
+      "idle_settling_20ms_after_variants": {
+        "present": true,
+        "stateJsonBytes": 527346,
+        "watchdogRunCount": 204,
+        "watchdogEventCount": 0,
+        "enforcementEscalationKeys": 0
+      }
+    },
+    "v7WatchdogStateObservation": "v7.runtime.state.v1 watchdog.runs was 0 at boot and 122 after 122 claims (state JSON 1277 -> 318586 bytes; below the 200 inactive cap, so no pruning yet). After observing the still-running live lease row and adding 320 synthetic terminal observations, the cap is exercised: 204 runs = 200 inactive + 4 active, and the persisted JSON went 527346 -> 527346 bytes across the last 120 observations (plateau, not ~2.6 KB per record). Active queued/running records (held/requeued claims + live lease) were retained; watchdogEvents stays capped at 500.",
+    "peakObservedMemory": {
+      "tag": "benchmark:conversation_messages_limit500",
+      "rssBytes": 446349312,
+      "heapUsedBytes": 134651872,
+      "at": "2026-12-22T15:59:24.758Z"
+    },
+    "dbSizeAfterSeed": {
+      "mainBytes": 12300288,
+      "walBytes": 0,
+      "shmBytes": 32768,
+      "totalBytes": 12333056
+    },
+    "dbSizeAfterSchedulerStop": {
+      "mainBytes": 13393920,
+      "walBytes": 4589712,
+      "shmBytes": 32768,
+      "totalBytes": 18016400
+    },
+    "observation": "Single-run bounded observation: scheduler.active=0 and scheduler.timer=null immediately after stop; no residual stop() Timeout above the boot baseline immediately after stop() returned (w226 fix); final active resources returned to boot levels. V7 watchdog.runs is capped at 200 inactive records + active runs after 320+ terminal observations. Memory snapshots are not allocator-level leak proofs; a forced-GC checkpoint exists only when the runner was started with --expose-gc.",
+    "limitations": "Process RSS/heap includes Node test runner and module state; single fixture, ~120 claims plus 320 synthetic terminal watchdog observations. Forced GC exists only when --expose-gc was passed (recorded as forcedGcAvailable). Not proof of absence of long-run leaks; no 14-day soak."
+  },
+  "observationsVsTargets": [
+    {
+      "target": "warm interaction feedback <= 200 ms p95",
+      "observedHere": "in-process API p95 values only (see benchmarks; e.g. prompts_queue_window_limit200 p95 = 34.846 ms, plus other endpoints in benchmarks).",
+      "comparableToTarget": false,
+      "targetMetClaim": "not_claimed",
+      "reason": "No UI/browser event-to-paint measurement, no real client rendering, no network; in-process API latency is not warm interaction feedback."
+    },
+    {
+      "target": "cold composer usable <= 5 s p95",
+      "observedHere": "not measured",
+      "comparableToTarget": false,
+      "targetMetClaim": "not_claimed",
+      "reason": "No browser cold start or composer interaction exercised."
+    },
+    {
+      "target": "persisted stop barrier <= 1 s of host receipt",
+      "observedHere": "not measured as a stop barrier; scheduler.stop() on an already-stopped/held synthetic scheduler measured 5.21 ms in-process (not a UI stop request, host receipt or persisted barrier).",
+      "comparableToTarget": false,
+      "targetMetClaim": "not_claimed",
+      "reason": "No emergency stop HTTP flow, host receipt timestamp, UI acknowledgement, network or remote cancellation latency measured."
+    },
+    {
+      "target": "large queues / multiple workspaces synthetic scale",
+      "observedHere": "seeded 1000 queued prompt records across 12 projects in 4 active workspaces, 10000 completed history messages, 10000 events, 60 workload conversations; scheduler observed 122 claims, max in-flight 3, all 12 projects served fairly in the critical band.",
+      "comparableToTarget": false,
+      "targetMetClaim": "synthetic_exercise_only",
+      "reason": "This is the E3 synthetic scale fixture requirement, not a pass/fail mark for any of the three latency targets."
+    },
+    {
+      "target": "baseline vs candidate same hardware/fixture (E3-02)",
+      "observedHere": "single candidate-state synthetic run only",
+      "comparableToTarget": false,
+      "targetMetClaim": "not_claimed",
+      "reason": "No baseline build was run and no CPU/battery/streaming/failure-rate measurements were taken."
+    }
+  ],
+  "preFixComparison": {
+    "available": true,
+    "preFixEvidence": "reports/evidence/v7-stress-exercise-2026-12-22.json",
+    "preFixFinishedAt": "2026-12-22T14:39:22.720Z",
+    "rerunFinishedAt": "2026-12-22T15:59:26.882Z",
+    "preFixHost": {
+      "cpuCount": 18,
+      "cpuModel": "Apple M5 Pro",
+      "totalMemoryBytes": 68719476736
+    },
+    "rerunHost": {
+      "cpuCount": 18,
+      "cpuModel": "Apple M5 Pro",
+      "totalMemoryBytes": 68719476736
+    },
+    "caveat": "Before/after are single-run observations on the same host model/Node. Timings and memory vary run to run; this is not a controlled A/B benchmark and establishes no V7 latency target or 14-day qualification.",
+    "fixedFindings": {
+      "conversationDeepPagination": {
+        "before": {
+          "reachableMessagesBeyond500": 0,
+          "hotConversationMessageCount": 841,
+          "messagesLimit500Returned": 500,
+          "note": "conversations/:id/messages accepts limit but exposes no offset/cursor; a conversation with >500 messages cannot be walked past the first 500 through this route."
+        },
+        "after": {
+          "hotConversationMessageCount": 841,
+          "offsetWalkRows": 841,
+          "offsetWalkUniqueRows": 841,
+          "cursorWalkRows": 841,
+          "cursorWalkUniqueRows": 841,
+          "pagesPerWalk": 2,
+          "beyondFirst500RowsRead": 341,
+          "secondPageRows": 341,
+          "matchesDbOrder": true,
+          "cursorMatchesOffset": true
+        },
+        "changed": true
+      },
+      "sqliteFullPromptPost": {
+        "before": {
+          "status": 500,
+          "errorCode": null,
+          "conversationsBefore": 0,
+          "conversationsAfterFailedCreate": 1,
+          "promptRowsBefore": 0,
+          "promptRowsAfterFailedCreate": 0,
+          "bodySnippet": "Internal Server Error"
+        },
+        "after": {
+          "status": 507,
+          "errorCode": "storage/full",
+          "conversationsBefore": 0,
+          "conversationsAfterFailedCreate": 0,
+          "promptRowsBefore": 0,
+          "promptRowsAfterFailedCreate": 0,
+          "orphanConversations": 0,
+          "orphanPrompts": 0
+        },
+        "changed": true
+      },
+      "watchdogRunsRetention": {
+        "before": {
+          "retentionCapInactiveRuns": null,
+          "runsAfterSchedulerStop": 122,
+          "stateJsonBytesAfterSchedulerStop": 318623,
+          "note": "No pruning/retention cap for watchdog.runs was found in the w225 slice; 122 claimed runs retained ~318.6 KB."
+        },
+        "after": {
+          "retentionCapInactiveRuns": 200,
+          "runsAfterSchedulerStop": 122,
+          "stateJsonBytesAfterSchedulerStop": 318586,
+          "runsBeforePlateau": 123,
+          "runsAtCapCheckpoint": 204,
+          "stateJsonBytesAtCapCheckpoint": 527346,
+          "runsAfter320TerminalObservations": 204,
+          "stateJsonBytesAfter320TerminalObservations": 527346,
+          "activeRunsRetained": true,
+          "activeRunCount": 4,
+          "inactiveSyntheticRunsRetained": 200,
+          "oldestTerminalEvicted": true
+        },
+        "changed": true
+      },
+      "schedulerStopTimer": {
+        "before": {
+          "residualTimeoutCountRightAfterStop": 1,
+          "bootTimeoutCount": 0,
+          "clearedAfterMs": 1007
+        },
+        "after": {
+          "residualTimeoutCountRightAfterStop": 0,
+          "bootTimeoutCount": 0,
+          "clearedAfterMs": 0
+        },
+        "changed": true
+      }
+    },
+    "reobservedUnchanged": {
+      "scheduler": {
+        "claimedBefore": 122,
+        "claimedAfter": 122,
+        "completedByWorkerBefore": 119,
+        "completedByWorkerAfter": 119,
+        "requeuedByShutdownBefore": 3,
+        "requeuedByShutdownAfter": 3,
+        "observedMaxInFlightBefore": 3,
+        "observedMaxInFlightAfter": 3,
+        "observedMaxPerProjectInFlightBefore": 1,
+        "observedMaxPerProjectInFlightAfter": 1,
+        "minRegularClaimsPerProjectBefore": 10,
+        "minRegularClaimsPerProjectAfter": 10,
+        "maxRegularClaimsPerProjectBefore": 10,
+        "maxRegularClaimsPerProjectAfter": 10,
+        "projectsClaimedBefore": 12,
+        "projectsClaimedAfter": 12,
+        "schedulerStopMsBefore": 8.245,
+        "schedulerStopMsAfter": 5.21,
+        "schedulerStartToHoldEngagedMsBefore": 538,
+        "schedulerStartToHoldEngagedMsAfter": 520
+      },
+      "memory": {
+        "forcedGcAvailableBefore": true,
+        "forcedGcAvailableAfter": true,
+        "forcedGcHeapUsedBytesBefore": 34852688,
+        "forcedGcHeapUsedBytesAfter": 39790976,
+        "forcedGcRssBytesBefore": 426409984,
+        "forcedGcRssBytesAfter": 442646528,
+        "finalIdleRssBytesBefore": 426737664,
+        "finalIdleRssBytesAfter": 443187200,
+        "finalIdleHeapUsedBytesBefore": 35425088,
+        "finalIdleHeapUsedBytesAfter": 40743520,
+        "finalIdleActiveResourceTotalBefore": 2,
+        "finalIdleActiveResourceTotalAfter": 2
+      },
+      "durationMsBefore": 5516,
+      "durationMsAfter": 5335
+    },
+    "latencySamplesMs": {
+      "prompts_queue_window_limit200": {
+        "p50MsBefore": 22.182,
+        "p50MsAfter": 21.268,
+        "p95MsBefore": 33.87,
+        "p95MsAfter": 34.846,
+        "maxMsBefore": 41.488,
+        "maxMsAfter": 46.599,
+        "meanResponseBytesBefore": 239083,
+        "meanResponseBytesAfter": 239083
+      },
+      "prompts_history_page_limit500_offset0_desc": {
+        "p50MsBefore": 30.496,
+        "p50MsAfter": 27.855,
+        "p95MsBefore": 37.152,
+        "p95MsAfter": 34.664,
+        "maxMsBefore": 52.36,
+        "maxMsAfter": 35.332,
+        "meanResponseBytesBefore": 648141,
+        "meanResponseBytesAfter": 648141
+      },
+      "prompts_history_deep_page_limit500_offset3000_desc": {
+        "p50MsBefore": 16.451,
+        "p50MsAfter": 15.349,
+        "p95MsBefore": 22.964,
+        "p95MsAfter": 19.839,
+        "maxMsBefore": 24.316,
+        "maxMsAfter": 20.914,
+        "meanResponseBytesBefore": 680987,
+        "meanResponseBytesAfter": 680987
+      },
+      "prompts_last_page_limit500_after_deep_offset": {
+        "p50MsBefore": 8.424,
+        "p50MsAfter": 12.63,
+        "p95MsBefore": 12.694,
+        "p95MsAfter": 17.272,
+        "maxMsBefore": 13.474,
+        "maxMsAfter": 18.917,
+        "meanResponseBytesBefore": 273105,
+        "meanResponseBytesAfter": 273105
+      },
+      "conversations_list_hot_project": {
+        "p50MsBefore": 0.282,
+        "p50MsAfter": 0.307,
+        "p95MsBefore": 0.331,
+        "p95MsAfter": 0.463,
+        "maxMsBefore": 0.333,
+        "maxMsAfter": 0.516,
+        "meanResponseBytesBefore": 1689,
+        "meanResponseBytesAfter": 1689
+      },
+      "conversation_messages_limit500": {
+        "p50MsBefore": 7.21,
+        "p50MsAfter": 8.837,
+        "p95MsBefore": 11.609,
+        "p95MsAfter": 11.909,
+        "maxMsBefore": 14.607,
+        "maxMsAfter": 16.661,
+        "meanResponseBytesBefore": 603470,
+        "meanResponseBytesAfter": 603616
+      },
+      "prompt_events_500": {
+        "p50MsBefore": 0.601,
+        "p50MsAfter": 0.6,
+        "p95MsBefore": 0.706,
+        "p95MsAfter": 0.698,
+        "maxMsBefore": 0.749,
+        "maxMsAfter": 3.422,
+        "meanResponseBytesBefore": 84402,
+        "meanResponseBytesAfter": 84402
+      },
+      "prompt_detail_queued": {
+        "p50MsBefore": 0.258,
+        "p50MsAfter": 0.248,
+        "p95MsBefore": 0.327,
+        "p95MsAfter": 0.262,
+        "maxMsBefore": 0.403,
+        "maxMsAfter": 0.286,
+        "meanResponseBytesBefore": 1175,
+        "meanResponseBytesAfter": 1175
+      },
+      "conversations_other_project_limit200": {
+        "p50MsBefore": 9.378,
+        "p50MsAfter": 9.134,
+        "p95MsBefore": 11.515,
+        "p95MsAfter": 13.587,
+        "maxMsBefore": 17.222,
+        "maxMsAfter": 19.062,
+        "meanResponseBytesBefore": 261631,
+        "meanResponseBytesAfter": 261631
+      },
+      "goal_history": {
+        "p50MsBefore": 0.087,
+        "p50MsAfter": 0.08,
+        "p95MsBefore": 0.105,
+        "p95MsAfter": 0.102,
+        "maxMsBefore": 0.108,
+        "maxMsAfter": 0.107,
+        "meanResponseBytesBefore": 1298,
+        "meanResponseBytesAfter": 1298
+      }
+    }
+  },
+  "finishedAt": "2026-12-22T15:59:26.882Z",
+  "durationMs": 5335,
+  "cleanup": {
+    "tempRootRemoved": true,
+    "schedulerStopped": true,
+    "dbClosed": true
+  }
+}
