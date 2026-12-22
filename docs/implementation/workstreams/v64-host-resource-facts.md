@@ -1,15 +1,23 @@
 # V6.4 §O02 — bounded, read-only macOS host facts probe (power, battery, thermal + cpu/memory/swap/disk)
 
-**Status:** BUILT · FIXTURE_TESTED (15 tests) · LIVE_READ_ONLY_PROBE (single sample on this Mac) — **not wired into `app.js` in this workstream (Lead wires next); O02 is not claimed Passed**
-**Branch:** `swarm/v64-host-facts` · **Base:** `e8ea01f` · **Timeline:** tree `tree-4f4d64d567ae884a` · task `v64-host-facts`
+**Status:** BUILT · WIRED in `app.js` (env-gated `SHALL_RESOURCE_PROFILE_AWARE=1`, default off) · FIXTURE_TESTED · LIVE_READ_ONLY_PROBE + LIVE_ENABLED_APP_CHECK (single sample on this Mac) — **O02 not claimed Passed** (no observed claim-count/model-unload/indexing effect)
+**Branch:** `swarm/v64-host-facts` · **Base:** `e8ea01f` · **Merged main:** `d201aec` (includes w119 Goals lifecycle) · **Timeline:** tree `tree-4f4d64d567ae884a` · task `v64-host-facts`
 
-**Scope files (new only):**
+**Scope files:**
+- `apps/local-runtime/src/hostResourceFacts.js` (new)
+- `apps/local-runtime/test/v64-host-resource-facts.test.js` (new)
+- `reports/evidence/v64-host-resource-facts-2026-12-22.json` (new)
+- `docs/implementation/workstreams/v64-host-resource-facts.md` (this file, new)
+- `apps/local-runtime/src/app.js` (edited: import + inline `hostResourceFacts` block replaced by the factory behind the env flag)
+- `apps/local-runtime/test/v65-resource-wire.test.js` (edited: app-level real-probe test + injected-sample assertions)
+
+No other existing file was edited: no `resourceSchedulerAdapter.js`, no `packages/*`, no schema/migration/settings/UI.
+
+**Original scope files (first commit, before the approved wiring follow-up):**
 - `apps/local-runtime/src/hostResourceFacts.js`
 - `apps/local-runtime/test/v64-host-resource-facts.test.js`
 - `reports/evidence/v64-host-resource-facts-2026-12-22.json`
 - `docs/implementation/workstreams/v64-host-resource-facts.md` (this file)
-
-No existing file was edited: no `app.js`, no `resourceSchedulerAdapter.js`, no `packages/*`, no schema/migration/settings/UI. `app.js` still has the inline `hostResourceFacts` that only forwards sample fields; wiring the factory below is the Lead's next step.
 
 ## Gap closed
 
@@ -19,11 +27,11 @@ This workstream adds the missing **macOS host facts collector only**:
 
 - a bounded, read-only probe using fixed absolute binaries with fixed argv arrays (no shell, no caller-supplied command text);
 - strict parsers for `pmset -g batt`, the NSProcessInfo thermal/low-power read, and the combined `sysctl -n` output;
-- an adapter-compatible **synchronous** `createHostResourceFacts()` provider (TTL-cached, never throws, fails safe by omission) that can replace the inline `hostResourceFacts` in `app.js`;
+- an adapter-compatible **synchronous** `createHostResourceFacts()` provider (TTL-cached, never throws, fails safe by omission), wired into `app.js` behind the existing env flag in the approved follow-up;
 - unit tests with synthetic macOS output samples and unavailable/timeout/malformed cases;
 - one live read-only probe on this Mac recorded in the evidence JSON.
 
-It does **not** wire `app.js`, change the scheduler adapter, apply caps, unload a model, defer indexing, or observe claim counts. Those remain outside this workstream.
+It does **not** change the scheduler adapter, unload a model, defer indexing, or observe claim counts. Those remain outside this workstream.
 
 ## Probe command surface (fixed, read-only)
 
@@ -133,21 +141,31 @@ Options: `ttlMs` (alias `cacheTtlMs`, default 5000; `0` disables), `now`, plus t
 5. Provider never throws and is synchronous (the adapter rejects thenables). Probe failures yield missing facts, not exceptions.
 6. Nothing is written anywhere: no state file, no settings, no system command.
 
-## Integration — what the Lead does next (app.js is NOT edited here)
+## App wiring (approved follow-up, committed)
 
-In `apps/local-runtime/src/app.js`:
+`apps/local-runtime/src/app.js` now imports `createHostResourceFacts` and the inline forwarding-only `hostResourceFacts` block was replaced:
 
 ```js
 import { createHostResourceFacts } from './hostResourceFacts.js';
 // ...
-// replaces the inline forwarding-only hostResourceFacts function
-const hostResourceFacts = createHostResourceFacts();
+const hostResourceFacts = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1'
+  ? createHostResourceFacts()
+  : undefined;
+const resourceProfileAware = hostResourceFacts
+  ? createResourceSchedulerProfile({
+    dataDir: effectiveDataDir,
+    profile: process.env.SHALL_RESOURCE_PROFILE ?? 'balanced',
+    facts: hostResourceFacts,
+  })
+  : undefined;
 ```
 
-`facts: hostResourceFacts` inside `createResourceSchedulerProfile({...})` stays the same. The adapter calls it synchronously as `factsProvider({ now, sample, scheduler })`, which matches the provider signature. After this change:
+The adapter still calls the provider synchronously as `factsProvider({ now, sample, scheduler })`; `facts: hostResourceFacts` is unchanged.
 
-- production (flag on): `sampleResources()` has `thermal: null` and no `power`/`battery` → provider probes → complete facts on the live capture → evaluator no longer fails safe purely from absence of host facts;
-- existing `apps/local-runtime/test/v65-resource-wire.test.js` injected samples still carry `power`+`battery` (and mutating `thermal` to `undefined` leaves them present) → provider forwards them and does **not** probe, so the existing "missing thermal → one slot" expectation is unchanged. Re-run that test after wiring.
+- **Env flag default off:** when `SHALL_RESOURCE_PROFILE_AWARE` is not `1`, no provider is created, `resourceProfile.enabled` is false, `/api/v1/execution/resources` is unchanged, no state file is written and no probe runs (covered by the existing default-off app test).
+- **Flag on, no injected sample:** the adapter's snapshot calls the default `sampleResources()` and our provider. The sample has `thermal: null` and no `power`/`battery` → the provider runs the bounded real probe (5 s TTL) → `missingFacts: []` / `factsComplete: true` on this Mac.
+- **Flag on with injected sample host facts (existing app test seam):** the provider forwards `power`/`battery`/`thermal`/`compilation`/`loadedModels` unchanged and does **not** probe. Partial injected facts stay partial (the test's thermal removal still produces missing thermal → one slot). The existing app-level test now also asserts `report.facts.battery.percent === 80`, `power.lowPowerMode === false` and `thermal === 'nominal'` so a live probe leaking into the synthetic sample would fail the test.
+- **Owner resource totals stay untouched:** with only `SHALL_RESOURCE_PROFILE_AWARE=1` (and `SHALL_RESOURCE_AWARE` unset) the profile gate consumes its own `sampleResources()` snapshot but `resourceStatus().resources` remains `null` and `sampledAt` stays `null`; `/api/v1/execution/resources` still exposes the report/limits. The app-level real-probe test asserts `resources === null` and only shape/completeness of live facts — no exact live load/memory/battery/disk magnitudes are pinned.
 
 No scheduler/adapter code changes are required; persistence, hysteresis, fail-safe limits and response shape are untouched.
 
@@ -166,20 +184,27 @@ No scheduler/adapter code changes are required; persistence, hysteresis, fail-sa
 node --test apps/local-runtime/test/v64-host-resource-facts.test.js
 → tests 15, pass 15, fail 0, skipped 0
 
+node --test apps/local-runtime/test/v65-resource-wire.test.js
+→ tests 8, pass 8, fail 0, skipped 0 (incl. the new real-probe app-level test)
+
 node --test apps/local-runtime/test/v64-host-resource-facts.test.js \
   apps/local-runtime/test/v65-resource-wire.test.js \
   packages/shall-execute/test/resource-profile.test.js \
   packages/shall-product/test/resourceProfiles.test.js
-→ tests 47, pass 47, fail 0, skipped 0
+→ tests 48, pass 48, fail 0, skipped 0
 
 node --test apps/local-runtime/test/*.test.js
-→ tests 770, pass 756, fail 0, cancelled 0, skipped 14, exit 0
+→ tests 779, pass 764, fail 0, cancelled 0, skipped 15, exit 0
 
 node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js
-→ tests 1677, pass 1661, fail 0, cancelled 0, skipped 16, exit 0
+→ tests 1686, pass 1669, fail 0, cancelled 0, skipped 17, exit 0
 ```
 
-**Wiring dry-run (not committed):** temporary copies of `app.js` + `v65-resource-wire.test.js` with the import and `const hostResourceFacts = createHostResourceFacts();` applied were run, then deleted — **7/7 pass** (including the app-level injected-sample “missing thermal → one slot” test). `app.js` in the final diff is unchanged.
+(Counts are after merging main `d201aec` and after the wiring/test edits.)
+
+`apps/local-runtime/test/v65-resource-wire.test.js` (8 tests) — existing 7 adapter/app tests plus:
+- the existing app-level synthetic-sample test now also asserts the injected host facts are preserved (`battery.percent 80`, `power.lowPowerMode false`, `thermal 'nominal'`) and its thermal-removal fail-safe expectation still holds;
+- **new test `createApp flag on with no injected sample uses the real macOS host probe facts`** (skipped on non-darwin): creates an app with `SHALL_RESOURCE_PROFILE_AWARE=1` / `SHALL_RESOURCE_PROFILE=balanced` / no `resourcePolicy` injection, starts the scheduler on an empty queue, waits for the real probe-filled report, then calls `GET /api/v1/execution/resources`. It asserts `resourceProfile.enabled true`, `lastError null`, `resources === null`, `factsComplete true`, `missingFacts []`, `invalidFacts []`, valid `power`/`battery`/`thermal`/`cpu`/`memory`/`swap`/`disk` shapes, and stable cross-checks (`facts.cpu.count === probeHostResourceFacts().cpuCount === os.cpus().length`; `facts.disk.totalBytes === probeHostResourceFacts().diskTotalBytes`). It pins **no** exact live magnitudes, so it does not make runtime/resource totals unstable.
 
 The 15 new tests (`v64-host-resource-facts.test.js`, fake runner only — no real child process):
 1. `pmset -g batt` AC charging / charged / battery discharging parsing.
@@ -206,12 +231,13 @@ Evidence file: `reports/evidence/v64-host-resource-facts-2026-12-22.json` (JSON 
 - Parsed facts: `power {onAc:true, source:'ac', lowPowerMode:false}`, `battery {present:true, percent:100, charging:false}`, `thermal 'nominal'`, `cpuCount 18`, `totalMemoryBytes 68719476736`, `loadAverage1m 9.94`, `swapUsedBytes 8066894397.44`, `swapTotalBytes 9663676416`, `memoryPressure {level:'warning', code:2, source:'kern.memorystatus_vm_pressure_level'}`, `diskFreeBytes 278662254592`, `diskTotalBytes 994610155520`.
 - Evaluator on those live facts (`profile:'balanced'`): `factsComplete:true`, `missingFacts:[]`, `invalidFacts:[]`, 7/7 required facts present, `pressure.level:'caution'`, `reasonCodes:['memory-warning']`, `limits {maxConcurrency:1, cpuShare:0.5, maxLoadedModels:2, postponeIndexing:false}`. (The 1 slot comes from the real kernel `memory warning`, not from missing facts.)
 - Live adapter composition (`createResourceSchedulerProfile({ collect: () => sampleResources(), facts: createHostResourceFacts() }).snapshot({now})`): before probing the sample missed `[power, battery, thermal]`; after merge all snapshot fields present (`power`, `battery`, `thermal`, `cpuCount`, `loadAverage1m`, `memoryPressure`, `swap*`, `disk*`), `missingFacts:[]`, `invalidFacts:[]`, same limits. Provider fact keys: `battery, cpuCount, diskFreeBytes, diskTotalBytes, loadAverage1m, memoryPressure, power, swapTotalBytes, swapUsedBytes, thermal, totalMemoryBytes`.
+- Live **app-level** run after wiring (`SHALL_RESOURCE_PROFILE_AWARE=1`, `SHALL_RESOURCE_PROFILE=balanced`, `SHALL_RESOURCE_AWARE` unset; temp `dataDir`, `:memory:` SQLite, scheduler started on an empty queue): `GET /api/v1/execution/resources` → HTTP 200, `resourceProfile.enabled true`, `requestedProfile/effectiveProfile 'balanced'`, `lastError null`, `evaluationCount 1`, `resources null`, `sampledAt null`, state file written; report `factsComplete:true`, `missingFacts:[]`, `invalidFacts:[]`, `pressure 'caution' ['memory-warning']`, `limits {maxConcurrency:1, cpuShare:0.5, maxLoadedModels:2, postponeIndexing:false}`, facts `power{onAc:true, lowPowerMode:false}`, `battery{present:true, percent:100, charging:false}`, `thermal 'nominal'`, `cpu{count:18, loadAverage1m:10.89}`, `memory{pressure:'warning'}`, swap/disk numbers present. Full values are in `appWiring.liveEnabledRun` of the evidence JSON.
 
 ## Limits of evidence
 
-- Scoped tests use a fake runner and fake statfs only: they never execute real commands. The live probe is a single read-only sample at one instant on this Mac (AC, battery 100% charged, thermal nominal, kernel memory pressure warning). It does not prove battery-discharging or thermal-serious behaviour on other hosts beyond the parser fixtures.
+- The 15 scoped tests use a fake runner and fake statfs only: they never execute real commands. The new v65 app-level real-probe test (darwin only) does execute the bounded read-only probe. The live measurements are single read-only samples at one instant on this Mac (AC, battery 100% charged, thermal nominal, kernel memory pressure warning); they do not prove battery-discharging or thermal-serious behaviour on other hosts beyond the parser fixtures.
 - The thermal/Low Power Mode read uses `osascript -l JavaScript` (a real child process, ~tens of ms); that is an implementation choice to obtain the documented `NSProcessInfo` enum. `pmset -g therm` is intentionally excluded (see above).
 - Multi-battery hosts: the first `present: true` battery row is used; no averaging across batteries. Desktop `battery.present:false` is only asserted when a recognised power-source line has no battery-looking row.
 - On the probe path, probe values for `cpuCount`/`loadAverage1m`/`memoryPressure`/`swap*`/`disk*` override `sampleResources()` values. In particular `memoryPressure` becomes the kernel sysctl band (not the free-percent heuristic). Injected host-fact samples bypass the probe entirely.
-- **No app.js/scheduler wiring here**, no observed claim cap, model unload or indexing deferral from the real probe. O02 remains open until the Lead wires `hostResourceFacts = createHostResourceFacts()`, runs the suite and observes the effects.
+- **Wired, but no observed claim cap, model unload or indexing deferral from the real probe**: the scheduler/adapter hint effects are still not exercised by an owner service with real facts. O02 remains open until those effects are observed.
 - If the probe becomes unavailable at runtime, the evaluator falls back to its existing fail-safe (one slot, indexing postponed); this workstream adds no new fallback values.

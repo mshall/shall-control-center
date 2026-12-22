@@ -1,7 +1,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore, migrate } from '@shall/shall-store';
 import { createApp } from '../src/app.js';
@@ -14,6 +14,7 @@ import {
   resourceProfileStatePath,
   RESOURCE_PROFILE_SCHEDULER_STATE_FILE,
 } from '../src/resourceSchedulerAdapter.js';
+import { probeHostResourceFacts } from '../src/hostResourceFacts.js';
 
 // ---------------------------------------------------------------------------
 // V6.5 §O02 — local-runtime adapter: sampleResources-style flat sample + host
@@ -467,6 +468,10 @@ test('createApp flag on wires the adapter: synthetic snapshot caps claims, then 
       assert.equal(res.body.resourceProfile.limits.maxConcurrency, 2);
       assert.equal(res.body.resourceProfile.profileCap, 2);
       assert.deepEqual(res.body.resourceProfile.missingFacts, []);
+      const injectedFacts = res.body.resourceProfile.report.facts;
+      assert.equal(injectedFacts.battery.percent, 80, 'injected sample host facts are preserved (no live probe override)');
+      assert.equal(injectedFacts.power.lowPowerMode, false);
+      assert.equal(injectedFacts.thermal, 'nominal');
 
       // The adapter persisted the evaluator state beside the runtime data.
       const saved = parseResourceProfileState(readFileSync(resourceProfileStatePath(dataDir), 'utf8'));
@@ -493,6 +498,87 @@ test('createApp flag on wires the adapter: synthetic snapshot caps claims, then 
       assert.equal(runtime.scheduler.active.size, 1);
     } finally {
       await runtime.scheduler.stop({ timeoutMs: 4000 });
+      runtime.db.close();
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// App-level real host probe: env flag on, NO injected sample. The app's
+// resourceProfile gate therefore collects the real sampleResources() snapshot
+// and createHostResourceFacts() supplies power/battery/thermal from the
+// bounded read-only macOS probe. Only shapes/completeness are asserted — live
+// load/memory/battery/disk magnitudes are deliberately not pinned, and the
+// profile-only gate does not turn the live sample into `/resources` totals.
+// ---------------------------------------------------------------------------
+
+test('createApp flag on with no injected sample uses the real macOS host probe facts', { skip: process.platform !== 'darwin' }, async () => {
+  await withEnv({
+    SHALL_RESOURCE_PROFILE_AWARE: '1',
+    SHALL_RESOURCE_PROFILE: 'balanced',
+    SHALL_RESOURCE_AWARE: undefined,
+  }, async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), 'shall-v65-app-live-'));
+    tempDirs.push(dataDir);
+    const runtime = createApp({
+      dbPath: ':memory:',
+      dataDir,
+      autoStartScheduler: false,
+      scheduler: { pollMs: 10, heartbeatMs: 500, monitorMs: 25, leaseMs: 3_600_000 },
+    });
+    try {
+      assert.ok(runtime.scheduler.resourceProfile.config, 'flag on installs the profile gate');
+      assert.equal(runtime.scheduler.resourceStatus().resourceProfile.report, null, 'no evaluation before start');
+      assert.equal(existsSync(resourceProfileStatePath(dataDir)), false, 'no state file before evaluation');
+
+      runtime.scheduler.start();
+      await until(
+        () => {
+          const report = runtime.scheduler.resourceStatus().resourceProfile.report;
+          return report !== null && report.factsComplete === true
+            && Array.isArray(report.missingFacts) && report.missingFacts.length === 0;
+        },
+        15_000,
+        'real macOS host probe fills a complete resource-profile report',
+      );
+      const res = await appJson(runtime.app, '/api/v1/execution/resources');
+      assert.equal(res.status, 200);
+      assert.equal(res.body.resourceProfile.enabled, true);
+      assert.equal(res.body.resourceProfile.requestedProfile, 'balanced');
+      assert.equal(res.body.resourceProfile.lastError, null);
+      assert.equal(res.body.resources, null, 'profile-only wiring leaves live sample totals out of /resources');
+      assert.equal(res.body.effectiveConcurrency, runtime.scheduler.resourceStatus().effectiveConcurrency);
+
+      const report = res.body.resourceProfile.report;
+      assert.ok(report, 'evaluator report present');
+      assert.deepEqual(report.missingFacts, [], 'power/battery/thermal were supplied by the real host probe');
+      assert.deepEqual(report.invalidFacts, []);
+      assert.equal(report.factsComplete, true);
+      const facts = report.facts;
+      assert.equal(typeof facts.power.onAc, 'boolean');
+      assert.equal(typeof facts.power.lowPowerMode, 'boolean');
+      assert.ok(['nominal', 'fair', 'serious', 'critical'].includes(facts.thermal));
+      assert.equal(typeof facts.battery.present, 'boolean');
+      if (facts.battery.present) {
+        assert.ok(Number.isFinite(facts.battery.percent) && facts.battery.percent >= 0 && facts.battery.percent <= 100);
+        assert.ok(facts.battery.charging === null || typeof facts.battery.charging === 'boolean');
+      }
+      assert.ok(Number.isInteger(facts.cpu.count) && facts.cpu.count > 0);
+      assert.ok(Number.isFinite(facts.cpu.loadAverage1m) && facts.cpu.loadAverage1m >= 0);
+      assert.ok(['normal', 'warning', 'critical'].includes(facts.memory.pressure));
+      assert.ok(Number.isFinite(facts.swap.usedBytes) && facts.swap.usedBytes >= 0);
+      assert.ok(Number.isFinite(facts.swap.totalBytes) && facts.swap.totalBytes >= 0);
+      assert.ok(Number.isFinite(facts.disk.freeBytes) && facts.disk.freeBytes >= 0);
+      assert.ok(Number.isFinite(facts.disk.totalBytes) && facts.disk.totalBytes > 0);
+
+      // Cross-check stable facts against a direct live probe (same Mac).
+      const live = probeHostResourceFacts();
+      assert.equal(live.platform, 'darwin');
+      assert.equal(facts.cpu.count, live.cpuCount, 'report cpu count matches the sysctl probe');
+      assert.equal(facts.cpu.count, cpus().length, 'hw.ncpu matches the logical CPU count');
+      assert.equal(facts.disk.totalBytes, live.diskTotalBytes, 'report disk total matches the statfs probe');
+    } finally {
+      await runtime.scheduler.stop({ timeoutMs: 2000 });
       runtime.db.close();
     }
   });

@@ -28,6 +28,7 @@ import { loadBrand, DATA_DIR } from './brand.js';
 import { loadBranding } from './branding.js';
 import { loadGameReference } from './gameReference.js';
 import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
+import { createHostResourceFacts } from './hostResourceFacts.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
 import { renderSpecReportHtml } from './specReport.js';
 import { renderShell } from './shell.js';
@@ -4340,23 +4341,17 @@ export function createApp({
   // SHALL_RESOURCE_PROFILE_AWARE=1 installs the pure resourceProfiles evaluator
   // as an additional concurrency ceiling on top of the policy above.
   //
-  // Host facts come only from fields already present on the existing resource
-  // sample; this adds no OS probe. sampleResources() provides cpu/memory/swap/
-  // disk (merged by the adapter through its flat aliases) but not power,
-  // battery or thermal (its thermal is null). Those stay missing, so the pure
-  // evaluator fails safe — one slot and indexing postponed — until a real host
-  // probe supplies them.
-  const hostResourceFacts = ({ sample } = {}) => {
-    const facts = {};
-    if (!sample || typeof sample !== 'object') return facts;
-    if (sample.power && typeof sample.power === 'object' && !Array.isArray(sample.power)) facts.power = sample.power;
-    if (sample.battery && typeof sample.battery === 'object' && !Array.isArray(sample.battery)) facts.battery = sample.battery;
-    if (typeof sample.thermal === 'string' || (sample.thermal && typeof sample.thermal === 'object' && !Array.isArray(sample.thermal))) facts.thermal = sample.thermal;
-    if (sample.compilation && typeof sample.compilation === 'object' && !Array.isArray(sample.compilation)) facts.compilation = sample.compilation;
-    if (Array.isArray(sample.loadedModels)) facts.loadedModels = sample.loadedModels;
-    return facts;
-  };
-  const resourceProfileAware = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1'
+  // Host facts: createHostResourceFacts() forwards sample-supplied power/
+  // battery/thermal unchanged (the injected-sample test seam; no OS probe) and
+  // otherwise runs the bounded, read-only macOS host probe. It supplies power/
+  // battery/thermal (which sampleResources() leaves missing) plus cpu/load,
+  // kernel memory pressure, swap and disk; unavailable facts stay omitted so
+  // the evaluator fails safe. Creating the provider does not probe: only the
+  // env-enabled profile gate asks it for facts (5 s TTL cache).
+  const hostResourceFacts = process.env.SHALL_RESOURCE_PROFILE_AWARE === '1'
+    ? createHostResourceFacts()
+    : undefined;
+  const resourceProfileAware = hostResourceFacts
     ? createResourceSchedulerProfile({
       dataDir: effectiveDataDir,
       profile: process.env.SHALL_RESOURCE_PROFILE ?? 'balanced',
