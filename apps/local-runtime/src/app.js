@@ -45,6 +45,7 @@ import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7Routin
 import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lifecycleLinkFromRun } from './lifecycleRuntime.js';
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
+import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
 import {
   buildLifecycleResult, parseCommandText, copyWorkspaceForReview,
 } from './lifecycleEvidence.js';
@@ -784,6 +785,12 @@ export function createApp({
   // Test seam for the real proactive-webhook remote adapter only; when null
   // the guarded global fetch is used. Never supplied by an HTTP request.
   v7EgressWebhookFetch = null,
+  // V7.1 P0-03 unified execution policy runtime. OPT-IN and DEFAULT OFF:
+  // SHALL_V7_EXECUTION_POLICY=1 (or this option) enforces the merged pure
+  // executionPolicy core at prompt admission and again immediately before
+  // dispatch/retry; an owner write through /api/v1/v7/policy/* also activates
+  // the persisted state. Default OFF keeps every existing flow unchanged.
+  v7ExecutionPolicy = process.env.SHALL_V7_EXECUTION_POLICY === '1',
   // V7.1 P0-12 real wall-time qualification runner. Auto-tick is OPT-IN and
   // DEFAULT OFF (SHALL_V7_QUALIFICATION_TICK=1 or this createApp option). It
   // runs ONLY inside the existing schedule tick timer — no new timer — and
@@ -1322,6 +1329,19 @@ export function createApp({
   };
   const authzAccessibleIds = (ctx, type, action = 'read') => principalAuthz.accessibleIds(ctx, { type, action });
   const authzOrganizationIds = (ctx) => principalAuthz.searchScope(ctx).organizationIds;
+
+  // V7.1 P0-03 unified execution policy runtime adapter (additive, opt-in).
+  // ONE workforce_settings row v7.executionPolicy.state.v1 with a sha256
+  // integrity envelope; tampered state fails closed (503 owner routes, deny
+  // evaluations). Owner writes are strictly instance-owner-only.
+  const v7Policy = createV7ExecutionPolicyRuntime({
+    db,
+    now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
+    enabled: v7ExecutionPolicy === true,
+    ownerUserId: bootstrap.owner.id,
+    ownerAccountId: () => authInstanceOwnerAccountId(),
+    authGateEnabled: () => authRouteGateEnabled,
+  });
 
   // ---------------------------------------------------------------------------
   // V6.4 A05: w58 parent mapping for the remaining families that have no
@@ -6127,6 +6147,31 @@ export function createApp({
     );
   };
 
+  // V7.1 P0-03 final pre-side-effect execution policy gate. Called with the
+  // exact destination resolved by routing right before a model / provider /
+  // local coding agent call. The pure decision is re-evaluated with fresh DB
+  // facts; a valid approval is consumed once (persisted) BEFORE the call runs.
+  // Returns null when allowed, or a blocked worker outcome.
+  const v7PolicyFinalGate = (run, destination) => {
+    if (!v7Policy || typeof v7Policy.isEnforced !== 'function' || !v7Policy.isEnforced()) return null;
+    let result;
+    try { result = v7Policy.evaluatePromptDispatch(run, { phase: 'side_effect', destination }); }
+    catch (error) {
+      result = { allowed: false, code: error?.code ?? 'execution_policy/evaluation_failed',
+        reasons: [{ code: error?.code ?? 'execution_policy/evaluation_failed', message: error?.message ?? 'execution policy evaluation failed' }] };
+    }
+    if (result && result.allowed === true) return null;
+    const code = result?.code ?? 'execution_policy/denied';
+    const message = result?.reasons?.[0]?.message ?? 'blocked by execution policy';
+    pushStep(run.id, 'Execution policy', `blocked before side effect (${code}): ${message}`.slice(0, 1000));
+    return {
+      status: 'blocked',
+      error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000),
+      code,
+      executionPolicy: result?.publicDecision ?? null,
+    };
+  };
+
   async function runPromptRun(run, workerCtx = {}) {
     const { signal } = workerCtx;
     let wiId = null; let permissionAbort = null;
@@ -6245,6 +6290,8 @@ export function createApp({
           const reviewDir = mkdtempSync(join(tmpdir(), 'shall-lc-review-'));
           try {
             copyWorkspaceForReview(reviewTarget.directory, reviewDir);
+            const v7ReviewPolicyBlocked = v7PolicyFinalGate(run, { id: 'local:review', locality: 'local' });
+            if (v7ReviewPolicyBlocked) return v7ReviewPolicyBlocked;
             const reviewReceipts = [];
             const executed = new Set();
             const timeoutMs = Math.min(120_000, Math.max(1_000, Number(ctx.executionPolicy?.timeoutMs) || 120_000));
@@ -6313,6 +6360,8 @@ export function createApp({
           { role: 'system', content: 'You are Shall Control Center, a local-first engineering assistant. Answer clearly and concisely. This is conversation mode: do not claim to have changed files or executed commands.' + (approvedMemory?.text ?? '') + promptContextText },
           { role: 'user', content: `Mode: ${run.mode}\n\n${run.prompt_text}` },
         ];
+        const v7ChatPolicyBlocked = v7PolicyFinalGate(run, { id: 'local:ollama', locality: 'local' });
+        if (v7ChatPolicyBlocked) return v7ChatPolicyBlocked;
         const started = Date.now(); let lastError = null;
         for (let i = 0; i < candidates.length; i++) {
           const candidate = candidates[i]; if (cancelled()) return { status: 'cancelled', error: 'cancelled by owner' };
@@ -6462,6 +6511,11 @@ export function createApp({
         const kind = decision.capacity.kind;
         pushStep(run.id, 'Dispatch', `provider CLI "${kind}" (subscription, unattended-eligible)`);
         collab.publish({ type: 'TASK_STARTED', projectId: run.project_id, workItemId: wiId, actorKind: 'agent', payload: { provider: kind, executionId: ctx.executionId } });
+        const v7ProviderPolicyBlocked = v7PolicyFinalGate(run, { id: `provider_cli:${kind}`, locality: 'remote', providerId: `provider_cli:${kind}` });
+        if (v7ProviderPolicyBlocked) {
+          moveWorkItem(run.id, wiId, 'blocked', `Execution policy blocked dispatch (${v7ProviderPolicyBlocked.code}); no provider was called.`);
+          return v7ProviderPolicyBlocked;
+        }
         const result = await executor.dispatch({
           workItemId: wiId, provider: kind, category: 'B', channel: 'subscription_provider', context: ctx, signal: runSignal,
           environmentMode: executionEnvironmentMode,
@@ -6530,6 +6584,11 @@ export function createApp({
           } catch { /* receipt capture must never change command behaviour */ }
           return result;
         };
+      }
+      const v7AgentPolicyBlocked = v7PolicyFinalGate(run, { id: 'local:coding', locality: 'local' });
+      if (v7AgentPolicyBlocked) {
+        moveWorkItem(run.id, wiId, 'blocked', `Execution policy blocked dispatch (${v7AgentPolicyBlocked.code}); no coding agent was started.`);
+        return v7AgentPolicyBlocked;
       }
       const agent = codingAgentOverride ?? new LocalCodingAgent({
         modelCall,
@@ -7191,6 +7250,23 @@ export function createApp({
       pushStep(run.id, 'Watchdog admission', `blocked: ${v7WatchdogGate.code} · ${v7WatchdogGate.reason ?? 'escalated'}`.slice(0, 1000));
       return { status: 'blocked', error: `watchdog admission blocked: ${v7WatchdogGate.reason ?? v7WatchdogGate.code}`, code: 'v7/watchdog-escalation' };
     }
+    // V7.1 P0-03 execution policy — claim admission with fresh DB facts. The
+    // same pure decision is evaluated again immediately before dispatch below.
+    // No approval is consumed here (only the final pre-side-effect gate does).
+    let v7PolicyClaim = null;
+    if (v7Policy.isEnforced()) {
+      try { v7PolicyClaim = v7Policy.evaluatePromptDispatch(restored, { phase: 'claim' }); }
+      catch (error) {
+        v7PolicyClaim = { allowed: false, decision: 'deny', code: error?.code ?? 'execution_policy/evaluation_failed',
+          reasons: [{ code: error?.code ?? 'execution_policy/evaluation_failed', message: error?.message ?? 'execution policy evaluation failed' }] };
+      }
+      if (!v7PolicyClaim || v7PolicyClaim.allowed !== true) {
+        const code = v7PolicyClaim?.code ?? 'execution_policy/denied';
+        const message = v7PolicyClaim?.reasons?.[0]?.message ?? 'blocked by execution policy';
+        pushStep(run.id, 'Execution policy', `blocked at claim: ${code} · ${message}`.slice(0, 1000));
+        return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
+      }
+    }
     // V7 C1 (opt-in): reserve a bounded cost estimate atomically before a goal
     // dispatch round is consumed or any prompt/model dispatch starts. A denial
     // returns the prompt to waiting with a durable budget hold marker.
@@ -7238,6 +7314,28 @@ export function createApp({
         holdMetadataForBlockers(restored, reasons);
         pushStep(run.id, 'Goal gate', `dispatch blocked: ${reasons.map((reason) => reason.code).join(', ')}`.slice(0, 1000));
         return { status: 'waiting', error: `goal dispatch blocked: ${error.message}` };
+      }
+    }
+    // V7.1 P0-03 execution policy — re-evaluate immediately before dispatch
+    // with fresh facts (grant expiry/revocation, account switch, policy edits,
+    // approval revocation all take effect; a queued retry cannot bypass them).
+    let v7PolicyPreDispatch = null;
+    if (v7Policy.isEnforced()) {
+      try { v7PolicyPreDispatch = v7Policy.evaluatePromptDispatch(restored, { phase: 'dispatch' }); }
+      catch (error) {
+        v7PolicyPreDispatch = { allowed: false, decision: 'deny', code: error?.code ?? 'execution_policy/evaluation_failed',
+          reasons: [{ code: error?.code ?? 'execution_policy/evaluation_failed', message: error?.message ?? 'execution policy evaluation failed' }] };
+      }
+      if (!v7PolicyPreDispatch || v7PolicyPreDispatch.allowed !== true) {
+        const code = v7PolicyPreDispatch?.code ?? 'execution_policy/denied';
+        const message = v7PolicyPreDispatch?.reasons?.[0]?.message ?? 'blocked by execution policy';
+        // Release any reservation made above: no dispatch happens.
+        try { v7Runtime?.releasePromptBudget?.(restored.id, { reason: 'execution policy blocked before dispatch' }); } catch { /* best effort */ }
+        if (v7UnifiedSpendingOn && v7Spending) {
+          try { v7Spending.releasePromptDispatch(restored.id, { reason: 'execution policy blocked before dispatch' }); v7SpendingMutated(); } catch { /* best effort */ }
+        }
+        pushStep(run.id, 'Execution policy', `blocked before dispatch: ${code} · ${message}`.slice(0, 1000));
+        return { status: 'blocked', error: `execution policy blocked dispatch (${code}): ${message}`.slice(0, 1000), code };
       }
     }
     let outcome;
@@ -8948,6 +9046,82 @@ export function createApp({
     try { return c.json(v7Egress.listLedger({ limit: c.req.query('limit') })); } catch (error) { return v7EgError(c, error); }
   });
 
+  // ---- V7.1 P0-03 execution policy runtime owner routes ---------------------
+  // Strictly instance-owner-only. The central auth gate already returns 401
+  // for a signed-out caller and 403 authz/route-not-wired for a signed-in
+  // non-owner; the handler re-derives the same owner without trusting any
+  // request field (actor/issuedBy/accountId are server-derived). Tampered
+  // state answers 503 and fails evaluations closed.
+  const v7PolActor = (c) => {
+    const authContext = c.get('authContext') ?? null;
+    if (authContext && !authIsInstanceOwner(authContext)) return null;
+    return { userId: authContext?.principal?.userId ?? bootstrap.owner.id, accountId: authContext?.principal?.accountId ?? null };
+  };
+  const v7PolDenyOwner = (c) => c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+  const v7PolError = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'execution_policy/error';
+    let status = Number.isInteger(error?.status) ? error.status : null;
+    if (status === null) {
+      if (code === 'execution_policy/state_corrupt') status = 503;
+      else if (code.endsWith('_not_found')) status = 404;
+      else if (code.endsWith('_exists')) status = 409;
+      else if (/(policy_|grant_|approval_|invalid_|operation_|role_|unattended_|cost_|classification_|destination_|tool_|provider_|account_|membership_|device_|boundary_|resource_|project_|workspace_)/.test(code)) status = 400;
+      else status = 500;
+    }
+    return c.json({
+      error: error?.message ?? 'execution policy runtime error', code,
+      ...(code === 'execution_policy/state_corrupt' ? { corrupt: true } : {}),
+    }, status);
+  };
+
+  app.get('/api/v1/v7/policy/status', (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    try { return c.json(v7Policy.status()); } catch (error) { return v7PolError(c, error); }
+  });
+  app.get('/api/v1/v7/policy/rules', (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    try { return c.json(v7Policy.listRules()); } catch (error) { return v7PolError(c, error); }
+  });
+  app.post('/api/v1/v7/policy/rules', async (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Policy.addRule(parsed.body), 201); } catch (error) { return v7PolError(c, error); }
+  });
+  app.get('/api/v1/v7/policy/grants', (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    try { return c.json(v7Policy.listGrants()); } catch (error) { return v7PolError(c, error); }
+  });
+  app.post('/api/v1/v7/policy/grants', async (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Policy.createGrant(parsed.body), 201); } catch (error) { return v7PolError(c, error); }
+  });
+  app.get('/api/v1/v7/policy/approvals', (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    try { return c.json(v7Policy.listApprovals()); } catch (error) { return v7PolError(c, error); }
+  });
+  app.post('/api/v1/v7/policy/approvals', async (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Policy.createApproval(parsed.body), 201); } catch (error) { return v7PolError(c, error); }
+  });
+  app.post('/api/v1/v7/policy/revoke', async (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Policy.revoke(parsed.body)); } catch (error) { return v7PolError(c, error); }
+  });
+  app.post('/api/v1/v7/policy/account/switch', async (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7Policy.switchOwnerAccount(parsed.body)); } catch (error) { return v7PolError(c, error); }
+  });
+  app.post('/api/v1/v7/policy/reset', async (c) => {
+    const actor = v7PolActor(c); if (!actor) return v7PolDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    if (parsed.body?.confirm !== true) return c.json({ error: 'reset requires confirm:true', code: 'execution_policy/reset_confirmation_required' }, 400);
+    try { return c.json(v7Policy.reset()); } catch (error) { return v7PolError(c, error); }
+  });
+
   // ---- C4 encrypted backup routes ------------------------------------------
   // Static paths are registered before '/backups/:id' so 'status', 'sources',
   // 'staging', 'security' and 'retention' can never be parsed as a backup id.
@@ -9734,7 +9908,7 @@ export function createApp({
           // conversation + prompt_runs + metadata, goal/attachment handling and
           // scheduler.kick. Only the prompt text/project/stable commandId are
           // forwarded — never the raw mobile payload or a caller-supplied actor.
-          const headers = { 'content-type': 'application/json' };
+          const headers = { 'content-type': 'application/json', 'x-shall-execution-boundary': 'mobile' };
           for (const name of ['cookie', 'authorization', 'x-shall-token']) {
             const value = c.req.header(name);
             if (value) headers[name] = value;
@@ -10574,6 +10748,36 @@ export function createApp({
     delete storedPromptMetadata.contextInjection;
     if (toolSelection) storedPromptMetadata.toolSelection = toolSelection;
     else delete storedPromptMetadata.toolSelection;
+    // V7.1 P0-03 execution policy — admission boundary (after all request
+    // validation, before any prompt row is written). Facts are derived from
+    // the live DB by the runtime; the operation identity is the prompt id.
+    let v7PolicyAdmission = null;
+    if (v7Policy.isEnforced()) {
+      const boundaryHeader = String(c.req.header('x-shall-execution-boundary') ?? '').toLowerCase();
+      const admissionBoundary = ['mobile', 'night_shift'].includes(boundaryHeader) ? boundaryHeader : 'api';
+      try {
+        v7PolicyAdmission = v7Policy.evaluatePromptAdmission({
+          prompt: { id, projectId: ctx.projectId, promptText: body.promptText, mode: requestedMode, permissionMode, metadata: suppliedPromptMetadata ?? {} },
+          actor: { userId: actorUserId, sessionId: authContext?.session?.id ?? null },
+          boundary: admissionBoundary,
+        });
+      } catch (error) {
+        v7PolicyAdmission = { active: true, allowed: false, decision: 'deny', code: error?.code ?? 'execution_policy/admission_error',
+          reasons: [{ code: error?.code ?? 'execution_policy/admission_error', message: error?.message ?? 'execution policy admission failed' }] };
+      }
+      if (!v7PolicyAdmission || (v7PolicyAdmission.decision !== 'allow' && v7PolicyAdmission.decision !== 'requires_approval')) {
+        const code = v7PolicyAdmission?.code ?? 'execution_policy/denied';
+        const reason = v7PolicyAdmission?.reasons?.[0]?.message ?? 'blocked by execution policy';
+        return c.json({
+          error: `Execution policy blocked prompt admission (${code}): ${reason}`.slice(0, 1000),
+          code,
+          executionPolicy: v7PolicyAdmission?.publicDecision ?? null,
+          promptCreated: false,
+        }, 403);
+      }
+      if (v7PolicyAdmission.marker) storedPromptMetadata.v7ExecutionPolicy = v7PolicyAdmission.marker;
+      if (v7PolicyAdmission.decision === 'requires_approval') initialStatus = 'waiting';
+    }
     // V7 E3 fix (disk-full): the conversation row, prompt_runs row, execution
     // context, goal attachment, approval proposal, attachment links, message
     // marker, requirements and initial steps are now written in ONE atomic
@@ -10629,6 +10833,12 @@ export function createApp({
           catch (error) { pushStep(id, 'Requirements', `traceability link failed: ${error.message}`); }
         }
         pushStep(id, initialStatus === 'waiting' ? 'Saved to backlog' : 'Queued', `explicit project ${ctx.projectId} · mode ${ctx.mode} · permission ${permissionMode} · model ${requestedModelId ? 'explicit' : 'AUTO'} · priority ${priority}`);
+        if (v7PolicyAdmission) {
+          const pd = v7PolicyAdmission.publicDecision ?? {};
+          pushStep(id, 'Execution policy', v7PolicyAdmission.decision === 'allow'
+            ? `allowed at admission · ${v7PolicyAdmission.code} · action ${pd.action ?? v7PolicyAdmission.operation?.action ?? '?'} · ${v7PolicyAdmission.boundary}`
+            : `approval required · ${v7PolicyAdmission.code} · operation ${pd.operationId ?? ''} rev ${pd.operationRevision ?? ''} digest ${String(pd.operationDigest ?? '').slice(0, 24)} · no dispatch until an exact approval is issued`);
+        }
         return {
           queuePosition: initialStatus === 'queued' ? (promptQueuePositions(ctx.projectId).get(id) ?? null) : null,
           createdRow: db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(id),
@@ -10664,7 +10874,20 @@ export function createApp({
       throw error;
     }
     scheduler.kick();
-    return c.json({ id, position, queuePosition: created.queuePosition, status: created.createdRow?.status ?? initialStatus, projectId: ctx.projectId, conversationId, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null, toolSelection: toolSelection ?? null, ...promptGoalFields(created.createdRow) }, 201);
+    return c.json({ id, position, queuePosition: created.queuePosition, status: created.createdRow?.status ?? initialStatus, projectId: ctx.projectId, conversationId, backlogId, executionId: ctx.executionId, contextHash: ctx.contextHash, mode: ctx.mode, permissionMode, requestedModelId, approvalRequired: Boolean(manualApprovalRequired), proposalId: proposal?.id ?? null, toolSelection: toolSelection ?? null,
+      ...(v7PolicyAdmission ? { executionPolicy: {
+        decision: v7PolicyAdmission.decision,
+        code: v7PolicyAdmission.code,
+        reasons: v7PolicyAdmission.reasons ?? [],
+        action: v7PolicyAdmission.operation?.action ?? null,
+        operationId: v7PolicyAdmission.operation?.id ?? null,
+        operationRevision: v7PolicyAdmission.operation?.revision ?? null,
+        operationDigest: v7PolicyAdmission.operation?.digest ?? null,
+        classification: v7PolicyAdmission.classification ?? null,
+        approvalRequired: v7PolicyAdmission.decision === 'requires_approval',
+        ...(v7PolicyAdmission.decision === 'requires_approval' ? { approvalBinding: (v7PolicyAdmission.publicDecision?.obligations ?? []).find((item) => item.type === 'obtain_approval')?.approvalBinding ?? null } : {}),
+      } } : {}),
+      ...promptGoalFields(created.createdRow) }, 201);
   });
 
   app.get('/api/v1/prompts', (c) => {
@@ -17697,6 +17920,7 @@ self.addEventListener('fetch', (e) => {
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7Spending, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam, v7Lifecycle, v7Integration,
     v7Egress,
+    v7Policy,
     v7Qualification,
     nightShiftExecutor,
     emergencyControl,
