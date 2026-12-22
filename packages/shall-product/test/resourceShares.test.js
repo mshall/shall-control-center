@@ -220,15 +220,15 @@ const baseCreate = (overrides = {}) => ({
 test('0064 share migration is applied, creates the share/audit schema and re-runs safely', (t) => {
   const files = readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort();
   assert.ok(files.includes('0064_v64_resource_shares.sql'));
-  assert.equal(files.at(-1), '0065_v64_ownership_columns.sql');
+  assert.equal(files.at(-1), '0066_v64_template_ownership.sql');
   assert.equal(files.filter((file) => file.startsWith('0064_')).length, 1);
-  assert.equal(files.length, 65);
+  assert.equal(files.length, 66);
 
   const { db } = tempStore(t);
   const ran = migrate(db);
-  assert.equal(ran.at(-1), '0065_v64_ownership_columns');
+  assert.equal(ran.at(-1), '0066_v64_template_ownership');
   assert.ok(ran.includes(MIGRATION_0064));
-  assert.equal(ran.length, 65);
+  assert.equal(ran.length, 66);
   for (const table of RESOURCE_SHARE_TABLES) {
     assert.ok(db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?").get(table), `missing table ${table}`);
   }
@@ -265,8 +265,8 @@ test('0064 upgrades a 0063 store in place without rewriting pre-existing rows', 
   const counts = () => Object.fromEntries(countTables.map((table) => [table, Number(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n)]));
   const before = counts();
   const ran = migrate(db);
-  assert.deepEqual(ran, [MIGRATION_0064, '0065_v64_ownership_columns']);
-  assert.deepEqual(counts(), { ...before, schema_migrations: before.schema_migrations + 2 });
+  assert.deepEqual(ran, [MIGRATION_0064, '0065_v64_ownership_columns', '0066_v64_template_ownership']);
+  assert.deepEqual(counts(), { ...before, schema_migrations: before.schema_migrations + 3 });
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
   assert.equal(Number(db.prepare("SELECT COUNT(*) AS n FROM schema_migrations WHERE version = '0063_v65_goals'").get().n), 1);
   for (const table of RESOURCE_SHARE_TABLES) {

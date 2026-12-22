@@ -974,8 +974,9 @@ test('V6.4 A05 last: legacy unconfigured behaviour is unchanged and newly wired 
       try {
         const db = runtime.db;
         assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get());
-        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 65, 'migrations through 0065');
+        assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 66, 'migrations through 0066');
         assert.ok(db.prepare("SELECT version FROM schema_migrations WHERE version = '0065_v64_ownership_columns'").get(), '0065 recorded');
+        assert.ok(db.prepare("SELECT version FROM schema_migrations WHERE version = '0066_v64_template_ownership'").get(), '0066 recorded');
         db.prepare('INSERT INTO projects (id, workspace_id, name, kind, status) VALUES (?,?,?,?,?)')
           .run('p_w164_legacy', runtime.bootstrap.workspaceId, 'W164 Legacy Project', 'greenfield', 'active');
 

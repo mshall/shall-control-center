@@ -1618,6 +1618,67 @@ export function createApp({
   };
 
   // ---------------------------------------------------------------------------
+  // V6.4 A05 custom startup-template ownership (migration 0066).
+  // Built-in templates (builtin = 1, NULL ownership) stay shared static guidance
+  // for every signed-in session. A custom row with verified ownership is
+  // readable/manageable by its creator account and by an active org_owner or
+  // org_admin of an organization in the template's tenant; legacy NULL-ownership
+  // rows stay instance-owner-only (created_by free text is never consulted).
+  // Explicit resource shares are not consulted and can never grant template
+  // access. All checks below run only for a live verified session.
+  // ---------------------------------------------------------------------------
+  const templateRowOwnership = (id) => db.prepare(
+    'SELECT id, builtin, account_id, tenant_id FROM startup_templates WHERE id = ?',
+  ).get(id) ?? null;
+  const templateHasVerifiedOwnership = (row) => Boolean(row
+    && typeof row.account_id === 'string' && row.account_id
+    && typeof row.tenant_id === 'string' && row.tenant_id);
+  // Fresh DB role check over the same normalized membership tables/roles w58
+  // uses. Only org_owner / org_admin qualify; an explicit share is not a
+  // membership and never reaches this predicate.
+  const templateTenantAdmin = (ctx, tenantId) => {
+    if (!ctx || !tenantId || ctx.principal?.tenantId !== tenantId) return false;
+    return Boolean(db.prepare(`SELECT 1 AS ok FROM shall_account_memberships m
+      JOIN shall_account_membership_roles r ON r.membership_id = m.id
+      JOIN organizations o ON o.id = m.organization_id
+      JOIN shall_accounts a ON a.id = m.account_id AND a.status = 'active'
+      JOIN users u ON u.id = a.user_id AND u.status = 'active'
+      WHERE m.account_id = ? AND m.status = 'active'
+        AND o.tenant_id = ? AND r.role IN ('org_owner', 'org_admin') LIMIT 1`)
+      .get(ctx.principal.accountId, tenantId));
+  };
+  const templateVisibleToSession = (ctx, row) => {
+    if (!row) return false;
+    if (Number(row.builtin) === 1) return true;
+    if (!templateHasVerifiedOwnership(row)) return authIsInstanceOwner(ctx); // legacy NULL ownership = owner-only
+    if (row.tenant_id !== ctx.principal.tenantId) return false;
+    if (row.account_id === ctx.principal.accountId) return true;
+    return templateTenantAdmin(ctx, row.tenant_id);
+  };
+  const templateManageableBySession = (ctx, row) => {
+    if (!row) return false;
+    if (Number(row.builtin) === 1) return authIsInstanceOwner(ctx); // built-in mutations stay owner-only
+    return templateVisibleToSession(ctx, row);
+  };
+  // Ownership/actor come only from the live session for template mutations;
+  // caller-supplied accountId/tenantId/createdBy/actor are discarded. The
+  // session-free legacy runtime keeps its old body createdBy behaviour but
+  // never accepts caller-supplied ownership ids.
+  const templateMutationInput = (c, body) => {
+    const ctx = c.get('authContext') ?? null;
+    const input = body && typeof body === 'object' && !Array.isArray(body) ? { ...body } : {};
+    delete input.accountId;
+    delete input.tenantId;
+    if (!ctx) return input;
+    const actor = sessionActorForRequest(c);
+    input.createdBy = actor;
+    input.actor = actor;
+    input.accountId = ctx.principal.accountId;
+    input.tenantId = ctx.principal.tenantId;
+    return input;
+  };
+
+  // ---------------------------------------------------------------------------
   // V6.4 A05 last slice: tenant authority + ownership-derived session helpers.
   // Every helper below is reached only after the auth gate has admitted a live
   // session; a session-free (legacy) request keeps the original service paths.
@@ -2596,21 +2657,61 @@ export function createApp({
       return null;
     }
 
-    // ---- V6.4 A05 follow-up: templates (builtin catalogue only) ----------------
-    // startup_templates.created_by is a legacy free-text column ('owner' /
-    // 'builtin', historically caller-supplied) and is NOT an account reference.
-    // Builtin templates are shared static guidance; custom templates stay on
-    // the instance-owner fallthrough (no reliable owner mapping).
-    if (read && path === '/api/v1/templates') return null; // handler returns builtin only for a non-owner session
-    const templateReadMatch = /^\/api\/v1\/templates\/([^/]+)(?:\/(?:preview|export|scaffold|scaffold\/export))?$/.exec(path);
-    if (read && templateReadMatch) {
-      const template = db.prepare('SELECT id, builtin FROM startup_templates WHERE id = ?').get(decode(templateReadMatch[1]));
+    // ---- V6.4 A05 template ownership (migration 0066) --------------------------
+    // Built-in templates stay shared static guidance for every signed-in
+    // session (mutation of a built-in template stays instance-owner-only). A
+    // custom template is visible/manageable by the verified account that created
+    // it (account_id) and by an active same-tenant org_owner / org_admin; legacy
+    // NULL-ownership rows stay instance-owner-only. Explicit project/workspace
+    // read or write shares never grant access here.
+    if (read && path === '/api/v1/templates') return null; // handler filters the catalogue for the session
+    if (!read && (path === '/api/v1/templates' || path === '/api/v1/templates/import')) return null; // live session creates its own row
+    const templateReadMatch = read
+      ? /^\/api\/v1\/templates\/([^/]+)(?:\/(?:preview|export|scaffold|scaffold\/export))?$/.exec(path)
+      : null;
+    const templateMutateMatch = !read
+      ? /^\/api\/v1\/templates\/([^/]+)\/(versions|duplicate|instantiate)$/.exec(path)
+      : null;
+    if (templateReadMatch || templateMutateMatch) {
+      const match = templateReadMatch ?? templateMutateMatch;
+      const template = templateRowOwnership(decode(match[1]));
       if (!template) {
-        return authIsInstanceOwner(ctx) ? null : authGateDeny(c, 404, 'authz/not-found', 'template not found for this principal');
+        // The instance owner keeps its old handler-produced 404; every other
+        // session gets the same authz/not-found answer as any unknown id.
+        if (authIsInstanceOwner(ctx)) return null;
+        return authGateDeny(c, 404, 'authz/not-found', 'template not found for this principal');
       }
-      if (Number(template.builtin) === 1 || authIsInstanceOwner(ctx)) return null;
-      return authGateDeny(c, 403, 'authz/route-not-wired',
-        'custom templates only carry legacy created_by text and remain restricted to the instance owner');
+      const allowed = templateReadMatch
+        ? templateVisibleToSession(ctx, template)
+        : templateManageableBySession(ctx, template);
+      if (!allowed) {
+        if (templateMutateMatch && Number(template.builtin) === 1) {
+          return authGateDeny(c, 403, 'authz/forbidden', 'built-in template mutations are restricted to the instance owner');
+        }
+        // A legacy NULL-ownership row has no tenant to compare: hide it from
+        // every non-owner session (no existence oracle), like a foreign row.
+        const hidden = !templateHasVerifiedOwnership(template)
+          || template.tenant_id !== ctx.principal.tenantId;
+        return hidden
+          ? authGateDeny(c, 404, 'authz/not-found', 'template not found for this principal')
+          : authGateDeny(c, 403, 'authz/forbidden', 'this custom template belongs to its creator account');
+      }
+      if (templateMutateMatch && match[2] === 'instantiate') {
+        // Instantiating creates a project in the explicit target workspace, so
+        // the same w58 workspace write action the project-create route needs is
+        // checked here before the handler resolves the workspace.
+        const body = await c.req.json().catch(() => null);
+        const bodyWorkspaceId = body && typeof body === 'object' && !Array.isArray(body)
+          && typeof body.workspaceId === 'string' ? body.workspaceId.trim() : '';
+        const queryWorkspaceId = typeof c.req.query('workspaceId') === 'string'
+          ? c.req.query('workspaceId').trim() : '';
+        const workspaceId = bodyWorkspaceId || queryWorkspaceId;
+        if (workspaceId) {
+          const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId, action: 'write' });
+          if (denied) return denied;
+        }
+      }
+      return null;
     }
 
     // ---- V6.4 A05 follow-up: outcome economics --------------------------------
@@ -11090,18 +11191,20 @@ export function createApp({
   app.get('/api/v1/templates', (c) => {
     const list = templates.list({ category: c.req.query('category') ?? null });
     const ctx = c.get('authContext') ?? null;
-    // Custom templates only carry legacy free-text created_by; a signed-in
-    // non-owner session sees the shared built-in catalogue only.
-    if (!ctx || authIsInstanceOwner(ctx)) return c.json({ templates: list });
-    return c.json({ templates: list.filter((template) => template.builtin === true) });
+    if (!ctx) return c.json({ templates: list });
+    // V6.4 A05 (migration 0066): built-ins stay shared; a custom template is
+    // listed for its creator account and same-tenant org_owner/org_admin only.
+    const ownership = new Map(db.prepare('SELECT id, builtin, account_id, tenant_id FROM startup_templates').all()
+      .map((row) => [row.id, row]));
+    return c.json({ templates: list.filter((template) => templateVisibleToSession(ctx, ownership.get(template.id) ?? null)) });
   });
   app.post('/api/v1/templates', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(templates.create(body), 201); } catch (error) { return productError(c, error); }
+    try { return c.json(templates.create(templateMutationInput(c, body)), 201); } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/templates/import', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(templates.importTemplate(body), 201); } catch (error) { return productError(c, error); }
+    try { return c.json(templates.importTemplate(templateMutationInput(c, body)), 201); } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/templates/:id', (c) => { const t = templates.get(c.req.param('id')); return t ? c.json(t) : c.json({ error: 'template not found' }, 404); });
   app.get('/api/v1/templates/:id/preview', (c) => { try { return c.json(templates.preview(c.req.param('id'))); } catch (error) { return productError(c, error); } });
@@ -11120,11 +11223,11 @@ export function createApp({
   });
   app.post('/api/v1/templates/:id/versions', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(templates.createVersion(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
+    try { return c.json(templates.createVersion(c.req.param('id'), templateMutationInput(c, body)), 201); } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/templates/:id/duplicate', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(templates.duplicate(c.req.param('id'), body), 201); } catch (error) { return productError(c, error); }
+    try { return c.json(templates.duplicate(c.req.param('id'), templateMutationInput(c, body)), 201); } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/templates/:id/instantiate', async (c) => {
     const body = await c.req.json().catch(() => ({}));
@@ -11133,9 +11236,14 @@ export function createApp({
       // must be named explicitly and be active — same rule as POST /projects.
       const input = explicitProjectWorkspaceInput(c, body);
       if (input.error) return workspaceError(c, input.error);
-      const target = writableOwnerWorkspace(input.workspaceId);
+      const target = writableOwnerWorkspace(input.workspaceId, ownerIdForRequest(c));
       if (target.error) return workspaceError(c, target.error);
-      const result = templates.instantiate(c.req.param('id'), { name: body.name, kind: body.kind ?? 'greenfield', actor: body.actor ?? 'owner', workspaceId: target.workspace.id });
+      const ctx = c.get('authContext') ?? null;
+      // A session actor is the verified user id (instance owner keeps 'owner');
+      // body.actor is ignored for a session and still honoured by the legacy
+      // session-free runtime.
+      const actor = ctx ? sessionActorForRequest(c) : (body.actor ?? 'owner');
+      const result = templates.instantiate(c.req.param('id'), { name: body.name, kind: body.kind ?? 'greenfield', actor, workspaceId: target.workspace.id });
       workforce.setSetting('active_project', { id: result.project.id });
       return c.json(result, 201);
     } catch (error) { return productError(c, error); }

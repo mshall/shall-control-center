@@ -584,6 +584,8 @@ test('V6.4 actor-template: outcome economics records the session actor and unsco
 
 // ---------------------------------------------------------------------------
 // 4. Legacy free-text template created_by is NOT trusted as an ownership map.
+//    Migration 0066 adds separate verified ownership; a session create now
+//    stamps the verified account/tenant and ignores the body createdBy spoof.
 // ---------------------------------------------------------------------------
 
 test('V6.4 actor-template: startup_templates legacy created_by text is not used as an account mapping', async () => {
@@ -593,10 +595,37 @@ test('V6.4 actor-template: startup_templates legacy created_by text is not used 
       const accounts = await prepareAccounts(runtime);
       const db = runtime.db;
 
-      // The owner creates a custom template whose legacy created_by text is set
-      // (via the owner-only route) to B's verified user id. B must still not
-      // see it: the free-text column was historically body-supplied and cannot
-      // be trusted as an ownership predicate without an account FK.
+      // Insert a legacy (pre-0066) custom row directly: account_id/tenant_id
+      // stay NULL and the legacy free-text created_by equals B's verified user
+      // id. B must still not see it: free text is not an ownership predicate.
+      const at = new Date().toISOString();
+      db.prepare(`INSERT INTO startup_templates
+        (id, name, category, description, version, builtin, config_json, created_by, created_at, updated_at)
+        VALUES ('tpl_w169_legacy_custom','W169 Legacy Custom Template','custom',NULL,1,0,?,?,?,?)`)
+        .run(JSON.stringify({ productBrief: 'W169 legacy custom' }), accounts.secondUserId, at, at);
+      const legacyGetForB = await getWithCookie(runtime.app, '/api/v1/templates/tpl_w169_legacy_custom', accounts.other.cookie);
+      assert.equal(legacyGetForB.status, 404, 'legacy NULL-ownership row is hidden from a non-owner session');
+      assert.equal((await legacyGetForB.json()).code, 'authz/not-found');
+      const legacyGetForOwner = await getWithCookie(runtime.app, '/api/v1/templates/tpl_w169_legacy_custom', accounts.owner.cookie);
+      assert.equal(legacyGetForOwner.status, 200);
+
+      // A session create now stamps the verified creator account/tenant (0066)
+      // and ignores the body createdBy spoof.
+      const bCreate = await requestWithCookie(runtime.app, 'POST', '/api/v1/templates', {
+        cookie: accounts.other.cookie,
+        body: { name: 'W169 B Template', category: 'custom', config: { productBrief: 'x' }, createdBy: 'owner' },
+      });
+      assert.equal(bCreate.status, 201, await bCreate.clone().text());
+      const bTemplate = await bCreate.json();
+      assert.equal(bTemplate.createdBy, accounts.secondUserId, 'session actor is the verified B user id');
+      const bRow = db.prepare('SELECT * FROM startup_templates WHERE id = ?').get(bTemplate.id);
+      assert.equal(bRow.created_by, accounts.secondUserId);
+      assert.equal(bRow.account_id, accounts.secondAccountId);
+      assert.equal(bRow.tenant_id, accounts.ownerTenantId);
+      assert.equal(bRow.builtin, 0);
+
+      // The owner session keeps the 'owner' sentinel even when the body spoofs
+      // another user id, and its row is stamped with the owner account.
       const createRes = await requestWithCookie(runtime.app, 'POST', '/api/v1/templates', {
         cookie: accounts.owner.cookie,
         body: { name: 'W169 Custom Template', category: 'custom', config: { productBrief: 'W169 custom' },
@@ -604,27 +633,25 @@ test('V6.4 actor-template: startup_templates legacy created_by text is not used 
       });
       assert.equal(createRes.status, 201, await createRes.clone().text());
       const custom = await createRes.json();
-      assert.equal(custom.createdBy, accounts.secondUserId, 'legacy owner-only create keeps its free-text column unchanged');
+      assert.equal(custom.createdBy, 'owner', 'instance owner keeps the legacy sentinel; body createdBy is ignored');
+      const ownerRow = db.prepare('SELECT * FROM startup_templates WHERE id = ?').get(custom.id);
+      assert.equal(ownerRow.account_id, accounts.ownerAccountId);
+      assert.equal(ownerRow.tenant_id, accounts.ownerTenantId);
 
+      // B (same-tenant org_owner) is an admin of T1, so B now sees the owner's
+      // account-owned custom template, but not the legacy NULL row above.
       const bList = await getWithCookie(runtime.app, '/api/v1/templates', accounts.other.cookie);
       assert.equal(bList.status, 200, await bList.clone().text());
       const bListBody = await bList.json();
-      assert.equal(bListBody.templates.some((template) => template.id === custom.id), false,
+      assert.equal(bListBody.templates.some((template) => template.id === 'tpl_w169_legacy_custom'), false,
         'created_by text must not act as an account ownership map');
-      assert.ok(bListBody.templates.every((template) => template.builtin === true));
+      assert.ok(bListBody.templates.some((template) => template.id === custom.id && template.builtin === false),
+        'same-tenant org_owner sees the new account-owned template');
+      assert.ok(bListBody.templates.some((template) => template.id === bTemplate.id));
       const bGet = await getWithCookie(runtime.app, `/api/v1/templates/${encodeURIComponent(custom.id)}`, accounts.other.cookie);
-      assert.equal(bGet.status, 403, await bGet.clone().text());
-      assert.equal((await bGet.json()).code, 'authz/route-not-wired');
+      assert.equal(bGet.status, 200, await bGet.clone().text());
       const ownerGet = await getWithCookie(runtime.app, `/api/v1/templates/${encodeURIComponent(custom.id)}`, accounts.owner.cookie);
       assert.equal(ownerGet.status, 200);
-
-      // Body spoof on template mutation remains denied for a non-owner.
-      const bCreate = await requestWithCookie(runtime.app, 'POST', '/api/v1/templates', {
-        cookie: accounts.other.cookie,
-        body: { name: 'W169 B Template', category: 'custom', config: { productBrief: 'x' }, createdBy: 'owner' },
-      });
-      assert.equal(bCreate.status, 403);
-      assert.equal((await bCreate.json()).code, 'authz/route-not-wired');
     });
   } finally { await provider.close(); }
 });

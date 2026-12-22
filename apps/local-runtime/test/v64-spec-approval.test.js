@@ -434,10 +434,12 @@ test('V6.4 A05 spec approval: foreign project 404, read/write shares cannot appr
 test('V6.4 A05 spec approval: unconfigured legacy runtime is unchanged and cannot be elevated by a body approval context', async () => {
   await withAuthEnv({}, () => withTempRuntime({}, async (runtime) => {
     const db = runtime.db;
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 65,
-      'temp SQLite is migrated through 0065');
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 66,
+      'temp SQLite is migrated through 0066');
     assert.ok(db.prepare('SELECT 1 AS ok FROM schema_migrations WHERE version = ?')
       .get('0065_v64_ownership_columns'), '0065 ownership-columns migration is applied');
+    assert.ok(db.prepare('SELECT 1 AS ok FROM schema_migrations WHERE version = ?')
+      .get('0066_v64_template_ownership'), '0066 template ownership migration is applied');
 
     const projectId = 'p_w155_legacy';
     db.prepare(`INSERT INTO projects (id, workspace_id, name, kind, status) VALUES (?,?,?,?,?)`)

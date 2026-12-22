@@ -1075,11 +1075,12 @@ test('V6.4 A05 follow-up: agent handoffs and context-handoffs are project-author
 
 // ---------------------------------------------------------------------------
 // 7. Templates: builtin catalogue rows are shared static guidance; custom rows
-//    only carry legacy created_by text and stay owner-only. Outcome economics:
-//    explicit projectId in SQL before LIMIT, cost action for cost-bearing data.
+//    are scoped to their verified creator account + same-tenant org_owner /
+//    org_admin (migration 0066). Outcome economics: explicit projectId in SQL
+//    before LIMIT, cost action for cost-bearing data.
 // ---------------------------------------------------------------------------
 
-test('V6.4 A05 follow-up: builtin template exports are shared, custom templates stay owner-only, outcome economics needs explicit project + cost', async () => {
+test('V6.4 A05 follow-up: builtin template exports are shared, custom templates are creator/tenant-admin scoped, outcome economics needs explicit project + cost', async () => {
   const provider = await startIdp();
   try {
     await withIsolationRuntime(provider, async (runtime) => {
@@ -1119,30 +1120,38 @@ test('V6.4 A05 follow-up: builtin template exports are shared, custom templates 
       assert.ok(ownerTemplates.some((template) => template.id === custom.id), 'the instance owner still sees custom templates');
 
       const afterCustom = await getWithCookie(runtime.app, '/api/v1/templates', accounts.other.cookie);
-      assert.equal((await afterCustom.json()).templates.some((template) => template.id === custom.id), false);
+      assert.equal((await afterCustom.json()).templates.some((template) => template.id === custom.id), true,
+        'a same-tenant org_owner is a tenant admin for the account-owned custom template');
+      assert.equal((await getWithCookie(runtime.app, `/api/v1/templates/${custom.id}`, accounts.adminSession.cookie)).status, 200,
+        'a same-tenant org_admin can read the account-owned custom template');
+      const thirdTemplates = await getWithCookie(runtime.app, '/api/v1/templates', accounts.thirdSession.cookie);
+      assert.equal((await thirdTemplates.json()).templates.some((template) => template.id === custom.id), false,
+        'cross-tenant list excludes the T1 custom template');
       for (const path of [
         `/api/v1/templates/${custom.id}`,
         `/api/v1/templates/${custom.id}/preview`,
         `/api/v1/templates/${custom.id}/export`,
         `/api/v1/templates/${custom.id}/scaffold/export`,
       ]) {
-        const denied = await getWithCookie(runtime.app, path, accounts.other.cookie);
-        assert.equal(denied.status, 403, `${path} must stay owner-only`);
-        assert.equal((await denied.json()).code, 'authz/route-not-wired', path);
+        const denied = await getWithCookie(runtime.app, path, accounts.thirdSession.cookie);
+        assert.equal(denied.status, 404, `${path} is hidden from a cross-tenant session`);
+        assert.equal((await denied.json()).code, 'authz/not-found', path);
       }
-      const customExportDenied = await getWithCookie(runtime.app,
-        `/api/v1/templates/${custom.id}/export`, accounts.other.cookie);
-      assert.equal(customExportDenied.status, 403);
       // owner keeps exporting the custom template
       assert.equal((await getWithCookie(runtime.app,
         `/api/v1/templates/${custom.id}/export`, accounts.owner.cookie)).status, 200);
-      // template registry mutations stay owner-only (no owner column on the table)
-      const mutationDenied = await requestWithCookie(runtime.app, 'POST', '/api/v1/templates', {
+      // A signed-in session creates its own account-owned template (0066); the
+      // verified account is stamped, never a caller-supplied owner field.
+      const bCreated = await requestWithCookie(runtime.app, 'POST', '/api/v1/templates', {
         cookie: accounts.other.cookie,
-        body: { name: 'W120 injected template', category: 'custom', config: { productBrief: 'x' } },
+        body: { name: 'W120 B custom template', category: 'custom', config: { productBrief: 'x' }, createdBy: 'owner' },
       });
-      assert.equal(mutationDenied.status, 403);
-      assert.equal((await mutationDenied.json()).code, 'authz/route-not-wired');
+      assert.equal(bCreated.status, 201, await bCreated.clone().text());
+      const createdB = await bCreated.json();
+      assert.notEqual(createdB.createdBy, 'owner');
+      const stamped = runtime.db.prepare('SELECT account_id, tenant_id FROM startup_templates WHERE id = ?').get(createdB.id);
+      assert.equal(stamped.account_id, accounts.secondAccountId);
+      assert.ok(stamped.tenant_id, 'the verified session tenant is stamped');
 
       // --- outcome economics --------------------------------------------------
       assert.equal((await getWithCookie(runtime.app,

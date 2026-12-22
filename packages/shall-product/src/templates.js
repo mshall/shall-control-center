@@ -362,6 +362,20 @@ const text = (value, name, max = 4000, required = false) => {
   if (typeof value !== 'string' || (required && !value.trim()) || value.length > max) throw new Error(`${name} must be text of at most ${max} characters`);
   return value.trim();
 };
+// V6.4 A05: per-account ownership (migration 0066). Caller-supplied ownership is
+// only accepted on the package-level API (the HTTP route derives it from the
+// verified session); both ids are present together or both NULL (legacy).
+const ownershipId = (value, name) => {
+  if (value == null) return null;
+  if (typeof value !== 'string' || !value.trim() || value.length > 200) throw new Error(`${name} must be text of at most 200 characters`);
+  return value.trim();
+};
+const ownershipPair = (accountId, tenantId) => {
+  const account = ownershipId(accountId, 'accountId');
+  const tenant = ownershipId(tenantId, 'tenantId');
+  if ((account === null) !== (tenant === null)) throw new Error('template ownership requires accountId and tenantId together');
+  return { accountId: account, tenantId: tenant };
+};
 const stringList = (value, name, max = 100) => {
   if (value == null) return [];
   if (!Array.isArray(value) || value.length > max || value.some((v) => typeof v !== 'string' || v.length > 1000)) throw new Error(`${name} must be an array of strings`);
@@ -461,7 +475,14 @@ export class TemplateService {
   }
   list({ category = null } = {}) {
     this.#builtins();
-    let sql = `SELECT t.* FROM startup_templates t WHERE t.version = (SELECT MAX(x.version) FROM startup_templates x WHERE x.name = t.name)`;
+    // Latest version per (name, builtin, account_id, tenant_id) family. Another
+    // account's same-name custom template (or a custom row named like a
+    // builtin) must not shadow a family the caller can see; SQLite `IS` gives
+    // NULL-safe ownership equality (legacy/builtin NULL rows form one family).
+    let sql = `SELECT t.* FROM startup_templates t WHERE t.version = (
+      SELECT MAX(x.version) FROM startup_templates x
+      WHERE x.name = t.name AND x.builtin = t.builtin
+        AND x.account_id IS t.account_id AND x.tenant_id IS t.tenant_id)`;
     const args = []; if (category) { sql += ' AND t.category = ?'; args.push(category); }
     sql += ' ORDER BY t.builtin DESC, t.name ASC';
     return this.db.prepare(sql).all(...args).map((r) => this.#view(r));
@@ -478,12 +499,13 @@ export class TemplateService {
     };
     return { template: t, wouldCreate: { project: { kind: 'greenfield', name: '<owner-supplied name>' }, specificationDraft: { sections: Object.keys(t.config).filter((k) => !['requirements'].includes(k)), requirementCount: t.config.requirements?.length ?? 0 }, starterFileCount: scaffold.validation.fileCount }, scaffold: scaffoldSummary, sideEffects: 'none', note: 'Preview reads the template only. No project, workspace, repository or external resource is created. The scaffold summary lists a deterministic starter file map; no files are written.' };
   }
-  create({ name, category, description = null, config, createdBy = 'owner' } = {}) {
+  create({ name, category, description = null, config, createdBy = 'owner', accountId = null, tenantId = null } = {}) {
     const safeName = text(name, 'name', 160, true); const safeCategory = category;
     if (!TEMPLATE_CATEGORIES.includes(safeCategory)) throw new Error('invalid template category');
     const normalized = normalizeConfig(config); const version = this.#latestVersion(safeName) + 1;
+    const owner = ownershipPair(accountId, tenantId);
     const id = `tpl_${randomUUID().slice(0, 12)}`; const at = now();
-    this.db.prepare('INSERT INTO startup_templates (id,name,category,description,version,builtin,config_json,created_by,created_at,updated_at) VALUES (?,?,?,?,?,0,?,?,?,?)').run(id, safeName, safeCategory, text(description, 'description', 1000), version, JSON.stringify(normalized), createdBy || 'owner', at, at);
+    this.db.prepare('INSERT INTO startup_templates (id,name,category,description,version,builtin,config_json,created_by,created_at,updated_at,account_id,tenant_id) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)').run(id, safeName, safeCategory, text(description, 'description', 1000), version, JSON.stringify(normalized), createdBy || 'owner', at, at, owner.accountId, owner.tenantId);
     return this.get(id);
   }
   createVersion(id, { config, description = undefined, category = undefined, actor = 'owner' } = {}) {
@@ -492,12 +514,14 @@ export class TemplateService {
     const normalized = normalizeConfig(config); const version = this.#latestVersion(row.name) + 1;
     const nextCategory = category ?? row.category; if (!TEMPLATE_CATEGORIES.includes(nextCategory)) throw new Error('invalid template category');
     const newId = `tpl_${randomUUID().slice(0, 12)}`; const at = now();
-    this.db.prepare('INSERT INTO startup_templates (id,name,category,description,version,builtin,config_json,created_by,created_at,updated_at) VALUES (?,?,?,?,?,0,?,?,?,?)').run(newId, row.name, nextCategory, text(description ?? row.description, 'description', 1000), version, JSON.stringify(normalized), actor || 'owner', at, at);
+    // A new version stays in the source template family: ownership is inherited
+    // from the source row and never widened (legacy NULL stays owner-only).
+    this.db.prepare('INSERT INTO startup_templates (id,name,category,description,version,builtin,config_json,created_by,created_at,updated_at,account_id,tenant_id) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)').run(newId, row.name, nextCategory, text(description ?? row.description, 'description', 1000), version, JSON.stringify(normalized), actor || 'owner', at, at, row.account_id ?? null, row.tenant_id ?? null);
     return this.get(newId);
   }
-  duplicate(id, { name, actor = 'owner' } = {}) {
+  duplicate(id, { name, actor = 'owner', accountId = null, tenantId = null } = {}) {
     const row = this.#row(id); if (!row) throw new Error('template not found');
-    return this.create({ name, category: row.category, description: row.description, config: parse(row.config_json, {}), createdBy: actor || 'owner' });
+    return this.create({ name, category: row.category, description: row.description, config: parse(row.config_json, {}), createdBy: actor || 'owner', accountId, tenantId });
   }
   exportTemplate(id) {
     const t = this.get(id); if (!t) throw new Error('template not found');
@@ -511,10 +535,10 @@ export class TemplateService {
   exportScaffold(id, { projectName = undefined } = {}) {
     return this.scaffold(id, { projectName });
   }
-  importTemplate({ template, name = undefined, actor = 'owner' } = {}) {
+  importTemplate({ template, name = undefined, actor = 'owner', accountId = null, tenantId = null } = {}) {
     const payload = template ?? null;
     if (!payload || payload.format !== 'shall-template-v1') throw new Error('template export must use format shall-template-v1');
-    return this.create({ name: name ?? payload.name, category: payload.category, description: payload.description ?? null, config: payload.config, createdBy: actor || 'owner' });
+    return this.create({ name: name ?? payload.name, category: payload.category, description: payload.description ?? null, config: payload.config, createdBy: actor || 'owner', accountId, tenantId });
   }
   instantiate(id, { name, workspaceId, kind = 'greenfield', actor = 'owner' } = {}) {
     const row = this.#row(id); if (!row) throw new Error('template not found');
