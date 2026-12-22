@@ -1,0 +1,372 @@
+{
+  "schema": "shall.v10.helpReaudit.v1",
+  "id": "v10-h03-help-reaudit-2026-12-23",
+  "workstream": "V10 H03/H05/H07 independent help content-accuracy re-audit (SW-321)",
+  "worker": "w321-help-reaudit",
+  "generatedAt": "2026-12-22T23:21:55Z",
+  "branch": "swarm/v10-h03-help-reaudit",
+  "worktree": ".worktrees/worker-321-help-reaudit",
+  "baseCommit": "ee102f632ac1cb74d892ca4beed21ad5937a06b7",
+  "timeline": {
+    "treeId": "tree-5b69afa374319480",
+    "tasks": ["SW-321", "H03", "H05", "H07"]
+  },
+  "labels": [
+    "INDEPENDENT_REAUDIT",
+    "STATIC_SOURCE_ONLY",
+    "FIXTURE_TESTED",
+    "NOT_MERGED",
+    "PENDING_INDEPENDENT_REVIEW",
+    "BENCHMARK_UNREVIEWED"
+  ],
+  "scope": {
+    "newFiles": [
+      "apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+      "docs/implementation/workstreams/v10-h03-help-reaudit.md",
+      "reports/evidence/v10-h03-help-reaudit-2026-12-23.json"
+    ],
+    "sourceDocsOrHelpModified": false,
+    "v3ClientModified": false,
+    "productSourceModified": false,
+    "testsModified": false,
+    "reviewSelfCertified": false,
+    "kiorlyAccessed": false,
+    "mergedOrPushed": false
+  },
+  "auditedSource": {
+    "path": "docs/help/shall-help.v1.json",
+    "schema": "shall.help.source.v1",
+    "version": "1.2.0",
+    "sha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+    "bytes": 404507,
+    "updatedAt": "2026-12-23",
+    "evaluatedAt": "2026-12-23T00:00:00Z",
+    "sourceStatus": "baseline-authored-unreviewed",
+    "reviewed": false,
+    "articleCount": 23,
+    "criticalSafetyArticles": 18,
+    "localizedSections": { "en": 109, "ar": 109, "total": 218 },
+    "errorCodes": 60,
+    "flags": 20,
+    "inventoryScreens": 27,
+    "inventoryActions": 80,
+    "interactiveEntries": 45,
+    "examples": 46,
+    "benchmarkQueries": 262
+  },
+  "prior": {
+    "w309": {
+      "doc": "docs/implementation/workstreams/v10-h03-help-accuracy-audit.md (branch-only, not merged into this base)",
+      "evidence": "reports/evidence/v10-h03-help-accuracy-audit-2026-12-23.json (branch-only)",
+      "branch": "swarm/v10-h03-h07-help-accuracy-audit",
+      "head": "d2b6f4b140571fe1ff5b640235da30a2182984c7",
+      "helpVersion": "1.1.0",
+      "helpSha256": "a2c707db789f4266c8f41e73fb5d92c8fc7ea4a6d5099b940893afb183dbb6bc",
+      "totalFindings": 10,
+      "bySeverity": { "critical": 1, "high": 2, "medium": 4, "low": 2, "warning": 1 },
+      "ids": ["F-001", "F-002", "F-003", "F-004", "F-005", "F-006", "F-007", "F-008", "F-009", "F-010"]
+    },
+    "w315": {
+      "doc": "docs/implementation/workstreams/v10-h05-help-metadata.md",
+      "evidence": "reports/evidence/v10-h05-help-metadata-2026-12-23.json",
+      "commit": "228d057d1bea4ab3854d00ab444e27601796682b",
+      "mergedBy": "ee102f632ac1cb74d892ca4beed21ad5937a06b7",
+      "helpVersion": "1.2.0",
+      "helpSha256": "9445b0b4f1947d8321d7e1945afa9c69970f8fcb840393a6e45cdac613b0a27a",
+      "findingsBefore": 181,
+      "findingsAfter": 37,
+      "criticalGateFailuresAfter": 36
+    }
+  },
+  "summary": {
+    "verdict": "PASS — no open critical or high documentation-accuracy defect remains; 7 w309 findings are resolved, 3 remain open at medium/low/warning, 2 new low observations are recorded, and the 18 critical articles stay pending independent review.",
+    "resolved": 7,
+    "open": 5,
+    "byStatus": { "resolved": 7, "open": 5 },
+    "openBySeverity": { "critical": 0, "high": 0, "medium": 1, "low": 3, "warning": 1 }
+  },
+  "reaudit": {
+    "verdict": "PASS — no open critical or high documentation-accuracy defect remains after SW-315 remediation",
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 3,
+    "warning": 1,
+    "resolvedIds": ["F-001", "F-002", "F-003", "F-004", "F-005", "F-007", "F-008"],
+    "remainingOpenIds": ["F-006", "F-009", "F-010"],
+    "newOpenIds": ["R-001", "R-002"]
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "severity": "critical",
+      "status": "resolved",
+      "articleId": "automations-and-schedules",
+      "title": "Schedule executor falsely described as absent",
+      "resolution": "en+ar schedules and recovery now say the w232 ScheduleExecutor exists but is opt-in and default OFF (SHALL_SCHEDULE_EXECUTOR=1), ticks from the existing schedule timer, consumes only queued safe (requires_approval=0) runs of an active/non-deleted/non-expired schedule, materializes them as ordinary prompts, leaves external_write queued pending explicit owner approval, and has no UI toggle. Flag recurring-schedules-executor is experimental with env SHALL_SCHEDULE_EXECUTOR; schedules.create note updated and still says the API has no webhook field.",
+      "evidence": [
+        "docs/help/shall-help.v1.json articles[automations-and-schedules].locales.{en,ar}.body[schedules,recovery]",
+        "flags[recurring-schedules-executor] = {status: experimental, env: SHALL_SCHEDULE_EXECUTOR}",
+        "inventory.actions[schedules.create] = {availability: experimental, note mentions opt-in default OFF, no UI toggle and no webhook field}",
+        "apps/local-runtime/src/app.js imports/constructs ScheduleExecutor, calls scheduleExecutor.tick() only inside the autoRunSchedules guard, and autoRunSchedules defaults to process.env.SHALL_SCHEDULE_EXECUTOR === '1'",
+        "apps/local-runtime/src/scheduleExecutor.js eligibility SQL restricts to queued requires_approval=0 safe active non-deleted non-expired schedules and keeps external_write/approval runs queued"
+      ],
+      "verifiedBy": "v10-h03-help-reaudit.test.js F-001 re-audit test"
+    },
+    {
+      "id": "F-002",
+      "severity": "high",
+      "status": "resolved",
+      "articleId": "errors-troubleshooting, plugin-permissions-oauth, models-privacy-budget",
+      "title": "Unwired Help search UI described as usable",
+      "resolution": "The articles no longer instruct the owner to paste a code into Help search / use a locale filter. errors-troubleshooting how/no-results and models-privacy-budget privacy now state that the pure offline Help Center search core is NOT wired into this build and point at reading the bundled source directly; no external search/model call is claimed on no-result. The help.search-error inventory row stays experimental with the Help Center UI wiring pending note.",
+      "evidence": [
+        "errors-troubleshooting en how: 'not wired into this build' + 'read this source directly'",
+        "errors-troubleshooting en no-results: 'not in this build yet' + 'pure offline core only'",
+        "models-privacy-budget en privacy: 'no Help search UI is wired into this build yet'",
+        "apps/local-runtime/src tree contains no helpCenter / helpUiController / contextualHelp import",
+        "old affirmative claims ('paste it into Help search', 'locale filter', Arabic equivalents) absent from the whole help source"
+      ],
+      "verifiedBy": "v10-h03-help-reaudit.test.js F-002 re-audit test"
+    },
+    {
+      "id": "F-003",
+      "severity": "high",
+      "status": "resolved",
+      "articleId": "backup-restore",
+      "title": "Staged live-profile restore described as absent / 'never over live data'",
+      "resolution": "en+ar restore and limits now document the separate Apply to live profile… commit (two confirmations), allow-listed profile files only, virtual snapshot entries refused, live SQLite database never overwritten (offline database restore stays separate), and keep the empty isolated-profile recommendation plus the honest manifest/per-file limits. Old 'never over live data' and 'not an in-place restore' wording is gone.",
+      "evidence": [
+        "backup-restore en restore: Apply to live profile…, two confirmations, allow-listed profile files, refuses virtual snapshot entries, never overwrites the live SQLite database",
+        "backup-restore ar restore: Apply to live profile…, بتأكيدين, ملفات البروفايل المسموح بها, قاعدة SQLite الحية",
+        "apps/local-runtime/src/v7ContextBackup.js commit target live, v7/backup/virtual-file-not-live, v7/backup/live-database-refused, livePathForLogical allow-list",
+        "apps/local-runtime/src/v3-client.js live apply handler has two confirmation dialogs"
+      ],
+      "verifiedBy": "v10-h03-help-reaudit.test.js F-003 re-audit test"
+    },
+    {
+      "id": "F-004",
+      "severity": "medium",
+      "status": "resolved",
+      "articleId": "goal-create-verify, model-discovery, workspace-create",
+      "title": "7 runtime error codes had no help.errorCodes lookup row",
+      "resolution": "All seven rows were added (53 → 60) with article/anchor and en+ar summaries: goals/approval-required, goals/checkpoint-unmet, goals/incomplete, goals/no-criteria, goals/predecessor-incomplete → goal-create-verify#complete; models/not-found → model-discovery#recovery; workspace/invalid-input → workspace-create#guards. helpForError resolves each in en+ar and no code-like prose token is unmapped.",
+      "evidence": [
+        "docs/help/shall-help.v1.json errorCodes 53 → 60",
+        "helpForError(index, code, 'en'|'ar') returns articleId/anchor/summary for all seven",
+        "all 60 mapped codes exist in runtime source and resolve",
+        "code-like prose token scan over the 218 sections returns 0 unmapped"
+      ],
+      "verifiedBy": "v10-h03-help-reaudit.test.js F-004 re-audit test"
+    },
+    {
+      "id": "F-005",
+      "severity": "medium",
+      "status": "resolved",
+      "articleId": "inventory.actions",
+      "title": "API-only inventory actions looked like clickable UI",
+      "resolution": "knowledge.create, knowledge.verify, plugin.update, workspace.create, workspace.delete, goal.verify and automation.create now carry apiOnly:true plus an API-only note and API-scoped labels ending (API). automation.create is 'Schedule prompt for later (API)' pointing at POST /api/v1/prompts with scheduledFor (one-time), not the non-existent New automation button. The five absent UI control labels are still not button text in the v3 client.",
+      "evidence": [
+        "inventory.actions: exactly the seven rows have apiOnly true and API-only notes with /api/v1/ routes",
+        "automation.create note mentions POST /api/v1/prompts, scheduledFor, and 'no New automation button'",
+        "v3 client has no '>Add knowledge<', '>Update plugin<', '>New automation<', '>Verify criterion<' or '>Delete workspace<' button text"
+      ],
+      "verifiedBy": "v10-h03-help-reaudit.test.js F-005 re-audit test"
+    },
+    {
+      "id": "F-007",
+      "severity": "medium",
+      "status": "resolved",
+      "articleId": "full-admin-access",
+      "title": "revoke-all listed beside client controls although only API exists",
+      "resolution": "full-admin-access en+ar revoke now say the all-grants path is API-only POST /api/v1/permissions/revoke-all (owner-only) and there is no revoke-all button in the client; the UI paths remain the Settings Permissions card (Revoke access) and the composer.",
+      "evidence": [
+        "full-admin-access en revoke: API-only + POST /api/v1/permissions/revoke-all + owner-only + no revoke-all button in the client",
+        "full-admin-access ar revoke: API فقط + POST /api/v1/permissions/revoke-all + للمالك فقط + مفيش زر revoke-all",
+        "apps/local-runtime/src/app.js defines app.post('/api/v1/permissions/revoke-all', ...)"
+      ],
+      "verifiedBy": "v10-h03-help-reaudit.test.js F-007 re-audit test"
+    },
+    {
+      "id": "F-008",
+      "severity": "low",
+      "status": "resolved",
+      "articleId": "multiple",
+      "title": "Exact UI label drift",
+      "resolution": "Old drift strings are gone: V7 Data and Memory, Mission title, Baseline/current/target, Skip next without ellipsis, 'Cancellation requested — check the row again', 'Settings, trusted devices'. Corrected labels exist in the decoded v3 client source: V7 Data & Memory, Baseline / Current state / Target state, Skip next…, Cancellation requested., Remote Control → Trusted devices, Revoke device…, Apply to live profile….",
+      "evidence": [
+        "docs/help/shall-help.v1.json has 0 instances of the old drift strings",
+        "decoded v3-client.js + v3-shell.js contain each corrected label",
+        "help contains Remote Control → Trusted devices and Revoke device…"
+      ],
+      "verifiedBy": "v10-h03-help-reaudit.test.js F-008 re-audit test"
+    },
+    {
+      "id": "F-006",
+      "severity": "medium",
+      "status": "open",
+      "articleId": "inventory / coverage gate",
+      "title": "27/27 screen coverage is relative to a curated 27-row inventory",
+      "detail": "VIEW_META declares 47 views; 22 still have no inventory row after code-files→files and game-*→game aliasing (code-changes, code-tests, intelligence, reality, autopilot, handoffs, specs, graph, challenger, templates, modelevolution, variants, synthetic, outcomes, market, design, previews, compute, commercial, objectives, verify, traceability). backup-recovery still has the non-shipped label 'Backup & recovery'; app-launch is a docs screen. w315 did not address this. Do not read 27/27 as exhaustive H03 coverage.",
+      "remedy": "Expand the inventory from real VIEW_META/settings surfaces or state it is inventory-relative; fix the backup-recovery label; map views in risk order."
+    },
+    {
+      "id": "F-009",
+      "severity": "low",
+      "status": "open",
+      "articleId": "remote-device-loss",
+      "title": "Legacy pairing flow only; 'no rate limiter yet' unscoped",
+      "detail": "remote-device-loss pairing/limits still describe the legacy 8-character/15-minute /pair?code= flow and say there is no rate limiter yet, while the V7 Settings → Remote Control pairing-challenge subsystem (/api/v1/remote-control/pairings, pairingTtlMs default 5 min, claim/command rate limits) exists and is undocumented. Statements are true only for the legacy flow. w315 did not address this.",
+      "remedy": "Name which pairing subsystem each sentence describes; document the V7 pairing challenge flow and limits; scope the rate-limiter sentence."
+    },
+    {
+      "id": "F-010",
+      "severity": "warning",
+      "status": "open",
+      "articleId": "H03 coverage scope",
+      "title": "Capability-family help coverage gaps remain (no false claim)",
+      "detail": "Help still never mentions Agent Studio, V9 device enrollment / Add Device, Widgets, WhatsApp, Night Shift, Auto Team / routing-team UI, install/update/migration/identity flows and the remaining F-006 views. These are coverage gaps, not content errors; every one is absent rather than claimed working. w315 did not address this.",
+      "remedy": "Add articles/mappings in risk order when those surfaces ship; keep absence (never claim working); record as pending coverage."
+    },
+    {
+      "id": "R-001",
+      "severity": "low",
+      "status": "open",
+      "articleId": "automations-and-schedules",
+      "title": "User-facing schedules text cites internal workstream token w232 (both locales)",
+      "detail": "The repaired schedules paragraph says 'A schedule executor exists (w232)' and the Arabic copy also contains (w232). It is accuracy-neutral but an internal reference in reader-facing help.",
+      "remedy": "Prefer 'the schedule executor' without the internal workstream id in a later content polish."
+    },
+    {
+      "id": "R-002",
+      "severity": "low",
+      "status": "open",
+      "articleId": "backup-restore / flags",
+      "title": "Disabled 'In-place restore and rollback' flag label is narrower than the new live-profile apply wording",
+      "detail": "After F-003 the article documents Apply to live profile… writing allow-listed profile files live. The separate flag id backup-restore-in-place still has the label 'In-place restore and rollback' with status disabled. It can be read as a blanket in-place denial, though the article's limits explain no live DB overwrite and no automatic rollback. Wording ambiguity only; the article text and source agree.",
+      "remedy": "Clarify the flag label as 'Full in-place database restore and automatic rollback' or similar; it is not a blocking accuracy defect."
+    }
+  ],
+  "benchmark": {
+    "engine": "packages/shall-product/src/helpCenter.js searchHelp/benchmarkHelp",
+    "command": "node --input-type=module -e \"buildHelpIndex(HELP); benchmarkHelp(index, HELP.benchmark.queries, {limit:5, iterations:1, measureLatency:false})\"",
+    "limit": 5,
+    "total": 262,
+    "top1Hit": 262,
+    "top3Hit": 262,
+    "top1Rate": 1,
+    "top3Rate": 1,
+    "misses": 0,
+    "criticalTotal": 30,
+    "criticalTop1Hit": 30,
+    "criticalAllTop1Hit": true,
+    "byLocale": {
+      "en": { "total": 130, "top1Hit": 130, "top3Hit": 130, "criticalTotal": 16, "criticalTop1Hit": 16 },
+      "ar": { "total": 132, "top1Hit": 132, "top3Hit": 132, "criticalTotal": 14, "criticalTop1Hit": 14 }
+    },
+    "reviewed": false,
+    "reviewedBy": null,
+    "reviewedAt": null,
+    "status": "provisional-fixture-benchmark",
+    "note": "Rerun by w321 through the actual helpCenter searchHelp; provisional, not independent review. w308's earlier benchmark evidence is referenced, not replaced."
+  },
+  "coverage": {
+    "fn": "checkHelpCoverage(HELP, { now: '2026-12-23T00:00:00Z' })",
+    "ok": false,
+    "failures": 18,
+    "byCode": { "missing-critical-verification": 18 },
+    "articlesTotal": 23,
+    "articlesCritical": 18,
+    "articlesFullyLocalized": 23,
+    "screensTotal": 27,
+    "screensMapped": 27,
+    "actionsTotal": 80,
+    "actionsMapped": 80,
+    "errorCodes": 60,
+    "flags": 20,
+    "note": "RED only for the 18 critical articles pending independent review; screens 27/27 and actions 80/80 are mapped relative to the curated inventory (see F-006)."
+  },
+  "qualityAudit": {
+    "fn": "auditHelpQuality(HELP, { now: '2026-12-23T00:00:00Z' })",
+    "ok": false,
+    "findings": 37,
+    "criticalGateFailures": 36,
+    "byCode": { "missing-critical-verification": 18, "critical-review-missing": 18, "benchmark-unreviewed": 1 },
+    "byDimension": { "review": 36, "benchmark": 1 },
+    "contentFindings": 0,
+    "rtlFindings": 0,
+    "accessibilityFindings": 0,
+    "capabilityFindings": 0,
+    "note": "After SW-315 only review/benchmark gates remain; audit stays RED until independent review exists."
+  },
+  "scan": {
+    "localizedSectionsScanned": 218,
+    "sectionsPerLocale": { "en": 109, "ar": 109 },
+    "secrets": 0,
+    "placeholders": 0,
+    "untranslated": 0,
+    "realData": 0,
+    "availabilityFalseClaims": 0,
+    "secretRules": ["private-key", "aws-access-key", "github-token", "slack-token", "google-api-key", "openai-style-key", "bearer-token", "email", "url", "absolute-path", "windows-path", "long-hex"],
+    "restrictedTerms": ["Kiorly", "patient", "Clinic", "Ahmed", "Aesthetics", "iCloud"],
+    "placeholderRules": ["TODO", "TBD", "FIXME", "lorem ipsum", "placeholder", "coming soon", "TBA", "N/A", "U+FFFD"],
+    "onlyLoopbackAddresses": ["127.0.0.1"],
+    "availabilityChecks": [
+      "old F-001 false schedule-executor wording absent (en+ar)",
+      "Steer still unavailable in runtime source + flags + inventory + both locales",
+      "no Agent Studio / V9 / Widget / WhatsApp / Add Device / device enrollment / Night Shift / Auto Team claim"
+    ],
+    "note": "Static lexical/structural scan of all 218 localized sections plus the full JSON text; not a human semantic proof. Secrets/real-data counts are findings, not a penetration test."
+  },
+  "uiCopyPending": {
+    "status": "pending",
+    "countedAsDocsAccuracyDefect": false,
+    "worker": "w317-ui-copy",
+    "branch": "swarm/v10-h03-ui-copy-accuracy",
+    "worktree": ".worktrees/worker-317-ui-copy",
+    "observedBase": "ee102f632ac1cb74d892ca4beed21ad5937a06b7",
+    "file": "apps/local-runtime/src/v3-client.js",
+    "staleLines": [17359, 17439, 17449],
+    "detail": "v3-client.js still carries the stale schedule-executor copy ('does not execute schedule runs in this slice', 'no executor here', 'This API has no executor ... nothing here dispatches a prompt') plus older live-restore wording. w317 has uncommitted edits in its own worktree to correct this; they are NOT in this branch and were not copied or edited here. This is UI copy only; the help source docs claims are accurate. Re-run this re-audit after w317 lands."
+  },
+  "tests": {
+    "reaudit": {
+      "command": "node --test apps/local-runtime/test/v10-h03-help-reaudit.test.js",
+      "status": "pass",
+      "node": "v24.15.0",
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 6257.748833,
+      "exitCode": 0
+    },
+    "fullSuite": {
+      "command": "node --test apps/local-runtime/test/*.test.js packages/*/test/*.test.js",
+      "status": "pass",
+      "tests": 3096,
+      "pass": 3047,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 49,
+      "durationMs": 171407.43525,
+      "exitCode": 0,
+      "note": "includes the new v10-h03-help-reaudit.test.js (20 tests); skips are pre-existing opt-in/uninitialized tests"
+    },
+    "secretScan": {
+      "command": "node scripts/secret-scan.mjs",
+      "status": "pass",
+      "trackedTextFiles": 1496,
+      "findings": 0
+    }
+  },
+  "limits": [
+    "Static source read only: no browser/UI crawl, no live provider/OAuth/Ollama/remote-device/network test, no packaged or signed-app proof.",
+    "NOT independent review: the 18 critical articles stay verifiedAt=null, verifiedBaseline=null, reviewQueue pending-independent-review, benchmark reviewed=false; this audit flips no review flag and certifies no GO verdict.",
+    "Coverage 27/27 screens and 80/80 actions are relative to the curated 27-row inventory (F-006: 22 VIEW_META views unmapped); do not treat them as exhaustive H03 coverage.",
+    "Benchmark 262/262 is the fixture query set via helpCenter.searchHelp in-process; it is provisional and unreviewed, not a packaged latency or independent-review claim.",
+    "Secret/placeholder/real-data/untranslated/availability checks are deterministic lexical/structural heuristics over the 218 sections and full JSON text, not a semantic proof of every claim.",
+    "F-006/F-009/F-010 remain open at their w309 severities plus two new low observations; they are recorded, not silently closed.",
+    "The w309 audit docs/evidence live only on branch swarm/v10-h03-h07-help-accuracy-audit (d2b6f4b) and are not merged into this base; they were read as reference via git objects, not copied."
+  ]
+}
