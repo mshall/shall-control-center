@@ -58,6 +58,12 @@ import { createV7LifecycleRuntime, v7LifecycleErrorStatus, V7LifecycleError, lif
 import { createV7LifecycleIntegration, v7IntegrationErrorStatus, LifecycleIntegrationError } from './lifecycleIntegration.js';
 import { createV7EgressRuntime } from './egressRuntime.js';
 import { createV7ExecutionPolicyRuntime } from './executionPolicyRuntime.js';
+// V7.1 P0-09 stop / pause / drain / cancel / emergency runtime ledger. Durable
+// v7.stopControl.state.v1 (workforce_settings, no migration) + DB claim gate.
+import {
+  createV7StopControlRuntime, v7StopControlErrorStatus,
+  V7_STOP_CONTROL_EMERGENCY_IDEMPOTENCY_PREFIX,
+} from './stopControlRuntime.js';
 // V7.1 P0-02: ONE execution boundary facade composing policy + spending +
 // egress with a single classification/destination snapshot and one decision.
 import { createExecutionBoundaryFacade } from './executionBoundaryFacade.js';
@@ -6494,6 +6500,25 @@ export function createApp({
     ...schedulerRestOptions,
   });
   // -------------------------------------------------------------------------
+  // V7.1 P0-09 — stop / pause / drain / cancel / emergency runtime ledger.
+  // ONE workforce_settings row v7.stopControl.state.v1 (sha256 tamper-evident,
+  // no migration) owned by the pure StopControlController; an additive
+  // stop_control_gates projection + prompt_runs triggers block claims in the
+  // unmodified DurablePromptScheduler. Tasks are registered/outcomes reported
+  // by the scheduler worker wrapper below; cancel signals are cooperative
+  // scheduler.cancel() calls (no OS process kill). Admission also consults the
+  // existing EmergencyControlService stop flag (one hold, never two).
+  // -------------------------------------------------------------------------
+  const v7StopControl = createV7StopControlRuntime({
+    db,
+    now: () => (typeof v7Now === 'function' ? v7Now() : Date.now()),
+    ownerUserId: bootstrap.owner.id,
+    ownerAccountId: () => authInstanceOwnerAccountId(),
+    authGateEnabled: () => authRouteGateEnabled,
+    scheduler,
+    emergencyControl,
+  });
+  // -------------------------------------------------------------------------
   // V7.1 P0-01 — prompt queue use cases (extracted from this closure).
   // app.js remains the composition root: it builds the queue use cases once
   // with explicit dependencies and keeps HTTP/auth adapters around them.
@@ -6941,6 +6966,10 @@ export function createApp({
   // Outermost wrapper: a linked prompt of a stopped/expired session is refused
   // before it starts and a real prompt outcome is reported to the controller.
   scheduler.worker = nightShiftExecutor.wrapWorker(scheduler.worker);
+  // V7.1 P0-09: outermost scheduler worker wrapper. Every claimed prompt is
+  // admission-checked, registered as an active stop-control task and its real
+  // outcome reported. Cooperative abort/cancel only — never a process kill.
+  scheduler.worker = v7StopControl.wrapPromptWorker(scheduler.worker);
 
   // V7 D3 — owner-managed mobile remote control (remoteControl pure core).
   // The pure module is in-memory; v7RemoteRuntime journals every state change
@@ -8499,6 +8528,169 @@ export function createApp({
     catch (error) { return c.json({ error: error?.message ?? 'boundary status failed', code: error?.code ?? 'execution_boundary/status_failed' }, 500); }
   });
 
+  // ---- V7.1 P0-09 stop / pause / drain / cancel / emergency runtime ---------
+  // Strictly instance-owner-only: the central auth gate answers 401 for a
+  // signed-out caller and 403 authz/route-not-wired for a signed-in non-owner;
+  // the handlers below re-derive the owner from the session (never a body
+  // field). Tampered durable state answers 503 and admission fails closed.
+  const v7StopActor = (c) => {
+    const authContext = c.get('authContext') ?? null;
+    if (authContext && !authIsInstanceOwner(authContext)) return null;
+    return {
+      userId: authContext?.principal?.userId ?? bootstrap.owner.id,
+      accountId: authContext?.principal?.accountId ?? null,
+    };
+  };
+  const v7StopDenyOwner = (c) => c.json({ error: 'instance owner required', code: 'authz/route-not-wired' }, 403);
+  const v7StopError = (c, error) => {
+    const code = typeof error?.code === 'string' ? error.code : 'stop-control/error';
+    return c.json({
+      error: error?.message ?? 'stop control error',
+      code,
+      ...(error?.details && typeof error.details === 'object' && Object.keys(error.details).length
+        ? { details: error.details } : {}),
+      ...(code === 'stop_control/state_corrupt' ? { corrupt: true } : {}),
+    }, v7StopControlErrorStatus(error));
+  };
+  // The linked emergency stop flag (EmergencyControlService) needs a DB-derived
+  // authorization context. With auth configured that is the owner session;
+  // with auth unconfigured we mint the same short-lived first-party bootstrap
+  // owner session the /api/v1/emergency routes use and revoke it in `finally`.
+  const v7StopWithContext = async (c, handler) => {
+    let mintedSessionId = null;
+    try {
+      let context = c.get('authContext') ?? null;
+      if (!context) {
+        if (authRouteGateEnabled) return { ok: false, status: 401, code: 'emergency/context-required' };
+        const minted = accountMigration.createSessionForUser({
+          userId: bootstrap.owner.id, idleTtlMs: 300_000, absoluteTtlMs: 300_000,
+        });
+        mintedSessionId = minted.sessionId;
+        context = principalAuthz.resolveSession(minted.token);
+      }
+      return { ok: true, value: await handler(context) };
+    } finally {
+      if (mintedSessionId) {
+        try { accountMigration.revokeSession({ sessionId: mintedSessionId, reason: 'stop-control-emergency-bridge' }); }
+        catch { /* best-effort cleanup; the token was never exposed */ }
+      }
+    }
+  };
+  // ONE linked legacy emergency stop per stop-control emergency barrier. The
+  // idempotency key binds the ledger barrier to the existing stop flag, so a
+  // repeated request returns the same stop: the barrier and the existing
+  // freeze are one hold, not two independent holds.
+  const v7StopEnsureLegacyEmergency = async (c, barrierId, reason) => {
+    const out = await v7StopWithContext(c, async (context) => {
+      const accountId = context.principal?.accountId;
+      if (!accountId) throw new Error('no authenticated owner account for the linked emergency stop');
+      const report = emergencyControl.requestStop({
+        context,
+        control: 'stop_all_managed_execution',
+        scope: { type: 'account', id: accountId },
+        reason: typeof reason === 'string' && reason.trim() ? reason.trim() : `stop-control emergency barrier ${barrierId}`,
+        idempotencyKey: `${V7_STOP_CONTROL_EMERGENCY_IDEMPOTENCY_PREFIX}${barrierId}`,
+      });
+      return {
+        stopId: report.stopId, control: report.control, scope: report.scope,
+        status: report.status, idempotent: report.idempotent === true,
+      };
+    });
+    if (!out.ok) return { error: 'an authenticated emergency context is required', code: out.code, status: out.status };
+    return out.value;
+  };
+  // Releasing the ledger barrier also releases the one emergency stop that was
+  // created for it. `force: true` is safe here because the stop-control ledger
+  // has already enforced its own (stricter) task + unresolved-effect blockers.
+  const v7StopResumeLegacyEmergencies = async (c, barrierIds, reason) => {
+    const resumed = []; const warnings = [];
+    if (!Array.isArray(barrierIds) || barrierIds.length === 0) return { resumed, warnings };
+    let out;
+    try {
+      out = await v7StopWithContext(c, async (context) => {
+        for (const barrierId of barrierIds) {
+          const key = `${V7_STOP_CONTROL_EMERGENCY_IDEMPOTENCY_PREFIX}${barrierId}`;
+          const row = db.prepare('SELECT id, status FROM emergency_stops WHERE idempotency_key = ?').get(key) ?? null;
+          if (!row || row.status === 'resumed') continue;
+          try {
+            emergencyControl.resumeStop({
+              context, stopId: row.id,
+              reason: typeof reason === 'string' && reason.trim() ? reason.trim() : 'stop-control barrier resumed',
+              force: true,
+            });
+            resumed.push(row.id);
+          } catch (error) {
+            warnings.push({ stopId: row.id, code: error?.code ?? 'emergency/resume-failed', message: error?.message ?? String(error) });
+          }
+        }
+        return true;
+      });
+    } catch (error) {
+      warnings.push({ code: error?.code ?? 'emergency/resume-failed', message: error?.message ?? String(error) });
+      return { resumed, warnings };
+    }
+    if (!out.ok) warnings.push({ code: out.code ?? 'emergency/context-required', message: 'an authenticated emergency context is required to release the linked emergency stop' });
+    return { resumed, warnings };
+  };
+
+  app.get('/api/v1/v7/stop-control/status', (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    try { return c.json(v7StopControl.status()); } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/request', async (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try {
+      const result = v7StopControl.requestStop({ ...parsed.body, actor: actor.userId });
+      let legacyEmergency = null;
+      if (result.barrier && result.barrier.kind === 'emergency' && result.barrierId) {
+        try { legacyEmergency = await v7StopEnsureLegacyEmergency(c, result.barrierId, parsed.body.reason); }
+        catch (error) {
+          legacyEmergency = { error: error?.message ?? 'linked emergency stop request failed', code: error?.code ?? 'emergency/error' };
+        }
+      }
+      return c.json({ ...result, legacyEmergency }, result.changed ? 201 : 200);
+    } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/ack', async (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7StopControl.recordAck(parsed.body)); } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/outcome', async (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7StopControl.reportOutcome(parsed.body)); } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/effect', async (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7StopControl.recordEffect(parsed.body)); } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/reconcile', async (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7StopControl.reconcileEffect(parsed.body, actor.userId)); } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/sweep', (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    try { return c.json(v7StopControl.sweep()); } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/preview-resume', async (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try { return c.json(v7StopControl.previewResume(parsed.body)); } catch (error) { return v7StopError(c, error); }
+  });
+  app.post('/api/v1/v7/stop-control/resume', async (c) => {
+    const actor = v7StopActor(c); if (!actor) return v7StopDenyOwner(c);
+    const parsed = await v7JsonBody(c); if (!parsed.ok) return v7BadBody(c);
+    try {
+      const result = v7StopControl.resume(parsed.body, actor.userId);
+      const legacy = await v7StopResumeLegacyEmergencies(c, result.releasedBarrierIds, parsed.body.reason);
+      return c.json({ ...result, legacyEmergency: legacy });
+    } catch (error) { return v7StopError(c, error); }
+  });
+
   // ---- C4 encrypted backup routes ------------------------------------------
   // Static paths are registered before '/backups/:id' so 'status', 'sources',
   // 'staging', 'security' and 'retention' can never be parsed as a backup id.
@@ -9773,7 +9965,7 @@ export function createApp({
   // promptQueuePresenter.js. promptQueueRoutes.js only validates/authorizes
   // the transport request and calls one operation. The central auth gate
   // still runs before every handler.
-  const promptQueueOperations = createPromptQueueOperations({
+  const promptQueueOperationsRaw = createPromptQueueOperations({
     repository: promptQueueRepository, queue: promptQueue, scheduler, goals, bootstrap,
     permissions, conversations, traceability, progress, promptRevisions, backlogs, moveWorkItem,
     v7Policy, v7Boundary, v7BoundaryFacadeOn, authIsInstanceOwner, principalAuthz, authzAccessibleIds,
@@ -9781,6 +9973,9 @@ export function createApp({
     pickConversationModel, createExecutionContext, persistExecutionContext, pushStep, renderMarkdownSafe,
     get enabledPluginTools() { return enabledPluginTools; },
   });
+  // V7.1 P0-09: admission wrappers for createPrompt/retryPrompt consult the
+  // stop-control ledger and the existing EmergencyControlService stop flag.
+  const promptQueueOperations = v7StopControl.wrapPromptQueueOperations(promptQueueOperationsRaw);
   registerPromptQueueRoutes(app, {
     promptQueueOperations, presenter: promptQueuePresenter,
     scopedProject, explicitProject, ownerIdForRequest, bootstrap,
@@ -15798,6 +15993,7 @@ self.addEventListener('fetch', (e) => {
     v7Egress,
     v7Policy,
     v7Boundary,
+    v7StopControl,
     v7Qualification,
     nightShiftExecutor,
     emergencyControl,
