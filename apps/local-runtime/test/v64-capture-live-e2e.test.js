@@ -43,7 +43,14 @@
 //     rows contain no path/name/digest/image metadata;
 //   - recipient B (real project write share) can preview the shared root in the
 //     UI, cannot change opt-in, read A's preview/audit or consent after the
-//     share is revoked; no clipboard/getDisplayMedia call was made.
+//     share is revoked (consent 404; the read share still lets the refresh GET
+//     answer 200 with the old `previewed` snapshot). The client now ignores that
+//     non-actionable snapshot: stale preview + Consent action are cleared and
+//     the honest unavailable/revoked explanation is shown; no
+//     clipboard/getDisplayMedia call was made;
+//   - the disabled primary Consent button (permission not-determined) renders
+//     a distinct neutral theme-token disabled state (cursor not-allowed) that
+//     differs from the enabled accent state (w144 polish).
 //
 // No owner environment/data is used: SHALL_* env is cleared for the duration,
 // a fresh mkdtemp data dir + temp SQLite file + temp repo + reserved loopback
@@ -242,9 +249,9 @@ test('V6.4 capture live E2E — real headless Chromium, temp runtime/SQLite thro
 
   const evidence = {
     kind: 'v64-capture-live-e2e',
-    worker: 'w136-capture-e2e',
-    branch: 'swarm/v64-capture-e2e',
-    base: '02c4c73',
+    worker: 'w144-capture-polish',
+    branch: 'swarm/v64-capture-polish',
+    base: '2717ceb',
     startedAt,
     finishedAt: null,
     ok: false,
@@ -910,6 +917,21 @@ test('V6.4 capture live E2E — real headless Chromium, temp runtime/SQLite thro
     await waitUiState(pageA, 'previewed');
     assert.equal(await pageA.locator('#v3-capture-consent').isEnabled(), false, 'consent is disabled until permission is satisfied');
     assert.equal(await pageA.locator('#v3-capture-permission-request').isVisible(), true);
+    // w144 polish: the disabled primary button must LOOK disabled (theme-token
+    // .btn.primary:disabled → neutral surface + muted text, not-allowed cursor).
+    const disabledConsentStyle = await pageA.locator('#v3-capture-consent').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        disabled: el.disabled,
+        cursor: cs.cursor,
+        backgroundColor: cs.backgroundColor,
+        color: cs.color,
+        borderColor: cs.borderColor,
+        opacity: cs.opacity,
+      };
+    });
+    assert.equal(disabledConsentStyle.disabled, true);
+    assert.equal(disabledConsentStyle.cursor, 'not-allowed', 'a disabled primary button shows the not-allowed cursor');
     await shot(pageA, 'v64-capture-live-e2e-screenshot-permission.png', '[data-capture-preview-box]');
 
     const shotRequestRes = await waitCapture(pageA,
@@ -936,6 +958,32 @@ test('V6.4 capture live E2E — real headless Chromium, temp runtime/SQLite thro
     await pageA.waitForFunction((digest) => document.querySelector('[data-capture-digest]')?.innerText === digest,
       shotGranted.previewDigest, { timeout: 15000 });
     assert.equal(await pageA.locator('#v3-capture-consent').isEnabled(), true, 'consent is enabled after the grant');
+    const enabledConsentStyle = await pageA.locator('#v3-capture-consent').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { cursor: cs.cursor, backgroundColor: cs.backgroundColor, color: cs.color, borderColor: cs.borderColor, opacity: cs.opacity };
+    });
+    assert.notEqual(enabledConsentStyle.backgroundColor, disabledConsentStyle.backgroundColor,
+      'the enabled accent primary and the disabled neutral primary are visually distinct');
+    assert.notEqual(enabledConsentStyle.cursor, 'not-allowed', 'the enabled Consent button no longer looks disabled');
+    evidence.checks.disabledPrimaryAffordance = {
+      button: '#v3-capture-consent',
+      disabled: {
+        cursor: disabledConsentStyle.cursor,
+        backgroundColor: disabledConsentStyle.backgroundColor,
+        color: disabledConsentStyle.color,
+        borderColor: disabledConsentStyle.borderColor,
+        opacity: disabledConsentStyle.opacity,
+      },
+      enabled: {
+        cursor: enabledConsentStyle.cursor,
+        backgroundColor: enabledConsentStyle.backgroundColor,
+        color: enabledConsentStyle.color,
+        borderColor: enabledConsentStyle.borderColor,
+        opacity: enabledConsentStyle.opacity,
+      },
+      backgroundsDiffer: enabledConsentStyle.backgroundColor !== disabledConsentStyle.backgroundColor,
+      disabledCursorNotAllowed: disabledConsentStyle.cursor === 'not-allowed',
+    };
     await shot(pageA, 'v64-capture-live-e2e-screenshot-ready.png', '[data-capture-preview-box]');
 
     const shotConsentRes = await waitCapture(pageA,
@@ -1255,24 +1303,50 @@ test('V6.4 capture live E2E — real headless Chromium, temp runtime/SQLite thro
       `/api/v1/shares/${encodeURIComponent(shareId)}/revoke`, { cookie: ownerApi.cookie, body: {} });
     assert.equal(revokeShareRes.status, 200, await revokeShareRes.clone().text());
     // B clicks the still-visible Consent button after the share is gone: the
-    // server refuses (404, opaque), the UI shows the error — and the old
-    // preview snapshot stays rendered (refresh GET is 404), which is recorded
-    // as an honest-UI observation without changing product code.
+    // server refuses (404, opaque) and the follow-up preview GET answers 200
+    // because B still has workspace READ — it echoes the old `previewed`
+    // snapshot. w144 polish: the stale snapshot is cleared — no old `previewed`
+    // badge, no Consent button — and the alert says the preview is no longer
+    // available (access may have been revoked or it expired) next to the
+    // server code. After an unavailable action the client only accepts a
+    // refreshed snapshot when its state is closed.
+    const bRefreshAfterRevokePromise = pageB.waitForResponse((res) => {
+      try {
+        const u = new URL(res.url());
+        return res.request().method() === 'GET' && u.pathname === `/api/v1/capture/previews/${bPreview.previewId}`;
+      } catch { return false; }
+    }, { timeout: 20000 });
     const bConsentAfterRevoke = await waitCapture(pageB,
       (url, method) => url.pathname === `/api/v1/capture/previews/${bPreview.previewId}/consent` && method === 'POST',
       async () => { await pageB.locator('#v3-capture-consent').click(); });
     assert.equal(bConsentAfterRevoke.status, 404, 'share revocation blocks consent before any dispatch');
     assert.equal(bConsentAfterRevoke.responseBody.code, 'capture/not-found');
     assert.deepEqual(bConsentAfterRevoke.requestBody, { digest: bPreview.previewDigest, confirm: true });
+    const bRefreshAfterRevoke = await bRefreshAfterRevokePromise;
+    // The project WRITE share is gone (consent 404) but B keeps the workspace
+    // READ share, so the preview GET itself still answers 200 with the old
+    // non-closed snapshot. That is exactly the stale state the UI must ignore.
+    assert.equal(bRefreshAfterRevoke.status(), 200, 'the read share still lets the refresh GET succeed');
+    const bRefreshAfterRevokeBody = await bRefreshAfterRevoke.json();
+    assert.equal(bRefreshAfterRevokeBody.state, 'previewed', 'the readable snapshot is still not actionable (write share is gone)');
     await pageB.waitForSelector('[data-capture-error]', { state: 'visible', timeout: 15000 });
+    await pageB.waitForFunction(() => !document.querySelector('[data-capture-state]')
+      && !document.querySelector('#v3-capture-consent')
+      && Boolean(document.querySelector('[data-capture-empty]')), null, { timeout: 15000 });
     const bConsentAfterRevokeError = (await pageB.locator('[data-capture-error]').innerText()).trim();
     assert.match(bConsentAfterRevokeError, /capture\/not-found/);
-    await pageB.waitForTimeout(250);
+    assert.match(bConsentAfterRevokeError, /no longer available/i);
+    assert.match(bConsentAfterRevokeError, /access may have been revoked/i);
+    await pageB.waitForTimeout(150);
     const bUiAfterRevoke = await pageB.evaluate(() => ({
       errorText: (document.querySelector('[data-capture-error]')?.innerText || '').trim(),
       stateBadge: document.querySelector('[data-capture-state]')?.getAttribute('data-capture-state') || null,
       consentButtonStillRendered: Boolean(document.querySelector('#v3-capture-consent')),
+      previewEmptyShown: Boolean(document.querySelector('[data-capture-empty]')),
     }));
+    assert.equal(bUiAfterRevoke.stateBadge, null, 'the stale previewed badge is gone after the refused consent + refresh');
+    assert.equal(bUiAfterRevoke.consentButtonStillRendered, false, 'the stale Consent button is gone after the refused consent + refresh');
+    assert.equal(bUiAfterRevoke.previewEmptyShown, true, 'the preview box is back to its honest empty state');
     await shot(pageB, 'v64-capture-live-e2e-recipient-revoked.png', '[data-capture-preview-box]');
 
     const bPreviewAfterRevoke = await contextB.request.post(`${base}/api/v1/capture/finder/preview`, {
@@ -1295,10 +1369,14 @@ test('V6.4 capture live E2E — real headless Chromium, temp runtime/SQLite thro
       recipientUiConsentAfterShareRevoke: {
         status: bConsentAfterRevoke.status,
         code: bConsentAfterRevoke.responseBody.code,
+        refreshGetStatus: bRefreshAfterRevoke.status(),
+        refreshGetState: bRefreshAfterRevokeBody.state,
         errorShown: true,
-        errorText: bConsentAfterRevokeError.replace(/[\r\n]+/g, ' ').slice(0, 240),
-        stateBadgeStillRendered: bUiAfterRevoke.stateBadge,
-        consentButtonStillRendered: bUiAfterRevoke.consentButtonStillRendered,
+        errorText: bConsentAfterRevokeError.replace(/[\r\n]+/g, ' ').slice(0, 320),
+        stateBadgeCleared: bUiAfterRevoke.stateBadge === null,
+        consentButtonRemoved: !bUiAfterRevoke.consentButtonStillRendered,
+        previewEmptyShown: bUiAfterRevoke.previewEmptyShown,
+        unavailableNoteShown: /no longer available/i.test(bConsentAfterRevokeError),
       },
     };
 

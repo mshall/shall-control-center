@@ -1,14 +1,14 @@
 {
   "kind": "v64-capture-live-e2e",
-  "worker": "w136-capture-e2e",
-  "branch": "swarm/v64-capture-e2e",
-  "base": "02c4c73",
-  "startedAt": "2026-12-22T04:50:43.287Z",
-  "finishedAt": "2026-12-22T04:50:50.383Z",
+  "worker": "w144-capture-polish",
+  "branch": "swarm/v64-capture-polish",
+  "base": "2717ceb",
+  "startedAt": "2026-12-22T05:39:19.807Z",
+  "finishedAt": "2026-12-22T05:39:29.910Z",
   "ok": true,
   "browser": "161.0.8219.4",
   "runtime": {
-    "port": 61569,
+    "port": 60700,
     "db": "temp SQLite file (real migrations through 0065)",
     "dataDirIsTemp": true,
     "migrationsHead": "0065_v64_ownership_columns",
@@ -17,8 +17,8 @@
   "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1)",
   "accounts": {
     "ownerA": {
-      "accountId": "acc_u_a538aed1a0ce7a4c",
-      "userId": "u_a538aed1a0ce7a4c",
+      "accountId": "acc_u_3784133629e64faf",
+      "userId": "u_3784133629e64faf",
       "displayName": "W136 Capture Owner"
     },
     "recipientB": {
@@ -30,14 +30,14 @@
   "fixture": {
     "project": "W136 Capture Live Project",
     "destination": "imports/w136-capture-notes.txt",
-    "projectId": "p_54f4069b",
-    "workspaceId": "w_c118dacc15fe68c6",
+    "projectId": "p_b6413903",
+    "workspaceId": "w_19e0bfc73f4a717e",
     "repoPathRecords": {
       "projectsRepoPath": true,
       "repositoriesLocalPath": true
     },
-    "shareId": "share_bb754fc55e689c81cb",
-    "workspaceShareId": "share_acbffc3c375e11cadd",
+    "shareId": "share_488b27451bd6c4bc0b",
+    "workspaceShareId": "share_90535436df1ffe955f",
     "shareActions": {
       "project": [
         "write"
@@ -149,12 +149,31 @@
       "code": "capture/origin-not-allowed",
       "shownInUi": true
     },
+    "disabledPrimaryAffordance": {
+      "button": "#v3-capture-consent",
+      "disabled": {
+        "cursor": "not-allowed",
+        "backgroundColor": "rgb(238, 232, 221)",
+        "color": "rgb(107, 96, 85)",
+        "borderColor": "rgb(226, 216, 201)",
+        "opacity": "1"
+      },
+      "enabled": {
+        "cursor": "pointer",
+        "backgroundColor": "rgb(150, 61, 30)",
+        "color": "rgb(255, 250, 245)",
+        "borderColor": "rgb(150, 61, 30)",
+        "opacity": "1"
+      },
+      "backgroundsDiffer": true,
+      "disabledCursorNotAllowed": true
+    },
     "screenshotFlow": {
       "foreignOrigin": {
         "code": "capture/origin-not-allowed",
         "status": 400
       },
-      "allowedOrigin": "http://127.0.0.1:61569",
+      "allowedOrigin": "http://127.0.0.1:60700",
       "preview": {
         "state": "previewed",
         "permissionState": "not-determined",
@@ -270,10 +289,14 @@
       "recipientUiConsentAfterShareRevoke": {
         "status": 404,
         "code": "capture/not-found",
+        "refreshGetStatus": 200,
+        "refreshGetState": "previewed",
         "errorShown": true,
-        "errorText": "capture preview not found [capture/not-found]",
-        "stateBadgeStillRendered": "previewed",
-        "consentButtonStillRendered": true
+        "errorText": "capture preview not found [capture/not-found] This preview is no longer available — access may have been revoked or the preview expired. Request a new preview.",
+        "stateBadgeCleared": true,
+        "consentButtonRemoved": true,
+        "previewEmptyShown": true,
+        "unavailableNoteShown": true
       }
     },
     "auditSinkDb": {
@@ -323,31 +346,23 @@
         "httpErrors": [
           "400 POST /api/v1/capture/finder/preview",
           "400 POST /api/v1/capture/screenshots/preview",
-          "403 POST /api/v1/capture/previews/cp_ebfafcc7e40247088149/consent",
-          "403 POST /api/v1/capture/previews/cp_b61e2a6e41274b6ebb68/consent",
-          "403 POST /api/v1/capture/previews/cp_6880cdaf59cf4cca8b62/consent"
+          "403 POST /api/v1/capture/previews/cp_a25ff636b7b6472e8ff8/consent",
+          "403 POST /api/v1/capture/previews/cp_47e7d617356544159f0e/consent",
+          "403 POST /api/v1/capture/previews/cp_44ac074ad4994ab7b850/consent"
         ],
-        "requestFailures": [
-          "GET /api/v1/workspaces net::ERR_ABORTED"
-        ]
+        "requestFailures": []
       },
       "recipient": {
-        "consoleErrors": 9,
+        "consoleErrors": 3,
         "pageErrors": 0,
         "captureHttpErrors": [
-          "404 POST /api/v1/capture/previews/cp_8ebbdd184de44a9e88af/consent"
+          "404 POST /api/v1/capture/previews/cp_25560c96005247989105/consent"
         ],
         "otherHttpErrors": [
-          "403 GET /api/v1/models",
-          "403 GET /api/v1/workforce/roles",
-          "403 GET /api/v1/models",
-          "403 GET /api/v1/workforce/roles",
-          "403 GET /api/v1/inbox",
-          "403 GET /api/v1/plugins/adapters/status",
           "403 GET /api/v1/auth/migration/status",
           "403 GET /api/v1/updates/status"
         ],
-        "otherHttpErrorCount": 8,
+        "otherHttpErrorCount": 2,
         "requestFailures": []
       }
     }
