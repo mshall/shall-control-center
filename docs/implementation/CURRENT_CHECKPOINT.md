@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-275 — Round 77: Dock pin target observed corrected; real OAuth env still unset
+
+**Status: goal round 77; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock click unobserved.**
+
+- Read-only Dock plist now has persistent-apps entry com.shall.controlcenter.personal → ~/Applications/Shall Control Center.app; old Chrome-app shortcut bundle no longer present (com.google.Chrome normal app separately). Actual click/Cmd+Q-wait not observed; D02 remains Partial but no longer blocked on manual re-pin target. Env names checked presence-only: real Google client/secret/redirect, update roots, plugin flows, capture origins all unset; external blockers still require owner inputs. No code changes this round; last full suite 1936/1910/26 at 6c660c5; installed apps code 6c660c5 healthy 3995/3996.
+
 ## CP-2026-12-22-274 — Round 76: registers, final DMG and 24-gate opt-in sweep at 6c660c5; 1936 tests
 
 **Status: goal round 76; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
