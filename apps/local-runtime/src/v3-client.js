@@ -4352,6 +4352,11 @@ function recordPluginOperation(pluginId, actionId, result) {
     at: new Date().toISOString(),
     remedy: error && error.remedy ? String(error.remedy) : null,
   };
+  // The health center needs the last SUCCESS and the latest failure as two
+  // independent facts: a later failure must not erase the last good result.
+  if (!error && typeof pluginHealthLastSuccess !== 'undefined' && pluginHealthLastSuccess) {
+    pluginHealthLastSuccess[pluginId] = { ...pluginLastOperations[pluginId] };
+  }
 }
 
 function loadPluginExplorer({ force = false } = {}) {
@@ -4391,7 +4396,7 @@ function pluginExplorerUpdated() {
   syncToolsScope();
   renderToolsPickerHost();
   if (state.view === 'plugins' && pluginDiscoverAvailable()) {
-    if (pluginsTab === 'installed') renderPluginsView(); else paintDiscoverHost();
+    if (pluginsTab === 'installed' || pluginsTab === 'health') renderPluginsView(); else paintDiscoverHost();
   }
   // V6.5 settings UX: the Settings → Plugins catalog list and capability rows
   // reuse the same explorer data; repaint only their containers (never a full
@@ -4448,11 +4453,12 @@ function paintDiscoverHost() {
 }
 
 function pluginsTabsHtml() {
-  const tab = pluginsTab === 'installed' ? 'installed' : pluginsTab === 'connections' ? 'connections' : 'discover';
+  const tab = pluginsTab === 'installed' ? 'installed' : pluginsTab === 'connections' ? 'connections' : pluginsTab === 'health' ? 'health' : 'discover';
   const installed = (state.plugins || []).length;
   const connected = pluginConnectionConnectedCount();
   return `<div class="plugins-tabs" role="tablist" aria-label="Plugins sections">
     <button type="button" role="tab" class="btn ${tab === 'discover' ? 'primary' : 'ghost'}" data-plugin-tab="discover" aria-selected="${tab === 'discover' ? 'true' : 'false'}">Discover</button>
+    <button type="button" role="tab" class="btn ${tab === 'health' ? 'primary' : 'ghost'}" data-plugin-tab="health" aria-selected="${tab === 'health' ? 'true' : 'false'}">Health Center</button>
     <button type="button" role="tab" class="btn ${tab === 'connections' ? 'primary' : 'ghost'}" data-plugin-tab="connections" aria-selected="${tab === 'connections' ? 'true' : 'false'}">Connections${connected ? ` <span class="badge neutral">${connected}</span>` : ''}</button>
     <button type="button" role="tab" class="btn ${tab === 'installed' ? 'primary' : 'ghost'}" data-plugin-tab="installed" aria-selected="${tab === 'installed' ? 'true' : 'false'}">Installed <span class="badge neutral">${installed}</span></button>
   </div>`;
@@ -4497,17 +4503,28 @@ function renderPluginsView() {
     view.innerHTML = `<div class="view-inner wide">${pluginsTabsHtml()}${pluginConnectionsViewHtml()}</div>`;
     return;
   }
+  if (pluginsTab === 'health') {
+    pluginHealthEnsureWorkspace();
+    view.innerHTML = `<div class="view-inner wide">${pluginsTabsHtml()}<div id="v3-plugin-health-host" aria-busy="${pluginHealthData.loading ? 'true' : 'false'}"></div></div>`;
+    paintPluginHealthHost();
+    return;
+  }
   view.innerHTML = `<div class="view-inner wide">${pluginsTabsHtml()}<p class="plugins-note plugins-install-note">Catalog entries are references, not automatic installs. Enabling an adapter requires the Installed registry permission review. Account connections are available for OAuth providers from Connections or a provider's detail; other credential setup is not available in this build.</p><div id="v3-plugin-discover-host" aria-busy="${discoverData.loading ? 'true' : 'false'}"></div></div>`;
   paintDiscoverHost();
 }
 function setPluginsTab(tab) {
-  const next = tab === 'installed' ? 'installed' : tab === 'connections' ? 'connections' : 'discover';
+  const next = tab === 'installed' ? 'installed' : tab === 'connections' ? 'connections' : tab === 'health' ? 'health' : 'discover';
   if (pluginsTab === next) return;
   pluginsTab = next;
   if (!pluginDiscoverAvailable()) return;
   if (next === 'connections') {
     renderPluginsView();
     loadPluginConnections('', { force: true }).catch(() => {});
+    return;
+  }
+  if (next === 'health') {
+    renderPluginsView();
+    loadPluginHealthCenter({ force: true }).catch(() => {});
     return;
   }
   renderPluginsView();
@@ -5748,6 +5765,1017 @@ function pluginConnectionDetailHtml(providerId) {
   </section>`;
 }
 pluginConnectionCaptureReturnFromLocation();
+
+// ---------------------------------------------------------------------------
+// V7.1 P1-06 — Plugin Health Center.
+//
+// Task-oriented view over the SAME real data the rest of Plugins uses:
+//   GET /api/v1/plugins/catalog          (40-entry offline catalog snapshot)
+//   GET /api/v1/plugins/adapters/status  (owner-only real local health probes)
+//   GET /api/v1/plugins/connections      (real per-account OAuth state)
+//   GET /api/v1/plugins                  (owner-only installed registry)
+//
+// Independent dimensions are never merged into one claim: "Implementation"
+// describes what exists in this build, "Live verification" is the catalog
+// snapshot (only the 5 local adapters are live verified; connecting a fixture
+// account never changes that count), and the health state is derived from the
+// actual status/connection payloads. Missing data fails closed to Unknown with
+// a remedy. Every source is settled independently so one failed request never
+// hides the other 39 integrations.
+// ---------------------------------------------------------------------------
+const PLUGIN_HEALTH_LOCAL_IDS = new Set(['git', 'playwright', 'sqlite', 'docker', 'kubernetes', 'blender', 'ollama']);
+const PLUGIN_HEALTH_OAUTH_IDS = new Set(['github', 'gitlab', 'slack', 'dropbox', 'linear', 'gmail', 'google-drive', 'onedrive']);
+const PLUGIN_HEALTH_WAVE_1 = new Set(['github', 'aws', 'huawei-cloud', 'git', 'ollama', 'docker', 'playwright', 'sqlite']);
+const PLUGIN_HEALTH_WAVE_2 = new Set(['google-drive', 'gmail', 'google-calendar', 'jira', 'gitlab', 'figma', 'kubernetes', 'grafana', 'sentry']);
+const PLUGIN_HEALTH_WAVE_3 = new Set(['microsoft-azure', 'google-cloud', 'notion', 'slack']);
+const PLUGIN_HEALTH_STATE_DEFS = Object.freeze([
+  Object.freeze({ id: 'available', label: 'Available', tone: 'ok' }),
+  Object.freeze({ id: 'enabled', label: 'Enabled', tone: 'ok' }),
+  Object.freeze({ id: 'connected', label: 'Connected', tone: 'ok' }),
+  Object.freeze({ id: 'verified', label: 'Verified', tone: 'ok' }),
+  Object.freeze({ id: 'limited', label: 'Limited Access', tone: 'warn' }),
+  Object.freeze({ id: 'expired', label: 'Authentication Expired', tone: 'bad' }),
+  Object.freeze({ id: 'configuration-required', label: 'Configuration Required', tone: 'warn' }),
+  Object.freeze({ id: 'unavailable', label: 'Unavailable', tone: 'bad' }),
+  Object.freeze({ id: 'unknown', label: 'Unknown', tone: 'neutral' }),
+]);
+const PLUGIN_HEALTH_STATE_LABELS = Object.freeze(Object.fromEntries(PLUGIN_HEALTH_STATE_DEFS.map((s) => [s.id, s.label])));
+const PLUGIN_HEALTH_STATE_TONES = Object.freeze(Object.fromEntries(PLUGIN_HEALTH_STATE_DEFS.map((s) => [s.id, s.tone])));
+const PLUGIN_HEALTH_SORT_OPTIONS = Object.freeze([
+  Object.freeze({ id: 'priority', label: 'Priority wave' }),
+  Object.freeze({ id: 'attention', label: 'Needs attention first' }),
+  Object.freeze({ id: 'catalog', label: 'Catalog order' }),
+  Object.freeze({ id: 'name', label: 'Name A–Z' }),
+]);
+const PLUGIN_HEALTH_ATTENTION_RANK = Object.freeze({
+  expired: 0, limited: 1, unavailable: 2, 'configuration-required': 3, unknown: 4,
+  available: 5, connected: 6, verified: 7, enabled: 8,
+});
+
+function pluginHealthDefaultData() {
+  return {
+    workspaceId: '', loaded: false, loading: false, loadedAt: 0,
+    catalog: null, catalogError: null,
+    status: null, statusError: null, statusSkipped: false,
+    connections: null, connectionsError: null,
+    installed: null, installedError: null, installedSkipped: false,
+  };
+}
+let pluginHealthUi = { query: '', category: 'all', state: 'all', sort: 'priority', guideId: '' };
+let pluginHealthData = pluginHealthDefaultData();
+let pluginHealthLastSuccess = {};
+let pluginHealthLoadPromise = null;
+let pluginHealthLoadWorkspace = null;
+
+function pluginHealthReset() {
+  pluginHealthUi = { query: '', category: 'all', state: 'all', sort: 'priority', guideId: '' };
+  pluginHealthData = pluginHealthDefaultData();
+  pluginHealthLastSuccess = {};
+  pluginHealthLoadPromise = null;
+  pluginHealthLoadWorkspace = null;
+}
+function pluginHealthWaveFor(id) {
+  if (PLUGIN_HEALTH_WAVE_1.has(id)) return 1;
+  if (PLUGIN_HEALTH_WAVE_2.has(id)) return 2;
+  if (PLUGIN_HEALTH_WAVE_3.has(id)) return 3;
+  return 4;
+}
+function pluginHealthTime(value) {
+  if (value === null || value === undefined || value === '') return '';
+  try {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return fmtTime(date.toISOString());
+  } catch { return ''; }
+}
+
+// Redact sensitive shapes BEFORE any text can reach the DOM. Structured
+// payloads are never rendered (no JSON), URLs lose query/fragment/userinfo,
+// bearer/basic values and well-known token prefixes are removed, and long
+// opaque letter+digit strings are treated as credentials. This is a display
+// safeguard, not a substitute for the runtime never returning tokens.
+function pluginHealthRedact(value, max = 220) {
+  let s = value === null || value === undefined ? '' : (typeof value === 'string' ? value : '');
+  if (!s) return '';
+  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/\{[\s\S]{0,800}?\}/g, ' [structured details omitted] ');
+  s = s.replace(/\b([a-z][a-z0-9+.-]*):\/\/([^\s/@]+)@/gi, '$1://[redacted]@');
+  s = s.replace(/\b(https?:\/\/[^\s?#)]+)[?#][^\s)]*/gi, '$1 [link details omitted]');
+  s = s.replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=\-]{6,}/gi, '$1 [redacted]');
+  s = s.replace(/\b(access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|api[_-]?key|apikey|password|passwd|secret|authorization|code[_-]?verifier|token|state|code)\b\s*[:=]\s*["']?[^\s"',;}&]+/gi, '$1=[redacted]');
+  s = s.replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16})\b/g, '[redacted]');
+  s = s.replace(/\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b/g, '[redacted]');
+  s = s.replace(/\b(?=[A-Za-z0-9_\-+=]{32,}\b)(?=[A-Za-z0-9_\-+=]*[A-Za-z])(?=[A-Za-z0-9_\-+=]*[0-9])[A-Za-z0-9_\-+=]{32,}\b/g, '[redacted]');
+  s = s.replace(/\s+/g, ' ').trim();
+  if (s.length > max) s = `${s.slice(0, Math.max(0, max - 1))}…`;
+  return s;
+}
+function pluginHealthSafeError(error, fallback) {
+  let message = '';
+  if (error && typeof error === 'object' && typeof error.message === 'string') message = error.message;
+  else if (typeof error === 'string') message = error;
+  message = pluginHealthRedact(message, 180);
+  if (!message || message === '[object Object]') return fallback;
+  return message;
+}
+function pluginHealthSafeList(value, maxItems = 6, maxLen = 180) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const safe = pluginHealthRedact(item, maxLen);
+    if (safe) out.push(safe);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+function pluginHealthScopes(value) {
+  if (!Array.isArray(value)) return null;
+  return pluginHealthSafeList(value, 24, 140);
+}
+function pluginHealthSafeHttpsUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    if (url.protocol === 'https:') return url.href;
+  } catch { /* not a URL */ }
+  return '';
+}
+
+function pluginHealthCatalogFrom(raw) {
+  const data = raw && typeof raw === 'object' && raw.catalog && typeof raw.catalog === 'object' ? raw.catalog : raw;
+  if (!data) return null;
+  if (Array.isArray(data)) return data.length ? { entries: data, asOf: null, version: null, count: data.length } : { entries: [], asOf: null, version: null, count: 0 };
+  if (!Array.isArray(data.entries)) return null;
+  return {
+    entries: data.entries,
+    asOf: typeof data.asOf === 'string' ? data.asOf : null,
+    version: (typeof data.version === 'string' && data.version) || (typeof data.catalogVersion === 'string' && data.catalogVersion) || null,
+    count: Number.isFinite(Number(data.count)) ? Number(data.count) : data.entries.length,
+  };
+}
+function pluginHealthStatusFrom(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const records = raw.records && typeof raw.records === 'object' && !Array.isArray(raw.records) ? raw.records : null;
+  if (!records) return null;
+  return { records, tools: Array.isArray(raw.tools) ? raw.tools : [] };
+}
+function pluginHealthConnectionsFrom(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!Array.isArray(raw.connections) || !Array.isArray(raw.providers)) return null;
+  return {
+    connections: raw.connections.filter((c) => c && typeof c === 'object' && !Array.isArray(c)),
+    providers: raw.providers.filter((p) => p && typeof p === 'object' && !Array.isArray(p)),
+  };
+}
+function pluginHealthInstalledFrom(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!Array.isArray(raw.plugins)) return null;
+  return { plugins: raw.plugins.filter((p) => p && typeof p === 'object' && !Array.isArray(p)) };
+}
+
+function pluginHealthEnsureWorkspace() {
+  const ws = state.workspaceId || '';
+  if (pluginHealthData.workspaceId !== ws) {
+    pluginHealthData = pluginHealthDefaultData();
+    pluginHealthData.workspaceId = ws;
+    pluginHealthUi.guideId = '';
+  }
+  return ws;
+}
+async function loadPluginHealthCenter({ force = false } = {}) {
+  const ws = pluginHealthEnsureWorkspace();
+  if (pluginHealthLoadPromise && pluginHealthLoadWorkspace === ws) return pluginHealthLoadPromise;
+  if (pluginHealthData.loadedAt && !force) return true;
+  const d = pluginHealthData;
+  d.loading = true;
+  if (state.view === 'plugins' && pluginsTab === 'health') paintPluginHealthHost();
+  const owner = ownerOnlyUiAllowed();
+  const params = new URLSearchParams();
+  if (ws) params.set('workspaceId', ws);
+  params.set('includeDisconnected', '1');
+  const settle = (promise) => Promise.resolve(promise).then(
+    (value) => ({ ok: true, value }),
+    (error) => ({ ok: false, error }),
+  );
+  const jobs = [
+    settle(api('/api/v1/plugins/catalog')),
+    settle(api(`/api/v1/plugins/connections?${params.toString()}`)),
+    owner ? settle(api('/api/v1/plugins/adapters/status')) : Promise.resolve({ skipped: true }),
+    owner ? settle(api('/api/v1/plugins')) : Promise.resolve({ skipped: true }),
+  ];
+  const run = (async () => {
+    const [catalogR, connectionsR, statusR, installedR] = await Promise.all(jobs);
+    // A workspace switch or lock during the request must never be painted into
+    // the new scope: discard everything captured for the old workspace.
+    if ((state.workspaceId || '') !== ws) return false;
+    if (catalogR.ok) {
+      const next = pluginHealthCatalogFrom(catalogR.value);
+      if (next) { d.catalog = next; d.catalogError = null; }
+      else d.catalogError = 'The runtime returned an unrecognized plugin catalog response.';
+    } else {
+      d.catalogError = pluginHealthSafeError(catalogR.error, 'The plugin catalog could not be loaded.');
+    }
+    if (connectionsR.ok) {
+      const next = pluginHealthConnectionsFrom(connectionsR.value);
+      if (next) { d.connections = next; d.connectionsError = null; }
+      else { d.connections = null; d.connectionsError = 'The runtime returned an unrecognized connections response.'; }
+    } else {
+      d.connections = null;
+      d.connectionsError = pluginHealthSafeError(connectionsR.error, 'Connection status could not be read.');
+    }
+    if (statusR.skipped) {
+      d.status = null; d.statusSkipped = true;
+      d.statusError = 'Local adapter health is instance-owner only in this build.';
+    } else if (statusR.ok) {
+      const next = pluginHealthStatusFrom(statusR.value);
+      if (next) { d.status = next; d.statusError = null; d.statusSkipped = false; }
+      else { d.status = null; d.statusError = 'The runtime returned an unrecognized adapter status response.'; }
+    } else {
+      d.status = null; d.statusSkipped = false;
+      d.statusError = pluginHealthSafeError(statusR.error, 'Local adapter health could not be read.');
+    }
+    if (installedR.skipped) {
+      d.installed = null; d.installedSkipped = true; d.installedError = null;
+    } else if (installedR.ok) {
+      const next = pluginHealthInstalledFrom(installedR.value);
+      if (next) { d.installed = next; d.installedError = null; }
+      else { d.installed = null; d.installedError = 'The runtime returned an unrecognized installed-plugin response.'; }
+    } else {
+      d.installed = null; d.installedSkipped = false;
+      d.installedError = pluginHealthSafeError(installedR.error, 'Installed plugin state could not be read.');
+    }
+    d.loaded = true;
+    d.loadedAt = Date.now();
+    return true;
+  })().catch(() => false).finally(() => {
+    d.loading = false;
+    if (pluginHealthLoadPromise === run) pluginHealthLoadPromise = null;
+    if (pluginHealthLoadWorkspace === ws) pluginHealthLoadWorkspace = null;
+    if (state.view === 'plugins' && pluginsTab === 'health') paintPluginHealthHost();
+  });
+  pluginHealthLoadPromise = run;
+  pluginHealthLoadWorkspace = ws;
+  return run;
+}
+
+function pluginHealthStatusRecord(id) {
+  const d = pluginHealthData;
+  const record = d.status && d.status.records && typeof d.status.records === 'object' ? d.status.records[id] : null;
+  return record && typeof record === 'object' && !Array.isArray(record) ? record : null;
+}
+function pluginHealthInstalledRow(id) {
+  const d = pluginHealthData;
+  const rows = d.installed && Array.isArray(d.installed.plugins) ? d.installed.plugins : [];
+  return rows.find((row) => row && row.id === id) || null;
+}
+function pluginHealthProvider(id) {
+  const d = pluginHealthData;
+  const providers = d.connections && Array.isArray(d.connections.providers) ? d.connections.providers : [];
+  return providers.find((provider) => provider && provider.providerId === id) || null;
+}
+function pluginHealthConnectionsFor(id) {
+  const d = pluginHealthData;
+  const records = d.connections && Array.isArray(d.connections.connections) ? d.connections.connections : [];
+  return records.filter((record) => record && typeof record === 'object' && record.providerId === id);
+}
+function pluginHealthConnectionExpired(connection) {
+  if (!connection) return false;
+  if (String(connection.status || '') === 'Reconnect required') return true;
+  if (connection.needsReconnect === true) return true;
+  const credentialState = String(connection.credentialState || '').toLowerCase();
+  if (credentialState === 'expired' || credentialState === 'missing' || credentialState === 'removed') return true;
+  const code = String(connection.errorCode || '').toLowerCase();
+  if (code === 'credential_expired' || code === 'credential_missing' || code === 'reconnect_required' || code === 'refresh_failed') return true;
+  return false;
+}
+function pluginHealthChooseConnection(records) {
+  const active = records.filter((record) => record && record.status !== 'Disconnected');
+  if (!active.length) return null;
+  return active.find((record) => record.isDefault === true)
+    || active.find((record) => record.status === 'Connected')
+    || active.find((record) => record.status === 'Connected · Limited')
+    || active.find((record) => record.status === 'Reconnect required')
+    || active[0] || null;
+}
+function pluginHealthLatestOperation(id, localRecord) {
+  const fromClient = pluginLastOperations && pluginLastOperations[id] && typeof pluginLastOperations[id] === 'object' ? pluginLastOperations[id] : null;
+  const fromRecord = localRecord && localRecord.lastOperation && typeof localRecord.lastOperation === 'object' ? localRecord.lastOperation : null;
+  if (fromClient && fromRecord) return String(fromClient.at || '') >= String(fromRecord.at || '') ? fromClient : fromRecord;
+  return fromClient || fromRecord || null;
+}
+function pluginHealthActionInfo(entry) {
+  const actions = Array.isArray(entry.actions) ? entry.actions.filter((action) => action && typeof action === 'object') : [];
+  const action = actions.find((candidate) => candidate.id === entry.primaryAction) || actions[0] || null;
+  if (!action) return null;
+  return {
+    id: pluginHealthRedact(action.id || '', 100),
+    title: pluginHealthRedact(action.title || action.id || 'Read-only action', 140),
+    access: action.access === 'read' ? 'read-only' : pluginHealthRedact(action.access || 'unknown', 40),
+  };
+}
+
+function pluginHealthFallbackRow(entry) {
+  const id = entry && typeof entry.id === 'string' ? entry.id : 'unknown';
+  return {
+    id, catalogId: '', name: pluginHealthRedact(entry && entry.name ? entry.name : id, 160), publisher: '', group: '', groupLabel: 'Other', description: '',
+    state: 'unknown', stateLabel: 'Unknown', tone: 'neutral',
+    summary: 'Health data for this integration could not be read. Other integrations are unaffected.',
+    remedy: 'Recheck this integration. If it stays Unknown, inspect the runtime plugin status routes.',
+    steps: ['Recheck all sources.', 'Confirm /api/v1/plugins/catalog, /api/v1/plugins/adapters/status and /api/v1/plugins/connections respond for this account.', 'Recheck again; no credential was changed.'],
+    prerequisites: [], limitations: [], docs: [], capabilities: [], actionInfo: null,
+    verification: { live: false, label: 'Unknown — not live verified', detail: 'No usable verification data.' },
+    implementation: { label: 'Unknown', detail: 'Implementation could not be determined.' },
+    account: { label: '', status: '', identityVerified: null, identityDate: '', note: 'Unknown — account data unavailable.' },
+    grantedScopes: null, missingScopes: null, lastSuccess: null, latestFailure: null,
+    lastChecked: '', healthOk: null, isLocal: PLUGIN_HEALTH_LOCAL_IDS.has(id), hasProvider: false, providerConfigured: null,
+    installed: null, enabled: null, wave: pluginHealthWaveFor(id),
+    primary: { action: 'toggle-guide', label: 'Show setup & repair steps' },
+  };
+}
+
+function derivePluginHealthRow(entry) {
+  if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string' || !entry.id) return null;
+  const id = entry.id;
+  const d = pluginHealthData;
+  const isLocal = PLUGIN_HEALTH_LOCAL_IDS.has(id);
+  const localRecord = pluginHealthStatusRecord(id);
+  const installedRow = pluginHealthInstalledRow(id);
+  const provider = pluginHealthProvider(id);
+  const connectionRecords = pluginHealthConnectionsFor(id);
+  const chosen = pluginHealthChooseConnection(connectionRecords);
+  const connectionsLoaded = !!d.connections;
+  const statusLoaded = !!d.status;
+  const statusSkipped = d.statusSkipped === true;
+  const verRaw = entry.verification && typeof entry.verification === 'object' ? entry.verification : {};
+  const verification = {
+    live: verRaw.liveVerified === true,
+    state: typeof verRaw.state === 'string' ? verRaw.state : '',
+    label: pluginHealthRedact(verRaw.label || '', 120),
+    asOf: typeof verRaw.asOf === 'string' ? verRaw.asOf.slice(0, 40) : '',
+    evidence: pluginHealthRedact(verRaw.evidence || '', 420),
+  };
+  const authMethods = Array.isArray(entry.authMethods) ? entry.authMethods.filter((m) => m && typeof m === 'object') : [];
+  const noSignIn = authMethods.length > 0 && authMethods.every((method) => method.kind === 'none');
+  const health = localRecord && localRecord.health && typeof localRecord.health === 'object' ? localRecord.health : null;
+  const healthOk = health ? health.ok === true : null;
+  const healthErr = health && health.ok === false ? (health.error && typeof health.error === 'object' ? health.error : {}) : null;
+  const healthCode = healthErr && typeof healthErr.code === 'string' ? healthErr.code.toLowerCase() : '';
+  const healthMsg = healthErr ? pluginHealthRedact(healthErr.message || 'Health check failed.', 200) : '';
+  const healthRemedy = healthErr ? pluginHealthRedact(healthErr.remedy || '', 220) : '';
+  const recordState = localRecord && typeof localRecord.state === 'string' ? localRecord.state : '';
+  const checkedAt = localRecord && typeof localRecord.checkedAt === 'string' ? localRecord.checkedAt : '';
+  const missingScopes = chosen ? pluginHealthScopes(chosen.missingScopes) : null;
+  const chosenStatus = chosen && typeof chosen.status === 'string' ? chosen.status : '';
+
+  let state = 'unknown';
+  let summary = '';
+  let remedy = '';
+
+  if (chosen) {
+    if (pluginHealthConnectionExpired(chosen)) {
+      state = 'expired';
+      summary = 'Authentication Expired — this account must be re-authorized before it can be used again.';
+      remedy = 'Open Connections and reconnect this account, then Recheck.';
+    } else if (chosenStatus === 'Connected · Limited' || (missingScopes && missingScopes.length > 0)) {
+      state = 'limited';
+      summary = `Limited Access — connected${missingScopes && missingScopes.length ? ` with ${missingScopes.length} missing requested scope${missingScopes.length === 1 ? '' : 's'}` : ''}.`;
+      remedy = 'Open Connections to review the missing permissions, or reconnect and grant all requested scopes.';
+    } else if (chosenStatus === 'Connected') {
+      if (chosen.identityVerified === true) {
+        state = 'verified';
+        summary = 'Connected and identity verified for the active account.';
+        remedy = 'Use Discover for read-only actions, or manage this account in Connections.';
+      } else {
+        state = 'connected';
+        summary = 'Connected, but identity verification was not confirmed by the connection record.';
+        remedy = 'Open Connections to review the account and verification state.';
+      }
+    } else {
+      state = 'connected';
+      summary = 'A connection record is present; its status was not one of the recognized states.';
+      remedy = 'Open Connections to review this account and reconnect if needed.';
+    }
+  } else if (isLocal) {
+    if (!statusLoaded) {
+      state = 'unknown';
+      summary = statusSkipped
+        ? 'Unknown — local adapter health is instance-owner only in this build.'
+        : 'Unknown — local adapter status could not be read.';
+      remedy = statusSkipped ? 'Sign in as the instance owner, then Recheck.' : 'Recheck the local adapter health source.';
+    } else if (!localRecord) {
+      state = 'unknown';
+      summary = 'Unknown — the runtime reported no adapter status record for this local tool.';
+      remedy = 'Recheck; if it stays Unknown, confirm the local adapter is registered in this runtime.';
+    } else if (healthErr) {
+      if (healthCode === 'configuration_required' || recordState === 'configuration-required') {
+        state = 'configuration-required';
+        summary = `Configuration Required — ${healthMsg || 'the local adapter reports missing configuration.'}`;
+        remedy = healthRemedy || 'Complete the required local configuration, then Recheck.';
+      } else {
+        state = 'unavailable';
+        summary = `Unavailable — ${healthMsg || 'the local adapter health check failed.'}`;
+        remedy = healthRemedy || 'Fix the reported dependency or local problem, then Recheck.';
+      }
+    } else if (localRecord.enabled === true) {
+      if (healthOk === true || ['ready', 'connected'].includes(recordState)) {
+        state = 'enabled';
+        summary = `Enabled — Ready · No sign-in required. ${healthOk === true ? 'The local health check passed' : 'Local health is reported ready'}${checkedAt ? ` at ${pluginHealthTime(checkedAt)}` : ''}.`;
+        remedy = 'Use it from Discover. Use Installed to review or disable it.';
+      } else {
+        state = 'unknown';
+        summary = 'Enabled, but its local health was not confirmed by the last status payload.';
+        remedy = 'Recheck the local adapter health before relying on it.';
+      }
+    } else {
+      if (healthOk === true) {
+        state = 'available';
+        summary = `Available — install and enable this local tool to use it. ${noSignIn ? 'No sign-in required.' : 'Local adapter.'}`;
+        remedy = 'Open Installed, review the declared permissions, enable it, then Recheck.';
+      } else if (['disabled', 'not-enabled'].includes(recordState) || localRecord.enabled === false) {
+        state = 'available';
+        summary = `Available — ${localRecord.installed === true ? 'installed but not enabled' : 'not installed or enabled yet'}. ${noSignIn ? 'No sign-in required.' : 'Local adapter.'}`;
+        remedy = 'Open Installed to install or enable it after permission review.';
+      } else {
+        state = 'unknown';
+        summary = 'Unknown — the local adapter did not report a usable readiness result.';
+        remedy = 'Recheck; if it stays Unknown, inspect the local adapter installation.';
+      }
+    }
+  } else if (!connectionsLoaded && PLUGIN_HEALTH_OAUTH_IDS.has(id)) {
+    state = 'unknown';
+    summary = 'Unknown — connection status could not be read for this provider.';
+    remedy = 'Recheck the connection source. No account or availability claim is made while it is unavailable.';
+  } else if (provider) {
+    if (provider.configured === true) {
+      state = 'available';
+      summary = 'Available — an OAuth connection flow is configured in this runtime, but no account is connected yet.';
+      remedy = 'Open Connections, choose this provider and begin the real authorization flow.';
+    } else {
+      state = 'configuration-required';
+      summary = 'Configuration Required — this provider has a connection flow, but it is not configured in this runtime.';
+      remedy = 'Add the provider’s public OAuth client ID and redirect URI to SHALL_PLUGIN_CONNECTION_FLOWS, restart the runtime, then Recheck. Never paste a client secret here.';
+    }
+  } else {
+    if (verification.state === 'configuration-required') {
+      state = 'configuration-required';
+      summary = 'Configuration Required — the catalog snapshot marks this integration configuration required and no runtime connection flow is reported for it.';
+      remedy = 'Review the setup steps below. This build exposes no credential-entry screen for this integration; do not paste secrets into the UI.';
+    } else if (verification.state === 'live-verified') {
+      state = 'available';
+      summary = 'Available in the catalog snapshot, but no live runtime adapter record was reported for this account.';
+      remedy = 'Recheck; if no adapter record appears, confirm the account can read the owner-only adapter status.';
+    } else if (verification.state === 'blocked' || verification.state === 'missing' || verification.state === 'implemented-simulated') {
+      state = 'unavailable';
+      summary = `Unavailable — ${verification.label || 'the catalog snapshot marks this integration unavailable.'}`;
+      remedy = 'Review the catalog limitations and remedy, then Recheck.';
+    } else {
+      state = 'unknown';
+      summary = 'Unknown — no runtime status and no usable catalog verification snapshot were reported.';
+      remedy = 'Recheck both the catalog and runtime health sources.';
+    }
+  }
+  if (!remedy) remedy = 'Recheck the health sources. If this stays Unknown, confirm the required runtime route is available.';
+
+  let verificationLabel = 'Unknown — not live verified';
+  let verificationDetail = verification.evidence || 'No catalog verification snapshot was returned for this integration.';
+  if (verification.live) {
+    verificationLabel = `Live verified${verification.asOf ? ` · ${verification.asOf}` : ''}`;
+    if (!verification.evidence) verificationDetail = 'The catalog snapshot marks this integration live verified.';
+  } else if (verification.state === 'configuration-required') {
+    verificationLabel = 'Configuration required — not live verified';
+  } else if (verification.state === 'implemented-simulated') {
+    verificationLabel = 'Simulated only — not live verified';
+  } else if (verification.state === 'blocked') {
+    verificationLabel = 'Blocked — not live verified';
+  } else if (verification.state === 'missing') {
+    verificationLabel = 'Missing — not live verified';
+  }
+
+  const implementation = isLocal
+    ? { label: 'Local read-only adapter', detail: 'Registered local adapter; health probe and read-only invoke are runtime-wired.' }
+    : (provider
+      ? { label: 'OAuth connection flow + read-only adapter', detail: 'Flow registered in this runtime. Read-only actions are declared; only local adapters expose the invoke route in this build.' }
+      : { label: 'Credential-gated read-only adapter', detail: 'Adapter contract declared; not live verified and no runtime invoke route for this adapter in this build.' });
+
+  let account = { label: '', status: '', identityVerified: null, identityDate: '', note: '' };
+  if (chosen) {
+    const label = pluginHealthRedact(pluginConnectionAccountLabel(chosen), 160);
+    account = {
+      label: label || 'Account',
+      status: chosenStatus ? pluginHealthRedact(chosenStatus, 60) : '',
+      identityVerified: chosen.identityVerified === true,
+      identityDate: typeof chosen.identityVerifiedAt === 'string' ? chosen.identityVerifiedAt : '',
+      note: '',
+    };
+  } else if (provider) {
+    const activeCount = Number(provider.activeConnectionCount) || 0;
+    const allCount = Number(provider.connectionCount) || 0;
+    account.note = activeCount > 0
+      ? 'Unknown — the provider reports active connection(s) without a matching account record.'
+      : (allCount > 0 ? 'Not connected — only disconnected history is recorded.' : 'Not connected — no active account.');
+  } else if (!connectionsLoaded) {
+    account.note = 'Unknown — connection account data is unavailable.';
+  } else {
+    account.note = 'Unknown — no connection account is reported for this integration.';
+  }
+  const grantedScopes = chosen ? pluginHealthScopes(chosen.grantedScopes) : null;
+
+  const op = pluginHealthLatestOperation(id, localRecord);
+  let lastSuccess = null;
+  let latestFailure = null;
+  const successOp = op && op.status === 'ok'
+    ? op
+    : (pluginHealthLastSuccess && pluginHealthLastSuccess[id]
+      ? pluginHealthLastSuccess[id]
+      : (localRecord && localRecord.lastOperation && localRecord.lastOperation.status === 'ok' ? localRecord.lastOperation : null));
+  if (successOp) {
+    lastSuccess = {
+      title: pluginHealthRedact(successOp.title || successOp.actionId || 'Operation', 120),
+      detail: pluginHealthRedact(successOp.summary || 'Completed.', 200),
+      at: typeof successOp.at === 'string' ? successOp.at : '',
+      source: 'operation',
+    };
+  }
+  if (op && op.status && op.status !== 'ok') {
+    latestFailure = {
+      title: pluginHealthRedact(op.title || op.actionId || 'Operation', 120),
+      detail: pluginHealthRedact(op.summary || 'The operation failed.', 220),
+      at: typeof op.at === 'string' ? op.at : '',
+      remedy: pluginHealthRedact(op.remedy || '', 220),
+      source: 'operation',
+    };
+  }
+  if (!latestFailure && healthErr) {
+    latestFailure = {
+      title: 'Local health check', detail: healthMsg || 'The health check failed.',
+      at: checkedAt, remedy: healthRemedy, source: 'health-check',
+    };
+  }
+
+  const actionInfo = pluginHealthActionInfo(entry);
+  const steps = [];
+  if (state === 'expired') {
+    steps.push('Open Connections and select this provider.');
+    steps.push('Use Reconnect (or Begin connect) and finish the real provider authorization in the browser.');
+    steps.push('Return here and Recheck. No token is displayed or stored in this page.');
+  } else if (state === 'limited') {
+    steps.push('Open Connections and read the missing permissions on this account.');
+    steps.push('Reconnect and grant every requested scope if you need the full capability set.');
+    steps.push('Recheck here; the current grant stays Limited Access until it is widened.');
+  } else if (state === 'connected' || state === 'verified') {
+    steps.push('Open Connections to review the active account, its granted scopes and default account.');
+    steps.push('Use Discover for read-only local actions. Account connection alone does not increase live verification.');
+  } else if (state === 'enabled') {
+    steps.push('This local tool is enabled and Ready — no sign-in is required.');
+    steps.push('Use it from Discover; use Installed to review permissions or disable it.');
+    steps.push('If a probe later fails, Recheck and follow the reported local remedy.');
+  } else if (state === 'available' && isLocal) {
+    steps.push('Open Installed, find this local tool and review its declared permissions.');
+    steps.push('Enable it (acknowledging the permissions), then Recheck.');
+    steps.push('No account sign-in is required for local tools.');
+  } else if (state === 'available' && provider) {
+    steps.push('Open Connections and select this provider card.');
+    steps.push('Use Begin connect to open the real provider authorization; this does not fake a connection.');
+    steps.push('Complete authorization, return here and Recheck.');
+  } else if (state === 'configuration-required' && provider) {
+    steps.push('Configure this provider in the runtime environment: a public OAuth client ID and redirect URI for SHALL_PLUGIN_CONNECTION_FLOWS.');
+    steps.push('Restart the runtime with that public configuration. Never put a client secret in this UI or in chat.');
+    steps.push('Open Connections / Recheck. No account is connected until the real authorization completes.');
+  } else if (state === 'configuration-required') {
+    steps.push('Review the requirements and limitations for this integration.');
+    steps.push('This build has no live credential-entry or connection flow for this integration. Do not paste credentials here.');
+    steps.push('Only after a documented runtime adapter/connection is configured should you Recheck. No availability is claimed now.');
+  } else if (state === 'unavailable') {
+    steps.push(healthRemedy ? `Local remedy: ${healthRemedy}` : 'Read the failure or limitation detail for this integration.');
+    steps.push(isLocal ? 'Open Installed to review the adapter, fix the local dependency, then Recheck.' : 'Review the catalog limitation; no live action is claimed while unavailable.');
+    steps.push('Other integrations are unaffected; Recheck this one when repaired.');
+  } else if (state === 'unknown') {
+    steps.push('Recheck all health sources.');
+    steps.push('Confirm the catalog, adapter status and connection routes respond for this account (local adapter health is instance-owner only).');
+    steps.push('If it remains Unknown, no availability is claimed until the runtime reports real data.');
+  }
+  if (noSignIn && !steps.some((step) => step.includes('No sign-in'))) {
+    steps.push('This local adapter requires no account sign-in.');
+  }
+
+  const primary = (() => {
+    if (state === 'expired') return { action: 'open-connections', label: 'Reconnect in Connections' };
+    if (state === 'limited') return { action: 'open-connections', label: 'Review access in Connections' };
+    if (state === 'verified' || state === 'connected') return { action: 'open-connections', label: 'Manage in Connections' };
+    if (state === 'enabled') return { action: 'open-discover', label: 'Open Discover' };
+    if (state === 'available') {
+      if (isLocal) return { action: 'open-installed', label: 'Open Installed' };
+      if (provider) return { action: 'open-connections', label: 'Connect in Connections' };
+    }
+    if (provider && (state === 'configuration-required' || state === 'unavailable' || state === 'unknown')) {
+      return { action: 'open-connections', label: 'Open Connections' };
+    }
+    if (isLocal && (state === 'configuration-required' || state === 'unavailable' || state === 'unknown')) {
+      return { action: 'open-installed', label: 'Open Installed' };
+    }
+    return { action: 'toggle-guide', label: 'Show setup & repair steps' };
+  })();
+
+  const docs = (Array.isArray(entry.docs) ? entry.docs : []).map((url) => pluginHealthSafeHttpsUrl(url)).filter(Boolean).slice(0, 2);
+  return {
+    id,
+    catalogId: typeof entry.catalogId === 'string' ? entry.catalogId : '',
+    name: pluginHealthRedact(entry.name || id, 160),
+    publisher: pluginHealthRedact(entry.publisher || '', 120),
+    group: typeof entry.group === 'string' ? entry.group : '',
+    groupLabel: pluginHealthRedact(entry.groupLabel || entry.group || 'Other', 80),
+    description: pluginHealthRedact(entry.description || '', 360),
+    state, stateLabel: PLUGIN_HEALTH_STATE_LABELS[state] || 'Unknown', tone: PLUGIN_HEALTH_STATE_TONES[state] || 'neutral',
+    summary, remedy, steps,
+    prerequisites: pluginHealthSafeList(entry.prerequisites, 5, 200),
+    limitations: pluginHealthSafeList(entry.limitations, 4, 200),
+    capabilities: pluginHealthSafeList(entry.capabilities, 8, 60),
+    docs, actionInfo,
+    verification: { live: verification.live, label: verificationLabel, detail: verificationDetail },
+    implementation, account, grantedScopes, missingScopes, lastSuccess, latestFailure,
+    lastChecked: checkedAt, healthOk, checked: Boolean(localRecord),
+    isLocal, hasProvider: Boolean(provider), providerConfigured: provider ? provider.configured === true : null,
+    installed: localRecord ? localRecord.installed === true : (installedRow ? true : null),
+    enabled: localRecord ? localRecord.enabled === true : (installedRow ? installedRow.enabled === true : null),
+    wave: pluginHealthWaveFor(id), primary,
+  };
+}
+
+function pluginHealthBuildRows(entries) {
+  const rows = [];
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') continue;
+    let row = null;
+    try { row = derivePluginHealthRow(entry); } catch { row = pluginHealthFallbackRow(entry); }
+    if (row) rows.push(row);
+  }
+  return rows;
+}
+
+function buildPluginHealthModel() {
+  const d = pluginHealthData;
+  const entries = d.catalog && Array.isArray(d.catalog.entries)
+    ? d.catalog.entries.filter((entry) => entry && typeof entry === 'object' && typeof entry.id === 'string') : [];
+  const rows = pluginHealthBuildRows(entries);
+  const ui = pluginHealthUi;
+  const query = String(ui.query || '').trim();
+  const q = query.toLowerCase();
+  let searchSet = null;
+  if (query && typeof matchPluginEntries === 'function') {
+    try {
+      searchSet = new Set(matchPluginEntries(entries, query)
+        .map((hit) => hit && hit.entry && hit.entry.id).filter(Boolean));
+    } catch { searchSet = null; }
+  }
+  const searched = rows.filter((row) => {
+    if (!query) return true;
+    if (searchSet && searchSet.has(row.id)) return true;
+    const haystack = [
+      row.name, row.id, row.publisher, row.groupLabel, row.stateLabel,
+      row.account.label, (row.grantedScopes || []).join(' '), row.summary, row.description,
+    ].join(' ').toLowerCase();
+    return haystack.includes(q);
+  });
+  const categories = [];
+  const seenCategory = new Set();
+  for (const row of rows) {
+    if (!row.group || seenCategory.has(row.group)) continue;
+    seenCategory.add(row.group);
+    categories.push({ id: row.group, label: row.groupLabel || row.group });
+  }
+  const category = ui.category === 'all' || categories.some((item) => item.id === ui.category) ? ui.category : 'all';
+  const stateFilter = ui.state === 'all' || PLUGIN_HEALTH_STATE_LABELS[ui.state] ? ui.state : 'all';
+  const categoryRows = searched.filter((row) => category === 'all' || row.group === category);
+  const filteredCounts = {};
+  for (const row of categoryRows) filteredCounts[row.state] = (filteredCounts[row.state] || 0) + 1;
+  const allCounts = {};
+  for (const row of rows) allCounts[row.state] = (allCounts[row.state] || 0) + 1;
+  const categoryCounts = { all: searched.length };
+  for (const row of searched) categoryCounts[row.group] = (categoryCounts[row.group] || 0) + 1;
+  let visible = categoryRows.filter((row) => stateFilter === 'all' || row.state === stateFilter);
+  const sort = ['priority', 'attention', 'catalog', 'name'].includes(ui.sort) ? ui.sort : 'priority';
+  const byCatalog = (a, b) => (Number(a.catalogId) || 999) - (Number(b.catalogId) || 999);
+  visible = visible.slice().sort((a, b) => {
+    if (sort === 'name') return a.name.localeCompare(b.name);
+    if (sort === 'catalog') return byCatalog(a, b) || a.name.localeCompare(b.name);
+    if (sort === 'attention') return (PLUGIN_HEALTH_ATTENTION_RANK[a.state] ?? 9) - (PLUGIN_HEALTH_ATTENTION_RANK[b.state] ?? 9) || a.wave - b.wave || byCatalog(a, b);
+    return a.wave - b.wave || byCatalog(a, b);
+  });
+  let liveVerifiedCount = 0;
+  let verificationConfigRequiredCount = 0;
+  let verificationOtherCount = 0;
+  for (const entry of entries) {
+    const verification = entry.verification && typeof entry.verification === 'object' ? entry.verification : {};
+    if (verification.liveVerified === true) liveVerifiedCount += 1;
+    else if (verification.state === 'configuration-required') verificationConfigRequiredCount += 1;
+    else verificationOtherCount += 1;
+  }
+  return {
+    entries, rows, visible, total: rows.length, visibleCount: visible.length,
+    counts: { all: allCounts, filtered: filteredCounts },
+    categoryCounts, categories, category, state: stateFilter, sort, query: String(ui.query || ''),
+    liveVerifiedCount, verificationConfigRequiredCount, verificationOtherCount,
+    implementation: {
+      local: rows.filter((row) => row.isLocal).length,
+      oauth: rows.filter((row) => row.hasProvider).length,
+      other: rows.filter((row) => !row.isLocal && !row.hasProvider).length,
+      oauthKnown: !!d.connections,
+    },
+    catalogAsOf: d.catalog && d.catalog.asOf ? d.catalog.asOf : '',
+    catalogVersion: d.catalog && d.catalog.version ? d.catalog.version : '',
+    loadedAt: d.loadedAt, loading: d.loading, loaded: d.loaded,
+  };
+}
+
+function pluginHealthAccountHtml(row) {
+  const account = row.account || {};
+  const parts = [];
+  if (account.label) parts.push(`<strong>${esc(account.label)}</strong>`);
+  if (account.status) parts.push(`<span class="muted small">${esc(account.status)}</span>`);
+  if (account.identityVerified !== null && account.identityVerified !== undefined) {
+    parts.push(`<span class="muted small">Identity ${account.identityVerified ? 'verified' : 'not verified'}${account.identityDate ? ` · ${esc(pluginHealthTime(account.identityDate))}` : ''}</span>`);
+  }
+  if (!parts.length) parts.push(`<span class="muted">${esc(account.note || 'Unknown — no account data.')}</span>`);
+  return parts.join(' ');
+}
+function pluginHealthScopesHtml(row) {
+  if (!row.grantedScopes) {
+    return `<span class="muted">${row.account && row.account.label ? 'Unknown — granted scopes were not reported.' : 'Unknown — no active connected account.'}</span>`;
+  }
+  if (!row.grantedScopes.length) return '<span class="muted">None reported.</span>';
+  const items = row.grantedScopes.map((scope) => `<code>${esc(scope)}</code>`).join(' ');
+  const missing = row.missingScopes && row.missingScopes.length
+    ? `<span class="muted small"> Missing: ${row.missingScopes.map((scope) => `<code>${esc(scope)}</code>`).join(' ')}</span>` : '';
+  return `${items}${missing}`;
+}
+function pluginHealthOperationHtml(row) {
+  if (row.lastSuccess) {
+    const when = row.lastSuccess.at ? ` · ${esc(pluginHealthTime(row.lastSuccess.at))}` : '';
+    return `<strong>${esc(row.lastSuccess.title)}</strong><span class="muted small">${when}</span><span class="muted small">${esc(row.lastSuccess.detail)}</span>`;
+  }
+  return '<span class="muted">Unknown — no successful operation history returned by this runtime.</span>';
+}
+function pluginHealthFailureHtml(row) {
+  if (row.latestFailure) {
+    const when = row.latestFailure.at ? ` · ${esc(pluginHealthTime(row.latestFailure.at))}` : '';
+    const remedy = row.latestFailure.remedy ? `<span class="muted small">Remedy: ${esc(row.latestFailure.remedy)}</span>` : '';
+    return `<strong>${esc(row.latestFailure.title)}</strong><span class="muted small">${when}</span><span class="muted small">${esc(row.latestFailure.detail)}</span>${remedy}`;
+  }
+  if (row.healthOk === true) {
+    const when = row.lastChecked ? ` (${esc(pluginHealthTime(row.lastChecked))})` : '';
+    return `<span class="muted">None reported by the last local health check${when}. No operation history was returned.</span>`;
+  }
+  return '<span class="muted">Unknown — no failure or check result reported by this runtime.</span>';
+}
+
+function pluginHealthRowHtml(row) {
+  const guideOpen = pluginHealthUi.guideId === row.id;
+  const primary = row.primary || { action: 'toggle-guide', label: 'Show setup & repair steps' };
+  const actionInfo = row.actionInfo;
+  const scopedAction = actionInfo
+    ? `${esc(actionInfo.title)} <span class="muted small">· ${esc(actionInfo.access)}</span>`
+    : '<span class="muted">Unknown — no read-only action is declared in the catalog.</span>';
+  const prerequisites = row.prerequisites.length
+    ? `<div class="ph-reqs-wrap"><h4>Requirements</h4><ul class="ph-reqs">${row.prerequisites.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>` : '';
+  const limitations = row.limitations.length
+    ? `<div class="ph-reqs-wrap"><h4>Limitations</h4><ul class="ph-reqs">${row.limitations.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>` : '';
+  const docs = row.docs.length
+    ? `<p class="muted small">Documentation: ${row.docs.map((url) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open docs <span aria-hidden="true">↗</span></a>`).join(' · ')}</p>` : '';
+  const steps = row.steps.length
+    ? `<ol class="ph-steps">${row.steps.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>`
+    : '<p class="muted">No guided steps were returned for this state.</p>';
+  const guide = guideOpen
+    ? `<div class="ph-guide" id="ph-guide-${esc(row.id)}" role="region" aria-label="Setup and repair steps for ${esc(row.name)}" data-plugin-health-guide="${esc(row.id)}">
+        <h4>Setup &amp; repair</h4>
+        ${steps}
+        ${prerequisites}
+        ${limitations}
+        ${docs}
+        <p class="muted small">This guide never opens a connection or stores a credential itself. Use the existing Installed / Connections screen for real actions.</p>
+      </div>`
+    : '';
+  return `<article class="ph-row ph-row--${esc(row.tone)}" data-plugin-health-id="${esc(row.id)}" data-plugin-health-state="${esc(row.state)}" data-plugin-health-group="${esc(row.group)}" data-plugin-health-wave="${row.wave}" aria-labelledby="ph-name-${esc(row.id)}">
+    <div class="ph-row-head">
+      <div class="ph-title-wrap">
+        <span class="ph-catalog-id muted small" aria-hidden="true">${esc(row.catalogId || '—')}</span>
+        <h3 id="ph-name-${esc(row.id)}">${esc(row.name)}</h3>
+        <span class="ph-state ph-state--${esc(row.tone)}" data-plugin-health-state-chip>${esc(row.stateLabel)}</span>
+      </div>
+      <div class="ph-tags muted small">
+        <span>${esc(row.groupLabel || row.group || 'Other')}</span>
+        <span>Priority wave ${row.wave} · does not restrict catalog</span>
+        ${row.publisher ? `<span>${esc(row.publisher)}</span>` : ''}
+      </div>
+    </div>
+    <p class="ph-desc">${esc(row.description)}</p>
+    <p class="ph-row-summary">${esc(row.summary)}</p>
+    <dl class="ph-facts">
+      <div class="ph-fact"><dt>Implementation</dt><dd><strong>${esc(row.implementation.label)}</strong><span class="muted small">${esc(row.implementation.detail)}</span></dd></div>
+      <div class="ph-fact"><dt>Live verification</dt><dd><strong data-plugin-health-live="${row.verification.live ? 'true' : 'false'}">${esc(row.verification.label)}</strong><span class="muted small">${esc(row.verification.detail)}</span></dd></div>
+      <div class="ph-fact"><dt>Scoped action</dt><dd>${scopedAction}<span class="muted small">${row.enabled === true && row.isLocal ? ' Local read-only invoke is available from Discover after enabling.' : ' No live action is claimed unless configured and verified.'}</span></dd></div>
+      <div class="ph-fact"><dt>Account</dt><dd>${pluginHealthAccountHtml(row)}</dd></div>
+      <div class="ph-fact"><dt>Granted scopes</dt><dd>${pluginHealthScopesHtml(row)}</dd></div>
+      <div class="ph-fact"><dt>Last successful operation</dt><dd>${pluginHealthOperationHtml(row)}</dd></div>
+      <div class="ph-fact"><dt>Latest failure</dt><dd>${pluginHealthFailureHtml(row)}</dd></div>
+    </dl>
+    <div class="ph-foot">
+      <div class="ph-actions">
+        <button type="button" class="btn small primary" data-plugin-health-action="primary" data-plugin-health-id="${esc(row.id)}" data-plugin-health-intent="${esc(primary.action)}">${esc(primary.label)}</button>
+        <button type="button" class="btn small" data-plugin-health-action="toggle-guide" data-plugin-health-id="${esc(row.id)}" aria-expanded="${guideOpen ? 'true' : 'false'}" aria-controls="ph-guide-${esc(row.id)}">${guideOpen ? 'Hide setup & repair' : 'Setup & repair steps'}</button>
+        <button type="button" class="btn small ghost" data-plugin-health-action="recheck" data-plugin-health-id="${esc(row.id)}">Recheck</button>
+      </div>
+      <p class="ph-remedy">${esc(row.remedy)}</p>
+      ${row.lastChecked ? `<p class="muted small ph-checked">Last local health check: ${esc(pluginHealthTime(row.lastChecked))}</p>` : ''}
+    </div>
+    ${guide}
+  </article>`;
+}
+
+function pluginHealthCenterHtml() {
+  const d = pluginHealthData;
+  if (!d.loaded && d.loading) return '<div class="card plugins-loading" role="status" data-plugin-health-loading>Loading Plugin Health Center…</div>';
+  if (!d.catalog) {
+    if (d.loading) return '<div class="card plugins-loading" role="status" data-plugin-health-loading>Loading Plugin Health Center…</div>';
+    return `<div class="empty" data-plugin-health-unavailable><h3>Plugin Health Center unavailable</h3><p>${esc(d.catalogError || 'The plugin catalog has not been loaded yet. No integration state is claimed.')}</p><button type="button" class="btn primary" data-plugin-health-action="refresh">Retry health check</button></div>`;
+  }
+  const model = buildPluginHealthModel();
+  const ui = pluginHealthUi;
+  const warnings = [];
+  if (d.catalogError) warnings.push(`<div class="plugins-note ph-warning" role="alert" data-plugin-health-source-error="catalog"><strong>Catalog refresh failed:</strong> ${esc(d.catalogError)} Showing the last loaded catalog snapshot; no new availability claim is made.</div>`);
+  if (d.statusError) warnings.push(`<div class="plugins-note ph-warning" role="alert" data-plugin-health-source-error="adapters"><strong>Local adapter status:</strong> ${esc(d.statusError)} Local-tool states fall back to Unknown until this is readable. <button type="button" class="btn small" data-plugin-health-action="refresh">Recheck</button></div>`);
+  if (d.connectionsError) warnings.push(`<div class="plugins-note ph-warning" role="alert" data-plugin-health-source-error="connections"><strong>Connection status:</strong> ${esc(d.connectionsError)} Account states fall back to Unknown until this is readable.</div>`);
+  if (d.installedError) warnings.push(`<div class="plugins-note ph-warning" role="alert" data-plugin-health-source-error="installed"><strong>Installed registry:</strong> ${esc(d.installedError)} Enablement falls back to the adapter status record.</div>`);
+  if (d.statusSkipped) warnings.push('<div class="plugins-note" role="status" data-plugin-health-source-skipped="adapters">Local adapter health is instance-owner only in this build; local tools show Unknown for non-owner accounts. Account connections remain available.</div>');
+  const allStatesCount = Object.values(model.counts.filtered).reduce((sum, count) => sum + count, 0);
+  const stateButtons = [`<button type="button" class="btn small ph-filter${ui.state === 'all' ? ' primary' : ''}" data-plugin-health-action="set-state" data-plugin-health-state="all" aria-pressed="${ui.state === 'all' ? 'true' : 'false'}">All states <span class="ph-count">${allStatesCount}</span></button>`];
+  for (const def of PLUGIN_HEALTH_STATE_DEFS) {
+    const count = model.counts.filtered[def.id] || 0;
+    const selected = ui.state === def.id;
+    stateButtons.push(`<button type="button" class="btn small ph-filter${selected ? ' primary' : ''}" data-plugin-health-action="set-state" data-plugin-health-state="${esc(def.id)}" aria-pressed="${selected ? 'true' : 'false'}">${esc(def.label)} <span class="ph-count">${count}</span></button>`);
+  }
+  const categoryOptions = [`<option value="all"${model.category === 'all' ? ' selected' : ''}>All categories (${model.total})</option>`];
+  for (const category of model.categories) {
+    const count = model.categoryCounts[category.id] || 0;
+    categoryOptions.push(`<option value="${esc(category.id)}"${model.category === category.id ? ' selected' : ''}>${esc(category.label)} (${count})</option>`);
+  }
+  const sortOptions = PLUGIN_HEALTH_SORT_OPTIONS.map((option) => `<option value="${esc(option.id)}"${model.sort === option.id ? ' selected' : ''}>${esc(option.label)}</option>`).join('');
+  const filterSummary = [
+    model.query ? `query “${esc(model.query)}”` : '',
+    model.category !== 'all' ? `category ${esc((model.categories.find((item) => item.id === model.category) || {}).label || model.category)}` : '',
+    model.state !== 'all' ? `state ${esc(PLUGIN_HEALTH_STATE_LABELS[model.state] || model.state)}` : '',
+  ].filter(Boolean).join(' · ');
+  const clearButton = (model.query || model.category !== 'all' || model.state !== 'all')
+    ? '<button type="button" class="btn small" data-plugin-health-action="clear-filters">Clear filters</button>' : '';
+  const rowsHtml = model.visible.length
+    ? model.visible.map((row) => pluginHealthRowHtml(row)).join('')
+    : '<div class="empty ph-empty" data-plugin-health-empty><h3>No integrations match these filters</h3><p>All catalog entries remain loaded. Clear or adjust the search, category and state filters.</p><button type="button" class="btn small" data-plugin-health-action="clear-filters">Clear filters</button></div>';
+  const flowState = model.implementation.oauthKnown
+    ? `${model.implementation.oauth} OAuth connection flows reported`
+    : 'OAuth connection flow count unknown (connections unreadable)';
+  return `<section class="plugin-health" data-plugin-health-root aria-labelledby="v3-plugin-health-title">
+    <div class="ph-head">
+      <div>
+        <h2 id="v3-plugin-health-title">Plugin Health Center</h2>
+        <p class="muted small">What is usable now, what needs setup, and where to fix it. From the live plugin catalog, installed registry, local adapter status and connected-account APIs.</p>
+      </div>
+      <div class="ph-head-actions">
+        <span class="muted small" data-plugin-health-updated>${d.loadedAt ? `Checked ${esc(pluginHealthTime(d.loadedAt))}` : 'Not checked yet'}</span>
+        <button type="button" class="btn small" data-plugin-health-action="refresh"${d.loading ? ' disabled aria-disabled="true"' : ''}>${d.loading ? 'Checking…' : 'Recheck all'}</button>
+      </div>
+    </div>
+    ${d.loading ? '<p class="plugins-note" role="status" data-plugin-health-refreshing>Refreshing plugin health from the runtime…</p>' : ''}
+    ${warnings.join('')}
+    <div class="ph-summary" role="group" aria-label="Plugin Health Center summary">
+      <div class="ph-kpi"><span class="ph-kpi-num">${model.total}</span><span class="ph-kpi-label">catalog integrations (all listed; priority waves never hide any)</span></div>
+      <div class="ph-kpi"><span class="ph-kpi-num">${model.liveVerifiedCount}/${model.total}</span><span class="ph-kpi-label">live verified by the catalog snapshot</span></div>
+      <div class="ph-kpi"><span class="ph-kpi-num">${model.verificationConfigRequiredCount}/${model.total}</span><span class="ph-kpi-label">configuration required by the catalog snapshot</span></div>
+      <div class="ph-kpi"><span class="ph-kpi-num">${(model.counts.all.expired || 0) + (model.counts.all.limited || 0)}</span><span class="ph-kpi-label">active accounts needing review (expired or limited)</span></div>
+    </div>
+    <p class="ph-note" data-plugin-health-counts><strong>Independent checks:</strong> ${model.liveVerifiedCount}/${model.total} live verified · ${model.verificationConfigRequiredCount}/${model.total} configuration required from the catalog snapshot${model.catalogAsOf ? ` (${esc(model.catalogAsOf)})` : ''}. A connected account or fixture never increases that count.</p>
+    <p class="ph-note muted small" data-plugin-health-implementation><strong>Implementation:</strong> ${model.implementation.local} local read-only adapters · ${esc(flowState)} · ${model.implementation.other} credential-gated adapters declared. Implementation is shown separately from live verification.</p>
+    <div class="ph-controls">
+      <div class="ph-search-row">
+        <label class="sr-only" for="shall-ph-search">Search plugin health</label>
+        <input id="shall-ph-search" class="input ph-search" type="search" autocomplete="off" placeholder="Search name, account, scope, state…" aria-label="Search plugin health" value="${esc(ui.query)}" />
+        <label for="shall-ph-category" class="ph-select-label muted small">Category</label>
+        <select id="shall-ph-category" class="select ph-select" data-plugin-health-control="category" aria-label="Filter by category">${categoryOptions.join('')}</select>
+        <label for="shall-ph-sort" class="ph-select-label muted small">Sort</label>
+        <select id="shall-ph-sort" class="select ph-select" data-plugin-health-control="sort" aria-label="Sort integrations">${sortOptions}</select>
+      </div>
+      <div class="ph-chiprow" role="group" aria-label="Filter by health state">${stateButtons.join('')}</div>
+      <p class="ph-result muted small" role="status" aria-live="polite" data-plugin-health-count>Showing ${model.visibleCount} of ${model.total} integrations${filterSummary ? ` — ${filterSummary}` : ''}.</p>
+      ${clearButton}
+    </div>
+    <div class="ph-list" data-plugin-health-list>${rowsHtml}</div>
+    <p class="ph-note muted small" data-plugin-health-legend>States: Available, Enabled, Connected, Verified, Limited Access, Authentication Expired, Configuration Required, Unavailable, Unknown. Verified means the OAuth account identity is verified; it is separate from the catalog's live-verification column.</p>
+  </section>`;
+}
+
+function paintPluginHealthHost() {
+  const host = $('#v3-plugin-health-host'); if (!host) return;
+  host.setAttribute?.('aria-busy', pluginHealthData.loading ? 'true' : 'false');
+  host.innerHTML = pluginHealthCenterHtml();
+}
+
+function pluginHealthFocusControl(previous) {
+  const host = $('#v3-plugin-health-host'); if (!host || !previous || typeof host.querySelectorAll !== 'function') return;
+  const nodes = [...host.querySelectorAll('[data-plugin-health-action]')];
+  const hit = nodes.find((node) => node && node.dataset
+    && node.dataset.pluginHealthAction === previous.action
+    && (previous.id === undefined || node.dataset.pluginHealthId === previous.id)
+    && (previous.state === undefined || node.dataset.pluginHealthState === previous.state));
+  if (hit && typeof hit.focus === 'function') hit.focus();
+}
+
+function handlePluginHealthInput(e) {
+  if (state.view !== 'plugins' || pluginsTab !== 'health' || !e || !e.target || e.target.id !== 'shall-ph-search') return false;
+  pluginHealthUi.query = String(e.target.value || '').slice(0, 200);
+  paintPluginHealthHost();
+  const input = $('#shall-ph-search');
+  if (input) {
+    input.focus?.();
+    try { input.setSelectionRange?.(input.value.length, input.value.length); } catch { /* best effort */ }
+  }
+  return true;
+}
+function handlePluginHealthKeydown(e) {
+  if (!e || state.view !== 'plugins' || pluginsTab !== 'health') return false;
+  if (e.key === 'Escape') {
+    if (pluginHealthUi.query) { pluginHealthUi.query = ''; }
+    else if (pluginHealthUi.state !== 'all') { pluginHealthUi.state = 'all'; }
+    else if (pluginHealthUi.category !== 'all') { pluginHealthUi.category = 'all'; }
+    else return false;
+    paintPluginHealthHost();
+    const input = $('#shall-ph-search'); if (input) input.focus?.();
+    return true;
+  }
+  if (e.key === '/' && !isEditableTarget(e.target)) {
+    e.preventDefault?.();
+    const input = $('#shall-ph-search'); if (input) input.focus?.();
+    return true;
+  }
+  return false;
+}
+function handlePluginHealthChange(e) {
+  if (state.view !== 'plugins' || pluginsTab !== 'health' || !e || !e.target || !e.target.dataset) return false;
+  const control = e.target.dataset.pluginHealthControl || '';
+  if (control === 'category') {
+    pluginHealthUi.category = String(e.target.value || 'all').slice(0, 80) || 'all';
+    paintPluginHealthHost();
+    return true;
+  }
+  if (control === 'sort') {
+    const value = String(e.target.value || 'priority');
+    pluginHealthUi.sort = ['priority', 'attention', 'catalog', 'name'].includes(value) ? value : 'priority';
+    paintPluginHealthHost();
+    return true;
+  }
+  return false;
+}
+function handlePluginHealthClick(t) {
+  if (!t || !t.dataset) return false;
+  const action = t.dataset.pluginHealthAction || '';
+  if (!action) return false;
+  const id = String(t.dataset.pluginHealthId || '');
+  const previous = {
+    action, id: t.dataset.pluginHealthId, state: t.dataset.pluginHealthState,
+  };
+  if (action === 'refresh' || action === 'recheck') {
+    loadPluginHealthCenter({ force: true }).catch(() => {});
+    return true;
+  }
+  if (action === 'set-state') {
+    const next = String(t.dataset.pluginHealthState || 'all');
+    pluginHealthUi.state = PLUGIN_HEALTH_STATE_LABELS[next] ? next : 'all';
+    paintPluginHealthHost();
+    pluginHealthFocusControl(previous);
+    return true;
+  }
+  if (action === 'clear-filters') {
+    pluginHealthUi.query = ''; pluginHealthUi.category = 'all'; pluginHealthUi.state = 'all';
+    paintPluginHealthHost();
+    return true;
+  }
+  if (action === 'toggle-guide') {
+    pluginHealthUi.guideId = pluginHealthUi.guideId === id ? '' : id;
+    paintPluginHealthHost();
+    pluginHealthFocusControl(previous);
+    return true;
+  }
+  if (action === 'primary') {
+    const intent = t.dataset.pluginHealthIntent || '';
+    if (intent === 'open-connections') { setPluginsTab('connections'); return true; }
+    if (intent === 'open-installed') { setPluginsTab('installed'); return true; }
+    if (intent === 'open-discover') { setPluginsTab('discover'); if (!discoverData.loaded) loadPluginExplorer().catch(() => {}); return true; }
+    pluginHealthUi.guideId = pluginHealthUi.guideId === id ? '' : id;
+    paintPluginHealthHost();
+    return true;
+  }
+  if (action === 'open-connections') { setPluginsTab('connections'); return true; }
+  if (action === 'open-installed') { setPluginsTab('installed'); return true; }
+  if (action === 'open-discover') { setPluginsTab('discover'); return true; }
+  return false;
+}
 
 // --- Settings → Appearance → Logo motion (System / On / Off) ---
 function logoMotionSettingsHtml() {
@@ -22361,6 +23389,7 @@ function handleViewClick(e) {
     if (t.dataset.pluginTab) { setPluginsTab(t.dataset.pluginTab); return; }
     if (t.hasAttribute('data-plugin-discover-retry')) { reloadPluginExplorer().catch((error) => toast(pluginErrorMessage(error))); return; }
     if (t.dataset.pluginConnectionAction) { handlePluginConnectionClick(t); return; }
+    if (t.dataset.pluginHealthAction) { handlePluginHealthClick(t); return; }
     if (t.dataset.pdAction) { handlePluginDiscoverClick(t); return; }
     if (t.hasAttribute('data-plugin-create')) { openPluginCreateModal(); return; }
     if (t.dataset.pluginEnable) { pluginAction(t.dataset.pluginEnable, 'enable'); return; }
@@ -22774,6 +23803,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (state.view === 'plugins' && handlePluginHealthChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7FieldInput(t)) return;
   if (state.view === 'settings' && handleSettingsV7DataChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
@@ -23257,6 +24287,7 @@ function bindStatic() {
   viewEl.addEventListener('change', handleViewChange);
   viewEl.addEventListener('keydown', (e) => {
     if (handleShareTabKeydown(e)) return;
+    if (handlePluginHealthKeydown(e)) return;
     if (handlePluginDiscoverKeydown(e)) return;
     if (state.view === 'settings' && handleSettingsSearchKeydown(e)) return;
     if (state.view === 'settings' && updatesController && e.key === 'Escape' && updatesController.handleKey(e.key)) e.preventDefault();
@@ -23269,6 +24300,7 @@ function bindStatic() {
     if (state.view === 'settings' && handleSettingsRemoteInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7QualificationInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7RoutingInput(e.target)) return;
+    if (handlePluginHealthInput(e)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
