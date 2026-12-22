@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-262 — Round 64: per-account provider connections + capture polish; 1836 tests
+
+**Status: goal round 64; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w143 (`35c19ea`): D3 per-account plugin connections under w58 workspace read/write, principal userKey metadata/Keychain scoping, callback attempt owner match + workspace write, binding-cookie live session recheck, revoked share denies; owner only own records; legacy unchanged; 4 new tests, 19 related pass; old D3 expectations updated. No UI/live packaged run; loopback only.
+- Merged w144 (`b44d631`): clear stale capture preview/dispatch/audit and Consent after 404 or stale 200 previewed refresh when action unavailable; terminal revoked/409/5xx preserved; neutral disabled btn styling; 5 VM tests + live capture Chromium 1/1 pass; 11 refreshed screenshots. Full suite **1836 tests, 1814 pass, 0 fail, 22 skipped**. No active workers.
+
 ## CP-2026-12-22-261 — Round 63: app-bundle update fail-closed guard + owner-breadth auth scoping; 1827 tests
 
 **Status: goal round 63; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
