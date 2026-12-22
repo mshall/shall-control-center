@@ -249,15 +249,20 @@ test('V65 HTTP: injected local health timeouts are bounded, mapped honestly, cac
     blender: { healthCheck: async () => ({ ok: false, error: { code: 'missing_tool', message: 'missing', remedy: 'install' } }) },
     ollama: { healthCheck: async () => ({ ok: true, data: { available: true } }) },
   });
-  const ttlRt = runtime({ pluginAdapters: expiringAdapters, pluginHealthTimeoutMs: 1000, pluginHealthCacheTtlMs: 5 });
+  const ttlRt = runtime({ pluginAdapters: expiringAdapters, pluginHealthTimeoutMs: 1000, pluginHealthCacheTtlMs: 5000 });
+  // Use a controlled wall clock so a slow/parallel event loop cannot expire
+  // the cache between the two "inside TTL" requests.
+  const realDateNow = Date.now;
+  let healthClock = realDateNow();
+  Date.now = () => healthClock;
   try {
     await requestJson(ttlRt.app, '/api/v1/plugins/adapters/status');
     await requestJson(ttlRt.app, '/api/v1/plugins/adapters/status');
     assert.equal(freshGitCalls, 1, 'a hit inside the short TTL is served from cache');
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    healthClock += 10_000;
     await requestJson(ttlRt.app, '/api/v1/plugins/adapters/status');
     assert.equal(freshGitCalls, 2, 'a probe runs again after the TTL expires');
-  } finally { ttlRt.db.close(); }
+  } finally { Date.now = realDateNow; ttlRt.db.close(); }
 });
 
 test('V65 HTTP: local action requires an installed+enabled plugin, respects the manifest permission gate and uses server-side approvals', async (t) => {
