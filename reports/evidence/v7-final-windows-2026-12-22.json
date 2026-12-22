@@ -1,0 +1,462 @@
+{
+  "kind": "v7-final-windows-artifact-verification",
+  "schema": 1,
+  "evidenceId": "v7-final-windows-2026-12-22",
+  "worker": "w241-v7-windows",
+  "generatedAt": "2026-12-22T16:33:35.951Z",
+  "timeline": {
+    "tree": "tree-5b69afa374319480",
+    "tasks": [
+      "g-windows-run",
+      "v7-windows-artifact"
+    ]
+  },
+  "worktree": {
+    "path": ".worktrees/worker-241-v7-windows",
+    "branch": "swarm/v7-final-windows",
+    "baseCommit": "4ff938aa1090bbce44b6c6acd3f28f3050584d46",
+    "cleanAtBuildStart": true,
+    "sourceGitInBothManifests": {
+      "commit": "4ff938aa1090bbce44b6c6acd3f28f3050584d46",
+      "branch": "swarm/v7-final-windows",
+      "dirty": false
+    },
+    "artifactsGitignored": true,
+    "commitScope": [
+      "reports/evidence/v7-final-windows-2026-12-22.json",
+      "docs/implementation/workstreams/v7-final-windows.md"
+    ]
+  },
+  "status": {
+    "artifact": "BUILT",
+    "staticAndArchiveVerification": "STATIC_VERIFIED",
+    "packageTests": "TESTED_ON_MACOS_WITH_LOCAL_NODE",
+    "windowsRuntimeExecution": "UNVERIFIED",
+    "labels": [
+      "BUILT",
+      "STATIC_VERIFIED",
+      "PACKAGE_TESTED",
+      "WINDOWS_RUNTIME_EXECUTION_UNVERIFIED"
+    ]
+  },
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "hostNode": "v24.15.0",
+    "hostNpm": "11.12.1",
+    "windowsVmAvailable": false,
+    "wineAvailable": false,
+    "windowsContainerAvailable": false
+  },
+  "build": {
+    "command": "node scripts/build-windows-portable.mjs --channel all",
+    "cwd": ".worktrees/worker-241-v7-windows",
+    "exitCode": 0,
+    "stdoutOk": true,
+    "stderrFacts": [
+      "Node runtime: v24.24.0 win-x64 (cache), zip sha256 97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc, node.exe sha256 48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+      "stable: npm ci --omit=dev --ignore-scripts; materialised 28 workspace links into real node_modules directories; wrote 1755 entries",
+      "development: npm ci --omit=dev --ignore-scripts; materialised 28 workspace links into real node_modules directories; wrote 1755 entries"
+    ],
+    "builderProvenance": {
+      "builderSha256": "85af59750131012ccc8d63056fa19643fd3c31b2e152065dd0320569a2cacaf2",
+      "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+      "packageJsonSha256": "88d23430aeb29278cb2b05bde03be9bc58193c7fb87b7e2bee68bb130b86f9a1",
+      "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+      "templateHashesStable": {
+        "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+        "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+        "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+        "Shall Control Center.cmd": "e4f5245b369351e5ae8f227e5fd5890f691fc64ea0d5f69c436dfd58da4f8513",
+        "Stop Shall Control Center.cmd": "bb94b68bca99dae4bec0c7f6dcacc1b892063a5585d9ff20cfbefb9e0141c178"
+      },
+      "templateHashesDevelopment": {
+        "launch.ps1": "39bbdfb0706ea443785c4418f333321321e9abc371eaf21dfb1ca0355435a745",
+        "stop.ps1": "742711bc6efa8a2703f08ac7f19fcc53e162fcd259730cb312a38f477d708966",
+        "launcher-host.mjs": "494060fe922c60852bb57be73dec60dccbccfe5ce913d5021bb7b97127adeff8",
+        "Shall Control Center Dev.cmd": "b4abbd315a1867e1bb725b1535fb9b012a6b6c007dec08e6dd065de2612af965",
+        "Stop Shall Control Center Dev.cmd": "db9e5eb6632eb2bd541132b2d550a9a82e312b9e2da70107a27c403ac201083b"
+      }
+    },
+    "artifacts": [
+      {
+        "channel": "stable",
+        "appName": "Shall Control Center",
+        "version": "0.1.0",
+        "port": 3997,
+        "zip": {
+          "file": "artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.zip",
+          "size": 46728346,
+          "sha256": "9fa159c9fe68b219f16ef5be545b36ba8c15fa1352e667a463f836b28431181f"
+        },
+        "extractedBytes": 129144226,
+        "entryCount": 1755,
+        "manifestFileCount": 1753,
+        "manifestBytesBeforeManifestAndSums": 128602977,
+        "internalManifest": {
+          "pathInsideZip": "package-manifest.json",
+          "size": 331222,
+          "sha256": "1b029ea2c7b100ead4245f4c1a023e548545dd12b99afc97c28045241fc4611e",
+          "generatedAt": "2026-12-22T16:30:32.881Z"
+        },
+        "externalManifest": {
+          "file": "artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.manifest.json",
+          "size": 331288,
+          "sha256": "32b011e125e7c838ddcf374b92d366295e0e7d36d69b5deebef5216cb821c891",
+          "equalsInternalExceptArtifactSizeAndSha": true
+        },
+        "checksumSidecar": {
+          "file": "artifacts/windows/Shall-Control-Center-0.1.0-windows-x64-portable.zip.sha256",
+          "size": 118,
+          "content": "9fa159c9fe68b219f16ef5be545b36ba8c15fa1352e667a463f836b28431181f  Shall-Control-Center-0.1.0-windows-x64-portable.zip\n",
+          "matchesZip": true
+        },
+        "sha256sums": {
+          "path": "SHA256SUMS.txt",
+          "size": 210027,
+          "sha256": "1156871d6dbffd1016c073deb80ba11ff8d4c781103a7a8d9ba4297b456aafc3",
+          "lines": 1754,
+          "mismatches": 0,
+          "coversManifest": true
+        },
+        "windowsChannelJsonSha256": "701e170d404b3100450dc89cca8bb4b0e5e72d6ca6f798530365875ed71cc357",
+        "verification": {
+          "builderVerifyOk": true,
+          "builderProblems": [],
+          "unzipTest": "No errors detected in compressed data",
+          "sidecarShasumCheck": "OK",
+          "sha256sumsShasumCheckLinesOk": 1754,
+          "sha256sumsShasumCheckFailures": 0,
+          "projectTestPathHits": 0,
+          "binaryOrMacDerivativePathHits": 0
+        }
+      },
+      {
+        "channel": "development",
+        "appName": "Shall Control Center Dev",
+        "version": "0.1.0",
+        "port": 3998,
+        "zip": {
+          "file": "artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip",
+          "size": 46742447,
+          "sha256": "5477f56f1bf092c9faf172e02cc76ddf37c26ed47b5a105720ee08f3c09619f5"
+        },
+        "extractedBytes": 129144348,
+        "entryCount": 1755,
+        "manifestFileCount": 1753,
+        "manifestBytesBeforeManifestAndSums": 128603030,
+        "internalManifest": {
+          "pathInsideZip": "package-manifest.json",
+          "size": 331279,
+          "sha256": "7dc1b077f71f173ad5112f4c0cc6d58f0dc623f0912c90bfaf5d02b8d6767e25",
+          "generatedAt": "2026-12-22T16:30:38.366Z"
+        },
+        "externalManifest": {
+          "file": "artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.manifest.json",
+          "size": 331345,
+          "sha256": "b3270f1a205b151c60dda87f563b404246f41e3943596528e2ac01948fbf25d3",
+          "equalsInternalExceptArtifactSizeAndSha": true
+        },
+        "checksumSidecar": {
+          "file": "artifacts/windows/Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip.sha256",
+          "size": 122,
+          "content": "5477f56f1bf092c9faf172e02cc76ddf37c26ed47b5a105720ee08f3c09619f5  Shall-Control-Center-Dev-0.1.0-windows-x64-portable.zip\n",
+          "matchesZip": true
+        },
+        "sha256sums": {
+          "path": "SHA256SUMS.txt",
+          "size": 210039,
+          "sha256": "fb70dbc1886a71eebd8278fb92373a82bf735804faae496bf6b9ad24825ded17",
+          "lines": 1754,
+          "mismatches": 0,
+          "coversManifest": true
+        },
+        "windowsChannelJsonSha256": "194e08457542dbdc9535f32a8be47fd28b0c001e650c95dcf3c1258078a73246",
+        "verification": {
+          "builderVerifyOk": true,
+          "builderProblems": [],
+          "unzipTest": "No errors detected in compressed data",
+          "sidecarShasumCheck": "OK",
+          "sha256sumsShasumCheckLinesOk": 1754,
+          "sha256sumsShasumCheckFailures": 0,
+          "projectTestPathHits": 0,
+          "binaryOrMacDerivativePathHits": 0
+        }
+      }
+    ],
+    "channelDifference": {
+      "notes": "Stable and Development runtime JS is byte-identical (existing v64 Windows design: no runtime brand patch). Files that differ: SHA256SUMS.txt, launcher/stop .cmd names and contents, icon file name, package-manifest.json, windows-channel.json.",
+      "differingEntriesStableVsDevelopment": [
+        "SHA256SUMS.txt",
+        "Shall Control Center.cmd",
+        "Shall Control Center.ico",
+        "Stop Shall Control Center.cmd",
+        "package-manifest.json",
+        "windows-channel.json"
+      ]
+    }
+  },
+  "nodeRuntime": {
+    "version": "v24.24.0",
+    "target": "win-x64",
+    "sourceUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+    "officialZipSha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "officialZipSha256MatchesPinnedConstant": true,
+    "cachedZipSha256Observed": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "cachedZipMatchesPinned": true,
+    "pathInsideZip": "runtime/node/node.exe",
+    "exeBytes": 91081032,
+    "exeSha256": "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
+    "licensePath": "runtime/node/LICENSE",
+    "licenseSha256": "64baf6633cdbe45fcb8c0cabcb9c278b325b1ff1f828b51481d4e4e2b4c8c7c6",
+    "pe": {
+      "machine": "0x8664",
+      "optionalMagic": "0x20b",
+      "peOffset": 120
+    },
+    "manifestExpectedVersionOutput": "v24.24.0",
+    "versionVerificationMethod": "static provenance only: cached official node-v24.24.0-win-x64.zip SHA-256 equals the pinned value, node.exe SHA-256/size equal manifest, PE header is PE32+ AMD64",
+    "bundledNodeExeExecuted": false,
+    "executionOnWindows": "UNVERIFIED"
+  },
+  "contentVerification": {
+    "appliesToBothChannels": true,
+    "identicalInBothChannels": true,
+    "settingsAndLatestV7Ui": {
+      "shippedPath": "app/apps/local-runtime/src/v3-client.js",
+      "shippedSha256": "70f4d7ad1b4f57dac883bc9e2a0f6f392e0e939ecee2be0b28fe44332ce6b6d6",
+      "equalsRepoSourceSha256": true,
+      "styleShippedPath": "app/apps/local-runtime/src/v3-style.css",
+      "styleShippedSha256": "a88df09189f6598466d63acdf2560abab4844fff56ddd441d276ede5f11ee6cf",
+      "styleEqualsRepoSource": true,
+      "fixedSettingsCardIdsInShippedClient": [
+        "capture",
+        "plugins",
+        "remote-control",
+        "schedules",
+        "sharing",
+        "system-permissions",
+        "themes",
+        "v7-controls",
+        "v7-data",
+        "v7-mission",
+        "v7-routing"
+      ],
+      "allExpectedFixedSettingsCardIdsPresent": true,
+      "requiredV7RoutingUiMarkers": {
+        "data-settings-card=\"v7-routing\"": true,
+        "id=\"v3-settings-v7-routing\"": true,
+        "data-v7-routing-nav=\"v7-routing\"": true,
+        "data-v7-routing-nav-group=\"v7-routing\"": true,
+        "SETTINGS_V7_ROUTING_SEARCH": true,
+        "v7RoutingMatch": true,
+        "ownerOnlyUiAllowed": true,
+        "data-v7rt-section=\"routing\"": true,
+        "data-v7rt-section=\"team\"": true,
+        "data-v7rt-section=\"decision\"": true,
+        "data-v7rt-section=\"reviews\"": true,
+        "data-v7rt-section=\"plan-detail\"": true,
+        "/api/v1/v7/routing/status": true,
+        "/api/v1/v7/routing/inventory": true,
+        "/api/v1/v7/routing/decide": true,
+        "/api/v1/v7/routing/handoff/plan": true,
+        "/api/v1/v7/team/status": true,
+        "/api/v1/v7/team/workspaces": true,
+        "/api/v1/v7/team/agents": true,
+        "/api/v1/v7/team/plans": true,
+        "/api/v1/v7/team/reviews": true
+      },
+      "allV7RoutingUiMarkersTrue": true,
+      "cssMarkers": {
+        "v7rtWide": true,
+        "dataV7rtSection": true,
+        "v7rtJson": true
+      }
+    },
+    "v7Runtime": {
+      "appJsSha256": "8a73f821d502634e535deae186591ca6d4251b6d2382ffeba02b13cd5c641727",
+      "appJsEqualsRepoSource": true,
+      "v7RoutingTeamRuntimeSha256": "026bf7b2afc67639c683aabae8ff7e68f32e8d32d28dac5d144ba3beb6921380",
+      "v7RoutingTeamRuntimeEqualsRepoSource": true,
+      "appImportsCreateV7RoutingTeamRuntime": true,
+      "appCreatesRuntime": true,
+      "appRoutingAndTeamRouteRegistrations": 53,
+      "expectedRouteRegistrations": 53,
+      "routingTeamRuntimeMarkers": {
+        "createV7RoutingTeamRuntime": true,
+        "routingStatus": true,
+        "putRoutingEntry": true,
+        "decideRoute": true,
+        "teamStatus": true,
+        "listPlans": true,
+        "activatePlan": true,
+        "issueHandoff": true,
+        "listReviews": true,
+        "resolveReviewFinding": true
+      },
+      "allRoutingTeamRuntimeMarkersTrue": true,
+      "runtimeSrcFilesExpected": 34,
+      "runtimeSrcFilesPresent": 34,
+      "runtimeSrcFilesAllHashMatchSource": true,
+      "v7Modules": [
+        "apps/local-runtime/src/v7ContextBackup.js",
+        "apps/local-runtime/src/v7Orchestration.js",
+        "apps/local-runtime/src/v7RemoteRuntime.js",
+        "apps/local-runtime/src/v7RoutingTeamRuntime.js",
+        "apps/local-runtime/src/v7Runtime.js"
+      ],
+      "v7ModuleChecks": [
+        {
+          "path": "apps/local-runtime/src/v7ContextBackup.js",
+          "present": true,
+          "hashMatchesSource": true
+        },
+        {
+          "path": "apps/local-runtime/src/v7Orchestration.js",
+          "present": true,
+          "hashMatchesSource": true
+        },
+        {
+          "path": "apps/local-runtime/src/v7RemoteRuntime.js",
+          "present": true,
+          "hashMatchesSource": true
+        },
+        {
+          "path": "apps/local-runtime/src/v7RoutingTeamRuntime.js",
+          "present": true,
+          "hashMatchesSource": true
+        },
+        {
+          "path": "apps/local-runtime/src/v7Runtime.js",
+          "present": true,
+          "hashMatchesSource": true
+        }
+      ]
+    },
+    "payloadCompleteness": {
+      "trackedFilesInPayloadDirs": 737,
+      "excludedProjectTestDirectoryFiles": 314,
+      "excludedByFileNamePattern": 0,
+      "excludedMacosDerivativeFiles": 11,
+      "expectedAppFiles": 416,
+      "actualAppFilesExcludingNodeModules": 416,
+      "missingFiles": [],
+      "extraFiles": [],
+      "hashMismatches": []
+    },
+    "exclusionsAndScans": {
+      "projectTestPathHitsInArchive": [],
+      "thirdPartyDependencyTestFilesInArchive": [
+        "app/node_modules/dijkstrajs/test/dijkstra.test.js"
+      ],
+      "macOrIosBinaryAssetPathHits": [],
+      "exePathsInArchive": [
+        "runtime/node/node.exe"
+      ],
+      "dllOrNodeNativePathsInArchive": [],
+      "ELFOrMachOMagicHitsExcludingNodeExe": [],
+      "iosOrMacSourceLikeEntries": [
+        "app/game/reference/ios/LanternMeadows/LanternMeadowsApp.swift"
+      ],
+      "brandMacosDerivativePresent": false,
+      "generatedIosBuildPathPresent": false,
+      "notes": [
+        "Zero first-party test directories/files are in the archive: 314 tracked test-directory files under the payload dirs were excluded by the existing builder.",
+        "One test file published inside a production npm dependency is present: app/node_modules/dijkstrajs/test/dijkstra.test.js. The builder test-leak check deliberately excludes app/node_modules/. This is third-party package content, not a project test.",
+        "Zero macOS binary/derivative entries (.app, Contents/MacOS, .dmg, .icns, .dylib, ShallHost) and zero Mach-O/ELF magic hits (other than the PE32+ node.exe). The tracked brand macOS .icns derivative directory was removed (11 files).",
+        "The shared runtime payload copies the tracked game/reference source tree, including app/game/reference/ios/LanternMeadows/LanternMeadowsApp.swift. This is a tracked one-file Swift reference source, not generated iOS build output; no ios/build path, .ipa, .app, .xcodeproj or Info.plist is present."
+      ]
+    }
+  },
+  "powershellParse": {
+    "tool": "PowerShell 7.7.1 on Unix (macOS, not Windows PowerShell 5.1)",
+    "method": "[System.Management.Automation.Language.Parser]::ParseFile on extracted archive copies",
+    "rows": [
+      {
+        "channel": "stable",
+        "script": "packaging/windows/launch.ps1",
+        "tokens": 1770,
+        "parseErrors": 0,
+        "errors": []
+      },
+      {
+        "channel": "stable",
+        "script": "packaging/windows/stop.ps1",
+        "tokens": 984,
+        "parseErrors": 0,
+        "errors": []
+      },
+      {
+        "channel": "development",
+        "script": "packaging/windows/launch.ps1",
+        "tokens": 1770,
+        "parseErrors": 0,
+        "errors": []
+      },
+      {
+        "channel": "development",
+        "script": "packaging/windows/stop.ps1",
+        "tokens": 984,
+        "parseErrors": 0,
+        "errors": []
+      }
+    ],
+    "totalScripts": 4,
+    "totalParseErrors": 0,
+    "windowsPowerShell51ParsedOrExecuted": false
+  },
+  "tests": {
+    "setup": {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund",
+      "exitCode": 0,
+      "note": "Worktree-only gitignored node_modules for running tests; build had already completed from a clean tree."
+    },
+    "default": {
+      "command": "node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "exitCode": 0,
+      "summary": {
+        "tests": 11,
+        "suites": 0,
+        "pass": 10,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0,
+        "durationMs": 1040.124583
+      },
+      "skippedReason": "set SHALL_WINDOWS_PACKAGE_E2E=1 to run the network/npm build",
+      "notes": "Static/unit tests, cached Node ZIP PE check, and launcher-host lifecycle on local macOS Node.js; not Windows execution."
+    },
+    "optInFullBuild": {
+      "command": "SHALL_WINDOWS_PACKAGE_E2E=1 node --test apps/local-runtime/test/v64-windows-package.test.js",
+      "exitCode": 0,
+      "summary": {
+        "tests": 11,
+        "suites": 0,
+        "pass": 11,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "durationMs": 8335.596166
+      },
+      "notes": "Full stable-channel temp build with npm ci + verifyWindowsZip; scratch outputs removed by the test. The main artifacts were built before this run."
+    }
+  },
+  "limitations": [
+    "WINDOWS RUNTIME EXECUTION IS UNVERIFIED. No Windows VM, Wine or Windows container was available. The bundled node.exe, .cmd launchers, .ps1 scripts, named mutex, port probe, Win32_Process identity check, browser app-mode window, SQLite on Windows, graceful shutdown and data persistence were not executed on Windows.",
+    "Bundled Node version v24.24.0 win-x64 is verified statically (pinned official ZIP SHA-256, node.exe SHA-256 and PE32+ AMD64 header); node.exe --version was not executed.",
+    "PowerShell scripts were parsed only with PowerShell 7.7.1 on macOS (Unix), not Windows PowerShell 5.1; PowerShell runtime behavior remains unverified.",
+    "Archives are portable unsigned ZIPs only: no installer, auto-update, code signing, Start-menu shortcut, native WinUI/WebView2 shell, file association or ARM64 build (inherited from v64).",
+    "A single platform-specific source file from the tracked game reference tree (app/game/reference/ios/LanternMeadows/LanternMeadowsApp.swift) is included by the shared payload; no generated iOS build output, IPA, App bundle, Mach-O or xcode project is present.",
+    "One test file shipped by the third-party production dependency dijkstrajs is present under app/node_modules; no project test files are included (314 test-directory files excluded).",
+    "Build outputs are gitignored in this worktree only and are not committed. Reproduce with node scripts/build-windows-portable.mjs --channel all (cached Node ZIP required or downloaded).",
+    "Development and stable runtime JS is byte-identical in this v64 builder; channel separation is via launcher names, channel JSON, port and state profile. Any dev-specific UI branding is outside this artifact change."
+  ],
+  "manualTestMatrix": {
+    "status": "UNVERIFIED",
+    "destination": "docs/implementation/workstreams/v7-final-windows.md",
+    "scope": "Windows x64 host, Windows PowerShell 5.1, both channels, settings/V7 UI smoke",
+    "windowsVmRunByThisWorker": false
+  }
+}
