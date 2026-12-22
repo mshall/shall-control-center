@@ -1,0 +1,151 @@
+{
+  "kind": "v65-models-marketplace-live-e2e",
+  "startedAt": "2026-12-22T12:47:14.576Z",
+  "finishedAt": "2026-12-22T12:47:22.820Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp SQLite file + fresh temp data dir + dynamic loopback port",
+    "port": 55685,
+    "schedulerStarted": false
+  },
+  "seams": "createApp({ ollamaRuntime: injected runtime state, modelInstallerSpawn: injected fake child process }) — no real Ollama daemon, no real `ollama pull`, no network download",
+  "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({ authTestIdp: loopback })",
+  "checks": {
+    "signIn": {
+      "signedIn": true,
+      "workspaceIdFromRoute": "w_737c42ece3312d24"
+    },
+    "autoDetect": {
+      "autoFetchedOnOpen": true,
+      "runtime": "Ollama running v0.40.18 · 2 installed model(s) detected · checked Dec 22, 04:47 PM",
+      "installed": [
+        "nomic-embed-text",
+        "qwen2.5:0.5b"
+      ],
+      "runningIndicator": true,
+      "quantizationShown": true,
+      "digestShown": true,
+      "marketplaceCards": 10,
+      "canonicalSections": 15,
+      "openApiCalls": [
+        "GET /api/v1/settings/models"
+      ]
+    },
+    "toggleDisable": {
+      "ariaChecked": "false",
+      "lifecycle": "disabled",
+      "excludedFromSelector": true,
+      "invocationStatus": 400,
+      "invocationCode": "model/unsupported"
+    },
+    "toggleEnable": {
+      "ariaChecked": "true",
+      "lifecycle": "active",
+      "readmittedToSelector": true
+    },
+    "syncPreservesDisabled": true,
+    "searchFilter": {
+      "searchEmbed": 1,
+      "filterEmbedding": 1,
+      "filterChat": 9,
+      "clearedToAll": 10
+    },
+    "installSpawn": {
+      "args": [
+        "pull",
+        "qwen3:0.6b"
+      ],
+      "optionStdio": [
+        "ignore",
+        "pipe",
+        "pipe"
+      ]
+    },
+    "installProgress": {
+      "observedPercent": 35,
+      "progressbar": true
+    },
+    "installGuards": {
+      "duplicateStatus": 409,
+      "nonAllowlistedStatus": 400,
+      "spawnsStill": 1
+    },
+    "installComplete": {
+      "installedNames": [
+        "nomic-embed-text",
+        "qwen2.5:0.5b",
+        "qwen3:0.6b"
+      ],
+      "marketplaceState": "installed",
+      "installJobPolls": 2,
+      "installedAutoRefreshed": true
+    },
+    "installFailure": {
+      "safeErrorShown": true,
+      "rawStderrLeaked": false
+    },
+    "mobile": {
+      "innerWidth": 390,
+      "docScrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "settingsViewScrollWidth": 390,
+      "modelsCardWidth": 366,
+      "navToggleVisible": true
+    },
+    "baselineUpdatesStatus503": 1,
+    "intentional4xx": 3
+  },
+  "screenshots": [
+    "v65-models-marketplace-desktop-installed.png",
+    "v65-models-marketplace-desktop-disabled.png",
+    "v65-models-marketplace-desktop-installed-qwen3.png",
+    "v65-models-marketplace-desktop-install-failure.png",
+    "v65-models-marketplace-mobile.png"
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "503 http://127.0.0.1:55685/api/v1/updates/status",
+    "400 http://127.0.0.1:55685/api/v1/prompts",
+    "409 http://127.0.0.1:55685/api/v1/settings/models/install",
+    "400 http://127.0.0.1:55685/api/v1/settings/models/install"
+  ],
+  "requestFailures": [],
+  "apiCalls": [
+    "GET /api/v1/settings/models",
+    "POST /api/v1/settings/models/qwen2.5%3A0.5b/toggle",
+    "GET /api/v1/settings/models",
+    "GET /api/v1/settings/models",
+    "POST /api/v1/settings/models/qwen2.5%3A0.5b/toggle",
+    "GET /api/v1/settings/models",
+    "GET /api/v1/settings/models",
+    "POST /api/v1/settings/models/qwen2.5%3A0.5b/toggle",
+    "GET /api/v1/settings/models",
+    "POST /api/v1/settings/models/sync",
+    "POST /api/v1/settings/models/qwen2.5%3A0.5b/toggle",
+    "GET /api/v1/settings/models",
+    "POST /api/v1/settings/models/install",
+    "GET /api/v1/models/install/inst_fe0313b3",
+    "POST /api/v1/settings/models/install",
+    "POST /api/v1/settings/models/install",
+    "GET /api/v1/models/install/inst_fe0313b3",
+    "GET /api/v1/settings/models",
+    "POST /api/v1/settings/models/install",
+    "GET /api/v1/models/install/inst_b6607613",
+    "GET /api/v1/settings/models"
+  ],
+  "limits": [
+    "Headless Chromium only (desktop 1440×900 + mobile 390×844 viewport emulation); no physical phone, screen reader or native WKWebView pass.",
+    "Ollama itself is the public createApp({ ollamaRuntime }) seam with mutable in-memory state, and the installer is the createApp({ modelInstallerSpawn }) seam: the app fills the model name from its fixed curated allowlist and spawns `ollama pull <name>` via that seam, but no real download/daemon/real network is used.",
+    "Screenshots are viewport captures of the real /v3 shell when a screenshot directory is configured; no pixel-diff baseline is claimed.",
+    "Pre-existing baseline: the existing Settings updates refresh calls GET /api/v1/updates/status, which answers 503 in this temp runtime without an update root. Those known responses (count recorded) are excluded from the zero-unexpected-error assertion; this feature adds no such call."
+  ],
+  "browser": "161.0.8219.4"
+}

@@ -32,6 +32,7 @@ import { loadGameReference } from './gameReference.js';
 import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
+import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
 import { renderSpecReportHtml } from './specReport.js';
 import { renderShell } from './shell.js';
@@ -647,6 +648,10 @@ export function createApp({
   capturePreviewTtlMs = null,
   captureScreenshotMeta = null,
   captureAuditSink: captureAuditSinkHook = null,
+  // V6.5 Settings → Models: injectable installer spawn + hardware facts seam
+  // (tests stub both so no real download / machine probe happens).
+  modelInstallerSpawn = null,
+  modelMarketplaceHardware = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -7574,6 +7579,22 @@ export function createApp({
     : /http-/.test(error?.code ?? '') ? 502
       : /confirmation_required/.test(error?.code ?? '') ? 409 : 400;
   const runtimeUnavailable = (c) => c.json({ error: 'Ollama runtime endpoint is not configured or is not loopback-only', code: 'runtime/unavailable' }, 503);
+  // V6.5 Settings → Models: installed-model detection/toggles + the curated
+  // marketplace installer. Shares the existing in-memory installJobs map and
+  // the existing GET /api/v1/models/install/:jobId poll route.
+  const modelMarketplace = createModelMarketplace({
+    db, ollamaRuntime, installJobs,
+    spawnImpl: modelInstallerSpawn ?? spawn, ollamaBin: OLLAMA_BIN, ollamaEnv: OLLAMA_ENV,
+    hardwareFacts: modelMarketplaceHardware, dataDir: runtimeDataDir,
+  });
+  const marketplaceErrorResponse = (c, error) => {
+    if (error instanceof ModelMarketplaceError) {
+      const body = { error: error.message, code: error.code };
+      if (error.jobId) body.jobId = error.jobId;
+      return c.json(body, error.status);
+    }
+    return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error));
+  };
   app.get('/api/v1/runtime/ollama/health', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
     return c.json(await ollamaRuntime.health());
@@ -7666,7 +7687,8 @@ export function createApp({
 
   app.post('/api/v1/models/sync-local', async (c) => {
     if (!ollamaRuntime) return runtimeUnavailable(c);
-    try { const installed = await ollamaRuntime.listInstalledModels(); const at = new Date().toISOString(); let inserted = 0, updated = 0; for (const m of installed) { const ident = String(m?.name || '').trim(); if (!ident) continue; const existing = db.prepare("SELECT id FROM models WHERE source='ollama' AND identifier = ?").get(ident); if (existing) { db.prepare("UPDATE models SET lifecycle = CASE WHEN lifecycle IN ('active','qualified') THEN lifecycle ELSE 'active' END WHERE id = ?").run(existing.id); updated++; } else { db.prepare("INSERT INTO models (id, source, identifier, publisher, lifecycle) VALUES (?,?,?,?,?)").run(`m_${randomUUID().slice(0, 8)}`, 'ollama', ident, 'local', 'active'); inserted++; } } const models = db.prepare("SELECT id, identifier, lifecycle FROM models WHERE source='ollama' AND lifecycle IN ('active','qualified') ORDER BY identifier").all(); return c.json({ synced: installed.length, inserted, updated, models, at }); } catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
+    try { return c.json(await modelMarketplace.syncInstalled()); }
+    catch (error) { return c.json({ error: error.message, code: error.code ?? 'runtime/error' }, runtimeErrorStatus(error)); }
   });
   app.post('/api/v1/models/install', async (c) => {
     const body = await c.req.json().catch(() => ({}));
@@ -7694,6 +7716,55 @@ export function createApp({
     const job = installJobs.get(c.req.param('jobId'));
     if (!job) return c.json({ error: 'unknown job' }, 404);
     return c.json(job);
+  });
+
+  // --- V6.5 Settings → Models. Owner-only by the existing auth gate default
+  // (the session gate returns 401 without a session when auth is configured;
+  // signed-in non-owners fail closed with authz/route-not-wired because these
+  // instance-level catalog rows carry no per-account scope column).
+  //
+  // GET performs an idempotent installed-model detection/upsert so "open the
+  // page" auto-refreshes. Existing rows keep their lifecycle (disabled stays
+  // disabled). No Ollama install/remove is called by GET.
+  app.get('/api/v1/settings/models', async (c) => {
+    try { return c.json(await modelMarketplace.getSettingsView()); }
+    catch (error) { return marketplaceErrorResponse(c, error); }
+  });
+
+  // Manual "Refresh / Auto-detect": re-reads Ollama's installed list, upserts
+  // newly found rows, preserves disabled, then returns the fresh settings view.
+  app.post('/api/v1/settings/models/sync', async (c) => {
+    if (!ollamaRuntime) return runtimeUnavailable(c);
+    try {
+      const sync = await modelMarketplace.syncInstalled();
+      return c.json({ ...(await modelMarketplace.getSettingsView()), sync });
+    } catch (error) { return marketplaceErrorResponse(c, error); }
+  });
+
+  // Curated allowlist install only. Starts the real `ollama pull <name>` via
+  // the injected spawn seam; the returned jobId is polled on the existing
+  // GET /api/v1/models/install/:jobId route. Non-allowlisted names never spawn.
+  app.post('/api/v1/settings/models/install', async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    try {
+      const job = modelMarketplace.installModel(body.name ?? body.identifier);
+      if (job.status === 'failed') return c.json({ error: job.error, code: 'models/install-failed', jobId: job.id, job }, 400);
+      return c.json({ jobId: job.id, name: job.name, status: job.status, command: job.command }, 202);
+    } catch (error) {
+      if (error instanceof ModelMarketplaceError && error.jobId) return c.json({ error: error.message, code: error.code, jobId: error.jobId }, error.status);
+      return marketplaceErrorResponse(c, error);
+    }
+  });
+
+  // Toggle an installed model's persisted lifecycle: active/qualified →
+  // disabled, disabled → active. The handler re-checks the live installed list,
+  // so unknown/fake/not-installed models are refused. A successful disable
+  // immediately makes the existing invocation checks reject the model id.
+  app.post('/api/v1/settings/models/:name/toggle', async (c) => {
+    let name = c.req.param('name');
+    try { name = decodeURIComponent(name); } catch { /* keep the raw param and let validation refuse it */ }
+    try { return c.json(await modelMarketplace.toggleInstalled(name)); }
+    catch (error) { return marketplaceErrorResponse(c, error); }
   });
 
   // --- V3.0 product layer: conversations, backlogs, verified progress, actions ---

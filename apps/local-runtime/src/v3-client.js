@@ -2182,6 +2182,8 @@ async function loadCurrentView() {
       // catalog explorer. No permission-state endpoint is ever called.
       loadSettingsPlugins().catch(() => {});
       if (pluginDiscoverAvailable()) loadPluginExplorer().catch(() => {});
+      // V6.5 Settings → Models: auto-detect installed Ollama models on open.
+      loadSettingsModels({ force: true }).catch(() => {});
     }
     else if (state.view === 'objectives') await loadObjectives();
     else if (state.view === 'verify') await loadVerify();
@@ -9289,9 +9291,9 @@ const SETTINGS_SEARCH_SECTIONS = Object.freeze([
   },
   {
     id: 'local-models', titleEn: 'Local models', titleAr: 'النماذج المحلية',
-    descriptionEn: 'Sync installed Ollama models into the selectable catalog.', descriptionAr: 'مزامنة نماذج أولاما المثبتة إلى الكتالوج القابل للاختيار.',
-    keywordsEn: 'local models model ollama sync catalog download spending limits',
-    keywordsAr: 'النماذج المحلية نموذج مزامنة كتالوج تنزيل الإنفاق',
+    descriptionEn: 'Detect installed Ollama models, enable or disable them and install curated marketplace models.', descriptionAr: 'كشف نماذج أولاما المثبتة وتمكينها أو تعطيلها وتثبيت نماذج مختارة من السوق.',
+    keywordsEn: 'local models model ollama sync catalog download spending limits detect auto-detect refresh installed enable disable toggle switch disabled active qualified pull install installer marketplace curated hardware fit memory disk qwen qwen2.5 qwen3 llama llama3.2 gemma gemma3 phi phi3 deepseek deepseek-r1 mistral nomic embed embedding',
+    keywordsAr: 'النماذج المحلية نموذج مزامنة كتالوج تنزيل الإنفاق كشف تلقائي تحديث المثبتة تمكين تعطيل تبديل السوق مختارة',
   },
   {
     id: 'install', titleEn: 'Install Shall', titleAr: 'تثبيت Shall',
@@ -11587,7 +11589,7 @@ function renderSettings() {
       <div class="card setting-card" data-settings-section="privacy"${settingsSearchHiddenAttr('privacy', settingsFilter)}><h3>Data &amp; privacy</h3><p>State lives in the canonical SQLite store outside the repository. Remote access is authenticated per device; no public ports are required. Export and backup evidence are available in the classic dashboard.</p><a class="btn" href="/classic#cost">Cost &amp; governance</a></div>
       <div class="card setting-card" data-settings-section="permissions"${settingsSearchHiddenAttr('permissions', settingsFilter)}><h3>Permissions</h3><p>Auto is policy-bounded. Manual is read / plan / proposal only. Full Admin Access requires an explicit, expiring grant for the active project; it remains isolated from other projects and spending policy.</p><div class="row"><span class="badge orange">${esc(state.permissionMode === 'full_admin' && state.permissionGrant ? 'Full Admin Access · ' + state.permissionGrant.scopeType.replace('_', ' ') + ' · expires ' + fmtTime(state.permissionGrant.expiresAt) : state.permissionMode === 'manual' ? 'Manual · read-only' : 'Auto · policy-bounded')}</span>${state.permissionGrant ? '<button class="btn small" id="v3-settings-revoke-permission">Revoke access</button>' : ''}</div><div class="muted small" style="margin-top:6px;">Grant creation, expiry and revocation are recorded in the permission audit.</div></div>
       ${sharingSettingsHtml(settingsFilter)}
-      <div class="card setting-card" data-settings-section="local-models"${settingsSearchHiddenAttr('local-models', settingsFilter)}><h3>Local models</h3><p>Sync installed Ollama models into this workspace's selectable model catalog. This does not download models or change spending limits.</p><button class="btn" id="v3-sync-local-models">Sync installed local models</button></div>
+      ${settingsModelsHtml(settingsFilter)}
       ${captureSettingsHtml(settingsFilter)}
       ${settingsPluginsHtml(settingsFilter)}
       ${settingsSystemPermissionsHtml(settingsFilter)}
@@ -11600,12 +11602,417 @@ function renderSettings() {
   maybeLoadAccountMigration();
   try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
   const revokeSettings = $('#v3-settings-revoke-permission'); if (revokeSettings) revokeSettings.onclick = async () => { await revokePermissionGrant(); renderSettings(); };
-  const syncLocal = $('#v3-sync-local-models'); if (syncLocal) syncLocal.onclick = async () => { try { const r = await post('/api/v1/models/sync-local', {}); const added = r.inserted || 0; const updated = r.updated || 0; toast(`Synced ${r.synced} installed local model(s): ${added} new, ${updated} known.`); await refreshModelOptions(); } catch (error) { toast(error.message); } };
   const pwaInstall = $('#v3-pwa-install'); if (pwaInstall) pwaInstall.onclick = async () => { if (!pwaInstallPrompt) return; const promptEvent = pwaInstallPrompt; pwaInstallPrompt = null; try { await promptEvent.prompt(); const choice = await promptEvent.userChoice; toast(choice.outcome === 'accepted' ? 'Install accepted — the browser will finish installing Shall.' : 'Install prompt dismissed.'); } catch (error) { toast(error.message); } const card = $('#v3-pwa-install-card'); if (card) card.hidden = true; };
   if (shareTabFocusBefore) {
     const shareTab = document.getElementById(shareTabFocusBefore);
     if (shareTab && typeof shareTab.focus === 'function') { try { shareTab.focus({ preventScroll: true }); } catch { /* focus is best effort */ } }
   }
+}
+
+// ---------------------------------------------------------------------------
+// V6.5 — Settings → Models: auto-detected installed Ollama models with
+// persisted enable/disable switches + the curated offline marketplace.
+//
+// Authoritative data is GET /api/v1/settings/models (owner-only; the runtime
+// gate fails closed for signed-in non-owners). Detection upserts installed
+// rows into the canonical models table and preserves every existing lifecycle
+// (a disabled model stays disabled). Toggles POST to the settings route and are
+// never applied optimistically; marketplace installs start a real
+// `ollama pull <curated-allowlisted-name>` through the runtime and poll the
+// existing install job GET route. Nothing here can install a non-allowlisted
+// name or remove/stop an existing model.
+// ---------------------------------------------------------------------------
+const MODELS_SETTINGS_PATH = '/api/v1/settings/models';
+const settingsModelsUi = {
+  loaded: false, loading: false, syncing: false, data: null, error: null,
+  busyName: null, query: '', filter: 'all', install: null,
+  pollSeq: 0, loadSeq: 0,
+};
+
+function settingsModelErrorMessage(error) {
+  const code = String(error?.code || error?.data?.code || '');
+  if (code === 'models/not-allowlisted') return 'Only curated marketplace models can be installed here.';
+  if (code === 'models/not-installed') return 'Only models currently installed in Ollama can be changed.';
+  if (code === 'models/not-found') return 'This model is not in the local catalog. Detect installed models first.';
+  if (code === 'models/install-running') return 'An install is already running for this model.';
+  if (code === 'runtime/unavailable') return 'Ollama runtime is not configured in this runtime.';
+  const message = error && typeof error.message === 'string' ? error.message : 'The request failed.';
+  return message.slice(0, 300);
+}
+
+function settingsModelsRuntimeHtml() {
+  const ui = settingsModelsUi;
+  let html = '';
+  if (ui.loading && !ui.data) {
+    html += '<div class="models-status models-status-loading" role="status" data-models-loading="1">Loading installed models from Ollama…</div>';
+  }
+  if (ui.error) {
+    html += `<div class="models-status models-status-error" role="alert" data-models-error="1"><strong>Models could not be checked.</strong> ${esc(ui.error)} <button type="button" class="btn small" data-models-refresh>Retry</button></div>`;
+  }
+  const data = ui.data;
+  if (!data) return html || '<p class="muted small" data-models-idle="1">Installed models have not been checked yet.</p>';
+  const rt = data.runtime || {};
+  if (rt.ok) {
+    html += `<div class="models-status models-status-ok" role="status" data-models-runtime="running"><span class="badge green">Ollama running</span> <span>${rt.version ? `v${esc(rt.version)} · ` : ''}${Array.isArray(data.installed) ? data.installed.length : 0} installed model(s) detected · checked ${esc(fmtTime(data.checkedAt))}</span>${ui.loading ? ' <span class="muted small">Refreshing…</span>' : ''}</div>`;
+  } else if (rt.runtimeStatus === 'unavailable' || rt.runtimeStatus === 'unreachable' || rt.runtimeStatus === 'degraded') {
+    const label = rt.runtimeStatus === 'unavailable' ? 'Ollama not configured' : 'Ollama offline';
+    html += `<div class="models-status models-status-offline" role="status" data-models-runtime="${esc(rt.runtimeStatus || 'unreachable')}"><span class="badge orange">${esc(label)}</span> <span>Installed models cannot be read or toggled right now. ${esc(rt.error?.message || '')} The curated marketplace below is still available.</span></div>`;
+  }
+  return html;
+}
+
+function settingsModelsInstalledHtml() {
+  if (!ownerOnlyUiAllowed()) return '';
+  const ui = settingsModelsUi;
+  if (!ui.data) return '';
+  if (ui.data.runtime?.ok !== true) {
+    return '<p class="muted small" data-models-installed-offline="1">Installed models are not shown because the Ollama runtime could not be read. No toggle is offered while the runtime is offline (fail closed).</p>';
+  }
+  const installed = Array.isArray(ui.data.installed) ? ui.data.installed : [];
+  if (!installed.length) {
+    return '<p class="muted small" data-models-installed-empty="1">No local Ollama models are installed yet. Install one from the curated marketplace below.</p>';
+  }
+  return `<div class="models-installed-list">${installed.map((model) => {
+    const name = String(model.name || '');
+    const enabled = model.enabled === true;
+    const busy = ui.busyName === name;
+    const canToggle = model.toggleable === true && !busy;
+    const digest = model.digest ? String(model.digest) : '';
+    const shortDigest = digest.length > 16 ? digest.slice(0, 16) : digest;
+    const meta = [];
+    if (model.sizeLabel) meta.push(esc(model.sizeLabel));
+    if (model.quantization) meta.push(`quantization ${esc(model.quantization)}`);
+    if (digest) meta.push(`digest <code title="${esc(digest)}">${esc(shortDigest)}</code>`);
+    if (model.modifiedAt) meta.push(`modified ${esc(fmtTime(model.modifiedAt))}`);
+    if (!meta.length) meta.push('size / quantization / digest not reported by the runtime');
+    return `<article class="models-installed-row" data-installed-model="${esc(name)}" data-model-lifecycle="${esc(model.lifecycle || 'unknown')}">
+      <div class="models-installed-head">
+        <div class="models-installed-title"><code class="models-model-name">${esc(name)}</code> ${enabled ? '<span class="badge green">Enabled</span>' : '<span class="badge neutral">Disabled</span>'} ${model.running ? '<span class="badge green" data-model-running="1">● Loaded in Ollama</span>' : ''}</div>
+        <button type="button" role="switch" class="settings-switch${enabled ? ' is-on' : ''}" aria-checked="${enabled ? 'true' : 'false'}" aria-label="${esc((enabled ? 'Disable ' : 'Enable ') + name)}" data-model-toggle="${esc(name)}"${canToggle ? '' : ' disabled'}><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span><span class="settings-switch-label">${busy ? 'Saving…' : enabled ? 'Enabled' : 'Disabled'}</span></button>
+      </div>
+      <div class="models-installed-meta muted small">${meta.join(' · ')}</div>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+function settingsModelsMarketplaceMatches(entry, query) {
+  const tokens = normalizeSettingsSearchText(query).split(' ').filter(Boolean);
+  if (!tokens.length) return true;
+  const haystack = normalizeSettingsSearchText(`${entry.name} ${entry.displayName || ''} ${entry.description || ''} ${(entry.tags || []).join(' ')} ${entry.kind || ''} ${entry.params || ''}`);
+  return tokens.every((token) => haystack.includes(token));
+}
+
+function settingsModelsFiltered() {
+  const ui = settingsModelsUi;
+  const items = Array.isArray(ui.data?.marketplace) ? ui.data.marketplace : [];
+  return items.filter((entry) => {
+    if (!settingsModelsMarketplaceMatches(entry, ui.query)) return false;
+    if (ui.filter === 'chat') return entry.kind === 'chat';
+    if (ui.filter === 'embedding') return entry.kind === 'embedding';
+    if (ui.filter === 'fits') return entry.fit && (entry.fit.level === 'likely' || entry.fit.level === 'tight');
+    if (ui.filter === 'available') return entry.installed !== true;
+    return true;
+  });
+}
+
+function settingsModelInstallFor(entry) {
+  const ui = settingsModelsUi;
+  if (ui.install && ui.install.name === entry.name && (ui.install.status === 'running' || ui.install.status === 'failed')) return ui.install;
+  const jobs = Array.isArray(ui.data?.jobs) ? ui.data.jobs : [];
+  const running = jobs.find((job) => job.name === entry.name && job.status === 'running');
+  if (running) return { name: entry.name, jobId: running.jobId, status: 'running', percent: running.percent || 0, error: null };
+  if (entry.installState === 'running' && entry.jobId) return { name: entry.name, jobId: entry.jobId, status: 'running', percent: 0, error: null };
+  return null;
+}
+
+function settingsModelProgressHtml(job) {
+  if (!job) return '';
+  const percent = Math.max(0, Math.min(100, Number(job.percent) || 0));
+  if (job.status === 'running') {
+    return `<div class="models-install-progress" data-model-install-progress="${esc(job.name || '')}"><div class="models-progress-track" role="progressbar" aria-label="Installing ${esc(job.name || 'model')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div><div class="muted small">Pulling ${esc(job.name || 'model')} — ${percent}%</div></div>`;
+  }
+  if (job.status === 'failed') {
+    return `<div class="models-install-error" role="alert" data-model-install-error="${esc(job.name || '')}">Install failed: ${esc(job.error || 'The install did not complete.')}</div>`;
+  }
+  return '';
+}
+
+function settingsModelsMarketplaceCardHtml(entry) {
+  const job = settingsModelInstallFor(entry);
+  const running = Boolean(job && job.status === 'running');
+  const state = entry.installed ? (entry.enabled ? 'installed' : 'installed-disabled') : running ? 'installing' : 'available';
+  const fit = entry.fit || { level: 'unknown', label: 'Hardware fit unknown', detail: 'No hardware facts are available.' };
+  const requirements = entry.requirements || {};
+  const badge = state === 'installed' ? 'green' : state === 'installing' ? 'blue' : 'neutral';
+  const badgeText = state === 'installed' ? 'Installed' : state === 'installed-disabled' ? 'Installed · disabled' : state === 'installing' ? 'Installing' : 'Available';
+  const controls = entry.installed
+    ? '<span class="muted small">Manage enable / disable in the installed list above.</span>'
+    : running
+      ? `<span class="badge blue">Installing… ${Math.max(0, Math.min(100, Number(job.percent) || 0))}%</span>`
+      : `<button type="button" class="btn small primary" data-model-install="${esc(entry.name)}">${job && job.status === 'failed' ? 'Retry install' : 'Install'}</button>`;
+  return `<article class="models-marketplace-card" data-marketplace-model="${esc(entry.name)}" data-model-state="${state}">
+    <div class="models-marketplace-head">
+      <div class="models-marketplace-title"><strong>${esc(entry.displayName || entry.name)}</strong> <code class="models-model-name">${esc(entry.name)}</code></div>
+      <span class="badge ${badge}">${badgeText}</span>
+    </div>
+    <p class="models-marketplace-desc">${esc(entry.description || '')}</p>
+    <div class="models-marketplace-meta muted small">
+      <span class="badge neutral">${esc(entry.kind || 'chat')}</span>
+      ${entry.params ? `<span>${esc(entry.params)} params</span>` : ''}
+      <span>≈ ${esc(entry.sizeLabel || 'unknown size')} download (estimate)</span>
+      <span>Needs ≈ ${esc(requirements.ramLabel || 'unknown')} RAM · ≈ ${esc(requirements.diskLabel || 'unknown')} free disk</span>
+      <span>License: ${esc(entry.license || 'see model card')}</span>
+    </div>
+    <div class="models-fit models-fit-${esc(fit.level)}" data-model-fit="${esc(fit.level)}"><strong>${esc(fit.label)}</strong> <span class="muted small">${esc(fit.detail)}</span></div>
+    <div class="models-marketplace-actions">${controls}<span class="muted small">${entry.installed ? '' : `Runs: <code>ollama pull ${esc(entry.name)}</code>`}</span></div>
+    ${settingsModelProgressHtml(job)}
+  </article>`;
+}
+
+function settingsModelsMarketplaceHtml() {
+  const ui = settingsModelsUi;
+  if (!ui.data) return ui.loading ? '<p class="muted small" role="status">Loading the curated marketplace…</p>' : '';
+  const filtered = settingsModelsFiltered();
+  if (!filtered.length) {
+    return '<p class="muted small" data-models-marketplace-empty="1">No curated marketplace models match your search or filter.</p>';
+  }
+  return `<div class="models-marketplace-list">${filtered.map(settingsModelsMarketplaceCardHtml).join('')}</div>`;
+}
+
+function settingsModelsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  const ui = settingsModelsUi;
+  if (!ownerOnlyUiAllowed()) {
+    return `<div class="card setting-card settings-models-card" id="v3-settings-models" data-settings-section="local-models"${settingsSearchHiddenAttr('local-models', filter)} aria-labelledby="v3-settings-models-title"><h3 id="v3-settings-models-title">Models</h3><p class="muted small" data-settings-models-owner-only="1">Local model detection, toggles and marketplace installs are managed by the instance owner. This account cannot read or change them in this runtime.</p></div>`;
+  }
+  const busy = ui.loading || ui.syncing;
+  const filterValue = ['all', 'chat', 'embedding', 'fits', 'available'].includes(ui.filter) ? ui.filter : 'all';
+  return `<div class="card setting-card settings-models-card" id="v3-settings-models" data-settings-section="local-models"${settingsSearchHiddenAttr('local-models', filter)} aria-labelledby="v3-settings-models-title">
+      <h3 id="v3-settings-models-title">Models</h3>
+      <p>Ollama models installed on this machine are detected automatically when this page opens. Each installed model has a persisted enable/disable switch: disabled models are excluded from the chat model selector and cannot be invoked. Only the curated marketplace install button downloads anything.</p>
+      <div id="v3-settings-models-runtime" class="models-runtime" aria-live="polite">${settingsModelsRuntimeHtml()}</div>
+      <div class="row models-refresh-row"><button type="button" class="btn" id="v3-sync-local-models" data-models-refresh${busy ? ' disabled' : ''}>${busy ? 'Checking Ollama…' : 'Auto-detect installed models'}</button><span class="muted small">Reads Ollama's installed list and adds new models to the local catalog. It never re-enables a disabled model.</span></div>
+      <section class="models-section" aria-labelledby="v3-settings-models-installed-title">
+        <h4 id="v3-settings-models-installed-title">Installed on this machine</h4>
+        <div id="v3-settings-models-installed" class="models-installed">${settingsModelsInstalledHtml()}</div>
+      </section>
+      <section class="models-section" aria-labelledby="v3-settings-models-marketplace-title">
+        <h4 id="v3-settings-models-marketplace-title">Marketplace</h4>
+        <p class="muted small models-catalog-note"><span class="badge neutral">Curated offline catalog</span> ${esc(ui.data?.catalog?.note || 'Curated allowlist of Ollama-library names. Sizes and hardware-fit hints are approximate and are not live registry metadata.')}</p>
+        <div class="models-marketplace-controls">
+          <label class="sr-only" for="v3-model-marketplace-search">Search curated models</label>
+          <input class="input" id="v3-model-marketplace-search" type="search" value="${esc(ui.query)}" placeholder="Search curated models…" aria-label="Search curated models" autocomplete="off" spellcheck="false" />
+          <label class="sr-only" for="v3-model-marketplace-filter">Filter curated models</label>
+          <select class="select" id="v3-model-marketplace-filter" aria-label="Filter curated models">
+            <option value="all"${filterValue === 'all' ? ' selected' : ''}>All curated models</option>
+            <option value="chat"${filterValue === 'chat' ? ' selected' : ''}>Chat models</option>
+            <option value="embedding"${filterValue === 'embedding' ? ' selected' : ''}>Embedding models</option>
+            <option value="fits"${filterValue === 'fits' ? ' selected' : ''}>Likely or tight fit</option>
+            <option value="available"${filterValue === 'available' ? ' selected' : ''}>Not installed</option>
+          </select>
+          <button type="button" class="btn small" id="v3-model-marketplace-clear" data-model-marketplace-clear${ui.query || filterValue !== 'all' ? '' : ' hidden'}>Clear filters</button>
+        </div>
+        <div id="v3-settings-models-marketplace" class="models-marketplace" aria-live="polite">${settingsModelsMarketplaceHtml()}</div>
+      </section>
+    </div>`;
+}
+
+function paintSettingsModelsPanels() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  const runtime = document.getElementById('v3-settings-models-runtime'); if (runtime) runtime.innerHTML = settingsModelsRuntimeHtml();
+  const installed = document.getElementById('v3-settings-models-installed'); if (installed) installed.innerHTML = settingsModelsInstalledHtml();
+  const marketplace = document.getElementById('v3-settings-models-marketplace'); if (marketplace) marketplace.innerHTML = settingsModelsMarketplaceHtml();
+  const refresh = document.getElementById('v3-sync-local-models');
+  if (refresh) {
+    const busy = settingsModelsUi.loading || settingsModelsUi.syncing;
+    refresh.disabled = busy;
+    refresh.textContent = busy ? 'Checking Ollama…' : 'Auto-detect installed models';
+  }
+  const clear = document.getElementById('v3-model-marketplace-clear');
+  if (clear) clear.hidden = !(settingsModelsUi.query || settingsModelsUi.filter !== 'all');
+}
+
+function applySettingsModelsData(data) {
+  const ui = settingsModelsUi;
+  ui.data = data;
+  if (ui.install && ui.install.jobId) {
+    const job = Array.isArray(data?.jobs) ? data.jobs.find((entry) => entry.jobId === ui.install.jobId) : null;
+    if (job && job.status === 'running') ui.install = { ...ui.install, status: 'running', percent: Number(job.percent) || 0, error: null };
+    else if (job && job.status === 'failed') ui.install = { ...ui.install, status: 'failed', percent: Number(job.percent) || 0, error: job.error || 'The install did not complete.' };
+    else if (!job || job.status === 'done') ui.install = null;
+  }
+  // Resume polling a marketplace install that is still running after a reload.
+  if (!ui.install && Array.isArray(data?.marketplace)) {
+    const running = data.marketplace.find((entry) => entry.installState === 'running' && entry.jobId);
+    if (running) {
+      ui.install = { name: running.name, jobId: running.jobId, status: 'running', percent: 0, error: null };
+      Promise.resolve().then(() => pollModelInstall(running.jobId, running.name)).catch(() => {});
+    }
+  }
+}
+
+async function loadSettingsModels({ force = false, silent = false } = {}) {
+  const ui = settingsModelsUi;
+  if (!ownerOnlyUiAllowed()) {
+    ui.loaded = true; ui.data = null; ui.error = null; ui.loading = false;
+    return false;
+  }
+  if (ui.loading && !force) return false;
+  const seq = ++ui.loadSeq;
+  ui.loading = true;
+  if (!silent) ui.error = null;
+  paintSettingsModelsPanels();
+  try {
+    const data = await api(MODELS_SETTINGS_PATH);
+    if (seq !== ui.loadSeq) return false;
+    applySettingsModelsData(data);
+    ui.loading = false; ui.loaded = true; ui.error = null;
+    paintSettingsModelsPanels();
+    // Detection may have inserted newly installed models into the catalog:
+    // keep the chat model selector in sync with the fresh lifecycle state.
+    try { await refreshModelOptions(); } catch { /* selector refresh is best effort */ }
+    return true;
+  } catch (error) {
+    if (seq !== ui.loadSeq) return false;
+    ui.loading = false; ui.loaded = true;
+    ui.error = settingsModelErrorMessage(error);
+    paintSettingsModelsPanels();
+    return false;
+  }
+}
+
+async function syncSettingsModels() {
+  const ui = settingsModelsUi;
+  if (!ownerOnlyUiAllowed() || ui.syncing || ui.loading) return false;
+  ui.syncing = true; ui.error = null;
+  paintSettingsModelsPanels();
+  try {
+    const data = await post('/api/v1/settings/models/sync', {});
+    applySettingsModelsData(data);
+    ui.loaded = true;
+    const count = Array.isArray(data?.installed) ? data.installed.length : 0;
+    const sync = data?.sync || {};
+    toast(`Detected ${count} installed model(s): ${sync.inserted ?? 0} new, ${sync.updated ?? 0} known.`);
+    await refreshModelOptions();
+    return true;
+  } catch (error) {
+    ui.error = settingsModelErrorMessage(error);
+    toast(`Could not auto-detect models: ${ui.error}`);
+    return false;
+  } finally {
+    ui.syncing = false;
+    paintSettingsModelsPanels();
+  }
+}
+
+async function toggleSettingsModel(name) {
+  const ui = settingsModelsUi;
+  const modelName = String(name || '');
+  if (!modelName || !ownerOnlyUiAllowed() || ui.busyName) return false;
+  const item = (Array.isArray(ui.data?.installed) ? ui.data.installed : []).find((entry) => entry.name === modelName);
+  if (!item || item.toggleable !== true) {
+    toast('Only models currently installed in Ollama can be enabled or disabled.');
+    return false;
+  }
+  ui.busyName = modelName;
+  paintSettingsModelsPanels();
+  try {
+    const result = await post(`${MODELS_SETTINGS_PATH}/${encodeURIComponent(modelName)}/toggle`, {});
+    const data = await api(MODELS_SETTINGS_PATH);
+    applySettingsModelsData(data);
+    await refreshModelOptions();
+    toast(`${result.enabled ? 'Enabled' : 'Disabled'} ${modelName}.`);
+    return true;
+  } catch (error) {
+    toast(`The model could not be toggled: ${settingsModelErrorMessage(error)}`);
+    return false;
+  } finally {
+    ui.busyName = null;
+    paintSettingsModelsPanels();
+  }
+}
+
+async function pollModelInstall(jobId, name) {
+  const ui = settingsModelsUi;
+  const seq = ++ui.pollSeq;
+  for (let attempt = 0; attempt < 6000; attempt += 1) {
+    if (ui.pollSeq !== seq) return false;
+    await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 250 : 700));
+    if (ui.pollSeq !== seq) return false;
+    let job;
+    try { job = await api(`/api/v1/models/install/${encodeURIComponent(jobId)}`); }
+    catch (error) {
+      if (ui.pollSeq === seq && ui.install && ui.install.jobId === jobId) {
+        ui.install = { name, jobId, status: 'failed', percent: Number(ui.install.percent) || 0, error: `Could not read install progress: ${settingsModelErrorMessage(error)}` };
+        paintSettingsModelsPanels();
+        toast(`Install failed: ${ui.install.error}`);
+      }
+      return false;
+    }
+    if (ui.pollSeq !== seq) return false;
+    if (!ui.install || ui.install.jobId !== jobId) return false;
+    const percent = Number.isFinite(Number(job?.percent)) ? Number(job.percent) : Number(ui.install.percent) || 0;
+    const status = job?.status === 'done' ? 'done' : job?.status === 'failed' ? 'failed' : 'running';
+    ui.install = { name, jobId, status, percent, error: status === 'failed' ? (job.error || 'The install did not complete.') : null };
+    paintSettingsModelsPanels();
+    if (status === 'done') {
+      toast(`Installed ${name}.`);
+      await loadSettingsModels({ force: true, silent: true });
+      await refreshModelOptions();
+      ui.install = null;
+      paintSettingsModelsPanels();
+      return true;
+    }
+    if (status === 'failed') {
+      toast(`Install failed: ${ui.install.error}`);
+      return false;
+    }
+  }
+  if (ui.pollSeq === seq && ui.install && ui.install.jobId === jobId) {
+    ui.install = { ...ui.install, status: 'failed', error: 'The install is taking too long to report progress.' };
+    paintSettingsModelsPanels();
+  }
+  return false;
+}
+
+async function installMarketplaceModel(name) {
+  const ui = settingsModelsUi;
+  const modelName = String(name || '');
+  if (!modelName || !ownerOnlyUiAllowed()) return false;
+  if (ui.install && ui.install.status === 'running') return false;
+  const entry = (Array.isArray(ui.data?.marketplace) ? ui.data.marketplace : []).find((item) => item.name === modelName);
+  if (!entry || entry.installed === true) return false;
+  try {
+    const result = await post('/api/v1/settings/models/install', { name: modelName });
+    ui.install = { name: modelName, jobId: result.jobId, status: 'running', percent: 0, error: null };
+    paintSettingsModelsPanels();
+    return await pollModelInstall(result.jobId, modelName);
+  } catch (error) {
+    if (error?.status === 409 && error?.data?.jobId) {
+      ui.install = { name: modelName, jobId: error.data.jobId, status: 'running', percent: 0, error: null };
+      paintSettingsModelsPanels();
+      return await pollModelInstall(error.data.jobId, modelName);
+    }
+    const message = settingsModelErrorMessage(error);
+    ui.install = { name: modelName, jobId: null, status: 'failed', percent: 0, error: message };
+    paintSettingsModelsPanels();
+    toast(`Model install failed: ${message}`);
+    return false;
+  }
+}
+
+function handleSettingsModelsInput(target) {
+  if (!target || target.id !== 'v3-model-marketplace-search') return false;
+  settingsModelsUi.query = String(target.value ?? '');
+  paintSettingsModelsPanels();
+  return true;
+}
+
+function handleSettingsModelsFilter(target) {
+  if (!target || target.id !== 'v3-model-marketplace-filter') return false;
+  const value = String(target.value ?? 'all');
+  settingsModelsUi.filter = ['all', 'chat', 'embedding', 'fits', 'available'].includes(value) ? value : 'all';
+  paintSettingsModelsPanels();
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -13502,7 +13909,7 @@ async function openAccountSettings() {
     if (a.blocked) a.screen = 'settings';
     renderAuthScreen();
   } else {
-    if (state.view === 'settings') renderSettings();
+    if (state.view === 'settings') { renderSettings(); loadSettingsModels({ force: true }).catch(() => {}); }
     else {
       const result = await navigateAction({ type: 'navigate', view: 'settings', source: 'account-menu' });
       if (result && !result.changed) renderSettings();
@@ -14559,6 +14966,10 @@ function handleViewClick(e) {
     if (t.id === 'v3-settings-nav-toggle') { toggleSettingsNavCompact(); return; }
     if (t.dataset && t.dataset.settingsNav) { selectSettingsNav(t.dataset.settingsNav); return; }
     if (t.dataset && t.dataset.settingsGoto) { selectSettingsNav(t.dataset.settingsGoto); return; }
+    if (t.id === 'v3-sync-local-models' || (t.dataset && t.dataset.modelsRefresh !== undefined)) { syncSettingsModels(); return; }
+    if (t.dataset && t.dataset.modelToggle) { toggleSettingsModel(t.dataset.modelToggle); return; }
+    if (t.dataset && t.dataset.modelInstall) { installMarketplaceModel(t.dataset.modelInstall); return; }
+    if (t.id === 'v3-model-marketplace-clear') { settingsModelsUi.query = ''; settingsModelsUi.filter = 'all'; renderSettings(); return; }
     if (t.dataset && t.dataset.settingsPluginToggle) { toggleSettingsPlugin(t.dataset.settingsPluginToggle); return; }
     if (t.dataset && t.dataset.settingsPluginsRetry !== undefined) { loadSettingsPlugins({ force: true }).catch(() => {}); return; }
     if (t.dataset && t.dataset.themePreset) { applyCustomThemePreset(t.dataset.themePreset); return; }
@@ -14591,6 +15002,7 @@ function handleViewClick(e) {
 function handleViewChange(e) {
   const t = e.target;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
+  if (t && handleSettingsModelsFilter(t)) return;
   if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
   if (t.id === 'v3-auto-lock') { setAutoLockMinutes(t.value); return; }
   if (t.dataset && t.dataset.migrationConfirm !== undefined) {
@@ -15071,6 +15483,7 @@ function bindStatic() {
   });
   viewEl.addEventListener('input', (e) => {
     if (handlePluginDiscoverInput(e)) return;
+    if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;
     if (state.view === 'settings' && e.target && e.target.dataset && e.target.dataset.customThemeColor) { setCustomThemeColor(e.target.dataset.customThemeColor, e.target.value); return; }
     if (state.view === 'settings' && e.target.id === 'v3-font-scale') { applyFontScale(e.target.value); return; }
     if (state.view === 'settings' && e.target.id === 'v3-settings-search') { setSettingsSearchQuery(e.target.value, { focus: true }); return; }
@@ -15292,7 +15705,10 @@ async function refreshModelOptions() {
   }
   try {
     const data = await api('/api/v1/models'); const models = data.models || [];
-    const local = models.filter((m) => m.source === 'ollama'); const other = models.filter((m) => m.source !== 'ollama');
+    // V6.5 Settings → Models: a disabled local model (lifecycle 'disabled') is
+    // excluded from the chat model selector; enabling it (active/qualified)
+    // re-admits it. Invocation has the same active/qualified check server-side.
+    const local = models.filter((m) => m.source === 'ollama' && ['active', 'qualified'].includes(m.lifecycle)); const other = models.filter((m) => m.source !== 'ollama');
     model.innerHTML = '<option value="">AUTO — Recommended automatic routing</option>' +
       (local.length ? `<optgroup label="Local models">${local.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · local</option>`).join('')}</optgroup>` : '') +
       (other.length ? `<optgroup label="Other configured models">${other.slice(0, 50).map((m) => `<option value="${esc(m.id)}">${esc(m.identifier)} · ${esc(m.source)}</option>`).join('')}</optgroup>` : '');
