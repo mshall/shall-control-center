@@ -33,7 +33,7 @@ import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createV7ContextBackup } from './v7ContextBackup.js';
-import { createV7Orchestration, v7OrchestrationErrorStatus } from './v7Orchestration.js';
+import { createV7Orchestration, v7OrchestrationErrorStatus, V7_NIGHT_SHIFT_STATE_KEY, V7_NIGHT_SHIFT_ACTOR } from './v7Orchestration.js';
 import { createV7RemoteRuntime, V7RemoteRuntimeError, v7CommandInboxPromptCommandId } from './v7RemoteRuntime.js';
 import { createV7RemoteMobile, RemoteMobileError } from './remoteMobile.js';
 import { createV7RoutingTeamRuntime, v7RoutingTeamErrorStatus } from './v7RoutingTeamRuntime.js';
@@ -76,6 +76,7 @@ import {
 // V7 schedule executor: consumes queued safe schedule_runs into ordinary
 // prompt_runs rows for the existing DurablePromptScheduler (opt-in wiring).
 import { ScheduleExecutor } from './scheduleExecutor.js';
+import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } from './nightShiftExecutor.js';
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
 import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
@@ -682,6 +683,10 @@ export function createApp({
   // timer, so autoStartScheduler must also be true (default). Safe by default:
   // existing deployments / tests keep queued schedule_runs unconsumed.
   autoRunSchedules = process.env.SHALL_SCHEDULE_EXECUTOR === '1',
+  // V7 C1 Night Shift executor is OPT-IN and default OFF: explicit createApp
+  // option or SHALL_NIGHT_SHIFT_EXECUTOR=1. It reuses the existing schedule
+  // tick timer and only consumes an explicitly-started persisted session.
+  autoRunNightShift = process.env.SHALL_NIGHT_SHIFT_EXECUTOR === '1',
   // V7 runtime wiring seams (C1 budget ledger / B4 watchdog / C2 hardware
   // intelligence). Tests inject a deterministic clock, synthetic host facts and
   // hardware job/model lists; production defaults are the real local probes.
@@ -712,6 +717,9 @@ export function createApp({
   // V7 D1/C1 wiring seams: optional clock-free host-readiness supplier for a
   // Night Shift preview/start, and the default Mission Control timezone.
   v7NightShiftHostReadiness = null,
+  // V7 C1 optional actual-cost seam for Night Shift prompt outcomes; when it
+  // is absent (or returns null) the controller records UNKNOWN cost, never 0.
+  v7NightShiftActualCost = null,
   v7MissionTimezone = null,
   // V7 D3 owner-managed mobile remote control: config overrides for the pure
   // core, fail-closed verification ports and a safe-snapshot supplier for the
@@ -7006,6 +7014,100 @@ export function createApp({
       ? v7MissionTimezone.trim() : 'UTC',
   });
 
+  // -------------------------------------------------------------------------
+  // V7 C1 Night Shift executor — a persisted controller dispatch decision
+  // becomes one ordinary owner prompt_runs row (the same ask/auto context and
+  // permission shape as POST /api/v1/prompts and the schedule executor) that
+  // the existing DurablePromptScheduler claims and runs. No provider/model is
+  // called by this wiring and it has no timer of its own: the owner route
+  // POST /api/v1/v7/night-shift/execute and the opt-in autoRunNightShift flag
+  // (default OFF) are the only entry points. See
+  // docs/implementation/workstreams/v7-nightshift-execution.md.
+  // -------------------------------------------------------------------------
+  const materializeNightShiftPrompt = ({ session, task, attempt, dispatchId, commandId, nowIso }) => {
+    if (!session || typeof session.id !== 'string' || typeof session.workspaceId !== 'string') {
+      throw new Error('night shift dispatch has no confirmed session');
+    }
+    if (session.ownerId !== bootstrap.owner.id) {
+      throw new Error('night shift session owner is not the instance owner');
+    }
+    const projectId = task?.projectId;
+    const projectRow = typeof projectId === 'string'
+      ? db.prepare('SELECT id, workspace_id FROM projects WHERE id = ?').get(projectId) : null;
+    if (!projectRow || projectRow.workspace_id !== session.workspaceId) {
+      const error = new Error('night shift task project is missing or outside the confirmed workspace');
+      error.code = 'nightshift/project-target-invalid';
+      throw error;
+    }
+    const backlogRow = db.prepare('SELECT id, archived_at FROM backlogs WHERE id = ?').get('bl_general');
+    if (!backlogRow || backlogRow.archived_at) throw new Error('the General backlog is unavailable for Night Shift prompts');
+    const actorUserId = session.ownerId;
+    const promptText = buildNightShiftPromptText(task, session.id);
+    const title = nightShiftPromptTitle(task, promptText);
+    const conversationId = `conv_${randomUUID().slice(0, 12)}`;
+    // Same explicit shared-principal authorizer and policy-bounded ask/auto
+    // prompt semantics as the owner prompt route and the schedule executor.
+    // No execute/autonomous escalation, no tool-policy injection, no approval
+    // bypass: the controller's approval was already checked/consumed.
+    const context = createExecutionContext(db, {
+      projectId, conversationId, mode: 'ask',
+    }, {
+      ownerId: actorUserId,
+      initiatorAuthorizer: (input) => goalSharedActorAccess(input),
+    });
+    const promptPermission = permissions.resolvePromptPermission({ projectId, userId: actorUserId, permissionMode: 'auto' });
+    const id = `pr_${randomUUID().slice(0, 8)}`;
+    const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(projectId).p ?? 0) + 1;
+    const model = pickConversationModel();
+    const capacity = model ? {
+      type: 'local_model', identifier: model.identifier, modelId: model.id, modelIdentifier: model.identifier,
+    } : null;
+    const metadata = {
+      commandId,
+      nightShift: {
+        version: 1,
+        sessionId: session.id,
+        taskId: task.id,
+        attempt,
+        dispatchId,
+        digest: task.digest,
+        projectId,
+        workspaceId: session.workspaceId,
+        category: task.category,
+        tools: Array.isArray(task.tools) ? [...task.tools] : [],
+        writeScopes: Array.isArray(task.writeScopes) ? [...task.writeScopes] : [],
+      },
+    };
+    conversations.ensure({ id: conversationId, projectId, title: title.slice(0, 160) });
+    db.prepare(`INSERT INTO prompt_runs
+        (id, project_id, prompt_text, title, priority, position, mode, requested_role, context_json, capacity_json,
+         conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, created_at, updated_at, status, metadata_json,
+         permission_mode, permission_grant_id, requested_model_id, manual_proposal_id)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      id, projectId, promptText, title, 'medium', position, context.mode, null, JSON.stringify(context),
+      capacity ? JSON.stringify(capacity) : null, conversationId, 'bl_general', null, null, '[]',
+      nowIso, nowIso, 'queued', JSON.stringify(metadata),
+      'auto', promptPermission.grant?.id ?? null, null, null,
+    );
+    persistExecutionContext(db, context, { promptRunId: id });
+    conversations.markMessage(conversationId, projectId, { titleHint: title });
+    pushStep(id, 'Night Shift task', `session ${session.id} · task ${task.id} · attempt ${attempt} · safe prompt`);
+    return { id, conversationId, promptText, status: 'queued' };
+  };
+
+  const nightShiftExecutor = new NightShiftExecutor({
+    db, scheduler,
+    clock: v7NowFn,
+    stateKey: V7_NIGHT_SHIFT_STATE_KEY,
+    actor: V7_NIGHT_SHIFT_ACTOR,
+    authorizedActors: [V7_NIGHT_SHIFT_ACTOR],
+    materializePrompt: materializeNightShiftPrompt,
+    actualCostMinor: typeof v7NightShiftActualCost === 'function' ? v7NightShiftActualCost : null,
+  });
+  // Outermost wrapper: a linked prompt of a stopped/expired session is refused
+  // before it starts and a real prompt outcome is reported to the controller.
+  scheduler.worker = nightShiftExecutor.wrapWorker(scheduler.worker);
+
   // V7 D3 — owner-managed mobile remote control (remoteControl pure core).
   // The pure module is in-memory; v7RemoteRuntime journals every state change
   // in workforce_settings and deterministically rehydrates it on boot (seed in
@@ -7533,9 +7635,11 @@ export function createApp({
   // gate's explicit instance-owner fallthrough). The service itself is bound
   // to bootstrap.owner.id and only reads that owner's tenant; no caller actor/
   // owner/tenant is trusted. Night Shift actor is always the server-derived
-  // 'owner' sentinel. No dispatch/executor/kill route is exposed: tick only
-  // materialises expiry/dependency skips, and queued/approved work stays in
-  // the durable controller ledger/signals.
+  // 'owner' sentinel. `tick` only materialises expiry/dependency skips; the
+  // additive `execute` route runs one bounded executor step (materialize the
+  // controller's own dispatch decisions as real prompts) and never kills an
+  // active prompt. `unknown-costs/:id/resolve` records an owner-verified
+  // actual cost for an entry the controller recorded as UNKNOWN.
   const v7OrchError = (c, error) => {
     const code = typeof error?.code === 'string' ? error.code : 'v7/error';
     return c.json({ error: error?.message ?? 'v7 orchestration error', code }, v7OrchestrationErrorStatus(error));
@@ -7667,12 +7771,46 @@ export function createApp({
   app.post('/api/v1/v7/night-shift/tick', async (c) => {
     const parsed = await v7OrchBody(c);
     if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7Orchestration.nightShift.tick(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+    try {
+      const result = v7Orchestration.nightShift.tick(parsed.body);
+      // Acknowledge durable checkpoint signals: queued attempt prompts are
+      // cancelled before they can start; running prompts are only marked
+      // (never killed). Additive traceability; tick itself already succeeded.
+      let executionAcks = null;
+      try { executionAcks = nightShiftExecutor.acknowledgeSignals(); } catch { /* additive */ }
+      return c.json(executionAcks ? { ...result, executionAcks } : result);
+    } catch (error) { return v7OrchError(c, error); }
+  });
+  // V7 C1 controlled execution: one synchronous, transactional executor tick.
+  // It only materialises what the persisted controller already chose via
+  // dispatchNext() (window/open, stop/expiry, budget, parallelism, write
+  // scopes, approvals and forbidden categories are all enforced there), using
+  // the stable commandId ns:<sessionId>:<taskId>:<attempt>. No body actor,
+  // owner or project is trusted. Default OFF in the background: explicit
+  // owner call or autoRunNightShift=true.
+  app.post('/api/v1/v7/night-shift/execute', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const source = parsed.body && typeof parsed.body === 'object' && !Array.isArray(parsed.body) ? parsed.body : {};
+    if (source.limit !== undefined && (!Number.isInteger(source.limit) || source.limit < 1 || source.limit > 64)) {
+      return c.json({ error: 'limit must be an integer between 1 and 64', code: 'nightshift/invalid-argument' }, 400);
+    }
+    try {
+      return c.json(nightShiftExecutor.tick(source.limit === undefined ? {} : { limit: source.limit }));
+    } catch (error) { return v7OrchError(c, error); }
   });
   app.post('/api/v1/v7/night-shift/stop', async (c) => {
     const parsed = await v7OrchBody(c);
     if (!parsed.ok) return v7BadBody(c);
-    try { return c.json(v7Orchestration.nightShift.stop(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+    try {
+      const result = v7Orchestration.nightShift.stop(parsed.body);
+      // The controller already persisted the stop flag BEFORE emitting any
+      // checkpoint signal. Now cancel not-yet-started prompts and mark active
+      // ones (never kill/abort a running prompt).
+      let executionAcks = null;
+      try { executionAcks = nightShiftExecutor.acknowledgeSignals(); } catch { /* additive */ }
+      return c.json(executionAcks ? { ...result, executionAcks } : result);
+    } catch (error) { return v7OrchError(c, error); }
   });
   app.post('/api/v1/v7/night-shift/resume', async (c) => {
     const parsed = await v7OrchBody(c);
@@ -7688,6 +7826,18 @@ export function createApp({
     const parsed = await v7OrchBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try { return c.json(v7Orchestration.nightShift.decide(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+  // Resolve ONE unknown-cost entry recorded when a prompt outcome carried no
+  // known actual cost. actualCostMinor must be a non-negative integer (the
+  // pure controller validates and the owner resolves explicitly). Does not
+  // dispatch anything: the next execute tick sees the unblocked budget.
+  app.post('/api/v1/v7/night-shift/unknown-costs/:unknownId/resolve', async (c) => {
+    const parsed = await v7OrchBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    const source = parsed.body && typeof parsed.body === 'object' && !Array.isArray(parsed.body) ? parsed.body : {};
+    try {
+      return c.json(nightShiftExecutor.resolveUnknownCost(c.req.param('unknownId'), source.actualCostMinor));
+    } catch (error) { return v7OrchError(c, error); }
   });
 
   // =========================================================================
@@ -15948,6 +16098,13 @@ self.addEventListener('fetch', (e) => {
         if (autoRunSchedules === true) {
           try { scheduleExecutor.tick(); } catch { /* tick never throws, belt and braces */ }
         }
+        // V7 C1 Night Shift executor is opt-in (autoRunNightShift, default
+        // OFF). It only consumes an explicitly-started persisted session; a
+        // stop/expiry is persisted before any checkpoint signal and no active
+        // prompt is ever killed here.
+        if (autoRunNightShift === true) {
+          try { nightShiftExecutor.tick(); } catch { /* fail closed: controller state stays durable for retry */ }
+        }
       };
       runScheduleTick();
       scheduleTickTimer = setInterval(runScheduleTick, Math.max(1000, Math.floor(scheduleTickMs)));
@@ -15969,6 +16126,7 @@ self.addEventListener('fetch', (e) => {
     goals,
     schedules, scheduleTickTimer, scheduleExecutor,
     v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime, v7RemoteMobile, v7RoutingTeam,
+    nightShiftExecutor,
     emergencyControl,
     offlineOutbox,
     closeOfflineOutboxes,
