@@ -1,0 +1,1153 @@
+{
+  "kind": "v65-optin-r60",
+  "title": "V6.5 opt-in acceptance E2E regression sweep at base a81a7df (round 60 / w134)",
+  "generatedAt": "2026-12-22T04:37:13.884Z",
+  "ok": true,
+  "verdict": "All 17 opt-in env-gated SHALL_V64_*/SHALL_V65_* E2E gates at a81a7df passed on a single sequential sweep, plus the optional playwright adapter live probe (18/18 runs, 34/34 node tests, 0 fail, 0 skipped). Default full npm test: exit 0, 1801 tests, 1782 pass, 0 fail, 19 skipped across 26 workspaces. No code/test edits; no defects observed at this base.",
+  "branch": "swarm/v65-optin-r60",
+  "baseCommit": "a81a7dfd923b25f2638b073f31bc468f73a320dc",
+  "baseCommitSubject": "docs(v64): record round 59 capture bridge and migration 0065 ownership gates",
+  "worktree": ".worktrees/worker-134-optin-r60",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v65-optin-r60",
+    "tasks": [
+      "v65-optin-r60"
+    ]
+  },
+  "environment": {
+    "platform": "darwin arm64, macOS 27.0.1 (26A434)",
+    "node": "v24.15.0",
+    "npm": "11.12.1",
+    "playwrightCore": "1.66.1 (root package.json dependency, installed in the worktree via npm ci — worktree had no node_modules before)",
+    "browser": "Chromium 161.0.8219.4 (Playwright chromium revision 1260 from ~/Library/Caches/ms-playwright/chromium-1260)",
+    "install": "npm ci --no-audit --no-fund → added 65 packages in 738ms",
+    "network": "No real Google/OAuth or external service used; loopback test IdP/OAuth provider only. No owner data/ports/app touched (installed Stable/Dev processes were left running untouched)."
+  },
+  "method": {
+    "sequential": true,
+    "testEdits": "none (no code/test changes; only the new report JSON + handoff doc are added)",
+    "evidenceRedirect": "Every test that supports evidence/screenshot env overrides pointed at /tmp/w134-optin/evidence and /tmp/w134-optin/screenshots; tests that write temp-only had no reports write.",
+    "afterEachRun": "git status --porcelain -- reports inspected, then `git checkout -- reports`; `git status --porcelain` was empty before and after every run (0 report changes observed in all 18 runs; no cleanup was needed).",
+    "evidenceMetadataNote": "Most evidence JSONs embed static branch/baseCommit constants from the worker that authored the test (e.g. emergency baseCommit 01fabc8c, resource-claims base 01b6711) — they are not this run's provenance. Only v64-channel-isolation.json records live provenance (branch swarm/v65-optin-r60, commit a81a7dfd923b25f2638b073f31bc468f73a320dc, trackedDirty false). Run provenance for all entries here is the worktree HEAD a81a7df.",
+    "tempArtifacts": "Logs/evidence/screenshots live under /tmp/w134-optin only and are not committed; this JSON carries the captured counts/highlights.",
+    "inventoryGrep": "grep -rhoE \"process\\.env\\.[A-Z0-9_]+ *=== *'1'\" apps/local-runtime/test packages/*/test → 24 matches; SHALL_V64_*/SHALL_V65_* matches = 18 env vars = 17 gated E2E suites + 1 non-gate keep-temp option (SHALL_V64_CHANNEL_ISOLATION_KEEP). The optional two-var playwright probe (SHALL_V65_PLAYWRIGHT_CORE_PATH + SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH) is extra and was run separately.",
+    "repeatRuns": "shares repeated 5x sequentially after the sweep to spot-check the previously flaky assertion (all pass; see repeats.shares)."
+  },
+  "gateInventory": {
+    "singleVarGatesFound": 17,
+    "singleVarGatesRun": 17,
+    "optionalMultiVarProbe": 1,
+    "totalRuns": 18,
+    "filesCovered": [
+      "apps/local-runtime/test/v64-auth-ui-reload.test.js",
+      "apps/local-runtime/test/v64-emergency-e2e.test.js",
+      "apps/local-runtime/test/v64-repair-live-e2e.test.js",
+      "apps/local-runtime/test/v64-shares-live-e2e.test.js",
+      "apps/local-runtime/test/v64-myshares-live-e2e.test.js",
+      "apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+      "apps/local-runtime/test/v64-updates-apply-e2e.test.js",
+      "apps/local-runtime/test/v65-connections-live-e2e.test.js",
+      "apps/local-runtime/test/v65-live-ui-e2e.test.js",
+      "apps/local-runtime/test/v65-icon-live-e2e.test.js",
+      "apps/local-runtime/test/v65-queue-browser-e2e.test.js",
+      "apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js",
+      "apps/local-runtime/test/v65-a11y-matrix.test.js",
+      "apps/local-runtime/test/v64-switch-live-e2e.test.js",
+      "apps/local-runtime/test/v64-resource-claims-e2e.test.js",
+      "apps/local-runtime/test/v64-channel-isolation.test.js",
+      "apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "packages/shall-plugins/test/v65-local-adapters.test.js"
+    ],
+    "addedSinceW126SweepAt69f30a9": [
+      "SHALL_V64_SWITCH_E2E=1 → apps/local-runtime/test/v64-switch-live-e2e.test.js (1 always-on static + 1 live test)",
+      "SHALL_V64_RESOURCE_CLAIMS_E2E=1 → apps/local-runtime/test/v64-resource-claims-e2e.test.js (1 opt-in live test)"
+    ],
+    "previousSweepGates": "15 SHALL_V64_*/SHALL_V65_* gates in w126 report at 69f30a9; all 15 re-run here.",
+    "nonGateOneVarFlags": [
+      "SHALL_V64_CHANNEL_ISOLATION_KEEP=1 — keep the temp channel staging directory (option for -E2E gate, not a gate)",
+      "SHALL_V64_BACKUP_RECOVERY_EVIDENCE — evidence path for always-on backup recovery tests (not opt-in, runs in default suite)",
+      "SHALL_V65_PLAYWRIGHT_CORE_PATH / SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH — optional two-var playwright adapter live probe (run separately; 1 pass)"
+    ],
+    "otherSkippedNotOptIn": [
+      "vendor/cezar submodule test (submodule uninitialized)"
+    ]
+  },
+  "optInRuns": [
+    {
+      "order": 1,
+      "name": "auth-ui-reload",
+      "gate": "SHALL_V64_AUTH_UI_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-auth-ui-reload.test.js",
+      "testName": "V6.4 A08 live E2E — real Chromium + temp auth runtime + loopback IdP two accounts: lock → reload → overlay → reauth; sessions revoke; sign out everywhere",
+      "command": "SHALL_V64_AUTH_UI_E2E=1 SHALL_V64_AUTH_UI_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json SHALL_V64_AUTH_UI_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/auth-ui-reload node --test --test-reporter=spec apps/local-runtime/test/v64-auth-ui-reload.test.js",
+      "env": {
+        "SHALL_V64_AUTH_UI_E2E": "1",
+        "SHALL_V64_AUTH_UI_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json",
+        "SHALL_V64_AUTH_UI_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/auth-ui-reload"
+      },
+      "exitCode": 0,
+      "durationSec": 3.4,
+      "nodeTestDurationMs": 3349.732625,
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 4,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-auth-ui-reload-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 10,
+      "result": "pass",
+      "highlights": {
+        "suite": "10 always-on A08 VM/static tests + 1 live Chromium E2E; all 11 tests pass",
+        "lockedReload": "reload with locked status shows the lock overlay and account hint and boots no protected data",
+        "wrongAccountReauth": "callback 403 auth/reauth-account-mismatch; stays locked",
+        "unlockReauth": "prompt=select_account reauth unlocks; session rotated (old tail 1192a6bc -> new 12603adf)",
+        "sessionsRevoke": "sessions modal lists 2; non-current session revoke 200; the other session is then 401",
+        "signOutEverywhere": "scope all: revokedAll true, revokedCount 2, active owner sessions after 0; account B still signed in",
+        "otherAccountUnaffected": "account B /me still 200",
+        "errors": "pageErrors 0; requestFailures 0; only the expected 423 lock response console entry"
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:04.655Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:07.748Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/01-auth-ui-reload.log"
+    },
+    {
+      "order": 2,
+      "name": "emergency",
+      "gate": "SHALL_V64_EMERGENCY_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-emergency-e2e.test.js",
+      "testName": "V6.4 emergency controls live E2E — real headless Chromium, real routes, real scheduler gate",
+      "command": "SHALL_V64_EMERGENCY_E2E=1 SHALL_V64_EMERGENCY_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-emergency-e2e-2026-12-22.json SHALL_V64_EMERGENCY_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/emergency node --test --test-reporter=spec apps/local-runtime/test/v64-emergency-e2e.test.js",
+      "env": {
+        "SHALL_V64_EMERGENCY_E2E": "1",
+        "SHALL_V64_EMERGENCY_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-emergency-e2e-2026-12-22.json",
+        "SHALL_V64_EMERGENCY_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/emergency"
+      },
+      "exitCode": 0,
+      "durationSec": 5,
+      "nodeTestDurationMs": 4945.488791,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 6,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-emergency-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 17,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 17 checks; 6 screenshots",
+        "controlMatrix": "7 emergency controls rendered with scope matrices and irreversible-effects text",
+        "requested": "Stop Current Task requested — awaiting confirmation; a second confirm while unacknowledged returns 409",
+        "acknowledge": "acknowledge -> confirmed; 4 audit events: requested, dispatch_frozen, awaiting_confirmation, confirmed",
+        "pauseResume": "Pause Workspace confirmed; after Goal resume held prompts are claimed; resume reports a paused goal needing explicit Goal resume",
+        "effectsReport": "2 stops, 2 irreversible effects, 0 checkpoints preserved",
+        "mobile390": "no horizontal overflow; emergency trigger visible",
+        "zeroPageErrors": true
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:07.966Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:12.257Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/02-emergency.log"
+    },
+    {
+      "order": 3,
+      "name": "repair",
+      "gate": "SHALL_V64_REPAIR_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-repair-live-e2e.test.js",
+      "testName": "V6.4 repair live E2E — real headless Chromium preview → 409 conflict → confirmed apply → verified filesystem",
+      "command": "SHALL_V64_REPAIR_E2E=1 SHALL_V64_REPAIR_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-repair-live-e2e-2026-12-22.json SHALL_V64_REPAIR_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/repair node --test --test-reporter=spec apps/local-runtime/test/v64-repair-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_REPAIR_E2E": "1",
+        "SHALL_V64_REPAIR_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-repair-live-e2e-2026-12-22.json",
+        "SHALL_V64_REPAIR_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/repair"
+      },
+      "exitCode": 0,
+      "durationSec": 2.9,
+      "nodeTestDurationMs": 2881.140417,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 7,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-repair-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 12,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 12 checks; 7 screenshots",
+        "preview": "needsConfirmation 5, manual 1; unchecked confirmation gates Apply",
+        "stale409": "409 repair/plan-stale returns a fresh fingerprint; no auto-retry",
+        "apply": "200 applied verified; 5 actions applied; all verification passed; 4 backup copies",
+        "filesystem": "stale PID/lock removed; 5,244,928 B log archive with matching digest; expired cache/temp pruned; fresh files untouched",
+        "ownerDb": "owner SQLite DB + WAL byte-identical (sha256)",
+        "audit": "2 rows: refused (repair/plan-stale) then applied (verified)",
+        "browserHealth": "pageErrors 0; requestFailures 0; only expected 409 POST /api/v1/repairs/apply and 503 GET /api/v1/updates/status"
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:12.986Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:15.692Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/03-repair.log"
+    },
+    {
+      "order": 4,
+      "name": "shares",
+      "gate": "SHALL_V64_SHARES_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-shares-live-e2e.test.js",
+      "testName": "V6.4 shares live E2E — real Chromium + temp auth-gated runtime + two-account share/revoke",
+      "command": "SHALL_V64_SHARES_E2E=1 SHALL_V64_SHARES_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-shares-live-e2e-2026-12-22.json SHALL_V64_SHARES_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/shares node --test --test-reporter=spec apps/local-runtime/test/v64-shares-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_SHARES_E2E": "1",
+        "SHALL_V64_SHARES_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-shares-live-e2e-2026-12-22.json",
+        "SHALL_V64_SHARES_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/shares"
+      },
+      "exitCode": 0,
+      "durationSec": 2.7,
+      "nodeTestDurationMs": 2672.876708,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 5,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-shares-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 17,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 17 checks; 5 screenshots; evidence ok true",
+        "flow": "owner create 201; duplicate 409 shares/already-exists; B sees only the shared workspace/project; owner revoke 200; B next request 404; reload recovery; lists empty",
+        "toleratedNavigationAborts": {
+          "owner": [
+            "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+          ],
+          "recipient": []
+        },
+        "secretHygiene": "no session/secret in DOM or localStorage",
+        "note": "c5343c7 requestFailures tolerance exercised; it accepts only background GET net::ERR_ABORTED outside /api/v1/shares and /api/v1/auth. All 17 checks pass."
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:15.927Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:18.451Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/04-shares.log"
+    },
+    {
+      "order": 5,
+      "name": "myshares",
+      "gate": "SHALL_V64_MYSHARES_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-myshares-live-e2e.test.js",
+      "testName": "V6.4 recipient my-shares live E2E — real Chromium + temp auth-gated runtime + two-account Shared with me",
+      "command": "SHALL_V64_MYSHARES_E2E=1 SHALL_V64_MYSHARES_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-myshares-live-e2e-2026-12-22.json SHALL_V64_MYSHARES_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/myshares node --test --test-reporter=spec apps/local-runtime/test/v64-myshares-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_MYSHARES_E2E": "1",
+        "SHALL_V64_MYSHARES_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-myshares-live-e2e-2026-12-22.json",
+        "SHALL_V64_MYSHARES_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/myshares"
+      },
+      "exitCode": 0,
+      "durationSec": 6.2,
+      "nodeTestDurationMs": 6207.255041,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 6,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-myshares-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 14,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 14 checks; 6 screenshots",
+        "flow": "B empty state -> A creates read workspace share 201 -> B active row; B owner revoke/list/audit 403 shares/forbidden; A revoke 200; B sees revoked row with includeInactive; next context 404; lists empty",
+        "toleratedAborts": "owner requestFailures contains GET /api/v1/plugins/catalog and GET /api/v1/plugins/adapters/status net::ERR_ABORTED (already tolerated by this test); recipient 403s are expected",
+        "secretHygiene": "no session/secret in DOM or localStorage",
+        "observedMineResponses": 4
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:18.667Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:24.720Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/05-myshares.log"
+    },
+    {
+      "order": 6,
+      "name": "migration",
+      "gate": "SHALL_V64_MIGRATION_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+      "testName": "V6.4 owner migration live E2E — real Chromium + temp auth-gated runtime + loopback IdP ticket → link → sign-in → rollback",
+      "command": "SHALL_V64_MIGRATION_E2E=1 SHALL_V64_MIGRATION_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-owner-migration-live-e2e-2026-12-22.json SHALL_V64_MIGRATION_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/migration node --test --test-reporter=spec apps/local-runtime/test/v64-owner-migration-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_MIGRATION_E2E": "1",
+        "SHALL_V64_MIGRATION_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-owner-migration-live-e2e-2026-12-22.json",
+        "SHALL_V64_MIGRATION_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/migration"
+      },
+      "exitCode": 0,
+      "durationSec": 5.1,
+      "nodeTestDurationMs": 5028.536917,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 9,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-owner-migration-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 11,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 11 checks; 9 screenshots",
+        "flow": "signed-out dry-run writes nothing; owner_link loopback OAuth sets only the HttpOnly/SameSite=Strict ticket cookie; READY preview; owner-proof 201 one-time + claim linked; sign-in shows linked identity; rollback revokes link/session; blocked preview + recovery/relink pass",
+        "leakScans": "signed-out preview and READY preview leak-clean (DOM/HTML/cookies/storage/console)",
+        "console": "consoleErrorCount 0; pageErrorCount 0; httpErrors []; requestFailures []"
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:24.942Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:29.823Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/06-migration.log"
+    },
+    {
+      "order": 7,
+      "name": "updates",
+      "gate": "SHALL_V64_UPDATES_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-updates-apply-e2e.test.js",
+      "testName": "V6.4 §8 updates apply + rollback E2E — real headless Chromium, temp runtime and managed install",
+      "command": "SHALL_V64_UPDATES_E2E=1 SHALL_V64_UPDATES_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-updates-apply-e2e-2026-12-22.json SHALL_V64_UPDATES_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/updates node --test --test-reporter=spec apps/local-runtime/test/v64-updates-apply-e2e.test.js",
+      "env": {
+        "SHALL_V64_UPDATES_E2E": "1",
+        "SHALL_V64_UPDATES_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-updates-apply-e2e-2026-12-22.json",
+        "SHALL_V64_UPDATES_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/updates"
+      },
+      "exitCode": 0,
+      "durationSec": 5.7,
+      "nodeTestDurationMs": 5716.70625,
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 9,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-updates-apply-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 10,
+      "result": "pass",
+      "highlights": {
+        "suite": "2 unit regression tests + 1 live E2E; all 3 pass; 10 checks; 9 screenshots",
+        "flow": "check -> preview 1.1.0 (candidate 1.1.0-d080c5552ada) -> two-step consent apply 200 (dataPreserved, 1.1.0) -> rollback 1.0.0 -> apply after idle 1.1.0 again",
+        "activeTaskGate": "seeded running prompt gives server-derived activeTasks 1; UI blocks with 0 apply POSTs; direct client-claimed activeTasks:0 refused active_tasks_running; after idle the same UI flow applies",
+        "browser": "consoleErrors 0; pageErrors 0; requestFailures 0; ownerDataSha256 unchanged; final installed 1.1.0"
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:30.033Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:35.578Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/07-updates.log"
+    },
+    {
+      "order": 8,
+      "name": "connections",
+      "gate": "SHALL_V65_CONNECTIONS_E2E=1",
+      "testFile": "apps/local-runtime/test/v65-connections-live-e2e.test.js",
+      "testName": "V6.5 connections live E2E — real Chromium + gated loopback auth IdP + gated loopback OAuth provider",
+      "command": "SHALL_V65_CONNECTIONS_E2E=1 SHALL_V65_CONNECTIONS_E2E_EVIDENCE=/tmp/w134-optin/evidence/v65-connections-live-e2e-2026-12-22.json SHALL_V65_CONNECTIONS_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/connections node --test --test-reporter=spec apps/local-runtime/test/v65-connections-live-e2e.test.js",
+      "env": {
+        "SHALL_V65_CONNECTIONS_E2E": "1",
+        "SHALL_V65_CONNECTIONS_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v65-connections-live-e2e-2026-12-22.json",
+        "SHALL_V65_CONNECTIONS_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/connections"
+      },
+      "exitCode": 0,
+      "durationSec": 4.2,
+      "nodeTestDurationMs": 4138.368833,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 7,
+      "evidenceFile": "/tmp/w134-optin/evidence/v65-connections-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 16,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 16 checks; 7 screenshots",
+        "flow": "9 provider cards (1 configured loopback + 8 placeholders without connect); Begin connect -> real top-level redirect; PKCE S256; single-use code; token exchange + userinfo; Account connected; connected account with Default badge",
+        "negativePaths": "replay 409 attempt_replayed; denied 403 authorization_denied; wrong state 400 state_mismatch; binding-cookie-only callback (no session cookie) 200",
+        "secretHygiene": "18 secret values checked absent from DOM/localStorage",
+        "console": "pageErrors 0; requestFailures 0; only the 3 intentional callback error pages produce browser console resource entries"
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:35.807Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:39.760Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/08-connections.log"
+    },
+    {
+      "order": 9,
+      "name": "live-ui",
+      "gate": "SHALL_V65_LIVE_UI_E2E=1",
+      "testFile": "apps/local-runtime/test/v65-live-ui-e2e.test.js",
+      "testName": "V6.5 live UI E2E — real headless Chromium against an isolated temp runtime",
+      "command": "SHALL_V65_LIVE_UI_E2E=1 SHALL_V65_E2E_EVIDENCE=/tmp/w134-optin/evidence/v65-live-ui-e2e-2026-12-22.json SHALL_V65_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/live-ui node --test --test-reporter=spec apps/local-runtime/test/v65-live-ui-e2e.test.js",
+      "env": {
+        "SHALL_V65_LIVE_UI_E2E": "1",
+        "SHALL_V65_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v65-live-ui-e2e-2026-12-22.json",
+        "SHALL_V65_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/live-ui"
+      },
+      "exitCode": 0,
+      "durationSec": 13,
+      "nodeTestDurationMs": 12960.834375,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 10,
+      "evidenceFile": "/tmp/w134-optin/evidence/v65-live-ui-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 13,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 13 checks; 10 screenshots",
+        "sidebar": "grouped sidebar (context / modes Chat·Code·Game Studio / quickActions / work / projects / recents / tools); exactly one route-derived aria-current; no legacy strips",
+        "updates": "Settings -> Updates 1.0.0 -> 1.1.0 preview ready with exactly 1 status request; no consent token rendered",
+        "logoMotion": "reduce+System none; reduce+On shall-lm-breathe; off none",
+        "quickControls": "light<->dark and en<->ar RTL immediate; settings rerender keeps preview",
+        "discover": "40 cards / 8 groups; Tools picker 0 of 0 -> 2 of 2 (git.status, git.diff) after enable; Goal attached once then cleared; queue tray 0 running · 2 queued",
+        "updatesUnconfigured": "503 update_root_not_configured with exactly 1 expected browser console entry; pageErrors 0",
+        "mobile390": "no horizontal overflow after queue change",
+        "desktopConsoleErrors": 0
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:40.019Z",
+      "evidenceFinishedAt": "2026-12-22T04:29:52.811Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/09-live-ui.log"
+    },
+    {
+      "order": 10,
+      "name": "icon",
+      "gate": "SHALL_V65_ICON_E2E=1",
+      "testFile": "apps/local-runtime/test/v65-icon-live-e2e.test.js",
+      "testName": "V6.5 plugin icons live E2E — real headless Chromium on the full /v3 shell",
+      "command": "SHALL_V65_ICON_E2E=1 SHALL_V65_ICON_E2E_EVIDENCE=/tmp/w134-optin/evidence/v65-icon-live-e2e-2026-12-22.json SHALL_V65_ICON_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/icon node --test --test-reporter=spec apps/local-runtime/test/v65-icon-live-e2e.test.js",
+      "env": {
+        "SHALL_V65_ICON_E2E": "1",
+        "SHALL_V65_ICON_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v65-icon-live-e2e-2026-12-22.json",
+        "SHALL_V65_ICON_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/icon"
+      },
+      "exitCode": 0,
+      "durationSec": 20.1,
+      "nodeTestDurationMs": 20093.619375,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 12,
+      "evidenceFile": "/tmp/w134-optin/evidence/v65-icon-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 13,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 13 checks; 12 screenshots",
+        "http": "40 /plugin-icons/*.svg served 200 image/svg+xml; total 44,722 B; all sha256 match catalog",
+        "lightDark": "40/40 bundled with masks referencing their own icon; 40/40 load probes in light and dark; currentColor switches",
+        "search": "git -> 4; group local-tools -> 5; recents -> 2",
+        "detail": "Git detail with CC-BY attribution; Huawei detail parentBrandOnly",
+        "fallbacks": "forced 404 -> 4 failed cards with G letter fallback; aborted network -> H fallback; aria preserved",
+        "mobile390": "all 40 load; no overflow; consoleErrors 0; pageErrors 0; 0 external image requests"
+      },
+      "evidenceStartedAt": "2026-12-22T04:29:53.031Z",
+      "evidenceFinishedAt": "2026-12-22T04:30:12.969Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/10-icon.log"
+    },
+    {
+      "order": 11,
+      "name": "queue",
+      "gate": "SHALL_V65_QUEUE_E2E=1",
+      "testFile": "apps/local-runtime/test/v65-queue-browser-e2e.test.js",
+      "testName": "V6.5 inline queue browser E2E — real Chromium + isolated runtime + real scheduler + deterministic worker",
+      "command": "SHALL_V65_QUEUE_E2E=1 SHALL_V65_QUEUE_E2E_EVIDENCE=/tmp/w134-optin/evidence/v65-queue-browser-e2e-2026-12-22.json SHALL_V65_QUEUE_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/queue node --test --test-reporter=spec apps/local-runtime/test/v65-queue-browser-e2e.test.js",
+      "env": {
+        "SHALL_V65_QUEUE_E2E": "1",
+        "SHALL_V65_QUEUE_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v65-queue-browser-e2e-2026-12-22.json",
+        "SHALL_V65_QUEUE_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/queue"
+      },
+      "exitCode": 0,
+      "durationSec": 12.1,
+      "nodeTestDurationMs": 12083.273542,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 13,
+      "evidenceFile": "/tmp/w134-optin/evidence/v65-queue-browser-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 11,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 11 checks; 13 screenshots",
+        "seed": "1 running · 3 queued in live order",
+        "editConflict": "out-of-band PATCH bumps revision 1 -> 2; UI save 409 queue/revision-conflict; text kept; adopts revision; second save wins at revision 3",
+        "deleteUndo": "delete -> tombstone + Undo strip restores the original position 3",
+        "sendNowParallel": "send-now on a busy lane -> 409 queue/lane-busy with next/parallel/replace; parallel fork claims its own run while C stays queued",
+        "goalAttach": "draft goal holds B waiting; activate releases; pause holds; resume completes; verified goal progress 50% (roundsUsed 1)",
+        "console": "pageErrors 0; requestFailures 0; only expected 409s (edit conflict + lane busy)"
+      },
+      "evidenceStartedAt": "2026-12-22T04:30:13.186Z",
+      "evidenceFinishedAt": "2026-12-22T04:30:24.619Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/11-queue.log"
+    },
+    {
+      "order": 12,
+      "name": "goals-lifecycle",
+      "gate": "SHALL_V65_GOALS_LIFECYCLE_E2E=1",
+      "testFile": "apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js",
+      "testName": "V6.5 Goals lifecycle browser E2E — real Chromium + isolated runtime + temp SQLite",
+      "command": "SHALL_V65_GOALS_LIFECYCLE_E2E=1 SHALL_V65_GOALS_LIFECYCLE_EVIDENCE=/tmp/w134-optin/evidence/v65-goals-lifecycle-e2e-2026-12-22.json SHALL_V65_GOALS_LIFECYCLE_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/goals node --test --test-reporter=spec apps/local-runtime/test/v65-goals-lifecycle-e2e.test.js",
+      "env": {
+        "SHALL_V65_GOALS_LIFECYCLE_E2E": "1",
+        "SHALL_V65_GOALS_LIFECYCLE_EVIDENCE": "/tmp/w134-optin/evidence/v65-goals-lifecycle-e2e-2026-12-22.json",
+        "SHALL_V65_GOALS_LIFECYCLE_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/goals"
+      },
+      "exitCode": 0,
+      "durationSec": 2.8,
+      "nodeTestDurationMs": 2712.812042,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 3,
+      "evidenceFile": "/tmp/w134-optin/evidence/v65-goals-lifecycle-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 9,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 live E2E; 9 checks; 3 screenshots",
+        "flow": "Goals view -> Open -> Activate -> Start verification -> evidence+verify via real HTTP routes -> checkpoint via dialog -> Complete (empty rationale refused; succeeds with rationale; state completed 100%) -> History (revisions, events, integrity) -> Archive -> Restore (paused, isDone false)",
+        "mutations": "all goal route mutations 200",
+        "console": "pageErrors 0; consoleErrors 0; requestFailures 0"
+      },
+      "evidenceStartedAt": "2026-12-22T04:30:25.446Z",
+      "evidenceFinishedAt": "2026-12-22T04:30:27.931Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/12-goals-lifecycle.log"
+    },
+    {
+      "order": 13,
+      "name": "a11y",
+      "gate": "SHALL_V65_A11Y_E2E=1",
+      "testFile": "apps/local-runtime/test/v65-a11y-matrix.test.js",
+      "testName": "V6.5 §8 accessibility matrix — headless Chromium, 7 viewports × light/dark × en/ar",
+      "command": "SHALL_V65_A11Y_E2E=1 SHALL_V65_A11Y_EVIDENCE=/tmp/w134-optin/evidence/v65-a11y-matrix-2026-12-22.json SHALL_V65_A11Y_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/a11y node --test --test-reporter=spec apps/local-runtime/test/v65-a11y-matrix.test.js",
+      "env": {
+        "SHALL_V65_A11Y_E2E": "1",
+        "SHALL_V65_A11Y_EVIDENCE": "/tmp/w134-optin/evidence/v65-a11y-matrix-2026-12-22.json",
+        "SHALL_V65_A11Y_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/a11y"
+      },
+      "exitCode": 0,
+      "durationSec": 80.2,
+      "nodeTestDurationMs": 80153.385958,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 19,
+      "evidenceFile": "/tmp/w134-optin/evidence/v65-a11y-matrix-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": null,
+      "result": "pass",
+      "highlights": {
+        "combinations": "28/28 pass (7 viewports × 2 themes × 2 locales)",
+        "tabStopsChecked": 524,
+        "contrastTextNodesChecked": 1140,
+        "contrastFailures": 0,
+        "modalDialogsChecked": 56,
+        "toolsPickerChecked": 28,
+        "shareTablistChecked": 28,
+        "screenshots": 19,
+        "allHorizontalOverflowFree": true,
+        "allExactlyOneAriaCurrentAtBoot": true,
+        "allHeadingsStartAtH1WithoutSkips": true,
+        "allKeyboardTabStopsVisibleAndFocusVisible": true,
+        "allModalDialogsTrapRestoreEscape": true,
+        "shareTablistSemanticsPass": true,
+        "reducedMotionPass": true,
+        "limits": "headless Chromium only; no VoiceOver/screen-reader, physical phone, native WKWebView or real OS input pass"
+      },
+      "evidenceStartedAt": "2026-12-22T04:30:28.146Z",
+      "evidenceFinishedAt": "2026-12-22T04:31:48.132Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/13-a11y.log"
+    },
+    {
+      "order": 14,
+      "name": "switch",
+      "gate": "SHALL_V64_SWITCH_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-switch-live-e2e.test.js",
+      "testName": "V6.4 A07 live E2E — real Chromium + temp runtime/DB/auth + loopback IdP two accounts + real scheduler blocking worker: switch account mid-stream",
+      "command": "SHALL_V64_SWITCH_E2E=1 SHALL_V64_SWITCH_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-switch-live-e2e-2026-12-22.json SHALL_V64_SWITCH_E2E_SCREENSHOT_DIR=/tmp/w134-optin/screenshots/switch node --test --test-reporter=spec apps/local-runtime/test/v64-switch-live-e2e.test.js",
+      "env": {
+        "SHALL_V64_SWITCH_E2E": "1",
+        "SHALL_V64_SWITCH_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-switch-live-e2e-2026-12-22.json",
+        "SHALL_V64_SWITCH_E2E_SCREENSHOT_DIR": "/tmp/w134-optin/screenshots/switch"
+      },
+      "exitCode": 0,
+      "durationSec": 17.6,
+      "nodeTestDurationMs": 17554.457834,
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 5,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-switch-live-e2e-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": 13,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 always-on A07 static contract test + 1 live Chromium E2E; both pass; 13 checks; 5 screenshots",
+        "flow": "A signs in via landing -> loopback IdP; running prompt held by the real scheduler gate; queued prompt + attached goal + draft; sign-out clears DOM/memory; a held chat poll released after sign-out is rejected by the auth epoch guard; B signs in and sees only B data; server denies A resources (404 authz/not-found); A job keeps running; a second A context sees it; B -> Switch account -> A; A result visible, B markers gone",
+        "serverIsolation": "every A resource requested with B cookie denied; no A markers leak",
+        "authEpoch": "CDP samples confirm epoch guard; late response rejected auth/epoch-changed",
+        "defectsObservedFixed": "A07-UI-1 and A07-AUTH-1 (fixed upstream at 160ce4e) observed fixed again: tools picker cleared after sign-out; prompt=select_account forwarded to authorize URL",
+        "navigation": "main-frame paths only /v3; navigationAborts []"
+      },
+      "evidenceStartedAt": "2026-12-22T04:31:48.436Z",
+      "evidenceFinishedAt": "2026-12-22T04:32:00.809Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/14-switch.log"
+    },
+    {
+      "order": 15,
+      "name": "resource-claims",
+      "gate": "SHALL_V64_RESOURCE_CLAIMS_E2E=1",
+      "testFile": "apps/local-runtime/test/v64-resource-claims-e2e.test.js",
+      "testName": "V6.4 §O02 — real host facts cap scheduler claims: flag-off baseline vs flag-on claims and live tightening",
+      "command": "SHALL_V64_RESOURCE_CLAIMS_E2E=1 SHALL_V64_RESOURCE_CLAIMS_E2E_EVIDENCE=/tmp/w134-optin/evidence/v64-resource-claims-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-resource-claims-e2e.test.js",
+      "env": {
+        "SHALL_V64_RESOURCE_CLAIMS_E2E": "1",
+        "SHALL_V64_RESOURCE_CLAIMS_E2E_EVIDENCE": "/tmp/w134-optin/evidence/v64-resource-claims-2026-12-22.json"
+      },
+      "exitCode": 0,
+      "durationSec": 5.8,
+      "nodeTestDurationMs": 5722.005542,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 0,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-resource-claims-2026-12-22.json",
+      "evidenceOk": true,
+      "evidenceCheckCount": null,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 opt-in live E2E; evidence ok true",
+        "flagOff": "SHALL_RESOURCE_PROFILE_AWARE unset -> 4 concurrent claims; endpoint enabled false; resource-profile-state.json absent throughout",
+        "flagOn": "SHALL_RESOURCE_PROFILE_AWARE=1 SHALL_RESOURCE_PROFILE=performance with real macOS facts (load avg 9.58, memory pressure warning) -> report complete; effectiveConcurrency 2 (configured 4, profileCap 2, cpuShareCap 3); observed maxActive 2; endpoint matches",
+        "tightening": "switch to battery_saver lowers cap 2 -> 1 without aborting the 2 active workers; after drain new claims run at most 1 at a time",
+        "processSafety": "0 process.kill calls; no child processes left; no model unload or indexing-deferral consumer exists at this base (not observed)",
+        "facts": "point-in-time real host facts (battery_facts 100% on AC; memory pressure warning level 2; swap 82.9%); not pinned magnitudes"
+      },
+      "evidenceStartedAt": "2026-12-22T04:32:06.169Z",
+      "evidenceFinishedAt": "2026-12-22T04:32:09.740Z",
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/15-resource-claims.log"
+    },
+    {
+      "order": 16,
+      "name": "channel-isolation",
+      "gate": "SHALL_V64_CHANNEL_ISOLATION=1",
+      "testFile": "apps/local-runtime/test/v64-channel-isolation.test.js",
+      "testName": "V6.4 Stable + Development staged apps run side by side in one temp HOME with isolated profiles/data/DB/ports/PID/logs/processes, synthetic data cannot cross channels, both quit cleanly and restart independently",
+      "command": "SHALL_V64_CHANNEL_ISOLATION=1 SHALL_V64_CHANNEL_ISOLATION_EVIDENCE=/tmp/w134-optin/evidence/v64-channel-isolation.json node --test --test-reporter=spec apps/local-runtime/test/v64-channel-isolation.test.js",
+      "env": {
+        "SHALL_V64_CHANNEL_ISOLATION": "1",
+        "SHALL_V64_CHANNEL_ISOLATION_EVIDENCE": "/tmp/w134-optin/evidence/v64-channel-isolation.json"
+      },
+      "exitCode": 0,
+      "durationSec": 62.8,
+      "nodeTestDurationMs": 62742.884458,
+      "tests": 3,
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 0,
+      "evidenceFile": "/tmp/w134-optin/evidence/v64-channel-isolation.json",
+      "evidenceOk": "pass",
+      "evidenceCheckCount": null,
+      "result": "pass",
+      "highlights": {
+        "suite": "2 always-on contract tests + 1 live packaged-app E2E; all 3 pass",
+        "verdict": "pass",
+        "evidenceProvenance": "source.branch swarm/v65-optin-r60; source.commit a81a7dfd923b25f2638b073f31bc468f73a320dc; trackedDirty false",
+        "isolation": "Stable + Development staged in temp, launched side by side via LaunchServices in one shared temp HOME on distinct ports (49914, 49915); profiles/runtime-config/dataDir/SQLite/PID/logs/processes separate; owner port 3995 untouched; synthetic data cannot cross; clean quits; independent restart keeps data"
+      },
+      "evidenceStartedAt": "2026-12-22T04:33:12.277Z",
+      "evidenceFinishedAt": null,
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/16-channel-isolation.log",
+      "evidenceProvenance": {
+        "branch": "swarm/v65-optin-r60",
+        "commit": "a81a7dfd923b25f2638b073f31bc468f73a320dc",
+        "trackedDirty": false,
+        "stagedTest": "apps/local-runtime/test/v64-channel-isolation.test.js"
+      }
+    },
+    {
+      "order": 17,
+      "name": "cold-gui",
+      "gate": "SHALL_V64_COLD_GUI=1",
+      "testFile": "apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "testName": "V6.4 Stable app + DMG cold-launches via LaunchServices, serves /v3, and Apple-event quit stops the bundled runtime",
+      "command": "SHALL_V64_COLD_GUI=1 node --test --test-reporter=spec apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "env": {
+        "SHALL_V64_COLD_GUI": "1"
+      },
+      "exitCode": 0,
+      "durationSec": 31.4,
+      "nodeTestDurationMs": 31336.230834,
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 0,
+      "evidenceFile": null,
+      "evidenceOk": null,
+      "evidenceCheckCount": null,
+      "result": "pass",
+      "highlights": {
+        "suite": "1 always-on launcher test + 1 live packaged GUI test; both pass",
+        "liveTest": "Stable staging app + DMG built in temp; DMG mounted and copied cold; launched via LaunchServices on a free loopback port; bundled runtime serves /v3 + assets + account UI; PID-targeted Apple-event quit stops host and bundled runtime; manifest codesign/plist/dmg verifications true",
+        "evidence": "no evidence JSON file (test writes to temp only); log: 2 tests / pass 2 / fail 0 / 31336 ms"
+      },
+      "evidenceStartedAt": null,
+      "evidenceFinishedAt": null,
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/17-cold-gui.log"
+    },
+    {
+      "order": 18,
+      "name": "playwright-probe",
+      "gate": "SHALL_V65_PLAYWRIGHT_CORE_PATH + SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH",
+      "testFile": "packages/shall-plugins/test/v65-local-adapters.test.js",
+      "testName": "playwright live probe (optional): uses env-configured playwright-core + Chromium binary if present",
+      "command": "SHALL_V65_PLAYWRIGHT_CORE_PATH=/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-134-optin-r60/node_modules/playwright-core SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH='/Users/shall/Library/Caches/ms-playwright/chromium-1260/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' node --test --test-reporter=spec '--test-name-pattern=playwright live probe' packages/shall-plugins/test/v65-local-adapters.test.js",
+      "env": {
+        "SHALL_V65_PLAYWRIGHT_CORE_PATH": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-134-optin-r60/node_modules/playwright-core",
+        "SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH": "/Users/shall/Library/Caches/ms-playwright/chromium-1260/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+      },
+      "exitCode": 0,
+      "durationSec": 1.2,
+      "nodeTestDurationMs": 1130.662333,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "screenshotsWritten": 0,
+      "evidenceFile": null,
+      "evidenceOk": null,
+      "evidenceCheckCount": null,
+      "result": "pass",
+      "highlights": {
+        "result": "playwright plugin adapter healthCheck ok + real Chromium run (status 200, title Shall Playwright Probe, textExcerpt probe ok, console error captured, screenshot written, headless true); unknown origin denied policy_denied",
+        "env": "SHALL_V65_PLAYWRIGHT_CORE_PATH=<worktree>/node_modules/playwright-core; SHALL_V65_PLAYWRIGHT_EXECUTABLE_PATH=~/Library/Caches/ms-playwright/chromium-1260/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+        "evidence": "log only: 1 test / pass 1 / fail 0"
+      },
+      "evidenceStartedAt": null,
+      "evidenceFinishedAt": null,
+      "reportsChangedBeforeRestore": 0,
+      "dirtyAfterRestore": 0,
+      "logFile": "/tmp/w134-optin/logs/18-playwright-probe.log"
+    }
+  ],
+  "totals": {
+    "optInGatesRun": 17,
+    "optionalProbeRuns": 1,
+    "runs": 18,
+    "pass": 18,
+    "fail": 0,
+    "nodeTests": 34,
+    "nodePass": 34,
+    "nodeFail": 0,
+    "nodeSkipped": 0,
+    "summedWallSec": 282.8,
+    "summedNodeTestDurationMs": 281430.3,
+    "screenshotsWritten": 115,
+    "evidenceJsonFiles": 16,
+    "reportsWritesReverted": 0,
+    "dirtyAfterRestore": 0
+  },
+  "defaultFullSuite": {
+    "command": "npm test",
+    "startedAt": "2026-12-22T04:33:52Z",
+    "finishedAt": "2026-12-22T04:35:12Z",
+    "durationSec": 80,
+    "exitCode": 0,
+    "workspacesRun": 26,
+    "tests": 1801,
+    "suites": 0,
+    "pass": 1782,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 19,
+    "todo": 0,
+    "sumWorkspaceTestDurationMs": 78851.2,
+    "perWorkspace": [
+      {
+        "workspace": "@shall/shall-agents",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 396.3
+      },
+      {
+        "workspace": "@shall/shall-artifacts",
+        "tests": 1,
+        "pass": 1,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 103.3
+      },
+      {
+        "workspace": "@shall/shall-backlog",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 336.9
+      },
+      {
+        "workspace": "@shall/shall-backup",
+        "tests": 41,
+        "pass": 41,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 3151.2
+      },
+      {
+        "workspace": "@shall/shall-benchmarks",
+        "tests": 11,
+        "pass": 11,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 524.2
+      },
+      {
+        "workspace": "@shall/shall-classification",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 51.9
+      },
+      {
+        "workspace": "@shall/shall-cloud",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 111.6
+      },
+      {
+        "workspace": "@shall/shall-device",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 377.4
+      },
+      {
+        "workspace": "@shall/shall-execute",
+        "tests": 89,
+        "pass": 88,
+        "fail": 0,
+        "skipped": 1,
+        "durationMs": 8486.4
+      },
+      {
+        "workspace": "@shall/shall-flow",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 390.9
+      },
+      {
+        "workspace": "@shall/shall-identity",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 357.2
+      },
+      {
+        "workspace": "@shall/shall-inference",
+        "tests": 30,
+        "pass": 30,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 125.9
+      },
+      {
+        "workspace": "@shall/shall-knowledge",
+        "tests": 18,
+        "pass": 18,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 866.6
+      },
+      {
+        "workspace": "@shall/shall-model-discovery",
+        "tests": 7,
+        "pass": 7,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 106.8
+      },
+      {
+        "workspace": "@shall/shall-onboard",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 554.3
+      },
+      {
+        "workspace": "@shall/shall-outcomes",
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 267.6
+      },
+      {
+        "workspace": "@shall/shall-plugins",
+        "tests": 70,
+        "pass": 69,
+        "fail": 0,
+        "skipped": 1,
+        "durationMs": 3017.7
+      },
+      {
+        "workspace": "@shall/shall-policy",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 379.5
+      },
+      {
+        "workspace": "@shall/shall-product",
+        "tests": 434,
+        "pass": 434,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 5524.1
+      },
+      {
+        "workspace": "@shall/shall-providers",
+        "tests": 42,
+        "pass": 42,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 497
+      },
+      {
+        "workspace": "@shall/shall-remote",
+        "tests": 5,
+        "pass": 5,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 189.3
+      },
+      {
+        "workspace": "@shall/shall-render",
+        "tests": 45,
+        "pass": 45,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 88.8
+      },
+      {
+        "workspace": "@shall/shall-router",
+        "tests": 58,
+        "pass": 58,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 1216.9
+      },
+      {
+        "workspace": "@shall/shall-store",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 469.2
+      },
+      {
+        "workspace": "@shall/local-runtime",
+        "tests": 852,
+        "pass": 835,
+        "fail": 0,
+        "skipped": 17,
+        "durationMs": 50554.6
+      },
+      {
+        "workspace": "@shall/remote-relay",
+        "tests": 26,
+        "pass": 26,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 705.4
+      }
+    ],
+    "skippedBreakdown": "17 opt-in env-gated E2E tests (all run and passed in the sweep) + vendor/cezar submodule not initialized + optional playwright adapter live probe (env not set in baseline)",
+    "skippedTestCountCheck": "19 = 17 opt-in gates + vendor/cezar + optional playwright probe; consistent with gate inventory",
+    "failure": null,
+    "changeFromW126Baseline": "w126 at 69f30a9: 1763 tests / 1746 pass / 0 fail / 17 skipped (after c5343c7). Now: 1801 tests / 1782 pass / 0 fail / 19 skipped (+38 tests, +36 pass, +2 skip: the 2 new gates).",
+    "note": "This baseline run is green at a81a7df."
+  },
+  "repeats": {
+    "shares": {
+      "reason": "previously flaky gate (w126 OPTIN-REG-1, fixed in c5343c7); verify the tolerated-navigation-abort path at a81a7df",
+      "runs": [
+        {
+          "iteration": 1,
+          "exitCode": 0,
+          "ok": true,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "startedAt": "2026-12-22T04:35:46.506Z",
+          "finishedAt": "2026-12-22T04:35:49.428Z",
+          "checks": 17,
+          "toleratedNavigationAborts": {
+            "owner": [
+              "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+            ],
+            "recipient": [],
+            "note": "Only GET ... net::ERR_ABORTED from optional background refreshes; any /api/v1/shares or /api/v1/auth failure is never tolerated."
+          },
+          "logFile": "/tmp/w134-optin/repeats/shares-1.log",
+          "evidenceFile": "/tmp/w134-optin/repeats/evidence/shares-1.json"
+        },
+        {
+          "iteration": 2,
+          "exitCode": 0,
+          "ok": true,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "startedAt": "2026-12-22T04:35:49.727Z",
+          "finishedAt": "2026-12-22T04:35:52.157Z",
+          "checks": 17,
+          "toleratedNavigationAborts": {
+            "owner": [
+              "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+            ],
+            "recipient": [],
+            "note": "Only GET ... net::ERR_ABORTED from optional background refreshes; any /api/v1/shares or /api/v1/auth failure is never tolerated."
+          },
+          "logFile": "/tmp/w134-optin/repeats/shares-2.log",
+          "evidenceFile": "/tmp/w134-optin/repeats/evidence/shares-2.json"
+        },
+        {
+          "iteration": 3,
+          "exitCode": 0,
+          "ok": true,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "startedAt": "2026-12-22T04:35:52.443Z",
+          "finishedAt": "2026-12-22T04:35:54.955Z",
+          "checks": 17,
+          "toleratedNavigationAborts": {
+            "owner": [
+              "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+            ],
+            "recipient": [
+              "GET /api/v1/projects net::ERR_ABORTED"
+            ],
+            "note": "Only GET ... net::ERR_ABORTED from optional background refreshes; any /api/v1/shares or /api/v1/auth failure is never tolerated."
+          },
+          "logFile": "/tmp/w134-optin/repeats/shares-3.log",
+          "evidenceFile": "/tmp/w134-optin/repeats/evidence/shares-3.json"
+        },
+        {
+          "iteration": 4,
+          "exitCode": 0,
+          "ok": true,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "startedAt": "2026-12-22T04:35:55.275Z",
+          "finishedAt": "2026-12-22T04:35:57.649Z",
+          "checks": 17,
+          "toleratedNavigationAborts": {
+            "owner": [
+              "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+            ],
+            "recipient": [
+              "GET /api/v1/projects net::ERR_ABORTED"
+            ],
+            "note": "Only GET ... net::ERR_ABORTED from optional background refreshes; any /api/v1/shares or /api/v1/auth failure is never tolerated."
+          },
+          "logFile": "/tmp/w134-optin/repeats/shares-4.log",
+          "evidenceFile": "/tmp/w134-optin/repeats/evidence/shares-4.json"
+        },
+        {
+          "iteration": 5,
+          "exitCode": 0,
+          "ok": true,
+          "tests": 1,
+          "pass": 1,
+          "fail": 0,
+          "skipped": 0,
+          "startedAt": "2026-12-22T04:35:57.916Z",
+          "finishedAt": "2026-12-22T04:36:00.382Z",
+          "checks": 17,
+          "toleratedNavigationAborts": {
+            "owner": [
+              "GET /api/v1/plugins/adapters/status net::ERR_ABORTED"
+            ],
+            "recipient": [],
+            "note": "Only GET ... net::ERR_ABORTED from optional background refreshes; any /api/v1/shares or /api/v1/auth failure is never tolerated."
+          },
+          "logFile": "/tmp/w134-optin/repeats/shares-5.log",
+          "evidenceFile": "/tmp/w134-optin/repeats/evidence/shares-5.json"
+        }
+      ],
+      "summary": "5/5 repeat runs pass (plus the batch run = 6/6 at a81a7df); 17 checks each. Tolerated background nav aborts appeared in repeats: owner 5/5, recipient 2/5 — the c5343c7 tolerance path was exercised and every functional assertion still passed."
+    },
+    "queueUndoBaseline": {
+      "note": "The w126 queue undo millisecond race (OPTIN-REG-2, fixed in c5343c7) is covered by the default npm test run at a81a7df: it passed (0 failures, exit 0). No isolated 20-run clock loop was repeated in this sweep."
+    }
+  },
+  "defects": [],
+  "defectsNote": "No failing assertion, error or flake observed in this sweep at a81a7df. The two w126 defects (OPTIN-REG-1 shares nav-abort accounting; OPTIN-REG-2 queue undo clock read) were fixed in c5343c7 and both remain fixed: baseline full suite is green and the shares E2E passed 6/6 runs (the tolerated navigation aborts were still recorded).",
+  "limits": [
+    "Single sequential run per gate at a81a7df (except shares: 1 + 5 repeats). No other gates were repeated; all 18 runs passed.",
+    "Most evidence JSONs written by tests carry static branch/baseCommit metadata from their authoring worker (not current provenance); this report relies on worktree HEAD a81a7df and channel-isolation live provenance (branch swarm/v65-optin-r60, commit a81a7df, trackedDirty false).",
+    "Cold GUI and channel isolation launch real AppKit apps via LaunchServices (foreground); they passed and quit cleanly. Installed Stable/Dev apps already running on 3995/3996 were left untouched; no test processes were left behind.",
+    "a11y matrix is automated headless Chromium only (7 viewports × light/dark × en/ar), not VoiceOver/screen-reader, physical device or native WKWebView; no WCAG-conformance claim.",
+    "Real Google/OAuth credentials and real external providers were not used (loopback test IdP/OAuth provider and temp DBs only, as designed by the tests).",
+    "Resource-claims E2E reads point-in-time real host facts (this run: load avg 9.58, memory pressure warning, swap 82.9%, on AC); it asserts cap derivation, not fixed magnitudes. No model unload/indexing-deferral consumer exists at this base.",
+    "Screenshots/evidence/logs were written to /tmp/w134-optin (not committed) so the worktree stayed clean; only this report JSON and the handoff doc are committed.",
+    "npm ci created node_modules/ (gitignored) in this worktree; no package manifest/lockfile change.",
+    "Timeline IDs were taken from the assignment message: tree=tree-4f4d64d567ae884a, task=v65-optin-r60 (no timeline tool available at this delegation depth)."
+  ]
+}
