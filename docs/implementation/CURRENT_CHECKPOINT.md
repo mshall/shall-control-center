@@ -1,5 +1,13 @@
 # Current Checkpoint
 
+## CP-2026-12-22-264 — Round 66: final DMG evidence + idle Ollama model release consumer; 1850 tests
+
+**Status: goal round 66; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w148: cbeda01 final DMG Stable 6d3b5b03… / Dev 5f5a9ca7…; 1,445 files/30 symlinks/65 migrations; manifests/attach/ad-hoc; no GUI smoke.
+- Merged w149 (13 tests): scheduler optional releaseIdleModels fire-and-forget after successful report with ids, in-flight/throttle/stale guard, status + audits; modelReleaseAdapter calls existing Ollama runningModels/unloadModel only for allowlisted/owner-shall loaded via Shall, rechecks owner/pinned/busy/idle/cooldown, bounded retry/timeout, never kill/load/delete; double env opt-in default off, loadedModels merged into facts, withModelUse tracked; stub only, real Ollama /api/ps empty/tags 4, no real unload observed.
+- Full suite **1850 tests, 1827 pass, 0 fail, 23 skipped**. No active workers.
+
 ## CP-2026-12-22-263 — Round 65: provider UI live E2E, 21/21 opt-ins green, register reconciliation; 1837 tests
 
 **Status: goal round 65; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
