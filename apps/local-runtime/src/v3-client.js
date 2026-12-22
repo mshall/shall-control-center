@@ -4201,6 +4201,14 @@ function pluginRegistryCardsHtml(items) {
   }).join('') : '<div class="empty"><h3>No plugins installed</h3><p>Install a validated manifest or create one below. Plugins start disabled; permissions must be explicitly reviewed before enablement. This registry does not execute arbitrary plugin code yet.</p></div>';
 }
 function pluginsInstalledInnerHtml(items, { withTabs = false } = {}) {
+  if (!ownerOnlyUiAllowed()) {
+    // Installed plugin rows are instance-owner-only at the route gate. A
+    // signed-in non-owner account (for example an organization owner using
+    // its own OAuth provider connections) must not be shown an install UI or
+    // a failed admin read it can never perform.
+    return `<div class="view-inner wide"><div class="view-title-row"><div><h2>Plugins</h2><p>Versioned manifests, explicit capabilities, permission review and audited lifecycle. Installs start disabled.</p></div></div>${withTabs ? pluginsTabsHtml() : ''}<div class="plugins-note" role="status" data-plugin-installed-owner-only>Installed plugins are managed by the instance owner. This account can still manage its own OAuth provider connections from Connections.</div>
+    <div class="card" style="margin-top:10px;"><strong>Runtime boundary</strong><div class="muted small" style="margin-top:5px;overflow-wrap:anywhere;">This slice implements manifest validation, registry install/configure/enable/disable/suspend/update/rollback/remove and permission acknowledgement. Arbitrary third-party code execution and OS sandboxing are not implemented, so no plugin action is advertised as executable.</div></div></div>`;
+  }
   const cards = pluginRegistryCardsHtml(items);
   const note = pluginsLoadError ? `<div class="plugins-note" role="status">Installed plugins could not be loaded: ${esc(pluginsLoadError)}</div>` : '';
   return `<div class="view-inner wide"><div class="view-title-row"><div><h2>Plugins</h2><p>Versioned manifests, explicit capabilities, permission review and audited lifecycle. Installs start disabled.</p></div><button class="btn primary" data-plugin-create>＋ Create plugin</button></div>${withTabs ? pluginsTabsHtml() : ''}${note}<div class="setting-grid">${cards}</div>
@@ -4232,11 +4240,21 @@ function setPluginsTab(tab) {
 }
 async function loadPlugins() {
   if (!pluginDiscoverAvailable()) {
+    if (!ownerOnlyUiAllowed()) {
+      state.plugins = [];
+      $('#v3-view').innerHTML = pluginsInstalledInnerHtml([]);
+      return;
+    }
     const data = await api('/api/v1/plugins'); const items = data.plugins || []; state.plugins = items;
     $('#v3-view').innerHTML = pluginsInstalledInnerHtml(items);
     return;
   }
   pluginsLoadError = null;
+  // GET /api/v1/plugins is instance-owner-only (the route gate fails closed
+  // for every other signed-in principal). Skip that guaranteed 403 and do not
+  // keep an owner's installed list in view for a non-owner account.
+  const installedReadable = ownerOnlyUiAllowed();
+  if (!installedReadable) state.plugins = [];
   // Provider-filtered payloads belong to the workspace that loaded them. Drop
   // them when the Plugins view (re)loads — which includes a workspace switch —
   // so a detail can never show accounts from another workspace.
@@ -4247,8 +4265,10 @@ async function loadPlugins() {
   }
   const returning = pluginConnectionConsumePendingReturn();
   renderPluginsView();
-  const installed = api('/api/v1/plugins').then((data) => { state.plugins = data.plugins || []; })
-    .catch((error) => { pluginsLoadError = pluginErrorMessage(error); });
+  const installed = installedReadable
+    ? api('/api/v1/plugins').then((data) => { state.plugins = data.plugins || []; })
+      .catch((error) => { pluginsLoadError = pluginErrorMessage(error); })
+    : Promise.resolve();
   const loads = [installed, loadPluginExplorer({ force: true }), loadPluginConnections('', { force: true })];
   if (returning && returning.providerId) loads.push(loadPluginConnections(returning.providerId, { force: true }));
   await Promise.all(loads);
