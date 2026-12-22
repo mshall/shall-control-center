@@ -62,6 +62,11 @@ import {
   AutopilotService, SessionHandoffService, MemoryService, MEMORY_EXPORT_LIMITS, SpecService, ContextGraphService, ChallengerService, TemplateService, ModelEvolutionService, HealthService, VariantService, SyntheticUserService, OutcomeEconomicsService, ProductIntelligenceService, DesignStudioService, PreviewService, ComputeNetworkService, CommercialReadinessService, GameStudioService, PermissionService, GameBuildService, GAME_CREATIVE_CATEGORIES, GAME_COST_CLASSES, GAME_BUILD_TARGETS,
   GoalService, GoalError,
 } from '@shall/shall-product';
+// V6.6 B1 persistent schedules (migration 0067). Direct source import keeps the
+// shared package index additive (same pattern as workspaceLifecycle/auth).
+import {
+  ScheduleService, ScheduleError,
+} from '../../../packages/shall-product/src/schedules.js';
 // V6.2 workspace lifecycle: direct source import (index.js is intentionally
 // untouched so this stays an additive wiring of the already-merged service).
 import { WorkspaceLifecycleService, WorkspaceLifecycleError } from '../../../packages/shall-product/src/workspaceLifecycle.js';
@@ -652,6 +657,11 @@ export function createApp({
   // (tests stub both so no real download / machine probe happens).
   modelInstallerSpawn = null,
   modelMarketplaceHardware = null,
+  // V6.6 B1 persistent schedules: deterministic clock + late-grace seams for
+  // tests. The background ticker is started only with the runtime scheduler.
+  scheduleNow = null,
+  scheduleLateGraceMs = 60_000,
+  scheduleTickMs = 30_000,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -773,6 +783,15 @@ export function createApp({
   // only through the default-off adapter below. Legacy behaviour and normal
   // membership checks are untouched when the adapter is absent/returns null.
   const goals = new GoalService(db, { authorizeSharedActor: (input) => goalSharedActorAccess(input) });
+  // V6.6 B1 persistent schedules (migration 0067). Storage + deterministic
+  // occurrence arithmetic only: this service never executes a task, calls a
+  // provider or performs an external write. Explicit w58 workspace/project
+  // shares are admitted through the same default-off adapter as goals.
+  const schedules = new ScheduleService(db, {
+    clock: typeof scheduleNow === 'function' ? scheduleNow : undefined,
+    lateGraceMs: scheduleLateGraceMs,
+    authorizeSharedActor: (input) => goalSharedActorAccess(input),
+  });
   // Register the fresh bootstrap workspace as its organization's explicit
   // default. `bootstrapOwner()` only returns workspaceId/orgId when it created
   // the row; a reused database returns `created: false`, in which case we never
@@ -2106,6 +2125,59 @@ export function createApp({
       const action = read ? 'read'
         : (method === 'DELETE' || path.endsWith('/delete') ? 'delete' : 'write');
       const denied = authzRequire(c, ctx, { type: 'goal', id: goalId, action });
+      if (denied) return denied;
+      return null;
+    }
+
+    // ---- V6.6 B1 persistent schedules --------------------------------------
+    // Schedules have no w58 resource type of their own: access is derived from
+    // their owning workspace and (when project-bound) the project. List/create
+    // scope comes from the explicit query/body ids; by-id routes resolve the
+    // persisted row and authorize its project (or workspace). Preview is a
+    // read-only calculation over the requested scope. Nothing bypasses w58.
+    if (path === '/api/v1/schedules' || path === '/api/v1/schedules/preview') {
+      const preview = path === '/api/v1/schedules/preview';
+      if (read) {
+        const workspaceId = c.req.query('workspaceId');
+        if (workspaceId) {
+          const denied = authzRequire(c, ctx, { type: 'workspace', id: workspaceId, action: 'read' });
+          if (denied) return denied;
+        }
+        const projectId = c.req.query('projectId');
+        if (projectId) {
+          const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+          if (denied) return denied;
+        }
+        return null;
+      }
+      if (method === 'POST') {
+        const body = await c.req.json().catch(() => null);
+        if (body && typeof body === 'object' && !Array.isArray(body)) {
+          const action = preview ? 'read' : 'write';
+          if (typeof body.projectId === 'string' && body.projectId.trim()) {
+            const denied = authzRequire(c, ctx, { type: 'project', id: body.projectId.trim(), action });
+            if (denied) return denied;
+          }
+          if (typeof body.workspaceId === 'string' && body.workspaceId.trim()) {
+            const denied = authzRequire(c, ctx, { type: 'workspace', id: body.workspaceId.trim(), action });
+            if (denied) return denied;
+          }
+        }
+        return null;
+      }
+    }
+    const scheduleMatch = /^\/api\/v1\/schedules\/([^/]+)(?:\/([^/]+))?$/.exec(path);
+    if (scheduleMatch) {
+      const scheduleId = decode(scheduleMatch[1]);
+      const sub = scheduleMatch[2] ?? '';
+      const scheduleRow = db.prepare('SELECT id, workspace_id, project_id FROM schedules WHERE id = ?').get(scheduleId);
+      if (!scheduleRow) return authGateDeny(c, 404, 'authz/not-found', 'schedule not found for this principal');
+      const action = read ? 'read'
+        : (method === 'DELETE' || sub === 'delete' ? 'delete' : 'write');
+      const target = scheduleRow.project_id != null
+        ? { type: 'project', id: scheduleRow.project_id, action }
+        : { type: 'workspace', id: scheduleRow.workspace_id, action };
+      const denied = authzRequire(c, ctx, target);
       if (denied) return denied;
       return null;
     }
@@ -8370,6 +8442,119 @@ export function createApp({
   });
 
   // =========================================================================
+  // V6.6 B1 — persistent schedules HTTP API (owner-scoped, additive).
+  //   GET    /api/v1/schedules                  list (?workspaceId&projectId&state&includeDeleted)
+  //   POST   /api/v1/schedules                  create (+ optional idempotencyKey)
+  //   POST   /api/v1/schedules/preview          stateless next-N occurrence preview
+  //   GET    /api/v1/schedules/:id              view (incl. next occurrences + ledger counts)
+  //   PATCH  /api/v1/schedules/:id              update (POST …/update alias); expectedRevision
+  //   POST   /api/v1/schedules/:id/pause        pause (idempotent; freezes materialization)
+  //   POST   /api/v1/schedules/:id/resume       resume (no paused-backlog catch-up)
+  //   POST   /api/v1/schedules/:id/skip         skip exactly one occurrenceId (idempotent)
+  //   DELETE /api/v1/schedules/:id              soft delete (POST …/delete alias)
+  //   GET    /api/v1/schedules/:id/history      append-only events + occurrence/run ledger
+  // The actor is always the verified session principal (legacy bootstrap owner
+  // when auth is unconfigured); body actorId/ownerUserId/tenantId are ignored.
+  // w58 access is authorized in the central route gate (see schedules block
+  // above) and re-checked against DB membership by ScheduleService. No route
+  // executes a run or writes externally.
+  // =========================================================================
+  const scheduleActorFor = (c) => c?.get?.('authContext')?.principal?.userId ?? bootstrap.owner.id;
+  const scheduleErrorResponse = (c, error) => {
+    if (error instanceof ScheduleError || error?.name === 'ScheduleError') {
+      return c.json({
+        error: error.message, code: error.code ?? 'schedules/error', details: error.details ?? {},
+      }, Number.isInteger(error.status) ? error.status : 400);
+    }
+    return queueErrorResponse(c, error);
+  };
+  const scheduleObjectBody = (body) => (body && typeof body === 'object' && !Array.isArray(body) ? body : {});
+  app.get('/api/v1/schedules', (c) => {
+    try {
+      const listed = schedules.list({
+        actorId: scheduleActorFor(c),
+        workspaceId: c.req.query('workspaceId') || undefined,
+        projectId: c.req.query('projectId') || undefined,
+        state: c.req.query('state') || undefined,
+        ownerUserId: c.req.query('ownerUserId') || undefined,
+        includeDeleted: ['1', 'true'].includes(String(c.req.query('includeDeleted') ?? '').toLowerCase()),
+      });
+      return c.json(listed);
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+  app.post('/api/v1/schedules', async (c) => {
+    const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
+    try {
+      const headerKey = c.req.header('idempotency-key');
+      const idempotency = body.idempotencyKey === undefined && headerKey ? { idempotencyKey: headerKey } : {};
+      const schedule = schedules.create({ ...body, ...idempotency, actorId: scheduleActorFor(c) });
+      return c.json({ schedule }, schedule.deduplicated ? 200 : 201);
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+  app.post('/api/v1/schedules/preview', async (c) => {
+    const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
+    try {
+      return c.json({ preview: schedules.preview({ ...body, actorId: scheduleActorFor(c) }) });
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+  app.get('/api/v1/schedules/:id', (c) => {
+    try {
+      return c.json({ schedule: schedules.get({ scheduleId: c.req.param('id'), actorId: scheduleActorFor(c) }) });
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+  const scheduleUpdateHandler = async (c) => {
+    const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
+    try {
+      const schedule = schedules.update({
+        ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
+      });
+      return c.json({ schedule });
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  };
+  app.patch('/api/v1/schedules/:id', scheduleUpdateHandler);
+  app.post('/api/v1/schedules/:id/update', scheduleUpdateHandler);
+  app.post('/api/v1/schedules/:id/pause', async (c) => {
+    const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
+    try {
+      return c.json({ schedule: schedules.pause({
+        ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
+      }) });
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+  app.post('/api/v1/schedules/:id/resume', async (c) => {
+    const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
+    try {
+      return c.json({ schedule: schedules.resume({
+        ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
+      }) });
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+  app.post('/api/v1/schedules/:id/skip', async (c) => {
+    const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
+    try {
+      return c.json(schedules.skip({
+        ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c),
+      }));
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+  const scheduleDeleteHandler = async (c) => {
+    const body = scheduleObjectBody(await c.req.json().catch(() => ({})));
+    try {
+      return c.json({
+        deleted: true,
+        schedule: schedules.delete({ ...body, scheduleId: c.req.param('id'), actorId: scheduleActorFor(c) }),
+      });
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  };
+  app.delete('/api/v1/schedules/:id', scheduleDeleteHandler);
+  app.post('/api/v1/schedules/:id/delete', scheduleDeleteHandler);
+  app.get('/api/v1/schedules/:id/history', (c) => {
+    try {
+      return c.json(schedules.history({ scheduleId: c.req.param('id'), actorId: scheduleActorFor(c) }));
+    } catch (error) { return scheduleErrorResponse(c, error); }
+  });
+
+  // =========================================================================
   // V6.5 §3/§4 — inline queue atomic operations (additive).
   //   GET    /api/v1/prompts/:id?projectId=           single decorated run
   //   PATCH  /api/v1/prompts/:id/queue                in-place edit with expectedRevision
@@ -13373,6 +13558,7 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match(e.request).then((hit) => hit ?? caches.match('/'))));
 });`, 200, { 'content-type': 'text/javascript' }));
 
+  let scheduleTickTimer = null;
   if (autoStartScheduler) {
     scheduler.start();
     if (proactiveScheduler && proactiveScheduleInitiallyEnabled) proactiveScheduler.start();
@@ -13382,10 +13568,23 @@ self.addEventListener('fetch', (e) => {
     for (const pending of db.prepare("SELECT id, project_id FROM prompt_runs WHERE status IN ('queued','waiting') AND json_extract(COALESCE(metadata_json,'{}'),'$.sendNowNext') IS NOT NULL").all()) {
       armRunNextWatcher(pending.id, pending.project_id);
     }
+    // V6.6 B1 persistent schedules: one tick at startup catches up at most one
+    // safe missed occurrence per schedule (a no-op when there are no due
+    // occurrences) and then a light interval materializes due occurrences.
+    // The service NEVER executes queued runs; no external write happens here.
+    if (Number.isFinite(scheduleTickMs) && scheduleTickMs > 0) {
+      const runScheduleTick = () => {
+        try { schedules.tick(); } catch { /* never crash the runtime on a schedule tick */ }
+      };
+      runScheduleTick();
+      scheduleTickTimer = setInterval(runScheduleTick, Math.max(1000, Math.floor(scheduleTickMs)));
+      scheduleTickTimer.unref?.();
+    }
   }
   return {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
+    schedules, scheduleTickTimer,
     emergencyControl,
     offlineOutbox,
     closeOfflineOutboxes,

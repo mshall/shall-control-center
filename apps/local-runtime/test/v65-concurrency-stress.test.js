@@ -399,7 +399,7 @@ test('V6.5 concurrency stress: real auth-gated createApp on a temp SQLite file w
   await withAuthRuntime(async ({ runtime, request, cookie, temp, control, db, workspaceId }) => {
     assert.equal(existsSync(temp.dbPath), true, 'the SQLite database is a real temp file');
     const migrations = runtime.db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map((row) => row.version);
-    assert.equal(migrations.at(-1), '0066_v64_template_ownership', 'all migrations through the head are applied');
+    assert.equal(migrations.at(-1), '0067_v66_schedules', 'all migrations through the head are applied');
     const tables = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'
       AND name IN ('prompt_runs', 'prompt_revisions', 'shall_offline_outbox', 'shall_resource_shares', 'emergency_stops', 'goals')
       ORDER BY name`).all().map((row) => row.name);

@@ -32,6 +32,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = resolve(HERE, '../../../packages/shall-store/migrations');
 const MIGRATION_0065 = '0065_v64_ownership_columns';
 const MIGRATION_0066 = '0066_v64_template_ownership';
+const MIGRATION_0067 = '0067_v66_schedules';
 
 const CLIENT_ID = '1234567890-w132test.apps.googleusercontent.com';
 const CLIENT_SECRET = 'w132-test-only-client-secret';
@@ -333,8 +334,8 @@ test('V6.4 0065: additive ownership columns upgrade 0064 rows, keep NULL owner-o
       VALUES ('cme_legacy','t_legacy','edition_created','owner','{}')`).run();
 
     const ran = migrate(db);
-    assert.deepEqual(ran, [MIGRATION_0065, MIGRATION_0066]);
-    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 66);
+    assert.deepEqual(ran, [MIGRATION_0065, MIGRATION_0066, MIGRATION_0067]);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM schema_migrations').get().n, 67);
 
     const columnsOf = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((r) => r.name);
     for (const column of ['account_id', 'tenant_id', 'project_id']) {

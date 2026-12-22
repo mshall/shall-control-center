@@ -1221,6 +1221,37 @@ insert('goal_attachments', { id: 'gatt_syn_1', goal_id: 'goal_syn_a', prompt_run
     detail_json: JSON.stringify({ synthetic: true }),
   });
 
+  // --- V6.6 persistent schedules + occurrence/run ledger (synthetic only) ---------
+  // One terminal succeeded occurrence and its run/event. The fixture never calls
+  // ScheduleService or an executor; these rows only exercise encrypted backup /
+  // restore of the four schedule tables and their foreign keys.
+  const syntheticRecurrence = JSON.stringify({ freq: 'daily', interval: 1, hour: 9, minute: 0 });
+  insert('schedules', {
+    id: 'sched_syn_1', owner_user_id: 'u_owner', tenant_id: 't_syn', workspace_id: 'w_syn',
+    project_id: 'p_alpha', title: 'Synthetic persistent schedule',
+    instructions: 'Synthetic fixture only; never executed',
+    timezone: 'UTC', recurrence_json: syntheticRecurrence, starts_at: T0, expires_at: null,
+    quiet_hours_json: null, action_safety: 'safe', overlap_policy: 'skip',
+    failure_policy: 'retry', failure_max_retries: 1, missed_run_policy: 'catch_up_once',
+    state: 'active', paused_at: null, paused_by: null, pause_reason: null,
+    revision: 1, request_key: null, created_by: 'u_owner', created_at: T0, updated_at: T0,
+    deleted_at: null, deleted_by: null,
+  });
+  insert('schedule_occurrences', {
+    id: 'occ_syn_1', schedule_id: 'sched_syn_1', nominal_at: T0, scheduled_for: T0,
+    status: 'succeeded', catch_up: 0, created_at: T0, updated_at: T0, completed_at: T0,
+  });
+  insert('schedule_runs', {
+    id: 'srun_syn_1', schedule_id: 'sched_syn_1', occurrence_id: 'occ_syn_1', attempt: 1,
+    status: 'succeeded', idempotency_key: 'occ_syn_1:attempt:1', catch_up: 0,
+    requires_approval: 0, queued_at: T0, started_at: T0, finished_at: T0, error: null,
+  });
+  insert('schedule_events', {
+    id: 'sevt_syn_1', schedule_id: 'sched_syn_1', occurrence_id: 'occ_syn_1',
+    run_id: 'srun_syn_1', type: 'run_succeeded', actor_user_id: 'u_owner',
+    detail_json: JSON.stringify({ synthetic: true, runId: 'srun_syn_1' }), created_at: T0,
+  });
+
   return {
     ids: {
       tenant: 't_syn', owner: 'u_owner', org: 'o_syn', workspace: 'w_syn',
