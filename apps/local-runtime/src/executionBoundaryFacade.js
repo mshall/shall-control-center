@@ -70,19 +70,30 @@ function syntheticDeny(code, message, { classification = null, destination = nul
 
 /**
  * The facade's single effective classification snapshot for a prompt-shaped
- * row: max(execution-policy classification view, egress source view with the
- * policy view substituted for the prompt's own source). Unknown/missing fails
- * closed to 'unknown' (the execution policy core then denies; remote egress
+ * row: max(execution-policy classification view, egress source view — prompt
+ * metadata / declarations / attachments / context provenance included). The
+ * egress helper takes the MAX with the policy view internally (W298-D1), so a
+ * lower policy view never lowers an egress source. Unknown/missing fails closed
+ * to 'unknown' (the execution policy core then denies; remote egress
  * quarantines).
  */
-function resolveBoundaryClassification(egress, promptRow) {
+function resolveBoundaryClassification(egress, promptRow, { workItemId = null } = {}) {
   let policyClass = 'unknown';
   try { policyClass = normalizeExecutionClassification(resolvePromptExecutionClassification(promptRow)); }
   catch { policyClass = 'unknown'; }
-  if (!egress || typeof egress.promptBoundaryClassification !== 'function') return 'unknown';
+  if (!egress) return 'unknown';
   let snapshot = 'unknown';
   try {
-    snapshot = egress.promptBoundaryClassification(promptRow, { promptClassification: policyClass });
+    if (workItemId && typeof egress.workItemBoundaryClassification === 'function') {
+      // Direct execute (W298-D1): the work item's canonical classification
+      // column and workItemId owner declarations are authoritative facts; the
+      // egress work-item source model maxes them with the policy content view.
+      snapshot = egress.workItemBoundaryClassification(workItemId, { classification: policyClass });
+    } else if (typeof egress.promptBoundaryClassification === 'function') {
+      snapshot = egress.promptBoundaryClassification(promptRow, { promptClassification: policyClass });
+    } else {
+      return 'unknown';
+    }
   } catch { return 'unknown'; }
   return normalizeExecutionClassification(snapshot);
 }
@@ -151,6 +162,11 @@ export function createExecutionBoundaryFacade({
   /** Single effective classification snapshot for a prompt-shaped row. */
   function resolvePromptClassification(promptRow) {
     return resolveBoundaryClassification(egress, promptRow);
+  }
+
+  /** Single effective classification snapshot for a work item (W298-D1). */
+  function resolveWorkItemClassification(workItemId, promptRow = null) {
+    return resolveBoundaryClassification(egress, promptRow, { workItemId });
   }
 
   /** Egress runtime resolver (registered once in app.js). */
@@ -353,6 +369,7 @@ export function createExecutionBoundaryFacade({
     const row = {
       id: `work-item:${workItem.id}`,
       project_id: workItem.project_id,
+      work_item_id: workItem.id,
       prompt_text: promptText,
       mode: 'execute',
       permission_mode: 'auto',
@@ -362,7 +379,10 @@ export function createExecutionBoundaryFacade({
       lease_owner: `direct-execute:${ctx?.executionId ?? workItem.id}`,
       lease_expires_at: expiresAt,
     };
-    const classification = resolvePromptClassification(row);
+    // W298-D1: the ONE snapshot must include the work item's authoritative
+    // classification facts (work_items.classification column + workItemId
+    // owner declarations) and never lower a higher egress source.
+    const classification = resolveWorkItemClassification(workItem.id, row);
     const destination = egress && typeof egress.providerCliDestination === 'function'
       ? egress.providerCliDestination(provider)
       : { id: `provider_cli:${provider}`, locality: 'remote', providerId: `provider_cli:${provider}` };
@@ -376,6 +396,18 @@ export function createExecutionBoundaryFacade({
     // Register the snapshot for the egress final gate that runs on the exact
     // provider prompt bytes inside executor.dispatch.
     if (ctx && typeof ctx.executionId === 'string') rememberClassification(ctx.executionId, classification);
+    // W298-D1: when the policy itself denies a local-only classification the
+    // executor never runs, so the egress final gate would never record the
+    // decision. Record the same content-free denial in the egress ledger with
+    // the SAME max snapshot (the egress gate enforces it as local-only for any
+    // remote destination, independent of policy). No provider is called.
+    if (combined.allowed !== true
+      && ['confidential', 'highly_confidential', 'unknown'].includes(classification)
+      && egress && typeof egress.recordWorkItemBoundaryDenial === 'function') {
+      try {
+        egress.recordWorkItemBoundaryDenial({ workItemId: workItem.id, content: promptText, provider, destination, classification });
+      } catch { /* the denial stands even if the ledger write fails */ }
+    }
     return combined;
   }
 
@@ -414,6 +446,7 @@ export function createExecutionBoundaryFacade({
     isEnforced,
     status,
     resolvePromptClassification,
+    resolveWorkItemClassification,
     classificationForEgress,
     admitPrompt,
     claimPrompt,

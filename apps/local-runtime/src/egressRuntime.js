@@ -343,6 +343,22 @@ export function createV7EgressRuntime({
     });
   }
 
+  /**
+   * Authoritative work_items.classification column fact (W298-D1). The column
+   * is NOT prompt metadata: it is the work item's canonical classification and
+   * must feed the same source model as owner declarations. Legacy unknown /
+   * restricted values fail closed to 'unknown' (egress quarantine). A missing
+   * work item reads as unknown rather than silently 'internal'.
+   */
+  function workItemClassificationFact(workItemId) {
+    if (typeof workItemId !== 'string' || !workItemId) return 'unknown';
+    try {
+      const row = db.prepare('SELECT classification FROM work_items WHERE id = ?').get(workItemId);
+      if (!row) return 'unknown';
+      return mapLegacyClassification(row.classification);
+    } catch { return 'unknown'; }
+  }
+
   function collectPromptSources(promptRun, state, operationId) {
     const sources = [];
     const used = new Set();
@@ -457,7 +473,11 @@ export function createV7EgressRuntime({
 
   function collectWorkItemSources(workItemId, state, operationId) {
     const declared = declarationClasses(state, { workItemId, operationId });
-    const base = resolveClass('unknown', declared);
+    const columnClass = workItemClassificationFact(workItemId);
+    // Max over the owner declarations and the authoritative column classification.
+    // An unknown column (restricted / missing / unreadable) fails closed and is
+    // not resolved by an owner declaration to a concrete class.
+    const base = columnClass === 'unknown' ? 'unknown' : resolveClass(columnClass, declared);
     return [sourceDescriptor(`work-item:${workItemId}`, 'prompt_revision', 'owner', base, ['work_item'])];
   }
 
@@ -477,10 +497,11 @@ export function createV7EgressRuntime({
   /**
    * The first source produced by collectPromptSources/collectWorkItemSources/
    * collectGenericSources is always the operation's own primary source. A
-   * facade snapshot REPLACES that source's classification (it was already
-   * computed as the max over the policy classification view and every other
-   * egress source), so the effective classification stays identical to the
-   * snapshot instead of regressing to an unlabelled "unknown".
+   * facade snapshot is combined with that source by MAX, never by replacement
+   * (W298-D1): a lower boundary snapshot must never override a higher egress
+   * source (owner declaration, work_items.classification column, attachment,
+   * context provenance, ...). Unknown is the highest rank in the egress model,
+   * so an unknown on either side keeps the operation quarantined.
    */
   function applyBoundaryClassification(sources, level) {
     const safeLevel = EGRESS_CLASSIFICATIONS.includes(level) ? level : 'unknown';
@@ -488,7 +509,17 @@ export function createV7EgressRuntime({
       return [sourceDescriptor('boundary:primary', 'prompt_revision', 'unknown', safeLevel)];
     }
     const primary = sources[0];
-    const next = [sourceDescriptor(primary.id, primary.kind, primary.sourceType, safeLevel,
+    const primaryLevel = EGRESS_CLASSIFICATIONS.includes(primary.classification) ? primary.classification : 'unknown';
+    // The egress primary source is 'unknown' when metadata/declarations did not
+    // derive a class (the metadata-only default). The policy view supplies that
+    // class, as it always did. Once the primary source IS concrete, the policy
+    // snapshot can only raise it (max) — never lower a higher egress source.
+    // An explicit unknown on a non-primary source (attachment, context, ...) is
+    // still part of effectiveClassification below and stays quarantine.
+    const combinedLevel = primaryLevel === 'unknown'
+      ? safeLevel
+      : maxClassification([primaryLevel, safeLevel]).level;
+    const next = [sourceDescriptor(primary.id, primary.kind, primary.sourceType, combinedLevel,
       Array.isArray(primary.tags) ? primary.tags : undefined), ...sources.slice(1)];
     return next;
   }
@@ -508,6 +539,57 @@ export function createV7EgressRuntime({
       const overridden = applyBoundaryClassification(sources, EGRESS_CLASSIFICATIONS.includes(promptClassification) ? promptClassification : 'unknown');
       return effectiveClassification(overridden).level;
     } catch { return 'unknown'; }
+  }
+
+  /**
+   * Effective classification for ONE work item (W298-D1): max over the execution
+   * policy's classification view and the egress work-item source model — the
+   * canonical work_items.classification column plus owner workItemId /
+   * operationId declarations. Pure: reads state, writes no ledger.
+   */
+  function workItemBoundaryClassification(workItemId, { classification = 'unknown' } = {}) {
+    const read = readRaw();
+    if (read.corrupt) return 'unknown';
+    try {
+      const state = read.state ?? freshRuntimeState();
+      const operationId = `work-item:${workItemId}`;
+      const sources = collectWorkItemSources(workItemId, state, operationId);
+      // For a work item an 'unknown' source is authoritative (restricted /
+      // missing / unreadable column), not the metadata-only default: never let
+      // the policy content view resolve it to a concrete class. Fail closed.
+      if (sources[0]?.classification === 'unknown') return 'unknown';
+      const combined = applyBoundaryClassification(sources, EGRESS_CLASSIFICATIONS.includes(classification) ? classification : 'unknown');
+      return effectiveClassification(combined).level;
+    } catch { return 'unknown'; }
+  }
+
+  /**
+   * Record the final egress decision for a direct-execute attempt that the
+   * execution-policy layer denied BEFORE provider dispatch (W298-D1). The ONE
+   * boundary classification snapshot is applied with the same MAX rule as the
+   * final gate, so the content-free ledger records exactly the classification
+   * the boundary decision used. No sink is called; only the ledger decision is
+   * persisted. Callers pass local-only classifications (confidential /
+   * highly_confidential / unknown) that egress always denies on a remote
+   * destination, so this can never record an allow for a denied attempt.
+   */
+  function recordWorkItemBoundaryDenial({ workItemId, content = '', provider, destination = null, classification = 'unknown' } = {}) {
+    if (typeof workItemId !== 'string' || !workItemId) return null;
+    const read = readRaw();
+    if (read.corrupt) return null;
+    try {
+      const state = read.state ?? freshRuntimeState();
+      const operationId = `work-item:${workItemId}`;
+      let sources = collectWorkItemSources(workItemId, state, operationId);
+      sources = applyBoundaryClassification(sources, EGRESS_CLASSIFICATIONS.includes(classification) ? classification : 'unknown');
+      const dest = destination ?? providerCliDestination(typeof provider === 'string' && provider ? provider : 'codex', regionSafe);
+      const outcome = evaluateAndRecord({
+        operationId,
+        content: typeof content === 'string' ? content : '',
+        sources, destination: dest, channel: 'dispatch',
+      });
+      return { decision: publicDecision(outcome.decision), entry: outcome.entry };
+    } catch { return null; }
   }
 
   function setBoundaryClassificationResolver(fn) {
@@ -916,6 +998,8 @@ export function createV7EgressRuntime({
     wrapWebhookFetch,
     setBoundaryClassificationResolver,
     promptBoundaryClassification,
+    workItemBoundaryClassification,
+    recordWorkItemBoundaryDenial,
     // shared final gate for the remaining outbound channels / future adapters
     attemptRemote,
     // library helpers shared with tests/docs
