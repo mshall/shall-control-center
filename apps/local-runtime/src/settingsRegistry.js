@@ -212,8 +212,9 @@ export const SETTINGS_DEFINITIONS = deepFreeze([
   },
   {
     id: 'appearance.fontScale', sectionId: 'appearance-accessibility', label: 'Text size (%)',
-    description: 'Text size scale for the interface, as a percentage.',
-    type: 'integer', defaultValue: 100, min: 75, max: 150, allowedScopes: ALL_SCOPES, status: 'proposed',
+    description: 'Text size scale for the interface, as a percentage. Wired to the Settings text-size/zoom control; 75–150, stored on this device.',
+    type: 'integer', defaultValue: 100, min: 75, max: 150, allowedScopes: ALL_SCOPES, status: 'current',
+    sources: [{ type: 'localStorage', key: 'shall.v3.fontScale' }],
     keywords: ['font', 'text size', 'zoom', 'scale', 'accessibility'],
     aliases: ['font-size', 'text-size', 'zoom'],
   },
