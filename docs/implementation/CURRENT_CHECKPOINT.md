@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-280 — Round 80: migration 0066 template ownership/scoping merged; 1946 tests green
+
+**Status: goal round 80; V6.5/V6.4 active; 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w181 (`301974d`): migration 0066 adds startup_templates account_id/tenant_id + pair INSERT trigger + immutable ownership UPDATE trigger; builtins shared read, builtin mutations owner-only; custom templates creator or same-tenant org_owner/org_admin (tenant-wide) manage/read; cross-tenant 404; legacy NULL only instance owner; body spoof ignored; createVersion inherits ownership; shares ignored; instantiate manage+w58 workspace write. Tests 4; migration-count expectations 66. Full suite **1946 tests, 1919 pass, 0 fail, 27 skipped**. No active workers; installed apps must be rebuilt for migration 66.
+
 ## CP-2026-12-22-279 — Round 79 final: w176 env isolation + w177 restart recovery + w178 registers + w179 25/25 sweep + w180 DMG; 1942 tests
 
 **Status: goal round 79 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
