@@ -1,13 +1,28 @@
 {
   "schema": "shall.help.source.v1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "updatedAt": "2026-12-23",
   "evaluatedAt": "2026-12-23T00:00:00Z",
   "sourceStatus": "baseline-authored-unreviewed",
   "reviewed": false,
-  "reviewNote": "Baseline help content plus the w300 coverage expansion, authored from a static source read at behaviorBaseline f1324b8. New articles are submitted as pending-independent-review; no critical article is self-certified (verifiedAt null). No packaged UI wiring in this slice.",
+  "reviewNote": "Baseline help content plus the w300 coverage expansion, w309 accuracy remediation and SW-315 metadata remediation, authored from a static source read at behaviorBaseline f1324b8. Added localeDirections, read-only helpCapability (top-level, per article and per interactive entry), safe synthetic examples (en + ar), interactiveEntries accessibility metadata, and Arabic bidi isolation of technical identifiers. Accuracy: opt-in schedule executor (SHALL_SCHEDULE_EXECUTOR=1, default OFF, no UI toggle), staged live-profile file restore with the live SQLite database never overwritten, Help search marked as not wired in this build, seven missing error-code mappings added, and API-only inventory rows marked apiOnly. No independent review: verifiedAt/verifiedBaseline stay null for every criticalSafety article, reviewQueue is pending-independent-review and the benchmark is unreviewed. Metadata is source declaration only; rendered DOM/accessibility behaviour was not observed by this slice.",
   "defaultLocale": "en",
   "fallbackLocale": "en",
+  "localeDirections": {
+    "en": "ltr",
+    "ar": "rtl"
+  },
+  "helpCapability": {
+    "readOnly": true,
+    "noAction": true,
+    "invokesDescribedAction": false,
+    "submitsPrompts": false,
+    "writes": false,
+    "mutates": false,
+    "network": false,
+    "scope": "help source, help search and contextual help surfaces only",
+    "note": "Help is documentation: opening, searching or reading help never submits a prompt, grants permission, changes settings or triggers the action it explains. Every article and interactive help entry carries the same readOnly/noAction boundary."
+  },
   "locales": [
     "en",
     "ar"
@@ -654,7 +669,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-launch-close-quit-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a demo prompt stops when the Mac sleeps. Steps: keep the Mac awake and the window open or minimized, then check Queue for the running count. Expected: the runtime and its queued work continue; quitting explicitly stops them."
+        },
+        {
+          "id": "ex-launch-close-quit-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: طلب تجريبي يتوقف عندما ينام الجهاز. الخطوات: أبقِ الجهاز مستيقظًا والنافذة مفتوحة أو مصغّرة، ثم راجع الطابور لعدد التشغيل. المتوقع: يستمر التشغيل والأعمال المنتظرة؛ أما الخروج الصريح فيوقفها."
+        }
+      ]
     },
     {
       "id": "emergency-stop",
@@ -798,7 +831,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-emergency-stop-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: an unwanted run is still consuming paid work. Steps: open Emergency from the top bar, choose Stop Paid Operations, read the exact scope, then confirm. Expected: new paid dispatch is frozen; the report lists already-started provider calls you may still need to follow up."
+        },
+        {
+          "id": "ex-emergency-stop-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: تشغيل غير مرغوب ما زال يستهلك عملًا مدفوعًا. الخطوات: افتح الطوارئ من الشريط العلوي، اختر إيقاف العمليات المدفوعة، اقرأ النطاق بدقة ثم أكّد. المتوقع: يتجمد الإرسال المدفوع الجديد؛ ويُدرج التقرير نداءات المزوّد التي بدأت بالفعل وقد تحتاج إلى متابعة."
+        }
+      ]
     },
     {
       "id": "queue-actions",
@@ -934,26 +985,44 @@
             {
               "id": "edit",
               "heading": "تعديل طلب في الطابور",
-              "text": "التعديل متاح للطلبات اللي لسه في الطابور أو في الانتظار (queued أو waiting)، وعمره ما يتاح لطلب شغّال أو متحوّز لمالك (queue/claimed). الحفظ بيبعت المراجعة اللي فتحت المحرر عليها كـ expectedRevision. لو حد عدّل الطلب في الوقت ده، الحفظ بيرجع queue/revision-conflict: نصك محفوظ، ومفيش حاجة اتكتبت فوق حد، والمحرر بيعرض المراجعة الجديدة، فراجع واحفظ تاني. النص القديم بيفضل في سجل المراجعات؛ ولو expectedRevision ناقص بيرجع queue/revision-required."
+              "text": "التعديل متاح للطلبات اللي لسه في الطابور أو في الانتظار (queued أو waiting)، وعمره ما يتاح لطلب شغّال أو متحوّز لمالك (⁦queue/claimed⁩). الحفظ بيبعت المراجعة اللي فتحت المحرر عليها كـ ⁦expectedRevision⁩. لو حد عدّل الطلب في الوقت ده، الحفظ بيرجع ⁦queue/revision-conflict⁩: نصك محفوظ، ومفيش حاجة اتكتبت فوق حد، والمحرر بيعرض المراجعة الجديدة، فراجع واحفظ تاني. النص القديم بيفضل في سجل المراجعات؛ ولو ⁦expectedRevision⁩ ناقص بيرجع ⁦queue/revision-required⁩."
             },
             {
               "id": "delete",
               "heading": "الحذف والتراجع",
-              "text": "حذف طلب في الطابور أو في الانتظار بيطلب منك تأكيد، وبعدها بيعلّمه cancelled ويخفيه بـ tombstone — يعني مش بيتمسح. زر تراجع (Undo) بيرجّعه؛ المدة الافتراضية 60 ثانية (السيرفر بيرجع undoWindowMs). الطلب المسترجَع يرجع queued في مكانه السابق لو لسه مؤهّل، وإلا يرجع waiting مع عرض الموانع. بعد انتهاء المدة بيرجع queue/undo-expired؛ ولو الـ tombstone اتغير ومش قابل للاسترجاع بيرجع queue/deleted. حذف طلب شغّال مرفوض."
+              "text": "حذف طلب في الطابور أو في الانتظار بيطلب منك تأكيد، وبعدها بيعلّمه cancelled ويخفيه بـ tombstone — يعني مش بيتمسح. زر تراجع (Undo) بيرجّعه؛ المدة الافتراضية 60 ثانية (السيرفر بيرجع ⁦undoWindowMs⁩). الطلب المسترجَع يرجع queued في مكانه السابق لو لسه مؤهّل، وإلا يرجع waiting مع عرض الموانع. بعد انتهاء المدة بيرجع ⁦queue/undo-expired⁩؛ ولو الـ tombstone اتغير ومش قابل للاسترجاع بيرجع ⁦queue/deleted⁩. حذف طلب شغّال مرفوض."
             },
             {
               "id": "send-now",
               "heading": "إرسال الآن وخيارات المسار المشغول",
-              "text": "إرسال الآن بيطلب من الـ runtime يحجز الطلب ده قبل الشغل اللي في الانتظار. لو المسار فاضي والـ scheduler شغّال، بيحجزه على طول. لو المسار مشغول بيرجع queue/lane-busy وتختار: next — الطلب ده يتعامل معاه كالتالي أول ما المسار يفضى (202 run_next_pending)؛ parallel — نسخة مستقلة جديدة تشتغل دلوقتي والطلب الأصلي يفضل في الطابور (409 لو مفيش مكان عالمي أو الموافقة اليدوية لمرة واحدة مش ممكن تتشارك)؛ replace — يلغي تشغيل المشروع الحالي الأول وما يبعتش غير بعد ما الإلغاء يتأكد. إرسال الآن عمره ما يعدّل طلب شغّال (queue/claimed) ومايبدأش لو الـ scheduler واقف (queue/scheduler-not-running)."
+              "text": "إرسال الآن بيطلب من الـ runtime يحجز الطلب ده قبل الشغل اللي في الانتظار. لو المسار فاضي والـ scheduler شغّال، بيحجزه على طول. لو المسار مشغول بيرجع ⁦queue/lane-busy⁩ وتختار: next — الطلب ده يتعامل معاه كالتالي أول ما المسار يفضى (202 ⁦run_next_pending⁩)؛ parallel — نسخة مستقلة جديدة تشتغل دلوقتي والطلب الأصلي يفضل في الطابور (409 لو مفيش مكان عالمي أو الموافقة اليدوية لمرة واحدة مش ممكن تتشارك)؛ replace — يلغي تشغيل المشروع الحالي الأول وما يبعتش غير بعد ما الإلغاء يتأكد. إرسال الآن عمره ما يعدّل طلب شغّال (⁦queue/claimed⁩) ومايبدأش لو الـ scheduler واقف (⁦queue/scheduler-not-running⁩)."
             },
             {
               "id": "not-running",
               "heading": "في الانتظار مش معناها بدأ",
-              "text": "Queued مش معناها اشتغل. queuePosition هو ترتيب عرض حيّ حسب أولوية الـ scheduler، ومش وعد بوقت البدء: الأولوية، تزامن المشروع، التبعيات، الوقت المجدول، العدالة وبوابات الموارد كلها بتغيّر الترتيب. الطلب اللي في waiting بيكون معلّق (مثلاً بسبب Goal أو موافقة يدوية) لحد ما المانع يتشال؛ استخدم Queue تشوف الموانع. عشان تعرف معنى submitted و delivered و incorporated و completed، افتح مقال ستير ودورة الحياة."
+              "text": "Queued مش معناها اشتغل. ⁦queuePosition⁩ هو ترتيب عرض حيّ حسب أولوية الـ scheduler، ومش وعد بوقت البدء: الأولوية، تزامن المشروع، التبعيات، الوقت المجدول، العدالة وبوابات الموارد كلها بتغيّر الترتيب. الطلب اللي في waiting بيكون معلّق (مثلاً بسبب Goal أو موافقة يدوية) لحد ما المانع يتشال؛ استخدم Queue تشوف الموانع. عشان تعرف معنى submitted و delivered و incorporated و completed، افتح مقال ستير ودورة الحياة."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-queue-actions-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: saving an edit returns queue/revision-conflict. Steps: keep your text in the editor, review the newer revision shown, then Save again. Expected: your text is not overwritten and only the reviewed revision is saved."
+        },
+        {
+          "id": "ex-queue-actions-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: حفظ التعديل يرجع الخطأ ⁦queue/revision-conflict⁩. الخطوات: أبقِ نصك في المحرر، راجع المراجعة الأحدث المعروضة، ثم احفظ مرة أخرى. المتوقع: لا يُستبدل نصك، ولا تُحفظ إلا المراجعة التي راجعتها."
+        }
+      ]
     },
     {
       "id": "steer-and-delivery-lifecycle",
@@ -1107,7 +1176,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-steer-and-delivery-lifecycle-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a follow-up typed during a running turn is not part of that turn. Steps: treat it as a separate queued prompt; cancel the run and submit new instructions if needed. Expected: the queued follow-up is delivered as its own turn; nothing is injected into the active turn."
+        },
+        {
+          "id": "ex-steer-and-delivery-lifecycle-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: متابعة كُتبت أثناء تشغيل جارٍ ليست جزءًا من ذلك الدور. الخطوات: اعتبرها طلبًا منفصلًا في الطابور؛ وألغِ التشغيل وأرسل تعليمات جديدة إذا لزم. المتوقع: تُسلَّم المتابعة كدور مستقل، ولا يُحقن شيء في الدور النشط."
+        }
+      ]
     },
     {
       "id": "goals-pause-resume-delete",
@@ -1223,26 +1310,44 @@
             {
               "id": "what",
               "heading": "الهدف بيعلّق إيه",
-              "text": "الهدف (Goal) نتيجة بيحددها المالك بمعايير قبول وحد للجولات وتقدّم متحقق. الهدف المرتبط بطلب بيعلّق الطلب: طول ما الهدف مش نشط، الطلب يفضل في waiting مع مانع زي goal_not_active. تفعيل الهدف بيحرّر الطلبات المعلّقة. التقدّم بيتحقق من الأدلة وسجلات التحقق — مش من عدد الطلبات اللي خلصت."
+              "text": "الهدف (Goal) نتيجة بيحددها المالك بمعايير قبول وحد للجولات وتقدّم متحقق. الهدف المرتبط بطلب بيعلّق الطلب: طول ما الهدف مش نشط، الطلب يفضل في waiting مع مانع زي ⁦goal_not_active⁩. تفعيل الهدف بيحرّر الطلبات المعلّقة. التقدّم بيتحقق من الأدلة وسجلات التحقق — مش من عدد الطلبات اللي خلصت."
             },
             {
               "id": "pause",
               "heading": "الإيقاف المؤقت",
-              "text": "الإيقاف المؤقت بيحوّل الهدف لـ paused ويجمّد إرساله على الفور؛ الطلبات المرتبطة في الطابور بتتحول waiting مع goal_paused و dispatch_frozen. الإيقاف المؤقت فوري من active أو waiting أو blocked أو needs_action أو verifying، وهو ما بيلغيش الشغل اللي شغّال بالفعل. استخدمه توقف شغل الهدف الجديد من غير ما تدمّر حاجة."
+              "text": "الإيقاف المؤقت بيحوّل الهدف لـ paused ويجمّد إرساله على الفور؛ الطلبات المرتبطة في الطابور بتتحول waiting مع ⁦goal_paused⁩ و ⁦dispatch_frozen⁩. الإيقاف المؤقت فوري من active أو waiting أو blocked أو ⁦needs_action⁩ أو verifying، وهو ما بيلغيش الشغل اللي شغّال بالفعل. استخدمه توقف شغل الهدف الجديد من غير ما تدمّر حاجة."
             },
             {
               "id": "resume",
               "heading": "الاستئناف",
-              "text": "الاستئناف صالح من paused بس. بيعمل فحص قبل التشغيل (العضوية، الاعتمادات، السياسة، الميزانية، السابقون، نقاط التحقق المطلوبة). لو الفحص فشل بيرجع goals/resume-blocked مع الموانع، والهدف يفضل paused. غير كده الهدف يبقى active والطلبات المعلّقة تتحرر؛ والـ scheduler ممكن يحجزها بعدين. الاستئناف بيحتفظ بالنتائج المقبولة وعمره ما يعيدها؛ وما بيزوّدش الجولات. لو الهدف في حالة تانية، goals/invalid-transition بيقول المسموح."
+              "text": "الاستئناف صالح من paused بس. بيعمل فحص قبل التشغيل (العضوية، الاعتمادات، السياسة، الميزانية، السابقون، نقاط التحقق المطلوبة). لو الفحص فشل بيرجع ⁦goals/resume-blocked⁩ مع الموانع، والهدف يفضل paused. غير كده الهدف يبقى active والطلبات المعلّقة تتحرر؛ والـ scheduler ممكن يحجزها بعدين. الاستئناف بيحتفظ بالنتائج المقبولة وعمره ما يعيدها؛ وما بيزوّدش الجولات. لو الهدف في حالة تانية، ⁦goals/invalid-transition⁩ بيقول المسموح."
             },
             {
               "id": "delete",
               "heading": "الحذف والاسترجاع",
-              "text": "الحذف حذف ناعم (soft delete): حالة الهدف تبقى deleted، الإرسال يتجمّد، ارتباطات الطلبات النشطة بتتفصل، والصف والمراجعات والأدلة وسجل التدقيق بيفضلوا محفوظين. الحذف النهائي ممنوع (goals/hard-delete-forbidden). الهدف المحذوف أو المؤرشف ممكن يترجع؛ والاسترجاع بيرجع paused والإرسال لسه متجمّد، فمفيش حاجة تبدأ تلقائياً — لازم تستأنف بنفسك. حذف الهدف مش زي إلغاء طلب واحد."
+              "text": "الحذف حذف ناعم (soft delete): حالة الهدف تبقى deleted، الإرسال يتجمّد، ارتباطات الطلبات النشطة بتتفصل، والصف والمراجعات والأدلة وسجل التدقيق بيفضلوا محفوظين. الحذف النهائي ممنوع (⁦goals/hard-delete-forbidden⁩). الهدف المحذوف أو المؤرشف ممكن يترجع؛ والاسترجاع بيرجع paused والإرسال لسه متجمّد، فمفيش حاجة تبدأ تلقائياً — لازم تستأنف بنفسك. حذف الهدف مش زي إلغاء طلب واحد."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-goals-pause-resume-delete-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: prompts attached to a Goal stay waiting after a pause. Steps: open the Goal, choose Resume; if preflight fails, read goals/resume-blocked and clear each blocker. Expected: the paused state ends only when preflight passes, then held prompts are released."
+        },
+        {
+          "id": "ex-goals-pause-resume-delete-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: طلبات مرتبطة بهدف تبقى منتظرة بعد الإيقاف المؤقت. الخطوات: افتح الهدف واختر الاستئناف؛ وإذا فشل الفحص المسبق فاقرأ ⁦goals/resume-blocked⁩ وأزل كل مانع. المتوقع: لا ينتهي الإيقاف إلا بنجاح الفحص المسبق، ثم تُترك الطلبات المحتجزة."
+        }
+      ]
     },
     {
       "id": "full-admin-access",
@@ -1344,7 +1449,7 @@
             {
               "id": "revoke",
               "heading": "Revoking a grant",
-              "text": "You can revoke from Settings Permissions card (Revoke access), from the composer, or with revoke-all. Revocation is immediate for new submissions and the next model turn or checkpoint; in-flight runs register an abort controller driven by the grant. The post-call and post-dispatch guard returns blocked with permission/grant-revoked-in-flight. This was tested with a model stub; a real provider CLI was not exercised."
+              "text": "You can revoke from Settings Permissions card (Revoke access) or from the composer. Revoking every grant at once is API-only: POST /api/v1/permissions/revoke-all (owner-only); there is no revoke-all button in the client. Revocation is immediate for new submissions and the next model turn or checkpoint; in-flight runs register an abort controller driven by the grant. The post-call and post-dispatch guard returns blocked with permission/grant-revoked-in-flight. This was tested with a model stub; a real provider CLI was not exercised."
             },
             {
               "id": "manual-approval",
@@ -1372,7 +1477,7 @@
             {
               "id": "how",
               "heading": "منح الصلاحية ومراجعتها",
-              "text": "اختار المشروع الصريح الأول، وبعدين فعّل Full Admin Access في المحرر واقرأ التأكيد: بيسمّي المشروع النشط والشغل المصرّح به والحدود المحمية والمدة. زر Grant Full Admin Access بيسجّل الاعتماد؛ والمحرر والإعدادات بيعرضوا النطاق والانتهاء. كل منح أو إلغاء بيتسجل في تدقيق الصلاحيات. الاعتماد الناقص أو المنتهي أو الملغي أو التالف أو بتاع مشروع/مستخدم تاني بيرفض fail closed بـ permission/grant-required أو permission/grant-inactive."
+              "text": "اختار المشروع الصريح الأول، وبعدين فعّل Full Admin Access في المحرر واقرأ التأكيد: بيسمّي المشروع النشط والشغل المصرّح به والحدود المحمية والمدة. زر Grant Full Admin Access بيسجّل الاعتماد؛ والمحرر والإعدادات بيعرضوا النطاق والانتهاء. كل منح أو إلغاء بيتسجل في تدقيق الصلاحيات. الاعتماد الناقص أو المنتهي أو الملغي أو التالف أو بتاع مشروع/مستخدم تاني بيرفض fail closed بـ ⁦permission/grant-required⁩ أو ⁦permission/grant-inactive⁩."
             },
             {
               "id": "boundaries",
@@ -1382,16 +1487,34 @@
             {
               "id": "revoke",
               "heading": "إلغاء الصلاحية",
-              "text": "تقدر تلغي من كارت Permissions في الإعدادات (زر Revoke access)، أو من المحرر، أو إلغاء الكل. الإلغاء فوري للطلبات الجديدة ولجولة/نقطة التحقق التالية؛ والتشغيلات الجارية بتسجّل AbortController مرتبط بالاعتماد. حارس ما بعد الاستدعاء/الإرسال بيرجع blocked مع permission/grant-revoked-in-flight. ده متختبر ببديل موديل (model stub)؛ ما اتنفذش على provider CLI حقيقي."
+              "text": "تقدر تلغي من كارت Permissions في الإعدادات (زر Revoke access) أو من المحرر. إلغاء كل المنح مرة واحدة API فقط: POST /api/v1/permissions/revoke-all (للمالك فقط)؛ ومفيش زر revoke-all في العميل. الإلغاء فوري للطلبات الجديدة ولجولة/نقطة التحقق التالية؛ والتشغيلات الجارية بتسجّل ⁦AbortController⁩ مرتبط بالاعتماد. حارس ما بعد الاستدعاء/الإرسال بيرجع blocked مع ⁦permission/grant-revoked-in-flight⁩. ده متختبر ببديل موديل (model stub)؛ ما اتنفذش على provider CLI حقيقي."
             },
             {
               "id": "manual-approval",
               "heading": "الموافقة اليدوية",
-              "text": "طلب التنفيذ اليدوي (Manual execute/autonomous) بيستنى بحالة Awaiting manual approval مع سجل permission_proposals لمرة واحدة. زر Approve once بيحوّله queued ويستهلك الموافقة قبل أي تغيير حالة؛ و Reject بيلغي الطلب. الموافقة دي مراجعة لنطاق الإجراء، مش معاينة diff، وبوابات السياسة أو السعة أو الصرف ممكن توقف الشغل بعد كده. الموافقة اليدوية لمرة واحدة ما ينفعش تتفرّع نسخة متوازية (queue/manual-approval-single-use)."
+              "text": "طلب التنفيذ اليدوي (Manual execute/autonomous) بيستنى بحالة Awaiting manual approval مع سجل ⁦permission_proposals⁩ لمرة واحدة. زر Approve once بيحوّله queued ويستهلك الموافقة قبل أي تغيير حالة؛ و Reject بيلغي الطلب. الموافقة دي مراجعة لنطاق الإجراء، مش معاينة diff، وبوابات السياسة أو السعة أو الصرف ممكن توقف الشغل بعد كده. الموافقة اليدوية لمرة واحدة ما ينفعش تتفرّع نسخة متوازية (⁦queue/manual-approval-single-use⁩)."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-full-admin-access-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a Full Admin grant was revoked and the next step is blocked. Steps: re-grant only the needed project and duration, then read the confirmation. Expected: the in-flight guard reports permission/grant-revoked-in-flight and the new grant is scoped and time-bound."
+        },
+        {
+          "id": "ex-full-admin-access-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: مُنحت صلاحية الأدمن الكامل ثم أُلغيت فتعطّلت الخطوة التالية. الخطوات: أعد المنح للمشروع والمدة المطلوبين فقط، ثم اقرأ التأكيد. المتوقع: يُظهر حارس التشغيل الجاري ⁦permission/grant-revoked-in-flight⁩، ويكون المنح الجديد محصورًا ومحدد المدة."
+        }
+      ]
     },
     {
       "id": "models-privacy-budget",
@@ -1500,7 +1623,7 @@
             {
               "id": "privacy",
               "heading": "Privacy boundaries",
-              "text": "Data classification and policy still apply. RESTRICTED content is denied on AI channels; HIGHLY_CONFIDENTIAL is local-only; CONFIDENTIAL cannot go to paid APIs. Remote access requires a paired, unrevoked device and a permission profile (viewer, operator, reviewer, owner). A remote request that cannot reach the runtime returns offline/502 and must not claim that execution started. Help content never includes workspace content and search is local-only."
+              "text": "Data classification and policy still apply. RESTRICTED content is denied on AI channels; HIGHLY_CONFIDENTIAL is local-only; CONFIDENTIAL cannot go to paid APIs. Remote access requires a paired, unrevoked device and a permission profile (viewer, operator, reviewer, owner). A remote request that cannot reach the runtime returns offline/502 and must not claim that execution started. Help content never includes workspace content. The Help Center search core is local-only, and no Help search UI is wired into this build yet."
             },
             {
               "id": "budget",
@@ -1523,7 +1646,7 @@
             {
               "id": "model-selection",
               "heading": "اختيار الموديل والاختيار الصريح",
-              "text": "اختيار الموديل في المحرر إما AUTO أو موديل محلي مثبّت صريح. AUTO هو الافتراضي الموصى به: بيجرّب موديلات Ollama المحلية المؤهلة بترتيب الدرجة، وممكن يرجّع لموديل محلي تاني بعد فشل أو رد فاضي. الاختيار الصريح بيربط الموديل ده للتوجيه وما بيستبدلش غيره بصمت؛ لو فشل بتشوف Automatic fallback is disabled for explicit model selection. المقبول بس الموديلات المحلية المثبّتة في lifecycle نشط أو مؤهل؛ والاختيار الناقص أو غير المدعوم بيرجع model/not-found أو model/unsupported مع توضيح."
+              "text": "اختيار الموديل في المحرر إما AUTO أو موديل محلي مثبّت صريح. AUTO هو الافتراضي الموصى به: بيجرّب موديلات Ollama المحلية المؤهلة بترتيب الدرجة، وممكن يرجّع لموديل محلي تاني بعد فشل أو رد فاضي. الاختيار الصريح بيربط الموديل ده للتوجيه وما بيستبدلش غيره بصمت؛ لو فشل بتشوف Automatic fallback is disabled for explicit model selection. المقبول بس الموديلات المحلية المثبّتة في lifecycle نشط أو مؤهل؛ والاختيار الناقص أو غير المدعوم بيرجع ⁦model/not-found⁩ أو ⁦model/unsupported⁩ مع توضيح."
             },
             {
               "id": "why-model-changed",
@@ -1533,21 +1656,39 @@
             {
               "id": "destination",
               "heading": "وجهة البيانات وegress",
-              "text": "التنفيذ محلي أولاً. الـ runtime بيستمع على loopback افتراضياً؛ والوصول البعيد بيمشي بس عبر relay خاص وجهاز مربوط. الموديل أو الأداة ممكن يكونوا وجهة مختلفة: سياسة الخروج (egress) بتصنّف البيانات والقناة، وتسمح للمحلي، وممكن تحجر بيانات غير معروفة، وتطلب موافقة محددة لوجهة خارجية. تطبيق egress اختياري في الإصدار ده (SHALL_V7_EGRESS_ENFORCEMENT=1 أو سياسة egress محفوظة من المالك)، فما تفترضش إن نداء خارجي اتمنع إلا لو التحكم ده شغّال. واجهة المالك لـ egress بتعرض الحالة والسياسة والتصنيفات والموافقات وسجل مخفي الأحساس."
+              "text": "التنفيذ محلي أولاً. الـ runtime بيستمع على loopback افتراضياً؛ والوصول البعيد بيمشي بس عبر relay خاص وجهاز مربوط. الموديل أو الأداة ممكن يكونوا وجهة مختلفة: سياسة الخروج (egress) بتصنّف البيانات والقناة، وتسمح للمحلي، وممكن تحجر بيانات غير معروفة، وتطلب موافقة محددة لوجهة خارجية. تطبيق egress اختياري في الإصدار ده (⁦SHALL_V7_EGRESS_ENFORCEMENT⁩=1 أو سياسة egress محفوظة من المالك)، فما تفترضش إن نداء خارجي اتمنع إلا لو التحكم ده شغّال. واجهة المالك لـ egress بتعرض الحالة والسياسة والتصنيفات والموافقات وسجل مخفي الأحساس."
             },
             {
               "id": "privacy",
               "heading": "حدود الخصوصية",
-              "text": "تصنيف البيانات والسياسة لسه بتطبق. المحتوى RESTRICTED مرفوض على قنوات الذكاء الاصطناعي؛ HIGHLY_CONFIDENTIAL محلي فقط؛ CONFIDENTIAL ما يروحش لـ APIs مدفوعة. الوصول البعيد عايز جهاز مربوط وغير ملغي وبروفايل صلاحية (viewer، operator، reviewer، owner). الطلب البعيد اللي ما يوصلش للـ runtime بيرجع offline/502 وما لازمش يقول إن التنفيذ بدأ. محتوى المساعدة عمره ما يحتوي محتوى مساحة عملك، والبحث محلي فقط."
+              "text": "تصنيف البيانات والسياسة لسه بتطبق. المحتوى RESTRICTED مرفوض على قنوات الذكاء الاصطناعي؛ ⁦HIGHLY_CONFIDENTIAL⁩ محلي فقط؛ CONFIDENTIAL ما يروحش لـ APIs مدفوعة. الوصول البعيد عايز جهاز مربوط وغير ملغي وبروفايل صلاحية (viewer، operator، reviewer، owner). الطلب البعيد اللي ما يوصلش للـ runtime بيرجع offline/502 وما لازمش يقول إن التنفيذ بدأ. محتوى المساعدة عمره ما يحتوي محتوى مساحة عملك. نواة بحث مركز المساعدة محلية فقط، ومفيش واجهة بحث مساعدة موصولة بالإصدار ده لسه."
             },
             {
               "id": "budget",
               "heading": "الميزانية والصرف",
-              "text": "الميزانية الإضافية الشهرية الافتراضية 0 دولار، والفئات A وB بس هي المفعلة (استدلال محلي، اشتراكات مؤهلة موجودة). الفئات المدفوعة C–F معطلة افتراضياً ومحتاجة تصريح صريح محدود النطاق وبمدة من المالك؛ ومفيش fallback مدفوع صامت. لما تطبيق الصرف الموحد يكون شغّال (SHALL_V7_UNIFIED_SPENDING=1)، بيتم حجز قبل الإرسال ومراجعة مع الفعلي؛ والنتائج المجهولة بتوقف بدل ما تبالغ. في الإصدار ده بعض الضوابط دي opt-in أو افتراضي-مقفول: اعتبر التكلفة المعروضة فعلي أو تقديري مسجّل، مش ادخار متحقق منه."
+              "text": "الميزانية الإضافية الشهرية الافتراضية 0 دولار، والفئات A وB بس هي المفعلة (استدلال محلي، اشتراكات مؤهلة موجودة). الفئات المدفوعة C–F معطلة افتراضياً ومحتاجة تصريح صريح محدود النطاق وبمدة من المالك؛ ومفيش fallback مدفوع صامت. لما تطبيق الصرف الموحد يكون شغّال (⁦SHALL_V7_UNIFIED_SPENDING⁩=1)، بيتم حجز قبل الإرسال ومراجعة مع الفعلي؛ والنتائج المجهولة بتوقف بدل ما تبالغ. في الإصدار ده بعض الضوابط دي opt-in أو افتراضي-مقفول: اعتبر التكلفة المعروضة فعلي أو تقديري مسجّل، مش ادخار متحقق منه."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-models-privacy-budget-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: the selected local model disappears mid-task. Steps: check whether the composer is on AUTO or an explicit model, then list installed models. Expected: AUTO may switch to the next eligible local model; an explicit choice reports model/not-found instead of changing silently."
+        },
+        {
+          "id": "ex-models-privacy-budget-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: الموديل المحلي المختار يختفي أثناء المهمة. الخطوات: تحقق مما إذا كان المحرر على AUTO أم على موديل صريح، ثم اعرض الموديلات المثبتة. المتوقع: قد ينتقل AUTO إلى أول موديل محلي مؤهل؛ أما الاختيار الصريح فيبلّغ ⁦model/not-found⁩ بدلًا من التغيير الصامت."
+        }
+      ]
     },
     {
       "id": "plugin-permissions-oauth",
@@ -1663,7 +1804,7 @@
             {
               "id": "revoke",
               "heading": "Revoking access at the provider",
-              "text": "After disconnecting, open the provider account or security settings and remove Shall access (the disconnect result includes the revocation URL and instructions). Do this on a lost or shared device as well. To revoke a device that reached Shall, use Settings Revoke on the device or Revoke all remote sessions. If the callback reports attempt_expired, attempt_replayed or missing_state, start the connection again; never paste a client secret into the help search or UI."
+              "text": "After disconnecting, open the provider account or security settings and remove Shall access (the disconnect result includes the revocation URL and instructions). Do this on a lost or shared device as well. To revoke a device that reached Shall, use Settings Revoke on the device or Revoke all remote sessions. If the callback reports attempt_expired, attempt_replayed or missing_state, start the connection again; never paste a client secret into any help field or the UI."
             }
           ]
         },
@@ -1685,7 +1826,7 @@
             {
               "id": "oauth-return",
               "heading": "عودة OAuth وحالة الاتصال",
-              "text": "زر Connect بيبدأ محاولة تصريح في المتصفح مربوطة بـ PKCE (S256) و state و nonce والنافذة أو المسار اللي بدأت والمستخدم، وليها مدة تنتهي. لما المتصفح يرجع، الـ callback مش دليل نجاح: الـ runtime بينادي verifier ويعلّم الحساب Connected بس مع هوية متحقق منها واعتماد وقدرة مفيدة واحدة على الأقل؛ ولو فيه scopes ناقصة بيظهر Connected · Limited. المزود اللي مالهوش public client ID و redirect URI مهيّأين بيرجع configuration_required. دورة الحياة دي متختبرة بـ fixtures؛ OAuth حقيقي مع المزود ما اتجربش في أدلة الإصدار."
+              "text": "زر Connect بيبدأ محاولة تصريح في المتصفح مربوطة بـ PKCE (S256) و state و nonce والنافذة أو المسار اللي بدأت والمستخدم، وليها مدة تنتهي. لما المتصفح يرجع، الـ callback مش دليل نجاح: الـ runtime بينادي verifier ويعلّم الحساب Connected بس مع هوية متحقق منها واعتماد وقدرة مفيدة واحدة على الأقل؛ ولو فيه scopes ناقصة بيظهر Connected · Limited. المزود اللي مالهوش public client ID و redirect URI مهيّأين بيرجع ⁦configuration_required⁩. دورة الحياة دي متختبرة بـ fixtures؛ OAuth حقيقي مع المزود ما اتجربش في أدلة الإصدار."
             },
             {
               "id": "sign-out",
@@ -1695,11 +1836,29 @@
             {
               "id": "revoke",
               "heading": "إلغاء الوصول عند المزود",
-              "text": "بعد الفصل، افتح إعدادات الحساب أو الأمان عند المزود وشيل صلاحية Shall (نتيجة الفصل فيها رابط الإلغاء والإرشادات). اعمل ده كمان في حالة جهاز ضايع أو مشترك. عشان تلغي جهاز وصل لـ Shall، استخدم Revoke في الإعدادات → الأجهزة الموثوقة أو زر Revoke all remote sessions. لو الـ callback رجّع attempt_expired أو attempt_replayed أو missing_state، ابدأ الربط من جديد؛ وما تلصقش client secret في بحث المساعدة أو الواجهة."
+              "text": "بعد الفصل، افتح إعدادات الحساب أو الأمان عند المزود وشيل صلاحية Shall (نتيجة الفصل فيها رابط الإلغاء والإرشادات). اعمل ده كمان في حالة جهاز ضايع أو مشترك. عشان تلغي جهاز وصل لـ Shall، استخدم Revoke في الإعدادات → الأجهزة الموثوقة أو زر Revoke all remote sessions. لو الـ callback رجّع ⁦attempt_expired⁩ أو ⁦attempt_replayed⁩ أو ⁦missing_state⁩، ابدأ الربط من جديد؛ وما تلصقش client secret في أي حقل مساعدة أو الواجهة."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-plugin-permissions-oauth-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: the OAuth callback returns but the connection is not Connected. Steps: read the status (for example Connected · Limited) and re-check configuration. Expected: an expired attempt reports attempt_expired and you start a new connection; no token is ever shown."
+        },
+        {
+          "id": "ex-plugin-permissions-oauth-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: تعود عودة OAuth لكن الاتصال ليس متصلًا. الخطوات: اقرأ الحالة (مثل متصل · محدود) وأعد فحص الإعداد. المتوقع: تُبلّغ المحاولة المنتهية ⁦attempt_expired⁩ وتبدأ اتصالًا جديدًا؛ ولا يظهر أي رمز سري."
+        }
+      ]
     },
     {
       "id": "workspace-deletion",
@@ -1814,21 +1973,39 @@
             {
               "id": "guards",
               "heading": "الحواجز الصارمة",
-              "text": "الحذف له حواجز صارمة. المساحة الافتراضية ما ينفعش تتحذف أو تتأرشف (workspace/default-protected) — عيّن مساحة نشطة تانية كافتراضية الأول. لازم تبعت confirmName مطابق لاسم مساحة العمل بالظبط (workspace/confirmation-required). لو المساحة لسه فيها مشاريع، لازم كمان تسمّي وجهة نشطة في نفس المؤسسة ومش المساحة نفسها (workspace/invalid-move-target؛ والوجهة المؤرشفة ترجع workspace/archived). مفيش force ولا cascade. المساحة المؤرشفة لازم ترجع قبل التحديث أو التعيين الافتراضي."
+              "text": "الحذف له حواجز صارمة. المساحة الافتراضية ما ينفعش تتحذف أو تتأرشف (⁦workspace/default-protected⁩) — عيّن مساحة نشطة تانية كافتراضية الأول. لازم تبعت ⁦confirmName⁩ مطابق لاسم مساحة العمل بالظبط (⁦workspace/confirmation-required⁩). لو المساحة لسه فيها مشاريع، لازم كمان تسمّي وجهة نشطة في نفس المؤسسة ومش المساحة نفسها (⁦workspace/invalid-move-target⁩؛ والوجهة المؤرشفة ترجع ⁦workspace/archived⁩). مفيش force ولا cascade. المساحة المؤرشفة لازم ترجع قبل التحديث أو التعيين الافتراضي."
             },
             {
               "id": "what-is-kept",
               "heading": "الحذف عمره ما بيحذف إيه",
-              "text": "الحذف بيشيل صف مساحة العمل بس، ولما يكون فيه مشاريع بيعيد تعيينها لوجهة moveProjectsTo في savepoint واحدة. عمره ما بيحذف المشاريع ولا سجلاتها التابعة ولا المستودعات ولا الملفات ولا المخرجات؛ مفيش حذف متسلسل للمشاريع. الرد بيرجع movedProjectCount و movedProjectsTo. إجمالي عدد المشاريع ما يتغيرش."
+              "text": "الحذف بيشيل صف مساحة العمل بس، ولما يكون فيه مشاريع بيعيد تعيينها لوجهة ⁦moveProjectsTo⁩ في savepoint واحدة. عمره ما بيحذف المشاريع ولا سجلاتها التابعة ولا المستودعات ولا الملفات ولا المخرجات؛ مفيش حذف متسلسل للمشاريع. الرد بيرجع ⁦movedProjectCount⁩ و ⁦movedProjectsTo⁩. إجمالي عدد المشاريع ما يتغيرش."
             },
             {
               "id": "recover",
               "heading": "الأرشفة والتعافي والنسخ الاحتياطي",
-              "text": "الأرشفة قابلة للرجوع: الاسترجاع بيرجّع مساحة العمل وتقدر تتختار تاني. أما الحذف نفسه فمالوش تراجع في الإصدار ده؛ خد نسخة احتياطية وتأكد منها قبل أي عملية تدميرية. لو الحذف اتمنع، كود الخطأ بيسمّي الحاجز: صلّح الافتراضي أو confirmName المطابق أو وجهة النقل وجرّب تاني. ما تحذفش مساحة عمل عشان تنضّف مشاريعها."
+              "text": "الأرشفة قابلة للرجوع: الاسترجاع بيرجّع مساحة العمل وتقدر تتختار تاني. أما الحذف نفسه فمالوش تراجع في الإصدار ده؛ خد نسخة احتياطية وتأكد منها قبل أي عملية تدميرية. لو الحذف اتمنع، كود الخطأ بيسمّي الحاجز: صلّح الافتراضي أو ⁦confirmName⁩ المطابق أو وجهة النقل وجرّب تاني. ما تحذفش مساحة عمل عشان تنضّف مشاريعها."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-workspace-deletion-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: deleting a demo workspace returns workspace/default-protected. Steps: make another active workspace the default, then retry with the exact confirmName and a destination for existing projects. Expected: projects move to the named destination and are never deleted."
+        },
+        {
+          "id": "ex-workspace-deletion-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: حذف مساحة عمل تجريبية يرجع ⁦workspace/default-protected⁩. الخطوات: اجعل مساحة عمل نشطة أخرى هي الافتراضية، ثم أعد المحاولة باسم التأكيد المطابق ووجهة للمشاريع الحالية. المتوقع: تنتقل المشاريع إلى الوجهة المسمّاة ولا تُحذف أبدًا."
+        }
+      ]
     },
     {
       "id": "backup-restore",
@@ -1898,7 +2075,7 @@
           "title": "Backup, verify and restore safely",
           "headings": [
             "Create and verify a backup",
-            "Restore into an isolated profile",
+            "Restore: stages, live profile files and the database boundary",
             "Honest limits",
             "Recover from a failed restore"
           ],
@@ -1906,17 +2083,17 @@
             {
               "id": "create",
               "heading": "Create and verify a backup",
-              "text": "Use make backup with SHALL_BACKUP_PASSPHRASE set. The backup encrypts the database and regular files under attachments with AES-256-GCM, verifies per-file hashes and fails before writing if the passphrase is too short — it leaves no plaintext snapshot. The passphrase is not stored; if you lose it the backup cannot be decrypted. In the V7 Data and Memory settings the owner can create an encrypted backup and then Verify it."
+              "text": "Use make backup with SHALL_BACKUP_PASSPHRASE set. The backup encrypts the database and regular files under attachments with AES-256-GCM, verifies per-file hashes and fails before writing if the passphrase is too short — it leaves no plaintext snapshot. The passphrase is not stored; if you lose it the backup cannot be decrypted. In the V7 Data & Memory settings the owner can create an encrypted backup and then Verify it."
             },
             {
               "id": "restore",
-              "heading": "Restore into an isolated profile",
-              "text": "Use make recovery-check to restore the newest backup into a scratch directory and verify it; restoreBackup checks the payload hash, per-file attachment hashes, integrity, foreign keys and manifest migration count before publishing. In the V7 Data and Memory settings, restore is staged: Preview restore, Stage restore, then commit, or discard. Always restore into an empty, isolated profile — never over live data. Compare rows and hashes and verify the audit history before switching to it."
+              "heading": "Restore: stages, live profile files and the database boundary",
+              "text": "Use make recovery-check to restore the newest backup into a scratch directory and verify it; restoreBackup checks the payload hash, per-file attachment hashes, integrity, foreign keys and manifest migration count before publishing. In the V7 Data & Memory settings, restore is staged: Preview restore, Stage restore, then commit to the restore directory or discard. A separate Apply to live profile… commit (two confirmations) writes allow-listed profile files live; it refuses virtual snapshot entries, and the runtime never overwrites the live SQLite database — offline database restore remains separate. For database restore and the strongest safety, restore into an empty, isolated profile. Compare rows and hashes and verify the audit history before switching to it."
             },
             {
               "id": "limits",
               "heading": "Honest limits",
-              "text": "This is not an in-place restore or an off-device disaster-recovery drill. The recovery manifest lists counts for only nine tables and has no full per-file manifest (the headline drill verifies all tables independently). Restore-in-place and rollback, and self-update rollback, remain incomplete. The tests are synthetic; the evidence does not include a production restore."
+              "text": "The live-profile apply writes profile files only; it never overwrites the live SQLite database and refuses virtual snapshot entries. Database restore stays offline, into a fresh profile. This is not an off-device disaster-recovery drill. The recovery manifest lists counts for only nine tables and has no full per-file manifest (the headline drill verifies all tables independently). There is no automatic rollback after a committed restore, and self-update rollback remains incomplete. The tests are synthetic; the evidence does not include a production restore."
             },
             {
               "id": "recover",
@@ -1930,7 +2107,7 @@
           "title": "النسخ الاحتياطي: اعمل، تحقق، واستعيد بأمان",
           "headings": [
             "اعمل نسخة وتأكد منها",
-            "استعيد في بروفايل معزول",
+            "الاستعادة: مراحل وملفات البروفايل الحي وحد قاعدة البيانات",
             "حدود صادقة",
             "التعافي من استعادة فاشلة"
           ],
@@ -1938,17 +2115,17 @@
             {
               "id": "create",
               "heading": "اعمل نسخة وتأكد منها",
-              "text": "استخدم make backup مع ضبط SHALL_BACKUP_PASSPHRASE. النسخة بتشفّر قاعدة البيانات والملفات العادية تحت attachments بـ AES-256-GCM، وتتحقق من hash كل ملف، وتفشل قبل الكتابة لو كلمة المرور قصيرة — وما تسيبش لقطة نص صريح. كلمة المرور مش مخزّنة؛ لو ضاعت ما ينفعش فك تشفير النسخة. في إعدادات V7 Data and Memory، المالك يقدر يعمل نسخة مشفّرة وبعدها Verify."
+              "text": "استخدم make backup مع ضبط ⁦SHALL_BACKUP_PASSPHRASE⁩. النسخة بتشفّر قاعدة البيانات والملفات العادية تحت attachments بـ AES-256-GCM، وتتحقق من hash كل ملف، وتفشل قبل الكتابة لو كلمة المرور قصيرة — وما تسيبش لقطة نص صريح. كلمة المرور مش مخزّنة؛ لو ضاعت ما ينفعش فك تشفير النسخة. في إعدادات V7 Data & Memory، المالك يقدر يعمل نسخة مشفّرة وبعدها Verify."
             },
             {
               "id": "restore",
-              "heading": "استعيد في بروفايل معزول",
-              "text": "استخدم make recovery-check لاستعادة أحدث نسخة في مجلد scratch والتحقق منها؛ restoreBackup بيتحقق من hash الحمولة و hash المرفقات لكل ملف والسلامة والمفاتيح الأجنبية وعدد migrations في manifest قبل النشر. في إعدادات V7 Data and Memory الاستعادة مرحلية: Preview restore، ثم Stage restore، ثم commit أو discard. استعيد دايماً في بروفايل فاضي ومعزول — عمره ما يكون فوق البيانات الحية. قارن الصفوف والـ hashes وتحقق من سجل التدقيق قبل ما تتحول له."
+              "heading": "الاستعادة: مراحل وملفات البروفايل الحي وحد قاعدة البيانات",
+              "text": "استخدم make recovery-check لاستعادة أحدث نسخة في مجلد scratch والتحقق منها؛ ⁦restoreBackup⁩ بيتحقق من hash الحمولة و hash المرفقات لكل ملف والسلامة والمفاتيح الأجنبية وعدد migrations في manifest قبل النشر. في إعدادات V7 Data & Memory الاستعادة مرحلية: Preview restore، ثم Stage restore، ثم commit لمجلد الاستعادة أو discard. وفيه مسار منفصل Apply to live profile… (بتأكيدين) بيكتب ملفات البروفايل المسموح بها فوق الحيّ؛ بيرفض مدخلات اللقطة الافتراضية، والـ runtime عمره ما بيكتب فوق قاعدة SQLite الحية — استعادة قاعدة البيانات offline تفضل مسار منفصل. لاستعادة قاعدة البيانات ولأقوى أمان، استعيد في بروفايل فاضي ومعزول. قارن الصفوف والـ hashes وتحقق من سجل التدقيق قبل ما تتحول له."
             },
             {
               "id": "limits",
               "heading": "حدود صادقة",
-              "text": "دي مش استعادة في المكان ولا تدريب تعافي من كوارث على جهاز تاني. manifest الاستعادة بيسرد أعداد لتسع جداول بس ومفيش manifest كامل لكل ملف (التدريب الرئيسي بيتحقق من كل الجداول بشكل مستقل). الاستعادة في المكان والتراجع ورجوع التحديث الذاتي لسه ناقصين. الاختبارات اصطناعية؛ والأدلة ما فيهاش استعادة إنتاجية."
+              "text": "الكتابة الحية بتكتب ملفات البروفايل المسموح بها فقط؛ وعمرها ما بتكتب فوق قاعدة SQLite الحية وترفض مدخلات اللقطة الافتراضية. استعادة قاعدة البيانات تفضل offline أو في بروفايل جديد. دي مش تدريب تعافي من كوارث على جهاز تاني. manifest الاستعادة بيسرد أعداد لتسع جداول بس ومفيش manifest كامل لكل ملف (التدريب الرئيسي بيتحقق من كل الجداول بشكل مستقل). مفيش تراجع تلقائي بعد commit الاستعادة، ورجوع التحديث الذاتي لسه ناقص. الاختبارات اصطناعية؛ والأدلة ما فيهاش استعادة إنتاجية."
             },
             {
               "id": "recover",
@@ -1957,7 +2134,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-backup-restore-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: restore verification fails. Steps: keep the live profile untouched, start again in a fresh empty isolated profile, and confirm the passphrase is the one used at backup time. Expected: no staged target is published, and the live data stays unchanged."
+        },
+        {
+          "id": "ex-backup-restore-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: فشل التحقق من الاستعادة. الخطوات: اترك الملف الحي دون تغيير، وابدأ من جديد في ملف مؤقت فارغ ومعزول، وتأكد أن عبارة المرور هي المستخدمة وقت النسخ. المتوقع: لا تُنشر أي نسخة مؤقتة، وتبقى البيانات الحية كما هي."
+        }
+      ]
     },
     {
       "id": "remote-device-loss",
@@ -2044,12 +2239,12 @@
             {
               "id": "lost-device",
               "heading": "Lost device: revoke first",
-              "text": "Treat a lost device as still logged in until you revoke it. In Settings, trusted devices, press Revoke for that device: its signed requests and browser sessions are invalidated immediately. For a wider incident use the top-bar Emergency, Revoke Remote Access, or Revoke all remote sessions. Revocation blocks access, but it cannot erase a draft or screenshot already on the device. After revocation the device must be paired again with a new code."
+              "text": "Treat a lost device as still logged in until you revoke it. In Remote Control → Trusted devices, press Revoke for that device; Settings → Remote Control also offers Revoke device… for a device you paired there. Its signed requests and browser sessions are invalidated immediately. For a wider incident use the top-bar Emergency, Revoke Remote Access, or Revoke all remote sessions. Revocation blocks access, but it cannot erase a draft or screenshot already on the device. After revocation the device must be paired again with a new code."
             },
             {
               "id": "check",
               "heading": "Check the device list",
-              "text": "Check the Settings trusted devices list for state, last seen and name; Revoke is disabled for already-revoked rows. If the device shows an offline state, the relay answers 502 offline when the runtime is unreachable and the client must not claim execution started; recovery happens when the runtime returns. For a stolen device also sign out or change shared passphrases or provider credentials outside Shall."
+              "text": "Check the Remote Control Trusted devices list for state, last seen and name; Revoke is disabled for already-revoked rows. Settings → Remote Control lists device pairings with a Revoke device… action. If the device shows an offline state, the relay answers 502 offline when the runtime is unreachable and the client must not claim execution started; recovery happens when the runtime returns. For a stolen device also sign out or change shared passphrases or provider credentials outside Shall."
             },
             {
               "id": "limits",
@@ -2071,17 +2266,17 @@
             {
               "id": "pairing",
               "heading": "الربط وبروفايلات الصلاحية",
-              "text": "التحكم عن بُعد بيخلي الموبايل أو التابلت يستخدموا نفس الـ runtime المحلي عبر relay خاص موثّق. في Remote Control اضغط New pairing code، وبعدين امسح كود QR (رابط /pair?code=...) أو اكتب كود الـ 8 حروف على الجهاز. الكود لمرة واحدة وبينتهي بعد 15 دقيقة؛ والمتصفح بياخد بس كوكي جلسة HttpOnly و SameSite=Strict (جلسة 30 يوم). اختار أضيق بروفايل صلاحية: viewer أو operator أو reviewer أو owner. مفيش بورتات عامة مطلوبة؛ والـ Mac لازم يكون صاحي ومتصل لتنفيذ الشغل."
+              "text": "التحكم عن بُعد بيخلي الموبايل أو التابلت يستخدموا نفس الـ runtime المحلي عبر relay خاص موثّق. في Remote Control اضغط New pairing code، وبعدين امسح كود QR (رابط /pair?code=...) أو اكتب كود الـ 8 حروف على الجهاز. الكود لمرة واحدة وبينتهي بعد 15 دقيقة؛ والمتصفح بياخد بس كوكي جلسة ⁦HttpOnly⁩ و ⁦SameSite⁩=Strict (جلسة 30 يوم). اختار أضيق بروفايل صلاحية: viewer أو operator أو reviewer أو owner. مفيش بورتات عامة مطلوبة؛ والـ Mac لازم يكون صاحي ومتصل لتنفيذ الشغل."
             },
             {
               "id": "lost-device",
               "heading": "الجهاز الضايع: ألغِ الأول",
-              "text": "اتعامل مع الجهاز الضايع كأنه لسه داخل لحد ما تلغيه. في الإعدادات → الأجهزة الموثوقة اضغط Revoke للجهاز ده: طلباته الموقّعة وجلسات المتصفح بتتبطل على الفور. لحادثة أوسع استخدم Emergency في الشريط العلوي → Revoke Remote Access، أو Revoke all remote sessions. الإلغاء بيمنع الوصول، لكنه ما يقدرش يمسح مسودة أو لقطة شاشة موجودة على الجهاز خلاص. بعد الإلغاء لازم الجهاز يتعمله pairing تاني بكود جديد."
+              "text": "اتعامل مع الجهاز الضايع كأنه لسه داخل لحد ما تلغيه. في Remote Control → Trusted devices اضغط Revoke للجهاز ده؛ و Settings → Remote Control فيها كمان Revoke device… لجهاز عملت له pairing هناك. طلباته الموقّعة وجلسات المتصفح بتتبطل على الفور. لحادثة أوسع استخدم Emergency في الشريط العلوي → Revoke Remote Access، أو Revoke all remote sessions. الإلغاء بيمنع الوصول، لكنه ما يقدرش يمسح مسودة أو لقطة شاشة موجودة على الجهاز خلاص. بعد الإلغاء لازم الجهاز يتعمله pairing تاني بكود جديد."
             },
             {
               "id": "check",
               "heading": "راجع قائمة الأجهزة",
-              "text": "راجع قائمة الأجهزة الموثوقة في الإعدادات للحالة وآخر ظهور والاسم؛ زر Revoke بيكون معطّل للصفوف الملغاة بالفعل. لو الجهاز بيظهر offline، الـ relay بيرد 502 offline لما الـ runtime ما يكونش متاح، والعميل ما لازمش يقول إن التنفيذ بدأ؛ التعافي لما الـ runtime يرجع. للجهاز المسروق كمان اعمل تسجيل خروج أو غيّر كلمات المرور أو اعتمادات المزود المشتركة بره Shall."
+              "text": "راجع قائمة Remote Control → Trusted devices للحالة وآخر ظهور والاسم؛ زر Revoke بيكون معطّل للصفوف الملغاة بالفعل. و Settings → Remote Control بتعرض أجهزة الـ pairing مع إجراء Revoke device…. لو الجهاز بيظهر offline، الـ relay بيرد 502 offline لما الـ runtime ما يكونش متاح، والعميل ما لازمش يقول إن التنفيذ بدأ؛ التعافي لما الـ runtime يرجع. للجهاز المسروق كمان اعمل تسجيل خروج أو غيّر كلمات المرور أو اعتمادات المزود المشتركة بره Shall."
             },
             {
               "id": "limits",
@@ -2090,7 +2285,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-remote-device-loss-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a demo phone was lost while signed in. Steps: open Remote Control → Trusted devices, choose Revoke for that device, then pair again with a new code. Expected: its sessions are invalidated at once; a draft already on the phone cannot be erased remotely."
+        },
+        {
+          "id": "ex-remote-device-loss-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: ضاع هاتف تجريبي وهو مسجّل الدخول. الخطوات: افتح Remote Control ← Trusted devices، واختر Revoke لذلك الجهاز، ثم أعد الربط برمز جديد. المتوقع: تُبطل جلساته فورًا؛ أما مسودة موجودة على الهاتف فلا يمكن محوها عن بُعد."
+        }
+      ]
     },
     {
       "id": "errors-troubleshooting",
@@ -2169,13 +2382,13 @@
             "Check whether the capability even exists",
             "Queue and permission recoveries",
             "Run read-only diagnostics",
-            "When Help search finds nothing"
+            "When Help search finds no results (search UI not in this build yet)"
           ],
           "body": [
             {
               "id": "how",
               "heading": "Start with the error code",
-              "text": "When something fails, read the error code in the message or response first, then paste it into Help search — codes are preserved exactly, including the slash. Each code in this help source links to the article that explains the recovery. Do not paste secrets, tokens or private file content into a help query; the index only contains the bundled help source."
+              "text": "When something fails, read the error code in the message or response first, then look it up in this help source — codes are preserved exactly, including the slash. Every mapped code links to its article section and recovery summary. A pure offline Help Center search core exists, but it is not wired into this build: there is no Help Center or Help search screen to use yet, so read this source directly. Never paste secrets, tokens or private file content into any help field; the bundled source never contains workspace content."
             },
             {
               "id": "symptoms",
@@ -2194,8 +2407,8 @@
             },
             {
               "id": "no-results",
-              "heading": "When Help search finds nothing",
-              "text": "If Help search finds nothing: check the locale filter, try fewer words or an English technical term, and use the suggested related topics. No result never triggers an external search or model call — search stays in the bundled source. If a code still has no article, that is a coverage gap: record the code, which screen you were on, and the exact message, and report it rather than guessing."
+              "heading": "When Help search finds no results (search UI not in this build yet)",
+              "text": "If no article covers the code: check the locale (the bundled source is English + Arabic) and try fewer words or an English technical term in the source text directly. No external search or model call may run on a no-result — the static source is all there is. Help Center search is not in this build yet (pure offline core only). If a code still has no article, that is a coverage gap: record the code, which screen you were on, and the exact message, and report it rather than guessing."
             }
           ]
         },
@@ -2207,13 +2420,13 @@
             "اتأكد إن القدرة موجودة أصلاً",
             "تعافيات الطابور والصلاحيات",
             "شغّل التشخيص للقراءة فقط",
-            "لما بحث المساعدة ما يلاقيش حاجة"
+            "لما بحث المساعدة ما يلاقيش نتائج (البحث لسه مش في الإصدار ده)"
           ],
           "body": [
             {
               "id": "how",
               "heading": "ابدأ بكود الخطأ",
-              "text": "لما حاجة تفشل، اقرأ كود الخطأ في الرسالة أو الرد الأول، وبعدين الصقه في بحث المساعدة — الأكواد بتفضل زي ما هي بالظبط (بما فيها الشرطة المائلة). كل كود تحت بيربط بمقال فيه طريقة التعافي. ما تلصقش أسرار أو توكنز أو محتوى ملفات خاصة في سؤال المساعدة؛ الفهرس فيه مصدر المساعدة المرفق بس."
+              "text": "لما حاجة تفشل، اقرأ كود الخطأ في الرسالة أو الرد الأول، وبعدين دوّر عليه في مصدر المساعدة ده — الأكواد بتفضل زي ما هي بالظبط (بما فيها الشرطة المائلة). كل كود متسجّل بيربط بقسم المقال وملخص التعافي بتاعه. فيه نواة بحث محلية offline للمساعدة، لكنها مش موصولة بالإصدار ده: مفيش شاشة مركز مساعدة أو بحث مساعدة تستخدمها لسه، فاقرأ المصدر ده مباشرة. ما تلصقش أسرار أو توكنز أو محتوى ملفات خاصة في أي حقل مساعدة؛ المصدر المرفق عمره ما يحتوي محتوى مساحة عملك."
             },
             {
               "id": "symptoms",
@@ -2223,21 +2436,39 @@
             {
               "id": "queue-errors",
               "heading": "تعافيات الطابور والصلاحيات",
-              "text": "تعافيات شائعة: queue/revision-conflict — الطلب اتغير؛ راجع المحرر واحفظ تاني. queue/lane-busy — اختار next أو parallel أو replace. queue/claimed — الطلب الشغّال عمره ما يتعدّل؛ استنّى أو ألغاه الأول. queue/scheduler-not-running — الـ scheduler الدوام واقف، فـ Send now مش هيقدر يحجز. queue/undo-expired — مدة التراجع خلصت. queue/blocked — اقرأ الموانع وشيلها. queue/cancelled و queue/deleted معناها الطلب مش مؤهل للتعديل خلاص."
+              "text": "تعافيات شائعة: ⁦queue/revision-conflict⁩ — الطلب اتغير؛ راجع المحرر واحفظ تاني. ⁦queue/lane-busy⁩ — اختار next أو parallel أو replace. ⁦queue/claimed⁩ — الطلب الشغّال عمره ما يتعدّل؛ استنّى أو ألغاه الأول. ⁦queue/scheduler-not-running⁩ — الـ scheduler الدوام واقف، فـ Send now مش هيقدر يحجز. ⁦queue/undo-expired⁩ — مدة التراجع خلصت. ⁦queue/blocked⁩ — اقرأ الموانع وشيلها. ⁦queue/cancelled⁩ و ⁦queue/deleted⁩ معناها الطلب مش مؤهل للتعديل خلاص."
             },
             {
               "id": "recovery",
               "heading": "شغّل التشخيص للقراءة فقط",
-              "text": "لفشل الصلاحيات، أخطاء الأدمن الكامل بتسمّي permission/grant-required أو permission/grant-inactive أو permission/grant-revoked-in-flight — امنح بس النطاق اللي محتاجه. حذف المساحات بيسمّي workspace/default-protected أو workspace/confirmation-required أو workspace/invalid-move-target. إيقاف الطوارئ اللي لسه ما اتأكدش بيرجع emergency/stop-not-confirmed. اختيار الموديل بيرجع model/not-found أو model/unsupported. استخدم Diagnose Shall وتشخيص التشغيل في الإعدادات لفحوصات للقراءة فقط، واحفظ دليل على اللي شفته."
+              "text": "لفشل الصلاحيات، أخطاء الأدمن الكامل بتسمّي ⁦permission/grant-required⁩ أو ⁦permission/grant-inactive⁩ أو ⁦permission/grant-revoked-in-flight⁩ — امنح بس النطاق اللي محتاجه. حذف المساحات بيسمّي ⁦workspace/default-protected⁩ أو ⁦workspace/confirmation-required⁩ أو ⁦workspace/invalid-move-target⁩. إيقاف الطوارئ اللي لسه ما اتأكدش بيرجع ⁦emergency/stop-not-confirmed⁩. اختيار الموديل بيرجع ⁦model/not-found⁩ أو ⁦model/unsupported⁩. استخدم Diagnose Shall وتشخيص التشغيل في الإعدادات لفحوصات للقراءة فقط، واحفظ دليل على اللي شفته."
             },
             {
               "id": "no-results",
-              "heading": "لما بحث المساعدة ما يلاقيش حاجة",
-              "text": "لو بحث المساعدة مالاقاش حاجة: راجع فلتر اللغة، وجرّب كلمات أقل أو مصطلح تقني بالإنجليزي، واستخدم المواضيع المقترحة. مفيش نتيجة عمرها ما بتشغّل بحث خارجي أو نداء موديل — البحث بيفضل في المصدر المرفق. لو كود لسه مالهوش مقال، دي فجوة تغطية: سجّل الكود وأنت في أنهي شاشة والرسالة بالظبط، وبلّغ بدل ما تخمّن."
+              "heading": "لما بحث المساعدة ما يلاقيش نتائج (البحث لسه مش في الإصدار ده)",
+              "text": "لو مفيش مقال بيغطي الكود: راجع اللغة (المصدر المرفق إنجليزي + عربي) وجرّب كلمات أقل أو مصطلح تقني بالإنجليزي في نص المصدر مباشرة. مفيش بحث خارجي أو نداء موديل عند غياب النتيجة — المصدر الثابت هو كل المتاح. بحث مركز المساعدة مش موجود في الإصدار ده لسه (نواة محلية offline فقط). لو كود لسه مالهوش مقال، دي فجوة تغطية: سجّل الكود وأنت في أنهي شاشة والرسالة بالظبط، وبلّغ بدل ما تخمّن."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-errors-troubleshooting-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a queue action shows queue/lane-busy. Steps: open the send-now section of the Queue actions article, choose next, parallel or replace, and read the result. Expected: the choice you make is recorded; a running prompt is never edited."
+        },
+        {
+          "id": "ex-errors-troubleshooting-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: إجراء في الطابور يعرض ⁦queue/lane-busy⁩. الخطوات: افتح قسم الإرسال الآن في مقال إجراءات الطابور، واختر التالي أو المتوازي أو الاستبدال، ثم اقرأ النتيجة. المتوقع: يُسجَّل اختيارك؛ ولا يُعدَّل طلب قيد التشغيل أبدًا."
+        }
+      ]
     },
     {
       "id": "home-and-chat",
@@ -2349,7 +2580,7 @@
             {
               "id": "cancel",
               "heading": "Cancel a prompt",
-              "text": "Stop appears on a message row in running, queued or waiting state and calls POST /api/v1/prompts/:id/cancel. A queued or waiting prompt is cancelled; a running prompt returns 202 cancelling and stays visibly not confirmed until the runtime acknowledges cancellation or the run leaves running. The toast says Cancellation requested — check the row again. Cancelling is not Undo and an already-running tool, provider call or external side effect may not be reversible. To stop all managed work use Emergency controls; to remove a queued prompt with a short Undo window use Queue then Delete."
+              "text": "Stop appears on a message row in running, queued or waiting state and calls POST /api/v1/prompts/:id/cancel. A queued or waiting prompt is cancelled; a running prompt returns 202 cancelling and stays visibly not confirmed until the runtime acknowledges cancellation or the run leaves running. The toast says Cancellation requested. Check the row again; it stays unconfirmed until the runtime acknowledges it. Cancelling is not Undo and an already-running tool, provider call or external side effect may not be reversible. To stop all managed work use Emergency controls; to remove a queued prompt with a short Undo window use Queue then Delete."
             },
             {
               "id": "recovery",
@@ -2387,16 +2618,34 @@
             {
               "id": "cancel",
               "heading": "إلغاء طلب",
-              "text": "زر Stop بيظهر على صف الرسالة وهي running أو queued أو waiting وبينادي POST /api/v1/prompts/:id/cancel. الطلب في الطابور أو المنتظر بيتلغى؛ الطلب الشغّال بيرجع 202 cancelling ويفضل ظاهر كـ غير مؤكد لحد ما الـ runtime يعترف بالإلغاء أو الحالة تسيب running. الرسالة بتقول Cancellation requested — راجع الصف تاني. الإلغاء مش Undo، وأي tool أو provider call أو أثر خارجي شغّال ممكن يكون مش قابل للرجوع. لإيقاف كل التنفيذ المُدار استخدم Emergency controls؛ ولحذف طلب في الطابور مع نافذة Undo قصيرة استخدم Queue ثم Delete."
+              "text": "زر Stop بيظهر على صف الرسالة وهي running أو queued أو waiting وبينادي POST /api/v1/prompts/:id/cancel. الطلب في الطابور أو المنتظر بيتلغى؛ الطلب الشغّال بيرجع 202 cancelling ويفضل ظاهر كـ غير مؤكد لحد ما الـ runtime يعترف بالإلغاء أو الحالة تسيب running. الرسالة بتقول Cancellation requested. راجع الصف تاني. الإلغاء مش Undo، وأي tool أو provider call أو أثر خارجي شغّال ممكن يكون مش قابل للرجوع. لإيقاف كل التنفيذ المُدار استخدم Emergency controls؛ ولحذف طلب في الطابور مع نافذة Undo قصيرة استخدم Queue ثم Delete."
             },
             {
               "id": "recovery",
               "heading": "المسودة والإعادة والاسترجاع",
-              "text": "لو الإرسال فشل اقرأ الخطأ بالظبط؛ النص بيفضل في المسودة، وإعادة المحاولة لنفس المسودة بتعيد استخدام نفس commandId فمش هيتكرر الطلب لو الرد ضاع. الإرسال أوفلاين بيتحفظ في outbox دائم ويتعاد لما الاتصال يرجع. تبديل الشاشات أو إعادة التحميل بيرجع المسودة وموضع سكرول المحادثة. لو الطلب اتعمل، لاقيه في Queue أو Backlog أو Progress بدل ما تبعته تاني؛ لو مااتعملش (خطأ تحقق) فمفيش حاجة دخلت الطابور."
+              "text": "لو الإرسال فشل اقرأ الخطأ بالظبط؛ النص بيفضل في المسودة، وإعادة المحاولة لنفس المسودة بتعيد استخدام نفس ⁦commandId⁩ فمش هيتكرر الطلب لو الرد ضاع. الإرسال أوفلاين بيتحفظ في outbox دائم ويتعاد لما الاتصال يرجع. تبديل الشاشات أو إعادة التحميل بيرجع المسودة وموضع سكرول المحادثة. لو الطلب اتعمل، لاقيه في Queue أو Backlog أو Progress بدل ما تبعته تاني؛ لو مااتعملش (خطأ تحقق) فمفيش حاجة دخلت الطابور."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-home-and-chat-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a demo prompt send looks uncertain after a dropped connection. Steps: check Queue, Backlog or Progress before sending again; the same draft text reuses its commandId. Expected: a retry does not create a duplicate prompt."
+        },
+        {
+          "id": "ex-home-and-chat-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: إرسال طلب تجريبي يبدو غير مؤكد بعد انقطاع الاتصال. الخطوات: راجع الطابور أو قائمة العمل أو التقدّم قبل الإرسال مجددًا؛ فنص المسودة نفسه يعيد استخدام ⁦commandId⁩. المتوقع: لا تُنشئ إعادة المحاولة طلبًا مكررًا."
+        }
+      ]
     },
     {
       "id": "code-game-files",
@@ -2548,7 +2797,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-code-game-files-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: the Game Studio build list is empty. Steps: open Builds, check engine detection, and create a draft GDD if none exists. Expected: an empty list means nothing was recorded; engine work is only claimed after the runtime records it."
+        },
+        {
+          "id": "ex-code-game-files-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: قائمة البناء في استوديو الألعاب فارغة. الخطوات: افتح البناء، وافحص اكتشاف المحرك، وأنشئ مسودة GDD إن لم توجد. المتوقع: القائمة الفارغة تعني أنه لم يُسجَّل شيء؛ ولا يُدَّعى عمل المحرك إلا بعد أن يسجّله التشغيل."
+        }
+      ]
     },
     {
       "id": "knowledge-and-memory",
@@ -2700,7 +2967,7 @@
             {
               "id": "knowledge-create",
               "heading": "إنشاء سجل معرفة",
-              "text": "إنشاء سجل معرفة إجراء API للـ runtime، مش فورم في شاشة Knowledge. ابعت POST /api/v1/knowledge بـ projectId وcategory وcontent واختياري sourceUri وclassification. الفئات: product_context وarchitecture وdata_model وapi_contracts وquality_standards وdelivery وoperations وdecisions وsecurity_governance وrecovery. المحتوى مطلوب؛ وclassification افتراضياً internal ولازم يكون public أو internal أو confidential أو highly_confidential أو restricted. السجل مربوط بالمشروع ومؤرّخ إصدارات حسب project/category/source؛ نفس المحتوى idempotent. بيبدأ unverified. الشاشة بتعيد القراءة من السيرفر لما تتفتح."
+              "text": "إنشاء سجل معرفة إجراء API للـ runtime، مش فورم في شاشة Knowledge. ابعت POST /api/v1/knowledge بـ ⁦projectId⁩ وcategory وcontent واختياري ⁦sourceUri⁩ وclassification. الفئات: ⁦product_context⁩ وarchitecture و⁦data_model⁩ و⁦api_contracts⁩ و⁦quality_standards⁩ وdelivery وoperations وdecisions و⁦security_governance⁩ وrecovery. المحتوى مطلوب؛ وclassification افتراضياً internal ولازم يكون public أو internal أو confidential أو ⁦highly_confidential⁩ أو restricted. السجل مربوط بالمشروع ومؤرّخ إصدارات حسب project/category/source؛ نفس المحتوى idempotent. بيبدأ unverified. الشاشة بتعيد القراءة من السيرفر لما تتفتح."
             },
             {
               "id": "knowledge-verify",
@@ -2710,7 +2977,7 @@
             {
               "id": "memory-view",
               "heading": "قراءة الذاكرة",
-              "text": "الذاكرة تحت تحكم المالك وبتشتغل من غير مشروع للنطاقات owner/global. الشاشة بتعرض الحالة والنطاق والنوع والمصدر والانتهاء والتثبيت ووقت التحديث وتاريخ الإصدارات؛ الذاكرة المعتمدة فقط وفي نطاقها المعلن هي اللي تُطبّق. حل المشروع بيضم ذاكرة المشروع مع معايير global_engineering الصريحة، مش الذاكرة الشخصية. النطاقات: personal وglobal_engineering وorganization وworkspace وproject وrepository وagent وrole وconversation وtemporary_session؛ الأنواع: explicit_owner_instruction وapproved_preference وinferred_preference وhistorical_observation وtemporary_context. السياق المؤقت محتاج انتهاء."
+              "text": "الذاكرة تحت تحكم المالك وبتشتغل من غير مشروع للنطاقات owner/global. الشاشة بتعرض الحالة والنطاق والنوع والمصدر والانتهاء والتثبيت ووقت التحديث وتاريخ الإصدارات؛ الذاكرة المعتمدة فقط وفي نطاقها المعلن هي اللي تُطبّق. حل المشروع بيضم ذاكرة المشروع مع معايير ⁦global_engineering⁩ الصريحة، مش الذاكرة الشخصية. النطاقات: personal و⁦global_engineering⁩ وorganization وworkspace وproject وrepository وagent وrole وconversation و⁦temporary_session⁩؛ الأنواع: ⁦explicit_owner_instruction⁩ و⁦approved_preference⁩ و⁦inferred_preference⁩ و⁦historical_observation⁩ و⁦temporary_context⁩. السياق المؤقت محتاج انتهاء."
             },
             {
               "id": "memory-approve",
@@ -2729,7 +2996,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-knowledge-and-memory-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a demo knowledge record cannot be found as verified. Steps: create it through the runtime API with projectId and category, then verify it with a safe evidence reference. Expected: it starts unverified and records verified only after explicit evidence."
+        },
+        {
+          "id": "ex-knowledge-and-memory-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: سجل معرفة تجريبي لا يظهر موثّقًا. الخطوات: أنشئه عبر واجهة التشغيل مع ⁦projectId⁩ والفئة، ثم وثّقه بمرجع دليل آمن. المتوقع: يبدأ غير موثّق، ولا يُسجَّل موثّقًا إلا بعد دليل صريح."
+        }
+      ]
     },
     {
       "id": "backlog-progress-actions",
@@ -2868,12 +3153,12 @@
             {
               "id": "verify",
               "heading": "التحقق من معيار أو إعادة فتحه أو إزالته",
-              "text": "زر Verify… متاح لمعيار طلب لسه مش متحقق؛ بيسأل عن دليل تحقق (مخرجات اختبار أو commit أو مسار ملف أو لينك أو ملاحظة مراجع) ويسجّله مع verifiedBy owner. الدليل مطلوب، والمعيار يبقى verified بس بعد ما الـ runtime يقبله؛ والوزن المتحقق يتحدّث. زر Reopen بيسأل ليه الدليل محتاج إعادة فحص؛ وRemove scope بيسأل ليه العنصر خرج من النطاق المعتمد ويعيد الحساب. للهدف (Goal)، تفاصيل الهدف وProgress & proof بيعرضوا المعايير Verified / Unverified / Rejected لكن مفيش فيهم فورم إدخال دليل أو زر تحقق لمعيار الهدف في الإصدار ده؛ تسجيل الدليل والتحقق يتم من API الهدف (POST /api/v1/goals/:id/verify مع المعيار والدليل). متعلّمش معيار verified من غير دليل حقيقي."
+              "text": "زر Verify… متاح لمعيار طلب لسه مش متحقق؛ بيسأل عن دليل تحقق (مخرجات اختبار أو commit أو مسار ملف أو لينك أو ملاحظة مراجع) ويسجّله مع ⁦verifiedBy⁩ owner. الدليل مطلوب، والمعيار يبقى verified بس بعد ما الـ runtime يقبله؛ والوزن المتحقق يتحدّث. زر Reopen بيسأل ليه الدليل محتاج إعادة فحص؛ وRemove scope بيسأل ليه العنصر خرج من النطاق المعتمد ويعيد الحساب. للهدف (Goal)، تفاصيل الهدف وProgress & proof بيعرضوا المعايير Verified / Unverified / Rejected لكن مفيش فيهم فورم إدخال دليل أو زر تحقق لمعيار الهدف في الإصدار ده؛ تسجيل الدليل والتحقق يتم من API الهدف (POST /api/v1/goals/:id/verify مع المعيار والدليل). متعلّمش معيار verified من غير دليل حقيقي."
             },
             {
               "id": "actions",
               "heading": "Action Required",
-              "text": "شاشة Action Required بتعرض صندوق القرارات المفتوحة للمالك من الـ runtime. كل عنصر فيه العنوان والتفصيل وشارة المصدر (مثل manual approval أو approval) وعنوان الطلب وطالب الإجراء ووقت الإنشاء والانتهاء الاختياري وتحذير إعادة المصادقة لو موجود. زر Approve / Resolve بيسأل تأكيد وبعدها يحل مقترح manual كـ approve_once، أو موافقة approval كـ approved، أو action item كـ resolved؛ Reject يبعت rejected أو reject؛ وDefer متاح بس لغير موافقات approval. العناصر الحساسة بتطلب تأكيد إعادة المصادقة. زر View progress بيفتح تقدّم الطلب. الموافقة تُستخدم مرة واحدة؛ حلها تاني بعد ما يظهر عنصر جديد."
+              "text": "شاشة Action Required بتعرض صندوق القرارات المفتوحة للمالك من الـ runtime. كل عنصر فيه العنوان والتفصيل وشارة المصدر (مثل manual approval أو approval) وعنوان الطلب وطالب الإجراء ووقت الإنشاء والانتهاء الاختياري وتحذير إعادة المصادقة لو موجود. زر Approve / Resolve بيسأل تأكيد وبعدها يحل مقترح manual كـ ⁦approve_once⁩، أو موافقة approval كـ approved، أو action item كـ resolved؛ Reject يبعت rejected أو reject؛ وDefer متاح بس لغير موافقات approval. العناصر الحساسة بتطلب تأكيد إعادة المصادقة. زر View progress بيفتح تقدّم الطلب. الموافقة تُستخدم مرة واحدة؛ حلها تاني بعد ما يظهر عنصر جديد."
             },
             {
               "id": "recovery",
@@ -2882,7 +3167,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-backlog-progress-actions-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a demo prompt criterion on the Progress screen is still unverified. Steps: choose Verify…, enter real test evidence, and confirm it was accepted. Expected: the criterion becomes verified only after the runtime stores the evidence; the weighted percentage then updates."
+        },
+        {
+          "id": "ex-backlog-progress-actions-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: معيار طلب تجريبي في شاشة التقدّم ما زال غير موثّق. الخطوات: اختر تحقّق…، وأدخل دليل اختبار حقيقيًا، وأكّد قبوله. المتوقع: لا يصبح المعيار موثّقًا إلا بعد أن يخزّن التشغيل الدليل؛ وعندها تُحدَّث النسبة الموزونة."
+        }
+      ]
     },
     {
       "id": "missions-lifecycle",
@@ -2973,7 +3276,7 @@
             {
               "id": "create",
               "heading": "Create a Mission",
-              "text": "New mission opens a form: Mission title, Business objective, Scope, Explicit exclusions, Success criteria (one per line), Baseline/current/target, Autonomy level (default L1), Budget, Deadline, Verification policy, Stop conditions and Declared workforce (comma-separated metadata). Create mission requires an explicit project and creates the mission in draft. A blank or failed form changes nothing. History is append-only: later changes are recorded with reasons, not silently overwritten."
+              "text": "New mission opens a form: Mission, Business objective, Scope, Explicit exclusions, Success criteria (one per line), Baseline / Current state / Target state, Autonomy level (default L1), Budget, Deadline, Verification policy, Stop conditions and Declared workforce (comma-separated metadata). Create mission requires an explicit project and creates the mission in draft. A blank or failed form changes nothing. History is append-only: later changes are recorded with reasons, not silently overwritten."
             },
             {
               "id": "lifecycle",
@@ -3033,7 +3336,7 @@
             {
               "id": "authorize",
               "heading": "تفويض شريحة تنفيذ بـ $0",
-              "text": "سجل التنفيذ (execution ledger) منفصل عن حالة المهمة. قبل وجود أي خطوات لازم المالك يعمل Authorize $0 execution… في planning أو ready أو active أو monitoring. الفورم بيسجّل ملاحظة تفويض وحدود اختيارية مشددة: maxSteps من 1 لـ 100، maxActiveSteps من 1 لـ 10، maxCorrectionCycles من 0 لـ 10؛ maxSpendUsd دايماً 0 وإعادة التفويض مرفوضة. بيسجّل الحالة فقط — مفيش وكيل أو tool أو مزود أو دفعة أو إجراء مدمّر بيتنفذ، والمزيد من الصرف مش ممكن يتزود من هنا. زر Queue steps… بعد كده بيضيف خطوات للسجل بتبعياتها."
+              "text": "سجل التنفيذ (execution ledger) منفصل عن حالة المهمة. قبل وجود أي خطوات لازم المالك يعمل Authorize $0 execution… في planning أو ready أو active أو monitoring. الفورم بيسجّل ملاحظة تفويض وحدود اختيارية مشددة: ⁦maxSteps⁩ من 1 لـ 100، ⁦maxActiveSteps⁩ من 1 لـ 10، ⁦maxCorrectionCycles⁩ من 0 لـ 10؛ ⁦maxSpendUsd⁩ دايماً 0 وإعادة التفويض مرفوضة. بيسجّل الحالة فقط — مفيش وكيل أو tool أو مزود أو دفعة أو إجراء مدمّر بيتنفذ، والمزيد من الصرف مش ممكن يتزود من هنا. زر Queue steps… بعد كده بيضيف خطوات للسجل بتبعياتها."
             },
             {
               "id": "execute",
@@ -3052,7 +3355,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-missions-lifecycle-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: authorizing a demo Mission execution fails. Steps: open Authorize $0 execution… in planning, ready, active or monitoring, and enter limits such as maxSteps. Expected: the ledger records state only; no tool, provider or payment runs, and re-authorizing is refused."
+        },
+        {
+          "id": "ex-missions-lifecycle-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: تفويض تنفيذ مهمة تجريبية يفشل. الخطوات: افتح تفويض تنفيذ بـ $0 في التخطيط أو الجاهزية أو النشاط أو المراقبة، وأدخل حدودًا مثل ⁦maxSteps⁩. المتوقع: يسجّل الدفتر الحالة فقط؛ ولا يعمل أي أداة أو مزوّد أو دفع، ويُرفض التفويض مجددًا."
+        }
+      ]
     },
     {
       "id": "agents-and-artifacts",
@@ -3207,7 +3528,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-agents-and-artifacts-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: an artifact share cannot be found. Steps: open Settings → Sharing & access, load shares, check the exact account ID and expiry, then revoke with a reason if needed. Expected: revocation takes effect on the next request and is written to the audit trail."
+        },
+        {
+          "id": "ex-agents-and-artifacts-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: مشاركة مخرج لا تظهر. الخطوات: افتح الإعدادات ← المشاركة والوصول، وحمّل المشاركات، وتحقق من معرّف الحساب الصحيح والانتهاء، ثم ألغِ بسبب عند الحاجة. المتوقع: يسري الإلغاء في الطلب التالي ويُكتب في سجل التدقيق."
+        }
+      ]
     },
     {
       "id": "automations-and-schedules",
@@ -3306,17 +3645,17 @@
             {
               "id": "schedules",
               "heading": "Settings → Schedules",
-              "text": "Settings → Schedules (owner-only) records recurring daily or weekly rules through /api/v1/schedules. Create schedule asks for workspace id, title (required, max 200), IANA timezone, daily or weekly recurrence, start, optional time of day, interval 1..10000, weekly days, quiet hours, optional expiry, action safety (safe or external_write), overlap policy (skip, queue or replace), failure policy (retry, pause or skip), max retries 0..10, missed-run policy (catch_up_once or skip) and optional instructions (max 8000). external_write with replace is refused as schedules/unsafe-policy. The API has no webhook field and the screen says so. This runtime has no schedule executor: a queued run stays queued; the screen only records rules and shows next occurrences."
+              "text": "Settings → Schedules (owner-only) records recurring daily or weekly rules through /api/v1/schedules. Create schedule asks for workspace id, title (required, max 200), IANA timezone, daily or weekly recurrence, start, optional time of day, interval 1..10000, weekly days, quiet hours, optional expiry, action safety (safe or external_write), overlap policy (skip, queue or replace), failure policy (retry, pause or skip), max retries 0..10, missed-run policy (catch_up_once or skip) and optional instructions (max 8000). external_write with replace is refused as schedules/unsafe-policy. The API has no webhook field and the screen says so. A schedule executor exists (w232) but is opt-in and off by default: set SHALL_SCHEDULE_EXECUTOR=1 so the runtime ticks it from the existing schedule timer. It consumes only queued, safe (requires_approval=0) runs of an active, non-deleted, non-expired schedule and materializes them as ordinary prompt runs; external_write runs stay queued pending explicit owner approval, and there is no UI toggle. With the default off a queued run stays queued and the screen only records rules and shows next occurrences."
             },
             {
               "id": "preview",
               "heading": "Preview, edit and history",
-              "text": "Preview shows the next occurrences without writing (POST /api/v1/schedules/preview). Create and edit use expectedRevision and reject stale rows with schedules/stale-revision; Edit is offered only for simple daily or weekly rules. Pause, Resume, Skip next and Delete each ask for confirmation; Delete is a soft delete (schedules/deleted) and history stays readable. State is re-read from the runtime after every operation; there is no optimistic update. Catch-up, quiet-deferred and overdue details are shown as the runtime reports them."
+              "text": "Preview shows the next occurrences without writing (POST /api/v1/schedules/preview). Create and edit use expectedRevision and reject stale rows with schedules/stale-revision; Edit is offered only for simple daily or weekly rules. Pause, Resume, Skip next… and Delete each ask for confirmation; Delete is a soft delete (schedules/deleted) and history stays readable. State is re-read from the runtime after every operation; there is no optimistic update. Catch-up, quiet-deferred and overdue details are shown as the runtime reports them."
             },
             {
               "id": "recovery",
               "heading": "Recovery and execution limits",
-              "text": "If a schedule or creation fails with schedules/invalid-recurrence, invalid-timezone, invalid-quiet-hours or invalid-input, correct the named field before retrying. 409 stale-revision means another change happened; read the fresh list and edit again. Soft delete is not undone from the screen, but history stays readable. Preview creates nothing. Because this runtime does not execute schedules, do not treat a rule as reliable scheduled execution; use a one-time scheduled prompt or run the work manually."
+              "text": "If a schedule or creation fails with schedules/invalid-recurrence, invalid-timezone, invalid-quiet-hours or invalid-input, correct the named field before retrying. 409 stale-revision means another change happened; read the fresh list and edit again. Soft delete is not undone from the screen, but history stays readable. Preview creates nothing. Scheduled execution is opt-in and off by default (SHALL_SCHEDULE_EXECUTOR=1), and there is no UI toggle: until the owner enables it, do not treat a rule as reliable scheduled execution. When it is on, only safe queued runs are materialized as ordinary prompt runs and external_write stays queued pending explicit approval; a one-time scheduled prompt or running the work manually remains the fallback."
             }
           ]
         },
@@ -3334,31 +3673,49 @@
             {
               "id": "automations",
               "heading": "شاشة الأتمتة",
-              "text": "شاشة Automations قائمة للقراءة فقط بالطلبات المجدولة (scheduledFor من Progress). هي مش بتنشئ قواعد. مفيش زر New automation في الإصدار ده. زر Schedule a prompt بيرجعك للمحادثة. لجدولة طلب من الـ API استخدم POST /api/v1/prompts مع scheduledFor؛ وللجداول المتكررة استخدم Settings → Schedules. الـ scheduler الدائم ما بياخدش الطلب المجدول قبل scheduled_for، وبعدها يتعامل زيه زي أي طلب queued لما الجهاز يكون متاح."
+              "text": "شاشة Automations قائمة للقراءة فقط بالطلبات المجدولة (⁦scheduledFor⁩ من Progress). هي مش بتنشئ قواعد. مفيش زر New automation في الإصدار ده. زر Schedule a prompt بيرجعك للمحادثة. لجدولة طلب من الـ API استخدم POST /api/v1/prompts مع ⁦scheduledFor⁩؛ وللجداول المتكررة استخدم Settings → Schedules. الـ scheduler الدائم ما بياخدش الطلب المجدول قبل ⁦scheduled_for⁩، وبعدها يتعامل زيه زي أي طلب queued لما الجهاز يكون متاح."
             },
             {
               "id": "schedule-once",
               "heading": "جدولة طلب واحد لاحقاً",
-              "text": "لإنشاء طلب مجدول لمرة واحدة: POST /api/v1/prompts مع projectId وpromptText وscheduledFor (ISO date/time). القيمة غير الصالحة بترجع 400 scheduledFor must be an ISO date/time. الطلب بيتسجّل queued بـ scheduled_for، والـ scheduler مش بيحجزه قبل الوقت ده؛ وبعد كده يخضع لنفس التبعيات وholds الأهداف والصلاحيات والميزانية. عناصر المحرر #v3-queue-mode و#v3-schedule-at موجودة في الماركب لكن صف الجدولة مخفي hidden في الإصدار ده ومفيش عنصر ظاهر يفتحه في عميل v3 — متدوّرش على زر جدولة ظاهر في المحرر. تقدر تعدّل أو تلغي أو تحذف الطلب في الطابور زي أي طلب تاني بعد وجوده."
+              "text": "لإنشاء طلب مجدول لمرة واحدة: POST /api/v1/prompts مع ⁦projectId⁩ و⁦promptText⁩ و⁦scheduledFor⁩ (ISO date/time). القيمة غير الصالحة بترجع 400 ⁦scheduledFor⁩ must be an ISO date/time. الطلب بيتسجّل queued بـ ⁦scheduled_for⁩، والـ scheduler مش بيحجزه قبل الوقت ده؛ وبعد كده يخضع لنفس التبعيات وholds الأهداف والصلاحيات والميزانية. عناصر المحرر #v3-queue-mode و#v3-schedule-at موجودة في الماركب لكن صف الجدولة مخفي hidden في الإصدار ده ومفيش عنصر ظاهر يفتحه في عميل v3 — متدوّرش على زر جدولة ظاهر في المحرر. تقدر تعدّل أو تلغي أو تحذف الطلب في الطابور زي أي طلب تاني بعد وجوده."
             },
             {
               "id": "schedules",
               "heading": "الإعدادات ← الجداول",
-              "text": "Settings → Schedules (للمالك فقط) بيسجّل قواعد متكررة daily/weekly عبر /api/v1/schedules. Create schedule بيطلب workspace id وعنوان (مطلوب ≤200) ومنطقة زمنية IANA وتكرار daily/weekly وبداية ووقت يومي اختياري وفاصل 1..10000 وأيام أسبوعية وساعات هادئة وانتهاء اختياري وسياسة أمان safe/external_write وسياسة تعارض skip/queue/replace وسياسة فشل retry/pause/skip وعدد محاولات 0..10 وسياسة تشغيل فائت catch_up_once/skip وتعليمات اختيارية ≤8000. external_write مع replace مرفوض بـ schedules/unsafe-policy. الـ API ليس فيه webhook، والشاشة بتقول ده. الـ runtime في الإصدار ده ليس فيه منفّذ للجداول: run queued بيفضل queued؛ الشاشة بتسجّل القواعد وتعرض next occurrences فقط."
+              "text": "Settings → Schedules (للمالك فقط) بيسجّل قواعد متكررة daily/weekly عبر /api/v1/schedules. Create schedule بيطلب workspace id وعنوان (مطلوب ≤200) ومنطقة زمنية IANA وتكرار daily/weekly وبداية ووقت يومي اختياري وفاصل 1..10000 وأيام أسبوعية وساعات هادئة وانتهاء اختياري وسياسة أمان safe/external_write وسياسة تعارض skip/queue/replace وسياسة فشل retry/pause/skip وعدد محاولات 0..10 وسياسة تشغيل فائت catch_up_once/skip وتعليمات اختيارية ≤8000. ⁦external_write⁩ مع replace مرفوض بـ ⁦schedules/unsafe-policy⁩. الـ API ليس فيه webhook، والشاشة بتقول ده. فيه منفّذ للجداول (w232) لكنه opt-in ومعطّل افتراضيًا: اضبط ⁦SHALL_SCHEDULE_EXECUTOR⁩=1 عشان الـ runtime يدوّره من مؤقّت الجداول الموجود. بياكل بس التشغيلات queued الآمنة (⁦requires_approval⁩=0) لجدول نشط وغير محذوف وغير منتهي، وبيحوّلها لطلبات عادية في الطابور؛ وتشغيلات ⁦external_write⁩ تفضل queued لحد موافقة صريحة من المالك، ومفيش toggle في الواجهة. مع الافتراضي المعطّل، التشغيل queued يفضل queued والشاشة بتسجّل القواعد وتعرض next occurrences فقط."
             },
             {
               "id": "preview",
               "heading": "المعاينة والتعديل والتاريخ",
-              "text": "زر Preview بيعرض الـ occurrences القادمة بدون كتابة (POST /api/v1/schedules/preview). الإنشاء والتعديل بيستخدموا expectedRevision ويرفضوا الصف القديم بـ schedules/stale-revision؛ Edit متاح فقط لقواعد daily/weekly البسيطة. Pause وResume وSkip next وDelete كلهم يسألوا تأكيد؛ وDelete حذف ناعم (schedules/deleted) والتاريخ يفضل قابل للقراءة. الحالة والتغييرات بتتقرأ من الـ runtime بعد كل عملية؛ مفيش تحديث تفاؤلي. تفاصيل catch-up وquiet-deferred وoverdue معروضة زي ما الـ runtime رجّعها."
+              "text": "زر Preview بيعرض الـ occurrences القادمة بدون كتابة (POST /api/v1/schedules/preview). الإنشاء والتعديل بيستخدموا ⁦expectedRevision⁩ ويرفضوا الصف القديم بـ ⁦schedules/stale-revision⁩؛ Edit متاح فقط لقواعد daily/weekly البسيطة. Pause وResume وSkip next… وDelete كلهم يسألوا تأكيد؛ وDelete حذف ناعم (⁦schedules/deleted⁩) والتاريخ يفضل قابل للقراءة. الحالة والتغييرات بتتقرأ من الـ runtime بعد كل عملية؛ مفيش تحديث تفاؤلي. تفاصيل catch-up وquiet-deferred وoverdue معروضة زي ما الـ runtime رجّعها."
             },
             {
               "id": "recovery",
               "heading": "الاسترجاع وحدود التنفيذ",
-              "text": "لو الجدول أو الإنشاء فشل بـ schedules/invalid-recurrence أو invalid-timezone أو invalid-quiet-hours أو invalid-input، صحّح الحقل المذكور قبل إعادة المحاولة. 409 stale-revision يعني حد غيّر الصف؛ اقرأ القائمة الجديدة وعدّل من جديد. الحذف الناعم مش بيتلغى من الشاشة، لكن التاريخ يفضل مقروء. المعاينة مش بتعمل حاجة. ولأن الـ runtime ده مش بينفّذ الجداول، فماتعتبرش القاعدة تنفيذًا مجدولًا موثوقًا؛ استخدم طلبًا مجدولًا لمرة واحدة أو نفّذ الشغل يدويًا."
+              "text": "لو الجدول أو الإنشاء فشل بـ ⁦schedules/invalid-recurrence⁩ أو invalid-timezone أو invalid-quiet-hours أو invalid-input، صحّح الحقل المذكور قبل إعادة المحاولة. 409 stale-revision يعني حد غيّر الصف؛ اقرأ القائمة الجديدة وعدّل من جديد. الحذف الناعم مش بيتلغى من الشاشة، لكن التاريخ يفضل مقروء. المعاينة مش بتعمل حاجة. التنفيذ المجدول opt-in ومعطّل افتراضيًا (⁦SHALL_SCHEDULE_EXECUTOR⁩=1)، ومفيش toggle في الواجهة: لحد ما المالك يفعّله ماتعتبرش القاعدة تنفيذًا مجدولًا موثوقًا. ولما يكون شغّال، بتتحوّل التشغيلات الآمنة queued فقط لطلبات عادية في الطابور و⁦external_write⁩ يفضل queued لحد موافقة صريحة؛ والبديل يفضل طلب مجدول لمرة واحدة أو تنفيذ الشغل يدويًا."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-automations-and-schedules-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a demo schedule edit is rejected. Steps: preview the next occurrences, reload the fresh list, then save with the current expectedRevision. Expected: a stale edit returns schedules/stale-revision and nothing is overwritten; scheduled execution stays off unless the owner sets SHALL_SCHEDULE_EXECUTOR=1 and there is no UI toggle."
+        },
+        {
+          "id": "ex-automations-and-schedules-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: تعديل جدول تجريبي مرفوض. الخطوات: عاين المواعيد التالية، وأعد تحميل القائمة الطازجة، ثم احفظ بالمراجعة المتوقعة الحالية. المتوقع: يرجع التعديل القديم ⁦schedules/stale-revision⁩ ولا يُستبدل شيء؛ التنفيذ المجدول يفضل متوقف إلا لو المالك ضبط ⁦SHALL_SCHEDULE_EXECUTOR⁩=1، ومفيش toggle في الواجهة."
+        }
+      ]
     },
     {
       "id": "plugin-update-rollback",
@@ -3464,17 +3821,17 @@
             {
               "id": "update",
               "heading": "تحديث إضافة",
-              "text": "تحديث الإضافة إجراء API للـ runtime: POST /api/v1/plugins/:id/update مع manifest كامل (مش رقم إصدار بس). تبويب Installed في الإصدار ده بيعرض enable/disable وSuspend وConfigure وRollback… وRemove لكن مفيش زر Update. الـ manifest لازم نفس id، وversion بصيغة semantic، وapiVersion المدعوم 1، وtype من الأنواع المدعومة، والصلاحيات قيم معلنة مدعومة (wildcard أو credential access مرفوض). التحديث الصالح بيسجّل النسخة الجديدة ويغيّر manifest المثبّت. أي 404 أو خطأ تحقق مش بيغيّر حاجة. الحقول name وdescription وpermissions وtools بتتبدل بالـ manifest الجديد."
+              "text": "تحديث الإضافة إجراء API للـ runtime: POST /api/v1/plugins/:id/update مع manifest كامل (مش رقم إصدار بس). تبويب Installed في الإصدار ده بيعرض enable/disable وSuspend وConfigure وRollback… وRemove لكن مفيش زر Update. الـ manifest لازم نفس id، وversion بصيغة semantic، و⁦apiVersion⁩ المدعوم 1، وtype من الأنواع المدعومة، والصلاحيات قيم معلنة مدعومة (wildcard أو credential access مرفوض). التحديث الصالح بيسجّل النسخة الجديدة ويغيّر manifest المثبّت. أي 404 أو خطأ تحقق مش بيغيّر حاجة. الحقول name وdescription وpermissions وtools بتتبدل بالـ manifest الجديد."
             },
             {
               "id": "permissions",
               "heading": "تغيّر الصلاحيات وإعادة المراجعة",
-              "text": "لو قائمة الصلاحيات في الطلب مختلفة عن المثبتة، الـ runtime بيعطّل الإضافة وبيسجّل updated_permissions_review_required؛ لازم تراجعها وتفعّلها تاني بإقرار الصلاحيات (Review & enable أو enable مع acknowledgePermissions: true). لو الصلاحيات نفسها، التحديث بيسيب حالة enabled/disabled زي ما هي؛ وعمره ما بيفعّل إضافة معطلة. التحديث مش بينفّذ كود الإضافة. راجع شارات الصلاحيات قبل التفعيل؛ الصلاحيات المعلنة هي اللي السجل بيسجّلها."
+              "text": "لو قائمة الصلاحيات في الطلب مختلفة عن المثبتة، الـ runtime بيعطّل الإضافة وبيسجّل ⁦updated_permissions_review_required⁩؛ لازم تراجعها وتفعّلها تاني بإقرار الصلاحيات (Review & enable أو enable مع ⁦acknowledgePermissions⁩: true). لو الصلاحيات نفسها، التحديث بيسيب حالة enabled/disabled زي ما هي؛ وعمره ما بيفعّل إضافة معطلة. التحديث مش بينفّذ كود الإضافة. راجع شارات الصلاحيات قبل التفعيل؛ الصلاحيات المعلنة هي اللي السجل بيسجّلها."
             },
             {
               "id": "rollback",
               "heading": "التراجع لإصدار",
-              "text": "زر Rollback… بيظهر لما يكون فيه أكتر من إصدار مسجّل. بيسأل عن target version من الإصدارات المسجلة؛ إصدار غير موجود بيفشل. الـ runtime بيرجّع manifest وصلاحيات النسخة دي وبيسجّل rolled_back. التراجع مش بيغيّر حالة enabled، فالإضافة اللي اتتعطّلت بسبب تغيير صلاحيات تفضل معطلة لحد ما تفعّلها بإقرار صريح. التراجع ممكن يرجّع صلاحيات أوسع من manifest قديم؛ راجع قبل التفعيل. التراجع مش حذف؛ تاريخ الإصدارات يفضل وإمكانية تراجع تاني قائمة."
+              "text": "زر Rollback… بيظهر لما يكون فيه أكتر من إصدار مسجّل. بيسأل عن target version من الإصدارات المسجلة؛ إصدار غير موجود بيفشل. الـ runtime بيرجّع manifest وصلاحيات النسخة دي وبيسجّل ⁦rolled_back⁩. التراجع مش بيغيّر حالة enabled، فالإضافة اللي اتتعطّلت بسبب تغيير صلاحيات تفضل معطلة لحد ما تفعّلها بإقرار صريح. التراجع ممكن يرجّع صلاحيات أوسع من manifest قديم؛ راجع قبل التفعيل. التراجع مش حذف؛ تاريخ الإصدارات يفضل وإمكانية تراجع تاني قائمة."
             },
             {
               "id": "recovery",
@@ -3483,7 +3840,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-plugin-update-rollback-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: an update disables a demo plugin after its permissions change. Steps: review the new permission list, then enable with permission acknowledgement. Expected: the update records updated_permissions_review_required and does not turn a disabled plugin on by itself."
+        },
+        {
+          "id": "ex-plugin-update-rollback-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: تحديث يعطّل إضافة تجريبية بعد تغيّر أذوناتها. الخطوات: راجع قائمة الأذونات الجديدة، ثم فعّلها مع تأكيد الأذونات. المتوقع: يسجّل التحديث ⁦updated_permissions_review_required⁩ ولا يفعّل إضافة معطّلة تلقائيًا."
+        }
+      ]
     },
     {
       "id": "workspace-create",
@@ -3505,7 +3880,8 @@
         "workspace/invalid-name",
         "workspace/name-conflict",
         "workspace/organization-not-found",
-        "workspace/owner-required"
+        "workspace/owner-required",
+        "workspace/invalid-input"
       ],
       "screens": [
         "workspaces",
@@ -3593,12 +3969,12 @@
             {
               "id": "create",
               "heading": "الإنشاء من API الـ runtime",
-              "text": "الإنشاء عبر API الـ runtime: POST /api/v1/workspaces بجسم JSON { organizationId, name }. المنظمة لازم تكون ملك المتصل؛ والاسم بيتظبط (trim وتجميع المسافات الداخلية) وطوله 1–120 حرف بدون محارف تحكم. الأسماء فريدة بدون حساسية لحالة الأحرف داخل المنظمة؛ التكرار بيرجع workspace/name-conflict (409). النجاح 201 { workspace }. المساحة الجديدة مش بتتعيّن default تلقائياً ومش بتتضاف صامتة لحالة الواجهة الحالية؛ اعمل reload أو حدّث workspace picker بعد الإنشاء."
+              "text": "الإنشاء عبر API الـ runtime: POST /api/v1/workspaces بجسم JSON { ⁦organizationId⁩, name }. المنظمة لازم تكون ملك المتصل؛ والاسم بيتظبط (trim وتجميع المسافات الداخلية) وطوله 1–120 حرف بدون محارف تحكم. الأسماء فريدة بدون حساسية لحالة الأحرف داخل المنظمة؛ التكرار بيرجع ⁦workspace/name-conflict⁩ (409). النجاح 201 { workspace }. المساحة الجديدة مش بتتعيّن default تلقائياً ومش بتتضاف صامتة لحالة الواجهة الحالية؛ اعمل reload أو حدّث workspace picker بعد الإنشاء."
             },
             {
               "id": "guards",
               "heading": "الحراسة والإجراءات المنفصلة",
-              "text": "أخطاء الحراسة: workspace/invalid-name وworkspace/invalid-input وworkspace/organization-not-found (404) وworkspace/owner-required (403) وworkspace/name-conflict (409). الإنشاء مش بيعمل مشاريع أو ينقلها ومش بيحذف حاجة. لتعيينها افتراضية استخدم POST /api/v1/workspaces/:id/default؛ أرشفة واسترجاع مسارات منفصلة. حذف مساحة العمل إجراء مدمّر ومحرّس (confirmName بالظبط وmoveProjectsTo)، وليس جزءاً من الإنشاء."
+              "text": "أخطاء الحراسة: ⁦workspace/invalid-name⁩ و⁦workspace/invalid-input⁩ و⁦workspace/organization-not-found⁩ (404) و⁦workspace/owner-required⁩ (403) و⁦workspace/name-conflict⁩ (409). الإنشاء مش بيعمل مشاريع أو ينقلها ومش بيحذف حاجة. لتعيينها افتراضية استخدم POST /api/v1/workspaces/:id/default؛ أرشفة واسترجاع مسارات منفصلة. حذف مساحة العمل إجراء مدمّر ومحرّس (⁦confirmName⁩ بالظبط و⁦moveProjectsTo⁩)، وليس جزءاً من الإنشاء."
             },
             {
               "id": "recovery",
@@ -3607,7 +3983,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-workspace-create-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: creating a demo workspace returns workspace/name-conflict. Steps: list workspaces for the organization, check for the same normalized name, then retry with a unique name. Expected: nothing is created on failure; the new workspace is not made default automatically."
+        },
+        {
+          "id": "ex-workspace-create-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: إنشاء مساحة عمل تجريبية يرجع ⁦workspace/name-conflict⁩. الخطوات: اعرض مساحات العمل في المنظمة، وابحث عن الاسم المطبّع نفسه، ثم أعد المحاولة باسم فريد. المتوقع: لا يُنشأ شيء عند الفشل؛ ولا تصبح المساحة الجديدة افتراضية تلقائيًا."
+        }
+      ]
     },
     {
       "id": "model-discovery",
@@ -3629,7 +4023,8 @@
         "models/not-allowlisted",
         "models/not-installed",
         "models/install-running",
-        "runtime/unavailable"
+        "runtime/unavailable",
+        "models/not-found"
       ],
       "screens": [
         "model-selector",
@@ -3737,7 +4132,7 @@
             {
               "id": "marketplace",
               "heading": "تثبيت من الكتالوج المنسّق",
-              "text": "Marketplace كتالوج محلي منسّق لأسماء Ollama-library؛ تلميحات الحجم وملاءمة الجهاز تقريبية ومش metadata حية من السجل. الموديلات المنسّقة فقط تتثبت؛ models/not-allowlisted مرفوض. التثبيت يبدأ ollama pull حقيقي لاسم مسموح ويتابع الـ job؛ models/install-running معناه تثبيت تاني شغال. دورة الحياة المعطلة محفوظة. الفلاتر: all و chat و embedding و قريب أو مشدود و غير مثبت. مفيش حاجة هنا بتحذف أو توقف موديل موجود، ومفيش تنزيل خارج القائمة المنسّقة."
+              "text": "Marketplace كتالوج محلي منسّق لأسماء Ollama-library؛ تلميحات الحجم وملاءمة الجهاز تقريبية ومش metadata حية من السجل. الموديلات المنسّقة فقط تتثبت؛ ⁦models/not-allowlisted⁩ مرفوض. التثبيت يبدأ ollama pull حقيقي لاسم مسموح ويتابع الـ job؛ ⁦models/install-running⁩ معناه تثبيت تاني شغال. دورة الحياة المعطلة محفوظة. الفلاتر: all و chat و embedding و قريب أو مشدود و غير مثبت. مفيش حاجة هنا بتحذف أو توقف موديل موجود، ومفيش تنزيل خارج القائمة المنسّقة."
             },
             {
               "id": "privacy",
@@ -3747,11 +4142,29 @@
             {
               "id": "recovery",
               "heading": "الاسترجاع",
-              "text": "لو الاكتشاف فشل، اقرأ الخطأ واعمل Retry. الموديل اللي مش مثبت خلاص مش ممكن يتغيّر (models/not-installed). الموديل الغايب من الكتالوج المحلي بيرجع models/not-found — اعمل Auto-detect الأول. تفعيل موديل معطّل بيخلّيه قابل للاختيار تاني؛ مش بينزّل أو يصلّح الوزن الناقص. متنفعّلش ملفات Ollama أو تعدّل الكتالوج لإصلاح الاكتشاف؛ ثبّت أو صلّح الموديل في Ollama ثم أعد الاكتشاف."
+              "text": "لو الاكتشاف فشل، اقرأ الخطأ واعمل Retry. الموديل اللي مش مثبت خلاص مش ممكن يتغيّر (⁦models/not-installed⁩). الموديل الغايب من الكتالوج المحلي بيرجع ⁦models/not-found⁩ — اعمل Auto-detect الأول. تفعيل موديل معطّل بيخلّيه قابل للاختيار تاني؛ مش بينزّل أو يصلّح الوزن الناقص. متنفعّلش ملفات Ollama أو تعدّل الكتالوج لإصلاح الاكتشاف؛ ثبّت أو صلّح الموديل في Ollama ثم أعد الاكتشاف."
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-model-discovery-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: an installed demo model is not shown. Steps: check Ollama status, run Auto-detect installed models, then retry the enable switch. Expected: an offline runtime shows no models and no toggle; a model no longer installed returns models/not-installed."
+        },
+        {
+          "id": "ex-model-discovery-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: موديل تجريبي مثبت لا يظهر. الخطوات: افحص حالة Ollama، ثم شغّل الاكتشاف التلقائي للموديلات المثبتة، وأعد محاولة مفتاح التفعيل. المتوقع: التشغيل غير المتصل لا يعرض موديلات ولا مفتاحًا؛ والموديل غير المثبت يرجع ⁦models/not-installed⁩."
+        }
+      ]
     },
     {
       "id": "goal-create-verify",
@@ -3769,7 +4182,13 @@
         "available",
         "unavailable"
       ],
-      "errorCodes": [],
+      "errorCodes": [
+        "goals/approval-required",
+        "goals/checkpoint-unmet",
+        "goals/incomplete",
+        "goals/no-criteria",
+        "goals/predecessor-incomplete"
+      ],
       "screens": [
         "goals"
       ],
@@ -3875,12 +4294,12 @@
             {
               "id": "verify",
               "heading": "التحقق من المعايير بدليل",
-              "text": "تفاصيل الهدف وProgress & proof بيعرضوا كل معيار Verified أو Unverified أو Rejected وبيعرضوا proof trail. في الإصدار ده تفاصيل الهدف في v3 مفيهاش فورم دليل ولا زر تحقق لمعيار الهدف؛ الـ API هو المسار الرسمي: سجّل الدليل (POST /api/v1/goals/:id/evidence مع criterionId وkind وtitle) ثم حقّقه (POST /api/v1/goals/:id/verify مع criterionId وevidenceId وnote). لازم يكون بدليل مش شهادة ذاتية. زر Verify… المنفصل في شاشة Progress خاص بمعايير الطلب مش معايير الهدف؛ متلخبطهمش. حالة الهدف لازم تكون Verifying قبل الإكمال."
+              "text": "تفاصيل الهدف وProgress & proof بيعرضوا كل معيار Verified أو Unverified أو Rejected وبيعرضوا proof trail. في الإصدار ده تفاصيل الهدف في v3 مفيهاش فورم دليل ولا زر تحقق لمعيار الهدف؛ الـ API هو المسار الرسمي: سجّل الدليل (POST /api/v1/goals/:id/evidence مع ⁦criterionId⁩ وkind وtitle) ثم حقّقه (POST /api/v1/goals/:id/verify مع ⁦criterionId⁩ و⁦evidenceId⁩ وnote). لازم يكون بدليل مش شهادة ذاتية. زر Verify… المنفصل في شاشة Progress خاص بمعايير الطلب مش معايير الهدف؛ متلخبطهمش. حالة الهدف لازم تكون Verifying قبل الإكمال."
             },
             {
               "id": "complete",
               "heading": "إكمال الهدف",
-              "text": "الإكمال إجراء محروس منفصل: الهدف لازم يكون Verifying، وكل المعايير القابلة للقياس متحققة على revision hash الحالي، وكل checkpoint مطلوب met (استخدم Mark met… لو ظهر)، والأهداف السابقة completed، وموافقة الإكمال المطلوبة موجودة. زر Complete goal بيطلب مبرر إكمال (مطلوب) وممكن يترفض بـ goals/incomplete أو goals/no-criteria أو goals/checkpoint-unmet أو goals/predecessor-incomplete أو goals/approval-required؛ الرفض بيسيب الحالة زي ما هي ويعرض السبب. حالة الهدف مش إكمال بمجرد الادعاء. الأهداف حذفها ناعم واسترجاعها Paused؛ الحذف النهائي مرفوض."
+              "text": "الإكمال إجراء محروس منفصل: الهدف لازم يكون Verifying، وكل المعايير القابلة للقياس متحققة على revision hash الحالي، وكل checkpoint مطلوب met (استخدم Mark met… لو ظهر)، والأهداف السابقة completed، وموافقة الإكمال المطلوبة موجودة. زر Complete goal بيطلب مبرر إكمال (مطلوب) وممكن يترفض بـ ⁦goals/incomplete⁩ أو ⁦goals/no-criteria⁩ أو ⁦goals/checkpoint-unmet⁩ أو ⁦goals/predecessor-incomplete⁩ أو ⁦goals/approval-required⁩؛ الرفض بيسيب الحالة زي ما هي ويعرض السبب. حالة الهدف مش إكمال بمجرد الادعاء. الأهداف حذفها ناعم واسترجاعها Paused؛ الحذف النهائي مرفوض."
             },
             {
               "id": "recovery",
@@ -3889,7 +4308,25 @@
             }
           ]
         }
-      }
+      },
+      "helpCapability": {
+        "readOnly": true,
+        "noAction": true
+      },
+      "examples": [
+        {
+          "id": "ex-goal-create-verify-en",
+          "locale": "en",
+          "synthetic": true,
+          "text": "Symptom: a demo Goal criterion stays Unverified after you add evidence. Steps: record evidence with criterionId and verify with evidenceId through the runtime Goal API, then check the proof trail. Expected: verification works only with evidence and the current revision; the Progress Verify… button belongs to prompt criteria."
+        },
+        {
+          "id": "ex-goal-create-verify-ar",
+          "locale": "ar",
+          "synthetic": true,
+          "text": "العرض: معيار هدف تجريبي يبقى غير موثّق بعد إضافة الدليل. الخطوات: سجّل الدليل بـ ⁦criterionId⁩ وتحقّق بـ ⁦evidenceId⁩ عبر واجهة الأهداف في التشغيل، ثم راجع أثر الإثبات. المتوقع: لا ينجح التحقق إلا بدليل ومراجعة حالية؛ وزر التحقق… في شاشة التقدّم يخصّ معايير الطلبات."
+        }
+      ]
     }
   ],
   "errorCodes": [
@@ -3908,7 +4345,7 @@
       "anchor": "edit",
       "summary": {
         "en": "An expectedRevision is required for a queue edit.",
-        "ar": "لازم تبعت expectedRevision لتعديل الطلب في الطابور."
+        "ar": "لازم تبعت ⁦expectedRevision⁩ لتعديل الطلب في الطابور."
       }
     },
     {
@@ -4106,7 +4543,7 @@
       "anchor": "guards",
       "summary": {
         "en": "confirmName must exactly match the workspace name.",
-        "ar": "confirmName لازم يطابق اسم مساحة العمل بالظبط."
+        "ar": "⁦confirmName⁩ لازم يطابق اسم مساحة العمل بالظبط."
       }
     },
     {
@@ -4367,7 +4804,70 @@
       "anchor": "schedules",
       "summary": {
         "en": "external_write combined with replace is refused as an unsafe schedule policy.",
-        "ar": "external_write مع replace مرفوض كسياسة جدول غير آمنة."
+        "ar": "⁦external_write⁩ مع replace مرفوض كسياسة جدول غير آمنة."
+      }
+    },
+    {
+      "code": "goals/approval-required",
+      "articleId": "goal-create-verify",
+      "anchor": "complete",
+      "summary": {
+        "en": "Completing the Goal needs a required approval that has not been granted.",
+        "ar": "إكمال الهدف محتاج موافقة مطلوبة لسه ما اتمنحتش."
+      }
+    },
+    {
+      "code": "goals/checkpoint-unmet",
+      "articleId": "goal-create-verify",
+      "anchor": "complete",
+      "summary": {
+        "en": "A required checkpoint for the Goal is not marked met yet.",
+        "ar": "فيه checkpoint مطلوب للهدف لسه مش معلّم كمُستوفى."
+      }
+    },
+    {
+      "code": "goals/incomplete",
+      "articleId": "goal-create-verify",
+      "anchor": "complete",
+      "summary": {
+        "en": "The Goal is not ready to complete: criteria, checkpoints or predecessors are still open.",
+        "ar": "الهدف مش جاهز للإكمال: فيه معايير أو checkpoints أو أسلاف لسه مفتوحة."
+      }
+    },
+    {
+      "code": "goals/no-criteria",
+      "articleId": "goal-create-verify",
+      "anchor": "complete",
+      "summary": {
+        "en": "The Goal has no acceptance criteria, so completion cannot be verified.",
+        "ar": "الهدف مالوش معايير قبول، فالإكمال مش ممكن يتحقق."
+      }
+    },
+    {
+      "code": "goals/predecessor-incomplete",
+      "articleId": "goal-create-verify",
+      "anchor": "complete",
+      "summary": {
+        "en": "A predecessor Goal or task is not complete yet.",
+        "ar": "فيه هدف أو مهمة سابقة لسه ما اكتملتش."
+      }
+    },
+    {
+      "code": "models/not-found",
+      "articleId": "model-discovery",
+      "anchor": "recovery",
+      "summary": {
+        "en": "The requested model is not in the local catalog; detect installed models first.",
+        "ar": "الموديل المطلوب مش في الكتالوج المحلي؛ اكتشف الموديلات المثبتة الأول."
+      }
+    },
+    {
+      "code": "workspace/invalid-input",
+      "articleId": "workspace-create",
+      "anchor": "guards",
+      "summary": {
+        "en": "The workspace request is missing or has an invalid field (for example name or organizationId).",
+        "ar": "طلب مساحة العمل ناقص أو فيه حقل غير صالح (مثل الاسم أو ⁦organizationId⁩)."
       }
     }
   ],
@@ -4576,13 +5076,14 @@
     {
       "id": "recurring-schedules-executor",
       "kind": "capability",
-      "status": "unavailable",
+      "status": "experimental",
       "articleId": "automations-and-schedules",
       "anchor": "schedules",
       "label": {
-        "en": "Recurring schedule executor and webhook",
-        "ar": "منفّذ الجداول المتكررة وwebhook"
-      }
+        "en": "Opt-in recurring schedule executor (default off)",
+        "ar": "منفّذ الجداول المتكررة الاختياري (معطّل افتراضيًا)"
+      },
+      "env": "SHALL_SCHEDULE_EXECUTOR"
     },
     {
       "id": "mission-autonomous-execution",
@@ -5258,11 +5759,12 @@
         "id": "workspace.delete",
         "screenId": "workspaces",
         "labels": {
-          "en": "Delete workspace",
-          "ar": "حذف مساحة العمل"
+          "en": "Delete workspace (API)",
+          "ar": "حذف مساحة عمل (API)"
         },
         "availability": "available",
-        "note": "API only: DELETE /api/v1/workspaces/:id; no workspace delete control found in v3-client.js."
+        "note": "API only: DELETE /api/v1/workspaces/:id; no workspace delete control found in v3-client.js.",
+        "apiOnly": true
       },
       {
         "id": "backup.create",
@@ -5386,37 +5888,45 @@
         "id": "goal.verify",
         "screenId": "goals",
         "labels": {
-          "en": "Verify criterion",
-          "ar": "تحقق من المعيار"
+          "en": "Record Goal verification (API)",
+          "ar": "تسجيل التحقق من الهدف (API)"
         },
-        "availability": "available"
+        "availability": "available",
+        "note": "API only: POST /api/v1/goals/:id/evidence then POST /api/v1/goals/:id/verify; the Progress Verify… button is for prompt criteria, not Goal criteria.",
+        "apiOnly": true
       },
       {
         "id": "knowledge.create",
         "screenId": "knowledge",
         "labels": {
-          "en": "Add knowledge",
-          "ar": "إضافة معرفة"
+          "en": "Create knowledge record (API)",
+          "ar": "إنشاء سجل معرفة (API)"
         },
-        "availability": "available"
+        "availability": "available",
+        "note": "API only: POST /api/v1/knowledge; the Knowledge view has no Add knowledge button.",
+        "apiOnly": true
       },
       {
         "id": "plugin.update",
         "screenId": "plugins",
         "labels": {
-          "en": "Update plugin",
-          "ar": "تحديث الإضافة"
+          "en": "Update plugin manifest (API)",
+          "ar": "تحديث بيان الإضافة (API)"
         },
-        "availability": "available"
+        "availability": "available",
+        "note": "API only: POST /api/v1/plugins/:id/update with a full manifest; the Installed tab has no Update button.",
+        "apiOnly": true
       },
       {
         "id": "automation.create",
         "screenId": "automations",
         "labels": {
-          "en": "New automation",
-          "ar": "أتمتة جديدة"
+          "en": "Schedule prompt for later (API)",
+          "ar": "جدولة طلب لاحقًا (API)"
         },
-        "availability": "available"
+        "availability": "available",
+        "note": "API only: POST /api/v1/prompts with scheduledFor for one-time scheduling; there is no New automation button. Recurring rules use Settings → Schedules.",
+        "apiOnly": true
       },
       {
         "id": "memory.approve",
@@ -5440,10 +5950,12 @@
         "id": "workspace.create",
         "screenId": "workspaces",
         "labels": {
-          "en": "Create workspace",
-          "ar": "إنشاء مساحة عمل"
+          "en": "Create workspace (API)",
+          "ar": "إنشاء مساحة عمل (API)"
         },
-        "availability": "available"
+        "availability": "available",
+        "note": "API only: POST /api/v1/workspaces; the v3 client has no Create workspace form.",
+        "apiOnly": true
       },
       {
         "id": "model.discover",
@@ -5521,11 +6033,12 @@
         "id": "knowledge.verify",
         "screenId": "knowledge",
         "labels": {
-          "en": "Verify knowledge",
-          "ar": "تحقّق من المعرفة"
+          "en": "Verify knowledge record (API)",
+          "ar": "التحقق من سجل معرفة (API)"
         },
         "availability": "available",
-        "note": "API only at f1324b8: POST /api/v1/knowledge/:id/verify; the Knowledge view has no verify control."
+        "note": "API only: POST /api/v1/knowledge/:id/verify with evidence; the Knowledge view has no verify control.",
+        "apiOnly": true
       },
       {
         "id": "mission.authorize",
@@ -5563,7 +6076,7 @@
           "ar": "إنشاء جدول"
         },
         "availability": "experimental",
-        "note": "Owner-only Settings → Schedules; /api/v1/schedules records and previews rules. No schedule executor or webhook exists at f1324b8."
+        "note": "Owner-only Settings → Schedules; /api/v1/schedules records and previews rules. ScheduleExecutor exists but is opt-in and default OFF (SHALL_SCHEDULE_EXECUTOR=1): it materializes only safe queued runs as ordinary prompts, leaves external_write queued pending explicit approval, has no UI toggle, and the API has no webhook field."
       },
       {
         "id": "share.revoke",
@@ -7740,6 +8253,1047 @@
       "model-discovery",
       "goal-create-verify"
     ],
-    "note": "The w300 coverage articles were authored from a static source read at f1324b8. They have not been independently reviewed; verifiedAt/verifiedBaseline stay null for every criticalSafety article, so the coverage gate reports missing-critical-verification until a named independent review records evidence."
-  }
+    "note": "No article has an independent review. All 23 articles (18 criticalSafety) remain pending independent review: submittedArticles/submittedCriticalArticles record the w300 coverage batch, and pendingArticles/pendingCriticalArticles list the complete outstanding set. Every critical article keeps verifiedAt=null and verifiedBaseline=null, so the coverage and quality gates stay red for missing critical verification until a named independent review records evidence.",
+    "pendingCriticalArticles": [
+      "home-and-chat",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "model-discovery",
+      "goal-create-verify",
+      "emergency-stop",
+      "queue-actions",
+      "goals-pause-resume-delete",
+      "full-admin-access",
+      "models-privacy-budget",
+      "plugin-permissions-oauth",
+      "workspace-deletion",
+      "backup-restore",
+      "remote-device-loss"
+    ],
+    "pendingArticles": [
+      "launch-close-quit",
+      "emergency-stop",
+      "queue-actions",
+      "steer-and-delivery-lifecycle",
+      "goals-pause-resume-delete",
+      "full-admin-access",
+      "models-privacy-budget",
+      "plugin-permissions-oauth",
+      "workspace-deletion",
+      "backup-restore",
+      "remote-device-loss",
+      "errors-troubleshooting",
+      "home-and-chat",
+      "code-game-files",
+      "knowledge-and-memory",
+      "backlog-progress-actions",
+      "missions-lifecycle",
+      "agents-and-artifacts",
+      "automations-and-schedules",
+      "plugin-update-rollback",
+      "workspace-create",
+      "model-discovery",
+      "goal-create-verify"
+    ],
+    "pendingCounts": {
+      "articles": 23,
+      "criticalArticles": 18
+    }
+  },
+  "interactiveEntries": [
+    {
+      "id": "confirm.permission-mode",
+      "helpId": "confirm.permission-mode",
+      "contentId": "permission-mode",
+      "kind": "confirmation",
+      "articleId": "full-admin-access",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Permission mode",
+        "ar": "مساعدة: وضع الأذونات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "confirm.model-destination",
+      "helpId": "confirm.model-destination",
+      "contentId": "model-destination",
+      "kind": "confirmation",
+      "articleId": "models-privacy-budget",
+      "anchor": "destination",
+      "accessibleName": {
+        "en": "Help: Model and data destination",
+        "ar": "مساعدة: النموذج ووجهة البيانات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "confirm.plugin-grant",
+      "helpId": "confirm.plugin-grant",
+      "contentId": "plugin-grant",
+      "kind": "confirmation",
+      "articleId": "plugin-permissions-oauth",
+      "anchor": "permissions",
+      "accessibleName": {
+        "en": "Help: Plugin grants",
+        "ar": "مساعدة: منح الإضافات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "confirm.workspace-boundary",
+      "helpId": "confirm.workspace-boundary",
+      "contentId": "workspace-boundary",
+      "kind": "confirmation",
+      "articleId": "workspace-create",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Workspace boundary",
+        "ar": "مساعدة: حدود مساحة العمل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "confirm.queue-action",
+      "helpId": "confirm.queue-action",
+      "contentId": "queue-action",
+      "kind": "confirmation",
+      "articleId": "queue-actions",
+      "anchor": "send-now",
+      "accessibleName": {
+        "en": "Help: Queue actions and consequences",
+        "ar": "مساعدة: إجراءات الطابور وعواقبها"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "confirm.remote-access",
+      "helpId": "confirm.remote-access",
+      "contentId": "remote-access",
+      "kind": "confirmation",
+      "articleId": "remote-device-loss",
+      "anchor": "pairing",
+      "accessibleName": {
+        "en": "Help: Remote access",
+        "ar": "مساعدة: الوصول عن بُعد"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "confirm.destructive-recovery",
+      "helpId": "confirm.destructive-recovery",
+      "contentId": "destructive-recovery",
+      "kind": "confirmation",
+      "articleId": "backup-restore",
+      "anchor": "restore",
+      "accessibleName": {
+        "en": "Help: Destructive actions and recovery",
+        "ar": "مساعدة: الإجراءات المدمّرة والتعافي"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.chat",
+      "helpId": "surface.chat",
+      "contentId": "chat-overview",
+      "kind": "surface",
+      "articleId": "home-and-chat",
+      "anchor": "send",
+      "accessibleName": {
+        "en": "Help: Chat",
+        "ar": "مساعدة: المحادثة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.queue",
+      "helpId": "surface.queue",
+      "contentId": "queue-overview",
+      "kind": "surface",
+      "articleId": "queue-actions",
+      "anchor": "not-running",
+      "accessibleName": {
+        "en": "Help: Queue",
+        "ar": "مساعدة: الطابور"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.settings.permissions",
+      "helpId": "surface.settings.permissions",
+      "contentId": "permissions-overview",
+      "kind": "surface",
+      "articleId": "full-admin-access",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Permissions and security",
+        "ar": "مساعدة: الأذونات والأمان"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.settings.plugins",
+      "helpId": "surface.settings.plugins",
+      "contentId": "plugins-overview",
+      "kind": "surface",
+      "articleId": "plugin-permissions-oauth",
+      "anchor": "permissions",
+      "accessibleName": {
+        "en": "Help: Plugins",
+        "ar": "مساعدة: الإضافات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.remote",
+      "helpId": "surface.remote",
+      "contentId": "remote-overview",
+      "kind": "surface",
+      "articleId": "remote-device-loss",
+      "anchor": "pairing",
+      "accessibleName": {
+        "en": "Help: Remote Control & Devices",
+        "ar": "مساعدة: التحكم عن بُعد والأجهزة"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.workspace",
+      "helpId": "surface.workspace",
+      "contentId": "workspace-overview",
+      "kind": "surface",
+      "articleId": "workspace-create",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Workspaces",
+        "ar": "مساعدة: مساحات العمل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "surface.backup",
+      "helpId": "surface.backup",
+      "contentId": "backup-overview",
+      "kind": "surface",
+      "articleId": "backup-restore",
+      "anchor": "create",
+      "accessibleName": {
+        "en": "Help: Backup & recovery",
+        "ar": "مساعدة: النسخ الاحتياطي والتعافي"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.permissions.mode",
+      "helpId": "settings.permissions.mode",
+      "contentId": "permission-mode",
+      "kind": "control",
+      "articleId": "full-admin-access",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Permission mode",
+        "ar": "مساعدة: وضع الأذونات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.permissions.full-admin",
+      "helpId": "settings.permissions.full-admin",
+      "contentId": "full-admin",
+      "kind": "control",
+      "articleId": "full-admin-access",
+      "anchor": "boundaries",
+      "accessibleName": {
+        "en": "Help: Full Admin hard boundaries",
+        "ar": "مساعدة: حدود الوصول الكامل Admin"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.model",
+      "helpId": "chat.model",
+      "contentId": "model-destination",
+      "kind": "control",
+      "articleId": "models-privacy-budget",
+      "anchor": "model-selection",
+      "accessibleName": {
+        "en": "Help: Model and data destination",
+        "ar": "مساعدة: النموذج ووجهة البيانات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.models.default-model",
+      "helpId": "settings.models.default-model",
+      "contentId": "model-destination",
+      "kind": "control",
+      "articleId": "models-privacy-budget",
+      "anchor": "model-selection",
+      "accessibleName": {
+        "en": "Help: Model and data destination",
+        "ar": "مساعدة: النموذج ووجهة البيانات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.models.routing",
+      "helpId": "settings.models.routing",
+      "contentId": "model-destination",
+      "kind": "control",
+      "articleId": "models-privacy-budget",
+      "anchor": "model-selection",
+      "accessibleName": {
+        "en": "Help: Model and data destination",
+        "ar": "مساعدة: النموذج ووجهة البيانات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.plugins.grant",
+      "helpId": "settings.plugins.grant",
+      "contentId": "plugin-grant",
+      "kind": "control",
+      "articleId": "plugin-permissions-oauth",
+      "anchor": "permissions",
+      "accessibleName": {
+        "en": "Help: Plugin grants",
+        "ar": "مساعدة: منح الإضافات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.plugins.allow-unverified",
+      "helpId": "settings.plugins.allow-unverified",
+      "contentId": "plugin-grant",
+      "kind": "control",
+      "articleId": "plugin-permissions-oauth",
+      "anchor": "permissions",
+      "accessibleName": {
+        "en": "Help: Plugin grants",
+        "ar": "مساعدة: منح الإضافات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "settings.plugins.revoke",
+      "helpId": "settings.plugins.revoke",
+      "contentId": "plugin-grant",
+      "kind": "control",
+      "articleId": "plugin-permissions-oauth",
+      "anchor": "revoke",
+      "accessibleName": {
+        "en": "Help: Plugin grants",
+        "ar": "مساعدة: منح الإضافات"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.switch",
+      "helpId": "workspace.switch",
+      "contentId": "workspace-boundary",
+      "kind": "control",
+      "articleId": "workspace-create",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Workspace boundary",
+        "ar": "مساعدة: حدود مساحة العمل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.isolation",
+      "helpId": "workspace.isolation",
+      "contentId": "workspace-boundary",
+      "kind": "control",
+      "articleId": "workspace-create",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Workspace boundary",
+        "ar": "مساعدة: حدود مساحة العمل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "workspace.delete",
+      "helpId": "workspace.delete",
+      "contentId": "destructive-recovery",
+      "kind": "control",
+      "articleId": "workspace-deletion",
+      "anchor": "what",
+      "accessibleName": {
+        "en": "Help: Destructive actions and recovery",
+        "ar": "مساعدة: الإجراءات المدمّرة والتعافي"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "remote.scopes",
+      "helpId": "remote.scopes",
+      "contentId": "remote-access",
+      "kind": "control",
+      "articleId": "remote-device-loss",
+      "anchor": "pairing",
+      "accessibleName": {
+        "en": "Help: Remote access",
+        "ar": "مساعدة: الوصول عن بُعد"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "remote.pair",
+      "helpId": "remote.pair",
+      "contentId": "remote-access",
+      "kind": "control",
+      "articleId": "remote-device-loss",
+      "anchor": "pairing",
+      "accessibleName": {
+        "en": "Help: Remote access",
+        "ar": "مساعدة: الوصول عن بُعد"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "remote.revoke-device",
+      "helpId": "remote.revoke-device",
+      "contentId": "remote-access",
+      "kind": "control",
+      "articleId": "remote-device-loss",
+      "anchor": "lost-device",
+      "accessibleName": {
+        "en": "Help: Remote access",
+        "ar": "مساعدة: الوصول عن بُعد"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "backup.restore",
+      "helpId": "backup.restore",
+      "contentId": "destructive-recovery",
+      "kind": "control",
+      "articleId": "backup-restore",
+      "anchor": "restore",
+      "accessibleName": {
+        "en": "Help: Destructive actions and recovery",
+        "ar": "مساعدة: الإجراءات المدمّرة والتعافي"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.emergency-stop",
+      "helpId": "chat.emergency-stop",
+      "contentId": "emergency-stop",
+      "kind": "control",
+      "articleId": "emergency-stop",
+      "anchor": "controls",
+      "accessibleName": {
+        "en": "Help: Emergency stop",
+        "ar": "مساعدة: الإيقاف الطارئ"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.steer",
+      "helpId": "chat.steer",
+      "contentId": "steer",
+      "kind": "control",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "steer-vs-queue",
+      "accessibleName": {
+        "en": "Help: Steer and the four lifecycle stages",
+        "ar": "مساعدة: Steer ومراحل دورة الحياة الأربع"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.steer.stage.submission",
+      "helpId": "chat.steer.stage.submission",
+      "contentId": "steer-submission",
+      "kind": "control",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "submission",
+      "accessibleName": {
+        "en": "Help: Steer stage 1 — Submission (Steer unavailable in this build)",
+        "ar": "مساعدة: مرحلة Steer 1 — الإرسال (Steer غير متاح في هذا الإصدار)"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.steer.stage.delivery",
+      "helpId": "chat.steer.stage.delivery",
+      "contentId": "steer-delivery",
+      "kind": "control",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "delivery",
+      "accessibleName": {
+        "en": "Help: Steer stage 2 — Delivery (Steer unavailable in this build)",
+        "ar": "مساعدة: مرحلة Steer 2 — التسليم (Steer غير متاح في هذا الإصدار)"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.steer.stage.incorporation",
+      "helpId": "chat.steer.stage.incorporation",
+      "contentId": "steer-incorporation",
+      "kind": "control",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "incorporation",
+      "accessibleName": {
+        "en": "Help: Steer stage 3 — Incorporation (Steer unavailable in this build)",
+        "ar": "مساعدة: مرحلة Steer 3 — الدمج (Steer غير متاح في هذا الإصدار)"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.steer.stage.completion",
+      "helpId": "chat.steer.stage.completion",
+      "contentId": "steer-completion",
+      "kind": "control",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "completion",
+      "accessibleName": {
+        "en": "Help: Steer stage 4 — Completion (Steer unavailable in this build)",
+        "ar": "مساعدة: مرحلة Steer 4 — الإكمال (Steer غير متاح في هذا الإصدار)"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "chat.steer.disabled",
+      "helpId": "chat.steer.disabled",
+      "contentId": "steer-disabled",
+      "kind": "control",
+      "articleId": "steer-and-delivery-lifecycle",
+      "anchor": "steer-vs-queue",
+      "accessibleName": {
+        "en": "Help: Steer is unavailable in this build",
+        "ar": "مساعدة: Steer غير متاح في هذا الإصدار"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.send-now",
+      "helpId": "queue.send-now",
+      "contentId": "queue-send-now",
+      "kind": "control",
+      "articleId": "queue-actions",
+      "anchor": "send-now",
+      "accessibleName": {
+        "en": "Help: Send now",
+        "ar": "مساعدة: أرسل الآن"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.send-now.disabled",
+      "helpId": "queue.send-now.disabled",
+      "contentId": "queue-send-now-disabled",
+      "kind": "control",
+      "articleId": "queue-actions",
+      "anchor": "send-now",
+      "accessibleName": {
+        "en": "Help: Send now is disabled",
+        "ar": "مساعدة: «أرسل الآن» معطّل"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.pause",
+      "helpId": "queue.pause",
+      "contentId": "queue-pause-resume",
+      "kind": "control",
+      "articleId": "goals-pause-resume-delete",
+      "anchor": "pause",
+      "accessibleName": {
+        "en": "Help: Pause and Resume",
+        "ar": "مساعدة: الإيقاف المؤقت والاستئناف"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.resume",
+      "helpId": "queue.resume",
+      "contentId": "queue-pause-resume",
+      "kind": "control",
+      "articleId": "goals-pause-resume-delete",
+      "anchor": "resume",
+      "accessibleName": {
+        "en": "Help: Pause and Resume",
+        "ar": "مساعدة: الإيقاف المؤقت والاستئناف"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.cancel",
+      "helpId": "queue.cancel",
+      "contentId": "queue-cancel",
+      "kind": "control",
+      "articleId": "home-and-chat",
+      "anchor": "cancel",
+      "accessibleName": {
+        "en": "Help: Cancel a queue item or run",
+        "ar": "مساعدة: إلغاء عنصر أو تشغيل في الطابور"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.delete",
+      "helpId": "queue.delete",
+      "contentId": "queue-delete",
+      "kind": "control",
+      "articleId": "queue-actions",
+      "anchor": "delete",
+      "accessibleName": {
+        "en": "Help: Delete a queued prompt",
+        "ar": "مساعدة: حذف طلب منتظر"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.edit",
+      "helpId": "queue.edit",
+      "contentId": "queue-edit-retry-reorder",
+      "kind": "control",
+      "articleId": "queue-actions",
+      "anchor": "edit",
+      "accessibleName": {
+        "en": "Help: Edit, Retry and Reorder",
+        "ar": "مساعدة: التحرير وإعادة المحاولة وإعادة الترتيب"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.retry",
+      "helpId": "queue.retry",
+      "contentId": "queue-edit-retry-reorder",
+      "kind": "control",
+      "articleId": "queue-actions",
+      "anchor": "edit",
+      "accessibleName": {
+        "en": "Help: Edit, Retry and Reorder",
+        "ar": "مساعدة: التحرير وإعادة المحاولة وإعادة الترتيب"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    },
+    {
+      "id": "queue.reorder",
+      "helpId": "queue.reorder",
+      "contentId": "queue-edit-retry-reorder",
+      "kind": "control",
+      "articleId": "queue-actions",
+      "anchor": "edit",
+      "accessibleName": {
+        "en": "Help: Edit, Retry and Reorder",
+        "ar": "مساعدة: التحرير وإعادة المحاولة وإعادة الترتيب"
+      },
+      "keyboardTrigger": [
+        "Enter",
+        "Space"
+      ],
+      "escapeCloses": true,
+      "focusReturn": true,
+      "reducedMotion": "honor",
+      "hoverOnly": false,
+      "readOnly": true,
+      "noAction": true
+    }
+  ]
 }
