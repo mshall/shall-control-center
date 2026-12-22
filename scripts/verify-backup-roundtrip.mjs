@@ -26,6 +26,7 @@ import {
   createBackup, verifyBackup, restoreBackup, listBackups, encrypt, decrypt,
 } from '@shall/shall-backup';
 import { createApp } from '@shall/local-runtime';
+import { ensureEmergencySchema } from '../packages/shall-product/src/emergencyControl.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..');
@@ -1115,6 +1116,39 @@ insert('goal_attachments', { id: 'gatt_syn_1', goal_id: 'goal_syn_a', prompt_run
     detail_json: JSON.stringify({ actions: ['read'], expiresAt: '2027-01-01T00:00:00.000Z' }),
   });
 
+  // --- V6.4 emergency runtime schema (ensureEmergencySchema, NOT a migration) ---------
+  // These four tables are created lazily inside the main owner DB by the runtime.
+  // Creating them here keeps the "every table non-empty" invariant true for them and
+  // proves that a backup taken AFTER an emergency stop includes their rows. The stop is
+  // 'resumed' so its dispatch-freeze triggers cannot block the restored app's boot.
+  ensureEmergencySchema(db);
+  insert('emergency_stops', {
+    id: 'estop_syn_1', control: 'pause_workspace', scope_type: 'workspace', scope_id: 'w_syn',
+    tenant_id: 't_syn', actor_account_id: 'acc_u_owner', actor_user_id: 'u_owner',
+    reason: 'Synthetic emergency stop reason marker', status: 'resumed', freeze_mode: 'all',
+    resumable: 1, idempotency_key: 'synthetic-emergency-stop-1', requested_at: T0,
+    confirmed_at: T0, resumed_at: T0, resumed_by_account_id: 'acc_u_owner',
+    resumed_by_user_id: 'u_owner', resume_reason: 'Synthetic fixture cleanup',
+    summary_json: JSON.stringify({ synthetic: true, affected: 1 }),
+  });
+  insert('emergency_freeze_scopes', {
+    stop_id: 'estop_syn_1', scope_kind: 'workspace', scope_id: 'w_syn',
+  });
+  insert('emergency_stop_targets', {
+    stop_id: 'estop_syn_1', kind: 'prompt_run', target_id: 'pr_syn_1', effect: 'cancelled',
+    irreversible: 0, detail_json: JSON.stringify({ synthetic: true }), created_at: T0,
+  });
+  insert('emergency_stop_events', {
+    id: 'estop_evt_syn_1', stop_id: 'estop_syn_1', seq: 1, at: T0, event: 'requested',
+    actor_account_id: 'acc_u_owner', actor_user_id: 'u_owner',
+    detail_json: JSON.stringify({ synthetic: true }),
+  });
+  insert('emergency_stop_events', {
+    id: 'estop_evt_syn_2', stop_id: 'estop_syn_1', seq: 2, at: T0, event: 'resumed',
+    actor_account_id: 'acc_u_owner', actor_user_id: 'u_owner',
+    detail_json: JSON.stringify({ synthetic: true }),
+  });
+
   return {
     ids: {
       tenant: 't_syn', owner: 'u_owner', org: 'o_syn', workspace: 'w_syn',
@@ -1221,6 +1255,27 @@ export function readCriticalState(db) {
     ...without(r, ['payload_json', 'artifacts_json']),
     payload: parseJson(r.payload_json), artifacts: parseJson(r.artifacts_json),
   }));
+  // Emergency runtime tables exist only after ensureEmergencySchema has run; tolerate a
+  // pre-V6.4 / never-booted DB so this helper stays safe for old-schema fixtures.
+  const hasTable = (name) => db.prepare(
+    "SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?",
+  ).get(name) !== undefined;
+  const emergencyStops = hasTable('emergency_stops') ? all(
+    'SELECT id, control, scope_type, scope_id, tenant_id, actor_account_id, actor_user_id, reason, '
+    + 'status, freeze_mode, resumable, requested_at, confirmed_at, resumed_at, summary_json '
+    + 'FROM emergency_stops ORDER BY id',
+  ).map((r) => ({ ...without(r, ['summary_json']), summary: parseJson(r.summary_json) })) : [];
+  const emergencyFreezeScopes = hasTable('emergency_freeze_scopes') ? all(
+    'SELECT stop_id, scope_kind, scope_id FROM emergency_freeze_scopes ORDER BY stop_id, scope_kind, scope_id',
+  ) : [];
+  const emergencyStopTargets = hasTable('emergency_stop_targets') ? all(
+    'SELECT stop_id, kind, target_id, effect, irreversible, detail_json, created_at '
+    + 'FROM emergency_stop_targets ORDER BY stop_id, kind, target_id, effect',
+  ).map((r) => ({ ...without(r, ['detail_json']), detail: parseJson(r.detail_json) })) : [];
+  const emergencyStopEvents = hasTable('emergency_stop_events') ? all(
+    'SELECT id, stop_id, seq, at, event, actor_account_id, actor_user_id, detail_json '
+    + 'FROM emergency_stop_events ORDER BY id',
+  ).map((r) => ({ ...without(r, ['detail_json']), detail: parseJson(r.detail_json) })) : [];
   return {
     projects: projectRows,
     workItems,
@@ -1238,6 +1293,10 @@ export function readCriticalState(db) {
     stageTransitions,
     contextPackages,
     agentEvents,
+    emergencyStops,
+    emergencyFreezeScopes,
+    emergencyStopTargets,
+    emergencyStopEvents,
   };
 }
 
@@ -1807,7 +1866,7 @@ export async function runRoundtrip({ keepTemp = false } = {}) {
       {
         id: 'BACKUP-DEF-04',
         severity: 'low',
-        title: 'Recovery manifest counts cover only 9 of the 58 backed-up tables and no attachment/file manifest',
+        title: `Recovery manifest counts cover only ${manifestCountsKeys.length} of the ${manifestTables.length} backed-up tables and no attachment/file manifest`,
         observed: {
           manifestCountsKeys,
           manifestCountsKeyCount: manifestCountsKeys.length,

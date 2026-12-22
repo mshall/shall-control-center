@@ -1,0 +1,442 @@
+{
+  "schema": "shall.v64-backup-recovery-evidence.v1",
+  "generatedAt": "2026-12-22T01:06:51.206Z",
+  "verdict": "verified",
+  "status": "FIXTURE_TESTED — synthetic mkdtemp profile only; no live owner data",
+  "verifier": "apps/local-runtime/test/v64-backup-recovery.test.js",
+  "environment": {
+    "node": "v24.15.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "branch": "swarm/v64-backup-recovery",
+    "headAtRun": "816cf380e977ec5af737a43885de9997a7bb6b5d"
+  },
+  "scope": {
+    "tempState": "mkdtemp under OS temp, removed in finally; manifest stores basenames only",
+    "passphrase": "random 32-byte base64url per run, in memory only",
+    "base": "816cf38 (swarm/v64-backup-recovery)"
+  },
+  "checks": {
+    "verifyBackupOk": true,
+    "migrationCountIs64": {
+      "ok": true,
+      "detail": {
+        "count": 64
+      }
+    },
+    "migration0064Included": true,
+    "manifestMigrationsMatchSource": true,
+    "manifestTablesMatchSource": true,
+    "manifestIsSchemaMetadataOnly": {
+      "ok": true,
+      "detail": [
+        "app",
+        "counts",
+        "createdAt",
+        "format",
+        "foundation",
+        "runtimes",
+        "schema",
+        "version"
+      ]
+    },
+    "manifestHasNoCanaries": {
+      "ok": true,
+      "detail": []
+    },
+    "archiveIsEncrypted": {
+      "ok": true,
+      "detail": []
+    },
+    "attachmentCountIsOne": {
+      "ok": true,
+      "detail": {
+        "fileCount": 1
+      }
+    },
+    "all64MigrationTablesSeeded": true,
+    "shareTablesExistAndNonEmpty": true,
+    "emergencyTablesExistAndNonEmpty": true,
+    "restoreDbShaMatchesBackup": true,
+    "restoreIntegrityOk": {
+      "ok": true,
+      "detail": "ok"
+    },
+    "restoreForeignKeysClean": true,
+    "restoredMigrationCountIs64": true,
+    "allTablesContentMatch": true,
+    "allFourEmergencyTablesMatch": true,
+    "resourceShareTablesMatch": true,
+    "repairAuditNotInPayload": true,
+    "connectionMetadataNotInPayload": true,
+    "repairAuditNotRestored": true,
+    "connectionMetadataNotRestored": true,
+    "wrongPassphraseNoTargetDir": true,
+    "corruptedDbSurvivesOuterHashCheck": true,
+    "corruptedDbRejectedByRestore": true,
+    "manifestMismatchSurvivesOuterChecks": true,
+    "manifestMismatchRejectedByRestore": true,
+    "originalArchiveUnchangedAfterProbes": true,
+    "preV64BackupVerifies": true,
+    "preV64BackupRestores": true,
+    "preV64HasNoV64Tables": true,
+    "preV64TenantPreserved": true,
+    "preV64MigratesForwardTo64": {
+      "ok": true,
+      "detail": {
+        "applied": [
+          "0062_v64_accounts_identity",
+          "0063_v65_goals",
+          "0064_v64_resource_shares"
+        ]
+      }
+    },
+    "evidenceContainsNoPassphrase": true,
+    "evidenceContainsNoMarkerValues": true
+  },
+  "auxiliaryStores": {
+    "repair-audit.sqlite": {
+      "basename": "repair-audit.sqlite",
+      "bytes": 24576,
+      "sha256": "42629aa21f96d1a038d3434abbcf2bb190a938cf2e32ff348dfe780ba96315a3",
+      "hasSyntheticAuditAndLedgerRows": true,
+      "containsMarker": true
+    },
+    "plugin-connections.json": {
+      "bytes": 537,
+      "sha256": "e9058473ef8d41a7a3b10ff6ca7835ed44b74c71409010535ae1e9063a144ac0",
+      "containsMarker": true
+    }
+  },
+  "backup": {
+    "archiveFile": "bkp_2026-12-22T01-06-51-374Z_a12688.shallbak",
+    "archiveBytes": 3227880,
+    "archiveSha256": "4f158880b3837c5e491988d732a11427b981eb7f22e2c85d65867cda53c84bbf",
+    "dbSha256": "a987e67aee728f75a56c00aecd91728416482a85fd6b3ef1755d561001e8133b",
+    "fileCount": 1,
+    "payloadFilePaths": [
+      "at_syn_1_synthetic-note.txt"
+    ],
+    "manifestKeys": [
+      "app",
+      "counts",
+      "createdAt",
+      "format",
+      "foundation",
+      "runtimes",
+      "schema",
+      "version"
+    ],
+    "manifestMigrations": 64,
+    "manifestTables": 169,
+    "manifestCountsKeys": [
+      "projects",
+      "repositories",
+      "work_items",
+      "devices",
+      "models",
+      "knowledge_records",
+      "checkpoints",
+      "approvals",
+      "audit_events"
+    ],
+    "manifestIncludes0064": true,
+    "manifestIncludesShareTables": true,
+    "manifestIncludesEmergencyTables": true,
+    "manifestContainsCanaries": [],
+    "archiveContainsPlaintext": [],
+    "payloadKeys": [
+      "dbBase64",
+      "dbSha256",
+      "files",
+      "manifest"
+    ]
+  },
+  "tables": {
+    "total": 169,
+    "totalRows": 264,
+    "stateDigest": "e7b6f1cce0aa4b84041df9a28e34c01ee21faa1388ca8baa2d800d0a90889057",
+    "migrationTables": 165,
+    "runtimeEmergencyTables": 4,
+    "emergencySchemaIsAMigration": false,
+    "focus": [
+      {
+        "table": "shall_resource_shares",
+        "exists": true,
+        "rows": 1
+      },
+      {
+        "table": "shall_resource_share_audit",
+        "exists": true,
+        "rows": 1
+      },
+      {
+        "table": "emergency_stops",
+        "exists": true,
+        "rows": 1
+      },
+      {
+        "table": "emergency_freeze_scopes",
+        "exists": true,
+        "rows": 1
+      },
+      {
+        "table": "emergency_stop_targets",
+        "exists": true,
+        "rows": 1
+      },
+      {
+        "table": "emergency_stop_events",
+        "exists": true,
+        "rows": 2
+      }
+    ],
+    "shareTablesSeededNonEmpty": true,
+    "emergencyTablesSeededNonEmpty": true
+  },
+  "newTableRows": {
+    "emergencyStops": [
+      {
+        "id": "estop_syn_1",
+        "status": "resumed",
+        "reason": "Synthetic emergency stop reason marker",
+        "summary_json": "{\"synthetic\":true,\"affected\":1}"
+      }
+    ],
+    "resourceShares": [
+      {
+        "id": "share_syn_1",
+        "resource_id": "p_beta",
+        "actions_json": "[\"read\"]",
+        "revoked_at": null
+      }
+    ]
+  },
+  "restore": {
+    "migrations": 64,
+    "migrationVersions": 64,
+    "dbSha256": "a987e67aee728f75a56c00aecd91728416482a85fd6b3ef1755d561001e8133b",
+    "dbSha256MatchesBackup": true,
+    "dbBytes": 2416640,
+    "integrityCheck": "ok",
+    "foreignKeyViolations": 0,
+    "comparedTables": 169,
+    "allTablesMatch": true,
+    "mismatchedTables": [],
+    "totalRows": 264,
+    "focusTables": [
+      {
+        "table": "emergency_freeze_scopes",
+        "rows": 1,
+        "rowsMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true,
+        "contentSha256": "6e46a0111026d94927d06ed8cf7d46f8bb526539decfa0a52f5eef358993b308"
+      },
+      {
+        "table": "emergency_stop_events",
+        "rows": 2,
+        "rowsMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true,
+        "contentSha256": "31d805034c7960a1bf9eaa55706192e9a3183d35e203e765e81469310743bce7"
+      },
+      {
+        "table": "emergency_stop_targets",
+        "rows": 1,
+        "rowsMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true,
+        "contentSha256": "c7e60b4ad166b904db050c8df4ff93792a024736e717b622f6dd3d8ee4c013d0"
+      },
+      {
+        "table": "emergency_stops",
+        "rows": 1,
+        "rowsMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true,
+        "contentSha256": "b0fef56e30fb491920fe33aeccc62ee6042fcd7d92fa36b6a71163f1be3c6a58"
+      },
+      {
+        "table": "shall_resource_share_audit",
+        "rows": 1,
+        "rowsMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true,
+        "contentSha256": "8094ad98859090a70877f523635d15d9c6d2aba1ff9c0ab212e6d6a19a404b25"
+      },
+      {
+        "table": "shall_resource_shares",
+        "rows": 1,
+        "rowsMatch": true,
+        "contentHashMatch": true,
+        "columnsMatch": true,
+        "match": true,
+        "contentSha256": "7e98a3bc32522ef4b1b5f1d068582405f1041ad81670f3d2a200446eb0c8920a"
+      }
+    ],
+    "focusAllMatch": true,
+    "restoredAuxFiles": [
+      "attachments",
+      "shall-control-center.db"
+    ],
+    "restoredAuxAbsent": true
+  },
+  "gaps": {
+    "coveredByBackup": [
+      "<dataDir>/shall-control-center.db (all main-DB tables incl. emergency_*)",
+      "<dataDir>/attachments/** regular files"
+    ],
+    "notCoveredByBackup": [
+      {
+        "name": "repair-audit.sqlite",
+        "location": "<dataDir>/repair-audit.sqlite (separate SQLite DB: repair_audit + repair_ledger)",
+        "presentInSource": true,
+        "inPayloadFiles": false,
+        "markerInPayloadFiles": false,
+        "presentAfterRestore": false,
+        "manifestMentionsTable": false,
+        "cause": "shall-backup collects only the main dbPath plus regular files under <dataDir>/attachments; repair-audit.sqlite is neither.",
+        "impact": "After restore the repair audit/ledger history is missing (audit trail, idempotency ledger)."
+      },
+      {
+        "name": "plugin-connections.json",
+        "location": "<dataDir>/plugin-connections.json (0600 JSON metadata store)",
+        "presentInSource": true,
+        "inPayloadFiles": false,
+        "markerInPayloadFiles": false,
+        "presentAfterRestore": false,
+        "cause": "It is a profile dataDir sibling of the DB, not under attachments/. Credentials are in the OS vault and are intentionally not in scope.",
+        "impact": "After restore connection metadata/pending-attempt index disappears; a connected account record can be lost / orphaned."
+      }
+    ],
+    "reading": "GAP (not fixed in this workstream; scripts/backup.mjs + shall-backup only handle main DB + attachments).",
+    "existingDesignStatement": "docs/implementation/BACKUP_RESTORE_EVIDENCE.md already records \"Only SQLite plus regular files under <dataDir>/attachments are backed up; other data-directory files ... are not\".",
+    "followUp": "A future change to shall-backup should add an explicit auxiliary-store allow-list (or move these stores into the main DB) with their own per-file hashes in the encrypted payload; manifest should name included stores. No package code changed by this workstream."
+  },
+  "payloadExclusion": {
+    "payloadKeys": [
+      "dbBase64",
+      "dbSha256",
+      "files",
+      "manifest"
+    ],
+    "payloadFilePaths": [
+      "at_syn_1_synthetic-note.txt"
+    ]
+  },
+  "negative": {
+    "wrongPassphrase": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true
+    },
+    "ciphertextTamper": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true
+    },
+    "headerTamper": {
+      "rejected": true,
+      "error": "not a shall backup archive",
+      "matchedExpectedError": true
+    },
+    "truncatedArchive": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true
+    },
+    "payloadHashMismatch": {
+      "rejected": true,
+      "error": "backup payload hash mismatch",
+      "matchedExpectedError": true
+    },
+    "corruptedDb": {
+      "verifyRejected": false,
+      "restore": {
+        "rejected": true,
+        "error": "file is not a database",
+        "matchedExpectedError": true,
+        "targetCreated": true,
+        "publishedDatabase": false,
+        "targetFiles": [],
+        "leftoverTempFiles": []
+      }
+    },
+    "manifestMigrationMismatch": {
+      "verifyRejected": false,
+      "restore": {
+        "rejected": true,
+        "error": "restored database migration count 64 does not match backup manifest 63",
+        "matchedExpectedError": true,
+        "targetCreated": true,
+        "publishedDatabase": false,
+        "targetFiles": [],
+        "leftoverTempFiles": []
+      }
+    },
+    "payloadHashRestore": {
+      "rejected": true,
+      "error": "backup payload hash mismatch",
+      "matchedExpectedError": true,
+      "targetCreated": false,
+      "publishedDatabase": false,
+      "targetFiles": [],
+      "leftoverTempFiles": []
+    },
+    "cipherRestore": {
+      "rejected": true,
+      "error": "Unsupported state or unable to authenticate data",
+      "matchedExpectedError": true,
+      "targetCreated": false,
+      "publishedDatabase": false,
+      "targetFiles": [],
+      "leftoverTempFiles": []
+    },
+    "originalArchiveUnchanged": true
+  },
+  "preV64": {
+    "migrationCount": 61,
+    "lastMigration": "0061_v6_godot_web_build_target",
+    "migrationFilesFrom": "0001 through 0061 (pre-V6.4)",
+    "verifyOk": true,
+    "manifestMigrations": 61,
+    "restoreMigrations": 61,
+    "restoredIntegrity": "ok",
+    "tablesAtRestore": 144,
+    "hasShallAccounts": false,
+    "hasResourceShares": false,
+    "hasEmergencyStops": false,
+    "tenantStillPresent": "Synthetic pre-V6.4 tenant",
+    "migrationsAfterUpgrade": 64,
+    "tenantAfterUpgrade": "Synthetic pre-V6.4 tenant",
+    "upgradeApplied": [
+      "0062_v64_accounts_identity",
+      "0063_v65_goals",
+      "0064_v64_resource_shares"
+    ]
+  },
+  "failedChecks": [],
+  "checksTotal": 36,
+  "checksPassed": 36,
+  "finishedAt": "2026-12-22T01:06:52.230Z",
+  "durationMs": 1025,
+  "reproduce": [
+    "node --test apps/local-runtime/test/v64-backup-recovery.test.js",
+    "SHALL_V64_BACKUP_RECOVERY_EVIDENCE=1 node --test apps/local-runtime/test/v64-backup-recovery.test.js"
+  ],
+  "limits": [
+    "Synthetic mkdtemp profile only; no live owner DB, no UI, no scheduler, no off-device destination.",
+    "No shall-backup code changed; the roundtrip proves the existing main-DB + attachments contract.",
+    "repair-audit.sqlite and plugin-connections.json are NOT backed up (recorded under gaps, asserted absent).",
+    "Credentials are in the OS keychain/vault and are deliberately out of scope.",
+    "Backup was taken with the source DB closed after WAL checkpoint; no concurrent-write test.",
+    "Other lazily-created main-DB tables (e.g. cloud_connections, reality_receipts) are not exercised by the shared fixture; if present they are part of the main DB snapshot but are not asserted here.",
+    "pre-V6.4 compatibility tested with a synthetic schema at migrations 0001–0061 created by the current migration runner; no historical archive file was available."
+  ]
+}
