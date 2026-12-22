@@ -117,6 +117,9 @@ import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } 
 import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEYS } from './spendingRuntime.js';
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
+// V10 H01/H06/H08 read-only local help backend (SW-324): versioned source →
+// validateHelpBundle → cached in-memory helpCenter index → GET-only owner routes.
+import { createHelpRuntime, registerHelpRoutes } from './helpRuntime.js';
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
 // core (owner-only /api/v1/v7/qualification/* routes; ONE workforce_settings
 // KV row v7.qualification.state.v1 — no migration).
@@ -829,6 +832,10 @@ export function createApp({
   // Optional current-build identifier for tick-time build-change detection.
   // The owner may also declare it on POST .../tick; absent => no build check.
   v7QualificationBuildId = process.env.SHALL_V7_QUALIFICATION_BUILD_ID ?? null,
+  // V10 H01/H06 SW-324: test-only source-path override for the read-only help
+  // runtime. Production and every HTTP request use the module-relative
+  // docs/help/shall-help.v1.json path; request fields are never a path input.
+  helpSourcePath = null,
 } = {}) {
   // V7.1 P0-07 — capture the provenance of the six readiness flags ONCE, at
   // the moment the destructured option values (with their env-var defaults)
@@ -2169,6 +2176,17 @@ export function createApp({
     if (path === '/api/v1/remote-control' || path.startsWith('/api/v1/remote-control/')) {
       if (authIsInstanceOwner(ctx)) return null;
       return authGateDeny(c, 403, 'authz/forbidden', 'remote control is restricted to the instance owner');
+    }
+
+    // ---- V10 H01/H06 read-only local help (SW-324) --------------------------
+    // Static documentation bundled from the repo docs/help source only: no
+    // workspace rows, no writes, no action execution. Every help route is
+    // instance-owner-only and GET/HEAD-only; signed-out callers already got
+    // 401 from the session gate above, and a different signed-in account gets
+    // 403 here for the whole /api/v1/help prefix. Non-read methods fail closed.
+    if (path === '/api/v1/help' || path.startsWith('/api/v1/help/')) {
+      if (read && authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/forbidden', 'help is read-only and restricted to the instance owner');
     }
 
     // ---- V6.4 §9 U04 capture consent (explicit Finder/screenshot preview) ---
@@ -3693,6 +3711,14 @@ export function createApp({
     c.header('referrer-policy', 'no-referrer');
     c.header('permissions-policy', 'camera=(), microphone=(), geolocation=()');
   });
+
+  // V10 H01/H06/H08 SW-324 — read-only local help backend. The source path is
+  // derived inside helpRuntime.js from its own module file (never from a
+  // request); helpSourcePath exists only as an explicit createApp test seam.
+  // Load/index is lazy and cached in memory for this process; there is no TTL
+  // and no file watch. Missing/corrupt source stays structured 503, never a crash.
+  const helpRuntime = createHelpRuntime({ sourcePath: helpSourcePath });
+  registerHelpRoutes(app, helpRuntime);
 
   // V4: the calm Claude-inspired conversation workspace is the primary product.
   // The original dashboard remains reachable at /classic for compatibility.
@@ -15995,6 +16021,7 @@ self.addEventListener('fetch', (e) => {
     v7Boundary,
     v7StopControl,
     v7Qualification,
+    helpRuntime,
     nightShiftExecutor,
     emergencyControl,
     offlineOutbox,
