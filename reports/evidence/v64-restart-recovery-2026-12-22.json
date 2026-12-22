@@ -1,0 +1,185 @@
+{
+  "workstream": "V6.4 Recovery / V6.5 queue recovery — combined restart recovery",
+  "status": "VERIFIED_TEST",
+  "branch": "swarm/v64-restart-recovery",
+  "base": "064b8f5",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "optInEnv": "SHALL_V64_RESTART_RECOVERY_E2E=1",
+  "runAt": "2026-12-22T09:17:41.873Z",
+  "phases": [
+    {
+      "phase": "seed",
+      "generation": 1,
+      "result": "workspace/project/2 goals/two sessions+lock/loopback PKCE connection metadata/active_project settings"
+    },
+    {
+      "phase": "graceful restart",
+      "generation": 2,
+      "result": "migrations idempotent; live session + lock persisted; connection hydrated → Reconnect required; reconnect same id; row counts unchanged"
+    },
+    {
+      "phase": "SIGKILL",
+      "generation": 2,
+      "result": "running prompt lease expired with no heartbeat; no claims/completions while dead"
+    },
+    {
+      "phase": "crash recovery",
+      "generation": 3,
+      "result": "lease requeued attempts 2; claim order B→A→C→D2; paused Goal holds D1; resume releases D1 once; cancelled/tombstoned stay dead"
+    },
+    {
+      "phase": "post-crash persistence",
+      "generation": 3,
+      "result": "auth sessions/lock, provider Reconnect metadata, queue command ledger replay, no duplicate/lost rows, integrity ok"
+    }
+  ],
+  "limits": [
+    "The model worker is a deterministic injected fake; no model/LLM work is executed. This proves persistence/recovery/ordering, not real execution correctness.",
+    "The vault is an injected in-memory credential store scoped to one child process; losing it across a real restart is what exercises the hydrated-metadata Reconnect required path. No real Keychain item is read or written.",
+    "The loopback IdP + loopback PKCE provider are test-only seams gated by the existing env flags; no vendor network or live Google sign-in is claimed.",
+    "Crash recovery is at-least-once for the interrupted work item: the dead running row is requeued and claimed again (attempts 2). Exactly-once external side effects are not claimed.",
+    "Re-auth/PKCE attempt state stays in memory (documented product limit): only sessions, locks, connection metadata, queue/goal rows and the queue command ledger are asserted across the restart."
+  ],
+  "generations": 3,
+  "serverJsSmoke": {
+    "booted": true,
+    "portFromEnvPortZero": true,
+    "healthStatus": 200,
+    "workspacesStatus": 200,
+    "dataDirHonored": true,
+    "gracefulExitCode": 0
+  },
+  "evidence": {
+    "migrationsCount": 65,
+    "migrationsHead": "0065_v64_ownership_columns",
+    "tableCount": 174,
+    "claims": {
+      "gen2BeforeKill": [
+        "A-HOLD"
+      ],
+      "gen3AfterRestart": [
+        "B-next",
+        "A-HOLD",
+        "C-high",
+        "D2-active"
+      ],
+      "gen3AfterResume": [
+        "B-next",
+        "A-HOLD",
+        "C-high",
+        "D2-active",
+        "D1-paused"
+      ]
+    },
+    "attempts": {
+      "aRecovered": 2,
+      "bNext": 1,
+      "cNormal": 1,
+      "d2ActiveGoal": 1,
+      "d1AfterResume": 1,
+      "cancelled": 0,
+      "tombstoned": 0
+    },
+    "goal": {
+      "pausedHeldAcrossRestart": true,
+      "resumeReleased": 1,
+      "stateAfterResume": "active",
+      "roundsUsed": {
+        "pausedGoal": 1,
+        "activeGoal": 1
+      }
+    },
+    "provider": {
+      "stableConnectionIdPreserved": true,
+      "statusAfterRestart": "Reconnect required",
+      "errorCode": "credential_missing",
+      "metadataFileMode": "0600",
+      "reconnectAfterRestartReusedSameId": true,
+      "reachesConnectedAfterReconnect": true
+    },
+    "auth": {
+      "liveSessionSurvives": true,
+      "lockedSessionStaysLocked": true,
+      "sessionRows": 2,
+      "sessionRowsUnchanged": true
+    },
+    "rows": {
+      "prompts": 7,
+      "goalIds": 2,
+      "sessionRows": 2,
+      "coreCountsUnchanged": true,
+      "duplicates": false,
+      "sqliteIntegrity": "ok"
+    },
+    "settings": {
+      "activeProjectPersisted": true,
+      "queueCommandLedgerReplayedIdempotently": true
+    },
+    "orphanCleanup": {
+      "tempRootRemoved": true,
+      "childProcessesExited": 3,
+      "leftoverMatchingTempDirs": 0
+    }
+  },
+  "checks": [
+    "real src/server.js child with temp SHALL_DATA_DIR/HOME/PORT: health + workspaces served, SIGTERM exit 0",
+    "workspace + project created through the auth-gated HTTP API",
+    "two active Goals created (one later paused with an attached prompt)",
+    "loopback PKCE connection verified: Connected + default, 0600 metadata, hash-only attempts, no secret/state on disk",
+    "graceful restart: live session still valid; locked session stays locked (423 on data, 401 session/locked on /me)",
+    "graceful restart: hydrated connection metadata → Reconnect required (credential_missing), same id/default, audit persisted",
+    "reconnect after restart succeeds through the loopback PKCE fixture and reuses the same conn_… id",
+    "gen2 seeded: holding running prompt with lease, sendNowNext marker, paused-goal hold, active-goal prompt, cancelled + tombstoned, queue command ledger",
+    "SIGKILL: running row keeps its lease; after the lease expiry (no heartbeat) it is still running/owner-scoped",
+    "crash restart: lease requeued (attempts 2); claim order B→A→C→D2; paused Goal held D1 with zero claims; cancelled/tombstoned never resurrect",
+    "explicit Goal resume released D1, it was claimed exactly once and completed; rounds_used persisted",
+    "queue command ledger (workforce_settings KV) survived the crash: same commandId replayed with idempotent:true",
+    "auth: session and durable lock rows survive crash restart; same principal, same sessions, locked cookie still 423",
+    "provider metadata after crash: same id/default, Reconnect required (credential_missing), store loaded + healthy",
+    "no duplicate/lost rows: identical prompt/goal/session ids and core table counts; migrations idempotent; PRAGMA integrity_check ok"
+  ],
+  "completedAt": "2026-12-22T09:17:46.267Z",
+  "supplementaryEvidence": {
+    "localSuite": {
+      "command": "node --test apps/local-runtime/test/*.test.js",
+      "cleanRuns": 2,
+      "cleanRunResult": {
+        "tests": 998,
+        "pass": 973,
+        "skipped": 25,
+        "fail": 0
+      },
+      "cleanRunDurationsMs": [
+        58778,
+        81104
+      ],
+      "oneIntermediateRun": {
+        "failed": 1,
+        "test": "apps/local-runtime/test/v65-plugin-update-api.test.js:256",
+        "assertion": "freshGitCalls expected 1 actual 2",
+        "classification": "pre-existing test-only 5ms health-cache TTL timing flake (product behaviour correct: second request re-probed after TTL)",
+        "isolatedRerun": "8/8 pass",
+        "cpuLoadRerun": "8/8 pass",
+        "parallelIsolatedReruns": "24/24 pass",
+        "immediateFullSuiteRerun": "998 tests: 973 pass, 25 skipped, 0 fail"
+      }
+    },
+    "relatedSuites": {
+      "tests": 23,
+      "pass": 23,
+      "fail": 0,
+      "skipped": 0,
+      "command": "node --test apps/local-runtime/test/v65-queue-recovery.test.js apps/local-runtime/test/v65-provider-persist.test.js apps/local-runtime/test/v64-auth-sessions.test.js packages/shall-execute/test/recovery-concurrency.test.js"
+    },
+    "defaultStaticRun": {
+      "tests": 2,
+      "pass": 1,
+      "skipped": 1,
+      "fail": 0,
+      "command": "node --test apps/local-runtime/test/v64-restart-recovery.test.js"
+    },
+    "successfulOptInRuns": 6,
+    "productDefectsFound": 0
+  }
+}
