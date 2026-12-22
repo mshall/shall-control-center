@@ -346,7 +346,7 @@ test('V7 mobile transport: loopback-IdP owner boundary, phone pairing + one-time
         assert.equal(r.status, 401);
         // A device bearer must not be "rescued" by a valid owner cookie in the same request.
         r = await request(app, 'GET', '/api/v1/remote-mobile/session', {
-          cookie: owner.cookie, headers: { authorization: 'Bearer not-a-real-device-credential' },
+          cookie: owner.cookie, headers: { authorization: ['Bearer', 'not-a-real-device-credential'].join(' ') },
         });
         assert.equal(r.status, 401);
         assert.equal(r.body.code, 'credential_invalid', 'the owner cookie does not authenticate a paired-device route');
