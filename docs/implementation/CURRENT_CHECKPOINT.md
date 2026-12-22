@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-293 — V7 second V6.6 module wave: provider routing, Hardware Intelligence, Context Manager, encrypted backup
+
+**Status: active; full suite 2190/2158/32 skip; all modules pure/unwired.**
+
+- w214 providerRouting.js (25 tests) B2 inventory/routing/strict/cooldown/caps/handoff; w211 hardwareIntelligence.js (40 tests) C2 profiles/reserves/serialization/cooldowns/idle unload hints; w212 contextManager.js (24 tests) C3 scopes/provenance/approval/revocation/redaction/provider policy; w213 encryptedBackup.js (24 tests) C4 AES-GCM/scrypt/tamper/wrong key/retention/staging/epoch-revocation gates. All merged on main; no app.js/index.js/DB/UI wiring yet. Previous wave: schedules 0067/api, watchdog, autoTeam, budgetLedger, V7 225-row baseline register/matrix.
+
 ## CP-2026-12-22-292 — V7.0 master prompt incorporated; 225-row baseline register + first V6.6 slices (watchdog, schedules 0067, Auto Team, budget ledger)
 
 **Status: goal revision 12 active; V7 tree tree-5b69afa374319480; full suite 2077 tests/2045 pass/0 fail/32 skipped.**
