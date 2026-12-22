@@ -1,5 +1,14 @@
 # Current Checkpoint
 
+## CP-2026-12-22-248 — Round 50: isolation families, a11y matrix, backup auxiliaries, final DMG; 1592 tests
+
+**Status: goal round 50; V6.5/V6.4 active; 5/40 live verified; real Google unverified; pinned Dock manual.**
+
+- Merged w104 (`8859ae8`): principal ACL gates across conversations search/lists, artifacts/attachments, game studio, approvals, backlog/queue, knowledge/context search, costs/exports, devices, events; 10 tests; list/visibility filter-before-count; session actors; remaining owner-only families + reasons documented; A09 not addressed (HTTP ACL only).
+- Merged w105 (`4e35c25`): real Chromium 7 viewports × light/dark × en/ar =28/28, 524 Tab stops named/focus-visible, 1140 contrast checks 0 fail, 56 modal trap/restore/Escape, Tools/Sharing checks; fixed 6 real defects (closed mobile sidebar tabbable, select keys/tab roving, heading order, mobile rail hide, palette aria-label, sharing tablist roving/focus async); 19 screenshots; opt-in test 1/1 pass in main; automated only, not VoiceOver/WKWebView.
+- Merged w106 follow-up: backup includes repair-audit.sqlite and plugin-connections.json safe metadata with manifest verify + byte-identical restore + fail-closed tamper/unsafe; old archives compatible; 42 backup tests. Merged w107 final DMG evidence at 816cf38 (Stable sha 6835474f…, Dev 5cdf448e…; manifests/64 migrations/ad-hoc).
+- Full suite **1592 tests, 1579 pass, 0 fail, 13 skipped**. No active workers.
+
 ## CP-2026-12-22-247 — Latest main installed on both channels; remaining gates external/manual; 1573 tests
 
 **Status: goal round 49; core implementation green; goal blocked on owner/external inputs for actual completion.**
