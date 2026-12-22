@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-304 — Final V7 wave: DMG + Windows rebuild + all 40 opt-in gates green at 4ff938a
+
+**Status: active; candidate_with_limitations NOT Ready; full core suite 2389/2347/0/42; npm test 2402/2360/0/42; no workers.**
+
+- w240 merged (bb6f1e2/45669bf): final V7 DMG at 4ff938a Stable 107,224,513 B sha fc29d09c…, Dev 107,224,210 B sha e229bb0c…; 1470 files/30 symlinks/67 migrations head 0067; white icon hash d2e0451c…; manifests/attach/ad-hoc; default 34/32/2 + 20/20 changed scope; no GUI/live exact artifacts. w241 merged (f6f5ea7/2633680): Windows clean rebuild from 4ff938a Stable ZIP sha 9fa159c9… 46,728,346B, Dev 5477f56f… 46,742,447B; 1755 entries; builder verify/manifest/checksum/PowerShell parse/static content latest V7 verified; artifacts copied artifacts/windows; Windows runtime execution UNVERIFIED. w242 merged (7975ef3): 40 opt-in gates + probe 41/41 exit0, 88/88 tests, 228 screenshots, 39 evidence JSON, 0 report writes, 0 flips vs r93; default npm test 2402/2360/0/42; includes Settings UX/models/V7 controls/data/mission/approvals/schedules/remote/routing UIs, perf targets met (warm p95 36.2ms, cold p95 113.5ms, stop p95 2.56ms), stress, overnight 10/10 row4 real local 88-char, real-model-queue, model-release qwen only cleanup /api/ps[], Windows package full build gate; Windows real runtime still unverified; 14-day qualification 0 days; live plugins 5/40; real Google/vendor creds/CUA/Developer ID owner-gated. No workers.
+
 ## CP-2026-12-22-303 — Perf targets measured, Routing/Auto Team UI, register + bilingual handover; 2389 tests
 
 **Status: active; full suite 2389/2347/0/42; no workers.**
