@@ -676,6 +676,14 @@ export function createApp({
   v7WatchdogTickMs = Number(process.env.SHALL_V7_WATCHDOG_TICK_MS ?? 5000),
   v7BudgetTimezone = process.env.SHALL_V7_BUDGET_TIMEZONE ?? 'UTC',
   v7BudgetCurrency = process.env.SHALL_V7_BUDGET_CURRENCY ?? 'USD',
+  // V7 claim-time enforcement (C1 budget / C2 hardware / B4 escalation hold).
+  // Opt-in, DEFAULT OFF so legacy/default scheduling is unchanged. See
+  // docs/implementation/workstreams/v7-runtime-enforcement.md.
+  v7HardwareEnforcement = process.env.SHALL_V7_HARDWARE_ENFORCEMENT === '1',
+  v7BudgetEnforcement = process.env.SHALL_V7_BUDGET_ENFORCEMENT === '1',
+  v7WatchdogAdmissionBlock = process.env.SHALL_V7_WATCHDOG_ADMISSION_BLOCK === '1',
+  v7PromptCostEstimator = null,
+  v7PromptCostActual = null,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -6164,6 +6172,14 @@ export function createApp({
       }
       if (queueTombstonePresent(run)) return [{ code: 'prompt_deleted', message: 'prompt was deleted from the queue (tombstoned)' }];
       if (run.cancel_requested) reasons.push({ code: 'cancel_requested', message: 'prompt is flagged for cancellation' });
+      const budgetHold = promptMeta(run).v7BudgetHold;
+      if (budgetHold && typeof budgetHold === 'object') {
+        reasons.push({
+          code: typeof budgetHold.code === 'string' ? budgetHold.code : 'budget_blocked',
+          message: typeof budgetHold.message === 'string' ? budgetHold.message : 'budget enforcement holds this prompt',
+          budgetHold: true, since: budgetHold.at ?? null,
+        });
+      }
       if (!['queued', 'waiting'].includes(run.status)) {
         reasons.push({ code: 'prompt_not_queued', message: `prompt status ${run.status} cannot be dispatched`, status: run.status });
         return dedupeBlockers(reasons);
@@ -6376,6 +6392,25 @@ export function createApp({
       pushStep(run.id, 'Goal gate', `dispatch held: ${blockers.map((blocker) => blocker.code).join(', ')}`.slice(0, 1000));
       return { status: 'waiting', error: `dispatch blocked: ${blockers.map((blocker) => blocker.code).join(', ')}` };
     }
+    // V7 B4 (opt-in): a watchdog escalation blocks ONLY admission — never a
+    // kill, cancel or reassignment. The owner can acknowledge it explicitly.
+    let v7WatchdogGate = null;
+    try { v7WatchdogGate = v7Runtime?.watchdogAdmissionDecision?.(restored.id) ?? null; } catch { v7WatchdogGate = null; }
+    if (v7WatchdogGate && v7WatchdogGate.blocked === true) {
+      pushStep(run.id, 'Watchdog admission', `blocked: ${v7WatchdogGate.code} · ${v7WatchdogGate.reason ?? 'escalated'}`.slice(0, 1000));
+      return { status: 'blocked', error: `watchdog admission blocked: ${v7WatchdogGate.reason ?? v7WatchdogGate.code}`, code: 'v7/watchdog-escalation' };
+    }
+    // V7 C1 (opt-in): reserve a bounded cost estimate atomically before a goal
+    // dispatch round is consumed or any prompt/model dispatch starts. A denial
+    // returns the prompt to waiting with a durable budget hold marker.
+    let v7BudgetGate = null;
+    try { v7BudgetGate = v7Runtime?.reservePromptBudget?.(restored) ?? null; } catch (error) {
+      v7BudgetGate = { allowed: false, code: 'budget_gate_error', reason: error?.message ?? String(error) };
+    }
+    if (v7BudgetGate && v7BudgetGate.allowed === false) {
+      v7HoldPromptForBudget(restored, v7BudgetGate);
+      return { status: 'waiting', error: `budget hold: ${v7BudgetGate.code ?? 'budget_blocked'} — ${v7BudgetGate.reason ?? ''}`.slice(0, 1000) };
+    }
     for (const attachment of goalAttachmentRowsForPrompt(restored)) {
       try {
         const kind = Number(restored.attempts ?? 0) > 1 ? 'retry' : (restored.scheduled_for ? 'scheduled' : 'dispatch');
@@ -6385,12 +6420,29 @@ export function createApp({
         if (!(error instanceof GoalError) && error?.name !== 'GoalError') throw error;
         const reasons = (Array.isArray(error.details?.reasons) ? error.details.reasons : [{ code: error.code, message: error.message }])
           .map((reason) => ({ ...reason, goalId: attachment.goal_id }));
+        try { v7Runtime?.releasePromptBudget?.(restored.id, { reason: 'goal dispatch gate blocked after the budget reservation' }); } catch { /* the outcome path also settles */ }
         holdMetadataForBlockers(restored, reasons);
         pushStep(run.id, 'Goal gate', `dispatch blocked: ${reasons.map((reason) => reason.code).join(', ')}`.slice(0, 1000));
         return { status: 'waiting', error: `goal dispatch blocked: ${error.message}` };
       }
     }
-    const outcome = await innerWorker({ ...restored }, ctx);
+    let outcome;
+    try {
+      outcome = await innerWorker({ ...restored }, ctx);
+    } catch (error) {
+      // A thrown worker is a failed dispatch: release the hold (no invented
+      // usage) before the scheduler records its failed outcome.
+      try {
+        v7Runtime?.finalizePromptBudget?.(restored.id, {
+          status: 'failed', error: error?.message ?? String(error), code: error?.code,
+        }, { aborted: Boolean(ctx?.signal?.aborted), shutdown: ctx?.signal?.reason === 'shutdown' });
+      } catch { /* never mask the worker error */ }
+      throw error;
+    }
+    // V7 C1: settle the reservation (reconcile or release) from the real outcome.
+    try { v7Runtime?.finalizePromptBudget?.(restored.id, outcome, {
+      aborted: Boolean(ctx?.signal?.aborted), shutdown: ctx?.signal?.reason === 'shutdown',
+    }); } catch { /* bookkeeping must never change the outcome */ }
     // V7 B4: record the terminal outcome (success or bounded failure signature)
     // with a truthful side-effect state. Nothing here acts on the decision.
     try { v7Runtime?.observePromptOutcome?.(restored.id, outcome); } catch { /* observation must never change the outcome */ }
@@ -6462,7 +6514,130 @@ export function createApp({
     watchdogPolicy: v7WatchdogPolicy,
     budgetTimezone: v7BudgetTimezone,
     budgetCurrency: v7BudgetCurrency,
+    hardwareEnforcement: v7HardwareEnforcement === true,
+    budgetEnforcement: v7BudgetEnforcement === true,
+    watchdogAdmissionBlock: v7WatchdogAdmissionBlock === true,
+    promptCostEstimator: typeof v7PromptCostEstimator === 'function' ? v7PromptCostEstimator : null,
+    promptCostActual: typeof v7PromptCostActual === 'function' ? v7PromptCostActual : null,
   });
+
+  // =========================================================================
+  // V7 claim-time enforcement (opt-in, DEFAULT OFF).
+  //   - hardware: cap new claims at min(configured concurrency,
+  //     hardware limits.maxConcurrency); missing facts fail safe to 0 claims;
+  //   - budget: reserve/reconcile/release a bounded cost estimate per prompt
+  //     through the existing v7 budget ledger before any prompt/model dispatch;
+  //   - watchdog: advisory only; an escalated run is admission-blocked (never
+  //     killed or reassigned) only when SHALL_V7_WATCHDOG_ADMISSION_BLOCK=1.
+  // The scheduler itself is untouched: a gated tick temporarily lowers its
+  // public concurrency field for the duration of one synchronous tick, and a
+  // budget denial turns the claimed row into a durable `waiting` hold that is
+  // re-queued once a pure preflight allows it again.
+  // =========================================================================
+  const v7HardwareEnforcementOn = v7HardwareEnforcement === true;
+  const v7BudgetEnforcementOn = v7BudgetEnforcement === true;
+  const v7WatchdogAdmissionOn = v7WatchdogAdmissionBlock === true;
+
+  const v7HoldPromptForBudget = (run, decision) => {
+    const meta = promptMeta(run);
+    meta.v7BudgetHold = {
+      at: queueNowIso(),
+      code: typeof decision?.code === 'string' ? decision.code : 'budget_blocked',
+      message: String(decision?.reason ?? 'a configured budget limit blocks dispatch').slice(0, 500),
+      source: decision?.source ?? null,
+      metric: decision?.metric ?? null,
+    };
+    db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(meta), queueNowIso(), run.id);
+    pushStep(run.id, 'Budget hold', `${meta.v7BudgetHold.code}: ${meta.v7BudgetHold.message}`.slice(0, 1000));
+  };
+
+  const v7ReleaseBudgetHeldPrompts = () => {
+    if (!v7BudgetEnforcementOn) return 0;
+    let rows;
+    try { rows = db.prepare("SELECT * FROM prompt_runs WHERE status = 'waiting' ORDER BY rowid ASC").all(); } catch { return 0; }
+    let released = 0;
+    for (const row of rows) {
+      const meta = promptMeta(row);
+      if (!meta.v7BudgetHold) continue;
+      const nextMeta = { ...meta };
+      delete nextMeta.v7BudgetHold;
+      const trial = { ...row, status: 'queued', metadata_json: promptMetaJson(nextMeta) };
+      let blockers;
+      try { blockers = promptDispatchBlockers(trial); } catch { continue; }
+      if (blockers.length) continue;
+      let gate;
+      try { gate = v7Runtime.preflightPromptBudget(trial); } catch { continue; }
+      if (!gate?.allowed) continue;
+      const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
+          WHERE id = ? AND status = 'waiting' AND lease_owner IS NULL`)
+        .run(promptMetaJson(nextMeta), queueNowIso(), row.id);
+      if (Number(changed.changes ?? 0) === 1) {
+        released += 1;
+        pushStep(row.id, 'Budget released', `budget gate allows dispatch again (${gate.reason ?? gate.code ?? 'allowed'})`.slice(0, 1000));
+      }
+    }
+    return released;
+  };
+
+  if (v7HardwareEnforcementOn || v7BudgetEnforcementOn || v7WatchdogAdmissionOn) {
+    const v7OriginalSchedulerTick = scheduler.tick;
+    let v7TickRetryTimer = null;
+    const v7ScheduleGateRetry = () => {
+      if (v7TickRetryTimer || !scheduler.started || scheduler.stopping) return;
+      v7TickRetryTimer = setTimeout(() => {
+        v7TickRetryTimer = null;
+        try { scheduler.tick(); } catch { /* the next poll retries */ }
+      }, Math.max(10, Number(scheduler.pollMs ?? 500) || 500));
+      v7TickRetryTimer.unref?.();
+    };
+    scheduler.tick = function v7EnforcedSchedulerTick(...args) {
+      if (v7BudgetEnforcementOn) {
+        try { v7ReleaseBudgetHeldPrompts(); } catch { /* promotion retries on the next tick */ }
+        try { v7Runtime?.sweepPromptBudgetHolds?.(); } catch { /* sweep retries on the next tick */ }
+      }
+      if (v7HardwareEnforcementOn) {
+        let queued = 0;
+        try {
+          queued = Number(db.prepare("SELECT COUNT(*) AS c FROM prompt_runs WHERE status = 'queued' AND cancel_requested = 0 AND lease_owner IS NULL").get()?.c ?? 0);
+        } catch { queued = 0; }
+        // Only spend a hardware evaluation when a claim is actually possible.
+        if (queued > 0 && this.active.size < this.concurrency) {
+          let gate = null;
+          try { gate = v7Runtime?.hardwareAdmissionDecision?.(); } catch { gate = null; }
+          const cap = gate && Number.isFinite(gate.cap) ? Math.max(0, Math.trunc(gate.cap)) : 0;
+          if (!gate || gate.allowed !== true || cap <= 0) {
+            v7ScheduleGateRetry();
+            return;
+          }
+          const configured = this.concurrency;
+          if (cap < configured) {
+            this.concurrency = cap;
+            try { return v7OriginalSchedulerTick.apply(this, args); }
+            finally { this.concurrency = configured; }
+          }
+        }
+      }
+      return v7OriginalSchedulerTick.apply(this, args);
+    };
+
+    // Promote budget-held prompts after any budget mutation (route handlers
+    // resolve a hold without waiting for the next scheduler poll).
+    if (v7BudgetEnforcementOn && v7Runtime?.budget) {
+      for (const name of ['setLimit', 'removeLimit', 'setUnattendedProfile', 'grantBillingPermission', 'revokeBillingPermission', 'reserve', 'reconcile', 'release', 'quarantineExpired', 'resolveUnknown']) {
+        const original = v7Runtime.budget[name];
+        if (typeof original !== 'function') continue;
+        v7Runtime.budget[name] = (...bargs) => {
+          const result = original(...bargs);
+          try { if (v7ReleaseBudgetHeldPrompts() > 0) scheduler.kick(); } catch { /* promotion retries on the next tick */ }
+          return result;
+        };
+      }
+    }
+    if (v7BudgetEnforcementOn) {
+      try { v7Runtime?.sweepPromptBudgetHolds?.(); } catch { /* retried on the next tick */ }
+      try { v7ReleaseBudgetHeldPrompts(); } catch { /* retried on the next tick */ }
+    }
+  }
 
   const v7JsonBody = async (c) => {
     const raw = await c.req.text().catch(() => '');
@@ -6493,6 +6668,13 @@ export function createApp({
 
   app.get('/api/v1/v7/status', (c) => {
     try { return c.json(v7Runtime.status()); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+
+  // Owner-only enforcement diagnostics: the opt-in flags, the latest hardware
+  // claim-admission gate (cap + reasons), per-prompt reservation records,
+  // budget-held prompt ids and advisory watchdog escalations. Read-only.
+  app.get('/api/v1/v7/enforcement', (c) => {
+    try { return c.json({ enforcement: v7Runtime.enforcementStatus() }); } catch (error) { return v7ErrorResponse(c, error); }
   });
 
   // ---- C1 budget ledger routes ---------------------------------------------
@@ -6612,6 +6794,12 @@ export function createApp({
   });
   app.post('/api/v1/v7/watchdog/observe-active', (c) => {
     try { return c.json({ results: v7Runtime.observeActivePromptRuns() }); } catch (error) { return v7ErrorResponse(c, error); }
+  });
+  // Owner acknowledgement of an advisory watchdog escalation for one prompt
+  // run. It only lets that run be admitted again (a blocked run still needs
+  // the existing owner retry operation); it never kills/reassigns anything.
+  app.post('/api/v1/v7/watchdog/prompt-runs/:id/ack-escalation', (c) => {
+    try { return c.json({ acknowledgement: v7Runtime.acknowledgeWatchdogEscalation(c.req.param('id')) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
 
   // ---- C2 hardware intelligence routes (advisory only) ---------------------
