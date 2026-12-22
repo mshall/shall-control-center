@@ -1,0 +1,726 @@
+{
+  "kind": "v64-switch-live-e2e",
+  "startedAt": "2026-12-22T04:09:00.551Z",
+  "finishedAt": "2026-12-22T04:09:13.248Z",
+  "ok": true,
+  "branch": "swarm/v64-switch-e2e",
+  "base": "01b6711",
+  "browser": {
+    "engine": "chromium",
+    "headless": true,
+    "version": "161.0.8219.4"
+  },
+  "runtime": {
+    "port": 52305,
+    "db": "temp SQLite file (real migrations)",
+    "dataDirIsTemp": true,
+    "authConfigured": true,
+    "scheduler": {
+      "concurrency": 2,
+      "perProjectConcurrency": 1,
+      "pollMs": 20,
+      "leaseMs": 30000,
+      "heartbeatMs": 5000,
+      "monitorMs": 10
+    },
+    "workerSeam": "createApp({ scheduler: { worker } }) — real DurablePromptScheduler + real Goal-aware wrapper; the inner worker waits on a deterministic blocking gate (no model/provider/tool/network call)"
+  },
+  "identityProvider": "gated loopback test IdP (SHALL_TEST_ONLY_IDP=1, SHALL_AUTH_TEST_IDP=1, SHALL_AUTH_TEST_DATA=1) — real Google never contacted; the browser context route only appends ?test_user=<index> to the real authorization URL to pick the loopback test account (no response is faked)",
+  "accounts": {
+    "ownerA": {
+      "name": "Amira Switch Owner",
+      "email": "w129-switch-a@example.invalid",
+      "subject": "google-sub-w129-switch-a"
+    },
+    "otherB": {
+      "name": "Bilal Switch Other",
+      "email": "w129-switch-b@example.invalid",
+      "subject": "google-sub-w129-switch-b"
+    }
+  },
+  "fixture": {
+    "ownerA": {
+      "workspaceId": "w_4076ca19bd446796",
+      "projectId": "p_daf50e58",
+      "goalId": "goal_c9313fb0daa42654e3",
+      "actionItemId": "act_7b7914d3-b04",
+      "conversationId": "conv_63f648e5-e23",
+      "runningPromptId": "pr_4e2dd20e",
+      "queuedPromptId": "pr_a5c1d7b5"
+    },
+    "otherB": {
+      "workspaceId": "w_w129_switch_other",
+      "projectId": "p_w129_switch_other",
+      "goalId": "goal_e086f471b716e8f8d6",
+      "conversationId": "conv_6f9f7a48-cc0",
+      "promptId": "pr_8ba3a0cc"
+    }
+  },
+  "checks": {
+    "signInOwnerUI": {
+      "via": "landing Sign in with Google → POST start → loopback IdP → callback → /v3; /me verified owner email",
+      "accountButton": "Amira Switch Owner Google · signed in ⌃",
+      "sessionCookieHttpOnly": true,
+      "sessionIdTail": "cdd276c4"
+    },
+    "ownerAState": {
+      "projectId": "p_daf50e58",
+      "goalId": "goal_c9313fb0daa42654e3",
+      "actionItemId": "act_7b7914d3-b04",
+      "conversationId": "conv_63f648e5-e23",
+      "runningPromptId": "pr_4e2dd20e",
+      "queuedPromptId": "pr_a5c1d7b5",
+      "runningRow": {
+        "status": "running",
+        "leaseOwnerIsScheduler": true,
+        "initiatingUserId": "u_e222df05972de953",
+        "startedAt": true
+      },
+      "workerStarted": [
+        "pr_4e2dd20e"
+      ],
+      "queueTray": "1 running · 1 queued",
+      "queueRows": [
+        {
+          "id": "pr_4e2dd20e",
+          "status": "running",
+          "title": "W129-A RUNNING: hold the real scheduler worker gate for account A."
+        },
+        {
+          "id": "pr_a5c1d7b5",
+          "status": "queued",
+          "title": "W129-A QUEUED — stays in the owner queue"
+        }
+      ],
+      "goalStrips": [
+        "W129-A GOAL — owner A only",
+        "W129-A GOAL — owner A only",
+        "W129-A GOAL — owner A only"
+      ],
+      "sidebarCounts": {
+        "work:goals": "1",
+        "work:queue": "2",
+        "work:needsAction": "1"
+      },
+      "draftSaved": [
+        "shall.v3.draft.p_daf50e58.conv_63f648e5-e23.chat"
+      ],
+      "accountButton": "Amira Switch OwnerGoogle · signed in⌃"
+    },
+    "signOutClearsA": {
+      "logoutStatus": 200,
+      "logoutBodyFields": {
+        "status": 200,
+        "ok": true,
+        "signedIn": false,
+        "scope": null,
+        "everywhere": null
+      },
+      "landingVisible": true,
+      "url": "/v3",
+      "inputCleared": true,
+      "draftsAfterSignOut": [],
+      "markersLeftVisible": [],
+      "hiddenDomResidualAfterSignOut": {
+        "markers": [
+          "W129 OWNER A PROJECT (account-only)"
+        ],
+        "host": true,
+        "selector": ".shall-pd-tools-restriction-text (inside #v3-tools-picker)",
+        "text": "Restricted: Workspace: Default · Project: W129 OWNER A PROJECT (account-only) · Agent: Any agent.",
+        "namesOldProject": true,
+        "renderedRects": 0,
+        "bodyInnerTextIncludesProject": false,
+        "composerHidden": true
+      },
+      "projectMirror": null,
+      "workspaceMirror": null,
+      "accountButton": "Sign inNot signed in⌃"
+    },
+    "lateResponseAfterSignOut": {
+      "upstreamStatus": 200,
+      "bytes": 2618,
+      "messageCount": 1,
+      "containedRunningPromptText": true,
+      "containedQueuedPromptText": false,
+      "deliveredAfter": "real sign-out boundary (POST /api/v1/auth/logout 200 → signed-out landing)",
+      "landingStillVisible": true,
+      "aMarkersInVisibleDomAfterRelease": [],
+      "aMarkersInStorageAfterRelease": [],
+      "htmlResidualMarkersUnchangedFromSignOut": [
+        "W129 OWNER A PROJECT (account-only)"
+      ],
+      "visibleViewTextAfterRelease": "PRIVATE WORKSPACE Sign in to open your workspace Shall keeps each person's work separate. Sign in with your verified Google account to open only your own projects, conversations and results. Sign in w",
+      "draftRestored": false
+    },
+    "signInOtherB": {
+      "via": "signed-out landing Sign in with Google → loopback IdP test_user=1 → callback → /v3",
+      "email": "w129-switch-b@example.invalid",
+      "subject": "google-sub-w129-switch-b",
+      "accountButton": "Bilal Switch OtherGoogle · signed in⌃",
+      "projectOptions": [
+        {
+          "value": "",
+          "text": "All projects"
+        },
+        {
+          "value": "p_w129_switch_other",
+          "text": "W129 OTHER B PROJECT (account-only)"
+        }
+      ],
+      "sidebarCounts": {},
+      "aMarkersOnBLanding": [],
+      "sessionHintIsB": true
+    },
+    "serverIsolation": {
+      "bSessionEmail": "w129-switch-b@example.invalid",
+      "deniedRequests": [
+        {
+          "path": "/api/v1/prompts?projectId=…&limit=…",
+          "status": 404,
+          "code": "authz/not-found",
+          "bodyBytes": 120,
+          "leakedAMarkers": []
+        },
+        {
+          "path": "/api/v1/goals?projectId=…",
+          "status": 404,
+          "code": "authz/not-found",
+          "bodyBytes": 120,
+          "leakedAMarkers": []
+        },
+        {
+          "path": "/api/v1/conversations?projectId=…",
+          "status": 404,
+          "code": "authz/not-found",
+          "bodyBytes": 120,
+          "leakedAMarkers": []
+        },
+        {
+          "path": "/api/v1/conversations/conv_63f648e5-e23/messages?projectId=…",
+          "status": 404,
+          "code": "authz/not-found",
+          "bodyBytes": 137,
+          "leakedAMarkers": []
+        },
+        {
+          "path": "/api/v1/projects/p_daf50e58",
+          "status": 404,
+          "code": "authz/not-found",
+          "bodyBytes": 120,
+          "leakedAMarkers": []
+        },
+        {
+          "path": "/api/v1/projects?workspaceId=…",
+          "status": 404,
+          "code": "authz/not-found",
+          "bodyBytes": 132,
+          "leakedAMarkers": []
+        },
+        {
+          "path": "/api/v1/inbox?status=…&projectId=…",
+          "status": 403,
+          "code": "authz/route-not-wired",
+          "bodyBytes": 132,
+          "leakedAMarkers": []
+        }
+      ],
+      "deniedMutation": {
+        "path": "/api/v1/prompts",
+        "status": 404,
+        "code": "authz/not-found",
+        "crossAccountRowsInserted": 0
+      },
+      "bWorkspaceIds": [
+        "w_w129_switch_other"
+      ],
+      "bProjectIds": [
+        "p_w129_switch_other"
+      ]
+    },
+    "bOwnData": {
+      "noAMarkers": [],
+      "goalStrip": [
+        "W129-B GOAL — other B only",
+        "W129-B GOAL — other B only",
+        "W129-B GOAL — other B only"
+      ],
+      "queueRows": [
+        {
+          "id": "pr_8ba3a0cc",
+          "status": "running",
+          "title": "W129-B RUNNING: a B prompt in B own project."
+        }
+      ],
+      "queueTray": "1 running · 0 queued",
+      "bubbles": [
+        "W129-B RUNNING: a B prompt in B own project."
+      ],
+      "sidebarCounts": {
+        "work:goals": "1",
+        "work:queue": "1"
+      },
+      "projectOptions": [
+        {
+          "value": "",
+          "text": "All projects"
+        },
+        {
+          "value": "p_w129_switch_other",
+          "text": "W129 OTHER B PROJECT (account-only)"
+        }
+      ],
+      "draftSaved": [
+        "shall.v3.draft.p_w129_switch_other.conv_6f9f7a48-cc0.chat"
+      ],
+      "badgeNeedsAction": null,
+      "bGoalId": "goal_e086f471b716e8f8d6",
+      "bPromptId": "pr_8ba3a0cc",
+      "bConversationId": "conv_6f9f7a48-cc0"
+    },
+    "jobContinuesServerSide": {
+      "whileBSignedIn": {
+        "status": "running",
+        "leaseOwner": "worker_93053_fd2fcd63",
+        "leaseOwnerIsScheduler": true,
+        "initiatingUserId": "u_e222df05972de953",
+        "projectId": "p_daf50e58",
+        "workerStartedOnce": true,
+        "gateStillHeld": true,
+        "bPromptStatus": "running",
+        "aQueuedStatus": "queued"
+      },
+      "afterGateRelease": {
+        "status": "completed",
+        "outputText": "deterministic switch E2E worker completion for pr_4e2dd20e",
+        "leaseOwnerCleared": true,
+        "completedAt": "2026-12-22T04:09:08.565Z"
+      },
+      "completedWhileBSignedIn": true,
+      "aQueuedPromptClaimedAfterLaneFreed": true,
+      "bPageAfterACompletion": {
+        "aMarkers": [],
+        "bubbles": [
+          "W129-B RUNNING: a B prompt in B own project."
+        ],
+        "queueRows": [
+          {
+            "id": "pr_8ba3a0cc",
+            "status": "running",
+            "title": "W129-B RUNNING: a B prompt in B own project."
+          }
+        ]
+      }
+    },
+    "twoSimultaneousSessions": {
+      "via": "second browser context with the API-created real A session cookie (same start→loopback IdP→callback flow)",
+      "aSeesRunningPrompt": true,
+      "aSeesOwnBadge": "1",
+      "aQueueRows": [
+        {
+          "id": "pr_4e2dd20e",
+          "status": "running",
+          "title": "W129-A RUNNING: hold the real scheduler worker gate for account A."
+        },
+        {
+          "id": "pr_a5c1d7b5",
+          "status": "queued",
+          "title": "W129-A QUEUED — stays in the owner queue"
+        }
+      ],
+      "aSawCompletedResult": true,
+      "bPageUnchanged": true
+    },
+    "switchBackA": {
+      "via": "account menu Switch account → Switch account modal Continue to Google → sign out here → POST /auth/google/start intent switch_account → loopback IdP test_user=0 → callback → /v3",
+      "modalText": "Switch account You will be signed out in this browser (currently w129-switch-b@example.invalid), then continue with Google to choose another account. Other sessions stay signed in, and work saved to your account is not deleted. Cancel Continue to Google",
+      "startRequest": {
+        "returnTo": "/v3",
+        "channel": "web",
+        "intent": "switch_account",
+        "switchAccount": true,
+        "prompt": "select_account"
+      },
+      "idpAuthorizePromptParam": null,
+      "idpAuthorizeHasState": true,
+      "idpRedirectIsCallback": true,
+      "idpSelectedTestUser": 0,
+      "serverDroppedSelectAccountPrompt": true
+    },
+    "afterSwitchBackA": {
+      "visibleResultText": "deterministic switch E2E worker completion for pr_4e2dd20e",
+      "bubbles": [
+        "W129-A RUNNING: hold the real scheduler worker gate for account A."
+      ],
+      "assistant": [
+        "◌ DoneDec 22, 08:09 AMaskW129-A RUNNING: hold the real scheduler worker gate for account A.Draft◎ W129-A GOAL — owner A onlyAssessing scope <A_RESULT> Progress & evidence More"
+      ],
+      "goalStrips": [
+        "W129-A GOAL — owner A only",
+        "W129-A GOAL — owner A only"
+      ],
+      "queueRows": [
+        {
+          "id": "pr_a5c1d7b5",
+          "status": "running",
+          "title": "W129-A QUEUED — stays in the owner queue"
+        }
+      ],
+      "sidebarCounts": {
+        "work:goals": "1",
+        "work:queue": "1",
+        "work:needsAction": "1"
+      },
+      "projectOptions": [
+        {
+          "value": "",
+          "text": "All projects"
+        },
+        {
+          "value": "p_daf50e58",
+          "text": "W129 OWNER A PROJECT (account-only)"
+        }
+      ],
+      "inputValue": "",
+      "bMarkers": [],
+      "bDraftKeys": [],
+      "aPreSwitchDraftResurrected": false
+    },
+    "authEpoch": {
+      "mechanism": "v3-client state.auth.epoch captured at api() entry via CDP; resetWorkspaceMemory() bumps it and api() rejects pre-boundary responses with auth/epoch-changed",
+      "samples": {
+        "afterSignOutBeforeBSignIn": {
+          "label": "afterSignOutBeforeBSignIn",
+          "epoch": 1,
+          "phase": "signed_out",
+          "locked": false,
+          "blocked": true,
+          "messages": 0,
+          "conversations": 0,
+          "queueItems": 0,
+          "goals": 0,
+          "actionCounts": 0,
+          "projectId": null,
+          "conversationId": null,
+          "user": null,
+          "inputValue": ""
+        },
+        "afterBLoaded": {
+          "label": "afterBLoaded",
+          "epoch": 0,
+          "phase": "signed_in",
+          "locked": false,
+          "blocked": false,
+          "messages": 0,
+          "conversations": 0,
+          "queueItems": 0,
+          "goals": 0,
+          "actionCounts": 0,
+          "projectId": null,
+          "conversationId": null,
+          "user": "w129-switch-b@example.invalid",
+          "inputValue": ""
+        },
+        "afterSwitchBackA": {
+          "label": "afterSwitchBackA",
+          "epoch": 0,
+          "phase": "signed_in",
+          "locked": false,
+          "blocked": false,
+          "messages": 0,
+          "conversations": 0,
+          "queueItems": 0,
+          "goals": 0,
+          "actionCounts": 0,
+          "projectId": null,
+          "conversationId": null,
+          "user": "w129-switch-a@example.invalid",
+          "inputValue": ""
+        },
+        "afterBackOnAConversation": {
+          "label": "afterBackOnAConversation",
+          "epoch": 0,
+          "phase": "signed_in",
+          "locked": false,
+          "blocked": false,
+          "messages": 1,
+          "conversations": 2,
+          "queueItems": 1,
+          "goals": 1,
+          "actionCounts": 1,
+          "projectId": "p_daf50e58",
+          "conversationId": "conv_63f648e5-e23",
+          "user": "w129-switch-a@example.invalid",
+          "inputValue": ""
+        }
+      },
+      "lateResponseRejected": true
+    },
+    "redirectsAndAborts": {
+      "mainFramePaths": [
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3",
+        "/v3"
+      ],
+      "redirectStatuses": [
+        "302 /o/oauth2/v2/auth → /api/v1/auth/google/callback",
+        "302 /o/oauth2/v2/auth → /api/v1/auth/google/callback",
+        "302 /o/oauth2/v2/auth → /api/v1/auth/google/callback"
+      ],
+      "navigationAborts": [],
+      "note": "The real browser followed start → loopback IdP → /api/v1/auth/google/callback → /v3; background polls aborted by a document navigation (net::ERR_ABORTED) were recorded and did not error the app."
+    }
+  },
+  "wire": {
+    "startRequests": [
+      {
+        "returnTo": "/v3",
+        "channel": "web"
+      },
+      {
+        "returnTo": "/v3",
+        "channel": "web"
+      },
+      {
+        "returnTo": "/v3",
+        "channel": "web",
+        "intent": "switch_account",
+        "switchAccount": true,
+        "prompt": "select_account"
+      }
+    ],
+    "logoutResponses": [
+      {
+        "status": 200,
+        "ok": true,
+        "signedIn": false,
+        "scope": null,
+        "everywhere": null
+      }
+    ],
+    "idpAuthorizeRequests": [
+      {
+        "selectedTestUser": 0,
+        "promptParam": null,
+        "hasState": true,
+        "redirectIsCallback": true
+      },
+      {
+        "selectedTestUser": 1,
+        "promptParam": null,
+        "hasState": true,
+        "redirectIsCallback": true
+      },
+      {
+        "selectedTestUser": 0,
+        "promptParam": null,
+        "hasState": true,
+        "redirectIsCallback": true
+      }
+    ],
+    "redirectResponses": [
+      {
+        "status": 302,
+        "path": "/o/oauth2/v2/auth",
+        "locationPath": "/api/v1/auth/google/callback"
+      },
+      {
+        "status": 302,
+        "path": "/o/oauth2/v2/auth",
+        "locationPath": "/api/v1/auth/google/callback"
+      },
+      {
+        "status": 302,
+        "path": "/o/oauth2/v2/auth",
+        "locationPath": "/api/v1/auth/google/callback"
+      }
+    ],
+    "mainFrameNavigations": [
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3",
+      "/v3"
+    ]
+  },
+  "epochSamples": {
+    "afterSignOutBeforeBSignIn": {
+      "label": "afterSignOutBeforeBSignIn",
+      "epoch": 1,
+      "phase": "signed_out",
+      "locked": false,
+      "blocked": true,
+      "messages": 0,
+      "conversations": 0,
+      "queueItems": 0,
+      "goals": 0,
+      "actionCounts": 0,
+      "projectId": null,
+      "conversationId": null,
+      "user": null,
+      "inputValue": ""
+    },
+    "afterBLoaded": {
+      "label": "afterBLoaded",
+      "epoch": 0,
+      "phase": "signed_in",
+      "locked": false,
+      "blocked": false,
+      "messages": 0,
+      "conversations": 0,
+      "queueItems": 0,
+      "goals": 0,
+      "actionCounts": 0,
+      "projectId": null,
+      "conversationId": null,
+      "user": "w129-switch-b@example.invalid",
+      "inputValue": ""
+    },
+    "afterSwitchBackA": {
+      "label": "afterSwitchBackA",
+      "epoch": 0,
+      "phase": "signed_in",
+      "locked": false,
+      "blocked": false,
+      "messages": 0,
+      "conversations": 0,
+      "queueItems": 0,
+      "goals": 0,
+      "actionCounts": 0,
+      "projectId": null,
+      "conversationId": null,
+      "user": "w129-switch-a@example.invalid",
+      "inputValue": ""
+    },
+    "afterBackOnAConversation": {
+      "label": "afterBackOnAConversation",
+      "epoch": 0,
+      "phase": "signed_in",
+      "locked": false,
+      "blocked": false,
+      "messages": 1,
+      "conversations": 2,
+      "queueItems": 1,
+      "goals": 1,
+      "actionCounts": 1,
+      "projectId": "p_daf50e58",
+      "conversationId": "conv_63f648e5-e23",
+      "user": "w129-switch-a@example.invalid",
+      "inputValue": ""
+    }
+  },
+  "screenshots": [
+    "v64-switch-live-e2e-01-a-running-queued-draft-badge.png",
+    "v64-switch-live-e2e-02-a-signed-out-landing-after-late-response.png",
+    "v64-switch-live-e2e-03-b-own-data.png",
+    "v64-switch-live-e2e-04-b-signed-in-while-a-job-completes.png",
+    "v64-switch-live-e2e-05-a-result-after-switch-back.png"
+  ],
+  "defectsFound": [
+    {
+      "id": "A07-UI-1",
+      "status": "reported, not fixed in this slice (v3-client/app.js frozen while other workers are active)",
+      "summary": "After sign-out, resetWorkspaceMemory clears the shell but not the composer plugin-tools host (#v3-tools-picker). Its aria-live .shall-pd-tools-restriction-text still names the previous account project (and tool restrictions) in hidden DOM until the next renderToolsPickerHost()/document reload. It is not visible (composer hidden, innerText has no A marker) and a B sign-in is a fresh document, but the DOM is not cleared at the boundary. Reset/render the tools picker in resetWorkspaceMemory.",
+      "detail": {
+        "host": true,
+        "selector": ".shall-pd-tools-restriction-text (inside #v3-tools-picker)",
+        "text": "Restricted: Workspace: Default · Project: W129 OWNER A PROJECT (account-only) · Agent: Any agent.",
+        "namesOldProject": true,
+        "renderedRects": 0,
+        "bodyInnerTextIncludesProject": false,
+        "composerHidden": true
+      }
+    }
+  ],
+  "observations": [
+    "The loopback IdP has no account chooser UI; the test context route appends test_user (0=A, 1=B) to the real authorization URL. Authorization, PKCE, state, callback and session issuing are the real temp-runtime routes.",
+    "The deterministic worker gate stands in for the model call only: scheduler claims, leases, Goal eligibility/dispatch, DB rows, HTTP routes and the client DOM are real; no model output is claimed."
+  ],
+  "optInEnv": "SHALL_V64_SWITCH_E2E=1",
+  "command": "SHALL_V64_SWITCH_E2E=1 SHALL_V64_SWITCH_E2E_SCREENSHOT_DIR=reports/screenshots SHALL_V64_SWITCH_E2E_EVIDENCE=reports/evidence/v64-switch-live-e2e-2026-12-22.json node --test --test-reporter=spec apps/local-runtime/test/v64-switch-live-e2e.test.js",
+  "limits": [
+    "Headless Chromium only (1440×900, light theme): no physical display, screen reader, native WKWebView or mobile pass.",
+    "The loopback test IdP only stands in for Google. No real Google account, client credential or endpoint was contacted; A02 remains Blocked.",
+    "All data is a fresh temp SQLite file + temp data dir; no owner runtime or owner data was used.",
+    "The worker body is a deterministic blocking gate installed through the existing createApp scheduler.worker seam (no model inference, provider, tool or network call); no model output is claimed.",
+    "The late response is a real GET /api/v1/conversations/:id/messages response fetched upstream via Playwright route.fetch() and held until after the real sign-out boundary; only its delivery timing is controlled, its content is the real A transcript.",
+    "The second simultaneous A session is an API-created real session cookie (same start→loopback IdP→callback flow) used in a second browser context; the main page still switches through the real UI.",
+    "Auth epoch values are sampled from the v3-client module state through a CDP api() breakpoint (evidence only); the primary epoch assertions are the observed late-response rejection and a fresh-document reset."
+  ],
+  "diagnostics": {
+    "mainPage": {
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "pageErrors": [],
+      "httpErrors": [
+        "403 GET /api/v1/models",
+        "403 GET /api/v1/workforce/roles",
+        "403 GET /api/v1/inbox",
+        "403 GET /api/v1/plugins/adapters/status",
+        "403 GET /api/v1/models",
+        "403 GET /api/v1/workforce/roles",
+        "403 GET /api/v1/inbox",
+        "403 GET /api/v1/plugins/adapters/status"
+      ],
+      "requestFailures": [],
+      "expectedBoundary401s": [],
+      "expectedOtherAccount403s": [
+        "403 GET /api/v1/models",
+        "403 GET /api/v1/workforce/roles",
+        "403 GET /api/v1/inbox",
+        "403 GET /api/v1/plugins/adapters/status",
+        "403 GET /api/v1/models",
+        "403 GET /api/v1/workforce/roles",
+        "403 GET /api/v1/inbox",
+        "403 GET /api/v1/plugins/adapters/status"
+      ],
+      "navigationAborts": []
+    },
+    "simultaneousAPage": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "httpErrors": [],
+      "requestFailures": []
+    }
+  }
+}
