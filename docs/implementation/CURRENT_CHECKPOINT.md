@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-23-320 — Owner re-baselining applied: crosswalk, architecture reassessment, replay, Plugin Health, single spending authority; 2730 tests
+
+**Status: active; re-baseline steer applied; core 2730/2683/0/47; secret scan 1407 0; no workers.**
+
+- Governing directive remains Shall_V7.1_to_V8.0_Consolidated_DeepSeek_Prompt.md; goal revision 14. w284 merged (8bacea6/ddb3e8a): V7_1_AUTHORITATIVE_CROSSWALK.md reconciles all 225 V7 rows to 28 P0–P3 IDs; historical counts preserved; 19 reopened; revised @bba100e 157 Partial/36 Config/19 Reopened/5 Live-local/4 Pending/2 Blocked/2 Maintained; missing/stale sources flagged; first gap P0-01 real provider/reviewer + P0-03 boundaries. w285 merged (c6347e2/d75fbe4): architecture reassessment + baseline evidence; app 17,944 lines/client 23,565, 14 default-off flags, duplicate budget/policy/approval authorities; roadmap; tests 2700/2654/0/46 at bba100e. w283 merged (b2bfadb/4b433c1): pure read-only execution replay 23 tests (ordered stages/gaps/uncertain receipts/stop history/no-side-effect viewer/fresh operation check/redaction), unwired. w282 merged (2543ca9/2bbd1f7): Plugin Health Center UI 40 catalog, 8+Unknown states, Implementation vs Live separate, 5/40 preserved, 6 VM + live Chromium 1/1; only Git real action re-run. w286 merged (87180f5/4ef33ca): corrective single spending authority — legacy /v7/budget routes project/write unified when ON, legacy hold routes 409, pre-existing legacy limits fail closed until delete+recreate, tamper 503, readiness unified leases; 13 tests. Integrated core full suite 2730/2683/0/47; secret scan 1407 0. No workers active.
+
 ## CP-2026-12-23-319 - P0-03 policy runtime wired + P1-08 Context Quality pure core; 2687 tests
 
 **Status: active; core 2687/2641/0/46; secret scan 1395 0; no workers.**
