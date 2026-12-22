@@ -1,0 +1,138 @@
+{
+  "kind": "v7-mobile-transport-live-e2e",
+  "startedAt": "2026-12-22T16:56:27.351Z",
+  "finishedAt": "2026-12-22T16:56:41.800Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port",
+    "port": 53726,
+    "schedulerStarted": false
+  },
+  "auth": "loopback IdP for OWNER only; phone context has no owner cookie",
+  "device": "Chromium context 390x844 (isMobile, hasTouch, deviceScaleFactor 2) + owner APIRequestContext",
+  "checks": {
+    "ownerSignIn": {
+      "signedIn": true,
+      "testMode": true
+    },
+    "pairScreen": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "overflowX": 0,
+      "hasViewportMeta": true,
+      "manifestHref": "/remote/manifest.webmanifest",
+      "scrollWidth": 390
+    },
+    "claim": {
+      "awaitingVisible": true,
+      "credentialBeforeConfirm": false
+    },
+    "confirm": {
+      "mobileClaimDelivered": true,
+      "credentialInDesktopResponse": false
+    },
+    "paired": {
+      "label": "W243 Live Phone",
+      "scopes": [
+        "view",
+        "submit_prompts",
+        "approve_scoped",
+        "emergency_stop"
+      ],
+      "queueCount": 1,
+      "goalCount": 1,
+      "goalProgress": 0,
+      "snapshotRev": "rev 1 · seq 0",
+      "overflowX": 0,
+      "storage": {
+        "localKeys": 0,
+        "hasCredential": true,
+        "hasConnection": true
+      },
+      "href": "http://127.0.0.1:53726/remote/",
+      "serviceWorker": true
+    },
+    "promptReceipt": {
+      "clientCommandId": "c_13a20748-87ce-4959-8eea-0e49007aa09b",
+      "pendingLabelExecuted": false,
+      "afterOwnerReceipt": "executed",
+      "receiptVisible": true
+    },
+    "offline": {
+      "pendingStatus": "pending_offline",
+      "bannerShown": true,
+      "shownExecuted": false
+    },
+    "offlineFlush": {
+      "clientCommandId": "c_563156bf-d837-441c-b17d-4a6866bc5d20",
+      "statusAfterReconnect": "pending_host_receipt",
+      "statusAfterOwnerReceipt": "executed",
+      "duplicateMessages": 1
+    },
+    "refresh": {
+      "syncMeta": "Synced 12/22/2026, 8:56:34 PM · seq 1 · replayed 1"
+    },
+    "emergencyStop": {
+      "executedWithHostReceipt": true,
+      "dialogAccepted": true
+    },
+    "travelReadiness": {
+      "honestGuarantees": true,
+      "textPreview": "Untested4 of 6 checks are untested; Travel Mode is not Ready until current evidence exists for every check.UntestedHost power — Host power has not been observed.UntestedSleep policy — Sleep policy has not been observed.UntestedConnectivity and off-LAN access — Connectivity has not been observed.Read"
+    },
+    "revoked": {
+      "title": "This device was revoked",
+      "text": "The desktop owner revoked this device’s credential. Its open connection was closed immediately and the phone cannot read or submit anything. Device: W243 Live Phone.  Pair again to continue.",
+      "credentialInStorage": false,
+      "overflowX": 0
+    },
+    "storageAfterRevoke": {
+      "localKeys": 0,
+      "credential": null,
+      "claimToken": null
+    },
+    "unexpectedPhoneConsoleErrors": [],
+    "unexpectedPhoneErrorResponses": []
+  },
+  "screenshots": [
+    "v7-mobile-transport-01-pair.png",
+    "v7-mobile-transport-02-awaiting.png",
+    "v7-mobile-transport-03-paired.png",
+    "v7-mobile-transport-04-pending.png",
+    "v7-mobile-transport-05-executed.png",
+    "v7-mobile-transport-06-offline-pending.png",
+    "v7-mobile-transport-07-emergency-stop.png",
+    "v7-mobile-transport-08-revoked.png"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "message": "Request an emergency stop for the whole account? The host must be reachable and awake; the request is not executed until the desktop host confirms with a receipt."
+    }
+  ],
+  "phoneConsoleErrors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "phonePageErrors": [],
+  "phoneErrorResponses": [
+    "403 GET /api/v1/remote-mobile/commands"
+  ],
+  "ownerErrors": [],
+  "limits": [
+    "Headless Chromium 390x844 viewport emulation only; no physical phone, native WKWebView, iOS Safari, screen reader or real off-LAN test is claimed.",
+    "Temp in-memory SQLite + temp dataDir + loopback IdP; data is synthetic fixture data. No production or owner data is involved.",
+    "Same-origin loopback HTTP only: no TLS, relay, push provider, Tailscale/WireGuard, public internet exposure or off-LAN verification.",
+    "The device credential is kept only in the phone tab's sessionStorage (never localStorage, never the URL) and is not written to evidence.",
+    "The desktop owner confirm is performed through the real owner-authenticated /api/v1/remote-control/pairings/:id/confirm route from an authenticated APIRequestContext (not by clicking the w233 Settings UI).",
+    "Executed commands are settled only by the real owner /api/v1/remote-control/commands/:id/ack route with an explicit receipt (or by the existing emergencyControl host bridge for emergency stop)."
+  ],
+  "expectedErrorResponses": [
+    "phone poll GET /api/v1/remote-mobile/commands → 403 credential_revoked after the owner revokes the device (drives the revoked screen)",
+    "browser offline period: fetch failures are expected and shown as the Offline banner; queued prompts are not shown as executed"
+  ],
+  "browser": "161.0.8219.4"
+}
