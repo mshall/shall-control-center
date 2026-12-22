@@ -1,0 +1,310 @@
+{
+  "suite": "v64-simname-isolation-live",
+  "generatedAt": "2026-12-22T05:05:55.095Z",
+  "optIn": "SHALL_V64_SIMNAME_E2E=1",
+  "runtime": {
+    "db": "temp SQLite file (real migrations through 0065)",
+    "dataDirIsTemp": true,
+    "authGateConfigured": true,
+    "loopbackIdpOnly": true,
+    "realGoogle": false,
+    "baseUrl": "http://127.0.0.1:53322",
+    "migrationsHead": "0065_v64_ownership_columns",
+    "port": 53322
+  },
+  "checks": {
+    "signInB": {
+      "accountNameShown": "Shall Owner 2",
+      "ownMarkerVisible": true,
+      "foreignMarkerAbsent": true,
+      "foreignNameAbsent": true,
+      "sidebarHasOwn": true,
+      "projectsHasOwn": true,
+      "projectsExcludeOthers": true,
+      "conversationsExcludeOthers": true
+    },
+    "bWorkspaceOptions": [
+      {
+        "value": "w_w139_b",
+        "text": "Shall Owner Launch BRAVO-7392"
+      }
+    ],
+    "bPaletteSearch": {
+      "query": "Shall Owner Launch",
+      "ownMarkerInResults": true,
+      "foreignMarkersAbsent": true,
+      "sample": "ACTIONS\nSwitch workspace — Shall Owner Launch BRAVO-7392\nworkspace\nSwitch project — Shall Owner Launch Project BRAVO-7392\nproject"
+    },
+    "bConversationsAfterSelect": {
+      "ownConversationVisible": true,
+      "foreignConversationsAbsent": true
+    },
+    "bBacklogSearch": {
+      "query": "SIMNAME-SHARED-TOKEN-139",
+      "ownMarkerInResults": true,
+      "foreignMarkersAbsent": true
+    },
+    "bDraft": {
+      "draftKeys": [
+        "shall.v3.draft.p_w139_b.new.chat"
+      ],
+      "hasOwnDraft": true
+    },
+    "signInA": {
+      "accountNameShown": "Shall Owner",
+      "ownMarkerVisible": true,
+      "foreignMarkerAbsent": true,
+      "projectsExcludeOthers": true
+    },
+    "aLocalStorage": {
+      "draftKeys": [],
+      "noForeignDraft": true
+    },
+    "aPaletteSearch": {
+      "query": "Shall Owner Launch",
+      "ownMarkerInResults": true,
+      "foreignMarkersAbsent": true
+    }
+  },
+  "screenshots": [
+    "reports/screenshots/v64-simname-isolation-b-sidebar.png",
+    "reports/screenshots/v64-simname-isolation-b-palette-search.png",
+    "reports/screenshots/v64-simname-isolation-b-backlog-search.png",
+    "reports/screenshots/v64-simname-isolation-b-draft.png",
+    "reports/screenshots/v64-simname-isolation-a-palette-search.png",
+    "reports/screenshots/v64-simname-isolation-a-sidebar.png"
+  ],
+  "marks": {
+    "a": "ALPHA-7391",
+    "b": "BRAVO-7392",
+    "c": "CHARLIE-7393"
+  },
+  "browser": "161.0.8219.4",
+  "accounts": {
+    "owner": {
+      "accountId": "acc_u_7d185f07bce36106",
+      "userId": "u_7d185f07bce36106",
+      "displayName": "Shall",
+      "email": "owner@shall.local",
+      "projectId": "p_w139_owner",
+      "workspaceId": "w_86e74d8c20e36258"
+    },
+    "a": {
+      "accountId": "acc_u_w139_a",
+      "userId": "u_w139_a",
+      "displayName": "Shall Owner",
+      "email": "shall.owner@example.invalid",
+      "projectId": "p_w139_a",
+      "workspaceId": "w_w139_a"
+    },
+    "b": {
+      "accountId": "acc_u_w139_b",
+      "userId": "u_w139_b",
+      "displayName": "Shall Owner 2",
+      "email": "shall.owner+2@example.invalid",
+      "projectId": "p_w139_b",
+      "workspaceId": "w_w139_b"
+    },
+    "c": {
+      "accountId": "acc_u_w139_c",
+      "userId": "u_w139_c",
+      "displayName": "Shall Ownеr",
+      "email": "shall.ownеr@example.invalid",
+      "projectId": "p_w139_c",
+      "workspaceId": "w_w139_c"
+    }
+  },
+  "diagnostics": {
+    "b": {
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "pageErrors": [
+        "NotFoundError: Failed to set the 'innerHTML' property on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+      ],
+      "apiStatuses": [
+        "200",
+        "302",
+        "403"
+      ],
+      "apiCalls": [
+        "GET /api/v1/auth/status -> 200",
+        "POST /api/v1/auth/google/start -> 200",
+        "GET /api/v1/auth/google/callback?code=testcode_T9iPpcwV5wYwl13yCLxaRnWi&state=KG9aqJEvhgvvT2xoDd5zJV4sJjoExP2WgTfCAleWWaE&scope=openid+email+profile -> 302",
+        "GET /api/v1/auth/status -> 200",
+        "GET /api/v1/auth/me -> 200",
+        "GET /api/v1/outbox?order=desc&limit=100 -> 200",
+        "GET /api/v1/models -> 403",
+        "GET /api/v1/workforce/roles -> 403",
+        "GET /api/v1/workspaces -> 200",
+        "GET /api/v1/projects?workspaceId=w_w139_b -> 200",
+        "GET /api/v1/inbox?status=open -> 403",
+        "GET /api/v1/plugins/catalog -> 200",
+        "GET /api/v1/plugins/adapters/status -> 403",
+        "GET /api/v1/emergency/stops?includeResumed=false&limit=100 -> 200",
+        "GET /api/v1/conversations?projectId=p_w139_b -> 200",
+        "GET /api/v1/permissions/status?projectId=p_w139_b -> 200",
+        "GET /api/v1/goals?projectId=p_w139_b&includeArchived=1 -> 200",
+        "GET /api/v1/prompts?projectId=p_w139_b&limit=200 -> 200",
+        "GET /api/v1/backlogs?includeArchived=1 -> 200",
+        "GET /api/v1/backlog/items?projectId=p_w139_b&limit=1000 -> 200",
+        "GET /api/v1/goals?projectId=p_w139_b&includeArchived=1 -> 200",
+        "GET /api/v1/prompts?projectId=p_w139_b&limit=200 -> 200"
+      ]
+    },
+    "a": {
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "pageErrors": [],
+      "apiStatuses": [
+        "200",
+        "302",
+        "403"
+      ],
+      "apiCalls": [
+        "GET /api/v1/auth/status -> 200",
+        "POST /api/v1/auth/google/start -> 200",
+        "GET /api/v1/auth/google/callback?code=testcode_GE93jO9o5n6XDwMGBAu5TcbK&state=vFpEuEfmbK4KTdzjibgDqNHJxThfW7QGRQb1ZRDRxfw&scope=openid+email+profile -> 302",
+        "GET /api/v1/auth/status -> 200",
+        "GET /api/v1/auth/me -> 200",
+        "GET /api/v1/outbox?order=desc&limit=100 -> 200",
+        "GET /api/v1/models -> 403",
+        "GET /api/v1/workforce/roles -> 403",
+        "GET /api/v1/workspaces -> 200",
+        "GET /api/v1/projects?workspaceId=w_w139_a -> 200",
+        "GET /api/v1/inbox?status=open -> 403",
+        "GET /api/v1/plugins/catalog -> 200",
+        "GET /api/v1/plugins/adapters/status -> 403",
+        "GET /api/v1/emergency/stops?includeResumed=false&limit=100 -> 200"
+      ]
+    }
+  },
+  "matrix": {
+    "worker": "w139-simname-isolation",
+    "branch": "swarm/v64-simname-isolation",
+    "base": "625aeed",
+    "date": "2026-12-22",
+    "migrationsHead": "0065_v64_ownership_columns",
+    "principals": [
+      "O instance owner (legacy baseline)",
+      "A Shall Owner",
+      "B Shall Owner 2 / plus-alias",
+      "C Shall Ownеr (U+0435 lookalike)"
+    ],
+    "sameTenant": true,
+    "defaultSuite": {
+      "command": "node --test --test-concurrency=1 apps/local-runtime/test/v64-simname-isolation.test.js",
+      "tests": 9,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 1,
+      "skippedReason": "opt-in live Chromium E2E; set SHALL_V64_SIMNAME_E2E=1"
+    },
+    "liveSuite": {
+      "enabledBy": "SHALL_V64_SIMNAME_E2E=1",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "screenshots": 6
+    },
+    "fullLocalRuntime": {
+      "command": "cd apps/local-runtime && node --test --test-concurrency=1 test/*.test.js",
+      "tests": 871,
+      "pass": 852,
+      "fail": 0,
+      "skipped": 19,
+      "exitCode": 0,
+      "log": "/tmp/w139-local-runtime.log"
+    },
+    "rootNpmTest": {
+      "command": "npm test",
+      "tests": 1820,
+      "pass": 1799,
+      "fail": 0,
+      "skipped": 21,
+      "exitCode": 0,
+      "log": "/tmp/w139-root-test.log"
+    },
+    "families": {
+      "accounts": "A/B/C distinct account ids; display names/emails similar incl. case and Cyrillic lookalike",
+      "shareTargeting": "exact opaque accountId only; email/display name/userId rejected 404 shares/target-not-found; C lookalike not targeted",
+      "workspaces": "own only + own projectCount; foreign organizationId 404 authz",
+      "projects": "own only + own work_items/open_items; foreign workspaceId 404 authz",
+      "prompts": "own runs, total/queued/waiting/running filtered before LIMIT; foreign project 404 authz",
+      "goals": "own items/total; ownerUserId filter reveals nothing; foreign workspace 404 authz",
+      "conversations": "own list and q search only; foreign project 404 authz",
+      "backlogs": "own scoped backlog recomputed counts/total; q items own; foreign project/backlog 404 authz",
+      "approvals": "own only; cross decide denied, row stays pending explicit share read: approval readable but decide denied",
+      "search": "knowledge + context-graph + conversation q + backlog q only own; foreign project 404 authz",
+      "history": "prompt revisions/events, conversation messages, goal history, flow history own only; cross ids denied with own or foreign projectId",
+      "drafts": "storage keys use opaque projectId/conversationId not names; A localStorage never contains B draft; v3 clearAccountMirrors removes shall.v3.draft.* on account scope change",
+      "notifications": "A/B/C 403 authz/route-not-wired (route not wired for non-owner); owner own project scoped unread; owner legacy can read/mark A/B notifications by projectId (gap)",
+      "events": "model/plugin/commercial feeds own-account only for A/B/C; legacy NULL rows hidden; after A→B project read share B sees A project-attributed model+commercial, plugin remains account-only; C excluded",
+      "providerAccounts": "plugins/connections* + integrations/providers + creative-providers remain instance-owner-only 403 for A/B/C; owner connection scope userKey=owner user, workspaceId=bootstrap workspace, no foreign account ids; no per-account provider accounts",
+      "explicitShare": "before denied; after A→B project read B reads A subtree; B write/decide/re-share denied; C unaffected; revoke removes access immediately"
+    }
+  },
+  "defects": [
+    {
+      "id": "D1",
+      "severity": "gap",
+      "area": "notifications",
+      "route": "GET /api/v1/notifications?projectId= (and POST read-all, POST :id/read)",
+      "summary": "Not wired into the per-principal route gate: A/B/C non-owner sessions get 403 authz/route-not-wired. Instance owner reaches the legacy handler and can read/mark-read another account notification by supplying that account projectId (verified: owner sees A two notifications, unread 2, read-all marks them).",
+      "repro": "owner session GET /api/v1/notifications?projectId=p_w139_a -> 200 {notifications:[nt_w139_a_1,nt_w139_a_2],unread:2}; POST /api/v1/notifications/read-all {projectId:p_w139_a} -> marked 2",
+      "safe": "temp SQLite only; synthetic notifications; no product data"
+    },
+    {
+      "id": "D2",
+      "severity": "gap",
+      "area": "instance owner legacy fallthrough",
+      "route": "GET /api/v1/state/summary; GET /api/v1/progress?projectId=<other>; GET /api/v1/model-evolution/events; GET /api/v1/commercial/events; GET /api/v1/plugins/:id/events",
+      "summary": "Instance owner sees cross-account aggregate counts, other account prompts via progress, and global/tenant-wide event feeds; w58-filtered routes correctly deny the owner. Documented owner-legacy (w132 full-feed semantics) but cross-account when instance owner is treated as an account.",
+      "repro": "owner GET /api/v1/state/summary -> projects = A+B+C+owner (4); owner GET /api/v1/progress?projectId=p_w139_a -> 200 includes A prompt ids while owner GET /api/v1/prompts?projectId=p_w139_a -> 404 authz/not-found",
+      "safe": "temp SQLite only"
+    },
+    {
+      "id": "D3",
+      "severity": "gap",
+      "area": "provider accounts",
+      "route": "GET/POST /api/v1/plugins/connections*; GET /api/v1/integrations/providers/:kind/connect; GET /api/v1/game-studio/creative-providers",
+      "summary": "All remain owner-only (403 authz/route-not-wired for A/B/C). There is no per-account provider connection scope to test; connected accounts are scoped only to the instance owner userKey + default workspace, and B/C account ids never appear.",
+      "repro": "B session GET /api/v1/plugins/connections -> 403 authz/route-not-wired; owner session -> 200 scope.userKey=owner userId",
+      "safe": "purely read probes"
+    },
+    {
+      "id": "D4",
+      "severity": "ui-gap",
+      "area": "shared-account UI boot",
+      "route": "GET /api/v1/models; GET /api/v1/workforce/roles; GET /api/v1/inbox?status=open; GET /api/v1/plugins/adapters/status",
+      "summary": "Real non-owner browser boot receives 403 authz/route-not-wired for these owner-only routes (recorded in live diagnostics). Sidebar/palette/backlog/draft worked.",
+      "repro": "live E2E diagnostics.b.apiCalls / diagnostics.a.apiCalls in this file",
+      "safe": "temp runtime only"
+    },
+    {
+      "id": "D5",
+      "severity": "diagnostic",
+      "area": "browser",
+      "route": "UI navigation flow (not an HTTP route)",
+      "summary": "B browser context recorded one uncaught NotFoundError (innerHTML node-removal) during palette/backlog navigation; A none. DOM isolation assertions all passed. Not triaged as isolation defect.",
+      "safe": "recorded in diagnostics.b.pageErrors"
+    }
+  ],
+  "limits": [
+    "Loopback test IdP only; no real Google or vendor OAuth.",
+    "A/B/C share the same tenant; different tenants are covered by earlier w104/w120/w132 suites, not re-run here.",
+    "Live Chromium contexts A and B only; C is API-only in the matrix.",
+    "No same-context sign-out -> sign-in live draft probe; separate-context localStorage + v3 clearAccountMirrors source check only.",
+    "Provider per-account connections are not implemented (owner-only), so \"separate provider accounts\" cannot be claimed.",
+    "Draft verification is v3 localStorage only; legacy classic shell key shall:prompt-draft:v1:<projectId> not exercised live.",
+    "No merge, no push; product app.js untouched (w140 owns it)."
+  ],
+  "verifiedAt": "2026-12-22T09:10:00+04:00"
+}
