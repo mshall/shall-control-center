@@ -415,6 +415,23 @@ test('V7 D1 wiring: Mission Control + morning report are built from real goal/pr
     r = await request(app, 'GET', '/api/v1/v7/morning-report?windowMs=abc');
     assert.equal(r.status, 400);
     assert.equal(r.body.code, 'missionControl/invalid-input');
+
+    // Active emergency stop state is also read from the real tenant-scoped
+    // table: it surfaces in runtime.emergency and as a row blocker. (The stop
+    // stays active at the end of this test; resume needs the real emergency
+    // service's reconciliation/confirm gate and is covered by its own tests.)
+    const stopRes = await request(app, 'POST', '/api/v1/emergency/stops', {
+      control: 'pause_workspace', scope: 'workspace', scopeId: bootstrap.workspaceId,
+      reason: 'w223 synthetic emergency stop',
+    });
+    assert.equal(stopRes.status, 201, JSON.stringify(stopRes.body));
+    const stopId = stopRes.body.stopId;
+    assert.ok(stopId);
+    r = await request(app, 'GET', '/api/v1/v7/mission-control');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(r.body.runtime.emergency.activeCount >= 1);
+    assert.ok(r.body.runtime.emergency.stops.some((stop) => stop.id === stopId && stop.control === 'pause_workspace'));
+    assert.ok(r.body.rows.some((row) => String(row.blocker ?? '').includes('emergency_stop:pause_workspace')));
   } finally {
     closeRuntime(ctx);
   }

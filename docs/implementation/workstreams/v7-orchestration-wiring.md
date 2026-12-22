@@ -275,7 +275,8 @@ real temp SQLite file through 67 migrations + temp dataDir + injected
    (`state`, `needsMyAction`, `projectId`, `workspaceId&priority`), invalid
    filter 400, redaction, runtime budget/watchdog/emergency/approvals/sources,
    morning report sections/cost/decisions, old-window report, invalid
-   report inputs.
+   report inputs, and finally a real `pause_workspace` emergency stop that
+   appears in `runtime.emergency` and as a row `emergency_stop:` blocker.
 2. **Auth / isolation** — loopback IdP: all 3 GETs + 7 POSTs 401 signed out;
    non-owner 403 `authz/route-not-wired` (forged body owner/actor/tenant
    ignored, no state created); owner admitted on every family; owner Mission
