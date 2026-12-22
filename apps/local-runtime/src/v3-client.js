@@ -14001,7 +14001,12 @@ function isOutboxNetworkError(error) {
 function outboxStatus(o) {
   const counts = o.counts || OUTBOX_BLANK_COUNTS;
   const pending = (Number(counts.pending) || 0) + (Number(counts.inflight) || 0);
-  const failed = Number(counts.failed) || 0;
+  // A discarded failure stays `failed` in the module's state counts (with a
+  // resolution); it is resolved, so it must not keep the "Failed items" /
+  // "Needs a decision" state alive. Subtract the resolved rows we can see.
+  const resolvedFailed = (Array.isArray(o.entries) ? o.entries : [])
+    .filter((entry) => entry && entry.state === 'failed' && entry.resolution).length;
+  const failed = Math.max(0, (Number(counts.failed) || 0) - resolvedFailed);
   const conflict = Number(counts.conflict) || 0;
   const paused = Boolean(o.gate && o.gate.paused);
   const offline = outboxIsOffline() || o.reachable === false;
@@ -14029,6 +14034,10 @@ function renderOutboxIndicator() {
   btn.setAttribute('aria-label', `Offline outbox: ${s.label}. ${s.pending} pending, ${s.failed} failed, ${s.conflict} conflict.`);
 }
 function outboxEntryActionsHtml(entry) {
+  // A resolved row (resolution discarded / accepted_remote) is final: the
+  // resolve route would answer 409 outbox/already-resolved, so never offer the
+  // decision buttons again. It stays visible in Recent actions as history.
+  if (entry.resolution) return '';
   const id = esc(entry.commandId || '');
   const options = entry.state === 'conflict' && Array.isArray(entry.conflict?.resolutionOptions)
     ? entry.conflict.resolutionOptions : (entry.state === 'conflict' ? ['retry', 'discard', 'accept_remote'] : (entry.state === 'failed' ? ['retry', 'discard'] : []));
@@ -14053,14 +14062,14 @@ function outboxEntryRowHtml(entry) {
 function outboxModalHtml(o) {
   const s = outboxStatus(o);
   const counts = o.counts || OUTBOX_BLANK_COUNTS;
-  const needsAttention = (o.entries || []).filter((entry) => entry.state === 'conflict' || entry.state === 'failed');
-  const recent = (o.entries || []).filter((entry) => !(entry.state === 'conflict' || entry.state === 'failed'));
+  const needsAttention = (o.entries || []).filter((entry) => (entry.state === 'conflict' || entry.state === 'failed') && !entry.resolution);
+  const recent = (o.entries || []).filter((entry) => !((entry.state === 'conflict' || entry.state === 'failed') && !entry.resolution));
   const offline = outboxIsOffline();
   return `<h2 id="v3-modal-title">Offline outbox</h2>
     <p class="muted small">Actions saved here are durable on this runtime. Delivery runs the normal prompt route with the same commandId, so a reconnect cannot create a duplicate prompt. Nothing is sent automatically while the outbox is paused or the browser is offline.</p>
     <div class="outbox-summary" data-outbox-status="${esc(s.code)}" role="status">
       <span class="badge ${s.code === 'clear' ? 'green' : s.code === 'failed' || s.code === 'conflict' ? 'red' : 'orange'}">${esc(s.label)}</span>
-      <span class="outbox-summary-counts"><strong>${Number(counts.pending) || 0}</strong> pending · <strong>${Number(counts.failed) || 0}</strong> failed · <strong>${Number(counts.conflict) || 0}</strong> conflict · <strong>${Number(counts.acked) || 0}</strong> delivered</span>
+      <span class="outbox-summary-counts"><strong>${Number(counts.pending) || 0}</strong> pending · <strong>${s.failed}</strong> failed · <strong>${Number(counts.conflict) || 0}</strong> conflict · <strong>${Number(counts.acked) || 0}</strong> delivered</span>
     </div>
     ${o.gate && o.gate.paused ? `<div class="muted small">Paused since ${esc(fmtTime(o.gate.pausedAt))}${o.gate.reason ? ` · reason ${esc(o.gate.reason)}` : ''}. Pending actions are kept and delivery stays stopped until you resume.</div>` : ''}
     ${o.error ? `<div class="account-notice error" role="status">${esc(o.error)}</div>` : ''}

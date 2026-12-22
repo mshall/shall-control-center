@@ -726,7 +726,7 @@ textarea.queue-edit-text { width: 100%; min-height: 120px; resize: vertical; bor
    hides any leftover shell wrapper so only one destination strip exists.
    Colours use only v3 theme tokens.
    ========================================================================== */
-.sidebar.sidebar-model > :not(.side-head):not(#v3-sidebar-groups):not(#v3-sidebar-footer) { display: none !important; }
+.sidebar.sidebar-model > :not(.side-head):not(#v3-sidebar-groups):not(#v3-sidebar-footer):not(#v3-outbox-indicator) { display: none !important; }
 #v3-sidebar-groups.sidebar-groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
 .sidebar-group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sidebar-group-heading { margin: 0; font: inherit; }
@@ -1087,7 +1087,7 @@ html[data-font-scale]:not([data-font-scale="100"]) .v3-app { height: 100%; }
 /* ==========================================================================
    V6.4 O01 — offline outbox indicator + reconnect / conflict panel
    ========================================================================== */
-.outbox-indicator { display: flex; align-items: center; gap: 8px; width: 100%; margin: 8px 0 0; padding: 7px 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); text-align: start; cursor: pointer; font: inherit; min-width: 0; }
+.outbox-indicator { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; width: 100%; margin: 8px 0 0; padding: 7px 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); text-align: start; cursor: pointer; font: inherit; min-width: 0; }
 .outbox-indicator:hover, .outbox-indicator:focus-visible { border-color: var(--line-strong); background: var(--surface); }
 .outbox-indicator-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .outbox-indicator[data-state="offline"] .outbox-indicator-dot, .outbox-indicator[data-state="paused"] .outbox-indicator-dot { background: var(--muted); }
