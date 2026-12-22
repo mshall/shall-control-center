@@ -1,5 +1,12 @@
 # Current Checkpoint
 
+## CP-2026-12-22-301 — Opt-in schedule executor + Remote Control Settings UI merged; 2370 tests
+
+**Status: active; full suite 2370/2330/0/40 skip; no workers.**
+
+- w232 merged (5b22715/503d394): scheduleExecutor.js + app.js seam SHALL_SCHEDULE_EXECUTOR=1 default OFF; tick from existing schedule timer only autoStartScheduler; atomic claim + beginRun + materialize prompt unique commandId schedule-executor:<key> in one BEGIN IMMEDIATE/SAVEPOINT; skips paused/deleted/expired; external_write requires_approval stays queued no dispatch; worker wrapper finishRun retry/pause/skip, forged metadata reject, overlap replace cancels linked prompts, restart lease recovery/stale claim; 16 tests. Limits default OFF no UI toggle, workspace-only fail closed (no project guessed), ask/auto default only, external_write approval workflow not built, retries next tick no backoff, waiting prompt blocks overlap, single process.
+- w233 merged (7576a56/2e6b43d): Settings Remote Control card/sidebar/search using real /api/v1/remote-control routes; owner pairings create/cancel/claim/confirm with ephemeral manual code/QR payload shown once in memory, device/credential revoke, read-only commands, audit, sweep, travel readiness honest not-verified/no remote wake; 6 VM + live Chromium 1/1 (9 shots desktop/mobile), credential never DOM/storage; limits no transport/relay/push/QR renderer/phone UI, no command ack/execute, no off-LAN proof. Full suite green; apps rebuild needed latest.
+
 ## CP-2026-12-22-300 — Schedules UI + owner-authenticated remote-control runtime wired; 2347 tests
 
 **Status: active; full suite 2347/2308/0/39 skip; no workers.**
