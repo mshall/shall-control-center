@@ -1802,15 +1802,66 @@ export function createApp({
       .map((key) => `${JSON.stringify(key)}:${memoryExportCanonical(value[key])}`).join(',')}}`;
   };
   const memoryExportDigest = (payload) => createHash('sha256').update(memoryExportCanonical(payload)).digest('hex');
+
+  // ---- V6.4 A05 remaining: personal-memory session scope ---------------------
+  // A project-scoped memory row is reached through memory_entries.project_id ->
+  // projects and the w58 project read/write actions. Rows whose project_id is
+  // NULL (legacy personal/global_engineering rows) stay instance-owner-only: a
+  // non-owner session never lists, reads, exports or mutates them. The instance
+  // owner session keeps legacy management visibility (all statuses, NULL-project
+  // rows) inside its w58-readable projects; only the session-free, auth
+  // unconfigured runtime keeps the original global (all-tenant) behaviour.
+  // Non-owner reads additionally exclude revoked/expired memory (same active
+  // predicate as the w58 memory resource). Mutations are gated by project write
+  // on the row's own project_id (never by a caller-supplied projectId).
+  const memorySessionScope = (ctx) => {
+    const projectIds = authzAccessibleIds(ctx, 'project', 'read');
+    if (authIsInstanceOwner(ctx)) return { projectIds, includeUnscoped: true, activeOnly: false };
+    return { projectIds, includeUnscoped: false, activeOnly: true };
+  };
+  const memoryRowIsRevoked = (row) => ['deleted', 'rejected', 'expired'].includes(String(row?.status ?? ''))
+    || Boolean(row?.expires_at && Number.isFinite(Date.parse(row.expires_at)) && Date.parse(row.expires_at) <= Date.now());
+  const memoryListForRequest = (c, filters) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return memory.list(filters);
+    return memory.list({ ...filters, ...memorySessionScope(ctx) });
+  };
+  const memorySummaryForRequest = (c, projectId) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return memory.summary({ projectId });
+    return memory.summary({ projectId, ...memorySessionScope(ctx) });
+  };
+  // The session actor is the verified user id (instance owner keeps the legacy
+  // 'owner' sentinel); body actor/createdBy/approval fields are discarded.
+  const memoryActorForRequest = (c, body) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return body && typeof body === 'object' && body.actor != null ? body.actor : 'owner';
+    return sessionActorForRequest(c);
+  };
+  const memoryCreateInputForRequest = (c, body) => {
+    const ctx = c.get('authContext') ?? null;
+    if (!ctx) return body;
+    const input = body && typeof body === 'object' && !Array.isArray(body) ? { ...body } : {};
+    delete input.actor; delete input.owner; delete input.ownerId; delete input.accountId; delete input.tenantId;
+    delete input.createdBy; delete input.approvedBy; delete input.approvedAt;
+    input.createdBy = sessionActorForRequest(c);
+    return input;
+  };
   const memoryExportForRequest = (c, { projectId = null, scope = null, includeDeleted = false } = {}) => {
     const ctx = c.get('authContext') ?? null;
     if (!ctx) return memory.exportBundle({ projectId, scope, includeDeleted });
-    const bundle = memory.exportBundle({ projectId, scope, includeDeleted: false });
-    const allowed = new Set(authzAccessibleIds(ctx, 'memory', 'read'));
-    const entries = bundle.entries.filter((entry) => allowed.has(entry.id));
+    const visibility = memorySessionScope(ctx);
+    // activeOnly is unconditional for a session export: rejected/expired/
+    // deleted memory can never re-enter through includeDeleted=1. The query is
+    // restricted BEFORE the service's maxEntries/maxTotalVersions checks, and
+    // the integrity digest is recomputed over exactly the returned payload.
+    const bundle = memory.exportBundle({
+      projectId, scope, includeDeleted: false,
+      projectIds: visibility.projectIds, includeUnscoped: visibility.includeUnscoped, activeOnly: true,
+    });
     const payload = {
       format: bundle.format, version: bundle.version, exportedAt: bundle.exportedAt,
-      filters: { ...bundle.filters, includeDeleted: false }, entries,
+      filters: { ...bundle.filters, includeDeleted: false }, entries: bundle.entries,
     };
     return { ...payload, integrity: { algorithm: 'sha256', digest: memoryExportDigest(payload) } };
   };
@@ -2932,19 +2983,83 @@ export function createApp({
       return null;
     }
 
-    // ---- V6.4 A05 last slice: memory export (project-scoped bundle) ---------
-    // Only the explicit-project form is opened. It needs the project `export`
-    // action; the handler drops includeDeleted and filters entries to the
-    // w58-readable memory ids, then re-signs the integrity digest. The global
-    // (no projectId) bundle keeps falling through to the owner-only default.
+    // ---- V6.4 A05 remaining: personal-memory routes (project-scoped) --------
+    // Every memory row with a project_id is authorized through its OWN project:
+    // reads need w58 project read, mutators need project write. Rows with a
+    // NULL project_id stay instance-owner-only (404 for any other session).
+    // Explicit-project export keeps its stronger project `export` gate; the
+    // unscoped bundle is now admitted for sessions too and filtered to the same
+    // readable project set in the handler (includeDeleted forced false and the
+    // digest re-signed). memory/import and any other memory path stay on the
+    // owner-only fallthrough below.
+    if (read && path === '/api/v1/memory') {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+      }
+      return null;
+    }
+    if (read && (path === '/api/v1/memory/summary' || path === '/api/v1/memory/resolve' || path === '/api/v1/memory/retrieve')) {
+      const projectId = c.req.query('projectId');
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'read' });
+        if (denied) return denied;
+      }
+      return null; // a missing projectId keeps the handler's existing 400 / scoped summary
+    }
     if (read && path === '/api/v1/memory/export') {
       const projectId = c.req.query('projectId');
       if (projectId) {
         const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'export' });
         if (denied) return denied;
+      }
+      return null; // session export is always filtered + re-digested in the handler
+    }
+    if (method === 'POST' && path === '/api/v1/memory') {
+      const body = await c.req.json().catch(() => null);
+      const projectId = body && typeof body === 'object' && !Array.isArray(body)
+        && typeof body.projectId === 'string' ? body.projectId.trim() : '';
+      if (projectId) {
+        const denied = authzRequire(c, ctx, { type: 'project', id: projectId, action: 'write' });
+        if (denied) return denied;
         return null;
       }
-      // no projectId → fall through to the instance-owner default deny below
+      if (authIsInstanceOwner(ctx)) return null; // legacy NULL-project memory creation
+      return authGateDeny(c, 400, 'authz/invalid-request', 'projectId is required to create memory for a shared project');
+    }
+    const memoryRowMatch = /^\/api\/v1\/memory\/([^/]+)(?:\/versions)?$/.exec(path);
+    if (memoryRowMatch && (read || method === 'PATCH')) {
+      const row = db.prepare('SELECT id, project_id, status, expires_at FROM memory_entries WHERE id = ?').get(decode(memoryRowMatch[1]));
+      if (!row) {
+        if (authIsInstanceOwner(ctx)) return null; // owner keeps the handler's old 404
+        return authGateDeny(c, 404, 'authz/not-found', 'memory not found for this principal');
+      }
+      if (row.project_id == null) {
+        if (authIsInstanceOwner(ctx)) return null; // NULL-project rows = instance-owner-only
+        return authGateDeny(c, 404, 'authz/not-found', 'memory not found for this principal');
+      }
+      const denied = authzRequire(c, ctx, { type: 'project', id: row.project_id, action: read ? 'read' : 'write' });
+      if (denied) return denied;
+      if (read && !authIsInstanceOwner(ctx) && memoryRowIsRevoked(row)) {
+        return authGateDeny(c, 404, 'authz/not-found', 'memory not found for this principal');
+      }
+      return null;
+    }
+    const memoryMutationMatch = /^\/api\/v1\/memory\/([^/]+)\/(approve|reject|delete)$/.exec(path);
+    if (method === 'POST' && memoryMutationMatch) {
+      const row = db.prepare('SELECT id, project_id FROM memory_entries WHERE id = ?').get(decode(memoryMutationMatch[1]));
+      if (!row) {
+        if (authIsInstanceOwner(ctx)) return null;
+        return authGateDeny(c, 404, 'authz/not-found', 'memory not found for this principal');
+      }
+      if (row.project_id == null) {
+        if (authIsInstanceOwner(ctx)) return null;
+        return authGateDeny(c, 404, 'authz/not-found', 'memory not found for this principal');
+      }
+      const denied = authzRequire(c, ctx, { type: 'project', id: row.project_id, action: 'write' });
+      if (denied) return denied;
+      return null;
     }
 
     // ---- V6.5 A09 D2: principal-scoped state summary and progress ----------
@@ -10933,18 +11048,26 @@ export function createApp({
   app.get('/api/v1/memory/resolve', (c) => {
     const projectId = c.req.query('projectId');
     if (!projectId) return c.json({ error: 'projectId is required' }, 400);
-    try { return c.json({ projectId, memories: memory.resolve({ projectId }) }); } catch (error) { return productError(c, error); }
+    try {
+      // Non-owner sessions never receive the project_id IS NULL legacy
+      // global_engineering rows (instance-owner-only); the instance owner and
+      // the session-free legacy runtime keep the original SQL.
+      const ctx = c.get('authContext') ?? null;
+      const includeUnscoped = !ctx || authIsInstanceOwner(ctx);
+      return c.json({ projectId, memories: memory.resolve({ projectId, includeUnscoped }) });
+    } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/memory/summary', (c) => {
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
-    return c.json(memory.summary({ projectId }));
+    return c.json(memorySummaryForRequest(c, projectId));
   });
   // --- V5 Wave-2 memory export / import / lexical retrieve -------------------
   // Registered before /api/v1/memory/:id so 'export' and 'retrieve' are never
-  // captured as memory ids. Owner-only in this runtime means the existing
-  // single-owner local trust fence (loopback/origin + optional SHALL_API_TOKEN).
-  // The export integrity digest is unkeyed tamper-evidence, not a signature.
+  // captured as memory ids. With auth configured the route gate scopes every
+  // session read to its w58-readable projects; the legacy session-free runtime
+  // keeps the original single-owner local trust fence. The export integrity
+  // digest is unkeyed tamper-evidence, not a signature.
   app.get('/api/v1/memory/export', (c) => {
     try {
       const rawProject = c.req.query('projectId');
@@ -10960,9 +11083,10 @@ export function createApp({
       const rawDeleted = c.req.query('includeDeleted');
       if (rawDeleted !== undefined && !['', '0', '1', 'true', 'false'].includes(rawDeleted)) return c.json({ error: 'includeDeleted must be 1/true or 0/false' }, 400);
       const includeDeleted = rawDeleted === '1' || rawDeleted === 'true';
-      // V6.4 A05 last slice: for an explicit-project session export the helper
-      // filters entries to w58-readable memory ids, drops includeDeleted and
-      // recomputes the integrity digest over exactly the returned payload.
+      // V6.4 A05: every session export (explicit project or unscoped) is
+      // restricted to the w58-readable projects in SQL before the export caps,
+      // drops includeDeleted/revoked rows and recomputes the integrity digest
+      // over exactly the returned payload.
       const bundle = memoryExportForRequest(c, { projectId, scope, includeDeleted });
       return c.json(bundle, 200, {
         'content-disposition': 'attachment; filename="shall-memory-export.json"',
@@ -11017,18 +11141,22 @@ export function createApp({
       const rawLimit = c.req.query('limit');
       const limit = rawLimit === undefined || rawLimit === '' ? undefined : Number(rawLimit);
       // Lexical only: the service response carries mode 'lexical', semantic false.
-      return c.json(memory.retrieve({ projectId: scope.projectId, query: c.req.query('q') ?? '', limit }));
+      // A non-owner session excludes project_id IS NULL legacy global rows in
+      // SQL before the lexical ranking/limit; owner session/legacy keep them.
+      const ctx = c.get('authContext') ?? null;
+      const includeUnscoped = !ctx || authIsInstanceOwner(ctx);
+      return c.json(memory.retrieve({ projectId: scope.projectId, query: c.req.query('q') ?? '', limit, includeUnscoped }));
     } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/memory', (c) => {
     const projectId = c.req.query('projectId') ?? null;
     if (projectId && !db.prepare('SELECT id FROM projects WHERE id = ?').get(projectId)) return c.json({ error: 'project not found' }, 404);
     const pinnedQ = c.req.query('pinned'); const pinned = pinnedQ === undefined ? null : pinnedQ === '1' || pinnedQ === 'true';
-    return c.json({ memories: memory.list({ projectId, scope: c.req.query('scope') ?? null, status: c.req.query('status') ?? null, kind: c.req.query('kind') ?? null, pinned, includeDeleted: c.req.query('includeDeleted') === '1' }) });
+    return c.json({ memories: memoryListForRequest(c, { projectId, scope: c.req.query('scope') ?? null, status: c.req.query('status') ?? null, kind: c.req.query('kind') ?? null, pinned, includeDeleted: c.req.query('includeDeleted') === '1' }) });
   });
   app.post('/api/v1/memory', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(memory.create(body), 201); } catch (error) { return productError(c, error); }
+    try { return c.json(memory.create(memoryCreateInputForRequest(c, body)), 201); } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/memory/:id', (c) => {
     const m = memory.get(c.req.param('id')); const projectId = c.req.query('projectId') ?? null;
@@ -11041,20 +11169,20 @@ export function createApp({
       const m = memory.get(c.req.param('id'), { includeVersions: false }); if (!m) return c.json({ error: 'memory not found' }, 404);
       if (body.projectId && body.projectId !== m.projectId) return c.json({ error: 'memory not found in the explicit project' }, 404);
       const patch = { ...body }; delete patch.projectId; delete patch.actor;
-      return c.json(memory.update(m.id, patch, { actor: body.actor ?? 'owner' }));
+      return c.json(memory.update(m.id, patch, { actor: memoryActorForRequest(c, body) }));
     } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/memory/:id/approve', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(memory.approve(c.req.param('id'), { actor: body.actor ?? 'owner', reason: body.reason })); } catch (error) { return productError(c, error); }
+    try { return c.json(memory.approve(c.req.param('id'), { actor: memoryActorForRequest(c, body), reason: body.reason })); } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/memory/:id/reject', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(memory.reject(c.req.param('id'), { actor: body.actor ?? 'owner', reason: body.reason })); } catch (error) { return productError(c, error); }
+    try { return c.json(memory.reject(c.req.param('id'), { actor: memoryActorForRequest(c, body), reason: body.reason })); } catch (error) { return productError(c, error); }
   });
   app.post('/api/v1/memory/:id/delete', async (c) => {
     const body = await c.req.json().catch(() => ({}));
-    try { return c.json(memory.delete(c.req.param('id'), { actor: body.actor ?? 'owner' })); } catch (error) { return productError(c, error); }
+    try { return c.json(memory.delete(c.req.param('id'), { actor: memoryActorForRequest(c, body) })); } catch (error) { return productError(c, error); }
   });
   app.get('/api/v1/memory/:id/versions', (c) => { try { return c.json({ memoryId: c.req.param('id'), versions: memory.versions(c.req.param('id')) }); } catch (error) { return productError(c, error); } });
 

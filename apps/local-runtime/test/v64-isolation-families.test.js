@@ -1235,7 +1235,6 @@ test('V6.4 A05 isolation: remaining owner-only families stay fail-closed for a n
 
       for (const path of [
         '/api/v1/cost',
-        '/api/v1/memory/export',
         '/api/v1/plugins',
         '/api/v1/updates/status',
       ]) {
@@ -1249,6 +1248,11 @@ test('V6.4 A05 isolation: remaining owner-only families stay fail-closed for a n
         '/api/v1/memory/export?projectId=p_w104_owner', accounts.other.cookie);
       assert.equal(foreignExport.status, 404, await foreignExport.clone().text());
       assert.equal((await foreignExport.json()).code, 'authz/not-found');
+      // w185: the unscoped memory export is a scoped session read now (B has no
+      // readable project memory in this fixture, so the bundle is simply empty).
+      const unscopedExport = await getWithCookie(runtime.app, '/api/v1/memory/export', accounts.other.cookie);
+      assert.equal(unscopedExport.status, 200, await unscopedExport.clone().text());
+      assert.deepEqual((await unscopedExport.json()).entries, []);
       const unscopedAudit = await getWithCookie(runtime.app, '/api/v1/permissions/audit', accounts.other.cookie);
       assert.equal(unscopedAudit.status, 200, await unscopedAudit.clone().text());
       assert.deepEqual((await unscopedAudit.json()).events, []);
