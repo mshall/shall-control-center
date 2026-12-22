@@ -11,6 +11,11 @@
 
 import { randomUUID } from 'node:crypto';
 import { sampleResources, recommendConcurrency } from './resources.js';
+// V6.5 §O02 resource-profile wiring. The pure evaluator is imported directly
+// (like the product-layer services in app.js); it has no I/O and never touches
+// process, sleep or security state. It returns limits; this scheduler only
+// applies the concurrency ceiling.
+import { evaluateResourceProfile } from '../../shall-product/src/resourceProfiles.js';
 
 const PRIORITY = { critical: 0, high: 1, medium: 2, low: 3 };
 const TERMINAL = new Set(['completed', 'failed', 'blocked', 'waiting', 'cancelled']);
@@ -27,6 +32,15 @@ const RESOURCE_LIMIT_ALIASES = [
 
 function iso(ts) { return new Date(ts).toISOString(); }
 function addMs(now, ms) { return new Date(now + ms).toISOString(); }
+
+/** Compare evaluator states ignoring the informational `updatedAt` stamp so a
+ *  persistence callback is only invoked when cooldown/hysteresis content moved. */
+function comparableProfileState(state) {
+  if (!state || typeof state !== 'object') return null;
+  const copy = { ...state };
+  delete copy.updatedAt;
+  return JSON.stringify(copy);
+}
 
 function describeResourceError(error) {
   try {
@@ -73,7 +87,7 @@ export class DurablePromptScheduler {
     db, worker, concurrency = 2, perProjectConcurrency = 1, pollMs = 500,
     leaseMs = 15_000, heartbeatMs = Math.min(5_000, Math.max(500, Math.floor(leaseMs / 3))),
     monitorMs = 250, ownerId = `worker_${process.pid}_${randomUUID().slice(0, 8)}`, now = () => Date.now(),
-    resourcePolicy,
+    resourcePolicy, resourceProfile,
   }) {
     if (!db || typeof worker !== 'function') throw new Error('DurablePromptScheduler requires db and worker');
     this.db = db;
@@ -103,8 +117,21 @@ export class DurablePromptScheduler {
       effectiveConcurrency: this.concurrency,
       extraReasons: [],
       extraRisks: [],
+      activeModelsResolved: 0,
+    };
+    this.resourceProfile = {
+      config: null,
+      risks: [],
+      evaluationCount: 0,
+      lastError: null,
+      report: null,
+      state: null,
+      profileCap: null,
+      cpuShareCap: null,
+      effectiveCap: null,
     };
     this.#installResourcePolicy(resourcePolicy);
+    this.#installResourceProfile(resourceProfile);
   }
 
   start() {
@@ -129,6 +156,25 @@ export class DurablePromptScheduler {
     return this.resourceStatus();
   }
 
+  /**
+   * Install, replace, or disable (null / {enabled:false}) the resource-profile
+   * evaluator. The evaluator is pure and caller-supplied-snapshot driven; this
+   * scheduler only applies its concurrency ceiling (never raises) and surfaces
+   * its CPU-share / indexing / model-runtime hints through resourceStatus().
+   * State (cooldown + hysteresis) can be seeded with `state` and persisted via
+   * `onState(nextState, report)`.
+   */
+  setResourceProfile(resourceProfile) {
+    this.#installResourceProfile(resourceProfile);
+    if (this.started && !this.stopping) this.kick();
+    return this.resourceStatus();
+  }
+
+  /** True when the active resource profile says to postpone NEW indexing work. */
+  indexingPostponed() {
+    return Boolean(this.resourceProfile.report?.limits?.postponeIndexing);
+  }
+
   #installResourcePolicy(raw) {
     const { policy, risks } = this.#normalizeResourcePolicy(raw);
     this.resource = {
@@ -140,9 +186,12 @@ export class DurablePromptScheduler {
       lastError: null,
       clockError: null,
       recommendation: null,
-      effectiveConcurrency: policy ? Math.min(this.concurrency, 1) : this.concurrency,
+      effectiveConcurrency: policy || this.resourceProfile?.config
+        ? Math.min(this.concurrency, 1)
+        : this.concurrency,
       extraReasons: [],
       extraRisks: [],
+      activeModelsResolved: 0,
     };
     if (policy) {
       this.#audit('scheduler.resource_policy_applied', {
@@ -153,6 +202,86 @@ export class DurablePromptScheduler {
         configRisks: risks.slice(0, 10),
       });
     }
+  }
+
+  #installResourceProfile(raw) {
+    const { config, risks } = this.#normalizeResourceProfile(raw);
+    this.resourceProfile = {
+      config,
+      risks,
+      evaluationCount: 0,
+      lastError: null,
+      report: null,
+      state: config?.state ?? null,
+      profileCap: null,
+      cpuShareCap: null,
+      effectiveCap: null,
+    };
+    if (config) {
+      // Fail safe until the first evaluation: no more than one new claim.
+      this.resource.effectiveConcurrency = Math.min(this.resource.effectiveConcurrency, 1);
+      this.#audit('scheduler.resource_profile_applied', {
+        enabled: true,
+        profile: config.profile === undefined ? null : String(config.profile),
+        seededState: Boolean(config.state),
+        hasPersistence: typeof config.onState === 'function',
+      });
+    }
+  }
+
+  #normalizeResourceProfile(raw) {
+    const risks = [];
+    if (raw === undefined || raw === null || raw === false) return { config: null, risks: [] };
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      risks.push('resourceProfile must be an object; resource-profile evaluation is disabled.');
+      return { config: null, risks };
+    }
+    // Explicit opt-in, mirroring resourcePolicy.enabled.
+    if (raw.enabled !== true) return { config: null, risks: [] };
+    for (const risk of resourceStringList(raw.risks)) {
+      if (!risks.includes(risk)) risks.push(risk);
+    }
+
+    let evaluate = raw.evaluate;
+    if (evaluate === undefined) evaluate = evaluateResourceProfile;
+    else if (typeof evaluate !== 'function') {
+      risks.push('resourceProfile.evaluate must be a function; using the built-in evaluateResourceProfile.');
+      evaluate = evaluateResourceProfile;
+    }
+
+    let snapshot = raw.snapshot;
+    if (snapshot !== undefined && typeof snapshot !== 'function'
+        && (snapshot === null || typeof snapshot !== 'object' || Array.isArray(snapshot))) {
+      risks.push('resourceProfile.snapshot must be an object or function; using an empty snapshot (fail-safe: one slot).');
+      snapshot = undefined;
+    }
+
+    let onState = raw.onState;
+    if (onState !== undefined && typeof onState !== 'function') {
+      risks.push('resourceProfile.onState must be a function; state persistence is disabled.');
+      onState = undefined;
+    }
+    let clock = raw.clock;
+    if (clock !== undefined && typeof clock !== 'function') {
+      risks.push('resourceProfile.clock must be a function; using the resource-policy clock (or the scheduler clock).');
+      clock = undefined;
+    }
+
+    return {
+      risks,
+      config: {
+        enabled: true,
+        profile: raw.profile,
+        snapshot,
+        evaluate,
+        state: raw.state === undefined ? null : raw.state,
+        onState,
+        clock,
+        customPolicy: raw.customPolicy,
+        thresholds: raw.thresholds,
+        keepAwake: raw.keepAwake,
+      },
+    };
   }
 
   #normalizeResourcePolicy(raw) {
@@ -349,7 +478,20 @@ export class DurablePromptScheduler {
   #evaluateResourceLimit() {
     const state = this.resource;
     const policy = state.policy;
-    if (!policy) return this.#applyEffectiveConcurrency(this.concurrency, null);
+    state.activeModelsResolved = 0;
+    // The resource-profile gate is evaluated at most once per gate evaluation
+    // and always applied on top of whatever the resource policy recommends. It
+    // can only lower the ceiling (never raise it) and it never aborts work.
+    let profileGateEvaluated = false;
+    let profileGate = null;
+    const apply = (value, recommendation) => {
+      if (!profileGateEvaluated) {
+        profileGateEvaluated = true;
+        profileGate = this.#evaluateResourceProfileGate();
+      }
+      return this.#applyEffectiveConcurrency(this.#applyProfileGate(value, profileGate), recommendation);
+    };
+    if (!policy) return apply(this.concurrency, null);
 
     state.extraReasons = [];
     state.extraRisks = [];
@@ -367,7 +509,7 @@ export class DurablePromptScheduler {
       state.recommendation = null;
       const holdAt = Math.min(this.concurrency, 1);
       state.extraRisks.push(`${state.clockError}; holding concurrency at ${holdAt}.`);
-      return this.#applyEffectiveConcurrency(holdAt, null);
+      return apply(holdAt, null);
     }
 
     const last = state.lastSampleAt;
@@ -383,7 +525,7 @@ export class DurablePromptScheduler {
         ? `Resource sampler failed (${state.lastError}); holding concurrency at ${holdAt}.`
         : `No resource sample is available; holding concurrency at ${holdAt}.`;
       if (!state.extraRisks.includes(why)) state.extraRisks.push(why);
-      return this.#applyEffectiveConcurrency(holdAt, null);
+      return apply(holdAt, null);
     }
 
     let activeLocalModels = policy.activeLocalModels;
@@ -395,6 +537,7 @@ export class DurablePromptScheduler {
         state.extraRisks.push(`resourcePolicy.activeLocalModels threw (${describeResourceError(error)}); holding concurrency at 1.`);
       }
     }
+    state.activeModelsResolved = activeLocalModels;
 
     let recommendation = null;
     try {
@@ -409,7 +552,7 @@ export class DurablePromptScheduler {
       state.recommendation = null;
       const holdAt = Math.min(this.concurrency, 1);
       state.extraRisks.push(`Resource recommendation failed (${describeResourceError(error)}); holding concurrency at ${holdAt}.`);
-      return this.#applyEffectiveConcurrency(holdAt, null);
+      return apply(holdAt, null);
     }
     state.recommendation = recommendation;
 
@@ -457,7 +600,123 @@ export class DurablePromptScheduler {
         effective = Math.min(this.concurrency, recommendation.concurrency);
       }
     }
-    return this.#applyEffectiveConcurrency(effective, recommendation);
+    return apply(effective, recommendation);
+  }
+
+  /**
+   * Evaluate the optional resource-profile evaluator with the caller-supplied
+   * snapshot and the previous hysteresis state. Never throws; any failure holds
+   * new claims at one concurrency and records a visible risk.
+   *
+   * The returned ceiling is min(profile maxConcurrency, CPU-share headroom for
+   * that profile's cpuShare). The CPU-share ceiling mirrors the headroom rule in
+   * resources.js (`recommendConcurrency`) so a tighter `limits.cpuShare` from
+   * the evaluator still reduces claims even when `maxConcurrency` is high.
+   */
+  #evaluateResourceProfileGate() {
+    const rp = this.resourceProfile;
+    const config = rp.config;
+    if (!config) return { enabled: false, cap: null };
+    rp.evaluationCount += 1;
+
+    const failed = (message, extra = {}) => {
+      rp.lastError = message;
+      rp.profileCap = 1;
+      rp.cpuShareCap = null;
+      rp.effectiveCap = 1;
+      if (!rp.risks.includes(message)) rp.risks.push(message);
+      this.#audit('scheduler.resource_profile_evaluation_failed', { error: message, evaluation: rp.evaluationCount, ...extra });
+      return {
+        enabled: true,
+        cap: 1,
+        profileCap: 1,
+        cpuShareCap: null,
+        report: rp.report,
+        error: message,
+      };
+    };
+
+    let nowMs = null;
+    try {
+      const clock = config.clock ?? this.resource.policy?.clock ?? this.now;
+      const read = clock();
+      if (typeof read === 'number' && Number.isFinite(read)) nowMs = read;
+    } catch (error) {
+      return failed(`resourceProfile.clock threw (${describeResourceError(error)}); holding concurrency at 1.`);
+    }
+    if (nowMs === null) {
+      return failed('resourceProfile clock returned an invalid value; holding concurrency at 1.');
+    }
+
+    let snapshot;
+    try {
+      snapshot = typeof config.snapshot === 'function'
+        ? config.snapshot({ now: nowMs, sample: this.resource.sample, active: this.active.size, scheduler: this })
+        : (config.snapshot ?? {});
+      if (snapshot && typeof snapshot.then === 'function') {
+        try { snapshot.then(() => {}, () => {}); } catch { /* ignore thenable faults */ }
+        throw new Error('resourceProfile.snapshot must be synchronous (it returned a Promise)');
+      }
+    } catch (error) {
+      return failed(`resourceProfile.snapshot failed (${describeResourceError(error)}); holding concurrency at 1.`);
+    }
+
+    let report;
+    try {
+      const options = { now: nowMs };
+      if (config.profile !== undefined) options.profile = config.profile;
+      if (rp.state !== null && rp.state !== undefined) options.state = rp.state;
+      if (config.customPolicy !== undefined) options.customPolicy = config.customPolicy;
+      if (config.thresholds !== undefined) options.thresholds = config.thresholds;
+      if (config.keepAwake !== undefined) options.keepAwake = config.keepAwake;
+      report = config.evaluate(snapshot, options);
+    } catch (error) {
+      return failed(`resource profile evaluation failed (${describeResourceError(error)}); holding concurrency at 1.`);
+    }
+    if (!report || typeof report !== 'object' || !report.limits
+        || !Number.isInteger(report.limits.maxConcurrency) || report.limits.maxConcurrency < 0) {
+      return failed('resource profile evaluation returned an invalid report; holding concurrency at 1.');
+    }
+
+    rp.lastError = null;
+    const previousJson = comparableProfileState(rp.state);
+    if (report.state && typeof report.state === 'object') {
+      rp.state = report.state;
+      if (typeof config.onState === 'function' && comparableProfileState(report.state) !== previousJson) {
+        try {
+          config.onState(report.state, report);
+        } catch (error) {
+          const message = `resourceProfile.onState failed (${describeResourceError(error)}); state persistence was skipped.`;
+          if (!rp.risks.includes(message)) rp.risks.push(message);
+          this.#audit('scheduler.resource_profile_state_failed', { error: describeResourceError(error) });
+        }
+      }
+    }
+    rp.report = report;
+
+    const profileCap = Math.max(0, Math.trunc(report.limits.maxConcurrency));
+    const cpuShare = report.limits.cpuShare;
+    const cpu = report.facts?.cpu;
+    const activeModels = this.resource.activeModelsResolved;
+    let cpuShareCap = null;
+    if (Number.isFinite(cpuShare) && cpuShare > 0
+        && cpu && Number.isInteger(cpu.count) && cpu.count > 0
+        && typeof cpu.loadAverage1m === 'number' && Number.isFinite(cpu.loadAverage1m) && cpu.loadAverage1m >= 0
+        && Number.isInteger(activeModels) && activeModels >= 0) {
+      const headroom = cpu.count * cpuShare - cpu.loadAverage1m - activeModels;
+      cpuShareCap = headroom >= 1 ? Math.floor(headroom) : 1;
+    }
+    const cap = cpuShareCap === null ? profileCap : Math.min(profileCap, cpuShareCap);
+    rp.profileCap = profileCap;
+    rp.cpuShareCap = cpuShareCap;
+    rp.effectiveCap = cap;
+    return { enabled: true, cap, profileCap, cpuShareCap, report };
+  }
+
+  #applyProfileGate(value, gate) {
+    if (!gate || gate.enabled !== true || !Number.isFinite(gate.cap)) return value;
+    if (typeof value !== 'number' || !Number.isFinite(value)) return value;
+    return Math.min(value, gate.cap);
   }
 
   #sampleResources(policy, nowMs) {
@@ -510,6 +769,9 @@ export class DurablePromptScheduler {
         to: next,
         recommended: recommendation ? recommendation.concurrency : null,
         profile: recommendation ? recommendation.profile : null,
+        resourceProfile: this.resourceProfile.report ? this.resourceProfile.report.effectiveProfile : null,
+        resourceProfileCap: this.resourceProfile.effectiveCap,
+        cpuShareCap: this.resourceProfile.cpuShareCap,
         active: this.active.size,
         sampleCount: state.sampleCount,
         risks: recommendation ? recommendation.risks.slice(0, 6) : state.extraRisks.slice(0, 6),
@@ -532,8 +794,14 @@ export class DurablePromptScheduler {
     } catch { /* status must never throw */ }
 
     const recommendation = state.recommendation;
+    const rp = this.resourceProfile;
+    const rpReport = rp.report;
+    const profileEnabled = Boolean(rp.config);
     const reasonsList = [...(recommendation?.reason ?? []), ...state.extraReasons];
-    const risksList = [...(recommendation?.risks ?? []), ...state.configRisks, ...state.extraRisks];
+    const risksList = [
+      ...(recommendation?.risks ?? []), ...state.configRisks, ...state.extraRisks,
+      ...(profileEnabled ? rp.risks : []),
+    ];
 
     let clockNow = null;
     let clockFailed = false;
@@ -547,15 +815,16 @@ export class DurablePromptScheduler {
     const last = state.lastSampleAt;
     const stale = Boolean(policy)
       && (last === null || clockNow === null || clockNow < last || clockNow - last >= policy.sampleIntervalMs);
-    const degraded = Boolean(policy)
-      && (state.lastError !== null || state.clockError !== null || clockFailed);
+    const degraded = (Boolean(policy)
+      && (state.lastError !== null || state.clockError !== null || clockFailed))
+      || (profileEnabled && rp.lastError !== null);
     const profile = policy
       ? (recommendation?.profile
         ?? (typeof policy.profile === 'string' ? policy.profile : String(policy.profile ?? 'balanced')))
       : null;
 
     return {
-      enabled: Boolean(policy),
+      enabled: Boolean(policy) || profileEnabled,
       profile,
       configuredConcurrency: this.concurrency,
       ceiling: policy ? policy.hardCeiling : this.concurrency,
@@ -572,14 +841,48 @@ export class DurablePromptScheduler {
       sampledAt: state.sample && typeof state.sample.sampledAt === 'string' ? state.sample.sampledAt : null,
       stale,
       degraded,
-      throttled: Boolean(policy) && state.effectiveConcurrency < this.concurrency,
-      paused: Boolean(policy) && state.effectiveConcurrency === 0,
+      throttled: (Boolean(policy) || profileEnabled) && state.effectiveConcurrency < this.concurrency,
+      paused: (Boolean(policy) || profileEnabled) && state.effectiveConcurrency === 0,
       lastError: state.lastError
         ?? state.clockError
-        ?? (clockFailed ? 'resourcePolicy.clock failed or returned an invalid value' : null),
+        ?? (clockFailed ? 'resourcePolicy.clock failed or returned an invalid value' : null)
+        ?? rp.lastError,
       reasons: reasonsList,
       risks: risksList,
       resources: state.sample,
+      // V6.5 §O02: pure resource-profile evaluator output, applied as an
+      // additional ceiling on top of the resource-policy recommendation.
+      resourceProfile: {
+        enabled: profileEnabled,
+        requestedProfile: rpReport ? rpReport.requestedProfile : null,
+        effectiveProfile: rpReport ? rpReport.effectiveProfile : null,
+        autoDowngraded: rpReport ? Boolean(rpReport.autoDowngraded) : null,
+        profileCap: rp.profileCap,
+        cpuShareCap: rp.cpuShareCap,
+        effectiveCap: rp.effectiveCap,
+        limits: rpReport ? { ...rpReport.limits } : null,
+        indexingPostpone: rpReport ? Boolean(rpReport.limits.postponeIndexing) : null,
+        maxLoadedModels: rpReport ? rpReport.limits.maxLoadedModels : null,
+        releaseIdleModelIds: rpReport?.modelRuntime
+          ? [...rpReport.modelRuntime.releaseIdleModelIds]
+          : [],
+        modelRuntime: rpReport ? rpReport.modelRuntime : null,
+        transition: rpReport?.transition ?? null,
+        pressure: rpReport?.pressure ? {
+          level: rpReport.pressure.level,
+          reasonCodes: resourceStringList(rpReport.pressure.reasonCodes),
+          reasons: Array.isArray(rpReport.pressure.reasons)
+            ? rpReport.pressure.reasons.map((reason) => ({ ...reason }))
+            : [],
+        } : null,
+        missingFacts: resourceStringList(rpReport?.missingFacts),
+        invalidFacts: resourceStringList(rpReport?.invalidFacts),
+        evaluationCount: rp.evaluationCount,
+        lastError: rp.lastError,
+        risks: [...rp.risks],
+        state: rp.state,
+        report: rpReport,
+      },
     };
   }
 
