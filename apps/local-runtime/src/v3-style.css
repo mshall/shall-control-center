@@ -1030,3 +1030,49 @@ html[dir="rtl"] .sidebar-group-toggle { letter-spacing: 0; }
 .account-migration-confirm input { flex: 0 0 auto; margin-top: 2px; }
 .account-migration-facts { margin: 6px 0; }
 @media (max-width: 560px) { .account-migration .row .btn { flex: 1 1 auto; } }
+
+/* ==========================================================================
+   V6.4 U06 / V6.2 — canonical settingsRegistry index, search results and
+   definitions directory; plus the text size & zoom control. Theme tokens
+   only: no fixed colours and no external assets. The zoom uses the root
+   --v3-font-scale value set by applyFontScale() and compensates the root
+   height so the app still fills the viewport; colour tokens are untouched
+   so light/dark/midnight/high-contrast stay exactly as designed.
+   ========================================================================== */
+.settings-results { margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 8px; min-width: 0; }
+.settings-results-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; min-width: 0; }
+.settings-results-head h3 { margin: 0; font-size: 14px; }
+.settings-results-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.settings-result-item { min-width: 0; }
+.settings-result { display: grid; gap: 3px; width: 100%; text-align: start; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); color: var(--text); cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.settings-result:hover { background: var(--surface-2); border-color: var(--line-strong, var(--line)); }
+.settings-result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; min-width: 0; }
+.settings-result-desc { display: block; font-size: 12.5px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.settings-result-keywords { display: block; overflow-wrap: anywhere; }
+.settings-registry-index { margin: 14px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 8px; min-width: 0; }
+.settings-registry-index-head { display: grid; gap: 2px; min-width: 0; }
+.settings-registry-index-head h3 { margin: 0; font-size: 14px; }
+.settings-registry-index-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; min-width: 0; }
+.settings-registry-index-entry { display: grid; gap: 2px; text-align: start; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); padding: 8px 10px; font: inherit; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.settings-registry-index-entry:hover { border-color: var(--line-strong, var(--line)); }
+.settings-registry-directory { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 8px; min-width: 0; }
+.settings-registry-directory > summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
+.settings-registry-section { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 5px; min-width: 0; }
+.settings-registry-section h4 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.settings-registry-section p { margin: 0; overflow-wrap: anywhere; }
+.settings-registry-definitions { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.settings-registry-definition { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface-2); display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.settings-registry-definition p { margin: 0; font-size: 12.5px; }
+.settings-registry-definition code { overflow-wrap: anywhere; word-break: break-word; }
+.font-scale-setting { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 9px; display: grid; gap: 4px; min-width: 0; }
+.font-scale-setting h4 { margin: 0; font-size: 13px; }
+.font-scale-setting p { margin: 0; }
+.font-scale-row { align-items: center; gap: 8px; flex-wrap: wrap; }
+.font-scale-input { flex: 1 1 180px; min-width: 120px; accent-color: var(--accent); }
+.font-scale-value { min-width: 48px; font-variant-numeric: tabular-nums; font-weight: 650; }
+html[data-font-scale]:not([data-font-scale="100"]) { zoom: var(--v3-font-scale, 1); height: calc(100vh / var(--v3-font-scale, 1)); height: calc(100dvh / var(--v3-font-scale, 1)); }
+html[data-font-scale]:not([data-font-scale="100"]) .v3-app { height: 100%; }
+@media (max-width: 620px) {
+  .settings-registry-index-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-result { min-height: 40px; }
+}

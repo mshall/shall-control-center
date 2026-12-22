@@ -14,6 +14,9 @@ import {
   normalizeLogoMotionPreference, LOGO_MOTION_SETTING_KEY,
 } from './logoMotion.js';
 import {
+  SETTINGS_SECTIONS, SETTINGS_DEFINITIONS, searchSettings, buildSettingsHash,
+} from './settingsRegistry.js';
+import {
   createSidebarModel, readSidebarPreferences, writeSidebarPreferences,
   toggleSidebarGroup, setSidebarRailCollapsed,
   SIDEBAR_PREFERENCES_KEY, resolveSidebarKey, sidebarDrawerReducer,
@@ -155,6 +158,21 @@ const UI_TEXT_AR = {
   settingsSearchLabel: 'ابحث في الإعدادات', settingsSearchPlaceholder: 'ابحث في الإعدادات…',
   settingsSearchClear: 'مسح', settingsSearchNoResults: 'لا توجد أقسام مطابقة',
   settingsSharingTitle: 'المشاركة والوصول',
+  settingsFontScale: 'حجم النص والتكبير',
+  settingsFontScaleDesc: 'كبّر النص وعناصر الواجهة من 75% إلى 150%. يُحفظ على هذا الجهاز ويعمل مع كل سمة ألوان.',
+  settingsFontScaleReset: 'إعادة التعيين',
+  settingsRegistryResultsTitle: 'نتائج البحث في الإعدادات',
+  settingsRegistryDirectoryTitle: 'سجل الإعدادات الأساسي',
+  settingsRegistryDirectoryDesc: 'الأقسام الأساسية الخمسة عشر وتعريفاتها من settingsRegistry. البطاقات الحالية تبقى أماكن التحرير؛ ما ليس له بطاقة بعد قابل للاستعراض هنا.',
+  settingsRegistryIndexTitle: 'أقسام الإعدادات الأساسية',
+  settingsRegistryIndexDesc: 'الأقسام الأساسية الخمسة عشر. اختر قسماً للانتقال إلى بطاقته أو إلى تعريفاته.',
+  settingsRegistryKeywordsLabel: 'الكلمات المفتاحية',
+  settingsRegistryDefaultLabel: 'الافتراضي',
+  settingsRegistryKindSection: 'قسم',
+  settingsRegistryKindSetting: 'إعداد',
+  settingsRegistryKindControl: 'عنصر تحكم',
+  settingsRegistryStatusCurrent: 'موصول',
+  settingsRegistryStatusProposed: 'مقترح',
 };
 const NAV = [
   { id: 'home', label: 'Home', icon: '⌂' },
@@ -366,6 +384,64 @@ function applyTheme(theme, { persist = true } = {}) {
 function initTheme() {
   const saved = localStorage.getItem('shall.v3.theme');
   applyTheme(saved && THEME_PREFERENCES.includes(saved) ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+}
+// ---------------------------------------------------------------------------
+// V6.4 U06 — large text / zoom (the registry's appearance.fontScale setting).
+// Stored on this device beside the theme, logo-motion and locale preferences.
+// The value is bounded to 75–150 and applied as a root CSS variable + `zoom`
+// on <html> (with a height compensation so the app still fills the viewport).
+// Colour tokens are never touched, so every theme stays exactly as designed.
+// ---------------------------------------------------------------------------
+const SETTINGS_FONT_SCALE_KEY = 'shall.v3.fontScale';
+const SETTINGS_FONT_SCALE_DEFAULT = 100;
+const SETTINGS_FONT_SCALE_MIN = 75;
+const SETTINGS_FONT_SCALE_MAX = 150;
+function normalizeFontScale(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return SETTINGS_FONT_SCALE_DEFAULT;
+  return Math.min(SETTINGS_FONT_SCALE_MAX, Math.max(SETTINGS_FONT_SCALE_MIN, Math.round(n)));
+}
+function currentFontScale() {
+  let stored = null;
+  try { stored = localStorage.getItem(SETTINGS_FONT_SCALE_KEY); } catch { stored = null; }
+  if (stored != null && stored !== '') {
+    const fromStorage = Number(stored);
+    if (Number.isFinite(fromStorage)) return normalizeFontScale(fromStorage);
+  }
+  const fromDataset = Number(document && document.documentElement && document.documentElement.dataset ? document.documentElement.dataset.fontScale : NaN);
+  return Number.isFinite(fromDataset) ? normalizeFontScale(fromDataset) : SETTINGS_FONT_SCALE_DEFAULT;
+}
+function applyFontScale(value, { persist = true } = {}) {
+  const scale = normalizeFontScale(value);
+  const root = document.documentElement;
+  try { if (root && root.dataset) root.dataset.fontScale = String(scale); } catch { /* dataset mirror */ }
+  try { if (root && root.style && typeof root.style.setProperty === 'function') root.style.setProperty('--v3-font-scale', String(scale / 100)); } catch { /* CSS mirror */ }
+  if (persist) { try { localStorage.setItem(SETTINGS_FONT_SCALE_KEY, String(scale)); } catch { /* storage mirror only */ } }
+  try {
+    const out = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('v3-font-scale-value') : null;
+    if (out) out.textContent = `${scale}%`;
+    const input = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('v3-font-scale') : null;
+    if (input) {
+      if (String(input.value) !== String(scale)) input.value = String(scale);
+      if (typeof input.setAttribute === 'function') {
+        input.setAttribute('aria-valuenow', String(scale));
+        input.setAttribute('aria-valuetext', `${scale}%`);
+      }
+    }
+  } catch { /* control mirror best effort */ }
+  return scale;
+}
+function initFontScale() {
+  let saved = null;
+  try { saved = localStorage.getItem(SETTINGS_FONT_SCALE_KEY); } catch { saved = null; }
+  return applyFontScale(saved == null || saved === '' ? SETTINGS_FONT_SCALE_DEFAULT : saved, { persist: false });
+}
+function fontScaleSettingsHtml() {
+  const scale = currentFontScale();
+  const label = uiText('settingsFontScale', 'Text size & zoom');
+  const desc = uiText('settingsFontScaleDesc', 'Scale text and interface controls from 75% to 150%. Stored on this device and safe with every colour theme.');
+  const reset = uiText('settingsFontScaleReset', 'Reset');
+  return `<div class="font-scale-setting" data-font-scale-setting><h4><label for="v3-font-scale">${esc(label)}</label></h4><p class="muted small">${esc(desc)}</p><div class="row font-scale-row"><input class="font-scale-input" type="range" id="v3-font-scale" min="${SETTINGS_FONT_SCALE_MIN}" max="${SETTINGS_FONT_SCALE_MAX}" step="5" value="${scale}" aria-label="${esc(label)}" aria-valuemin="${SETTINGS_FONT_SCALE_MIN}" aria-valuemax="${SETTINGS_FONT_SCALE_MAX}" aria-valuenow="${scale}" aria-valuetext="${scale}%" /><output class="font-scale-value" id="v3-font-scale-value" for="v3-font-scale">${scale}%</output><button type="button" class="btn small" id="v3-font-scale-reset" data-font-scale-reset>${esc(reset)}</button></div></div>`;
 }
 function currentLocale() { return document.documentElement.lang === 'ar' ? 'ar' : 'en'; }
 function uiText(key, fallback) { return currentLocale() === 'ar' ? (UI_TEXT_AR[key] ?? fallback) : fallback; }
@@ -8764,76 +8840,91 @@ let settingsSearchQuery = '';
 const SETTINGS_SEARCH_SECTIONS = Object.freeze([
   {
     id: 'updates', titleEn: 'Updates & Versions', titleAr: 'التحديثات والإصدارات',
+    descriptionEn: 'Version channels, staged update status and rollback.', descriptionAr: 'قنوات الإصدارات وحالة التحديثات المجهزة والتراجع.',
     keywordsEn: 'update updates versions version channel channels stable beta development preview rollback install release upgrade active tasks',
     keywordsAr: 'تحديث تحديثات إصدار إصدارات قناة قنوات مستقرة تجريبية تطوير معاينة تراجع تثبيت ترقية المهام النشطة',
   },
   {
     id: 'account', titleEn: 'Account & Login', titleAr: 'الحساب وتسجيل الدخول',
+    descriptionEn: 'Sign-in, Google identity, sessions, auto-lock and legacy owner migration.', descriptionAr: 'تسجيل الدخول وهوية جوجل والجلسات والقفل التلقائي وترحيل المالك القديم.',
     keywordsEn: 'account login sign in out signout google identity sessions devices session lock auto-lock reauthenticate switch add email',
     keywordsAr: 'حساب الحساب تسجيل الدخول الخروج جوجل الهوية الجلسات الأجهزة جلسة قفل تلقائي إعادة المصادقة تبديل إضافة البريد',
   },
   {
     id: 'appearance', titleEn: 'Appearance', titleAr: 'المظهر',
-    keywordsEn: 'appearance theme themes color light dark midnight high contrast system warm refined logo motion animation animate reduce',
-    keywordsAr: 'مظهر المظهر سمة السمات لون فاتح داكن منتصف الليل تباين عال نظام دافئ حركة الشعار حركة رسوم متحركة تقليل',
+    descriptionEn: 'Colour theme, logo motion and text size / zoom.', descriptionAr: 'سمة الألوان وحركة الشعار وحجم النص والتكبير.',
+    keywordsEn: 'appearance theme themes color light dark midnight high contrast system warm refined logo motion animation animate reduce font text size zoom scale accessibility',
+    keywordsAr: 'مظهر المظهر سمة السمات لون فاتح داكن منتصف الليل تباين عال نظام دافئ حركة الشعار حركة رسوم متحركة تقليل خط خطوط حجم النص تكبير مقياس إمكانية الوصول',
   },
   {
     id: 'language', titleEn: 'Language & direction', titleAr: 'اللغة والاتجاه',
+    descriptionEn: 'Shell language and direction (English / العربية).', descriptionAr: 'لغة الشل واتجاهه (English / العربية).',
     keywordsEn: 'language direction locale english arabic rtl ltr',
     keywordsAr: 'لغة اللغة اتجاه الاتجاه عربية العربية إنجليزية الإنجليزية',
   },
   {
     id: 'trust', titleEn: 'Operational trust', titleAr: 'الثقة التشغيلية',
+    descriptionEn: 'Live operational checks for database, migrations, backups and QA findings.', descriptionAr: 'فحوصات تشغيلية حيّة لقاعدة البيانات والترحيلات والنسخ الاحتياطية ونتائج الجودة.',
     keywordsEn: 'operational trust diagnose shall live checks database integrity migrations backup freshness stale leases qa findings owner actions',
     keywordsAr: 'الثقة التشغيلية تشخيص فحوصات قاعدة البيانات سلامة الترحيلات النسخ الاحتياطية نضارة العقود القديمة نتائج الجودة إجراءات المالك',
   },
   {
     id: 'diagnostics', titleEn: 'Runtime diagnostics', titleAr: 'تشخيصات التشغيل',
+    descriptionEn: 'Read-only runtime diagnostics, startup facts and bounded safe repairs.', descriptionAr: 'تشخيصات تشغيل للقراءة فقط وحقائق بدء التشغيل وإصلاحات آمنة محدودة.',
     keywordsEn: 'runtime diagnostics port ownership endpoint identity database readiness startup login crash recovery bundle untested repair repairs safe preview apply backup verification audit rotate log prune cache temp stale pid lock fingerprint confirmation allow-listed',
     keywordsAr: 'تشخيصات التشغيل منفذ المنفذ نقطة النهاية هوية قاعدة البيانات الجاهزية بدء التشغيل سجل الأعطال إصلاح إصلاحات آمن معاينة تطبيق نسخة احتياطية تحقق تدقيق تدوير سجل تنظيف ذاكرة مؤقتة قديم قفل بصمة تأكيد',
   },
   {
     id: 'experience-mode', titleEn: 'Experience mode', titleAr: 'وضع التجربة',
+    descriptionEn: 'Simple, professional or command-center navigation density.', descriptionAr: 'كثافة التنقل: بسيط أو احترافي أو مركز القيادة.',
     keywordsEn: 'experience mode simple professional command center',
     keywordsAr: 'وضع التجربة تجربة بسيط احترافي مركز القيادة',
   },
   {
     id: 'workspace', titleEn: 'Workspace', titleAr: 'مساحة العمل',
+    descriptionEn: 'Workspace counts, active project and classic dashboard links.', descriptionAr: 'أعداد مساحات العمل والمشروع النشط وروابط لوحة التحكم الكلاسيكية.',
     keywordsEn: 'workspace projects project classic dashboard providers devices active',
     keywordsAr: 'مساحة العمل المشاريع المشروع لوحة التحكم الكلاسيكية المزودون الأجهزة النشط',
   },
   {
     id: 'privacy', titleEn: 'Data & privacy', titleAr: 'البيانات والخصوصية',
+    descriptionEn: 'Data location, remote-access boundaries, exports and backup evidence.', descriptionAr: 'موقع البيانات وحدود الوصول عن بُعد والتصدير وأدلة النسخ الاحتياطي.',
     keywordsEn: 'data privacy sqlite export backup remote access public ports cost governance',
     keywordsAr: 'البيانات الخصوصية تصدير النسخ الاحتياطي الوصول عن بعد المنافذ التكلفة الحوكمة',
   },
   {
     id: 'permissions', titleEn: 'Permissions', titleAr: 'الأذونات',
+    descriptionEn: 'Auto/manual permission mode, expiring grants and revocation.', descriptionAr: 'وضع الأذونات تلقائي/يدوي والمنح المنتهية والإبطال.',
     keywordsEn: 'permissions permission auto manual full admin grant revoke access audit expiring',
     keywordsAr: 'الأذونات أذونات تلقائي يدوي مشرف كامل منحة إلغاء الوصول التدقيق',
   },
   {
     id: 'local-models', titleEn: 'Local models', titleAr: 'النماذج المحلية',
+    descriptionEn: 'Sync installed Ollama models into the selectable catalog.', descriptionAr: 'مزامنة نماذج أولاما المثبتة إلى الكتالوج القابل للاختيار.',
     keywordsEn: 'local models model ollama sync catalog download spending limits',
     keywordsAr: 'النماذج المحلية نموذج مزامنة كتالوج تنزيل الإنفاق',
   },
   {
     id: 'install', titleEn: 'Install Shall', titleAr: 'تثبيت Shall',
+    descriptionEn: 'Install the workspace as a standalone app (PWA).', descriptionAr: 'تثبيت مساحة العمل كتطبيق مستقل (PWA).',
     keywordsEn: 'install app pwa standalone offline shell browser prompt',
     keywordsAr: 'تثبيت تطبيق مستقل دون اتصال المتصفح',
   },
   {
     id: 'owner-report', titleEn: 'Owner report', titleAr: 'تقرير المالك',
+    descriptionEn: 'Print-ready branded runtime snapshot for the owner.', descriptionAr: 'لقطة تشغيل موسومة جاهزة للطباعة للمالك.',
     keywordsEn: 'owner report print print-ready branded snapshot pdf',
     keywordsAr: 'تقرير المالك طباعة ملف pdf لقطة',
   },
   {
     id: 'build', titleEn: 'This build', titleAr: 'هذه النسخة',
+    descriptionEn: 'Shell build identity and reload.', descriptionAr: 'هوية بناء الشل وإعادة التحميل.',
     keywordsEn: 'this build version reload workspace runtime local-first',
     keywordsAr: 'هذه النسخة البناء الإصدار إعادة تحميل مساحة العمل',
   },
   {
     id: 'mode-guide', titleEn: 'Mode & permission guide', titleAr: 'دليل الأوضاع والأذونات',
+    descriptionEn: 'What each execution mode and permission level means.', descriptionAr: 'معنى كل وضع تنفيذ ومستوى أذونات.',
     keywordsEn: 'mode permission guide ask think plan execute review research discuss autonomous',
     keywordsAr: 'دليل الأوضاع الأذونات وضع إذن اسأل فكر خطط نفذ راجع ابحث ناقش مستقل',
   },
@@ -8850,6 +8941,7 @@ const SHARES_MINE_PATH = '/api/v1/shares/mine';
 const SETTINGS_SHARING_SEARCH = Object.freeze({
   id: 'sharing',
   titleEn: 'Sharing & access', titleAr: 'المشاركة والوصول',
+  descriptionEn: 'Explicit per-resource account shares, audit and revoke.', descriptionAr: 'مشاركات حسابية صريحة لكل مورد وتدقيق وإبطال.',
   keywordsEn: 'sharing share shared grant grants access account accounts exact explicit per-resource resource permissions expiry expires revoke revoked revocation audit history actions read view write edit execute approve manage export delete cost workspace project conversation prompt game artifact no public links shared with me received received shares incoming recipient mine',
   keywordsAr: 'مشاركة المشاركة منح منحة الوصول وصول حساب حسابات محدد صريح لكل مورد صلاحيات انتهاء صلاحية إلغاء ملغى تدقيق سجل إجراءات قراءة عرض كتابة تعديل تنفيذ موافقة إدارة تصدير حذف تكلفة مساحة العمل مشروع محادثة موجّه لعبة مخرجات روابط عامة مشترك معي شارك معي مستلم وارد',
 });
@@ -8885,12 +8977,22 @@ function filterSettingsSections(query = settingsSearchQuery) {
 }
 
 function settingsSearchHiddenAttr(sectionId, filter = filterSettingsSections(settingsSearchQuery)) {
-  return filter.active && !filter.matchedIds.includes(sectionId) ? ' hidden' : '';
+  if (!filter.active) return '';
+  if (filter.matchedIds.includes(sectionId)) return '';
+  // V6.4 U06: a registry definition hit also reveals its mapped editable card
+  // (for example "font size" → appearance.fontScale → the Appearance card).
+  return settingsRegistryRevealsCard(sectionId, filter.query) ? '' : ' hidden';
 }
 
 function settingsSearchStatusText(filter) {
   if (!filter.active) return '';
   if (!filter.matchedCount && !filter.sharingMatch) {
+    const registryMatches = settingsRegistryResultCount(filter.query);
+    if (registryMatches > 0) {
+      return currentLocale() === 'ar'
+        ? `${registryMatches} من تعريفات الإعدادات`
+        : `${registryMatches} matching settings definition${registryMatches === 1 ? '' : 's'}`;
+    }
     const none = uiText('settingsSearchNoResults', 'No settings match');
     return filter.query ? (currentLocale() === 'ar' ? `${none} «${filter.query}»` : `${none} “${filter.query}”`) : none;
   }
@@ -8935,6 +9037,440 @@ function handleSettingsSearchKeydown(e) {
   e.preventDefault?.();
   if (settingsSearchQuery) clearSettingsSearch();
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// V6.4 U06 / V6.2 — the canonical settingsRegistry wired into Settings.
+// The registry is the single source for the 15 canonical sections, their 59
+// definitions and the normalized search. Existing cards remain the editable
+// UI; the registry adds a canonical section index, a definitions directory
+// and ranked search results (title + description + keywords, English/Arabic).
+// Nothing here writes a setting value or duplicates a visible editable card.
+// ---------------------------------------------------------------------------
+const SETTINGS_REGISTRY_SECTION_AR = Object.freeze({
+  'general-desktop': {
+    title: 'عام وسطح المكتب',
+    description: 'اللغة ووضع التجربة وتبويب مساحة العمل الأساسي وتخطيط الشريط الجانبي وتثبيت التطبيق.',
+    keywords: 'لغة اللغة اتجاه rtl عربية إنجليزية تجربة وضع بسيط احترافي مركز القيادة الشريط الجانبي سطح المكتب تثبيت تطبيق',
+  },
+  'appearance-accessibility': {
+    title: 'المظهر وإمكانية الوصول',
+    description: 'السمة والتباين والحركة وحجم النص وكثافة الواجهة.',
+    keywords: 'سمة السمات مظهر المظهر لون ألوان داكن فاتح تباين حركة رسوم متحركة خط خطوط حجم النص تكبير كثافة إمكانية الوصول',
+  },
+  'workspaces-projects': {
+    title: 'مساحات العمل والمشاريع',
+    description: 'مساحة العمل والمشروع الافتراضيان وإظهار المؤرشفة وحمايات المشروع.',
+    keywords: 'مساحة العمل مساحات العمل مشروع المشاريع افتراضي أرشيف مؤرشف استعادة حذف تأكيد',
+  },
+  'chat-composer': {
+    title: 'المحادثة والمُحرّر',
+    description: 'سلوك المُحرّر ووضع التنفيذ الافتراضي ومعالجة المسودات.',
+    keywords: 'محادثة المحادثة محرر المُحرّر إدخال إرسال مسودة مسودات وضع التنفيذ اسأل خطط نفذ',
+  },
+  'keyboard-shortcuts': {
+    title: 'اختصارات لوحة المفاتيح',
+    description: 'تمكين الاختصارات وعرضها. تبقى الروابط وملكية الأوامر في سجل أوامر الاختصارات.',
+    keywords: 'لوحة المفاتيح اختصارات اختصار مفاتيح أوامر تلميحات',
+  },
+  'queue-execution': {
+    title: 'قائمة الانتظار والتنفيذ',
+    description: 'إعدادات قائمة الانتظار الافتراضية وحدود التزامن والاستعادة والتنفيذ المتوازي.',
+    keywords: 'قائمة الانتظار طابور تنفيذ تشغيل الآن لاحقاً جدولة تزامن متوازي استعادة',
+  },
+  'ai-models-agents': {
+    title: 'نماذج الذكاء والوكلاء',
+    description: 'النموذج الافتراضي ومزامنة النماذج المحلية واكتشاف الوكلاء وتفضيلات المراجعة.',
+    keywords: 'ذكاء نماذج نموذج وكلاء وكيل أولاما محلي اكتشاف مراجعة توجيه',
+  },
+  'permissions-privacy-security': {
+    title: 'الأذونات والخصوصية والأمان',
+    description: 'وضع الأذونات الفعلي وحدود القدرات وتفضيلات الخصوصية والقفل التلقائي.',
+    keywords: 'أذونات أذونات صلاحيات خصوصية أمان وصول قدرات مشرف كامل منحة تدقيق قفل شبكة',
+  },
+  'integrations-plugins': {
+    title: 'التكاملات والإضافات',
+    description: 'اتصالات المزودين وموافقة الاكتشاف وسياسة الإضافات.',
+    keywords: 'تكاملات تكامل مزودون مزود اتصالات إضافات إضافة اكتشاف',
+  },
+  'remote-control-devices': {
+    title: 'التحكم عن بُعد والأجهزة',
+    description: 'المرحّل وملف الاقتران الافتراضي وانتهاء الجلسة والأجهزة الموثوقة.',
+    keywords: 'تحكم عن بعد عن بُعد أجهزة جهاز اقتران مرحّل رمز هاتف جوال موثوق إبطال',
+  },
+  'notifications-automations': {
+    title: 'الإشعارات والأتمتة',
+    description: 'الإشعارات داخل التطبيق وعلى سطح المكتب وتنبيهات الإكمال وتأكيدات الأتمتة.',
+    keywords: 'إشعارات إشعار تنبيهات أتمتة إكمال جدولة تأكيد',
+  },
+  'code-game-studio': {
+    title: 'الكود واستوديو الألعاب',
+    description: 'التحقق وعزل الكود وإعدادات محرك الألعاب والمنصات الافتراضية.',
+    keywords: 'كود الكود لعبة ألعاب استوديو محرك محركات تحقق اختبار منصات',
+  },
+  'storage-backup-recovery': {
+    title: 'التخزين والنسخ الاحتياطي والاستعادة',
+    description: 'النسخ الاحتياطي التلقائي والجدولة والاستبقاء لمخزن البيانات الأساسي.',
+    keywords: 'تخزين النسخ الاحتياطي نسخ احتياطي استعادة استرجاع استبقاء جدولة أرشيف',
+  },
+  'usage-costs': {
+    title: 'الاستخدام والتكاليف',
+    description: 'سقف الإنفاق الإضافي وصفر الافتراضي وبوابة واجهات الدفع وتنبيهات الميزانية وعروض التكلفة.',
+    keywords: 'استخدام تكلفة التكاليف ميزانية إنفاق دفع مال صفر فاتورة',
+  },
+  'about-advanced': {
+    title: 'نبذة ومتقدم',
+    description: 'التشخيص ومعلومات البناء والتسجيل والخيارات المتقدمة.',
+    keywords: 'نبذة حول متقدم تشخيص التشخيص بناء إصدار نسخة سجلات تصحيح تجريبي إعادة تحميل',
+  },
+});
+
+// Arabic [label, description, keywords] for every shipped definition. The
+// registry stays the English/policy source of truth; this map is the display
+// and search layer, and the parity test asserts every definition has one.
+const SETTINGS_REGISTRY_SETTING_AR = Object.freeze({
+  'general.language': ['اللغة والاتجاه', 'لغة الشل واتجاه النص. تُترجَم عناوين التنقل والعروض الأساسية؛ قد يبقى بعض المحتوى التفصيلي بالإنجليزية.', 'لغة اللغة اتجاه rtl عربية إنجليزية ترجمة'],
+  'general.experienceMode': ['وضع التجربة', 'يتحكم في مقدار التنقل الظاهر. لا يغيّر المهام أو الوصول أو حالة المحادثة.', 'وضع التجربة تنقل بسيط احترافي مركز القيادة كثافة'],
+  'general.primaryTab': ['تبويب مساحة العمل الأساسي', 'آخر تبويب رئيسي فُتح: الدردشة أو الكود أو استوديو الألعاب.', 'تبويب مساحة العمل الدردشة الكود استوديو الألعاب آخر تبويب'],
+  'general.sidebarCollapsed': ['الشريط الجانبي مطوي', 'تفضيل تخطيط الشريط الجانبي على سطح المكتب؛ يبقى زر الشريط متاحاً في السياق.', 'شريط جانبي طي مطوي تخطيط تنقل'],
+  'appearance.theme': ['السمة', 'سمة ألوان الشل. «النظام» يتبع تفضيل الفاتح/الداكن لنظام التشغيل.', 'سمة السمة لون ألوان داكن فاتح نظام منتصف الليل تباين مظهر لوحة'],
+  'appearance.reduceMotion': ['تقليل الحركة', 'تفضيل حركة أقل في الشل.', 'تقليل حركة رسوم متحركة إمكانية الوصول'],
+  'appearance.fontScale': ['حجم النص (%)', 'مقياس حجم النص للواجهة كنسبة مئوية من 75 إلى 150.', 'خط خطوط حجم النص تكبير مقياس إمكانية الوصول'],
+  'appearance.density': ['كثافة الواجهة', 'تباعد مريح أو مضغوط لسطح العمل.', 'كثافة مضغوط مريح تباعد تخطيط'],
+  'workspaces.defaultWorkspaceId': ['مساحة العمل الافتراضية', 'معرّف مساحة العمل المختارة عند البدء. الفراغ يعني عدم وجود افتراضي صريح؛ لا يخمّن النظام.', 'مساحة العمل افتراضي بدء تشغيل'],
+  'workspaces.defaultProjectId': ['المشروع الافتراضي', 'معرّف المشروع المختار عند البدء. الفراغ يعني عدم وجود افتراضي صريح.', 'مشروع افتراضي بدء تشغيل'],
+  'workspaces.showArchived': ['إظهار مساحات العمل المؤرشفة', 'تضمين مساحات العمل المؤرشفة في القوائم لفحصها أو استعادتها.', 'إظهار المؤرشفة أرشيف مخفي استعادة مساحة العمل'],
+  'projects.confirmDelete': ['التأكيد قبل حذف مشروع', 'اشترط تأكيداً صريحاً قبل إرسال إجراء حذف المشروع.', 'تأكيد حذف مشروع حماية'],
+  'chat.sendOnEnter': ['الإرسال بزر الإدخال', 'زر الإدخال يرسل الطلب؛ Shift+Enter يضيف سطراً جديداً.', 'إدخال إرسال سطر جديد اختصار محرر'],
+  'chat.defaultExecutionMode': ['وضع التنفيذ الافتراضي', 'الوضع الأولي لطلب جديد. يخضع للحد الأعلى الافتراضي؛ اختيار المستخدم لكل طلب يبقى صاحب القرار.', 'وضع التنفيذ اسأل فكر خطط نفذ راجع ابحث ناقش مستقل أذونات'],
+  'chat.autosaveDrafts': ['حفظ المسودات تلقائياً', 'احفظ نص المُحرّر غير المُرسَل محلياً لكل مشروع ومحادثة وتبويب.', 'حفظ تلقائي مسودة مسودات محرر استعادة'],
+  'keyboard.enabled': ['تمكين اختصارات لوحة المفاتيح', 'تمكين سجل أوامر الاختصارات. الروابط الفردية يملكها سجل الاختصارات ولا تُكرَّر هنا.', 'لوحة المفاتيح اختصارات اختصار مفاتيح تمكين تعطيل'],
+  'keyboard.scheme': ['مخطط الاختصارات', 'إعداد الاختصارات الافتراضي. لا يستبدل المخطط المستقبلي الروابط الصريحة لكل أمر.', 'مخطط اختصارات مفاتيح فيم إعداد'],
+  'keyboard.showHints': ['إظهار تلميحات الاختصارات', 'إظهار شارات تلميحات لوحة المفاتيح بجوار الأوامر ونتائج اللوحة.', 'تلميحات اختصار شارات أوامر'],
+  'queue.defaultMode': ['وضع قائمة الانتظار الافتراضي', 'اختيار الإرسال الافتراضي في المُحرّر: تشغيل الآن أو إضافة للقائمة أو جدولة لاحقاً.', 'قائمة الانتظار تشغيل الآن لاحقاً جدولة إرسال محرر'],
+  'queue.maxConcurrency': ['الحد الأقصى للتشغيل المتزامن', 'الحد الأعلى للتشغيل المتزامن. قد تخفّضه النطاقات الأضيق فقط؛ القيمة الفعلية هي الأكثر تقييداً.', 'تزامن متوازي عمال سقف حد قائمة الانتظار مجدول'],
+  'queue.parallelExecution': ['التنفيذ المتوازي', 'اسمح للعمل المستقل في القائمة بالتشغيل المتوازي. النطاق الأضيق قد يعطّله.', 'متوازي تنفيذ تزامن عمال قائمة الانتظار'],
+  'queue.autoRecovery': ['استعادة التشغيل التلقائية', 'اسمح للمجدول بإعادة المحاولة للتشغيلات الفاشلة أو المتوقفة.', 'استعادة إعادة محاولة فشل تلقائي متابعة قائمة الانتظار'],
+  'ai.defaultModel': ['النموذج الافتراضي', 'معرّف النموذج المختار في المُحرّر. الفراغ يعني تلقائي — توجيه موصى به ضمن السياسة.', 'نموذج تلقائي توجيه أولاما محلي افتراضي'],
+  'ai.independentReview': ['مراجعة كود مستقلة', 'اطلب مراجعة مستقلة ثانية لدور الكود على تغييرات الكود.', 'مستقل مراجعة رأي ثانٍ مراجعة كود وكيل'],
+  'ai.allowDiscoveredModels': ['السماح بالنماذج المكتشفة في التوجيه التلقائي', 'استخدم نماذج مكتشفة من مصادر خارجية عند التوجيه التلقائي. تبقى النماذج المحلية المؤهلة الافتراضية.', 'مكتشف خارجي نماذج كتالوج تلقائي توجيه'],
+  'ai.defaultAgent': ['الوكيل الافتراضي', 'مفتاح الوكيل أو اسمه المعروض عند عدم اختيار وكيل صريح. الفراغ يعني اختياراً تلقائياً.', 'وكيل افتراضي تلقائي إسناد قوة عاملة'],
+  'permissions.mode': ['وضع الأذونات الافتراضي', 'وضع الأذونات الافتراضي. لا تتضمن الخيارات مشرفاً كاملاً؛ المنح الصريحة المنتهية تبقى منفصلة.', 'أذونات إذن وضع تلقائي يدوي وصول منحة'],
+  'permissions.allowedCapabilities': ['القدرات المسموحة', 'سقف القدرات المسموح به. النطاقات الأضيق قد تزيل قدرات فقط.', 'قدرات أذونات أدوات تعديل اختبار شبكة نشر سقف'],
+  'permissions.networkAccess': ['السماح بالوصول للشبكة للوكلاء', 'السماح للوكلاء بالوصول إلى الشبكة أو الخروج منها.', 'شبكة إنترنت خروج وصول خارجي أدوات'],
+  'permissions.shareDiagnostics': ['مشاركة التشخيص', 'موافقة المالك على تضمين تفاصيل التشخيص عند تصدير أو مشاركة تقرير. لا يُرسَل شيء تلقائياً.', 'تشخيص مشاركة قياس تقرير خصوصية'],
+  'security.autoLockMinutes': ['القفل التلقائي بعد دقائق الخمول', 'القفل التلقائي بعد فترة خمول بالدقائق.', 'قفل تلقائي خمول مهلة دقائق أمان'],
+  'integrations.autoEnableDiscovered': ['تمكين الوكلاء المكتشفين تلقائياً', 'تمكين الوكلاء والمزودين والإضافات المكتشفة تلقائياً بعد الموافقة.', 'تمكين تلقائي مكتشف وكلاء مزودون إضافات موافقة'],
+  'integrations.shareContentWithExternalProviders': ['مشاركة المحتوى مع مزودين خارجيين', 'السماح بإرسال المحتوى إلى مزودين خارجيين.', 'خارجي محتوى مشاركة مزودون خصوصية بيانات'],
+  'plugins.autoUpdate': ['تحديث الإضافات تلقائياً', 'السماح لتحديث الإضافات المثبتة تلقائياً عند توفر إصدار متوافق.', 'إضافة تحديث تلقائي إصدار تثبيت'],
+  'plugins.allowUnverified': ['السماح بالإضافات غير الموثقة', 'السماح بتحميل إضافات غير موقعة أو غير موثقة. الافتراضي مرفوض.', 'غير موثقة غير موقعة إضافة بيان ثقة أذونات'],
+  'remote.relayUrl': ['عنوان المرحّل الذي يراه الهاتف', 'عنوان المرحّل الذي تستخدمه روابط الاقتران من الهاتف.', 'مرحّل عنوان رابط هاتف أساسي تحكم عن بعد اقتران'],
+  'remote.defaultPairingProfile': ['ملف الاقتران الافتراضي', 'ملف الأذونات الافتراضي لرمز اقتران جديد.', 'اقتران ملف أذونات عارض مشغل مراجع مالك'],
+  'remote.pairingTtlSeconds': ['عمر رمز الاقتران (ثانية)', 'المدة التي يبقى فيها رمز الاقتران قصير الأجل صالحاً.', 'اقتران انتهاء صلاحية ثانية قصير الأجل استخدام واحد'],
+  'remote.requireSensitiveConfirmation': ['تأكيد الإجراءات الحساسة عن بُعد', 'اطلب تأكيداً صريحاً للإجراءات الحساسة من جلسة بعيدة.', 'حساس موافقة تأكيد عن بعد إجراءات'],
+  'remote.keepAwakeMinutes': ['الإبقاء مستيقظاً خلال الجلسات البعيدة (دقيقة)', 'المدة التي يبقى فيها الجهاز مستيقظاً أثناء جلسة بعيدة.', 'إبقاء مستيقظ وضع السفر نوم دقائق عن بعد جلسة'],
+  'devices.autoRevokeInactiveDays': ['إبطال الأجهزة غير النشطة تلقائياً بعد أيام', 'عدد الأيام قبل إبطال جهاز موثوق غير نشط تلقائياً.', 'جهاز غير نشط إبطال انتهاء تنظيف أيام موثوق'],
+  'notifications.inApp': ['إشعارات داخل التطبيق', 'إظهار الإشعارات داخل التطبيق في صندوق الوارد والشارات.', 'إشعارات داخل التطبيق تنبيهات وارد شارات'],
+  'notifications.desktop': ['إشعارات سطح المكتب', 'إشعارات نظام التشغيل على سطح المكتب.', 'سطح المكتب نظام التشغيل إشعارات تنبيهات'],
+  'notifications.onRunComplete': ['أشعرني عند اكتمال التشغيل', 'أرسل تنبيهاً عند اكتمال تشغيل.', 'اكتمال انتهاء تشغيل تنبيه إشعار'],
+  'automations.confirmBeforeCreate': ['التأكيد قبل إنشاء أتمتة', 'اطلب تأكيداً قبل إنشاء أتمتة.', 'أتمتة تأكيد إنشاء جدولة'],
+  'code.isolation': ['عزل تنفيذ الكود', 'مكان تنفيذ الكود: شجرة عمل معزولة أو في المكان.', 'شجرة عمل عزل في المكان مجلد ملفات تنفيذ كود'],
+  'code.verificationCommand': ['أمر التحقق', 'أمر التحقق الذي يُشغَّل لاختبار تغيير أو بنائه.', 'تحقق أمر اختبار بناء كود'],
+  'code.autoRunVerification': ['تشغيل التحقق تلقائياً', 'شغّل الاختبارات والبناء والتحقق تلقائياً بعد التغيير.', 'تشغيل تلقائي تحقق اختبارات بناء كود'],
+  'game.defaultEngine': ['محرك الألعاب الافتراضي', 'المحرك الافتراضي لمشاريع الألعاب الجديدة.', 'لعبة محرك افتراضي غودو يونيتي أنريل استوديو'],
+  'game.defaultPlatforms': ['منصات الألعاب الافتراضية', 'المنصات المستهدفة الافتراضية لمشاريع الألعاب.', 'لعبة منصات أهداف تصدير أندرويد آي أو إس ويب سطح المكتب'],
+  'storage.autoBackup': ['النسخ الاحتياطي التلقائي', 'أجرِ نسخاً احتياطياً تلقائياً لمخزن البيانات الأساسي.', 'نسخ احتياطي تلقائي جدولة تخزين استعادة'],
+  'storage.backupIntervalHours': ['فترة النسخ الاحتياطي (ساعات)', 'عدد الساعات بين النسخ الاحتياطية التلقائية.', 'نسخ احتياطي فترة ساعات تكرار جدولة تخزين'],
+  'storage.backupRetentionDays': ['الاحتفاظ بالنسخ الاحتياطي (أيام)', 'عدد الأيام التي تُحفظ فيها النسخ الاحتياطية.', 'نسخ احتياطي استبقاء أيام حفظ سجل تخزين'],
+  'usage.additionalSpendUsd': ['سقف الإنفاق الشهري الإضافي (دولار)', 'الحد الأقصى للإنفاق الإضافي شهرياً. الافتراضي صفر ولا يمكن رفعه من الإعدادات.', 'إنفاق إضافي ميزانية دولار شهري سقف مدفوع مال صفر تكلفة'],
+  'usage.allowPaidApis': ['السماح ببديل الواجهات المدفوعة', 'السماح بالرجوع إلى واجهات مدفوعة. الافتراضي ممنوع.', 'مدفوع واجهات بديل سحابة إنفاق مال تكلفة'],
+  'usage.warnThresholdPercent': ['نسبة تحذير الميزانية (%)', 'نسبة الميزانية التي يبدأ عندها التحذير.', 'تحذير تنبيه عتبة نسبة ميزانية تكلفة'],
+  'advanced.logLevel': ['مستوى السجل', 'مستوى تسجيل السجلات.', 'سجل مستوى تسجيل تصحيح تشخيص متقدم'],
+  'advanced.showInternalIds': ['إظهار المعرّفات الداخلية', 'إظهار المعرّفات التقنية والتصحيحية في الواجهة.', 'معرّفات داخلية تقني تصحيح متقدم'],
+  'advanced.experimentalFeatures': ['الميزات التجريبية', 'تمكين الميزات التجريبية أو التجريبية.', 'تجريبي بيتا معاينة ميزات متقدم'],
+});
+
+// Existing editable Settings cards that cover a canonical registry section.
+// Sections without a card stay reachable through the registry directory; no
+// duplicate visible card is created for any section.
+const SETTINGS_REGISTRY_CARD_MAP = Object.freeze({
+  'general-desktop': Object.freeze(['language', 'experience-mode', 'install']),
+  'appearance-accessibility': Object.freeze(['appearance']),
+  'workspaces-projects': Object.freeze(['workspace']),
+  'chat-composer': Object.freeze(['mode-guide']),
+  'keyboard-shortcuts': Object.freeze([]),
+  'queue-execution': Object.freeze([]),
+  'ai-models-agents': Object.freeze(['local-models']),
+  'permissions-privacy-security': Object.freeze(['permissions', 'privacy', 'sharing']),
+  'integrations-plugins': Object.freeze([]),
+  'remote-control-devices': Object.freeze([]),
+  'notifications-automations': Object.freeze([]),
+  'code-game-studio': Object.freeze([]),
+  'storage-backup-recovery': Object.freeze(['privacy']),
+  'usage-costs': Object.freeze(['privacy']),
+  'about-advanced': Object.freeze(['diagnostics', 'trust', 'owner-report', 'build']),
+});
+
+function settingsRegistryAvailable() {
+  return typeof SETTINGS_SECTIONS !== 'undefined' && typeof SETTINGS_DEFINITIONS !== 'undefined'
+    && typeof searchSettings === 'function' && typeof buildSettingsHash === 'function';
+}
+function settingsRegistrySectionById(sectionId) {
+  if (!settingsRegistryAvailable()) return null;
+  return SETTINGS_SECTIONS.find((section) => section.id === sectionId) || null;
+}
+function settingsRegistryDefinitionById(settingId) {
+  if (!settingsRegistryAvailable()) return null;
+  return SETTINGS_DEFINITIONS.find((definition) => definition.id === settingId) || null;
+}
+function settingsRegistrySectionAr(sectionId) {
+  return Object.prototype.hasOwnProperty.call(SETTINGS_REGISTRY_SECTION_AR, sectionId) ? SETTINGS_REGISTRY_SECTION_AR[sectionId] : null;
+}
+function settingsRegistryDefinitionAr(settingId) {
+  return Object.prototype.hasOwnProperty.call(SETTINGS_REGISTRY_SETTING_AR, settingId) ? SETTINGS_REGISTRY_SETTING_AR[settingId] : null;
+}
+function settingsRegistryCardIdsFor(sectionId) {
+  const cards = SETTINGS_REGISTRY_CARD_MAP[sectionId];
+  return Array.isArray(cards) ? cards : [];
+}
+
+let settingsRegistrySearchCache = { query: null, results: [] };
+
+// Arabic-script queries match the localized labels/descriptions/keywords
+// (and their section's Arabic keywords). English queries use the registry's
+// own normalized searchSettings(), unchanged.
+function settingsRegistryArabicResults(query) {
+  const tokens = settingsSearchTokens(query);
+  if (!tokens.length || !settingsRegistryAvailable()) return [];
+  const out = [];
+  for (const section of SETTINGS_SECTIONS) {
+    const ar = settingsRegistrySectionAr(section.id);
+    if (!ar) continue;
+    const hay = normalizeSettingsSearchText(`${ar.title} ${ar.description} ${ar.keywords}`);
+    if (tokens.every((token) => hay.includes(token))) {
+      out.push({ kind: 'section', id: section.id, sectionId: section.id, title: section.title, description: section.description, settingId: null, score: 400 });
+    }
+  }
+  for (const definition of SETTINGS_DEFINITIONS) {
+    const ar = settingsRegistryDefinitionAr(definition.id);
+    if (!ar) continue;
+    const sectionAr = settingsRegistrySectionAr(definition.sectionId) || {};
+    const hay = normalizeSettingsSearchText(`${ar[0]} ${ar[1]} ${ar[2]} ${sectionAr.title || ''} ${sectionAr.keywords || ''}`);
+    if (tokens.every((token) => hay.includes(token))) {
+      out.push({ kind: 'setting', id: definition.id, sectionId: definition.sectionId, title: definition.label, description: definition.description, settingId: definition.id, score: 550 });
+    }
+  }
+  return out.sort((a, b) => (b.score - a.score));
+}
+
+function settingsRegistrySearch(query = settingsSearchQuery) {
+  const q = String(query ?? '').trim();
+  if (!q || !settingsRegistryAvailable()) return [];
+  if (settingsRegistrySearchCache.query === q) return settingsRegistrySearchCache.results;
+  let native = [];
+  try { native = searchSettings(q, { kinds: ['section', 'setting'], limit: 100 }); } catch { native = []; }
+  const merged = [];
+  const seen = new Set();
+  for (const item of native) {
+    const key = `${item.kind}:${item.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+  if (/[\u0600-\u06FF]/.test(q)) {
+    for (const item of settingsRegistryArabicResults(q)) {
+      const key = `${item.kind}:${item.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+  settingsRegistrySearchCache = { query: q, results: merged };
+  return merged;
+}
+function settingsRegistryResultCount(query = settingsSearchQuery) { return settingsRegistrySearch(query).length; }
+function settingsRegistryQueryCards(query = settingsSearchQuery) {
+  const cards = [];
+  for (const item of settingsRegistrySearch(query)) {
+    for (const card of settingsRegistryCardIdsFor(item.sectionId)) if (!cards.includes(card)) cards.push(card);
+  }
+  return cards;
+}
+function settingsRegistryRevealsCard(sectionId, query = settingsSearchQuery) {
+  if (!settingsRegistryAvailable()) return false;
+  return settingsRegistryQueryCards(query).includes(sectionId);
+}
+function settingsRegistryLocalizedResult(item) {
+  const isAr = currentLocale() === 'ar';
+  if (item.kind === 'section') {
+    const ar = isAr ? settingsRegistrySectionAr(item.id) : null;
+    const section = settingsRegistrySectionById(item.id);
+    return {
+      title: ar ? ar.title : item.title,
+      description: ar ? ar.description : item.description,
+      keywords: ar ? ar.keywords : (section && Array.isArray(section.keywords) ? section.keywords.join(', ') : ''),
+    };
+  }
+  if (item.kind === 'setting') {
+    const ar = isAr ? settingsRegistryDefinitionAr(item.id) : null;
+    const definition = settingsRegistryDefinitionById(item.id);
+    return {
+      title: ar ? ar[0] : item.title,
+      description: ar ? ar[1] : item.description,
+      keywords: ar ? ar[2] : (definition && Array.isArray(definition.keywords) ? definition.keywords.join(', ') : ''),
+    };
+  }
+  return { title: item.title, description: item.description, keywords: '' };
+}
+function settingsRegistryResultHash(item) {
+  if (typeof buildSettingsHash !== 'function') return '';
+  try {
+    return item.kind === 'setting' ? buildSettingsHash({ settingId: item.id }) : buildSettingsHash({ sectionId: item.sectionId });
+  } catch { return ''; }
+}
+function settingsRegistryKindLabel(kind) {
+  if (kind === 'section') return uiText('settingsRegistryKindSection', 'Section');
+  if (kind === 'setting') return uiText('settingsRegistryKindSetting', 'Setting');
+  return uiText('settingsRegistryKindControl', 'Control');
+}
+function settingsLegacyCardResults(query) {
+  const filter = filterSettingsSections(query);
+  if (!filter.active) return [];
+  const list = filter.matchedIds.map((id) => SETTINGS_SEARCH_SECTIONS.find((section) => section.id === id)).filter(Boolean);
+  if (filter.sharingMatch) list.push(SETTINGS_SHARING_SEARCH);
+  return list;
+}
+
+function settingsRegistrySearchHtml(filter = filterSettingsSections(settingsSearchQuery)) {
+  if (!filter.active || !settingsRegistryAvailable()) return '';
+  const isAr = currentLocale() === 'ar';
+  const legacy = settingsLegacyCardResults(filter.query);
+  const registry = settingsRegistrySearch(filter.query);
+  if (!legacy.length && !registry.length) return '';
+  const total = legacy.length + registry.length;
+  const countText = isAr ? `${total} نتيجة` : `${total} matching result${total === 1 ? '' : 's'}`;
+  const legacyHtml = legacy.map((section) => {
+    const title = isAr ? section.titleAr : section.titleEn;
+    const description = isAr ? (section.descriptionAr || '') : (section.descriptionEn || '');
+    const keywords = isAr ? section.keywordsAr : section.keywordsEn;
+    const cardId = section.id;
+    return `<li class="settings-result-item"><button type="button" class="settings-result" data-settings-registry-card="${esc(cardId)}">
+      <span class="settings-result-head"><span class="badge blue">${esc(uiText('settingsRegistryKindSection', 'Section'))}</span><strong>${esc(title)}</strong></span>
+      ${description ? `<span class="settings-result-desc">${esc(description)}</span>` : ''}
+      <span class="settings-result-keywords muted small">${esc(keywords)}</span>
+    </button></li>`;
+  }).join('');
+  const registryHtml = registry.map((item) => {
+    const localized = settingsRegistryLocalizedResult(item);
+    const section = settingsRegistrySectionById(item.sectionId);
+    const sectionTitle = section ? (isAr && settingsRegistrySectionAr(section.id) ? settingsRegistrySectionAr(section.id).title : section.title) : '';
+    const card = settingsRegistryCardIdsFor(item.sectionId)[0] || '';
+    const hash = settingsRegistryResultHash(item);
+    return `<li class="settings-result-item"><button type="button" class="settings-result" data-settings-registry-result="${esc(item.kind)}:${esc(item.id)}" data-settings-card-target="${esc(card)}" data-settings-section-target="${esc(item.sectionId)}"${hash ? ` data-settings-hash="${esc(hash)}"` : ''}>
+      <span class="settings-result-head"><span class="badge neutral">${esc(settingsRegistryKindLabel(item.kind))}</span><strong>${esc(localized.title)}</strong></span>
+      <span class="settings-result-desc">${esc(localized.description)}</span>
+      <span class="settings-result-keywords muted small">${esc(localized.keywords)}${localized.keywords && sectionTitle ? ' · ' : ''}${esc(sectionTitle)}</span>
+    </button></li>`;
+  }).join('');
+  return `<section class="settings-results" id="v3-settings-results" aria-labelledby="v3-settings-results-title">
+    <div class="settings-results-head"><h3 id="v3-settings-results-title">${esc(uiText('settingsRegistryResultsTitle', 'Settings search results'))}</h3><span class="muted small">${esc(countText)}</span></div>
+    <ul class="settings-results-list">${legacyHtml}${registryHtml}</ul>
+  </section>`;
+}
+
+function settingsRegistryIndexHtml() {
+  if (!settingsRegistryAvailable()) return '';
+  const isAr = currentLocale() === 'ar';
+  const entries = SETTINGS_SECTIONS.map((section) => {
+    const ar = isAr ? settingsRegistrySectionAr(section.id) : null;
+    const title = ar ? ar.title : section.title;
+    const defs = SETTINGS_DEFINITIONS.filter((definition) => definition.sectionId === section.id);
+    const cards = settingsRegistryCardIdsFor(section.id);
+    const countLabel = isAr ? `${defs.length} إعداد` : `${defs.length} setting${defs.length === 1 ? '' : 's'}`;
+    const mappedLabel = cards.length ? '' : (isAr ? ' · لا بطاقة بعد' : ' · no card yet');
+    return `<button type="button" class="settings-registry-index-entry" data-settings-registry-index-section="${esc(section.id)}" data-settings-card-target="${esc(cards[0] || '')}"><strong>${esc(title)}</strong><span class="muted small">${esc(countLabel + mappedLabel)}</span></button>`;
+  }).join('');
+  return `<section class="settings-registry-index" id="v3-settings-registry-index" aria-labelledby="v3-settings-registry-index-title">
+    <div class="settings-registry-index-head"><h3 id="v3-settings-registry-index-title">${esc(uiText('settingsRegistryIndexTitle', 'Canonical settings sections'))}</h3><span class="muted small">${esc(uiText('settingsRegistryIndexDesc', 'All 15 settingsRegistry sections. Choose one to jump to its card or its definitions.'))}</span></div>
+    <div class="settings-registry-index-grid">${entries}</div>
+  </section>`;
+}
+
+function settingsRegistryDirectoryHtml() {
+  if (!settingsRegistryAvailable()) return '';
+  const isAr = currentLocale() === 'ar';
+  const sectionsHtml = SETTINGS_SECTIONS.map((section) => {
+    const ar = isAr ? settingsRegistrySectionAr(section.id) : null;
+    const title = ar ? ar.title : section.title;
+    const description = ar ? ar.description : section.description;
+    const keywords = ar ? ar.keywords : (section.keywords || []).join(', ');
+    const defs = SETTINGS_DEFINITIONS.filter((definition) => definition.sectionId === section.id);
+    const defsHtml = defs.map((definition) => {
+      const dAr = isAr ? settingsRegistryDefinitionAr(definition.id) : null;
+      const label = dAr ? dAr[0] : definition.label;
+      const settingDescription = dAr ? dAr[1] : definition.description;
+      const settingKeywords = dAr ? dAr[2] : (definition.keywords || []).join(', ');
+      const status = definition.status === 'current' ? uiText('settingsRegistryStatusCurrent', 'Wired') : uiText('settingsRegistryStatusProposed', 'Proposed');
+      const defValue = Array.isArray(definition.defaultValue) ? definition.defaultValue.join(', ') : String(definition.defaultValue);
+      return `<li class="settings-registry-definition" data-registry-setting="${esc(definition.id)}" data-registry-setting-section="${esc(section.id)}">
+        <div class="row"><strong>${esc(label)}</strong><span class="badge ${definition.status === 'current' ? 'green' : 'neutral'}">${esc(status)}</span><code>${esc(definition.id)}</code></div>
+        <p>${esc(settingDescription)}</p>
+        <div class="muted small">${esc(uiText('settingsRegistryDefaultLabel', 'Default'))}: <code>${esc(defValue || '—')}</code> · ${esc(uiText('settingsRegistryKeywordsLabel', 'Keywords'))}: ${esc(settingKeywords)}</div>
+      </li>`;
+    }).join('');
+    return `<article class="settings-registry-section" id="v3-registry-section-${esc(section.id)}" data-registry-section="${esc(section.id)}" tabindex="-1">
+      <h4>${esc(title)}</h4>
+      <p>${esc(description)}</p>
+      <p class="muted small">${esc(uiText('settingsRegistryKeywordsLabel', 'Keywords'))}: ${esc(keywords)}</p>
+      <ul class="settings-registry-definitions">${defsHtml}</ul>
+    </article>`;
+  }).join('');
+  const summary = isAr
+    ? `${uiText('settingsRegistryDirectoryTitle', 'Canonical settings registry')} — ${SETTINGS_SECTIONS.length} قسماً · ${SETTINGS_DEFINITIONS.length} تعريفاً`
+    : `${uiText('settingsRegistryDirectoryTitle', 'Canonical settings registry')} — ${SETTINGS_SECTIONS.length} sections · ${SETTINGS_DEFINITIONS.length} definitions`;
+  return `<details class="settings-registry-directory" id="v3-settings-registry">
+    <summary>${esc(summary)}</summary>
+    <p class="muted small">${esc(uiText('settingsRegistryDirectoryDesc', 'The 15 canonical sections and their definitions from settingsRegistry. Existing cards stay the editing surface; anything without a card yet can be inspected here.'))}</p>
+    ${sectionsHtml}
+  </details>`;
+}
+
+function scrollAndFocusSettingsTarget(el) {
+  if (!el) return false;
+  try { if (typeof el.setAttribute === 'function' && (!el.hasAttribute || !el.hasAttribute('tabindex'))) el.setAttribute('tabindex', '-1'); } catch { /* optional */ }
+  try { if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' }); } catch { /* scroll optional */ }
+  try { if (typeof el.focus === 'function') el.focus({ preventScroll: true }); } catch { /* focus best effort */ }
+  return true;
+}
+function settingsRegistryCardElement(cardId) {
+  if (!cardId || typeof document.querySelector !== 'function') return null;
+  // Sharing & access is the one supplemental card (data-settings-card, not
+  // the canonical data-settings-section namespace).
+  if (cardId === 'sharing') return document.querySelector('[data-settings-card="sharing"]');
+  return document.querySelector(`[data-settings-section="${cardId}"]`);
+}
+function openSettingsRegistryResult(target) {
+  const data = target && target.dataset ? target.dataset : {};
+  const cardId = data.settingsCardTarget || '';
+  if (cardId) {
+    let card = settingsRegistryCardElement(cardId);
+    if (card && typeof card.hasAttribute === 'function' && card.hasAttribute('hidden') && settingsSearchQuery) {
+      // An index entry clicked while a filter hid its card: restore that card
+      // first (the search is cleared the same way the Clear button does it).
+      setSettingsSearchQuery('', { focus: false });
+      card = settingsRegistryCardElement(cardId);
+    }
+    if (card) return scrollAndFocusSettingsTarget(card);
+  }
+  const sectionId = data.settingsSectionTarget || '';
+  if (sectionId) {
+    const details = typeof document.querySelector === 'function' ? document.querySelector('#v3-settings-registry') : null;
+    if (details && typeof details === 'object') details.open = true;
+    const article = (typeof document.getElementById === 'function' ? document.getElementById(`v3-registry-section-${sectionId}`) : null)
+      || (typeof document.querySelector === 'function' ? document.querySelector(`[data-registry-section="${sectionId}"]`) : null);
+    if (article) return scrollAndFocusSettingsTarget(article);
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -9426,7 +9962,9 @@ function shareAuditHtml() {
   </div>`;
 }
 function sharingSettingsHiddenAttr(filter = filterSettingsSections(settingsSearchQuery)) {
-  return filter.active && !filter.sharingMatch ? ' hidden' : '';
+  if (!filter.active) return '';
+  if (filter.sharingMatch) return '';
+  return settingsRegistryRevealsCard('sharing', filter.query) ? '' : ' hidden';
 }
 function sharingSettingsBodyHtml() {
   const type = SHARE_UI_RESOURCE_TYPES.includes(shareUi.resourceType) ? shareUi.resourceType : 'workspace';
@@ -9549,10 +10087,11 @@ function renderSettings() {
   const shareTabFocusBefore = document.activeElement && (document.activeElement.id === 'v3-share-tab-owner' || document.activeElement.id === 'v3-share-tab-mine') ? document.activeElement.id : null;
   $('#v3-view').innerHTML = `<div class="view-inner"><div class="view-title-row"><div>${renderShallLogo({ variant: 'full', size: 'md', height: 30 })}<h2 style="margin-top:8px;">Settings</h2><p>Your local workspace, appearance and data boundaries.</p></div></div>
     ${settingsSearchHtml(settingsFilter)}
+    ${settingsRegistrySearchHtml(settingsFilter)}
     <div class="setting-grid" id="v3-settings-sections">
       ${updatesSettingsHtml()}
       <div class="card setting-card account-settings-card" id="v3-account-settings" tabindex="-1" data-settings-section="account"${settingsSearchHiddenAttr('account', settingsFilter)}>${accountSettingsHtml()}</div>
-      <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}</div>
+      <div class="card setting-card" data-settings-section="appearance"${settingsSearchHiddenAttr('appearance', settingsFilter)}><h3>Appearance</h3><p>Warm neutral surfaces, calm typography and deliberate spacing. Your choice is stored on this device.</p><div class="theme-row"><button class="btn ${theme === 'system' ? 'primary' : ''}" data-theme-set="system">System</button><button class="btn ${theme === 'light' ? 'primary' : ''}" data-theme-set="light">Warm light</button><button class="btn ${theme === 'dark' ? 'primary' : ''}" data-theme-set="dark">Refined dark</button><button class="btn ${theme === 'midnight' ? 'primary' : ''}" data-theme-set="midnight">Midnight</button><button class="btn ${theme === 'high-contrast' ? 'primary' : ''}" data-theme-set="high-contrast">High contrast</button></div>${logoMotionSettingsHtml()}${fontScaleSettingsHtml()}</div>
       <div class="card setting-card" data-settings-section="language"${settingsSearchHiddenAttr('language', settingsFilter)}><h3>${esc(uiText('settingsLanguage', 'Language & direction'))}</h3><p>${esc(uiText('settingsLanguageDesc', 'Choose the shell language. Navigation and core view headings switch; detailed form content remains English in this foundation.'))}</p><div class="row"><button class="btn ${currentLocale() === 'en' ? 'primary' : ''}" data-locale-set="en">English</button><button class="btn ${currentLocale() === 'ar' ? 'primary' : ''}" data-locale-set="ar">العربية (RTL)</button></div></div>
       <div class="card setting-card" data-settings-section="trust"${settingsSearchHiddenAttr('trust', settingsFilter)}><h3>Operational trust</h3><p>Run live checks for database integrity, migrations, backup freshness, stale leases, QA findings and owner actions.</p><button class="btn primary" id="v3-diagnose">Diagnose Shall</button></div>
       <div class="card setting-card" data-settings-section="diagnostics"${settingsSearchHiddenAttr('diagnostics', settingsFilter)}><h3>Runtime diagnostics</h3><p>Read-only checks for runtime ownership, port ownership, endpoint identity and database readiness. Bundle, startup-login and crash-recovery facts stay <strong>Untested</strong> until a real observation exists.</p><div class="row"><button class="btn" id="v3-runtime-diagnostics">Open runtime diagnostics</button><button class="btn primary" id="v3-runtime-repairs">Review safe repairs…</button></div><div class="muted small" style="margin-top:6px;"><strong>Safe repairs</strong> are a separate bounded flow: preview a plan of allow-listed actions (stale PID/lock metadata, oversized log rotation, expired cache/temp pruning, missing root directory), then explicitly confirm the exact plan fingerprint. Backups, verification and an audit trail are recorded; nothing runs automatically.</div></div>
@@ -9565,7 +10104,7 @@ function renderSettings() {
       <div class="card setting-card" id="v3-pwa-install-card" data-settings-section="install"${settingsSearchHiddenAttr('install', settingsFilter)} ${pwaInstallPrompt ? '' : 'hidden'}><h3>Install Shall</h3><p>Install this workspace as a standalone app for a focused window and offline shell. Your browser provides the install prompt; nothing installs automatically and no store submission is implied.</p><button class="btn primary" id="v3-pwa-install">Install app</button></div>
       <div class="card setting-card" data-settings-section="owner-report"${settingsSearchHiddenAttr('owner-report', settingsFilter)}><h3>Owner report</h3><p>Print-ready branded runtime snapshot using the approved 53B logo. Print or save it as PDF from the report page.</p><a class="btn" href="/reports/owner" target="_blank" rel="noopener">Open owner report</a></div><div class="card setting-card" data-settings-section="build"${settingsSearchHiddenAttr('build', settingsFilter)}><h3>This build</h3><p>V3.0 workspace shell · same authoritative runtime and scheduler as desktop. <span class="muted">Local-first, zero additional spend by default.</span></p><button class="btn" id="v3-reload">Reload workspace</button></div>
     </div>
-    <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div></div>`;
+    <div class="card" style="margin-top:10px;" data-settings-section="mode-guide"${settingsSearchHiddenAttr('mode-guide', settingsFilter)}><strong>Mode &amp; permission guide</strong><div class="setting-grid" style="margin-top:8px;">${Object.entries(MODE_HELP).map(([mode, text]) => `<div><strong>${esc(mode[0].toUpperCase() + mode.slice(1))}</strong><div class="muted small">${esc(text)}</div></div>`).join('')}</div></div>${settingsRegistryIndexHtml()}${settingsRegistryDirectoryHtml()}</div>`;
   bindShareSettings();
   maybeLoadAccountMigration();
   try { ensureUiStyles(); syncQuickControls(); } catch { /* additive module styles are best-effort */ }
@@ -11430,6 +11969,9 @@ function focusAccountSettingsSection() {
 async function openAccountSettings() {
   if (state.auth.locked) return;
   closeAccountMenu({ restoreFocus: false });
+  // Account & Login is the landing target of the profile menu, the gear and
+  // Cmd+, — never let an old Settings filter hide it on arrival.
+  settingsSearchQuery = '';
   const a = state.auth;
   if (a.blocked || !nav) {
     a.settingsOpen = true;
@@ -12489,6 +13031,10 @@ function handleViewClick(e) {
   }
   if (state.view === 'traceability') return;
   if (state.view === 'settings' || state.auth.settingsOpen) {
+    if (t.dataset && t.dataset.settingsRegistryIndexSection !== undefined) { openSettingsRegistryResult({ dataset: { settingsCardTarget: t.dataset.settingsCardTarget || '', settingsSectionTarget: t.dataset.settingsRegistryIndexSection } }); return; }
+    if (t.dataset && t.dataset.settingsRegistryCard !== undefined) { openSettingsRegistryResult({ dataset: { settingsCardTarget: t.dataset.settingsRegistryCard } }); return; }
+    if (t.dataset && t.dataset.settingsRegistryResult !== undefined) { openSettingsRegistryResult(t); return; }
+    if (t.dataset && t.dataset.fontScaleReset !== undefined) { applyFontScale(SETTINGS_FONT_SCALE_DEFAULT); renderSettings(); return; }
     if (t.id === 'v3-settings-search-clear' || t.dataset.settingsSearchClear !== undefined) { clearSettingsSearch(); return; }
     if (t.dataset.updateAction) { handleUpdateCenterClick(t); return; }
     if (t.dataset.logoMotionSet) { applyLogoMotionPreference(t.dataset.logoMotionSet); return; }
@@ -12511,6 +13057,7 @@ function handleViewClick(e) {
 }
 function handleViewChange(e) {
   const t = e.target;
+  if (t.id === 'v3-font-scale') { applyFontScale(t.value); return; }
   if (t.id === 'v3-auto-lock') { setAutoLockMinutes(t.value); return; }
   if (t.dataset && t.dataset.migrationConfirm !== undefined) {
     const m = state.auth.migration; if (!m) return;
@@ -12701,6 +13248,7 @@ function bindStatic() {
   });
   viewEl.addEventListener('input', (e) => {
     if (handlePluginDiscoverInput(e)) return;
+    if (state.view === 'settings' && e.target.id === 'v3-font-scale') { applyFontScale(e.target.value); return; }
     if (state.view === 'settings' && e.target.id === 'v3-settings-search') { setSettingsSearchQuery(e.target.value, { focus: true }); return; }
     if (e.target.id === 'v3-backlog-q') { state.backlogQuery = e.target.value; clearTimeout(handleViewChange._t); handleViewChange._t = setTimeout(() => { const v = $('#v3-view'); if (state.view === 'backlog') renderBacklog(); }, 180); }
   });
@@ -12933,7 +13481,7 @@ async function init() {
   ensureEmergencyUi();
   ensureQueueUi();
   ensureComposerGoalButton();
-  initTheme(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); syncQuickControls(); bindStatic(); initUiIntegrations();
+  initTheme(); initFontScale(); applyLocale(localStorage.getItem('shall.v3.locale') === 'ar' ? 'ar' : 'en', { persist: false, rerender: false }); syncQuickControls(); bindStatic(); initUiIntegrations();
   await resolveAccount();
   if (state.auth.locked) { renderLockScreen(); return; }
   // V6.4 A04: returning from the owner-link Google verification opens Account &
