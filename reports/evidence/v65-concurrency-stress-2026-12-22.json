@@ -1,0 +1,384 @@
+{
+  "kind": "v65-concurrency-stress",
+  "title": "V6.5 concurrency stress — auth-gated createApp + temp-file SQLite + loopback IdP owner + real scheduler; Promise.all race matrix",
+  "generatedAt": "2026-12-22T07:31:02Z",
+  "ok": true,
+  "verdict": "PASS: 16/16 node tests green in 3 consecutive default runs and one 15-iteration override run (0 fail, 0 skipped); full apps/local-runtime suite 945 tests / 922 pass / 23 pre-existing opt-in skips / 0 fail; root npm test exit 0 across 26 workspaces (1898 tests / 1873 pass / 25 pre-existing skips / 0 fail). No product code changed. No 5xx and no SQLITE_BUSY/database-is-locked text was observed on any request.",
+  "branch": "swarm/v65-concurrency-stress",
+  "baseCommit": "aedab6bfb05c0f4862ec6af088168e45c95f4678",
+  "baseCommitSubject": "docs(v64/v65): record round 69 spec approval, DMG and opt-in sweep",
+  "worktree": ".worktrees/worker-159-concurrency-stress",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v65-concurrency-stress",
+    "tasks": [
+      "v65-concurrency-stress"
+    ]
+  },
+  "scopeFiles": [
+    "apps/local-runtime/test/v65-concurrency-stress.test.js",
+    "reports/evidence/v65-concurrency-stress-2026-12-22.json",
+    "docs/implementation/workstreams/v65-concurrency-stress.md"
+  ],
+  "productEdits": "none (new test + evidence + handoff only)",
+  "environment": {
+    "platform": "darwin arm64, macOS 27.0.1",
+    "node": "v24.15.0",
+    "dependencies": "npm ci --ignore-scripts --no-audit --no-fund in the worktree (added 65 packages); node_modules is git-ignored and untracked",
+    "network": "No external network and no model/provider call. Only a loopback test identity provider HTTP server (startLoopbackTestIdentityProvider) is started; the authorization redirect is fetched once per owner sign-in.",
+    "clock": "Real Date.now for queue/goal/outbox timestamps; only the Undo-expiry sub-test uses a short queueUndoWindowMs (40 ms) plus a 120 ms sleep; pollMs is 60000 so scheduler ticks are test-driven (send-now / run-next watchers) rather than timer-driven."
+  },
+  "seams": {
+    "app": "real createApp({ dbPath: tempFile, dataDir: tempDir, authTestIdp: provider, autoStartScheduler: false, queueUndoWindowMs, scheduler: {...} })",
+    "store": "real temp-file SQLite with every migration applied through 0065_v64_ownership_columns (asserted at boot)",
+    "auth": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + SHALL_GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI; the owner legacy user is linked through AccountMigrationService (verifyIdentity test double + owner proof + prepareLink/completeLink), then a real session cookie is obtained through POST /api/v1/auth/google/start -> loopback IdP authorize redirect -> GET /api/v1/auth/google/callback (302, shall_web_session). A second grantee account for shares is created in a second org and linked to the second IdP test user, then signed in via test_user=1.",
+    "requests": "in-process Hono app.request('http://localhost...', { method, headers: { cookie, content-type }, body }) invoked with Promise.all; makeClient fails the test on any status >= 500 or any body containing SQLITE_BUSY / 'database is locked'.",
+    "scheduler": "real DurablePromptScheduler instance from createApp (concurrency 2, perProjectConcurrency 1, pollMs 60000, leaseMs 30000, heartbeatMs 5000, monitorMs 10 via the createApp scheduler option); only the model worker body is a deterministic Promise gate keyed by run.id that resolves completed on manual release or cancelled when the scheduler signal aborts.",
+    "emergency": "real emergency_* tables and DB dispatch-gate triggers created by the real EmergencyControlService wiring; pause_workspace stop via real POST /api/v1/emergency/stops, reconcile, resume.",
+    "outbox": "real createApp Outbox HTTP routes over the main-store OfflineOutboxService (instance-owner account) and the real prompt-create executor.",
+    "shares": "real POST/GET /api/v1/shares routes; actor is the session account; the grantee is the second linked account."
+  },
+  "iterations": {
+    "default": 6,
+    "smallFixed": 4,
+    "envOverride": "SHALL_V65_CONCURRENCY_ITERATIONS (integer 1..40; default 6; 15 was also run green)",
+    "batchSize": "2-6 in-process requests per Promise.all race (never more than 8); multi-contender races use 4-6; the inherently two-party replace and delete+restore races use 2 competing requests, with 4-way concurrency covered for the restore/outbox/share/goal/edit/delete/send-now battlegrounds and a delayed-body stop to force a real overlap in the emergency race.",
+    "repeatability": "deterministic seeded shuffle (FNV-1a seed per scenario) varies request order across iterations; seeds and alternation are fixed, so the same sequence is reproduced on every run."
+  },
+  "matrix": [
+    {
+      "id": "T1",
+      "test": "boot: real auth-gated createApp on a temp SQLite file with a loopback IdP owner session",
+      "concurrentBatch": 0,
+      "iterations": 1,
+      "asserts": [
+        "temp .sqlite file exists",
+        "migrations head 0065_v64_ownership_columns",
+        "signed-out 401 auth/not-signed-in on workspaces/projects/prompts/goals/shares/outbox/emergency routes",
+        "/auth/me signedIn+isInstanceOwner, account resolves to bootstrap owner via IdP link",
+        "project + prompt created through real routes",
+        "scheduler exposes tick/cancel/active and started=false"
+      ]
+    },
+    {
+      "id": "T2",
+      "test": "double-click send-now with the same commandId",
+      "concurrentBatch": "4 same-commandId send-now",
+      "iterations": 6,
+      "expected": "all 4 responses 200: exactly 1 original claim + 3 idempotent replays; one worker start; one active lease; a reuse with onBusy:'next' is 409 queue/command-conflict",
+      "asserts": [
+        "one worker launch per prompt",
+        "lease_owner=scheduler.ownerId",
+        "version unchanged",
+        "counts match DB",
+        "completion clears lease"
+      ]
+    },
+    {
+      "id": "T3",
+      "test": "parallel send-now on an idle lane",
+      "concurrentBatch": "4 distinct prompts / distinct commandIds",
+      "iterations": 6,
+      "expected": "1 x 200 claimed + 3 x 409 queue/lane-busy; every loser reason names project_lane_busy with runningPromptIds=[winner], options next/parallel/replace",
+      "asserts": [
+        "only winner worker started",
+        "DB has exactly one running row in project",
+        "loser prompts still queued and untouched",
+        "counts/list consistent",
+        "no sendNowGroom residue"
+      ]
+    },
+    {
+      "id": "T4",
+      "test": "busy-lane block conflicts + concurrent parallel forks",
+      "concurrentBatch": "4 block requests; then 4 onBusy:'parallel' requests",
+      "iterations": 4,
+      "expected": "block: all 4 x 409 queue/lane-busy with the running A id; parallel: 1 x 200 parallel_fork + 3 x 409 queue/lane-busy (global_lane_busy); exactly one fork row",
+      "asserts": [
+        "fork has parent_prompt_id NULL, dependencies '[]', independent executionId, own running lease",
+        "forkOf row count 1",
+        "originals stay queued",
+        "counts/list consistent"
+      ]
+    },
+    {
+      "id": "T5",
+      "test": "busy-lane run-next markers",
+      "concurrentBatch": "4 next requests = 2 prompts x 2 commandIds",
+      "iterations": 4,
+      "expected": "all 4 x 202 run_next_pending waitingFor [A]; after releasing A exactly one of B/C is running at a time; the other claims only when the lane frees; both complete",
+      "asserts": [
+        "max 1 running per project at every wait point",
+        "worker started once per prompt in the sequence [A, first, second]",
+        "sendNowNext cleared on claim, none left",
+        "no prompt started twice"
+      ]
+    },
+    {
+      "id": "T6",
+      "test": "concurrent replace requests on a busy lane",
+      "concurrentBatch": "2 onBusy:'replace' requests (B and C)",
+      "iterations": 4,
+      "expected": "1 x 200 replaced_and_claimed + 1 x 409 queue/lane-busy with cancel_acknowledged + project_lane_busy; A cancelled once, replacement worker once",
+      "asserts": [
+        "old A cancel_requested=1 and status cancelled",
+        "winner running lease, loser queued",
+        "counts/list consistent",
+        "no sendNowGroom residue",
+        "OBS-1: cancel_reason last-writer-wins may name the losing contender (observed 4/4)"
+      ]
+    },
+    {
+      "id": "T7",
+      "test": "concurrent queue edits with one expectedRevision",
+      "concurrentBatch": "4 PATCH distinct texts; then 4 same-commandId same-payload; then 4 same-commandId different-payload",
+      "iterations": "6 / 4 / 4",
+      "expected": "expectedRevision 1: 1 x 200 (changed,version 2) + 3 x 409 queue/revision-conflict(currentRevision 2); same commandId: all 200 with 1 original + 3 replays; mixed payload: 1 x 200 + 3 x 409 queue/command-conflict",
+      "asserts": [
+        "final prompt_text equals winner text only",
+        "exactly 1 prompt_revisions row (old text, version 1)",
+        "no duplicate (prompt_id,version)",
+        "version 2 on every branch",
+        "counts/list consistent"
+      ]
+    },
+    {
+      "id": "T8",
+      "test": "queue delete races edit",
+      "concurrentBatch": "4 = 2 delete + 2 edit",
+      "iterations": 6,
+      "expected": "exactly 1 x 200; delete wins -> all losers 409 queue/deleted, cancelled/tombstoned v2, base text, 0 revisions; edit wins -> all losers 409 queue/revision-conflict, queued v2, winning text, 1 revision",
+      "asserts": [
+        "no partial overwrite / no leaked text",
+        "counts/list consistent"
+      ]
+    },
+    {
+      "id": "T9",
+      "test": "queue delete races send-now",
+      "concurrentBatch": "4 = 2 delete + 2 send-now",
+      "iterations": 6,
+      "expected": "exactly 1 x 200; send-now wins -> all losers 409 queue/claimed, running with owner lease, one worker, then completes and lease cleared; delete wins -> all losers 409 queue/deleted, cancelled/tombstoned v2, base text, no worker",
+      "asserts": [
+        "XOR winner, no tombstone on a blocked delete, no worker start on delete win",
+        "counts/list consistent, no sendNowGroom residue"
+      ]
+    },
+    {
+      "id": "T10",
+      "test": "delete + Undo restore races (incl. concurrent restores and 410 expiry)",
+      "concurrentBatch": "2 delete+restore; 4 distinct restores; 4 same-commandId restores; 4 restores after expiry",
+      "iterations": "6 / 4 / 4 / 4",
+      "expected": "delete 200 then restore 200 (queued v3) only if delete committed first, otherwise restore 409 queue/not-tombstoned leaving cancelled v2; 4 distinct restores: 1 x 200 + 3 x 409; same commandId: all 200 (1 original); expired window: all 4 x 410 queue/undo-expired, tombstone unchanged v2",
+      "asserts": [
+        "one restore step; one remove step",
+        "version equals 3 after one restore (no extra bump on replay)",
+        "counts/list consistent",
+        "expired runtime queueUndoWindowMs 40"
+      ]
+    },
+    {
+      "id": "T11",
+      "test": "duplicate prompt create with one commandId (same/different text)",
+      "concurrentBatch": "6 identical; 6 mixed texts; 4 duplicates after a sequential create",
+      "iterations": "6 / 6 / 4",
+      "expected": "identical: 1 x 201 + 5 x 200 idempotent, all same id; mixed: 1 x 201, same-text peers 200 idempotent, other text 409 with error text; sequential duplicates: all 200 and no extra conversation",
+      "asserts": [
+        "exactly one prompt row per commandId (16 commandIds -> 16 rows)",
+        "no duplicate commandId groups",
+        "winner text stored, never overwritten",
+        "conversation count unchanged by replays",
+        "counts/list consistent"
+      ]
+    },
+    {
+      "id": "T12",
+      "test": "Goal pause vs send-now dispatch",
+      "concurrentBatch": "4 = 2 pause + 2 send-now",
+      "iterations": 6,
+      "expected": "all pauses 200 and goal paused (revision 1); either one send-now claims (200, heldTotal 0, roundsUsed 1, worker once, in-flight completes after pause) or no send-now claims (both 409 queue/blocked naming goal_paused/goal_not_active/dispatch_frozen, heldTotal 1, prompt waiting v2 with goalHold, roundsUsed 0)",
+      "asserts": [
+        "scheduler tick while goal-held cannot claim",
+        "a repeat send-now stays 409 queue/blocked",
+        "exactly one goal_attachments prompt per goal, one paused event",
+        "goal stays paused with roundsUsed unchanged after completion"
+      ]
+    },
+    {
+      "id": "T13",
+      "test": "Goal revise vs pause + parallel revise",
+      "concurrentBatch": "4 = 2 revise + 2 pause; then 4 revise",
+      "iterations": "6 / 4",
+      "expected": "exactly 1 revise 200 at revision 2, other revise 409 goals/conflict; both pauses 200; final goal paused with winning title, goal_revisions versions [1,2], one paused + one revised event; parallel revise: 1 x 200 + 3 x 409 goals/conflict",
+      "asserts": [
+        "no duplicate revision versions",
+        "winner title only stored title",
+        "revision=2 in DB and view"
+      ]
+    },
+    {
+      "id": "T14",
+      "test": "share duplicate create + revoke race",
+      "concurrentBatch": "4 duplicate creates; 4 revokes; 4 = 2 create + 2 revoke",
+      "iterations": "4 / 4 / 4",
+      "expected": "duplicate create: 1 x 201 + 3 x 409 shares/already-exists naming the winner id; duplicate revoke: all 200 same revokedAt, one share_revoked audit; create-vs-revoke: both revokes 200, <=1 create 201, active rows iff a create won",
+      "asserts": [
+        "one active share per grantee+resource (no duplicate active groups)",
+        "each share has 1 share_created and 1 share_revoked iff revoked",
+        "active list matches DB",
+        "second linked account is the grantee"
+      ]
+    },
+    {
+      "id": "T15",
+      "test": "outbox duplicate enqueue + concurrent flush",
+      "concurrentBatch": "4 same payload; 6 mixed payload; 4 flush + duplicate enqueue + conflict enqueue (6)",
+      "iterations": "6 / 6 / 4 extras",
+      "expected": "same commandId same payload: 1 x 201 + 3 x 200 duplicate; mixed payload: 1 x 201, same-text 200 duplicate, other text 409 outbox/command-id-conflict; 4 concurrent flushes + duplicate/conflict enqueue: sum processed = 16, one flusher drains all, all acked, attempts 1, no lease tokens, one prompt row per commandId",
+      "asserts": [
+        "no inflight/pending at end; lease_token/lease_expires_at NULL",
+        "one inflight event + one acked event per commandId",
+        "16 prompt rows and 16 distinct commandIds",
+        "outbox list counts acked 16",
+        "counts/list consistent"
+      ]
+    },
+    {
+      "id": "T16",
+      "test": "emergency pause_workspace freeze vs send-now",
+      "concurrentBatch": "4 = 1 stop + 3 same-commandId send-now; even iterations stop body delayed 30 ms so the claim commits first, odd iterations immediate bodies",
+      "iterations": 6,
+      "expected": "claim-first: send-now 200 (1 original + 2 replays), stop 201 requested with pending target, scheduler abort-finalizes the claimed run cancelled with emergency:pause_workspace reason, reconcile confirms; freeze-first: stop 201 confirmed, all 3 send-now 409 queue/claim-not-acquired (generic; freeze is DB-trigger enforced), prompt stays queued v1, attempts 0, priority/created_at restored, no sendNowGroom",
+      "asserts": [
+        "0 worker starts on freeze-first; exactly 1 worker start on claim-first; ticks cannot claim under freeze",
+        "after resume: stop resumed/active false, no active stop rows, prompt cleanup cancelled",
+        "both outcomes observed 3/3",
+        "counts/list consistent",
+        "OBS-2: send-now reports generic claim_not_acquired, not dispatch_frozen (existing documented limit)"
+      ]
+    }
+  ],
+  "invariantsAsserted": [
+    "Any status >= 500 or any response text matching SQLITE_BUSY|database is locked fails the test inside makeClient (every request).",
+    "dbQueueCounts (queued/waiting/running/deleted/total with tombstone visibility) must equal prompt list totals (default and includeDeleted=1) at every asserted checkpoint and the queue counts returned by winning mutations.",
+    "Single revision owner: edit losers 409 queue/revision-conflict and exactly one prompt_revisions snapshot; goal revise losers 409 goals/conflict; goal_revisions has exactly one row per version and versions [1,2].",
+    "No duplicate prompt rows: prompt_runs commandId groups have count 1 in create/outbox races; prompt_runs rows only increase by the number of accepted creates.",
+    "No duplicate claims: exactly one 200 claim winner / exactly one worker start per prompt; prompt ids are never started twice (Set size === started.length); a project never has more than one running prompt after run-next and every running row has lease_owner = scheduler.ownerId; completion clears lease_owner; scheduler.active drains to 0 after each scenario.",
+    "No stuck inflight: outbox rows are all acked, attempts 1, lease_token/lease_expires_at NULL; scheduler.active empty; no transient sendNowGroom metadata survives.",
+    "Consistent final counts: list totals (includeDeleted on/off) match SQLite state after each race and at end of each scenario; outbox counts/list entries/DB rows match.",
+    "Expected outcome statuses only: races produce the documented 200/201/202/409/410 sets; delete/edit and delete/send-now are XOR winner; restore is 200 only after a delete or 409/410 otherwise; emergency freeze-first produces 409 claim-not-acquired and claim-first is later cancelled.",
+    "Audit/event integrity: share audit has one share_created per share and one share_revoked iff revoked; goal pause/revise events appear once; outbox events one claim + one ack per commandId; prompt steps for delete/undo appear once each."
+  ],
+  "results": {
+    "targetFile": {
+      "command": "node --test apps/local-runtime/test/v65-concurrency-stress.test.js",
+      "consecutiveDefaultRuns": [
+        {
+          "tests": 16,
+          "pass": 16,
+          "fail": 0,
+          "skipped": 0,
+          "durationMs": 4224.04
+        },
+        {
+          "tests": 16,
+          "pass": 16,
+          "fail": 0,
+          "skipped": 0,
+          "durationMs": 4286.45
+        },
+        {
+          "tests": 16,
+          "pass": 16,
+          "fail": 0,
+          "skipped": 0,
+          "durationMs": 6026.77
+        }
+      ],
+      "earlierDefaultRunsAlsoGreen": [
+        {
+          "tests": 16,
+          "pass": 16,
+          "fail": 0
+        },
+        {
+          "tests": 16,
+          "pass": 16,
+          "fail": 0
+        },
+        {
+          "tests": 16,
+          "pass": 16,
+          "fail": 0
+        }
+      ],
+      "iteration15Run": {
+        "env": "SHALL_V65_CONCURRENCY_ITERATIONS=15",
+        "tests": 16,
+        "pass": 16,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 5961.73
+      }
+    },
+    "localSuite": {
+      "command": "cd apps/local-runtime && node --test test/*.test.js",
+      "exitCode": 0,
+      "tests": 945,
+      "pass": 922,
+      "fail": 0,
+      "skipped": 23,
+      "skippedNote": "all pre-existing opt-in E2E gates (Chromium/live runtime) — none in v65-concurrency-stress.test.js",
+      "durationMs": 49879.03
+    },
+    "rootNpmTest": {
+      "command": "npm test",
+      "exitCode": 0,
+      "workspaceSummaries": 26,
+      "tests": 1898,
+      "pass": 1873,
+      "fail": 0,
+      "skipped": 25
+    },
+    "nodeCheck": "node --check apps/local-runtime/test/v65-concurrency-stress.test.js -> pass"
+  },
+  "defects": [],
+  "observations": [
+    {
+      "id": "OBS-1",
+      "severity": "low / informational (audit text only, no state corruption)",
+      "title": "Concurrent onBusy:'replace' requests: cancel_reason can name the losing contender (last-writer-wins)",
+      "reproduction": "With a project lane held by running A (send-now A 200), issue Promise.all([POST /api/v1/prompts/B/send-now {projectId,onBusy:'replace'}, POST /api/v1/prompts/C/send-now {projectId,onBusy:'replace'}]). The same seed/shuffle in the T6 test named the losing contender in 4/4 iterations while exactly one response was 200 replaced_and_claimed and the other 409 queue/lane-busy (cancel_acknowledged).",
+      "detail": "Both handlers synchronously call scheduler.cancel(A, 'replaced by send-now of <id>') before awaiting the same A promise; the second write overwrites cancel_reason before A's worker is aborted/finalized. Cancellation and the single winner are correct; only the audit cancel_reason text can attribute the replace to the loser. Existing scheduler cancellation semantics, not a new test/product change; test accepts either real contender and asserts the reason names a real contender.",
+      "productEdit": "none"
+    },
+    {
+      "id": "OBS-2",
+      "severity": "informational (documented in v64-emergency-api.md §5)",
+      "title": "send-now under an active emergency pause_workspace freeze reports generic 409 queue/claim-not-acquired, not a named dispatch_frozen blocker",
+      "reproduction": "POST /api/v1/emergency/stops {control:'pause_workspace',scope:{type:'workspace',id:<ws>}} then POST /api/v1/prompts/<id>/send-now {projectId}. The freeze is enforced by the emergency DB trigger; promptDispatchBlockers has no emergency check (existing handoff says no scheduler pre-check hook was added). T16 asserted 409 queue/claim-not-acquired with reasons [{code:'claim_not_acquired', status:'queued'}] and no state residue; after resume the stop is resumed.",
+      "detail": "No correctness issue: no claim/worker occurred while frozen, prompt priority/created_at/version/attempts were restored, no sendNowGroom metadata remained. Callers wanting a nice reason must call runtime.emergencyControl.checkDispatch().",
+      "productEdit": "none"
+    },
+    {
+      "id": "OBS-3",
+      "severity": "informational (existing legacy envelope)",
+      "title": "Prompt-create commandId text conflict 409 has only { error } (no code)",
+      "reproduction": "POST /api/v1/prompts with an already-used commandId and a different promptText returns 409 {error:'idempotency key was already used with a different prompt'} without a code property. The T11 test asserts 409 and the message.",
+      "detail": "Existing legacy dedupe behavior; no duplicate row is created. Not a regression.",
+      "productEdit": "none"
+    }
+  ],
+  "limits": [
+    "The worker body is a deterministic Promise gate installed through the existing createApp scheduler.worker seam. Claims, leases, finalize, the Goal-aware wrapper, Goal dispatch rounds, HTTP routes, auth gate/session, and SQLite schema/migrations are real, but no model inference, provider, tool, filesystem, or paid call is executed.",
+    "All requests are in-process Hono app.request calls in one Node event loop against one temp-file SQLite DB with synchronous better-sqlite3 transactions. Interleavings arise only at handler await points (body JSON reads, replace acknowledgement waits, outbox executor prompts, scheduler watchers). This proves atomicity under overlapping Promise.all requests but not multi-process / multi-instance / real socket-level contention; no SQLITE_BUSY was observed in any run.",
+    "Concurrency is bounded to 2-6 requests per Promise.all batch (max 6, below the 4-8 guideline ceiling). Most multi-contender races use 4-6; the inherently two-party replace race and the initial delete+restore race use the two competing requests, while their surrounding scenarios include 4-way batches (4 restores, 4 edits, etc.). The emergency race widens to 4 by sending 3 same-commandId send-now double-clicks plus the stop; even iterations delay the stop JSON body 30 ms to force the claim-first overlap.",
+    "Iterations default to 6 (and 4 for the larger scenario loops) with SHALL_V65_CONCURRENCY_ITERATIONS overriding the main loops (1..40); a 15-iteration run is green. Seeded shuffles and alternating request order are deterministic, so runs are repeatable.",
+    "Only the instance-owner session (IdP-linked bootstrap owner with org_owner membership) drives the races. Shares additionally use a second linked account as grantee, but no role/tenant negative-authorization matrix, CSRF, cookie expiry/lock, or cross-tenant race is in scope (covered elsewhere by v64 auth/shares tests).",
+    "Undo expiry uses queueUndoWindowMs 40 ms + a 120 ms sleep on real Date.now: it could be sensitive to a large clock jump but passed every run. Other timestamps are real wall-clock.",
+    "Goal completion, archive, approval, and full lifecycle are not exercised (only pause, resume, activate, revise, get); queue priority/cancel/legacy PATCH/retry/release routes are not raced.",
+    "The temp SQLite file, loopback IdP server, and in-process runtime are created per test and closed in finally; the scheduler is stopped (timeoutMs 300), active gates are cancelled/drained; no servers or watchers are left running. node_modules was installed locally in the git-ignored worktree only.",
+    "Running the full local suite rewrites reports/evidence/v64-app-bundle-updater-2026-12-22.json as a test side effect; that unrelated modification was reverted with git checkout so the commit contains only the three scoped files.",
+    "No merge, push, or product-code change was made. Work is on branch swarm/v65-concurrency-stress in .worktrees/worker-159-concurrency-stress only."
+  ]
+}
