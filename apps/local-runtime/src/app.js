@@ -34,6 +34,9 @@ import { createResourceSchedulerProfile } from './resourceSchedulerAdapter.js';
 import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createPromptQueueUseCases } from './promptQueueUseCases.js';
+import { createPromptQueueRepository } from './promptQueueRepository.js';
+import { createPromptQueuePresenter } from './promptQueuePresenter.js';
+import { createPromptQueueOperations } from './promptQueueOperations.js';
 import { createGoalUseCases } from './goalUseCases.js';
 import { registerGoalRoutes } from './goalRoutes.js';
 import { registerPromptQueueRoutes } from './promptQueueRoutes.js';
@@ -7058,27 +7061,34 @@ export function createApp({
   // `sendNowNext` marker are persisted/consumed by promptQueueUseCases.js
   // (moved with the queue use cases); the scheduler still claims/reconciles
   // both on start and the worker still reads them at claim time.
+  const promptQueueRepository = createPromptQueueRepository({ db });
   const promptQueue = createPromptQueueUseCases({
-    db, goals, GoalError, scheduler, bootstrap, readToolSelection,
+    repository: promptQueueRepository, db, goals, GoalError, scheduler, bootstrap, readToolSelection,
     pickConversationModel, emergencyControl, pushStep,
     queueUndoWindowMs, queueCancelAckTimeoutMs,
     createExecutionContext, persistExecutionContext, principalExecutionBasis,
-    get productError() { return productError; },
   });
   const {
     GOAL_ACTOR, runActorId, QUEUE_UNDO_WINDOW_MS, QUEUE_CANCEL_ACK_TIMEOUT_MS,
     QUEUE_COMMAND_PREFIX, QUEUE_GROOM_TS, queueNowIso, queueSleep,
     parseJsonLoose, promptMeta, promptMetaJson, promptToolSelectionView,
-    QueueError, queueFail, queueErrorResponse, immediateTransaction,
+    QueueError, queueFail, immediateTransaction,
     queueTombstonePresent, queueCounts, dedupeBlockers, goalAttachmentRowsForPrompt,
     goalSummariesForRun, promptGoalFields, promptModelBinding, manualApprovalBlockers,
     promptDependencyBlockers, goalGateBlockersForRun, emergencyDispatchBlockers, promptDispatchBlockers,
     promptHoldBlockers, withHoldMetadata, holdMetadataForBlockers, holdQueuedPromptForBlockers,
     holdQueuedPromptsForGoal, releaseGoalHeldPrompts, queueCommandRead, queueCommandWrite,
     queueStableString, queueCommandFingerprint, queueCommandReplay,
-    queueReplayResponse, restoreGroomedPrompt, groomPromptRow, attemptImmediateClaim,
+    restoreGroomedPrompt, groomPromptRow, attemptImmediateClaim,
     queueLaneStatus, laneBusyReasons, promptQueuePositions,
   } = promptQueue;
+  // V7.1 P0-02 — HTTP response shaping lives in the presenter adapter, not in
+  // the use cases. productError is defined later in createApp; resolve lazily.
+  const promptQueuePresenter = createPromptQueuePresenter({
+    QueueError, GoalError,
+    get productError() { return productError; },
+    get authzErrorResponse() { return authzErrorResponse; },
+  });
 
   // V7 schedule executor — materializes a queued safe schedule_run into an
   // ordinary prompt_runs row (same context/permission shape as the owner
@@ -10392,20 +10402,22 @@ export function createApp({
   app.post('/api/v1/v7/lifecycle/runs/:runId/integration/reject', v7IntPost((runId, body, actor) => v7Integration.reject(runId, body, { actor })));
 
 
-  // V7.1 P0-01 — all 21 prompt queue/read/evidence routes live in
-  // promptQueueRoutes.js. app.js registers them with explicit dependencies;
-  // the central auth gate still runs before every handler.
-  registerPromptQueueRoutes(app, {
-    db, scheduler, goals, promptQueue, goalActorFor, pushStep,
-    scopedProject, explicitProject, ownerIdForRequest,
-    get productError() { return productError; },
-    get enabledPluginTools() { return enabledPluginTools; },
-    createExecutionContext, persistExecutionContext, renderMarkdownSafe,
+  // V7.1 P0-02 — prompt queue orchestration lives in promptQueueOperations.js
+  // (no SQL/HTTP), SQL in promptQueueRepository.js and response shaping in
+  // promptQueuePresenter.js. promptQueueRoutes.js only validates/authorizes
+  // the transport request and calls one operation. The central auth gate
+  // still runs before every handler.
+  const promptQueueOperations = createPromptQueueOperations({
+    repository: promptQueueRepository, queue: promptQueue, scheduler, goals, bootstrap,
+    permissions, conversations, traceability, progress, promptRevisions, backlogs, moveWorkItem,
+    v7Policy, v7Boundary, v7BoundaryFacadeOn, authIsInstanceOwner, principalAuthz, authzAccessibleIds,
     parseToolSelectionInput, readToolSelection, validateToolSelection, toolSelectionsEqual,
-    pickConversationModel, permissions, conversations, traceability, progress,
-    v7Policy, v7Boundary, v7BoundaryFacadeOn,
-    authIsInstanceOwner, principalAuthz, authzErrorResponse, principalExecutionBasis,
-    bootstrap, authzAccessibleIds, promptRevisions, backlogs, moveWorkItem,
+    pickConversationModel, createExecutionContext, persistExecutionContext, pushStep, renderMarkdownSafe,
+    get enabledPluginTools() { return enabledPluginTools; },
+  });
+  registerPromptQueueRoutes(app, {
+    promptQueueOperations, presenter: promptQueuePresenter,
+    scopedProject, explicitProject, ownerIdForRequest, bootstrap,
   });
   // --- Project deletion: unlink (records only) or delete (records + files).
   // Linked repos are read-only imports and are NEVER touched on disk. ---
@@ -11785,7 +11797,7 @@ export function createApp({
     },
   });
   registerGoalRoutes(app, {
-    useCases: goalUseCases, actorFor: goalActorFor, errorResponse: queueErrorResponse,
+    useCases: goalUseCases, actorFor: goalActorFor, errorResponse: promptQueuePresenter.queueErrorResponse,
     accessibleGoalIds: (authContext) => authzAccessibleIds(authContext, 'goal', 'read'),
   });
 
@@ -11814,7 +11826,7 @@ export function createApp({
         error: error.message, code: error.code ?? 'schedules/error', details: error.details ?? {},
       }, Number.isInteger(error.status) ? error.status : 400);
     }
-    return queueErrorResponse(c, error);
+    return promptQueuePresenter.queueErrorResponse(c, error);
   };
   const scheduleObjectBody = (body) => (body && typeof body === 'object' && !Array.isArray(body) ? body : {});
   app.get('/api/v1/schedules', (c) => {

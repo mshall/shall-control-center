@@ -1,36 +1,30 @@
-// Shall Control Center — prompt queue use cases (V7.1 P0-01 extraction).
+// Shall Control Center — prompt queue use cases (V7.1 P0-01 extraction, V7.1
+// P0-02 SQL split).
 //
-// Domain orchestration for the prompt queue boundary that used to live inline
-// in app.js: queue error envelope, queue/Goal dispatch blockers, goal-driven
-// hold/release, the command-idempotency ledger, send-now ordering groom and
-// live queue positions. The module has NO Hono/HTTP imports and never sees a
-// request context: every entry point receives plain rows/ids/values, and the
-// composition root (app.js) injects db, the Goal service and app ports.
+// Domain orchestration for the prompt queue boundary: queue/Goal dispatch
+// blockers, goal-driven hold/release, the command-idempotency ledger, send-now
+// ordering groom and live queue positions. The module has NO Hono/HTTP imports,
+// never sees a request context and contains NO SQL: every entry point receives
+// plain rows/ids/values, and all statements live in promptQueueRepository.js.
 //
 // Contract:
 //   createPromptQueueUseCases(env) -> plain functions bound to the composition
-//   root's live dependencies. env: db, goals, GoalError, scheduler, bootstrap,
-//   readToolSelection, pickConversationModel, emergencyControl, pushStep,
-//   queueUndoWindowMs, queueCancelAckTimeoutMs, createExecutionContext,
-//   persistExecutionContext, principalExecutionBasis, productError (late-bound).
-// Dependencies are explicit; this module never imports app.js, a route module
-// or Hono, and it never reads a request context (no c.req / HTTP parsing).
-//
-// P0-01 boundary status (honest): this is the queue domain/orchestration module.
-// It still owns its queue SQL (db.prepare) and the shared queue/Goal error
-// envelope adapter; extracting a queue repository/port layer is the remaining
-// P0-01 step, tracked in docs/implementation/workstreams/v7-p002-queue-goals-extraction.md.
+//   root's live dependencies. env: repository (promptQueueRepository.js), db
+//   (only forwarded to injected execution-context helpers), goals, GoalError,
+//   scheduler, bootstrap, readToolSelection, pickConversationModel,
+//   emergencyControl, pushStep, queueUndoWindowMs, queueCancelAckTimeoutMs,
+//   createExecutionContext, persistExecutionContext, principalExecutionBasis.
+// Dependencies are explicit; this module never imports app.js, a route module,
+// a repository module or Hono, and it never reads a request context.
 import { createHash, randomUUID } from 'node:crypto';
 
 export function createPromptQueueUseCases(env) {
   const {
-    db, goals, GoalError, scheduler, bootstrap, readToolSelection,
+    repository, db, goals, GoalError, scheduler, bootstrap, readToolSelection,
     pickConversationModel, emergencyControl, pushStep,
     queueUndoWindowMs, queueCancelAckTimeoutMs,
     createExecutionContext, persistExecutionContext, principalExecutionBasis,
   } = env;
-  // app.js defines productError after this factory runs; resolve it lazily.
-  const productError = (...args) => env.productError(...args);
 
   // V6.5 §3/§4 — inline queue + Goal dispatch guard helpers.
   // V6.4 A09: the actor is the verified session principal when auth is
@@ -68,32 +62,11 @@ export function createPromptQueueUseCases(env) {
     constructor(status, code, message, extra = {}) { super(message); this.status = status; this.code = code; this.extra = extra; }
   }
   const queueFail = (status, code, message, extra = {}) => { throw new QueueError(status, code, message, extra); };
-  const queueErrorResponse = (c, error) => {
-    if (error instanceof QueueError) return c.json({ error: error.message, code: error.code, ...error.extra }, error.status);
-    if (error instanceof GoalError || error?.name === 'GoalError') {
-      return c.json({ error: error.message, code: error.code ?? 'goals/error', details: error.details ?? {} }, Number.isInteger(error.status) ? error.status : 400);
-    }
-    return productError(c, error);
-  };
   // Atomic multi-statement queue operation. Never wrap a GoalService call in
   // this helper: the service opens its own BEGIN IMMEDIATE transaction.
-  const immediateTransaction = (work) => {
-    db.exec('BEGIN IMMEDIATE');
-    try { const out = work(); db.exec('COMMIT'); return out; }
-    catch (error) { try { db.exec('ROLLBACK'); } catch { /* no transaction active */ } throw error; }
-  };
+  const immediateTransaction = (work) => repository.immediateTransaction(work);
   const queueTombstonePresent = (row) => Boolean(promptMeta(row).tombstone);
-  const queueCounts = (projectId) => {
-    const visible = "json_extract(COALESCE(metadata_json,'{}'),'$.tombstone') IS NULL";
-    const count = (where) => db.prepare(`SELECT COUNT(*) c FROM prompt_runs WHERE project_id = ? AND ${where}`).get(projectId).c;
-    return {
-      queued: count(`status = 'queued' AND ${visible}`),
-      waiting: count(`status = 'waiting' AND ${visible}`),
-      running: count(`status = 'running'`),
-      deleted: count(`json_extract(COALESCE(metadata_json,'{}'),'$.tombstone') IS NOT NULL`),
-      total: count(visible),
-    };
-  };
+  const queueCounts = (projectId) => repository.promptCounts(projectId);
   const dedupeBlockers = (list) => {
     const seen = new Set(); const out = [];
     for (const blocker of list) {
@@ -108,11 +81,7 @@ export function createPromptQueueUseCases(env) {
   const goalAttachmentRowsForPrompt = (run) => {
     if (!run) return [];
     const conversationId = run.conversation_id ?? null;
-    const rows = db.prepare(`SELECT ga.id AS attachment_id, ga.goal_id, ga.prompt_run_id, ga.conversation_id
-        FROM goal_attachments ga
-        WHERE ga.detached_at IS NULL AND (ga.prompt_run_id = ? OR (? IS NOT NULL AND ga.conversation_id = ?))
-        ORDER BY CASE WHEN ga.prompt_run_id = ? THEN 0 ELSE 1 END, ga.rowid ASC`)
-      .all(run.id, conversationId, conversationId, run.id);
+    const rows = repository.goalAttachmentRowsForPrompt(run.id, conversationId);
     const seen = new Set(); const out = [];
     for (const row of rows) { if (seen.has(row.goal_id)) continue; seen.add(row.goal_id); out.push(row); }
     return out;
@@ -148,7 +117,7 @@ export function createPromptQueueUseCases(env) {
   };
   const promptModelBinding = (run) => {
     if (run.requested_model_id) {
-      const row = db.prepare('SELECT id, identifier, source, lifecycle FROM models WHERE id = ?').get(run.requested_model_id);
+      const row = repository.modelById(run.requested_model_id);
       if (!row) return { modelId: run.requested_model_id, identifier: null, local: false, usable: false, reason: 'model_not_found' };
       const usable = row.source === 'ollama' && ['qualified', 'active'].includes(row.lifecycle);
       return { modelId: row.id, identifier: row.identifier, local: row.source === 'ollama', usable, reason: usable ? null : 'model_not_active' };
@@ -159,7 +128,7 @@ export function createPromptQueueUseCases(env) {
         ? capacity.modelIdentifier
         : (typeof capacity.identifier === 'string' && capacity.identifier ? capacity.identifier : null);
       if (identifier) {
-        const row = capacity.modelId ? db.prepare('SELECT id, identifier, source, lifecycle FROM models WHERE id = ?').get(capacity.modelId) : null;
+        const row = capacity.modelId ? repository.modelById(capacity.modelId) : null;
         const usable = !capacity.modelId || Boolean(row && row.source === 'ollama' && ['qualified', 'active'].includes(row.lifecycle));
         return {
           modelId: capacity.modelId ?? row?.id ?? null, identifier: row?.identifier ?? identifier,
@@ -176,7 +145,7 @@ export function createPromptQueueUseCases(env) {
   const manualApprovalBlockers = (run) => {
     if (run.permission_mode !== 'manual' || !['execute', 'autonomous'].includes(run.mode)) return [];
     if (!run.manual_proposal_id) return [{ code: 'manual_approval_required', message: 'manual approval is required before this run can execute' }];
-    const proposal = db.prepare('SELECT id, state, consumed_at, expires_at FROM permission_proposals WHERE id = ?').get(run.manual_proposal_id);
+    const proposal = repository.permissionProposalById(run.manual_proposal_id);
     if (!proposal) return [{ code: 'manual_approval_missing', message: 'the manual approval proposal is missing', proposalId: run.manual_proposal_id }];
     if (proposal.consumed_at) return [{ code: 'manual_approval_consumed', message: 'the one-shot manual approval was already consumed', proposalId: proposal.id }];
     if (proposal.state === 'pending') {
@@ -193,7 +162,7 @@ export function createPromptQueueUseCases(env) {
     const pending = [];
     for (const dependencyId of list) {
       if (typeof dependencyId !== 'string') { pending.push({ id: String(dependencyId), status: 'invalid' }); continue; }
-      const dependency = db.prepare('SELECT id, status FROM prompt_runs WHERE id = ?').get(dependencyId);
+      const dependency = repository.promptDependency(dependencyId);
       if (!dependency) { pending.push({ id: dependencyId, status: 'missing' }); continue; }
       if (!['completed', 'cancelled'].includes(dependency.status)) pending.push({ id: dependency.id, status: dependency.status });
     }
@@ -301,23 +270,19 @@ export function createPromptQueueUseCases(env) {
   };
   const holdMetadataForBlockers = (run, blockers) => {
     const meta = withHoldMetadata(promptMeta(run), blockers);
-    db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(meta), queueNowIso(), run.id);
+    repository.setPromptMetadata(run.id, promptMetaJson(meta), queueNowIso());
     return meta;
   };
   const holdQueuedPromptForBlockers = (run, blockers) => {
     if (!run || run.status !== 'queued' || run.lease_owner) return false;
-    holdMetadataForBlockers(run, blockers);
-    const changed = db.prepare(`UPDATE prompt_runs SET status = 'waiting', version = COALESCE(version, 1) + 1, updated_at = ?
-        WHERE id = ? AND status = 'queued' AND lease_owner IS NULL`).run(queueNowIso(), run.id);
-    if (Number(changed.changes ?? 0) !== 1) return false;
+    const meta = holdMetadataForBlockers(run, blockers);
+    const changed = repository.holdQueuedPrompt(run.id, promptMetaJson(meta), queueNowIso());
+    if (changed !== 1) return false;
     pushStep(run.id, 'Goal hold', blockers.map((blocker) => blocker.code).join(', '));
     return true;
   };
   const holdQueuedPromptsForGoal = (goalId, reasonCode = 'goal_paused') => {
-    const rows = db.prepare(`SELECT DISTINCT pr.* FROM goal_attachments ga JOIN prompt_runs pr
-        ON (pr.id = ga.prompt_run_id OR (ga.prompt_run_id IS NULL AND ga.conversation_id IS NOT NULL AND pr.conversation_id = ga.conversation_id))
-      WHERE ga.goal_id = ? AND ga.detached_at IS NULL AND pr.status = 'queued' AND pr.lease_owner IS NULL
-      ORDER BY pr.rowid ASC`).all(goalId);
+    const rows = repository.queuedPromptsForGoal(goalId);
     let held = 0;
     for (const row of rows) {
       const meta = promptMeta(row);
@@ -325,15 +290,13 @@ export function createPromptQueueUseCases(env) {
       holds[goalId] = { at: queueNowIso(), code: reasonCode };
       meta.goalHold = holds;
       meta.holdReasons = [{ code: reasonCode, message: `goal ${goalId} is not dispatching`, goalId }];
-      const changed = db.prepare(`UPDATE prompt_runs SET status = 'waiting', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
-          WHERE id = ? AND status = 'queued' AND lease_owner IS NULL`)
-        .run(promptMetaJson(meta), queueNowIso(), row.id);
-      if (Number(changed.changes ?? 0) === 1) { held++; pushStep(row.id, 'Goal hold', `${reasonCode} · goal ${goalId}`); }
+      const changed = repository.holdQueuedPrompt(row.id, promptMetaJson(meta), queueNowIso());
+      if (changed === 1) { held++; pushStep(row.id, 'Goal hold', `${reasonCode} · goal ${goalId}`); }
     }
     return held;
   };
   const releaseGoalHeldPrompts = (goalId) => {
-    const candidates = db.prepare("SELECT * FROM prompt_runs WHERE status = 'waiting' ORDER BY rowid ASC").all()
+    const candidates = repository.waitingPromptRows()
       .filter((row) => { const holds = promptMeta(row).goalHold; return holds && typeof holds === 'object' && Object.prototype.hasOwnProperty.call(holds, goalId); });
     let released = 0;
     for (const row of candidates) {
@@ -349,9 +312,8 @@ export function createPromptQueueUseCases(env) {
         holdMetadataForBlockers(trial, blockers);
         continue;
       }
-      const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
-          WHERE id = ? AND status = 'waiting'`).run(promptMetaJson(meta), queueNowIso(), row.id);
-      if (Number(changed.changes ?? 0) === 1) { released++; pushStep(row.id, 'Goal resumed', `goal ${goalId} resumed; prompt returned to the scheduler queue`); }
+      const changed = repository.releaseWaitingPromptToQueued(row.id, promptMetaJson(meta), queueNowIso());
+      if (changed === 1) { released++; pushStep(row.id, 'Goal resumed', `goal ${goalId} resumed; prompt returned to the scheduler queue`); }
     }
     if (released) scheduler.kick();
     return released;
@@ -359,20 +321,12 @@ export function createPromptQueueUseCases(env) {
   // Delivery-only idempotency ledger for inline queue commands. It lives in the
   // existing workforce_settings KV table (no migration): one row per command.
   const queueCommandRead = (commandId) => {
-    const row = db.prepare('SELECT value_json FROM workforce_settings WHERE key = ?').get(QUEUE_COMMAND_PREFIX + commandId);
-    if (!row) return null;
-    return parseJsonLoose(row.value_json, null);
+    const raw = repository.queueCommandValue(QUEUE_COMMAND_PREFIX + commandId);
+    if (raw === null || raw === undefined) return null;
+    return parseJsonLoose(raw, null);
   };
   const queueCommandWrite = (commandId, record) => {
-    db.prepare(`INSERT INTO workforce_settings (key, value_json, updated_at) VALUES (?, ?, ?)
-      ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`)
-      .run(QUEUE_COMMAND_PREFIX + commandId, promptMetaJson(record), queueNowIso());
-    try {
-      const count = db.prepare("SELECT COUNT(*) c FROM workforce_settings WHERE key LIKE 'v65q:%'").get().c;
-      if (Number(count) > 4000) {
-        db.prepare("DELETE FROM workforce_settings WHERE key IN (SELECT key FROM workforce_settings WHERE key LIKE 'v65q:%' ORDER BY updated_at ASC LIMIT 1000)").run();
-      }
-    } catch { /* best-effort ledger pruning must never break a completed queue operation */ }
+    repository.writeQueueCommand(QUEUE_COMMAND_PREFIX + commandId, promptMetaJson(record), queueNowIso());
   };
   const queueStableString = (value) => {
     if (value === null || value === undefined || typeof value !== 'object') return JSON.stringify(value ?? null);
@@ -392,7 +346,6 @@ export function createPromptQueueUseCases(env) {
     }
     return record;
   };
-  const queueReplayResponse = (c, record) => c.json({ ...record.result, idempotent: true }, record.status ?? 200);
   // ---- send-now ordering groom -------------------------------------------------
   // The shared scheduler owns claiming; it exposes no per-id claim API. To make
   // "send now" dispatch THIS run ahead of other waiting work we temporarily
@@ -409,34 +362,36 @@ export function createPromptQueueUseCases(env) {
     if (meta.sendNowGroom) {
       const groom = meta.sendNowGroom;
       delete meta.sendNowGroom;
-      db.prepare('UPDATE prompt_runs SET created_at = ?, priority = ?, metadata_json = ?, scheduled_for = ? WHERE id = ?')
-        .run(groom.createdAt ?? row.created_at, groom.priority ?? row.priority, promptMetaJson(meta),
-          restoreSchedule ? (groom.scheduledFor ?? null) : (row.scheduled_for ?? null), row.id);
-      return { row: db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id), changed: true };
+      repository.restoreGroomedPrompt(row.id, {
+        createdAt: groom.createdAt ?? row.created_at,
+        priority: groom.priority ?? row.priority,
+        metadataJson: promptMetaJson(meta),
+        scheduledFor: restoreSchedule ? (groom.scheduledFor ?? null) : (row.scheduled_for ?? null),
+      });
+      return { row: repository.promptById(row.id), changed: true };
     }
-    if (changed) db.prepare('UPDATE prompt_runs SET metadata_json = ? WHERE id = ?').run(promptMetaJson(meta), row.id);
-    return { row: changed ? db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id) : row, changed };
+    if (changed) repository.setPromptMetadataOnly(row.id, promptMetaJson(meta));
+    return { row: changed ? repository.promptById(row.id) : row, changed };
   };
   const groomPromptRow = (row) => {
     const meta = promptMeta(row);
     meta.sendNowGroom = { createdAt: row.created_at, priority: row.priority, scheduledFor: row.scheduled_for ?? null, at: queueNowIso() };
-    db.prepare('UPDATE prompt_runs SET priority = ?, created_at = ?, scheduled_for = NULL, metadata_json = ?, updated_at = ? WHERE id = ?')
-      .run('critical', QUEUE_GROOM_TS, promptMetaJson(meta), queueNowIso(), row.id);
+    repository.groomPrompt(row.id, promptMetaJson(meta), queueNowIso());
   };
   const attemptImmediateClaim = (row) => {
-    const freshBefore = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id);
+    const freshBefore = repository.promptById(row.id);
     if (!freshBefore) return { claimed: false, reason: 'prompt_not_found' };
     if (freshBefore.status !== 'queued') return { claimed: false, reason: `status_${freshBefore.status}`, row: freshBefore };
-    const previousFairness = db.prepare('SELECT queue_last_dispatched_at FROM projects WHERE id = ?').get(freshBefore.project_id)?.queue_last_dispatched_at ?? null;
+    const previousFairness = repository.projectQueueDispatchedAt(freshBefore.project_id);
     groomPromptRow(freshBefore);
-    db.prepare('UPDATE projects SET queue_last_dispatched_at = NULL WHERE id = ?').run(freshBefore.project_id);
+    repository.setProjectQueueDispatchedAt(freshBefore.project_id, null);
     let thrown = null;
     try { scheduler.tick(); } catch (error) { thrown = error; }
-    let after = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(freshBefore.id);
+    let after = repository.promptById(freshBefore.id);
     const claimed = Boolean(after && after.status === 'running' && after.lease_owner === scheduler.ownerId);
     if (!claimed) {
       after = after ? restoreGroomedPrompt(after, { restoreSchedule: true, clearNext: false }).row : after;
-      db.prepare('UPDATE projects SET queue_last_dispatched_at = ? WHERE id = ?').run(previousFairness, freshBefore.project_id);
+      repository.setProjectQueueDispatchedAt(freshBefore.project_id, previousFairness);
     }
     return { claimed, row: after, thrown, reason: claimed ? null : (after?.status ?? 'missing') };
   };
@@ -444,8 +399,7 @@ export function createPromptQueueUseCases(env) {
     const isoNow = queueNowIso();
     let effectiveConcurrency = scheduler.concurrency;
     try { const snap = scheduler.snapshot(); if (Number.isFinite(snap?.effectiveConcurrency)) effectiveConcurrency = snap.effectiveConcurrency; } catch { /* use configured concurrency */ }
-    const projectRunning = db.prepare(`SELECT id FROM prompt_runs WHERE project_id = ? AND status = 'running'
-        AND lease_expires_at IS NOT NULL AND lease_expires_at > ? ORDER BY COALESCE(started_at, '') ASC, rowid ASC`).all(projectId, isoNow);
+    const projectRunning = repository.runningPromptIds(projectId, isoNow);
     const globalActive = scheduler.active.size;
     return {
       effectiveConcurrency, perProjectConcurrency: scheduler.perProjectConcurrency,
@@ -467,19 +421,15 @@ export function createPromptQueueUseCases(env) {
     // when a queued run actually starts, so this is a transparent queue ordinal,
     // not a start-time promise. `position` stays the durable insertion ordinal.
   const promptQueuePositions = (projectId) => new Map(
-    db.prepare(`SELECT id FROM prompt_runs
-      WHERE project_id = ? AND status = 'queued' AND cancel_requested = 0
-      ORDER BY CASE priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
-        created_at ASC, rowid ASC`).all(projectId).map((r, index) => [r.id, index + 1]),
+    repository.queuedPromptIdsInOrder(projectId).map((r, index) => [r.id, index + 1]),
   );
 
   const promoteWaitingPromptToQueued = (row) => {
     if (!row || row.status !== 'waiting') return row;
     const meta = promptMeta(row);
     delete meta.goalHold; delete meta.holdReasons;
-    const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, updated_at = ?
-        WHERE id = ? AND status = 'waiting' AND lease_owner IS NULL`).run(promptMetaJson(meta), queueNowIso(), row.id);
-    return db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(row.id) ?? row;
+    repository.promoteWaitingPromptToQueued(row.id, promptMetaJson(meta), queueNowIso());
+    return repository.promptById(row.id) ?? row;
   };
   const createAndClaimParallelFork = (source, { commandId = null } = {}) => {
     const sourceContext = parseJsonLoose(source.context_json, null);
@@ -508,7 +458,7 @@ export function createPromptQueueUseCases(env) {
     }
     const forkId = `pr_${randomUUID().slice(0, 8)}`;
     const at = queueNowIso();
-    const position = (db.prepare('SELECT COALESCE(MAX(position), 0) p FROM prompt_runs WHERE project_id = ?').get(source.project_id).p ?? 0) + 1;
+    const position = repository.maxPromptPosition(source.project_id) + 1;
     const meta = { forkOf: source.id, forkReason: 'send-now parallel', forkedBy: sourceInitiator, createdAt: at };
     if (commandId) meta.forkCommandId = commandId;
     // V6.5 local tools — a parallel fork re-runs the same prompt, so it keeps
@@ -516,26 +466,25 @@ export function createPromptQueueUseCases(env) {
     // widening it to legacy/unrestricted.
     const forkSourceMeta = promptMeta(source);
     if (forkSourceMeta.toolSelection !== undefined && forkSourceMeta.toolSelection !== null) meta.toolSelection = forkSourceMeta.toolSelection;
-    db.prepare(`INSERT INTO prompt_runs
-        (id, project_id, prompt_text, title, priority, position, mode, requested_role, role, context_json, capacity_json,
-         conversation_id, backlog_id, parent_prompt_id, scheduled_for, dependencies_json, updated_at, status, metadata_json,
-         permission_mode, permission_grant_id, requested_model_id, manual_proposal_id, version)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,NULL,'[]',?,'queued',?,?,?,?,?,1)`)
-      .run(forkId, source.project_id, source.prompt_text, source.title ?? null, source.priority, position, source.mode,
-        source.requested_role ?? null, source.role ?? null, JSON.stringify(newContext), source.capacity_json ?? null,
-        source.conversation_id ?? null, source.backlog_id ?? 'bl_general', at, JSON.stringify(meta),
-        source.permission_mode ?? 'auto', source.permission_grant_id ?? null, source.requested_model_id ?? null, source.manual_proposal_id ?? null);
+    repository.insertForkPromptRun({
+      id: forkId, projectId: source.project_id, promptText: source.prompt_text, title: source.title ?? null,
+      priority: source.priority, position, mode: source.mode, requestedRole: source.requested_role ?? null,
+      role: source.role ?? null, contextJson: JSON.stringify(newContext), capacityJson: source.capacity_json ?? null,
+      conversationId: source.conversation_id ?? null, backlogId: source.backlog_id ?? 'bl_general', updatedAt: at,
+      metadataJson: JSON.stringify(meta), permissionMode: source.permission_mode ?? 'auto',
+      permissionGrantId: source.permission_grant_id ?? null, requestedModelId: source.requested_model_id ?? null,
+      manualProposalId: source.manual_proposal_id ?? null,
+    });
     try {
       persistExecutionContext(db, newContext, { promptRunId: forkId });
-      for (const attachment of db.prepare('SELECT goal_id FROM goal_attachments WHERE detached_at IS NULL AND prompt_run_id = ? ORDER BY rowid ASC').all(source.id)) {
+      for (const attachment of repository.goalIdsAttachedToPrompt(source.id)) {
         try { goals.attach({ goalId: attachment.goal_id, actorId: sourceInitiator, promptRunId: forkId }); }
         catch { /* the same-conversation attachment still governs the fork; never fail the claim for a duplicate attach */ }
       }
       pushStep(forkId, 'Parallel fork', `independent fork of ${source.id}; the original queue item is unchanged`);
     } catch (error) {
       try {
-        db.prepare(`UPDATE prompt_runs SET status = 'cancelled', cancel_requested = 1, cancel_reason = 'send_now_fork_failed',
-            completed_at = ?, updated_at = ? WHERE id = ? AND status = 'queued'`).run(queueNowIso(), queueNowIso(), forkId);
+        repository.cancelQueuedPrompt(forkId, 'send_now_fork_failed', queueNowIso());
       } catch { /* best-effort orphan cleanup; never mask the original error */ }
       return { ok: false, code: 'queue/fork-failed', error: error?.message ?? 'parallel fork setup failed', forkPromptId: forkId, reasons: [{ code: 'fork_failed', message: error?.message ?? '' }] };
     }
@@ -543,15 +492,14 @@ export function createPromptQueueUseCases(env) {
     let attempt;
     try {
       scheduler.perProjectConcurrency = previousPerProject + 1;
-      attempt = attemptImmediateClaim(db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(forkId));
+      attempt = attemptImmediateClaim(repository.promptById(forkId));
     } finally { scheduler.perProjectConcurrency = previousPerProject; }
     if (!attempt.claimed) {
-      db.prepare(`UPDATE prompt_runs SET status = 'cancelled', cancel_requested = 1, cancel_reason = 'send_now_fork_not_claimed',
-          completed_at = ?, updated_at = ? WHERE id = ? AND status = 'queued'`).run(queueNowIso(), queueNowIso(), forkId);
+      repository.cancelQueuedPrompt(forkId, 'send_now_fork_not_claimed', queueNowIso());
       pushStep(forkId, 'Parallel fork failed', 'the scheduler did not claim the fork; cancelled so it cannot duplicate later');
       return { ok: false, code: 'queue/fork-not-claimed', error: 'the scheduler did not claim the parallel fork', forkPromptId: forkId, reasons: [{ code: 'fork_not_claimed' }] };
     }
-    const forkRow = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(forkId);
+    const forkRow = repository.promptById(forkId);
     return {
       ok: true, forkPromptId: forkId,
       fork: {
@@ -569,7 +517,7 @@ export function createPromptQueueUseCases(env) {
     const stop = () => { token.stopped = true; sendNextWatchers.delete(promptId); };
     (async () => {
       while (!token.stopped) {
-        const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId);
+        const row = repository.promptById(promptId);
         if (!row) { stop(); return; }
         const meta = promptMeta(row);
         if (!meta.sendNowNext) { stop(); return; }
@@ -580,7 +528,7 @@ export function createPromptQueueUseCases(env) {
           const blockers = promptDispatchBlockers(row);
           if (blockers.length) {
             const nextMeta = promptMeta(row); delete nextMeta.sendNowNext;
-            db.prepare('UPDATE prompt_runs SET metadata_json = ?, updated_at = ? WHERE id = ?').run(promptMetaJson(nextMeta), queueNowIso(), row.id);
+            repository.setPromptMetadata(row.id, promptMetaJson(nextMeta), queueNowIso());
             pushStep(row.id, 'Send now blocked', blockers.map((blocker) => blocker.code).join(', '));
             stop(); return;
           }
@@ -611,10 +559,7 @@ export function createPromptQueueUseCases(env) {
   // failed attribution never fails the already-successful claim.
   const attributeReplacementWinner = (replacedPromptId, winnerPromptId) => {
     try {
-      db.prepare(`UPDATE prompt_runs SET cancel_reason = ?, updated_at = ?
-          WHERE id = ? AND status = 'cancelled' AND cancel_requested = 1
-            AND cancel_reason LIKE 'replaced by send-now of %'`)
-        .run(`replaced by send-now of ${winnerPromptId}`, queueNowIso(), replacedPromptId);
+      repository.attributeReplacedCancelReason(replacedPromptId, winnerPromptId, queueNowIso());
     } catch { /* audit attribution only; the claim already succeeded */ }
   };
   // A freeze committed between the pre-check and the synchronous scheduler
@@ -643,10 +588,10 @@ export function createPromptQueueUseCases(env) {
     const affected = [];
     if (promptRunId) affected.push(promptRunId);
     else if (conversationId) {
-      for (const row of db.prepare('SELECT * FROM prompt_runs WHERE conversation_id = ? AND status = ?').all(conversationId, 'queued')) affected.push(row.id);
+      for (const row of repository.queuedPromptIdsByConversation(conversationId)) affected.push(row.id);
     }
     for (const promptId of new Set(affected)) {
-      const run = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId);
+      const run = repository.promptById(promptId);
       if (!run || run.status !== 'queued') continue;
       const blockers = promptHoldBlockers(run);
       if (blockers.length && holdQueuedPromptForBlockers(run, blockers)) heldPromptIds.push(run.id);
@@ -659,11 +604,11 @@ export function createPromptQueueUseCases(env) {
     const affectedPromptIds = new Set();
     for (const attachment of detached) if (attachment.promptRunId) affectedPromptIds.add(attachment.promptRunId);
     if (conversationId) {
-      for (const row of db.prepare('SELECT id FROM prompt_runs WHERE conversation_id = ? AND status = ?').all(conversationId, 'waiting')) affectedPromptIds.add(row.id);
+      for (const row of repository.waitingPromptIdsByConversation(conversationId)) affectedPromptIds.add(row.id);
     }
     let releasedPromptCount = 0;
     for (const promptId of affectedPromptIds) {
-      const row = db.prepare('SELECT * FROM prompt_runs WHERE id = ?').get(promptId);
+      const row = repository.promptById(promptId);
       if (!row || row.status !== 'waiting') continue;
       const meta = promptMeta(row);
       if (!meta.goalHold || !Object.prototype.hasOwnProperty.call(meta.goalHold, goalId)) continue;
@@ -673,9 +618,8 @@ export function createPromptQueueUseCases(env) {
       const trial = { ...row, status: 'queued', metadata_json: promptMetaJson(meta) };
       const blockers = promptHoldBlockers(trial);
       if (blockers.length) { holdMetadataForBlockers(trial, blockers); continue; }
-      const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
-          WHERE id = ? AND status = 'waiting'`).run(promptMetaJson(meta), queueNowIso(), row.id);
-      if (Number(changed.changes ?? 0) === 1) { releasedPromptCount++; pushStep(row.id, 'Goal detached', `goal ${goalId} detached; prompt returned to the queue`); }
+      const changed = repository.releaseWaitingPromptToQueued(row.id, promptMetaJson(meta), queueNowIso());
+      if (changed === 1) { releasedPromptCount++; pushStep(row.id, 'Goal detached', `goal ${goalId} detached; prompt returned to the queue`); }
     }
     if (releasedPromptCount) scheduler.kick();
     return releasedPromptCount;
@@ -699,7 +643,6 @@ export function createPromptQueueUseCases(env) {
     promptToolSelectionView,
     QueueError,
     queueFail,
-    queueErrorResponse,
     immediateTransaction,
     queueTombstonePresent,
     queueCounts,
@@ -724,7 +667,6 @@ export function createPromptQueueUseCases(env) {
     queueStableString,
     queueCommandFingerprint,
     queueCommandReplay,
-    queueReplayResponse,
     restoreGroomedPrompt,
     groomPromptRow,
     attemptImmediateClaim,
