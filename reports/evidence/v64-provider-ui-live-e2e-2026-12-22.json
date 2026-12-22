@@ -1,0 +1,261 @@
+{
+  "kind": "v64-provider-ui-live-e2e",
+  "startedAt": "2026-12-22T06:01:27.693Z",
+  "finishedAt": "2026-12-22T06:01:33.033Z",
+  "ok": true,
+  "branch": "swarm/v64-provider-ui-e2e",
+  "baseCommit": "fdfd528220f8f2ba6a048727f6ac445e519b4ce9",
+  "timeline": {
+    "tree": "tree-4f4d64d567ae884a",
+    "task": "v64-provider-ui-e2e"
+  },
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 56781,
+    "dataDirIsTemp": true,
+    "db": "temp SQLite file (full migrations incl. 0065_v64_ownership_columns)",
+    "autoStartScheduler": false,
+    "authGate": "SHALL_AUTH_TEST_IDP=1 + SHALL_AUTH_TEST_DATA=1 + createApp({authTestIdp: loopback})",
+    "providerGate": "SHALL_PLUGIN_CONNECTION_TEST_PROVIDER=1 + SHALL_PLUGIN_CONNECTION_TEST_DATA=1 + createApp({pluginConnectionTestProvider})",
+    "runtimeOrigin": "http://127.0.0.1:<port>",
+    "providerOrigin": "http://localhost:<port> (distinct loopback host)",
+    "vault": "injected per-account memory credential vault seam createCredentialVault(createMemoryCredentialStore()) keyed by (userKey, providerId, channel)",
+    "keychainChannel": "shall-control-center-dev",
+    "schemaMigrations": {
+      "count": 65,
+      "has0065": true,
+      "version0065": "0065_v64_ownership_columns"
+    }
+  },
+  "accounts": {
+    "a": {
+      "idpIndex": 0,
+      "userId": "u_v64_ui_a",
+      "workspaceId": "w_v64_ui_a",
+      "orgId": "o_v64_ui_a"
+    },
+    "b": {
+      "idpIndex": 1,
+      "userId": "u_v64_ui_b",
+      "workspaceId": "w_v64_ui_b",
+      "orgId": "o_v64_ui_b"
+    }
+  },
+  "checks": {
+    "signInAndConnectionsA": {
+      "landingHeading": "Sign in to open your workspace",
+      "signedInNameShown": "V64 UI Account A",
+      "principalUserId": "u_v64_ui_a",
+      "isInstanceOwner": false,
+      "workspaceId": "w_v64_ui_a",
+      "ownedProjectId": "p_611cc6c2",
+      "sidebarWorkspaceIsOwn": true,
+      "sessionCookie": {
+        "httpOnly": true,
+        "sameSite": "Strict"
+      },
+      "providerCards": 9,
+      "configuredProviders": 1,
+      "notConfiguredProviders": 8,
+      "fixtureProvider": {
+        "providerId": "fixture-provider-ui",
+        "providerName": "Fixture Provider UI OAuth Provider",
+        "status": "Not connected",
+        "summary": "0 connected · 0 limited · 0 reconnect required · 0 recorded",
+        "emptyState": true
+      },
+      "listScopeUserKeyIsA": true,
+      "listWorkspaceIsA": true,
+      "listConnections": 0,
+      "statusScopeUserKeyIsA": true,
+      "statusProviderConnected": false,
+      "domProviderIdsEqualApiProviderIds": true
+    },
+    "installedTabNonOwner": {
+      "ownerOnlyNoteShown": true,
+      "createPluginControlCount": 0,
+      "failedAdminReadErrorCount": 0,
+      "deniedOwnerOnlyRequests": 0,
+      "ownerOnlyPluginsFetchSkipped": true
+    },
+    "aConnect": {
+      "beginStatus": 200,
+      "authorizationUrlLoopback": true,
+      "pkceS256": true,
+      "stateLength": 43,
+      "bindingCookie": {
+        "name": "shall_plugin_connection_binding",
+        "path": "/api/v1/plugins/connections",
+        "httpOnly": true,
+        "sameSite": "Lax"
+      },
+      "authorizeRequests": 1,
+      "tokenExchangeUsedVerifier": true,
+      "codeConsumed": true,
+      "callbackHeading": "Account connected",
+      "callbackMessage": "Connected — connected as Provider Account A-One.",
+      "returnLinkGoesToPluginsConnections": true,
+      "returnLinkHasWorkspaceA": true,
+      "uiResult": "success",
+      "accountLabel": "Provider Account A-One",
+      "accountStatus": "Connected",
+      "defaultBadgeShown": true,
+      "connectAnotherOffered": true,
+      "listScopeUserKeyIsA": true,
+      "listConnectionScopeUserKeyIsA": true,
+      "listConnectionCount": 1,
+      "connectionIdIsOwn": true,
+      "listApiHasNoTokens": true,
+      "vaultCallsContainA": true,
+      "vaultCredentialStoredForA": true,
+      "vaultBReadsANull": true
+    },
+    "aSecondDefaultDisconnect": {
+      "secondAccountLabel": "Provider Account A-Two",
+      "twoAccountsRendered": true,
+      "secondAccountIdIsDistinct": true,
+      "defaultKeptOnFirstAfterSecondConnect": true,
+      "makeDefaultOfferedOnSecond": true,
+      "makeDefaultPostStatus": 200,
+      "defaultMovedToSecondInApi": true,
+      "defaultMovedToSecondInDom": true,
+      "defaultResultText": "Default account updated.",
+      "confirmMessageMentionsAccountAndProvider": true,
+      "disconnectResultText": "Disconnected locally. Review the provider revocation instructions below.",
+      "revocationInstructionsShown": true,
+      "disconnectedRowStatus": "Disconnected",
+      "disconnectedRowHasNoActions": true,
+      "defaultClearedAfterDisconnectingDefault": true,
+      "remainingAccountOffersMakeDefault": true,
+      "a2CredentialRemovedFromAVault": true,
+      "a1CredentialRemainsInAVault": true,
+      "makeDefaultA1PostStatus": 200,
+      "a1DefaultRestoredInApiAndDom": true
+    },
+    "bEmptyAndIsolation": {
+      "signedInNameShown": "V64 UI Account B",
+      "principalUserId": "u_v64_ui_b",
+      "workspaceId": "w_v64_ui_b",
+      "ownedProjectId": "p_641e88bc",
+      "separateSessionCookie": true,
+      "listScopeUserKeyIsB": true,
+      "statusScopeUserKeyIsB": true,
+      "ownConnections": 0,
+      "providerConnected": false,
+      "domHasNoAIdOrLabel": true,
+      "bListAWorkspaceDeniedByAuthz": true,
+      "bStatusAWorkspaceDeniedByAuthz": true,
+      "bBeginAWorkspaceDeniedByAuthz": true,
+      "bDisconnectAInBOwnWorkspace": 404,
+      "bDisconnectAInAWorkspaceDeniedByAuthz": true,
+      "bDefaultAInBOwnWorkspace": 404,
+      "bDefaultAInAWorkspaceDeniedByAuthz": true,
+      "aRecordIntactAfterBProbes": true
+    },
+    "bConnect": {
+      "callbackMessage": "Connected — connected as Provider Account B-One.",
+      "uiAccountLabel": "Provider Account B-One",
+      "uiAccountStatus": "Connected",
+      "uiDefaultBadge": true,
+      "listScopeUserKeyIsB": true,
+      "listConnectionScopeUserKeyIsB": true,
+      "listConnectionCount": 1,
+      "distinctConnectionIdFromA": true,
+      "vaultCallsContainB": true,
+      "vaultCredentialStoredForB": true,
+      "vaultACannotReadB": true,
+      "vaultBCannotReadA": true,
+      "vaultScopesDistinct": true
+    },
+    "aAfterB": {
+      "aOwnConnectionIds": [
+        "conn_eb7e27de-c2a0-4eb7-b0ce-b2c1990502e0",
+        "conn_50cb2ece-a081-486c-95b6-d76ae8754ddc"
+      ],
+      "aUiAccountsAfterB": 2,
+      "aUiHasBRecord": false,
+      "aUiHasBLabel": false,
+      "aProviderSummary": "1 connected · 0 limited · 0 reconnect required · 2 recorded",
+      "aStatusConnectedCount": 1,
+      "aStatusConnectionCount": 2,
+      "aListHasBId": false,
+      "aListHasBLabel": false,
+      "aListBWorkspaceDeniedByAuthz": true,
+      "aDisconnectBInAWorkspace": 404,
+      "aDisconnectBInBWorkspaceDeniedByAuthz": true,
+      "bRecordIntactAfterAProbes": true,
+      "aA1DefaultAfterB": true
+    },
+    "secretHygiene": {
+      "secretValuesChecked": 18,
+      "domSamples": [
+        "a-before-connect",
+        "a1-callback",
+        "a1-connected",
+        "a2-disconnected",
+        "a1-default-restored",
+        "b-before-connect",
+        "b-connected",
+        "a-after-b"
+      ],
+      "domLeaks": 0,
+      "localStorageLeaks": 0,
+      "sessionStorageLeaks": 0,
+      "documentCookieLeaks": 0,
+      "consoleLeaks": 0,
+      "pageErrorLeaks": 0,
+      "issuedAccessTokens": 3,
+      "issuedRefreshTokens": 3,
+      "issuedCodes": 3,
+      "listStatusApiTokenFields": 0
+    },
+    "console": {
+      "a": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "serverErrors": [],
+        "requestFailures": []
+      },
+      "b": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "serverErrors": [],
+        "requestFailures": []
+      },
+      "allZero": true,
+      "note": "Both signed-in org-owner contexts complete the full flow with zero console errors, zero page errors, zero HTTP >=400 responses and zero failed requests (after the non-owner owner-only /api/v1/plugins skip fix)."
+    }
+  },
+  "defectsFoundAndFixed": [
+    {
+      "id": "non-owner-plugins-owner-only-fetch",
+      "file": "apps/local-runtime/src/v3-client.js",
+      "severity": "console/UX: a signed-in org-owner (non-instance-owner) account always triggered a denied owner-only read on Plugins and saw an Installed tab error it could never fix",
+      "symptom": "Pre-fix live run: opening Plugins for account A logged Chromium console \"Failed to load resource: ... 403 (Forbidden)\" and recorded 403 GET /api/v1/plugins for every loadPlugins() call (A: 4 by the end of the flow, B: 2; one per Plugins load). The Installed tab rendered \"Installed plugins could not be loaded: ...\" plus the owner-only \"＋ Create plugin\" button.",
+      "cause": "loadPlugins() unconditionally called GET /api/v1/plugins, but authGateAuthorizeRequest intentionally keeps /api/v1/plugins instance-owner-only (the legacy route falls through to the owner-only default deny). ownerOnlyUiAllowed() already skipped other owner-only background reads (models, roles, inbox, adapter status) but not this one.",
+      "fix": "loadPlugins() now skips GET /api/v1/plugins when ownerOnlyUiAllowed() is false and clears state.plugins; pluginsInstalledInnerHtml() renders an honest \"Installed plugins are managed by the instance owner...\" note (still offering Connections) and no Create plugin control for a non-owner. Legacy/local and instance-owner behaviour is unchanged.",
+      "verified": "Post-fix live rerun: both A and B contexts have consoleErrors [], pageErrors [], serverErrors [], requestFailures []; the Installed tab shows the owner-only note and no data-plugin-create control; Connections still loads and the full two-account flow passes."
+    }
+  ],
+  "limits": [
+    "Headless Chromium only at 1440x900 desktop; no physical display, screen reader, VoiceOver or native WKWebView pass.",
+    "The auth IdP and OAuth provider are the gated loopback test seams (SHALL_AUTH_TEST_* / SHALL_PLUGIN_CONNECTION_TEST_*), not a vendor; no vendor network, no real Google account.",
+    "Credentials were held in the injected per-account memory vault seam (keyed by userKey+providerId+channel), not the macOS Keychain; the production per-account Keychain service isolation is covered by v64-account-providers.test.js.",
+    "The provider \"account chooser\" is the fixture sequentially selecting the next synthetic provider identity; the PKCE authorization code flow, token endpoint verification, userinfo lookup and UI redirect are real.",
+    "Shared-workspace provider connections (read/write workspace share) are not exercised in the browser here — the optional shared-workspace behavior is covered at API level by v64-account-providers.test.js.",
+    "Only separate browser contexts are exercised for A/B (the required isolation story); same-browser-profile account switching is not claimed here.",
+    "Revocation is instructions-only: the fixture provider has no https revocation URL, so the revocation panel shows the provider default instructions without an external link. The local credential is really removed from the injected vault by the disconnect route.",
+    "No oauth token, authorization code, state, verifier, session cookie or binding cookie value is written to the evidence JSON (asserted before writing)."
+  ],
+  "screenshots": [
+    "v64-provider-ui-live-e2e-a-empty.png",
+    "v64-provider-ui-live-e2e-installed-owner-only.png",
+    "v64-provider-ui-live-e2e-connected.png",
+    "v64-provider-ui-live-e2e-a-two-accounts.png",
+    "v64-provider-ui-live-e2e-disconnected.png",
+    "v64-provider-ui-live-e2e-disconnected-account.png",
+    "v64-provider-ui-live-e2e-b-empty.png",
+    "v64-provider-ui-live-e2e-b.png",
+    "v64-provider-ui-live-e2e-a-after-b.png"
+  ]
+}
