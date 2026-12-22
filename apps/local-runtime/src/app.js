@@ -93,7 +93,7 @@ import { NightShiftExecutor, buildNightShiftPromptText, nightShiftPromptTitle } 
 // SHALL_V7_UNIFIED_SPENDING=1). One durable SpendingAuthority for prompt,
 // scheduler, retry and Night Shift reservations (state key
 // v7.spending.state.v1, no migration).
-import { createSpendingRuntime, SpendingRuntimeError } from './spendingRuntime.js';
+import { createSpendingRuntime, SpendingRuntimeError, V7_LEGACY_BUDGET_SCOPE_KEYS } from './spendingRuntime.js';
 // V7.1 P0-07 execution readiness runtime adapter (owner-only GET/recheck).
 import { createExecutionReadinessRuntime, buildReadinessEffectiveConfig } from './readinessRuntime.js';
 // V7.1 P0-12 durable qualification runtime around the pure qualificationRunner
@@ -7276,8 +7276,16 @@ export function createApp({
       // reserves the maximum for this prompt attempt before dispatch. A
       // denial holds the prompt in waiting with a durable spending-hold
       // marker; headroom/permission changes promote it through preflight.
-      try { v7BudgetGate = v7Spending.reservePromptDispatch(restored); } catch (error) {
-        v7BudgetGate = { allowed: false, code: error?.code ?? 'spending_gate_error', reason: error?.message ?? String(error) };
+      // Pre-existing legacy-ledger limits are NOT silently bypassed: if any
+      // remain in v7.runtime.state.v1 the unified claim fails closed until the
+      // owner removes them (see v7LegacyBudgetGuard above).
+      const legacyGuard = v7LegacyBudgetGuard();
+      if (legacyGuard) {
+        v7BudgetGate = legacyGuard;
+      } else {
+        try { v7BudgetGate = v7Spending.reservePromptDispatch(restored); } catch (error) {
+          v7BudgetGate = { allowed: false, code: error?.code ?? 'spending_gate_error', reason: error?.message ?? String(error) };
+        }
       }
       if (v7BudgetGate && v7BudgetGate.allowed === false) {
         v7HoldPromptForSpending(restored, v7BudgetGate);
@@ -7563,6 +7571,49 @@ export function createApp({
     actual: typeof v7PromptCostActual === 'function' ? v7PromptCostActual : null,
     enabled: v7UnifiedSpendingOn,
   });
+
+  // ---- V7.1 P0-04 re-baseline: ONE spending authority when unified is ON ----
+  // While SHALL_V7_UNIFIED_SPENDING=1 the legacy /api/v1/v7/budget/* routes must
+  // not create a second cap in v7.runtime.state.v1 (the unified prompt gate
+  // never consults it). Config writes are translated into unified budget nodes
+  // (same id + hierarchy path) and reads are projected from the unified state.
+  // Mutations that only make sense for the legacy ledger hold model are
+  // refused with an actionable code (no silent acceptance); pre-existing legacy
+  // limits that were never handed to the unified authority fail closed at
+  // claim time (legacy_budget_limit_unmigrated) until the owner removes them.
+  const v7LegacyBudgetRead = () => {
+    try {
+      const limits = v7Runtime.budget.limits().limits;
+      return { ok: true, limits: Array.isArray(limits) ? limits : [], error: null };
+    } catch (error) {
+      return { ok: false, limits: [], error: error?.message ?? String(error) };
+    }
+  };
+  const v7LegacyBudgetGuard = () => {
+    if (v7UnifiedSpendingOn !== true || !v7Spending) return null;
+    const legacy = v7LegacyBudgetRead();
+    if (!legacy.ok) {
+      return { allowed: false, code: 'legacy_budget_state_unreadable',
+        reason: `the legacy v7 budget state could not be read (${legacy.error}); refusing to dispatch without proving no unmigrated legacy cap exists` };
+    }
+    if (legacy.limits.length > 0) {
+      return { allowed: false, code: 'legacy_budget_limit_unmigrated',
+        reason: `${legacy.limits.length} legacy v7 budget limit(s) remain in v7.runtime.state.v1 and are not enforced by the unified SpendingAuthority; re-create them via POST /api/v1/v7/budget/limits (or /api/v1/v7/spending/budgets), then DELETE each legacy id listed in GET /api/v1/v7/budget/limits (unmigratedLegacyLimits)` };
+    }
+    return null;
+  };
+  const v7LegacyBudgetRefuse = (c, route, use = null, note = null) => {
+    const hint = use ? ` Use ${use}.` : '';
+    const more = note ? ` ${note}` : '';
+    return c.json({
+      error: `legacy ${route} is not accepted while SHALL_V7_UNIFIED_SPENDING=1: the unified SpendingAuthority is the ONE budget authority; no legacy ledger state was changed.${hint}${more}`,
+      code: 'v7/budget-authority-unified',
+      authority: 'unified',
+      route,
+      ...(use ? { use } : {}),
+      ...(note ? { note } : {}),
+    }, 409);
+  };
 
   // V7 C3 Context Manager + C4 encrypted backup runtime wiring. Two additive
   // workforce_settings rows (no migration); see docs/implementation/workstreams/
@@ -7910,6 +7961,7 @@ export function createApp({
       let gate;
       try { gate = v7Spending.preflightPromptDispatch(trial); } catch { continue; }
       if (!gate?.allowed) continue;
+      if (v7LegacyBudgetGuard()) continue; // unmigrated legacy caps still block the claim
       const changed = db.prepare(`UPDATE prompt_runs SET status = 'queued', metadata_json = ?, version = COALESCE(version, 1) + 1, updated_at = ?
           WHERE id = ? AND status = 'waiting' AND lease_owner IS NULL`)
         .run(promptMetaJson(nextMeta), queueNowIso(), row.id);
@@ -8208,8 +8260,11 @@ export function createApp({
       } else fail('identity', null);
     } catch (error) { fail('identity', error); }
 
-    // --- leases/reservations: compute leases, running prompt leases, outstanding
-    //     v7 budget reservations and outstanding unified-spending reservations. ---
+    // --- leases/reservations: compute leases, running prompt leases and the
+    //     ACTIVE budget authority's outstanding reservations. While unified
+    //     spending is ON the legacy v7 budget ledger is not an authority, so
+    //     its (possibly stale) outstanding rows are NOT observed; the unified
+    //     SpendingAuthority reservations are the budget observation instead. ---
     try {
       const active = [];
       let complete = true;
@@ -8225,12 +8280,6 @@ export function createApp({
           active.push({ id: `prompt:${row.id}`, kind: 'prompt', owner: row.lease_owner ?? null, expiresAt: v7ReadinessIso(row.lease_expires_at) });
         }
       } catch (error) { complete = false; fail('leases.prompts', error); }
-      try {
-        const outstanding = v7Runtime.budget.outstanding();
-        for (const reservation of Array.isArray(outstanding?.outstanding) ? outstanding.outstanding : []) {
-          active.push({ id: `budget:${reservation.id}`, kind: 'budget_reservation', owner: reservation.note ?? reservation.category ?? null, expiresAt: v7ReadinessIso(reservation.expiresAt) });
-        }
-      } catch (error) { complete = false; fail('leases.budget', error); }
       if (v7UnifiedSpendingOn === true && v7Spending) {
         try {
           const spending = v7Spending.status();
@@ -8238,6 +8287,13 @@ export function createApp({
             active.push({ id: `spending:${call.reservationId}`, kind: 'spending_reservation', owner: call.operationId ?? null, expiresAt: v7ReadinessIso(call.expiresAt) });
           }
         } catch (error) { complete = false; fail('leases.spending', error); }
+      } else {
+        try {
+          const outstanding = v7Runtime.budget.outstanding();
+          for (const reservation of Array.isArray(outstanding?.outstanding) ? outstanding.outstanding : []) {
+            active.push({ id: `budget:${reservation.id}`, kind: 'budget_reservation', owner: reservation.note ?? reservation.category ?? null, expiresAt: v7ReadinessIso(reservation.expiresAt) });
+          }
+        } catch (error) { complete = false; fail('leases.budget', error); }
       }
       let waiting = 0;
       try {
@@ -8252,7 +8308,9 @@ export function createApp({
         const activePrompts = active.filter((lease) => lease.kind === 'prompt').length;
         const contention = schedulerConcurrency !== null && activePrompts >= schedulerConcurrency && waiting > 0;
         observations.leases = { observedAt: nowIso, observable: true, active, contention };
-        sources.push({ id: 'leases', basis: 'computeNetwork.listLeases(active) + running prompt_runs leases + outstanding v7 budget/spending reservations', observedAt: nowIso, schedulerConcurrency, waiting });
+        sources.push({ id: 'leases', basis: v7UnifiedSpendingOn === true
+          ? 'computeNetwork.listLeases(active) + running prompt_runs leases + outstanding unified SpendingAuthority reservations'
+          : 'computeNetwork.listLeases(active) + running prompt_runs leases + outstanding v7 budget reservations', observedAt: nowIso, schedulerConcurrency, waiting });
       } else {
         observations.leases = { observedAt: nowIso, observable: false, active: [] };
       }
@@ -8610,7 +8668,26 @@ export function createApp({
   });
 
   app.get('/api/v1/v7/status', (c) => {
-    try { return c.json(v7Runtime.status()); } catch (error) { return v7ErrorResponse(c, error); }
+    try {
+      const status = v7Runtime.status();
+      // While unified spending is ON the legacy ledger counters are not the
+      // effective budget state; report the ONE SpendingAuthority instead.
+      if (v7UnifiedSpendingOn === true && v7Spending && status && status.ok !== false) {
+        let spending;
+        try { spending = v7Spending.status(); } catch (error) { return v7SpendingErrorResponse(c, error); }
+        status.budget = {
+          authority: 'unified',
+          revision: spending.revision,
+          currency: spending.currency,
+          timezone: spending.timezone,
+          limitCount: Array.isArray(spending.budgets) ? spending.budgets.length : 0,
+          outstandingCount: Array.isArray(spending.outstandingCalls) ? spending.outstandingCalls.length : 0,
+          outstandingMinor: Number.isFinite(spending.outstanding?.amountMinor) ? spending.outstanding.amountMinor : null,
+          complete: spending.complete === true,
+        };
+      }
+      return c.json(status);
+    } catch (error) { return v7ErrorResponse(c, error); }
   });
 
   // Owner-only enforcement diagnostics: the opt-in flags, the latest hardware
@@ -8620,19 +8697,98 @@ export function createApp({
     try { return c.json({ enforcement: v7Runtime.enforcementStatus() }); } catch (error) { return v7ErrorResponse(c, error); }
   });
 
-  // ---- C1 budget ledger routes ---------------------------------------------
+  // ---- C1 budget ledger routes (single-authority compatibility) ------------
+  // While SHALL_V7_UNIFIED_SPENDING=1 these legacy routes READ/WRITE the ONE
+  // unified SpendingAuthority and never store a second cap in
+  // v7.runtime.state.v1 (the unified prompt gate never consults that ledger).
+  // Config/read routes are projected into the legacy shape; legacy hold-model
+  // mutations are refused with 409 v7/budget-authority-unified and an
+  // actionable pointer. With the flag OFF the block is the pre-existing
+  // legacy behaviour unchanged.
+  const v7LegacyUnifiedBudget = () => (v7UnifiedSpendingOn === true && v7Spending ? v7Spending : null);
+  const v7LegacyBudgetUnmigratedView = () => {
+    const legacy = v7LegacyBudgetRead();
+    if (!legacy.ok) return { count: 0, limits: [], unreadable: true, error: legacy.error };
+    if (legacy.limits.length === 0) return null;
+    return { count: legacy.limits.length, limits: legacy.limits, code: 'legacy_budget_limit_unmigrated' };
+  };
   app.get('/api/v1/v7/budget', (c) => {
+    const unified = v7LegacyUnifiedBudget();
+    if (unified) {
+      try {
+        const budget = unified.legacyBudget.state();
+        const legacy = v7LegacyBudgetUnmigratedView();
+        if (legacy) budget.unmigratedLegacyLimits = legacy;
+        return c.json({ budget, authority: 'unified' });
+      } catch (error) { return v7SpendingErrorResponse(c, error); }
+    }
     try { return c.json({ budget: v7Runtime.budget.state() }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.get('/api/v1/v7/budget/limits', (c) => {
+    const unified = v7LegacyUnifiedBudget();
+    if (unified) {
+      try {
+        const body = unified.legacyBudget.limits();
+        const legacy = v7LegacyBudgetUnmigratedView();
+        if (legacy) body.unmigratedLegacyLimits = legacy.limits;
+        if (legacy?.unreadable) body.legacyBudgetStateError = legacy.error;
+        return c.json(body);
+      } catch (error) { return v7SpendingErrorResponse(c, error); }
+    }
     try { return c.json(v7Runtime.budget.limits()); } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/limits', async (c) => {
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
+    const unified = v7LegacyUnifiedBudget();
+    if (unified) {
+      try {
+        const body = parsed.body;
+        // Preserve the legacy scope validation (tenant + existence) before the
+        // flat scope is translated to its authoritative hierarchy path.
+        if (typeof body.scope === 'string' && typeof body.scopeId === 'string'
+            && Object.prototype.hasOwnProperty.call(V7_LEGACY_BUDGET_SCOPE_KEYS, body.scope)) {
+          v7Runtime.validateBudgetScope({ [V7_LEGACY_BUDGET_SCOPE_KEYS[body.scope]]: body.scopeId });
+        }
+        const limit = unified.legacyBudget.setLimit(body);
+        v7SpendingMutated();
+        return c.json({ limit, authority: 'unified' }, 201);
+      } catch (error) {
+        if (error instanceof V7RuntimeError || error?.name === 'V7RuntimeError') return v7ErrorResponse(c, error);
+        return v7SpendingErrorResponse(c, error);
+      }
+    }
     try { return c.json({ limit: v7Runtime.budget.setLimit(parsed.body) }, 201); } catch (error) { return v7ErrorResponse(c, error); }
   });
   const v7RemoveBudgetLimit = (c) => {
+    const unified = v7LegacyUnifiedBudget();
+    if (unified) {
+      try {
+        const id = c.req.param('id');
+        const hasUnified = unified.listBudgets().some((budget) => budget.id === id);
+        const legacy = v7LegacyBudgetRead();
+        if (!legacy.ok) return c.json({ error: legacy.error ?? 'v7 runtime state unreadable', code: 'v7/state-unreadable' }, 503);
+        const legacyLimit = legacy.limits.find((limit) => limit.id === id);
+        if (legacyLimit && !hasUnified) {
+          // Removal-only: clears a PRE-EXISTING legacy ledger limit so the
+          // fail-closed unmigrated-limit guard can release. It never creates a cap.
+          const removed = v7Runtime.budget.removeLimit(id);
+          if (!removed) return c.json({ error: 'budget limit not found', code: 'v7/not-found' }, 404);
+          v7SpendingMutated();
+          return c.json({ removed: true, id, authority: 'legacy', note: 'removed a pre-existing legacy v7 budget limit; unified budgets are unaffected' });
+        }
+        if (hasUnified) {
+          return c.json({
+            error: `budget "${id}" is a unified SpendingAuthority budget and cannot be deleted through the legacy route (the pure authority has no removeBudget operation). Update its caps with POST /api/v1/v7/spending/budgets or POST /api/v1/v7/budget/limits; nothing was changed.`,
+            code: 'v7/budget-legacy-remove-unsupported',
+            authority: 'unified',
+            id,
+            use: 'POST /api/v1/v7/spending/budgets',
+          }, 409);
+        }
+        return c.json({ error: 'budget limit not found', code: 'v7/not-found' }, 404);
+      } catch (error) { return v7SpendingErrorResponse(c, error); }
+    }
     try {
       const removed = v7Runtime.budget.removeLimit(c.req.param('id'));
       if (!removed) return c.json({ error: 'budget limit not found', code: 'v7/not-found' }, 404);
@@ -8642,16 +8798,28 @@ export function createApp({
   app.post('/api/v1/v7/budget/limits/:id/remove', v7RemoveBudgetLimit);
   app.delete('/api/v1/v7/budget/limits/:id', v7RemoveBudgetLimit);
   const v7BudgetOutstanding = (c) => {
+    const unified = v7LegacyUnifiedBudget();
+    if (unified) {
+      try { return c.json(unified.legacyBudget.outstanding()); } catch (error) { return v7SpendingErrorResponse(c, error); }
+    }
     try { return c.json(v7Runtime.budget.outstanding()); } catch (error) { return v7ErrorResponse(c, error); }
   };
   app.get('/api/v1/v7/budget/outstanding', v7BudgetOutstanding);
   app.get('/api/v1/v7/budget/reservations/outstanding', v7BudgetOutstanding);
   app.post('/api/v1/v7/budget/preflight', async (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/preflight', 'GET /api/v1/v7/spending/status',
+        'Unified admission is decided atomically at prompt claim time; no legacy preflight hold is recorded.');
+    }
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try { return c.json({ decision: v7Runtime.budget.preflight(parsed.body) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/reservations', async (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/reservations', null,
+        'Unified reservations are created only by the prompt dispatch gate; there is no manual reserve route.');
+    }
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try {
@@ -8660,6 +8828,10 @@ export function createApp({
     } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/reservations/:id/reconcile', async (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/reservations/:id/reconcile', 'GET /api/v1/v7/spending/receipts',
+        'Unified reservations are settled automatically from the prompt outcome; no manual legacy reconcile is accepted.');
+    }
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     if (!parsed.body.actual || typeof parsed.body.actual !== 'object' || Array.isArray(parsed.body.actual)) {
@@ -8675,6 +8847,10 @@ export function createApp({
     } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/reservations/:id/release', async (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/reservations/:id/release', 'GET /api/v1/v7/spending/receipts',
+        'Unified reservations are released automatically when a prompt attempt does not complete; no manual legacy release is accepted.');
+    }
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try {
@@ -8683,14 +8859,23 @@ export function createApp({
     } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/quarantine', (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/quarantine', 'POST /api/v1/v7/spending/quarantine');
+    }
     try { return c.json({ quarantine: v7Runtime.budget.quarantineExpired() }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/unknown/:usageId/resolve', async (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/unknown/:usageId/resolve', 'POST /api/v1/v7/spending/unknown/:usageId/resolve');
+    }
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try { return c.json({ resolution: v7Runtime.budget.resolveUnknown(c.req.param('usageId'), parsed.body) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/unattended-profiles', async (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/unattended-profiles', 'POST /api/v1/v7/spending/unattended-profiles');
+    }
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     if (typeof parsed.body.id !== 'string' || !parsed.body.id.trim()) {
@@ -8704,6 +8889,10 @@ export function createApp({
     } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/billing-permissions', async (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/billing-permissions', 'POST /api/v1/v7/spending/billing-permissions',
+        'The unified billing permission scope must be a full hierarchy path (accountId → …), not a flat legacy scope.');
+    }
     const parsed = await v7JsonBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try {
@@ -8712,6 +8901,9 @@ export function createApp({
     } catch (error) { return v7ErrorResponse(c, error); }
   });
   app.post('/api/v1/v7/budget/billing-permissions/:id/revoke', (c) => {
+    if (v7LegacyUnifiedBudget()) {
+      return v7LegacyBudgetRefuse(c, 'POST /api/v1/v7/budget/billing-permissions/:id/revoke', 'POST /api/v1/v7/spending/billing-permissions/:id/revoke');
+    }
     try { return c.json({ billingPermission: v7Runtime.budget.revokeBillingPermission(c.req.param('id')) }); } catch (error) { return v7ErrorResponse(c, error); }
   });
 
