@@ -1,5 +1,11 @@
 # Current Checkpoint
 
+## CP-2026-12-22-281 — Round 80 final: migration 0066 ownership + registers + DMG + 25/25 opt-in sweep; 1946 tests
+
+**Status: goal round 80 done; goal ACTIVE; V6.5/V6.4 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
+
+- Merged w181/w182/w183/w184: migration 0066 template account/tenant ownership/scoping (A05 Partial); registers at f56c004 counts unchanged; final DMG at f56c004 Stable 97d8e47e…/Dev 21916af4…, 1,450 files/30 links/66 migrations head 0066, manifests/attach/ad-hoc; sweep 25 gates + probe 26/26, 63/63 tests, 151 screenshots, restart live 2/2, bundle UI live 12/12, model-release qwen cleanup; npm test 1959/1932/0/27 no defects. D01→w183. Installed Stable+Dev healthy code f56c004; full suite **1946 tests, 1919 pass, 0 fail, 27 skipped**. No active workers. Remaining external A02/A10/O05, D02 click unobserved (pin correct), U03/U05/native WKWebView/VoiceOver/screen reader, D04/D05/D07 native, D08 signed updater not shipped, A09 env-only; desktop locked + screenRecording false.
+
 ## CP-2026-12-22-280 — Round 80: migration 0066 template ownership/scoping merged; 1946 tests green
 
 **Status: goal round 80; V6.5/V6.4 active; 11 Passed/1P*/25 Partial/39 Pending/3 Blocked; 5/40 live; real Google unverified; desktop locked.**
