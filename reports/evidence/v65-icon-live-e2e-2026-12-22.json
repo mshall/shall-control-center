@@ -1,0 +1,692 @@
+{
+  "kind": "v65-icon-live-e2e",
+  "startedAt": "2026-12-22T02:06:24.930Z",
+  "finishedAt": "2026-12-22T02:06:49.690Z",
+  "ok": true,
+  "sourceRef": "28ff144",
+  "branch": "swarm/v65-icon-e2e",
+  "node": "v24.15.0",
+  "platform": "darwin",
+  "playwright": "1.66.1",
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "port": 61803,
+    "tempDataDir": true,
+    "db": ":memory:",
+    "schedulerStarted": false
+  },
+  "checks": {
+    "http": {
+      "all40": true,
+      "count": 40,
+      "totalBytes": 44722,
+      "allSha256Match": true
+    },
+    "light": {
+      "theme": "light",
+      "cards": 40,
+      "groups": 8,
+      "bundled": 40,
+      "masksReferencingOwnIcon": 40,
+      "probesLoaded": 40,
+      "glyphBackground": "rgb(41, 35, 28)",
+      "slotCurrentColor": "rgb(41, 35, 28)",
+      "iconResponses": {
+        "responseCount": 80,
+        "uniqueUrls": [
+          "http://127.0.0.1:61803/plugin-icons/asana.svg",
+          "http://127.0.0.1:61803/plugin-icons/aws.svg",
+          "http://127.0.0.1:61803/plugin-icons/azure-devops.svg",
+          "http://127.0.0.1:61803/plugin-icons/bitbucket.svg",
+          "http://127.0.0.1:61803/plugin-icons/blender.svg",
+          "http://127.0.0.1:61803/plugin-icons/circleci.svg",
+          "http://127.0.0.1:61803/plugin-icons/cloudflare.svg",
+          "http://127.0.0.1:61803/plugin-icons/confluence.svg",
+          "http://127.0.0.1:61803/plugin-icons/datadog.svg",
+          "http://127.0.0.1:61803/plugin-icons/digitalocean.svg",
+          "http://127.0.0.1:61803/plugin-icons/discord.svg",
+          "http://127.0.0.1:61803/plugin-icons/docker.svg",
+          "http://127.0.0.1:61803/plugin-icons/dropbox.svg",
+          "http://127.0.0.1:61803/plugin-icons/dynatrace.svg",
+          "http://127.0.0.1:61803/plugin-icons/figma.svg",
+          "http://127.0.0.1:61803/plugin-icons/git.svg",
+          "http://127.0.0.1:61803/plugin-icons/github.svg",
+          "http://127.0.0.1:61803/plugin-icons/gitlab.svg",
+          "http://127.0.0.1:61803/plugin-icons/gmail.svg",
+          "http://127.0.0.1:61803/plugin-icons/google-calendar.svg",
+          "http://127.0.0.1:61803/plugin-icons/google-cloud.svg",
+          "http://127.0.0.1:61803/plugin-icons/google-drive.svg",
+          "http://127.0.0.1:61803/plugin-icons/grafana.svg",
+          "http://127.0.0.1:61803/plugin-icons/hcp-terraform.svg",
+          "http://127.0.0.1:61803/plugin-icons/huawei-cloud.svg",
+          "http://127.0.0.1:61803/plugin-icons/jira.svg",
+          "http://127.0.0.1:61803/plugin-icons/kubernetes.svg",
+          "http://127.0.0.1:61803/plugin-icons/linear.svg",
+          "http://127.0.0.1:61803/plugin-icons/microsoft-azure.svg",
+          "http://127.0.0.1:61803/plugin-icons/microsoft-teams.svg",
+          "http://127.0.0.1:61803/plugin-icons/netlify.svg",
+          "http://127.0.0.1:61803/plugin-icons/notion.svg",
+          "http://127.0.0.1:61803/plugin-icons/ollama.svg",
+          "http://127.0.0.1:61803/plugin-icons/onedrive.svg",
+          "http://127.0.0.1:61803/plugin-icons/playwright.svg",
+          "http://127.0.0.1:61803/plugin-icons/sentry.svg",
+          "http://127.0.0.1:61803/plugin-icons/slack.svg",
+          "http://127.0.0.1:61803/plugin-icons/sqlite.svg",
+          "http://127.0.0.1:61803/plugin-icons/trello.svg",
+          "http://127.0.0.1:61803/plugin-icons/vercel.svg"
+        ],
+        "statuses": [
+          200
+        ],
+        "contentTypes": [
+          "image/svg+xml; charset=utf-8"
+        ]
+      },
+      "imageRequests": 83,
+      "externalImageRequests": 0,
+      "externalRequests": 0,
+      "cardsSummary": [
+        {
+          "id": "aws",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "google-cloud",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "microsoft-azure",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "huawei-cloud",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "cloudflare",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "digitalocean",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "github",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "gitlab",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "bitbucket",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "azure-devops",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "circleci",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "docker",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "kubernetes",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "vercel",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "netlify",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "hcp-terraform",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "jira",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "linear",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "asana",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "trello",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "figma",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "slack",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "microsoft-teams",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "discord",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "gmail",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "google-calendar",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "google-drive",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "onedrive",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "dropbox",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "notion",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "confluence",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "sentry",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "grafana",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "datadog",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "dynatrace",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "git",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "playwright",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "sqlite",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "blender",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        },
+        {
+          "id": "ollama",
+          "maskOk": true,
+          "probeLoaded": true,
+          "bg": "rgb(41, 35, 28)",
+          "slotColor": "rgb(41, 35, 28)",
+          "glyph": "20x20",
+          "fallbackDisplay": "none",
+          "ariaHidden": "true"
+        }
+      ]
+    },
+    "dark": {
+      "theme": "dark",
+      "cards": 40,
+      "bundled": 40,
+      "masksReferencingOwnIcon": 40,
+      "glyphBackground": "rgb(241, 233, 220)",
+      "slotCurrentColor": "rgb(241, 233, 220)",
+      "changedFromLight": true,
+      "failed": 0
+    },
+    "search": {
+      "query": "git",
+      "count": 4,
+      "ids": [
+        "digitalocean",
+        "github",
+        "gitlab",
+        "git"
+      ],
+      "allIconsHealthy": true,
+      "countLabel": "4 of 40 plugins match “git”."
+    },
+    "groupFilter": {
+      "group": "local-tools",
+      "count": 5,
+      "ids": [
+        "git",
+        "playwright",
+        "sqlite",
+        "blender",
+        "ollama"
+      ],
+      "allIconsHealthy": true,
+      "countLabel": "Showing 5 of 40 plugins in Local tools."
+    },
+    "gitDetail": {
+      "icon": {
+        "slotSrc": "/plugin-icons/git.svg",
+        "maskImage": "url(\"http://127.0.0.1:61803/plugin-icons/git.svg\")",
+        "glyph": "24x24",
+        "slotWidth": 44,
+        "imgNaturalWidth": 24
+      },
+      "creditText": "Bundled local icon: /plugin-icons/git.svg · Simple Icons 16.41.0 · CC-BY-3.0 · Git Logo by Jason Long. Served from this device only; no external request.",
+      "creditLinks": [
+        {
+          "text": "CC-BY-3.0",
+          "href": "https://creativecommons.org/licenses/by/3.0/"
+        },
+        {
+          "text": "Git Logo by Jason Long",
+          "href": "https://git-scm.com/community/logos"
+        }
+      ],
+      "license": "CC-BY-3.0",
+      "attribution": "Git Logo by Jason Long"
+    },
+    "huaweiDetail": {
+      "title": "Huawei Cloud",
+      "slotSrc": "/plugin-icons/huawei-cloud.svg",
+      "maskImage": "url(\"http://127.0.0.1:61803/plugin-icons/huawei-cloud.svg\")",
+      "parentBrandOnly": true,
+      "creditText": "Bundled local icon: /plugin-icons/huawei-cloud.svg · Simple Icons 16.41.0 (parent Huawei mark) · CC0-1.0 · Simple Icons contributors. Served from this device only; no external request. Parent Huawei mark only. No Huawei Cloud product glyph is bundled: it is not present in Simple Icons 16.41.0 and its artwork rights are unconfirmed."
+    },
+    "viewFilter": {
+      "view": "recents",
+      "count": 2,
+      "ids": [
+        "huawei-cloud",
+        "git"
+      ],
+      "allIconsHealthy": true
+    },
+    "desktopConsole": {
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "serverErrors": 0,
+      "requestFailures": 0,
+      "externalRequests": 0
+    },
+    "navigation": {
+      "entry": "unified sidebar [data-sidebar-id=\"tool:plugins\"]",
+      "view": "plugins",
+      "cards": 40,
+      "groups": 8,
+      "themeToggle": "#v3-quick-theme"
+    },
+    "fallback404": {
+      "intercepted": 100,
+      "cardsFailed": 4,
+      "git": {
+        "slotFailed": true,
+        "slotBundled": true,
+        "slotAriaHidden": "true",
+        "glyphDisplay": "none",
+        "fallbackText": "G",
+        "fallbackDisplay": "block",
+        "fallbackVisibility": "visible",
+        "fallbackWidth": 11,
+        "fallbackHeight": 15,
+        "fallbackVisible": true,
+        "cardLabelledBy": "shall-pd-card-title-git",
+        "cardLabelText": "Git",
+        "openButtonName": "Git",
+        "openButtonAriaExpanded": "false",
+        "openButtonAriaControls": "shall-pd-detail",
+        "imgNaturalWidth": 0
+      },
+      "gitAfterSearch": {
+        "slotFailed": true,
+        "slotBundled": true,
+        "slotAriaHidden": "true",
+        "glyphDisplay": "none",
+        "fallbackText": "G",
+        "fallbackDisplay": "block",
+        "fallbackVisibility": "visible",
+        "fallbackWidth": 11,
+        "fallbackHeight": 15,
+        "fallbackVisible": true,
+        "cardLabelledBy": "shall-pd-card-title-git",
+        "cardLabelText": "Git",
+        "openButtonName": "Git",
+        "openButtonAriaExpanded": "false",
+        "openButtonAriaControls": "shall-pd-detail",
+        "imgNaturalWidth": 0
+      },
+      "detail": {
+        "title": "Git",
+        "role": "region",
+        "labelledBy": "shall-pd-detail-title",
+        "slotFailed": true,
+        "slotAriaHidden": "true",
+        "glyphDisplay": "none",
+        "fallbackText": "G",
+        "fallbackDisplay": "block",
+        "fallbackVisible": true,
+        "slotWidth": 44
+      },
+      "consoleErrors": 100,
+      "expectedConsoleErrorsOnly": true,
+      "serverErrors": 100,
+      "uniqueIconUrls404": 40,
+      "pageErrors": 0
+    },
+    "networkFailure": {
+      "intercepted": 72,
+      "huawei": {
+        "id": "huawei-cloud",
+        "slotFailed": true,
+        "slotAriaHidden": "true",
+        "glyphDisplay": "none",
+        "fallbackText": "H",
+        "fallbackDisplay": "block",
+        "fallbackWidth": 11,
+        "fallbackHeight": 15,
+        "fallbackVisible": true,
+        "cardLabelText": "Huawei Cloud",
+        "openButtonName": "Huawei Cloud"
+      },
+      "failedSlots": 16,
+      "consoleErrors": 72,
+      "requestFailures": 72,
+      "pageErrors": 0,
+      "serverErrors": 0
+    },
+    "mobile390": {
+      "viewport": "390x844@2x",
+      "cards": 40,
+      "bundled": 40,
+      "masksReferencingOwnIcon": 40,
+      "probesLoaded": 40,
+      "glyphBackground": "rgb(41, 35, 28)",
+      "overflow": {
+        "innerWidth": 390,
+        "docScrollWidth": 390
+      },
+      "consoleErrors": 0,
+      "pageErrors": 0
+    }
+  },
+  "defectsFoundAndFixed": [
+    {
+      "id": "discover-view-tab-route-hijack",
+      "severity": "medium",
+      "file": "apps/local-runtime/src/v3-client.js",
+      "foundBy": "the live Recents view-filter check in this E2E",
+      "symptom": "Clicking a Discover view tab (All plugins / Favorites / Recently viewed) — or its empty-state set-view button — also matched the app-level data-view route switch in handleViewClick(): setView(\"recents\") ran before the plugins branch and replaced Discover with an unknown app view, so the view filter never applied and the cards/icons disappeared.",
+      "fix": "handleViewClick now skips the app-level data-view route switch when the element is a Discover-internal data-pd-action=\"set-view\" control while state.view === \"plugins\"; the plugins branch handles it via handlePluginDiscoverClick → discoverReducer setView.",
+      "regression": "v65-icon-live-e2e.test.js clicks Recently viewed and asserts 2 cards with healthy icons, then All plugins and asserts 40 cards with healthy icons."
+    }
+  ],
+  "envGated": true,
+  "defaultSkipped": true,
+  "limits": [
+    "Headless Chromium only (desktop 1440×900 light/dark + mobile 390×844 emulation); no physical phone, screen reader, VoiceOver, native WKWebView or real OS pointer/keyboard pass.",
+    "The zero-external-request assertion covers everything the page requested during this run (all resource types, plus image-specific); it is a live-run observation, not a Content-Security-Policy guarantee.",
+    "Icon failure is injected on a separate context with serviceWorkers:\"block\" so Playwright route interception applies; the normal light/dark/mobile pass keeps the app service worker enabled. No fetch mocks are used — the fault injection is only the deliberate /plugin-icons/* 404 / abort.",
+    "The deliberate 404 and aborted-request passes necessarily emit the browser's standard \"Failed to load resource\" console entries (counted; every entry matches the injected failure). The normal passes assert zero console errors.",
+    "Screenshots are viewport captures of the real #v3-view scroll container (desktop 1440×900; mobile 390×844 at DPR 2); no pixel-diff baseline is claimed.",
+    "Licence/attribution truth is asserted against the live /api/v1/plugins/catalog payload plus the explicit Git CC-BY-3.0 and Huawei parent-mark specifics; it is not a legal opinion and brand marks remain their owners' trademarks."
+  ]
+}

@@ -11371,7 +11371,10 @@ function handleViewClick(e) {
   if (state.auth.blocked) return;
   if (handleGoalActionClick(t)) return;
   if (t.dataset && t.dataset.goalNew !== undefined) { state.goalCreateContext = { mode: 'next' }; openGoalCreateModal(); return; }
-  if (t.dataset.view) { e.preventDefault(); setView(t.dataset.view); return; }
+  // Discover's internal view tabs/empty-state buttons carry both data-pd-action="set-view"
+  // and a data-view token (all/favorites/recents) consumed by discoverActionFromDataset().
+  // They are not app-level route switches — let the plugins branch below handle them.
+  if (t.dataset.view && !(state.view === 'plugins' && t.dataset.pdAction === 'set-view')) { e.preventDefault(); setView(t.dataset.view); return; }
   if (t.dataset.suggestion) { const ta = $('#v3-input'); ta.value = t.dataset.suggestion; autosize(); saveDraft(); ta.focus(); return; }
   if (t.dataset.openConversation !== undefined) { if (t.dataset.openConversation) openConversation(t.dataset.openConversation); return; }
   if (t.dataset.openProgress) { state.progressExpanded.add(t.dataset.openProgress); saveExpanded(); setView('progress').then(() => loadProgressDetail(t.dataset.openProgress, { silent: true })); return; }
