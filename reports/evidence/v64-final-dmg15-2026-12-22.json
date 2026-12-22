@@ -1,0 +1,1024 @@
+{
+  "schemaVersion": 1,
+  "kind": "shall-control-center/v64-final-dmg15-package",
+  "generatedAt": "2026-12-22T12:04:25.220Z",
+  "verdict": "pass",
+  "label": "VERIFIED_TEST — latest-main 405121d Stable and Development full staging .app + UDZO DMG built in fresh temp dirs; manifests --verify exit 0; size/hash/structure/signing/plist/Node recorded; default package suites pass (32 pass, 2 opt-in skipped, 0 fail). Ad-hoc arm64 staging only; not notarized. Supersedes the final-dmg14 report at c3dc762. Current source includes w193 opt-in real-model test/evidence/docs and the w197 Swift ShallHost multi-window implementation; delta vs final-dmg14 is 0 added files, 0 removed, 5 changed files per channel (+48,480 bytes), 66 migrations with head 0066_v64_template_ownership.sql.",
+  "supersedes": {
+    "report": "reports/evidence/v64-final-dmg14-2026-12-22.json",
+    "baseCommit": "c3dc762b1a0da5373586a69d6d5680632bd1e675",
+    "priorHandoff": "docs/implementation/workstreams/v64-final-dmg14.md",
+    "priorEvidenceSha256": "29085cb5b98863ebbc577569548a9a817dc8e311b094b71f1f8cfe47a1d26204",
+    "priorHandoffSha256": "f705bb8e999a22d438e7ae0b0d7b07cb8ea6b3ceb87a52bbeadf615c48055ce6"
+  },
+  "priorReportComparison": {
+    "previousReport": "reports/evidence/v64-final-dmg14-2026-12-22.json",
+    "previousHandoff": "docs/implementation/workstreams/v64-final-dmg14.md",
+    "previousBaseCommit": "c3dc762b1a0da5373586a69d6d5680632bd1e675",
+    "previousEvidenceSha256": "29085cb5b98863ebbc577569548a9a817dc8e311b094b71f1f8cfe47a1d26204",
+    "previousEvidenceGeneratedAt": "2026-12-22T11:03:38.977Z",
+    "commitsSincePrior": 22,
+    "appFileListComparedToPriorBuild": {
+      "addedFiles": 0,
+      "removedFiles": 0,
+      "changedFilesBothChannels": [
+        "Contents/MacOS/ShallHost",
+        "Contents/Resources/PACKAGE-NOTICE.md",
+        "Contents/Resources/package-info.json",
+        "Contents/_CodeSignature/CodeDirectory",
+        "Contents/_CodeSignature/CodeResources"
+      ],
+      "addedFilesBothChannels": [],
+      "changedFilesDevelopmentEqualsStable": true,
+      "addedFilesDevelopmentEqualsStable": true,
+      "note": "Same delta for both channels: 0 added files (none), 0 removed, 5 changed files (Contents/MacOS/ShallHost, Contents/Resources/PACKAGE-NOTICE.md, Contents/Resources/package-info.json, Contents/_CodeSignature/CodeDirectory, Contents/_CodeSignature/CodeResources). App total bytes delta per channel: Stable 269384442 -> 269432922 (+48480), Development 269384482 -> 269432962 (+48480). Migrations 66 -> 66. The ShallHost binary change is the rebuilt w197 Swift host source; PACKAGE-NOTICE.md/package-info.json/CodeDirectory/CodeResources re-stamp the new commit and seal. No app runtime content file changed."
+    },
+    "appFileCountUnchanged": true,
+    "migrationSqlCountUnchanged": true,
+    "packagingScriptsUnchanged": true,
+    "hostSourceChangedSincePrior": true,
+    "hostBuildScriptChangedSincePrior": false,
+    "packageLockChangedSincePrior": false,
+    "priorVsCurrent": {
+      "appTreeSha256": {
+        "previousStable": "161c569773d80bb717ad2805318fb791bd5e3aeeab749addae13bb289301916c",
+        "currentStable": "d0c162d4a4c80f94e73fef40f0ed2978f3d7a48201b0e73ffe4980268c9a5af6",
+        "previousDevelopment": "d62892f90a45c43bee4124035f5438efdc873f6fa8434e7908734dcdaa84a1ba",
+        "currentDevelopment": "119a9ff1a19915b4574f4ce3ad531950d9d72b300639857079a13e750076c315"
+      },
+      "dmgSha256": {
+        "previousStable": "c7d7afb2461de800a5d2a4a5684f553f2ce0550e2b450b4b88173c7efb4af07f",
+        "currentStable": "44de00f11dd0552d693d17debc1ea80a645a6506cf05f764109da3bc8d7e9a81",
+        "previousDevelopment": "bd5dd0d1b7a4e6be2600da86825556b7a85747961a6580a866c8bc611e6cd3a0",
+        "currentDevelopment": "b47a101f595833ae75c5223e6a5fdef7e1d9b87c0dd58f97ef7b415efde8a8dd"
+      },
+      "manifestSha256": {
+        "previousStable": "e8d094ea120a7975bf6d2615d173b9e78b05b522ed13e476c70da5d5507ac042",
+        "currentStable": "e985c599d18940764d69c906759c36803085b731b491d790a1e26ad1f4541432",
+        "previousDevelopment": "370a07308ad6d7cdc6db27dc1551b70663a5bc8a3a3280faf8a5b32897822184",
+        "currentDevelopment": "50e26376d5192ed432e913268c0666307af58b8f48b66a1ec9b79e063a673028"
+      },
+      "appTotalBytes": {
+        "previousStable": 269384442,
+        "currentStable": 269432922,
+        "previousDevelopment": 269384482,
+        "currentDevelopment": 269432962
+      },
+      "shallHostSha256": {
+        "previousStable": "808b03d1dc1fe9eb69589d8d4de778c4313141ca597859e6ea2398599e16979f",
+        "currentStable": "e516c6c5fc2c874c7c6338133d1afe15230c7b110d10c9b68f0d1dda49416de0",
+        "previousDevelopment": "103da895499ed6a8c1436f79994ad4e065f6501ea5d2ff88fd67225e870d0e7c",
+        "currentDevelopment": "e5ef31af840063b85f273da0c2e0679613990e5301cbda0ef2c76f1594785c42"
+      },
+      "launcherSha256": {
+        "previousStable": "5f17817be73abb8993ff08b3d479e280ffc605c224ee7d431eb336e93631a8df",
+        "currentStable": "5f17817be73abb8993ff08b3d479e280ffc605c224ee7d431eb336e93631a8df",
+        "previousDevelopment": "5e75aff089d124c15e489fa6dc930cc0143dbac3d7355fadbf9db6bca5285cac",
+        "currentDevelopment": "5e75aff089d124c15e489fa6dc930cc0143dbac3d7355fadbf9db6bca5285cac"
+      },
+      "hostSourceSha256": {
+        "previous": "c5aede119fb07c45b226686a3b6107a76334238896b830441996513711cb4316",
+        "current": "67f96c79d200e6a8069f0bd9d2429636a6559e1dbf7cd0373718961fb4d3be1f"
+      },
+      "packageLockSha256": {
+        "previous": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+        "current": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8"
+      },
+      "packageInfoSha256": {
+        "previousStable": "36ea3a2bf82829b1cb2e36fc43aa3613194093b87857a27c475e9b95374243a8",
+        "currentStable": "7cd89ed3c07f1d55d66a51f783d5f9c3c8fa97ba0087fad3b9cd92a72c1a5679",
+        "previousDevelopment": "ea2ccead12e5919be2556c3f34a416047d13caa47375e34fefadbabdf68bfb61",
+        "currentDevelopment": "6d8dfe2f61b0032d3046beff57d2238cbe02c76833d0ef042b2abe27af209cde"
+      },
+      "dmgSize": {
+        "previousStable": 101774137,
+        "currentStable": 106569313,
+        "previousDevelopment": 101772113,
+        "currentDevelopment": 106571786
+      }
+    },
+    "dmgImageInfoComparison": {
+      "stable": {
+        "prior": {
+          "compressedBytesInUse": 94840718,
+          "encodingBytesWasted": 6908426,
+          "encodingBytesTotal": 101749144,
+          "totalBytes": 319639552,
+          "nonEmptyBytes": 275495424
+        },
+        "current": {
+          "format": "UDZO",
+          "compressedBytesInUse": 94857585,
+          "encodingBytesWasted": 11686498,
+          "encodingBytesTotal": 106544083,
+          "totalBytes": 319693824,
+          "nonEmptyBytes": 275470848
+        }
+      },
+      "development": {
+        "prior": {
+          "compressedBytesInUse": 94832130,
+          "encodingBytesWasted": 6914990,
+          "encodingBytesTotal": 101747120,
+          "totalBytes": 319639552,
+          "nonEmptyBytes": 275491328
+        },
+        "current": {
+          "format": "UDZO",
+          "compressedBytesInUse": 94858720,
+          "encodingBytesWasted": 11687415,
+          "encodingBytesTotal": 106546135,
+          "totalBytes": 319693824,
+          "nonEmptyBytes": 275474944
+        }
+      }
+    },
+    "dmgSizeVarianceNote": "Stable DMG size delta vs final-dmg14 is 4795176 bytes and Development is 4799673 bytes while their staged apps changed by +48480 / +48480 bytes. hdiutil imageinfo: Stable compressed-in-use 94840718 -> 94857585, wasted 6908426 -> 11686498; Development compressed-in-use 94832130 -> 94858720, wasted 6914990 -> 11687415; total bytes 319639552 -> 319693824. hdiutil verify passes and each mounted app tree equals its staged app exactly (no added payload); DMG bytes are not claimed bit-reproducible. Recorded as hdiutil chunking/compression variance, not as a packaging defect."
+  },
+  "environment": {
+    "platform": "darwin",
+    "osProductVersion": "27.0.1",
+    "osBuildVersion": "26A434",
+    "arch": "arm64",
+    "node": "v24.15.0",
+    "nodeExecutable": "/usr/local/bin/node",
+    "npm": "11.12.1",
+    "lsofOwnerObservation": "read-only only"
+  },
+  "source": {
+    "repo": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter",
+    "worktree": "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-199-final-dmg15",
+    "branch": "swarm/v64-final-dmg15",
+    "commit": "405121d8381e1058a27b572a03db1c15520b851c",
+    "baseCommit": "405121d8381e1058a27b572a03db1c15520b851c",
+    "trackedDirtyDuringBuild": false,
+    "worktreeCleanBeforeAndAfter": true,
+    "worktreeCleanBeforeScopeAdditions": true,
+    "scopeFilesAdded": [
+      "reports/evidence/v64-final-dmg15-2026-12-22.json",
+      "docs/implementation/workstreams/v64-final-dmg15.md"
+    ],
+    "packageScriptsModified": false,
+    "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+    "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+    "note": "No worker edits to app.js, v3-client, Swift, tests, installed app, owner runtime, or packaging scripts. The worktree was clean at 405121d before the builds and only the two scope files were added after verification; both packaging scripts, the host build script and package-lock are hash-identical to final-dmg14 at c3dc762. The only SHA-256 input change is packaging/macos/native/ShallHost.swift (c5aede11 -> 67f96c79). Compared with final-dmg14, manifests show 0 added files, 0 removed and 5 changed per channel (+48480 bytes): ShallHost, PACKAGE-NOTICE.md, package-info.json, CodeDirectory, CodeResources. Migrations 66 -> 66 (head unchanged 0066_v64_template_ownership.sql). Source between c3dc762 and 405121d includes w193 opt-in real-model test/evidence/docs (no packaged runtime content change) and w197 Swift native-host multi-window implementation."
+  },
+  "buildEnvironment": {
+    "launcher": "/usr/bin/env -i (constructed via env -i)",
+    "vars": {
+      "HOME": "/Users/shall",
+      "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+      "TMPDIR": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/tmpbuild",
+      "LANG": "en_US.UTF-8"
+    },
+    "notes": [
+      "Builds and explicit manifest --verify runs executed via `env -i ... /bin/bash scripts/package-macos-dmg.sh`; no extra SHALL_*/PORT/env vars.",
+      "HOME was kept only for npm cache/git tooling; the packager's own launcher self-check and this report's launcher probes use throwaway HOME paths inside the temp base.",
+      "Tests ran under the shell ambient environment (HOME=/Users/shall, TMPDIR=/var/folders/.../T/, LANG=C.UTF-8) — the default TMPDIR spelling — and all passed on the first attempt. No owner profile was written and nothing connected to owner port 3995 or 3996."
+    ],
+    "testsEnvironment": {
+      "HOME": "/Users/shall",
+      "PATH": "/Users/shall/.local/bin:/Users/shall/homebrew/bin:/Users/shall/homebrew/sbin:/Users/shall/.local/bin:/Users/shall/homebrew/bin:/Users/shall/homebrew/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin",
+      "TMPDIR": "/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/",
+      "LANG": "C.UTF-8"
+    }
+  },
+  "commands": {
+    "buildStable": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --channel stable --output /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/stable",
+    "buildDevelopment": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --channel development --output /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/development",
+    "verifyStable": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --verify /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/stable/package-manifest.json",
+    "verifyDevelopment": "env -i HOME=/Users/shall PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/tmpbuild LANG=en_US.UTF-8 /bin/bash scripts/package-macos-dmg.sh --verify /private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/development/package-manifest.json",
+    "independentDmgAttachCheck": "hdiutil attach -nobrowse -noautoopen -readonly -mountpoint <temp-mount> <dmg>; check root entries + Applications symlink + mounted bundle id/channel; independent tree hash of mounted app; hdiutil detach <temp-mount> (see <temp-base>/attach-check.mjs)",
+    "launcherProbe": "env -i HOME=/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/probe-home-<channel> PATH=/usr/bin:/bin:/usr/sbin:/sbin TMPDIR=/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA/tmpbuild LANG=en_US.UTF-8 \"<app>/Contents/MacOS/Shall\" --print-config ; ... --check-config",
+    "tests": [
+      "node --test apps/local-runtime/test/v64-package.test.js",
+      "node --test apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "node --test apps/local-runtime/test/v64-channel-isolation.test.js",
+      "node --test apps/local-runtime/test/v63-installer.test.js apps/local-runtime/test/v63-native-host-static.test.js apps/local-runtime/test/v63-runtime-profile.test.js"
+    ],
+    "additionalChangedScopeTests": [
+      "node --test apps/local-runtime/test/v64-multiwindow.test.js"
+    ]
+  },
+  "timings": {
+    "buildStable": {
+      "exitCode": 0,
+      "durationMs": 38043,
+      "timingGranularityMs": 1,
+      "measuredWith": "perl Time::HiRes time() before/after the command (milliseconds)"
+    },
+    "buildDevelopment": {
+      "exitCode": 0,
+      "durationMs": 35178,
+      "timingGranularityMs": 1,
+      "measuredWith": "perl Time::HiRes time() before/after the command (milliseconds)"
+    },
+    "manifestVerifyStableMs": 887,
+    "manifestVerifyDevelopmentMs": 525,
+    "dmgAttachStableMs": 298,
+    "dmgDetachStableMs": 224,
+    "dmgAttachDevelopmentMs": 306,
+    "dmgDetachDevelopmentMs": 172,
+    "launcherProbeStableMs": {
+      "printConfig": 58,
+      "checkConfig": 59
+    },
+    "launcherProbeDevelopmentMs": {
+      "printConfig": 50,
+      "checkConfig": 58
+    },
+    "note": "Each manifest --verify was run explicitly after the build with exit 0 (millisecond timing above); the packaging script additionally re-hashes each finished output via the same verify code path at the end of the build."
+  },
+  "artifacts": {
+    "stable": {
+      "channel": "stable",
+      "outputDir": "$TEMP_BASE/stable",
+      "app": {
+        "directory": "Shall Control Center.app",
+        "fileName": "Shall Control Center.app",
+        "appName": "Shall Control Center",
+        "bundleId": "com.shall.controlcenter.personal",
+        "version": "3.1.0",
+        "build": "301",
+        "channel": "stable",
+        "profileName": "shall-control-center",
+        "defaultPort": 3995,
+        "fileCount": 1450,
+        "symlinkCount": 30,
+        "totalBytes": 269432922,
+        "treeSha256": "d0c162d4a4c80f94e73fef40f0ed2978f3d7a48201b0e73ffe4980268c9a5af6",
+        "symlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+        "digestDefinition": "treeSha256 = sha256 over the independent walk's file lines \"<fileSha256>  <path relative to .app root>\\n\" in the walk order (same walker order as the manifest); symlinksSha256 = sha256 over lines \"<linkPath> -> <target>\\n\". An independent walk of the staged app produced exactly the manifest file/symlink lists.",
+        "manifestFileListMatchesIndependentWalk": true,
+        "manifestSymlinkListMatchesIndependentWalk": true,
+        "manifestDerivedTreeSha256EqualsDisk": true,
+        "independentMigrationSqlCount": 66,
+        "workspaceShallSymlinkCount": 28
+      },
+      "dmg": {
+        "file": "Shall-Control-Center-3.1.0.dmg",
+        "size": 106569313,
+        "sha256": "44de00f11dd0552d693d17debc1ea80a645a6506cf05f764109da3bc8d7e9a81",
+        "format": "UDZO",
+        "formatDescription": "UDIF read-only compressed (zlib)",
+        "hdiutilVerify": true,
+        "attachCheck": {
+          "readOnly": true,
+          "mountedAt": "<TEMP_BASE>/attach-stable",
+          "rootEntries": [
+            "Applications -> /Applications",
+            "Shall Control Center.app"
+          ],
+          "applicationsSymlinkTarget": "/Applications",
+          "applicationsSymlinkExact": true,
+          "mountedBundleId": "com.shall.controlcenter.personal",
+          "mountedDisplayName": "Shall Control Center",
+          "mountedChannel": "stable",
+          "mountedFileCount": 1450,
+          "mountedSymlinkCount": 30,
+          "mountedTotalBytes": 269432922,
+          "mountedTreeSha256": "d0c162d4a4c80f94e73fef40f0ed2978f3d7a48201b0e73ffe4980268c9a5af6",
+          "mountedSymlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+          "equalsStagedApp": true,
+          "fileListEqualsStaged": true,
+          "symlinkListEqualsStaged": true,
+          "hostBinaryIdentical": true,
+          "launcherIdentical": true,
+          "packageInfoIdentical": true,
+          "nodeIdentical": true,
+          "attachMs": 298,
+          "detachMs": 224,
+          "attachExit": 0,
+          "detachExit": 0,
+          "detachedCleanly": true,
+          "remainingEntriesInMountDir": 0,
+          "note": "Attach/detach exit 0; mount dirs empty afterwards; no temp image remains attached. Attach/detach times measured with perl Time::HiRes in the shell (see timings)."
+        }
+      },
+      "manifest": {
+        "file": "package-manifest.json",
+        "size": 322818,
+        "sha256": "e985c599d18940764d69c906759c36803085b731b491d790a1e26ad1f4541432",
+        "generatedAt": "2026-12-22T12:00:18.188Z",
+        "verification": {
+          "plistLint": true,
+          "codesignVerified": true,
+          "bundleId": "com.shall.controlcenter.personal",
+          "noPersonalData": true,
+          "structureMissing": [],
+          "dmgHdiutilVerify": true,
+          "dmgAttachCheck": true
+        },
+        "source": {
+          "commit": "405121d8381e1058a27b572a03db1c15520b851c",
+          "branch": "swarm/v64-final-dmg15",
+          "trackedDirty": false
+        },
+        "signing": {
+          "mode": "ad-hoc",
+          "developerId": false,
+          "notarized": false
+        },
+        "stagingOnly": true,
+        "inputs": {
+          "hostSourceSha256": "67f96c79d200e6a8069f0bd9d2429636a6559e1dbf7cd0373718961fb4d3be1f",
+          "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+          "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+          "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+          "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+          "packageInfoSha256": "7cd89ed3c07f1d55d66a51f783d5f9c3c8fa97ba0087fad3b9cd92a72c1a5679"
+        },
+        "manifestDerivedTreeSha256EqualsDisk": true
+      },
+      "packageInfo": {
+        "schema": 1,
+        "product": "Shall Control Center",
+        "channel": "stable",
+        "appName": "Shall Control Center",
+        "bundleId": "com.shall.controlcenter.personal",
+        "version": "3.1.0",
+        "build": "301",
+        "profileName": "shall-control-center",
+        "port": 3995,
+        "sourceCommit": "405121d8381e1058a27b572a03db1c15520b851c",
+        "sourceBranch": "swarm/v64-final-dmg15",
+        "sourceTrackedDirty": false,
+        "bundledNodeVersion": "v24.15.0",
+        "bundledNodePlatform": "darwin arm64",
+        "staging": true,
+        "signing": "ad-hoc",
+        "notarized": false,
+        "developerId": false
+      },
+      "infoPlist": {
+        "CFBundleName": "Shall Control Center",
+        "NSHumanReadableCopyright": "Personal local workspace. Private use only.",
+        "ShallChannel": "stable",
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleVersion": "301",
+        "NSPrincipalClass": "NSApplication",
+        "CFBundlePackageType": "APPL",
+        "CFBundleIconFile": "Shall.icns",
+        "CFBundleShortVersionString": "3.1.0",
+        "ShallDefaultPort": 3995,
+        "NSHighResolutionCapable": true,
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSExceptionDomains": {
+            "127.0.0.1": {
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSIncludesSubdomains": false
+            },
+            "localhost": {
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSIncludesSubdomains": false
+            }
+          }
+        },
+        "CFBundleInfoDictionaryVersion": "6.0",
+        "ShallBundledNodeVersion": "v24.15.0",
+        "CFBundleExecutable": "Shall",
+        "ShallProfileName": "shall-control-center",
+        "CFBundleIdentifier": "com.shall.controlcenter.personal",
+        "LSApplicationCategoryType": "public.app-category.developer-tools",
+        "LSMinimumSystemVersion": "13.0",
+        "CFBundleDisplayName": "Shall Control Center",
+        "LSUIElement": false
+      },
+      "structure": {
+        "requiredEntries": 20,
+        "requiredEntriesAllPresentOnDisk": true,
+        "requiredEntriesMissing": [],
+        "plistLint": true,
+        "codesignVerified": true,
+        "noPersonalData": true,
+        "verificationFlagsAllTrue": true,
+        "hasPrebakedRuntimeConfig": false,
+        "hasWorkspaceTests": false,
+        "hasBundledHono": true,
+        "hasBundledHonoPackageFiles": true,
+        "shallStoreWorkspaceSymlink": true,
+        "migrationSqlCount": 66,
+        "migrationHead": "0066_v64_template_ownership.sql",
+        "migrationHeadPath": "Contents/Resources/runtime/packages/shall-store/migrations/0066_v64_template_ownership.sql",
+        "repoMigrationSqlCount": 66,
+        "repoMigrationHead": "0066_v64_template_ownership.sql",
+        "migrationsMatchRepoCount": true,
+        "migrationsMatchRepoList": true,
+        "workspaceShallSymlinkCount": 28,
+        "workspaceShallSymlinkSample": [
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/local-runtime",
+            "target": "../../apps/local-runtime"
+          },
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/remote-relay",
+            "target": "../../apps/remote-relay"
+          },
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/shall-agents",
+            "target": "../../packages/shall-agents"
+          },
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/shall-artifacts",
+            "target": "../../packages/shall-artifacts"
+          }
+        ],
+        "vendorCezarFiles": 0,
+        "payloadScan": {
+          "forbiddenPathMatches": [],
+          "contentNeedles": [
+            "/Users/shall",
+            "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-199-final-dmg15"
+          ],
+          "contentHits": [],
+          "fullBinaryGrepHits": 0,
+          "fullBinaryGrepNote": "grep -a -r -l over every staged file (including the ~241 MB node binary) for /Users/shall and the worktree path returned 0 files per channel.",
+          "hasDbFiles": false,
+          "hasEnvFiles": false,
+          "hasRuntimeConfigFiles": false,
+          "symlinksEscapeOrDangling": [],
+          "forbiddenPathPatterns": [
+            "/(^|\\/)runtime-config$/",
+            "/(^|\\/)cli-profile-config$/",
+            "/(^|\\/)brand\\.json$/",
+            "/(^|\\/)\\.env(\\..*)?$/",
+            "/\\.sqlite\\d?$/",
+            "/\\.db(-wal|-shm)?$/",
+            "/\\.pem$/",
+            "/\\.key$/",
+            "/(^|\\/)id_(rsa|ed25519|ecdsa)(\\.pub)?$/",
+            "/(^|\\/)\\.git(\\/|$)/",
+            "/^Contents\\/Resources\\/runtime\\/(apps|packages)\\/.*\\/(test|tests)\\//"
+          ],
+          "traversalEntries": []
+        }
+      },
+      "node": {
+        "version": "v24.15.0",
+        "platform": "darwin arm64",
+        "binaryArchitectures": [
+          "x86_64",
+          "arm64"
+        ],
+        "fileSha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+        "executedArch": "arm64",
+        "executedCommandResults": "v24.15.0; platform=darwin arch=arm64"
+      },
+      "binaries": {
+        "shallHostSha256": "e516c6c5fc2c874c7c6338133d1afe15230c7b110d10c9b68f0d1dda49416de0",
+        "launcherSha256": "5f17817be73abb8993ff08b3d479e280ffc605c224ee7d431eb336e93631a8df",
+        "shallHostFormat": "Mach-O thin (arm64)",
+        "nodeFormat": "Mach-O universal (x86_64 arm64)",
+        "packageInfoSha256": "7cd89ed3c07f1d55d66a51f783d5f9c3c8fa97ba0087fad3b9cd92a72c1a5679"
+      },
+      "codesign": {
+        "app": {
+          "identifier": "com.shall.controlcenter.personal",
+          "format": "app bundle with generic",
+          "codeDirectoryFlags": "0x2(adhoc)",
+          "signature": "adhoc",
+          "teamIdentifier": "not set",
+          "cdhash": "f9789b6725077bc6fc46fec63fb2acf1832c6279",
+          "infoPlistEntries": 21,
+          "sealedResourcesFiles": 1474
+        },
+        "appDeepStrictVerify": {
+          "exitCode": 0,
+          "ok": true,
+          "output": "<TEMP_BASE>/stable/Shall Control Center.app: valid on disk\n<TEMP_BASE>/stable/Shall Control Center.app: satisfies its Designated Requirement"
+        },
+        "host": {
+          "identifier": "ShallHost-55554944e6855c7bcb59330abb7dc319c9efe459",
+          "format": "Mach-O thin (arm64)",
+          "codeDirectoryFlags": "0x2(adhoc)",
+          "signature": "adhoc",
+          "teamIdentifier": "not set",
+          "cdhash": "4e4c5094f8dee21a73c5013bb2a2890f704e1866"
+        },
+        "node": {
+          "identifier": "node-55554944fa952850f02536458f4c277d1e167fd6",
+          "format": "Mach-O universal (x86_64 arm64)",
+          "codeDirectoryFlags": "0x2(adhoc)",
+          "signature": "adhoc",
+          "teamIdentifier": "not set",
+          "cdhash": "5bcdbde677e318430518de137234696773e1ca83"
+        },
+        "entitlements": "none emitted (codesign -d --entitlements printed only the Executable line plus a deprecation warning for the \":\" path syntax)",
+        "dmg": {
+          "signed": false,
+          "codesignVerifyExit": 1,
+          "detail": "<TEMP_BASE>/stable/Shall-Control-Center-3.1.0.dmg: code object is not signed at all"
+        },
+        "signedBy": "ad-hoc",
+        "developerId": false,
+        "notarized": false
+      },
+      "launcherProbe": {
+        "description": "Built launcher invoked with throwaway HOME under the temp base; --print-config and --check-config only; no window, no runtime, owner profile untouched.",
+        "tempHome": "$TEMP_BASE/probe-home-stable",
+        "printConfigExit": 0,
+        "printedConfigPathEqualsExpected": true,
+        "configPathRelativeToHome": "Library/Application Support/shall-control-center/runtime-config",
+        "runtimeConfigMode": "0600",
+        "cliProfileConfigMode": "0600",
+        "profileDirMode": "0700",
+        "runtimeConfigTextForEvidence": "# runtime profile for Shall Control Center (stable) - generated by the app launcher\nSHALL_ROOT='<TEMP_BASE>/stable/Shall Control Center.app/Contents/Resources/runtime'\nSHALL_NODE_BIN='<TEMP_BASE>/stable/Shall Control Center.app/Contents/Helpers/node'\nSHALL_PORT='3995'\nSHALL_STATE_DIR='<TEMP_BASE>/probe-home-stable/Library/Application Support/shall-control-center'\n",
+        "checkConfigExit": 0,
+        "checkConfigStdout": "configuration ok\nport=3995\nroot=<TEMP_BASE>/stable/Shall Control Center.app/Contents/Resources/runtime\nlog=<TEMP_BASE>/probe-home-stable/Library/Application Support/shall-control-center/logs/local-runtime.log\n",
+        "cliProfileConfigWritten": true,
+        "stderrBytes": {
+          "printConfig": 0,
+          "checkConfig": 0
+        }
+      },
+      "manifestVerify": {
+        "exitCode": 0,
+        "ok": true,
+        "durationMs": 887,
+        "raw": "{\"ok\":true,\"manifest\":\"<TEMP_BASE>/stable/package-manifest.json\",\"appFiles\":1450,\"symlinks\":30,\"totalBytes\":269432922,\"plistLint\":true,\"codesignVerified\":true,\"dmg\":{\"file\":\"Shall-Control-Center-3.1.0.dmg\",\"size\":106569313,\"sha256\":\"44de00f11dd0552d693d17debc1ea80a645a6506cf05f764109da3bc8d7e9a81\"}}"
+      },
+      "spctl": {
+        "exitCode": 3,
+        "result": "rejected",
+        "raw": "<TEMP_BASE>/stable/Shall Control Center.app: rejected"
+      }
+    },
+    "development": {
+      "channel": "development",
+      "outputDir": "$TEMP_BASE/development",
+      "app": {
+        "directory": "Shall Control Center Dev.app",
+        "fileName": "Shall Control Center Dev.app",
+        "appName": "Shall Control Center Dev",
+        "bundleId": "com.shall.controlcenter.dev",
+        "version": "3.1.0",
+        "build": "301",
+        "channel": "development",
+        "profileName": "shall-control-center-dev",
+        "defaultPort": 3996,
+        "fileCount": 1450,
+        "symlinkCount": 30,
+        "totalBytes": 269432962,
+        "treeSha256": "119a9ff1a19915b4574f4ce3ad531950d9d72b300639857079a13e750076c315",
+        "symlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+        "digestDefinition": "treeSha256 = sha256 over the independent walk's file lines \"<fileSha256>  <path relative to .app root>\\n\" in the walk order (same walker order as the manifest); symlinksSha256 = sha256 over lines \"<linkPath> -> <target>\\n\". An independent walk of the staged app produced exactly the manifest file/symlink lists.",
+        "manifestFileListMatchesIndependentWalk": true,
+        "manifestSymlinkListMatchesIndependentWalk": true,
+        "manifestDerivedTreeSha256EqualsDisk": true,
+        "independentMigrationSqlCount": 66,
+        "workspaceShallSymlinkCount": 28
+      },
+      "dmg": {
+        "file": "Shall-Control-Center-Dev-3.1.0.dmg",
+        "size": 106571786,
+        "sha256": "b47a101f595833ae75c5223e6a5fdef7e1d9b87c0dd58f97ef7b415efde8a8dd",
+        "format": "UDZO",
+        "formatDescription": "UDIF read-only compressed (zlib)",
+        "hdiutilVerify": true,
+        "attachCheck": {
+          "readOnly": true,
+          "mountedAt": "<TEMP_BASE>/attach-development",
+          "rootEntries": [
+            "Applications -> /Applications",
+            "Shall Control Center Dev.app"
+          ],
+          "applicationsSymlinkTarget": "/Applications",
+          "applicationsSymlinkExact": true,
+          "mountedBundleId": "com.shall.controlcenter.dev",
+          "mountedDisplayName": "Shall Control Center Dev",
+          "mountedChannel": "development",
+          "mountedFileCount": 1450,
+          "mountedSymlinkCount": 30,
+          "mountedTotalBytes": 269432962,
+          "mountedTreeSha256": "119a9ff1a19915b4574f4ce3ad531950d9d72b300639857079a13e750076c315",
+          "mountedSymlinksSha256": "2014bf518c857db335c0797b4a351359ab0507a234c980b527ff034f1d839547",
+          "equalsStagedApp": true,
+          "fileListEqualsStaged": true,
+          "symlinkListEqualsStaged": true,
+          "hostBinaryIdentical": true,
+          "launcherIdentical": true,
+          "packageInfoIdentical": true,
+          "nodeIdentical": true,
+          "attachMs": 306,
+          "detachMs": 172,
+          "attachExit": 0,
+          "detachExit": 0,
+          "detachedCleanly": true,
+          "remainingEntriesInMountDir": 0,
+          "note": "Attach/detach exit 0; mount dirs empty afterwards; no temp image remains attached. Attach/detach times measured with perl Time::HiRes in the shell (see timings)."
+        }
+      },
+      "manifest": {
+        "file": "package-manifest.json",
+        "size": 322829,
+        "sha256": "50e26376d5192ed432e913268c0666307af58b8f48b66a1ec9b79e063a673028",
+        "generatedAt": "2026-12-22T12:01:00.068Z",
+        "verification": {
+          "plistLint": true,
+          "codesignVerified": true,
+          "bundleId": "com.shall.controlcenter.dev",
+          "noPersonalData": true,
+          "structureMissing": [],
+          "dmgHdiutilVerify": true,
+          "dmgAttachCheck": true
+        },
+        "source": {
+          "commit": "405121d8381e1058a27b572a03db1c15520b851c",
+          "branch": "swarm/v64-final-dmg15",
+          "trackedDirty": false
+        },
+        "signing": {
+          "mode": "ad-hoc",
+          "developerId": false,
+          "notarized": false
+        },
+        "stagingOnly": true,
+        "inputs": {
+          "hostSourceSha256": "67f96c79d200e6a8069f0bd9d2429636a6559e1dbf7cd0373718961fb4d3be1f",
+          "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+          "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+          "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+          "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+          "packageInfoSha256": "6d8dfe2f61b0032d3046beff57d2238cbe02c76833d0ef042b2abe27af209cde"
+        },
+        "manifestDerivedTreeSha256EqualsDisk": true
+      },
+      "packageInfo": {
+        "schema": 1,
+        "product": "Shall Control Center",
+        "channel": "development",
+        "appName": "Shall Control Center Dev",
+        "bundleId": "com.shall.controlcenter.dev",
+        "version": "3.1.0",
+        "build": "301",
+        "profileName": "shall-control-center-dev",
+        "port": 3996,
+        "sourceCommit": "405121d8381e1058a27b572a03db1c15520b851c",
+        "sourceBranch": "swarm/v64-final-dmg15",
+        "sourceTrackedDirty": false,
+        "bundledNodeVersion": "v24.15.0",
+        "bundledNodePlatform": "darwin arm64",
+        "staging": true,
+        "signing": "ad-hoc",
+        "notarized": false,
+        "developerId": false
+      },
+      "infoPlist": {
+        "CFBundleName": "Shall Control Center Dev",
+        "NSHumanReadableCopyright": "Personal local workspace. Private use only.",
+        "ShallChannel": "development",
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleVersion": "301",
+        "NSPrincipalClass": "NSApplication",
+        "CFBundlePackageType": "APPL",
+        "CFBundleIconFile": "Shall.icns",
+        "CFBundleShortVersionString": "3.1.0",
+        "ShallDefaultPort": 3996,
+        "NSHighResolutionCapable": true,
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSExceptionDomains": {
+            "127.0.0.1": {
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSIncludesSubdomains": false
+            },
+            "localhost": {
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSIncludesSubdomains": false
+            }
+          }
+        },
+        "CFBundleInfoDictionaryVersion": "6.0",
+        "ShallBundledNodeVersion": "v24.15.0",
+        "CFBundleExecutable": "Shall",
+        "ShallProfileName": "shall-control-center-dev",
+        "CFBundleIdentifier": "com.shall.controlcenter.dev",
+        "LSApplicationCategoryType": "public.app-category.developer-tools",
+        "LSMinimumSystemVersion": "13.0",
+        "CFBundleDisplayName": "Shall Control Center Dev",
+        "LSUIElement": false
+      },
+      "structure": {
+        "requiredEntries": 20,
+        "requiredEntriesAllPresentOnDisk": true,
+        "requiredEntriesMissing": [],
+        "plistLint": true,
+        "codesignVerified": true,
+        "noPersonalData": true,
+        "verificationFlagsAllTrue": true,
+        "hasPrebakedRuntimeConfig": false,
+        "hasWorkspaceTests": false,
+        "hasBundledHono": true,
+        "hasBundledHonoPackageFiles": true,
+        "shallStoreWorkspaceSymlink": true,
+        "migrationSqlCount": 66,
+        "migrationHead": "0066_v64_template_ownership.sql",
+        "migrationHeadPath": "Contents/Resources/runtime/packages/shall-store/migrations/0066_v64_template_ownership.sql",
+        "repoMigrationSqlCount": 66,
+        "repoMigrationHead": "0066_v64_template_ownership.sql",
+        "migrationsMatchRepoCount": true,
+        "migrationsMatchRepoList": true,
+        "workspaceShallSymlinkCount": 28,
+        "workspaceShallSymlinkSample": [
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/local-runtime",
+            "target": "../../apps/local-runtime"
+          },
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/remote-relay",
+            "target": "../../apps/remote-relay"
+          },
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/shall-agents",
+            "target": "../../packages/shall-agents"
+          },
+          {
+            "path": "Contents/Resources/runtime/node_modules/@shall/shall-artifacts",
+            "target": "../../packages/shall-artifacts"
+          }
+        ],
+        "vendorCezarFiles": 0,
+        "payloadScan": {
+          "forbiddenPathMatches": [],
+          "contentNeedles": [
+            "/Users/shall",
+            "/Users/shall/Documents/Peraonal/Work/ShallControlCenter/.worktrees/worker-199-final-dmg15"
+          ],
+          "contentHits": [],
+          "fullBinaryGrepHits": 0,
+          "fullBinaryGrepNote": "grep -a -r -l over every staged file (including the ~241 MB node binary) for /Users/shall and the worktree path returned 0 files per channel.",
+          "hasDbFiles": false,
+          "hasEnvFiles": false,
+          "hasRuntimeConfigFiles": false,
+          "symlinksEscapeOrDangling": [],
+          "forbiddenPathPatterns": [
+            "/(^|\\/)runtime-config$/",
+            "/(^|\\/)cli-profile-config$/",
+            "/(^|\\/)brand\\.json$/",
+            "/(^|\\/)\\.env(\\..*)?$/",
+            "/\\.sqlite\\d?$/",
+            "/\\.db(-wal|-shm)?$/",
+            "/\\.pem$/",
+            "/\\.key$/",
+            "/(^|\\/)id_(rsa|ed25519|ecdsa)(\\.pub)?$/",
+            "/(^|\\/)\\.git(\\/|$)/",
+            "/^Contents\\/Resources\\/runtime\\/(apps|packages)\\/.*\\/(test|tests)\\//"
+          ],
+          "traversalEntries": []
+        }
+      },
+      "node": {
+        "version": "v24.15.0",
+        "platform": "darwin arm64",
+        "binaryArchitectures": [
+          "x86_64",
+          "arm64"
+        ],
+        "fileSha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+        "executedArch": "arm64",
+        "executedCommandResults": "v24.15.0; platform=darwin arch=arm64"
+      },
+      "binaries": {
+        "shallHostSha256": "e5ef31af840063b85f273da0c2e0679613990e5301cbda0ef2c76f1594785c42",
+        "launcherSha256": "5e75aff089d124c15e489fa6dc930cc0143dbac3d7355fadbf9db6bca5285cac",
+        "shallHostFormat": "Mach-O thin (arm64)",
+        "nodeFormat": "Mach-O universal (x86_64 arm64)",
+        "packageInfoSha256": "6d8dfe2f61b0032d3046beff57d2238cbe02c76833d0ef042b2abe27af209cde"
+      },
+      "codesign": {
+        "app": {
+          "identifier": "com.shall.controlcenter.dev",
+          "format": "app bundle with generic",
+          "codeDirectoryFlags": "0x2(adhoc)",
+          "signature": "adhoc",
+          "teamIdentifier": "not set",
+          "cdhash": "9755151f4cb4c6d49f3e620eba0dbce973b84e92",
+          "infoPlistEntries": 21,
+          "sealedResourcesFiles": 1474
+        },
+        "appDeepStrictVerify": {
+          "exitCode": 0,
+          "ok": true,
+          "output": "<TEMP_BASE>/development/Shall Control Center Dev.app: valid on disk\n<TEMP_BASE>/development/Shall Control Center Dev.app: satisfies its Designated Requirement"
+        },
+        "host": {
+          "identifier": "ShallHost-555549444c3a997fd0f7368cab6148b28fc6bde7",
+          "format": "Mach-O thin (arm64)",
+          "codeDirectoryFlags": "0x2(adhoc)",
+          "signature": "adhoc",
+          "teamIdentifier": "not set",
+          "cdhash": "f50a1017ec46fcbc7763190d4fd6d1d437022319"
+        },
+        "node": {
+          "identifier": "node-55554944fa952850f02536458f4c277d1e167fd6",
+          "format": "Mach-O universal (x86_64 arm64)",
+          "codeDirectoryFlags": "0x2(adhoc)",
+          "signature": "adhoc",
+          "teamIdentifier": "not set",
+          "cdhash": "5bcdbde677e318430518de137234696773e1ca83"
+        },
+        "entitlements": "none emitted (codesign -d --entitlements printed only the Executable line plus a deprecation warning for the \":\" path syntax)",
+        "dmg": {
+          "signed": false,
+          "codesignVerifyExit": 1,
+          "detail": "<TEMP_BASE>/development/Shall-Control-Center-Dev-3.1.0.dmg: code object is not signed at all"
+        },
+        "signedBy": "ad-hoc",
+        "developerId": false,
+        "notarized": false
+      },
+      "launcherProbe": {
+        "description": "Built launcher invoked with throwaway HOME under the temp base; --print-config and --check-config only; no window, no runtime, owner profile untouched.",
+        "tempHome": "$TEMP_BASE/probe-home-development",
+        "printConfigExit": 0,
+        "printedConfigPathEqualsExpected": true,
+        "configPathRelativeToHome": "Library/Application Support/shall-control-center-dev/runtime-config",
+        "runtimeConfigMode": "0600",
+        "cliProfileConfigMode": "0600",
+        "profileDirMode": "0700",
+        "runtimeConfigTextForEvidence": "# runtime profile for Shall Control Center Dev (development) - generated by the app launcher\nSHALL_ROOT='<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/Resources/runtime'\nSHALL_NODE_BIN='<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/Helpers/node'\nSHALL_PORT='3996'\nSHALL_STATE_DIR='<TEMP_BASE>/probe-home-development/Library/Application Support/shall-control-center-dev'\n",
+        "checkConfigExit": 0,
+        "checkConfigStdout": "configuration ok\nport=3996\nroot=<TEMP_BASE>/development/Shall Control Center Dev.app/Contents/Resources/runtime\nlog=<TEMP_BASE>/probe-home-development/Library/Application Support/shall-control-center-dev/logs/local-runtime.log\n",
+        "cliProfileConfigWritten": true,
+        "stderrBytes": {
+          "printConfig": 0,
+          "checkConfig": 0
+        }
+      },
+      "manifestVerify": {
+        "exitCode": 0,
+        "ok": true,
+        "durationMs": 525,
+        "raw": "{\"ok\":true,\"manifest\":\"<TEMP_BASE>/development/package-manifest.json\",\"appFiles\":1450,\"symlinks\":30,\"totalBytes\":269432962,\"plistLint\":true,\"codesignVerified\":true,\"dmg\":{\"file\":\"Shall-Control-Center-Dev-3.1.0.dmg\",\"size\":106571786,\"sha256\":\"b47a101f595833ae75c5223e6a5fdef7e1d9b87c0dd58f97ef7b415efde8a8dd\"}}"
+      },
+      "spctl": {
+        "exitCode": 3,
+        "result": "rejected",
+        "raw": "<TEMP_BASE>/development/Shall Control Center Dev.app: rejected"
+      }
+    }
+  },
+  "shared": {
+    "node": {
+      "version": "v24.15.0",
+      "platform": "darwin arm64",
+      "fileArchitectures": [
+        "x86_64",
+        "arm64"
+      ],
+      "fileSha256": "ee9769a4925b98eeedb8b971d6d20a366ef4dc4a6b650c1cc4251a8ed1098ce8",
+      "executedArch": "arm64",
+      "executedCommandResults": "v24.15.0; platform=darwin arch=arm64"
+    },
+    "inputs": {
+      "hostSourceSha256": "67f96c79d200e6a8069f0bd9d2429636a6559e1dbf7cd0373718961fb4d3be1f",
+      "hostBuildScriptSha256": "fe601927ad031e17444651a78abf0e6e0e5125221dd7973383e555b1d0033108",
+      "packageScriptSha256": "2cd30aafb9a333bd8f0cde13438dea9a6039f03164caf25ece404e4b6ceb7756",
+      "helpersSha256": "0b25866c59d8ae1c3c92051fadf373841347b00764bd842aea36d0754d88d69d",
+      "packageLockSha256": "1eeb40ac8eb8390529087685dc8f22eb42b513132a64f1d6a1bfc36d3992eaa8",
+      "packageInfoSha256Stable": "7cd89ed3c07f1d55d66a51f783d5f9c3c8fa97ba0087fad3b9cd92a72c1a5679",
+      "packageInfoSha256Development": "6d8dfe2f61b0032d3046beff57d2238cbe02c76833d0ef042b2abe27af209cde"
+    },
+    "versions": {
+      "version": "3.1.0",
+      "build": "301"
+    },
+    "signingSummary": "outer app + nested ShallHost + nested node all ad-hoc (CodeDirectory flags=0x2(adhoc), TeamIdentifier=not set); outer Identifier equals each channel bundle id; DMG itself unsigned. No Developer ID, no notarization, no entitlements emitted.",
+    "plistSummary": "Both Info.plists lint clean (21 keys each); CFBundleExecutable=Shall; CFBundleShortVersionString=3.1.0; CFBundleVersion=301; LSMinimumSystemVersion=13.0; NSHighResolutionCapable=true; LSUIElement=false; NSPrincipalClass=NSApplication; NSAppTransportSecurity allows local networking and 127.0.0.1/localhost insecure HTTP exceptions; ShallChannel/ShallProfileName/ShallDefaultPort/ShallBundledNodeVersion differ per channel as recorded in each infoPlist.",
+    "structureSummary": "Both apps: 1450 files, 30 symlinks, 66 migration SQL files (equals repo count), 28 @shall/* workspace symlinks, bundled hono + @hono/node-server package files and @shall/shall-store symlink, Arabic font, brand assets, game reference dist; structureMissing []; no workspace tests; no pre-baked runtime-config/cli-profile-config inside bundle; no .env/.sqlite/.db/.pem/.key files; independent content scan for /Users/shall or the worktree path found 0 hits; full grep -a over every staged file also 0 hits; vendor/cezar 0 files."
+  },
+  "ownerRuntimeIsolation": {
+    "port": 3995,
+    "method": "No build, verify, probe or test in this workstream connected to port 3995 or 3996 or wrote either owner profile. Listeners observed read-only with lsof -nP -iTCP:<port> -sTCP:LISTEN immediately before the builds and after tests.",
+    "firstObservedAt": "2026-12-22T11:59:41Z (read-only lsof run after creating the temp base, before both builds)",
+    "lastObservedAt": "2026-12-22T12:03:13Z (read-only lsof run after all tests)",
+    "listenerPidBefore": 59006,
+    "listenerPidAfter": 59006,
+    "listenerAddress": "127.0.0.1:3995",
+    "listenerProcess": "node",
+    "developmentListener": {
+      "port": 3996,
+      "pidBefore": 59123,
+      "pidAfter": 59123,
+      "address": "127.0.0.1:3996",
+      "process": "node",
+      "unchanged": true
+    },
+    "unchanged": true,
+    "ownerProfileWritten": false,
+    "postChecks": "ts=2026-12-22T12:03:13Z\n--- hdiutil info entries matching temp base ---\n(none)\n--- processes matching temp base ---\n(none)\n--- attach-stable entries ---\n0\n--- attach-development entries ---\n0\n--- /Applications Shall entries ---\n(none)\n--- tmpbuild leftovers ---\nnode-compile-cache\n---- worktree status ----\n---- worktree head ----\n405121d8381e1058a27b572a03db1c15520b851c",
+    "note": "Default builds bake the stable default port 3995 into plist/launcher metadata only; runtime-config files were generated solely under throwaway HOME directories in the temp base (probe-home-stable / probe-home-development). v64-package.test.js starts only a packaged Development runtime on an isolated free port under its own temp HOME. No temp app process remains running, no temp DMG mounted; /Applications has no Shall entry."
+  },
+  "spctlAssessment": {
+    "path": "/usr/sbin/spctl",
+    "appExitCode": 3,
+    "appResult": "rejected",
+    "developmentAppExitCode": 3,
+    "developmentAppResult": "rejected",
+    "informationalOnly": true,
+    "interpretation": "Expected for an ad-hoc, non-notarized staging build; recorded as a limit, not as a pass criterion. No Gatekeeper distribution claim is made."
+  },
+  "tests": [
+    {
+      "command": "node --test apps/local-runtime/test/v64-package.test.js",
+      "exitCode": 0,
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 64047.382833,
+      "wallMs": 64137,
+      "notes": "All default tests ran, including macOS e2e: Development app+DMG build, start via bundled Node on an isolated free port, health, stop; Stable staging app build (--no-dmg) without starting anything. Run under the shell default TMPDIR."
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v64-stable-package-cold.test.js",
+      "exitCode": 0,
+      "tests": 2,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 1,
+      "todo": 0,
+      "durationMs": 52.397792,
+      "wallMs": 92,
+      "notes": "Default run: launcher HOME/CFFIXED_USER_HOME contract passed; real GUI cold-launch test skipped by design (opt-in SHALL_V64_COLD_GUI=1)."
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v64-channel-isolation.test.js",
+      "exitCode": 0,
+      "tests": 3,
+      "pass": 2,
+      "fail": 0,
+      "skipped": 1,
+      "todo": 0,
+      "durationMs": 50.462458,
+      "wallMs": 91,
+      "notes": "Default run: launcher channel-isolation contract and owner-log leak check passed; real two-GUI-app isolation test skipped by design (opt-in SHALL_V64_CHANNEL_ISOLATION=1)."
+    },
+    {
+      "command": "node --test apps/local-runtime/test/v63-installer.test.js apps/local-runtime/test/v63-native-host-static.test.js apps/local-runtime/test/v63-runtime-profile.test.js",
+      "exitCode": 0,
+      "tests": 23,
+      "pass": 23,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 5493.812458,
+      "wallMs": 5533,
+      "notes": "Existing v63 installer/native-host-static/runtime-profile regression suites; no regression."
+    }
+  ],
+  "testTotals": {
+    "tests": 34,
+    "pass": 32,
+    "fail": 0,
+    "skipped": 2,
+    "todo": 0,
+    "wallMs": 69853,
+    "sumRunnerDurationMs": 69644.055541
+  },
+  "additionalChangedScopeTests": [
+    {
+      "command": "node --test apps/local-runtime/test/v64-multiwindow.test.js",
+      "exitCode": 0,
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 1224.391125,
+      "wallMs": 1262,
+      "notes": "Default (non-opt-in) w197 native multi-window Swift host suite: source contracts for one NSWindow/WKWebView factory, explicit New Window / Open Project in New Window, per-window title/toolbar/frame autosave, close isolation, unchanged single host/runtime/lifecycle, handoff honesty; includes swiftc typecheck of ShallHost.swift for macOS 13+. No live GUI was exercised. 8 tests pass, 0 skipped."
+    }
+  ],
+  "additionalChangedScopeTotals": {
+    "tests": 8,
+    "pass": 8,
+    "fail": 0,
+    "skipped": 0,
+    "todo": 0,
+    "wallMs": 1262,
+    "sumRunnerDurationMs": 1224.391125
+  },
+  "testAttempts": [],
+  "limits": [
+    "Ad-hoc signed staging apps only: no Developer ID, no notarization, no Gatekeeper distribution claim. /usr/sbin/spctl --assess --type execute returned exit 3 (rejected) for both apps — expected and recorded as a limit.",
+    "macOS 27.0.1 (26A434) arm64 only. Bundled Node is universal (x86_64 + arm64, sha256 ee9769a4…1098ce8) but only the arm64 slice was executed for this report.",
+    "No GUI window launch/smoke of these final packaged apps was performed in this workstream. Build self-check and this report ran Shall --check-config only (no window, no runtime). Default v64-package.test.js e2e started a separately built Development runtime via bundled Node CLI in a temp HOME/free port and passed; the opt-in GUI suites were skipped by design. Prior GUI evidence for other builds (v64-stable-package-cold-2026-12-21.json / v64-channel-isolation-2026-12-21.json) is not re-proven here. No live GUI verification of the exact w197 multi-window artifacts is claimed.",
+    "No owner 3995/3996 connection/write and no owner profile write. The owner listeners (3995 pid 59006, 3996 pid 59123) were only observed read-only and were unchanged before/after.",
+    "vendor/cezar is an uninitialized empty submodule and is not bundled (0 files); Cezar cockpit features and git-worktree operations inside the packaged runtime remain unavailable as documented previously.",
+    "DMG bytes are not claimed bit-reproducible across runs (hdiutil UUID/timestamps); this report records one build per channel. Size deltas vs final-dmg14: Stable +4795176 bytes, Development +4799673 bytes while staged apps grew +48480 bytes each; hdiutil imageinfo compressed-in-use moved 94840718 -> 94857585 (Stable) and 94832130 -> 94858720 (Development), wasted 6908426 -> 11686498 / 6914990 -> 11687415; hdiutil verify passes and each mounted app tree equals its staged app exactly (no added payload). Recorded as hdiutil chunking/compression variance, not a packaging defect.",
+    "The DMG is not code-signed (codesign --verify reports \"code object is not signed at all\"); only the app bundle and its nested binaries are ad-hoc signed. hdiutil verify and read-only attach checks passed.",
+    "Build used host npm 11.12.1 (npm ci --omit=dev --ignore-scripts --no-audit --no-fund) and host Node v24.15.0 from /usr/local/bin; install scripts were not executed. Network/npm cache availability is assumed as provided.",
+    "No app binaries, DMGs or manifests are committed. Temp outputs are kept under the recorded temp base and may disappear.",
+    "Scope limited to the two new evidence/handoff files; scripts/package-macos-dmg.sh, scripts/v64-package-helpers.mjs, the native host build script and package-lock are unchanged (hash-identical to final-dmg14 at c3dc762). Only packaging/macos/native/ShallHost.swift changed (sha256 c5aede119fb07c45b226686a3b6107a76334238896b830441996513711cb4316 -> 67f96c79d200e6a8069f0bd9d2429636a6559e1dbf7cd0373718961fb4d3be1f), from the merged w197 multi-window host. Compared with final-dmg14: 0 added files, 0 removed, 5 changed per channel (ShallHost, PACKAGE-NOTICE.md, package-info.json, CodeDirectory, CodeResources), +48480 bytes per channel; migrations 66 -> 66 with head 0066_v64_template_ownership.sql unchanged. The w193 opt-in real-model test/evidence/docs landed in source between the two bases but changed no packaged app runtime content and its live real-Ollama suite was not rerun here.",
+    "Default package suites ran on the first attempt with the shell default TMPDIR: 34 tests, 32 pass, 0 fail, 2 skipped (opt-in GUI only). No testAttempts retry was needed for this report.",
+    "Additional changed-scope tests for the w197 Swift multi-window host delta (not counted in testTotals) run after the default set: 8 tests, 8 pass, 0 fail, 0 skipped (v64-multiwindow source contracts + swiftc typecheck of ShallHost.swift); all exit 0 on first run. No live GUI was exercised by these tests.",
+    "Prior report v64-final-dmg14 at c3dc762 is retained as history; this report reflects current main 405121d and supersedes it. Delta vs final-dmg14: 0 added files, 0 removed, 5 changed per channel, +48480 bytes; migration count 66 -> 66, head 0066_v64_template_ownership.sql -> 0066_v64_template_ownership.sql. Source includes w193 test/evidence/docs and the w197 Swift multi-window host implementation."
+  ],
+  "defectsFound": [],
+  "defectsFixed": [],
+  "packageScriptsChanged": false,
+  "tempBaseKept": "/private/var/folders/67/k4p77dcj4497bvd3lpjklvx40000gn/T/shall-v64-final-dmg15-2026-12-22.8sk1KA"
+}
