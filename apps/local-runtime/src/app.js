@@ -34,6 +34,7 @@ import { createHostResourceFacts } from './hostResourceFacts.js';
 import { createV7Runtime, V7RuntimeError } from './v7Runtime.js';
 import { createV7ContextBackup } from './v7ContextBackup.js';
 import { createV7Orchestration, v7OrchestrationErrorStatus } from './v7Orchestration.js';
+import { createV7RemoteRuntime, V7RemoteRuntimeError } from './v7RemoteRuntime.js';
 import { createModelReleaseAdapter, parseModelReleaseAllowList } from './modelReleaseAdapter.js';
 import { createModelMarketplace, ModelMarketplaceError } from './modelMarketplace.js';
 import { renderOwnerReportHtml } from './ownerReport.js';
@@ -696,6 +697,14 @@ export function createApp({
   // Night Shift preview/start, and the default Mission Control timezone.
   v7NightShiftHostReadiness = null,
   v7MissionTimezone = null,
+  // V7 D3 owner-managed mobile remote control: config overrides for the pure
+  // core, fail-closed verification ports and a safe-snapshot supplier for the
+  // Travel Mode readiness report. No network/relay is contacted in this slice.
+  v7RemoteConfig = null,
+  v7RemoteVerifyIdentity = null,
+  v7RemoteVerifyStrongConfirmation = null,
+  v7RemoteSafeSnapshot = null,
+  v7RemoteDispatchEmergencyStops = true,
 } = {}) {
   // Unit tests use an in-memory store; keep their attachment bytes in a
   // throw-away directory instead of writing into the real machine-local data.
@@ -2157,6 +2166,18 @@ export function createApp({
     // instance-owner-only default deny, or authorized non-owner members could
     // never stop their own task or workspace.
     if (path === '/api/v1/emergency' || path.startsWith('/api/v1/emergency/')) return null;
+
+    // ---- V7 D3 mobile remote control (owner-managed desktop API) -------------
+    // Every route here is strictly instance-owner-only: pairing issuance,
+    // credential revocation, command inspection/acknowledgement and the host
+    // bridge. Paired mobile credentials are NOT owner session cookies and are
+    // never accepted by this owner gate (a mobile request is not mounted in
+    // this slice). Signed-out callers already received 401 from the session
+    // gate; a different signed-in account gets 403 here.
+    if (path === '/api/v1/remote-control' || path.startsWith('/api/v1/remote-control/')) {
+      if (authIsInstanceOwner(ctx)) return null;
+      return authGateDeny(c, 403, 'authz/forbidden', 'remote control is restricted to the instance owner');
+    }
 
     // ---- V6.4 §9 U04 capture consent (explicit Finder/screenshot preview) ---
     // Every route stays behind the w67 session gate. Handlers re-authorize the
@@ -6889,6 +6910,29 @@ export function createApp({
       ? v7MissionTimezone.trim() : 'UTC',
   });
 
+  // V7 D3 — owner-managed mobile remote control (remoteControl pure core).
+  // The pure module is in-memory; v7RemoteRuntime journals every state change
+  // in workforce_settings and deterministically rehydrates it on boot (seed in
+  // a 0600 local file). Only the owner-authenticated desktop API is wired —
+  // no mobile network transport, relay, push provider or UI exists here. The
+  // existing emergencyControl service is the only host execution authority:
+  // an accepted emergency_stop command is re-authorized against the paired
+  // desktop owner's real permissions and persisted before any effect runs.
+  const v7RemoteRuntime = createV7RemoteRuntime({
+    db,
+    dataDir: runtimeDataDir,
+    now: v7NowFn,
+    config: v7RemoteConfig && typeof v7RemoteConfig === 'object' ? v7RemoteConfig : undefined,
+    verifyIdentity: typeof v7RemoteVerifyIdentity === 'function' ? v7RemoteVerifyIdentity : undefined,
+    verifyStrongConfirmation: typeof v7RemoteVerifyStrongConfirmation === 'function'
+      ? v7RemoteVerifyStrongConfirmation : undefined,
+    safeSnapshot: typeof v7RemoteSafeSnapshot === 'function' ? v7RemoteSafeSnapshot : undefined,
+    emergencyControl,
+    accountMigration,
+    principalAuthz,
+    dispatchEmergencyStops: v7RemoteDispatchEmergencyStops !== false,
+  });
+
   // =========================================================================
   // V7 claim-time enforcement (opt-in, DEFAULT OFF).
   //   - hardware: cap new claims at min(configured concurrency,
@@ -7516,6 +7560,358 @@ export function createApp({
     const parsed = await v7OrchBody(c);
     if (!parsed.ok) return v7BadBody(c);
     try { return c.json(v7Orchestration.nightShift.decide(parsed.body)); } catch (error) { return v7OrchError(c, error); }
+  });
+
+  // =========================================================================
+  // V7 D3 — owner-managed mobile remote control HTTP surface.
+  //
+  // Every route below is on the central auth gate's owner-only branch
+  // (signed-out 401, other signed-in accounts 403). The pure remote-control
+  // core's scoped device credentials are NEVER owner session cookies and no
+  // mobile network transport is mounted here: paired-phone requests, relay,
+  // push and UI are NOT WIRED in this slice. See
+  // docs/implementation/workstreams/v7-remote-wiring.md.
+  // =========================================================================
+  const v7RemoteNoStore = (c, payload, status = 200) => {
+    c.header('cache-control', 'no-store');
+    return c.json(payload, status);
+  };
+  const v7RemoteOwner = (c) => {
+    const context = c.get('authContext') ?? null;
+    const userId = context?.principal?.userId ?? bootstrap.owner.id;
+    let account = null;
+    try { account = accountMigration.ensureAccountForUser(userId); } catch { account = null; }
+    const accountId = context?.principal?.accountId ?? account?.id ?? null;
+    return {
+      context,
+      userId,
+      accountId,
+      actorId: context ? `acct:${accountId}` : 'bootstrap-owner',
+    };
+  };
+  const v7RemoteWithContext = (c, run) => {
+    const context = c.get('authContext') ?? null;
+    if (context) return v7RemoteRuntime.withAuthContext(context, run);
+    // Auth-unconfigured legacy single-owner local mode (the session gate is
+    // off): mirror the existing emergencyRoute contract with an explicit
+    // legacy-owner context. With auth configured the gate already required a
+    // live session, so an unauthenticated call never reaches this branch.
+    let accountId = null;
+    try { accountId = accountMigration.ensureAccountForUser(bootstrap.owner.id)?.id ?? null; } catch { accountId = null; }
+    return v7RemoteRuntime.withAuthContext(
+      { kind: 'legacy-owner', legacy: true, principal: { accountId } }, run);
+  };
+  const V7_REMOTE_ERROR_STATUS = Object.freeze({
+    credential_invalid: 401,
+    identity_unverified: 401,
+    identity_verifier_missing: 401,
+    credential_revoked: 403,
+    credential_expired: 403,
+    scope_denied: 403,
+    scope_not_grantable: 403,
+    scope_not_requested: 403,
+    approval_out_of_scope: 403,
+    approval_scope_required: 403,
+    approval_scope_without_permission: 403,
+    desktop_actor_mismatch: 403,
+    identity_mismatch: 403,
+    device_mismatch: 403,
+    strong_confirmation_required: 403,
+    strong_confirmation_invalid: 403,
+    strong_confirmation_stale: 403,
+    strong_confirmation_verifier_missing: 403,
+    pairing_not_found: 404,
+    credential_not_found: 404,
+    device_not_found: 404,
+    connection_not_found: 404,
+    command_not_found: 404,
+    pairing_already_claimed: 409,
+    pairing_already_confirmed: 409,
+    pairing_locked: 423,
+    client_command_id_conflict: 409,
+    command_already_settled: 409,
+    pairing_expired: 410,
+    pairing_cancelled: 410,
+    pairing_not_cancellable: 409,
+    rate_limited: 429,
+    receipt_required: 400,
+    sequence_invalid: 400,
+  });
+  const v7RemoteError = (c, error) => {
+    if (error instanceof V7RemoteRuntimeError || error?.name === 'V7RemoteRuntimeError') {
+      return v7RemoteNoStore(c, { error: error.message, code: error.code },
+        Number.isInteger(error.status) ? error.status : 400);
+    }
+    if (error?.name === 'RemoteControlError') {
+      const status = V7_REMOTE_ERROR_STATUS[error.code] ?? 400;
+      if (status === 429 && Number.isFinite(error.details?.retryAfterMs)) {
+        c.header('retry-after', String(Math.max(1, Math.ceil(error.details.retryAfterMs / 1000))));
+      }
+      return v7RemoteNoStore(c, {
+        error: typeof error.message === 'string' ? error.message : 'remote control request rejected',
+        code: error.code,
+        ...(error.details && typeof error.details === 'object' ? { details: error.details } : {}),
+      }, status);
+    }
+    return v7RemoteNoStore(c, { error: 'remote control request failed', code: 'remote/error' }, 500);
+  };
+
+  app.get('/api/v1/remote-control/status', (c) => {
+    try { return v7RemoteNoStore(c, v7RemoteRuntime.status()); } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.get('/api/v1/remote-control/scopes', (c) => {
+    try {
+      return v7RemoteNoStore(c, {
+        scopes: v7RemoteRuntime.scopes.grantable,
+        descriptions: v7RemoteRuntime.scopes.descriptions,
+        fullAdminGrantable: false,
+        emergencyStopMapsTo: v7RemoteRuntime.emergencyControls,
+      });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // --- pairing: desktop creates a short-lived single-use challenge ----------
+  app.post('/api/v1/remote-control/pairings', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const owner = v7RemoteOwner(c);
+      const pairing = v7RemoteRuntime.service.beginPairing({
+        desktopUserId: owner.userId,
+        desktopActorId: owner.actorId,
+        scopes: parsed.body.scopes,
+        label: parsed.body.label,
+      });
+      return v7RemoteNoStore(c, {
+        pairing,
+        delivery: 'show-once: the QR payload and manual code are ephemeral single-use challenges and cannot be retrieved again',
+      }, 201);
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.get('/api/v1/remote-control/pairings', (c) => {
+    try {
+      const owner = v7RemoteOwner(c);
+      const pairings = v7RemoteRuntime.service.listPendingPairings({ desktopActorId: owner.actorId });
+      return v7RemoteNoStore(c, { pairings, count: pairings.length });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.get('/api/v1/remote-control/pairings/:pairingId', (c) => {
+    try {
+      const owner = v7RemoteOwner(c);
+      const pairing = v7RemoteRuntime.service.getPairing(c.req.param('pairingId'));
+      if (pairing.desktopActorId !== owner.actorId) {
+        return v7RemoteNoStore(c, { error: 'Unknown pairing challenge.', code: 'pairing_not_found' }, 404);
+      }
+      return v7RemoteNoStore(c, { pairing });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.post('/api/v1/remote-control/pairings/:pairingId/cancel', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const owner = v7RemoteOwner(c);
+      const pairing = v7RemoteRuntime.service.cancelPairing({
+        pairingId: c.req.param('pairingId'), desktopActorId: owner.actorId,
+      });
+      return v7RemoteNoStore(c, { pairing });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // The mobile proof is submitted through the owner-authenticated desktop
+  // bridge in this slice (no mobile IdP/transport is mounted). The verified
+  // identity is derived server-side from the owner session; body-supplied
+  // identity fields are ignored by construction and a missing session fails
+  // closed in the injected verifyIdentity port.
+  app.post('/api/v1/remote-control/pairings/:pairingId/claim', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const owner = v7RemoteOwner(c);
+      const pairingId = c.req.param('pairingId');
+      const body = parsed.body;
+      const proof = {};
+      if (typeof body.qrPayload === 'string' && body.qrPayload) proof.qrPayload = body.qrPayload;
+      else if (typeof body.manualCode === 'string' && body.manualCode) proof.manualCode = body.manualCode;
+      else return v7RemoteNoStore(c, { error: 'Provide exactly one pairing proof: qrPayload or manualCode.', code: 'invalid_input' }, 400);
+      if (!owner.accountId) {
+        return v7RemoteNoStore(c, { error: 'No authenticated owner account is available to verify this claim.', code: 'identity_unverified' }, 401);
+      }
+      const identity = { bridge: 'desktop-owner-session', accountId: owner.accountId };
+      const claimed = v7RemoteWithContext(c, () => v7RemoteRuntime.service.claimPairing({
+        ...proof,
+        pairingId,
+        identity,
+        device: body.device,
+        clientKey: `owner:${owner.accountId}`,
+      }));
+      if (claimed.pairingId !== pairingId) {
+        return v7RemoteNoStore(c, { error: 'The pairing proof belongs to a different challenge.', code: 'pairing_not_found' }, 404);
+      }
+      return v7RemoteNoStore(c, { claim: claimed });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // Desktop confirmation. The actor is derived from the authenticated owner
+  // session (never from the body); claimed device fingerprint and identity
+  // subject must be echoed by the desktop. The raw credential is returned once.
+  app.post('/api/v1/remote-control/pairings/:pairingId/confirm', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const owner = v7RemoteOwner(c);
+      const body = parsed.body;
+      const confirmation = v7RemoteRuntime.service.confirmPairing({
+        pairingId: c.req.param('pairingId'),
+        desktopActorId: owner.actorId,
+        deviceFingerprint: body.deviceFingerprint,
+        identitySubject: body.identitySubject,
+        scopes: body.scopes,
+        approvalScopeIds: body.approvalScopeIds,
+        label: body.label,
+      });
+      return v7RemoteNoStore(c, {
+        pairing: confirmation,
+        delivery: 'show-once: the device credential is returned once and never stored raw',
+      });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // --- paired devices / credentials -----------------------------------------
+  app.get('/api/v1/remote-control/devices', (c) => {
+    try {
+      const includeRevokedRaw = c.req.query('includeRevoked');
+      const includeRevoked = !(includeRevokedRaw === '0' || includeRevokedRaw === 'false');
+      const devices = v7RemoteRuntime.service.listDevices({ includeRevoked });
+      return v7RemoteNoStore(c, { devices, count: devices.length, includeRevoked });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.get('/api/v1/remote-control/devices/:deviceId', (c) => {
+    try {
+      const deviceId = c.req.param('deviceId');
+      const device = v7RemoteRuntime.service.listDevices({ includeRevoked: true }).find((row) => row.deviceId === deviceId);
+      if (!device) return v7RemoteNoStore(c, { error: 'Unknown paired device.', code: 'device_not_found' }, 404);
+      return v7RemoteNoStore(c, { device });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.post('/api/v1/remote-control/devices/:deviceId/revoke', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const owner = v7RemoteOwner(c);
+      const result = v7RemoteRuntime.service.revokeDevice({
+        deviceId: c.req.param('deviceId'), by: owner.actorId, reason: parsed.body.reason,
+      });
+      return v7RemoteNoStore(c, { revocation: result });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.get('/api/v1/remote-control/credentials/:credentialId', (c) => {
+    try { return v7RemoteNoStore(c, { credential: v7RemoteRuntime.service.getCredentialView(c.req.param('credentialId')) }); }
+    catch (error) { return v7RemoteError(c, error); }
+  });
+  app.post('/api/v1/remote-control/credentials/:credentialId/revoke', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const owner = v7RemoteOwner(c);
+      const revocation = v7RemoteRuntime.service.revokeCredential({
+        credentialId: c.req.param('credentialId'), by: owner.actorId, reason: parsed.body.reason,
+      });
+      return v7RemoteNoStore(c, { revocation });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // --- commands: host-side inspection + explicit host receipt ---------------
+  app.get('/api/v1/remote-control/commands', (c) => {
+    try {
+      const deviceId = c.req.query('deviceId');
+      const rawLimit = c.req.query('limit');
+      let limit = 200;
+      if (rawLimit !== undefined) {
+        const parsed = Number(rawLimit);
+        if (!Number.isInteger(parsed) || parsed < 0 || parsed > 5000) {
+          return v7RemoteNoStore(c, { error: 'limit must be an integer between 0 and 5000', code: 'invalid_input' }, 400);
+        }
+        limit = parsed;
+      }
+      const all = v7RemoteRuntime.service.listCommands(deviceId ? { deviceId } : {});
+      const commands = limit === 0 ? [] : all.slice(-limit);
+      return v7RemoteNoStore(c, { commands, count: commands.length, total: all.length });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.post('/api/v1/remote-control/commands/:clientCommandId/ack', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const body = parsed.body;
+      if (typeof body.deviceId !== 'string' || !body.deviceId) {
+        return v7RemoteNoStore(c, { error: 'deviceId is required to acknowledge a command.', code: 'invalid_input' }, 400);
+      }
+      const command = v7RemoteRuntime.service.acknowledgeCommand({
+        deviceId: body.deviceId,
+        clientCommandId: c.req.param('clientCommandId'),
+        outcome: body.outcome,
+        receipt: body.receipt,
+        detail: body.detail,
+      });
+      return v7RemoteNoStore(c, { command });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // --- strong confirmation ticket for a high-impact approval ----------------
+  // An owner-authenticated POST is the stronger-confirmation act in this
+  // slice; it yields a short-lived single-use proof accepted by the injected
+  // verifyStrongConfirmation port. No real passkey/WebAuthn crypto is claimed.
+  app.post('/api/v1/remote-control/strong-confirmations', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const ticket = v7RemoteRuntime.issueStrongConfirmation({
+        method: parsed.body.method,
+        credentialId: parsed.body.credentialId,
+      });
+      return v7RemoteNoStore(c, ticket, 201);
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+
+  // --- redacted audit, events, snapshot and Travel Mode readiness -----------
+  app.get('/api/v1/remote-control/audit', (c) => {
+    try {
+      const rawLimit = c.req.query('limit');
+      let limit = 200;
+      if (rawLimit !== undefined) {
+        const parsed = Number(rawLimit);
+        if (!Number.isInteger(parsed) || parsed < 0 || parsed > 2000) {
+          return v7RemoteNoStore(c, { error: 'limit must be an integer between 0 and 2000', code: 'invalid_input' }, 400);
+        }
+        limit = parsed;
+      }
+      const entries = v7RemoteRuntime.service.getAuditLog({ limit });
+      return v7RemoteNoStore(c, { entries, count: entries.length });
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.post('/api/v1/remote-control/events', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try {
+      const event = v7RemoteRuntime.service.publishEvent({ type: parsed.body.type, payload: parsed.body.payload });
+      return v7RemoteNoStore(c, { event }, 201);
+    } catch (error) { return v7RemoteError(c, error); }
+  });
+  app.post('/api/v1/remote-control/snapshot/refresh', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return v7RemoteNoStore(c, v7RemoteRuntime.refreshSafeSnapshot()); }
+    catch (error) { return v7RemoteError(c, error); }
+  });
+  app.post('/api/v1/remote-control/sweep', async (c) => {
+    const parsed = await v7JsonBody(c);
+    if (!parsed.ok) return v7BadBody(c);
+    try { return v7RemoteNoStore(c, { sweep: v7RemoteRuntime.service.sweepExpired() }); }
+    catch (error) { return v7RemoteError(c, error); }
+  });
+  app.get('/api/v1/remote-control/travel-readiness', (c) => {
+    try { return v7RemoteNoStore(c, v7RemoteRuntime.travelReadiness()); }
+    catch (error) { return v7RemoteError(c, error); }
   });
 
   // Live, project-relative queue ranks in the scheduler's within-project claim
@@ -14833,7 +15229,7 @@ self.addEventListener('fetch', (e) => {
     app, db, identity, policy, approvals, devices, agentOrg, brand, bootstrap, scheduler, modelRelease, executor, workflow, knowledge, workspaceLifecycle,
     goals,
     schedules, scheduleTickTimer,
-    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration,
+    v7Runtime, v7WatchdogTimer, v7ContextBackup, v7Orchestration, v7RemoteRuntime,
     emergencyControl,
     offlineOutbox,
     closeOfflineOutboxes,
