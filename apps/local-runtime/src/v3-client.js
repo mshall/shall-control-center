@@ -11822,6 +11822,23 @@ const V7_CONTROLS = Object.freeze({
   // pinned four-route load/poll contract above is unchanged.
   readinessPath: '/api/v1/v7/readiness',
   readinessRecheckPath: '/api/v1/v7/readiness/recheck',
+  // V7.1 P0-12 Autonomy Qualification is read ON DEMAND (its own button), so
+  // the pinned four-route load/poll contract above is unchanged.
+  qualificationStatusPath: '/api/v1/v7/qualification/status',
+  qualificationWindowsPath: '/api/v1/v7/qualification/windows',
+  qualificationPlansPath: '/api/v1/v7/qualification/plans',
+  qualificationSummaryPath: '/api/v1/v7/qualification/summary',
+  qualificationStartPath: '/api/v1/v7/qualification/start',
+  qualificationTickPath: '/api/v1/v7/qualification/tick',
+  qualificationPausePath: '/api/v1/v7/qualification/pause',
+  qualificationResumePath: '/api/v1/v7/qualification/resume',
+  qualificationObservePath: '/api/v1/v7/qualification/observe',
+  qualificationOutcomesPath: '/api/v1/v7/qualification/outcomes',
+  qualificationIncidentsPath: '/api/v1/v7/qualification/incidents',
+  qualificationIncidentsResolvePath: '/api/v1/v7/qualification/incidents/resolve',
+  qualificationDefectsPath: '/api/v1/v7/qualification/defects',
+  qualificationDefectsResolvePath: '/api/v1/v7/qualification/defects/resolve',
+  qualificationDailyLogPath: '/api/v1/v7/qualification/daily-log',
 });
 const V7_LIMIT_SCOPE_TYPES = Object.freeze(['account', 'workspace', 'project', 'team', 'provider', 'task', 'overnight_session']);
 const V7_LIMIT_METRICS = Object.freeze([
@@ -11852,6 +11869,18 @@ const settingsV7Ui = {
   // V7.1 P0-07 on-demand Execution Readiness state (its own request, not part
   // of the pinned four-route load/poll contract).
   readiness: null, readinessLoading: false, readinessError: null, readinessLoadedAt: null, readinessSeq: 0,
+  // V7.1 P0-12 on-demand Autonomy Qualification state (its own request, not
+  // part of the pinned four-route load/poll contract).
+  qualification: null, qualificationLoading: false, qualificationError: null, qualificationLoadedAt: null, qualificationSeq: 0,
+  qualificationSelectedRunId: null, qualificationBusy: null,
+  qualificationActionError: null, qualificationActionNotice: null, qualificationBlockers: [],
+  qualificationFields: {
+    windowId: '', buildId: '', scope: '', ack: false,
+    checkpointNote: '', dailyNote: '',
+    outcomeCaseId: '', outcome: 'verified', outcomeNote: '',
+    incidentType: '', incidentSeverity: 'warning', incidentDetail: '', incidentCaseId: '', incidentResolution: '',
+    defectTitle: '', defectSeverity: 'medium', defectDetail: '', defectCaseId: '', defectResolution: '',
+  },
   sectionErrors: {},
   blocked: false, blockedKind: null, blockedMessage: null,
   busy: null, actionError: null, actionNotice: null,
@@ -12422,13 +12451,14 @@ function settingsV7ControlsBodyHtml() {
   const toolbar = `<div class="v7-toolbar"><button type="button" class="btn" data-v7-refresh${ui.loading ? ' disabled' : ''}>${ui.loading ? 'Refreshing…' : 'Refresh'}</button><span class="muted small" data-v7-loaded-at="1">Last read by this page: ${esc(ui.loadedAt ? v7FmtWhen(ui.loadedAt) : 'never')}${ui.loading && ui.loaded ? ' · updating…' : ''}</span></div>`;
   const action = `${ui.actionError ? `<div class="v7-alert" role="alert" data-v7-action-error="1"><strong>Action failed.</strong> ${esc(ui.actionError)}</div>` : ''}${ui.actionNotice ? `<div class="v7-notice" role="status" data-v7-action-notice="1">${esc(ui.actionNotice)}</div>` : ''}`;
   const readinessSection = v7ReadinessSectionHtml();
+  const qualificationSection = v7QualificationSectionHtml();
   const overview = v7SectionShell('status', 'Runtime overview', 'GET /api/v1/v7/status — consolidated wiring counts only; no host probe is run by this route.', v7SectionContentHtml('status', 'runtime overview', v7StatusOverviewHtml));
   const budget = v7SectionShell('budget', 'Budget & hard limits', 'GET /api/v1/v7/budget — ledger snapshot, limits, warnings and outstanding reservations. POST /api/v1/v7/budget/limits sets a cap for a real scope.', v7SectionContentHtml('budget', 'budget ledger', v7BudgetHtml));
   const hardware = v7SectionShell('hardware', 'Hardware intelligence', 'GET /api/v1/v7/hardware — posted profile, effective cap, real host metrics and throttle explanations. POST /api/v1/v7/hardware/profile changes the profile and re-evaluates immediately.', v7SectionContentHtml('hardware', 'hardware intelligence', v7HardwareHtml));
   const watchdog = v7SectionShell('watchdog', 'Run watchdog', 'GET /api/v1/v7/watchdog?events=50 — tracked runs, retry budget and recent events. This route reports decisions; it is not a kill or reassignment control.', v7SectionContentHtml('watchdog', 'run watchdog', v7WatchdogHtml));
   const enforcement = v7EnforcementHtml();
   const enforcementSection = enforcement ? v7SectionShell('enforcement', 'Enforcement status', 'Only explicit runtime fields are shown; absent fields remain “not reported”.', enforcement) : '';
-  return `${toolbar}${action}${readinessSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
+  return `${toolbar}${action}${readinessSection}${qualificationSection}${overview}${budget}${hardware}${watchdog}${enforcementSection}`;
 }
 function settingsV7ControlsHtml(filter = filterSettingsSections(settingsSearchQuery)) {
   return `<section class="card setting-card settings-v7-card" id="v3-settings-v7-controls" data-settings-card="v7-controls"${settingsPanelHiddenAttr('v7-controls', filter)} aria-labelledby="v3-settings-v7-title">
@@ -12523,6 +12553,7 @@ async function loadSettingsV7Readiness(options = {}) {
   const ui = settingsV7Ui;
   if (!ownerOnlyUiAllowed()) {
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+    v7QualificationClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -12570,6 +12601,923 @@ function recheckSettingsV7Readiness() {
   return loadSettingsV7Readiness({ recheck: true, reason: 'manual-recheck' });
 }
 
+// ---- V7.1 P0-12 Autonomy Qualification (owner-only, on-demand) -----------
+// Readable presentation of the real owner-only /api/v1/v7/qualification/*
+// routes. Nothing here starts, ticks, pauses, resumes or observes a run on its
+// own: every state change is an explicit owner click, and start also needs a
+// confirm dialog (the server still checks explicit:true itself). Elapsed
+// values are the server's LAST OBSERVED accounting — this page never advances
+// or estimates them locally. 401/403/404/503 clears the loaded live state.
+function v7qStatusLabel(status) {
+  const text = String(status || 'unknown');
+  return text.replace(/_/g, ' ').replace(/^./, (ch) => ch.toUpperCase());
+}
+function v7qStatusBadgeClass(status) {
+  if (status === 'completed') return 'green';
+  if (status === 'running' || status === 'checkpoint_due') return 'blue';
+  if (status === 'paused') return 'orange';
+  if (status === 'interrupted' || status === 'invalidated' || status === 'failed') return 'red';
+  return 'neutral';
+}
+function v7qCheckpointBadgeClass(status) {
+  if (status === 'observed') return 'green';
+  if (status === 'missed') return 'red';
+  if (status === 'due') return 'orange';
+  return 'neutral';
+}
+function v7qOutcomeBadgeClass(outcome) {
+  if (outcome === 'verified') return 'green';
+  if (outcome === 'failed') return 'red';
+  if (outcome === 'blocked' || outcome === 'safeguards_held') return 'orange';
+  return 'neutral';
+}
+function v7qFmtElapsed(ms) {
+  if (ms === null || ms === undefined || ms === '') return 'not reported';
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n < 0) return 'not reported';
+  if (n === 0) return '0 min';
+  if (n < 60000) return `${(n / 1000).toFixed(1)} s`;
+  if (n < 3600000) { const m = n / 60000; return `${Number.isInteger(m) ? m : m.toFixed(1)} min`; }
+  if (n < 86400000) { const h = n / 3600000; return `${Number.isInteger(h) ? h : h.toFixed(1)} h`; }
+  const d = n / 86400000;
+  return `${Number.isInteger(d) ? d : d.toFixed(2)} d`;
+}
+function v7qFmtDays(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return 'not reported';
+  if (n === 0) return '0 days';
+  if (n < 1) return `${n.toFixed(4)} days`;
+  return `${n} days`;
+}
+function v7qDetailText(value) {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map((item) => v7qDetailText(item)).filter(Boolean).join(' · ');
+  if (v7IsRecord(value)) {
+    return Object.entries(value)
+      .filter(([, item]) => item !== null && item !== undefined)
+      .map(([key, item]) => `${key}: ${v7qDetailText(item)}`)
+      .join(' · ');
+  }
+  return '';
+}
+function v7qRemedyText(remedy) {
+  if (typeof remedy === 'string') return remedy.trim();
+  if (v7IsRecord(remedy)) {
+    const bits = [];
+    if (Array.isArray(remedy.checkpointIds) && remedy.checkpointIds.length) bits.push(`Outstanding checkpoints: ${remedy.checkpointIds.join(', ')}`);
+    if (remedy.remainingMs !== undefined && remedy.remainingMs !== null && Number.isFinite(Number(remedy.remainingMs))) bits.push(`Remaining: ${v7qFmtElapsed(Number(remedy.remainingMs))}`);
+    return bits.join(' · ');
+  }
+  return '';
+}
+function v7QualificationBlockerItemsHtml(blockers) {
+  return (Array.isArray(blockers) ? blockers : []).filter(v7IsRecord).map((blocker) => {
+    const code = String(blocker.code || '');
+    const remedy = v7qRemedyText(blocker.remedy);
+    return `<li data-v7q-blocker="${esc(code)}"><strong>${esc(String(blocker.message || code || 'blocker'))}</strong>${code ? ` <code>${esc(code)}</code>` : ''}${remedy ? `<div class="v7q-remedy"><strong>Remedy:</strong> ${esc(remedy)}</div>` : ''}</li>`;
+  }).join('');
+}
+function v7qCaseSelectOptions(outcomes, selected) {
+  const list = (Array.isArray(outcomes) ? outcomes : []).filter(v7IsRecord);
+  return ['<option value="">No case</option>'].concat(list.map((entry) => {
+    const id = String(entry.caseId || '');
+    return `<option value="${esc(id)}"${String(selected || '') === id ? ' selected' : ''}>${esc(String(entry.title || id))} (${esc(id)})</option>`;
+  })).join('');
+}
+function v7QualificationStatusHtml(q) {
+  const status = q.status;
+  const acct = v7IsRecord(status.qualificationAccounting) ? status.qualificationAccounting : {};
+  const active = v7IsRecord(status.active) ? status.active : null;
+  const flags = v7IsRecord(status.effectiveFlags) ? status.effectiveFlags : null;
+  const flagRows = flags ? Object.entries(flags).map(([id, value]) => `<li><code>${esc(id)}</code>: <strong>${value === true ? 'true' : value === false ? 'false' : esc(String(value))}</strong></li>`).join('') : '';
+  return `<div class="v7q-status" data-v7q-status="1">
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7q-days="1"><span class="muted small">Qualification days recorded</span><strong data-v7q-qualification-days="${esc(String(status.qualificationDays))}">${esc(v7qFmtDays(status.qualificationDays))}</strong><span class="muted small">${esc(v7FmtInt(acct.completedRuns ?? 0))} completed window(s) · ${esc(v7qFmtElapsed(acct.completedWindowMs ?? 0))} completed wall time</span></div>
+        <div class="v7-kpi" data-v7q-current-status="${esc(String(status.currentStatus || ''))}"><span class="muted small">Current status</span><strong>${esc(v7qStatusLabel(status.currentStatus))}</strong><span class="muted small">${active ? `active plan ${esc(String(active.runId || ''))}` : 'no active plan'}</span></div>
+        <div class="v7-kpi" data-v7q-tick-enabled="${status.tickEnabled === true ? 'true' : 'false'}"><span class="muted small">Automatic tick</span><strong>${status.tickEnabled === true ? 'On — existing schedule tick' : 'Off — manual tick only'}</strong><span class="muted small">${status.tickEnabled === true ? 'The opt-in existing schedule tick may observe running plans; it never starts or resumes one.' : 'Nothing advances until the owner chooses Tick or another explicit action.'}</span></div>
+        <div class="v7-kpi"><span class="muted small">Server state read</span><strong>${esc(v7FmtWhen(status.at))}</strong><span class="muted small">${status.statePresent === true ? 'sealed state present' : 'no state stored yet'}</span></div>
+      </div>
+      ${typeof status.note === 'string' && status.note ? `<div class="muted small" data-v7q-days-note="1">${esc(status.note)}</div>` : ''}
+      <div class="v7-alert" role="note" data-v7q-honesty-note="1"><strong>Honest accounting.</strong> Only a completed window contributes qualification days; a completed 30-minute window is ${esc(v7qFmtDays(30 / 1440))}, not one day. Elapsed fields are the server's last observed values — this page never advances them on its own.</div>
+      ${flags ? `<details class="v7-details" data-v7q-flags="1"><summary>Effective protection flags sent with a new plan (${Object.keys(flags).length})</summary><ul class="v7-compact-list">${flagRows}</ul></details>` : '<div class="v7-alert" role="status" data-v7q-flags-unavailable="1"><strong>Effective flags unavailable.</strong> The runtime did not report current effective protection flags; creating a plan is blocked.</div>'}
+    </div>`;
+}
+function v7QualificationWindowsHtml(windows) {
+  const list = Array.isArray(windows.windows) ? windows.windows.filter(v7IsRecord) : [];
+  const cases = Array.isArray(windows.cases) ? windows.cases.filter(v7IsRecord) : [];
+  const rows = list.map((win) => {
+    const id = String(win.id || '');
+    const cps = Array.isArray(win.checkpoints) ? win.checkpoints.filter(v7IsRecord) : [];
+    const offsets = cps.map((cp) => v7qFmtElapsed(cp.atMs)).join(', ');
+    return `<li class="v7q-window" data-v7q-window="${esc(id)}">
+      <div class="v7-row-head"><strong>${esc(String(win.title || id))}</strong> <span class="badge neutral">${esc(id)}</span> <span class="badge ${win.requiresUnattended === true ? 'orange' : 'blue'}">${win.requiresUnattended === true ? 'Requires unattended readiness' : 'Supervised'}</span></div>
+      <div class="muted small">Duration: <strong>${esc(v7qFmtElapsed(win.durationMs))}</strong> · ${cps.length} required checkpoint${cps.length === 1 ? '' : 's'}${offsets ? ` at +${esc(offsets)}` : ''}</div>
+      <div class="v7q-condition" data-v7q-window-condition="1"><strong>Condition:</strong> ${esc(String(win.condition || 'not reported'))}</div>
+    </li>`;
+  }).join('');
+  const policy = v7IsRecord(windows.policyDefaults) ? windows.policyDefaults : {};
+  const caseRows = cases.map((item) => `<li><code>${esc(String(item.id || ''))}</code> — ${esc(String(item.title || ''))}</li>`).join('');
+  return `<div class="v7-subhead">Qualification windows — ${list.length}</div>
+    <div class="muted small">Policy defaults: observation gap ${esc(v7qFmtElapsed(policy.maxObservationGapMs))} · checkpoint grace ${esc(v7qFmtElapsed(policy.checkpointGraceMs))} · readiness age ${esc(v7qFmtElapsed(policy.maxReadinessAgeMs))}. HTTP clients cannot loosen these.</div>
+    <ul class="v7q-list" data-v7q-windows="1">${rows}</ul>
+    ${cases.length ? `<details class="v7-details" data-v7q-cases="1"><summary>Ten qualification cases (${cases.length})</summary><ol class="v7-compact-list">${caseRows}</ol></details>` : ''}`;
+}
+function v7QualificationCreateFormHtml(q) {
+  const ui = settingsV7Ui;
+  const f = ui.qualificationFields;
+  const windows = Array.isArray(q.windows.windows) ? q.windows.windows.filter(v7IsRecord) : [];
+  const flags = q.status.effectiveFlags;
+  const hasFlags = v7IsRecord(flags) && Object.keys(flags).length > 0;
+  const busy = ui.qualificationBusy === 'create' || ui.qualificationLoading;
+  const selectedId = String(f.windowId || '');
+  const placeholder = selectedId ? '' : ' selected';
+  const options = [`<option value=""${placeholder}>Choose a window…</option>`].concat(windows.map((win) => {
+    const id = String(win.id || '');
+    return `<option value="${esc(id)}"${selectedId === id ? ' selected' : ''}>${esc(String(win.title || id))} — ${esc(v7qFmtElapsed(win.durationMs))}${win.requiresUnattended === true ? ' — requires unattended' : ''}</option>`;
+  })).join('');
+  const hint = typeof q.status.buildIdHint === 'string' && q.status.buildIdHint ? q.status.buildIdHint : '';
+  return `<div class="v7q-form" data-v7q-create-form="1">
+      <div class="v7-form-title"><strong>Create a synthetic qualification plan</strong><span class="muted small">Creates a draft only — it does not start a window</span></div>
+      <label class="v7-field" for="v7q-window">Window
+        <select id="v7q-window" class="select" data-v7q-field="windowId">${options}</select>
+      </label>
+      <label class="v7-field" for="v7q-build">Build ID (owner-attested)
+        <input id="v7q-build" class="input" data-v7q-field="buildId" maxlength="200" autocomplete="off" value="${esc(f.buildId)}" placeholder="${esc(hint || 'exact build under qualification')}" />
+      </label>
+      <label class="v7-field" for="v7q-scope">Synthetic scope label (safe to discard)
+        <input id="v7q-scope" class="input" data-v7q-field="scope" maxlength="200" autocomplete="off" value="${esc(f.scope)}" placeholder="e.g. disposable fixture workspace" />
+      </label>
+      <label class="v7q-check" for="v7q-ack"><input type="checkbox" id="v7q-ack" data-v7q-field="ack"${f.ack === true ? ' checked' : ''} /> <span>I confirm this scope is synthetic test data and disposable — no real customer data.</span></label>
+      <div class="v7-form-actions">
+        <button type="button" class="btn primary" data-v7q-create${busy ? ' disabled' : ''}${hasFlags ? '' : ' disabled'}>${busy ? 'Creating…' : 'Create draft plan'}</button>
+        <span class="muted small">The request carries the current server-reported effective protection flags and a scope marked synthetic+disposable. The runtime captures readiness, owner and time itself.</span>
+      </div>
+    </div>`;
+}
+function v7QualificationControlsHtml(detail) {
+  const ui = settingsV7Ui;
+  const plan = detail.plan;
+  const snap = detail.snapshot;
+  const runId = String(plan.runId || '');
+  const status = String(snap.status || '');
+  const busy = ui.qualificationBusy;
+  const dis = busy ? ' disabled' : '';
+  const parts = [];
+  if (status === 'not_started') {
+    parts.push(`<button type="button" class="btn primary" data-v7q-start="${esc(runId)}"${dis}>Start qualification…</button>`);
+    parts.push('<span class="muted small">Explicit confirmation required. Starting records the server clock time; nothing starts automatically.</span>');
+  } else if (status === 'running' || status === 'checkpoint_due') {
+    parts.push(`<button type="button" class="btn" data-v7q-tick="${esc(runId)}"${dis}>${busy === 'tick' ? 'Observing…' : 'Tick — observe now'}</button>`);
+    parts.push(`<button type="button" class="btn" data-v7q-pause="${esc(runId)}"${dis}>Pause</button>`);
+    parts.push('<span class="muted small">A tick reads the server wall clock once; silence over the policy gap becomes a sleep-gap interruption, never active time.</span>');
+  } else if (status === 'paused' || status === 'interrupted') {
+    parts.push(`<button type="button" class="btn" data-v7q-tick="${esc(runId)}"${dis}>Tick — observe now</button>`);
+    parts.push(`<button type="button" class="btn primary" data-v7q-resume="${esc(runId)}"${dis}>${status === 'paused' ? 'Resume' : 'Resume after gap (manual wake)'}</button>`);
+    parts.push(`<span class="muted small">${status === 'paused' ? 'Paused time never counts as active qualification time.' : 'The interrupted gap never counts as active time; resume only after reviewing what happened.'}</span>`);
+  } else if (status === 'completed' || status === 'invalidated' || status === 'failed') {
+    parts.push(`<span class="muted small">This run is terminal (${esc(v7qStatusLabel(status))}); no further state changes are accepted.</span>`);
+  }
+  return `<div class="v7q-actions v7-toolbar" data-v7q-controls="1"${busy ? ` data-v7q-busy="${esc(String(busy))}"` : ''}>${parts.join('')}</div>`;
+}
+function v7QualificationStartReadinessHtml(startReadiness) {
+  if (!v7IsRecord(startReadiness)) return '';
+  const ready = startReadiness.ready === true;
+  const blockers = Array.isArray(startReadiness.blockers) ? startReadiness.blockers.filter(v7IsRecord) : [];
+  const pre = Array.isArray(startReadiness.preconditions) ? startReadiness.preconditions.filter(v7IsRecord) : [];
+  const blockerHtml = blockers.length
+    ? `<div class="v7-alert" role="status" data-v7q-start-blockers="1"><strong>The server currently reports ${blockers.length} start blocker${blockers.length === 1 ? '' : 's'}.</strong> Starting re-checks live readiness and returns blockers + remedies again if still unmet.<ul class="v7-compact-list">${v7QualificationBlockerItemsHtml(blockers)}</ul></div>`
+    : '<div class="muted small" data-v7q-start-ready-note="1">No start blockers were reported at this read. Starting still needs your explicit confirmation and the server re-checks live readiness.</div>';
+  const preHtml = pre.length
+    ? `<details class="v7-details" data-v7q-preconditions="1"><summary>Start preconditions (${pre.length})</summary><ul class="v7-compact-list">${pre.map((item) => `<li><code>${esc(String(item.id || ''))}</code> — ${item.ok === true ? 'ok' : item.ok === false ? 'not met' : 'owner confirmation required'}${item.detail ? `: ${esc(String(item.detail))}` : ''}</li>`).join('')}</ul></details>`
+    : '';
+  return `<div class="v7q-start" data-v7q-start-readiness="1" data-v7q-start-ready="${ready ? 'true' : 'false'}">
+      <div class="v7-row-head"><strong>Guided start readiness</strong> <span class="badge ${ready ? 'green' : 'red'}">${ready ? 'Ready to start' : 'Blocked'}</span> <span class="muted small">evaluated ${esc(v7FmtWhen(startReadiness.evaluatedAt))}${startReadiness.requiresUnattended === true ? ' · requires unattended readiness' : ' · supervised window'}</span></div>
+      ${blockerHtml}${preHtml}
+    </div>`;
+}
+function v7QualificationSummaryHtml(detail) {
+  const summary = v7IsRecord(detail.summary) ? detail.summary : {};
+  const sCheck = v7IsRecord(summary.checkpoints) ? summary.checkpoints : {};
+  const sOut = v7IsRecord(summary.outcomes) ? summary.outcomes : {};
+  const sInc = v7IsRecord(summary.incidents) ? summary.incidents : {};
+  const sDef = v7IsRecord(summary.defects) ? summary.defects : {};
+  const sLog = v7IsRecord(summary.dailyLog) ? summary.dailyLog : {};
+  const sSleep = v7IsRecord(summary.sleepGaps) ? summary.sleepGaps : {};
+  const sInt = v7IsRecord(summary.interventions) ? summary.interventions : {};
+  const sBuild = v7IsRecord(summary.buildChanges) ? summary.buildChanges : {};
+  const el = v7IsRecord(summary.elapsed) ? summary.elapsed : {};
+  const complete = summary.complete === true;
+  const blockers = Array.isArray(summary.completionBlockers) ? summary.completionBlockers : [];
+  const blockerHtml = blockers.length
+    ? `<div class="v7-alert" role="status" data-v7q-completion-blockers="1"><strong>Not complete — reasons reported by the server:</strong><ul class="v7-compact-list">${v7QualificationBlockerItemsHtml(blockers)}</ul></div>`
+    : (complete ? '<div class="v7-notice" role="status" data-v7q-summary-complete-note="1">The server reports this window complete. Only completed windows contribute qualification days.</div>' : '');
+  const unfinished = Array.isArray(sOut.unfinishedCaseIds) ? sOut.unfinishedCaseIds.join(', ') : '';
+  return `<div class="v7q-summary" data-v7q-summary="1" data-v7q-summary-complete="${complete ? 'true' : 'false'}">
+      <div class="v7-row-head"><strong>Morning summary preview</strong> <span class="badge ${complete ? 'green' : 'orange'}">${complete ? 'complete' : 'not complete'}</span> <span class="muted small">status ${esc(v7qStatusLabel(summary.status))} · revision ${esc(v7FmtInt(summary.revision ?? 0))} · ${esc(v7FmtInt(summary.eventCount ?? 0))} events</span></div>
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi"><span class="muted small">Checkpoints observed</span><strong>${esc(v7FmtInt(sCheck.observed ?? 0))} / ${esc(v7FmtInt(sCheck.required ?? 0))}</strong><span class="muted small">due ${esc(v7FmtInt(sCheck.due ?? 0))} · missed ${esc(v7FmtInt(sCheck.missed ?? 0))} · pending ${esc(v7FmtInt(sCheck.pending ?? 0))} · late ${esc(v7FmtInt(sCheck.lateObserved ?? 0))}</span></div>
+        <div class="v7-kpi" data-v7q-outcome-summary="1"><span class="muted small">Case outcomes verified</span><strong>${esc(v7FmtInt(sOut.verified ?? 0))} / ${esc(v7FmtInt(sOut.total ?? 0))}</strong><span class="muted small">failed ${esc(v7FmtInt(sOut.failed ?? 0))} · blocked ${esc(v7FmtInt(sOut.blocked ?? 0))} · safeguards held ${esc(v7FmtInt(sOut.safeguardsHeld ?? 0))} · pending ${esc(v7FmtInt(sOut.pending ?? 0))}</span></div>
+        <div class="v7-kpi"><span class="muted small">Incidents / defects open</span><strong>${esc(v7FmtInt(sInc.open ?? 0))} / ${esc(v7FmtInt(sDef.open ?? 0))}</strong><span class="muted small">incidents ${esc(v7FmtInt(sInc.total ?? 0))} total · defects ${esc(v7FmtInt(sDef.total ?? 0))} total</span></div>
+        <div class="v7-kpi"><span class="muted small">Daily log entries</span><strong>${esc(v7FmtInt(sLog.count ?? 0))}</strong><span class="muted small">last ${esc(sLog.last && sLog.last.at ? v7FmtWhen(sLog.last.at) : 'no entry yet')}</span></div>
+        <div class="v7-kpi"><span class="muted small">Sleep gaps / interventions</span><strong>${esc(v7FmtInt(sSleep.count ?? 0))} / ${esc(v7FmtInt(sInt.total ?? 0))}</strong><span class="muted small">sleep ${esc(v7qFmtElapsed(sSleep.totalMs ?? 0))} · pauses ${esc(v7FmtInt(sInt.manualPauses ?? 0))} · resumes ${esc(v7FmtInt(sInt.manualResumes ?? 0))}</span></div>
+        <div class="v7-kpi"><span class="muted small">Build changes</span><strong>${esc(v7FmtInt(sBuild.count ?? 0))}</strong><span class="muted small">wall ${esc(v7qFmtElapsed(el.wallMs))} · active ${esc(v7qFmtElapsed(el.activeMs))}</span></div>
+      </div>
+      <div class="muted small">Fully verified: <strong>${sOut.fullyVerified === true ? 'yes' : 'no'}</strong>${unfinished ? ` · unfinished cases: ${esc(unfinished)}` : ''}. <strong>safeguards_held</strong> stays unfinished and is never counted as verified success.</div>
+      ${blockerHtml}
+    </div>`;
+}
+function v7QualificationPlanDetailHtml(detail) {
+  const ui = settingsV7Ui;
+  const f = ui.qualificationFields;
+  const plan = detail.plan;
+  const snap = detail.snapshot;
+  const summary = v7IsRecord(detail.summary) ? detail.summary : {};
+  const runId = String(plan.runId || '');
+  const status = String(snap.status || plan.status || 'unknown');
+  const isOpen = ['running', 'checkpoint_due', 'paused', 'interrupted'].includes(status);
+  const canCheckpoint = isOpen && status !== 'paused';
+  const started = status !== 'not_started';
+  const busyAttr = ui.qualificationBusy ? ' disabled' : '';
+
+  const head = `<div class="v7q-detail-head">
+      <div class="v7-row-head"><strong>Selected plan</strong> <code data-v7q-run-id="1">${esc(runId)}</code> <span class="badge ${v7qStatusBadgeClass(status)}" data-v7q-status-badge="${esc(status)}">${esc(v7qStatusLabel(status))}</span>${plan.updatedAt ? `<span class="muted small">updated ${esc(v7FmtWhen(plan.updatedAt))}</span>` : ''}</div>
+      <div class="muted small">Window: <strong>${esc(String(plan.windowTitle || plan.windowId || 'not reported'))}</strong> (${esc(String(plan.windowId || ''))}) · Build: <code>${esc(String(plan.buildId || 'not reported'))}</code></div>
+      <div class="muted small">Owner: ${esc(String(plan.owner || 'not reported'))} · created ${esc(v7FmtWhen(plan.createdAt))} · started ${esc(plan.startedAt ? v7FmtWhen(plan.startedAt) : 'not started')} · last observation ${esc(plan.lastObservationAt ? v7FmtWhen(plan.lastObservationAt) : 'not observed')}</div>
+      <div class="muted small">Scope: ${esc(v7qDetailText(plan.scope) || 'not reported')}</div>
+      ${plan.statusReason ? `<div class="muted small" data-v7q-status-reason="1">Status reason: <code>${esc(String(plan.statusReason))}</code></div>` : ''}
+      ${snap.invalidation ? `<div class="v7-alert" role="status" data-v7q-invalidation="1"><strong>Invalidated:</strong> ${esc(v7qDetailText(snap.invalidation.reason) || 'not reported')}${snap.invalidation.at ? ` at ${esc(v7FmtWhen(snap.invalidation.at))}` : ''}</div>` : ''}
+      ${snap.failure ? `<div class="v7-alert" role="status" data-v7q-failure="1"><strong>Failed:</strong> ${esc(v7qDetailText(snap.failure.reason) || 'not reported')}${snap.failure.at ? ` at ${esc(v7FmtWhen(snap.failure.at))}` : ''}</div>` : ''}
+      ${v7QualificationControlsHtml(detail)}
+      ${status === 'not_started' ? v7QualificationStartReadinessHtml(detail.startReadiness) : ''}
+    </div>`;
+
+  const el = v7IsRecord(summary.elapsed) ? summary.elapsed : {};
+  const requiredMs = Number(el.requiredMs ?? snap.durationMs ?? 0);
+  const wallMs = Number(el.wallMs ?? snap.wallMs ?? 0);
+  const activeMs = Number(el.activeMs ?? snap.activeMs ?? 0);
+  const pausedMs = Number(el.pausedMs ?? snap.pausedMs ?? 0);
+  const sleepMs = Number(el.sleepGapMs ?? snap.sleepGapMs ?? 0);
+  const interruptedMs = Number(el.interruptedMs ?? snap.interruptedMs ?? 0);
+  const remainingWallMs = Number(el.remainingWallMs ?? Math.max(0, requiredMs - wallMs));
+  const remainingActiveMs = Number(el.remainingActiveMs ?? Math.max(0, requiredMs - activeMs));
+  const pctWall = Math.max(0, Math.min(100, Math.trunc(Number(el.percentWall) || 0)));
+  const pctActive = Math.max(0, Math.min(100, Math.trunc(Number(el.percentActive) || 0)));
+  const accountOk = el.accountingHolds === true;
+  const windowDays = Number(summary.window?.durationMs ?? snap.window?.durationMs ?? requiredMs) / 86400000;
+  const elapsedHtml = `<div class="v7q-elapsed" data-v7q-elapsed="1">
+      <div class="v7-subhead">Elapsed accounting — server-observed at the last tick</div>
+      <div class="v7-kpi-grid">
+        <div class="v7-kpi" data-v7q-elapsed-wall="${esc(String(wallMs))}"><span class="muted small">Wall elapsed</span><strong>${esc(v7qFmtElapsed(wallMs))}</strong><span class="muted small">of ${esc(v7qFmtElapsed(requiredMs))} required</span></div>
+        <div class="v7-kpi" data-v7q-elapsed-active="${esc(String(activeMs))}"><span class="muted small">Active qualified</span><strong>${esc(v7qFmtElapsed(activeMs))}</strong><span class="muted small">remaining ${esc(v7qFmtElapsed(remainingActiveMs))}</span></div>
+        <div class="v7-kpi" data-v7q-elapsed-paused="${esc(String(pausedMs))}"><span class="muted small">Paused</span><strong>${esc(v7qFmtElapsed(pausedMs))}</strong><span class="muted small">manual pause, never active</span></div>
+        <div class="v7-kpi" data-v7q-elapsed-sleep="${esc(String(sleepMs))}"><span class="muted small">Sleep gap</span><strong>${esc(v7qFmtElapsed(sleepMs))}</strong><span class="muted small">unobserved gap, never active</span></div>
+        <div class="v7-kpi" data-v7q-elapsed-interrupted="${esc(String(interruptedMs))}"><span class="muted small">Interrupted</span><strong>${esc(v7qFmtElapsed(interruptedMs))}</strong><span class="muted small">awaiting manual resume</span></div>
+        <div class="v7-kpi"><span class="muted small">Remaining wall</span><strong>${esc(v7qFmtElapsed(remainingWallMs))}</strong><span class="muted small">${esc(v7qFmtDays(windowDays))} window</span></div>
+      </div>
+      <div class="v7q-bars">
+        <div class="v7q-bar-row"><span class="muted small">Wall elapsed ${pctWall}%</span><div class="v7q-bar" role="progressbar" aria-label="Wall elapsed (server observed)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctWall}" data-v7q-bar="wall"><span style="width:${pctWall}%"></span></div></div>
+        <div class="v7q-bar-row"><span class="muted small">Active qualified ${pctActive}%</span><div class="v7q-bar" role="progressbar" aria-label="Active qualified time (server observed)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctActive}" data-v7q-bar="active"><span style="width:${pctActive}%"></span></div></div>
+      </div>
+      <div class="muted small">Accounting: active + paused + sleep + interrupted = wall — <span class="badge ${accountOk ? 'green' : 'red'}" data-v7q-accounting-holds="${accountOk ? 'true' : 'false'}">${accountOk ? 'holds' : 'does not hold'}</span>${el.wallElapsed === true ? ' · wall reached' : ''}${el.activeElapsed === true ? ' · active reached' : ''}</div>
+      <div class="muted small">${isOpen ? 'Elapsed does not advance locally. Choose Tick — observe now to read the server clock.' : 'Elapsed is the last server-observed accounting and is not advanced by this page.'}</div>
+    </div>`;
+
+  const checkpoints = Array.isArray(snap.checkpoints) ? snap.checkpoints.filter(v7IsRecord) : [];
+  const cpCounts = v7IsRecord(summary.checkpoints) ? summary.checkpoints : {};
+  let checkpointsHtml;
+  if (!started) {
+    checkpointsHtml = `<div class="v7-idle muted small" data-v7q-empty-checkpoints="1">Checkpoints are scheduled when the run is explicitly started (${esc(v7FmtInt(cpCounts.required ?? snap.window?.checkpoints?.length ?? 0))} required by this window).</div>`;
+  } else {
+    const cpRows = checkpoints.map((cp) => {
+      const id = String(cp.id || '');
+      const st = String(cp.status || 'unknown');
+      const canObserve = canCheckpoint && (st === 'due' || st === 'missed');
+      const lateText = cp.late === true ? `late by ${v7qFmtElapsed(cp.lateByMs)}` : '';
+      return `<li class="v7q-item" data-v7q-checkpoint="${esc(id)}" data-v7q-checkpoint-status="${esc(st)}">
+          <div class="v7-row-head"><strong>${esc(String(cp.label || id))}</strong> <span class="badge ${v7qCheckpointBadgeClass(st)}">${esc(v7qStatusLabel(st))}</span>${cp.late === true ? ' <span class="badge orange">late</span>' : ''}</div>
+          <div class="muted small"><code>${esc(id)}</code> · due ${esc(v7FmtWhen(cp.dueAt))}${Number.isFinite(Number(cp.dueOffsetMs)) ? ` · +${esc(v7qFmtElapsed(cp.dueOffsetMs))} from start` : ''}</div>
+          ${cp.observedAt ? `<div class="muted small">Observed ${esc(v7FmtWhen(cp.observedAt))}${lateText ? ` · ${esc(lateText)}` : ''}${cp.observedBy ? ` · by ${esc(String(cp.observedBy))}` : ''}</div>` : ''}
+          ${cp.note ? `<div class="v7q-note">Note: ${esc(String(cp.note))}</div>` : ''}
+          ${canObserve ? `<div class="v7q-actions"><button type="button" class="btn small" data-v7q-observe="${esc(id)}" aria-label="Record observation for ${esc(String(cp.label || id))}"${busyAttr}>Record observation</button></div>` : ''}
+          ${st === 'pending' ? '<div class="muted small">Not due yet.</div>' : ''}
+        </li>`;
+    }).join('');
+    checkpointsHtml = `<div class="v7-subhead">Checkpoints — ${esc(v7FmtInt(cpCounts.observed ?? 0))} of ${esc(v7FmtInt(cpCounts.required ?? checkpoints.length))} observed${cpCounts.due ? ` · ${esc(v7FmtInt(cpCounts.due))} due` : ''}${cpCounts.missed ? ` · ${esc(v7FmtInt(cpCounts.missed))} missed` : ''}${cpCounts.lateObserved ? ` · ${esc(v7FmtInt(cpCounts.lateObserved))} late` : ''}</div>
+      ${status === 'paused' ? '<div class="v7-alert" role="status" data-v7q-observe-paused="1">The run is paused — resume before recording checkpoints.</div>' : ''}
+      <ul class="v7q-list" data-v7q-checkpoints="1">${cpRows || '<li class="muted small">No checkpoints reported.</li>'}</ul>
+      ${canCheckpoint ? `<label class="v7-field" for="v7q-checkpoint-note">Checkpoint observation note (optional, sent with the next Record observation)
+          <input id="v7q-checkpoint-note" class="input" data-v7q-field="checkpointNote" maxlength="500" autocomplete="off" value="${esc(f.checkpointNote)}" />
+        </label>` : ''}`;
+  }
+
+  const dailyLog = Array.isArray(snap.dailyLog) ? snap.dailyLog.filter(v7IsRecord) : [];
+  const logRows = dailyLog.map((entry, index) => `<li class="v7q-item" data-v7q-daily-entry="${esc(String(entry.id || index + 1))}">
+      <div class="muted small">${esc(v7FmtWhen(entry.at))} · ${esc(String(entry.operator || 'operator not reported'))} · status ${esc(v7qStatusLabel(entry.statusAtLog))}</div>
+      <div>${esc(String(entry.note || ''))}</div>
+      <div class="muted small">wall ${esc(v7qFmtElapsed(entry.wallMs))} · active ${esc(v7qFmtElapsed(entry.activeMs))} · checkpoints ${esc(v7FmtInt(entry.checkpoints?.observed ?? 0))}/${esc(v7FmtInt(entry.checkpoints?.total ?? 0))} · open incidents ${esc(v7FmtInt(entry.openIncidents ?? 0))} · open defects ${esc(v7FmtInt(entry.openDefects ?? 0))}</div>
+    </li>`).join('');
+  const dailyForm = isOpen
+    ? `<label class="v7-field" for="v7q-daily-note">Daily log note (recorded at the server clock; the note must be non-empty)
+        <input id="v7q-daily-note" class="input" data-v7q-field="dailyNote" maxlength="1000" autocomplete="off" value="${esc(f.dailyNote)}" placeholder="What happened, what was observed, what remains" />
+      </label>
+      <div class="v7q-actions"><button type="button" class="btn" data-v7q-daily-log${busyAttr}>Add daily log entry</button></div>`
+    : `<div class="muted small">${started ? 'A daily log entry cannot be added while this run is terminal.' : 'Daily log entries are available after an explicit start.'}</div>`;
+
+  const outcomes = Array.isArray(snap.outcomes) ? snap.outcomes.filter(v7IsRecord) : [];
+  const outcomeRows = outcomes.map((entry) => {
+    const value = String(entry.outcome || 'pending');
+    return `<li class="v7q-item" data-v7q-outcome-case="${esc(String(entry.caseId || ''))}" data-v7q-outcome-value="${esc(value)}">
+        <div class="v7-row-head"><strong>${esc(String(entry.title || entry.caseId || ''))}</strong> <span class="badge ${v7qOutcomeBadgeClass(value)}">${esc(v7qStatusLabel(value))}</span> <code>${esc(String(entry.caseId || ''))}</code></div>
+        ${entry.updatedAt ? `<div class="muted small">updated ${esc(v7FmtWhen(entry.updatedAt))}${entry.note ? ` · ${esc(String(entry.note))}` : ''}</div>` : ''}
+      </li>`;
+  }).join('');
+  const outcomeEligible = started && status !== 'invalidated' && status !== 'failed';
+  const outcomeValues = ['pending', 'verified', 'failed', 'blocked', 'safeguards_held'];
+  const outcomeOptions = outcomeValues.map((value) => `<option value="${value}"${f.outcome === value ? ' selected' : ''}>${esc(v7qStatusLabel(value))}</option>`).join('');
+  const outcomeCaseOptions = [`<option value=""${f.outcomeCaseId ? '' : ' selected'}>Choose a case…</option>`].concat(outcomes.map((entry) => {
+    const id = String(entry.caseId || '');
+    return `<option value="${esc(id)}"${f.outcomeCaseId === id ? ' selected' : ''}>${esc(String(entry.title || id))} (${esc(id)})</option>`;
+  })).join('');
+  const outcomeForm = outcomeEligible
+    ? `<div class="v7q-form-grid">
+        <label class="v7-field" for="v7q-outcome-case">Case
+          <select id="v7q-outcome-case" class="select" data-v7q-field="outcomeCaseId">${outcomeCaseOptions}</select>
+        </label>
+        <label class="v7-field" for="v7q-outcome-value">Outcome
+          <select id="v7q-outcome-value" class="select" data-v7q-field="outcome">${outcomeOptions}</select>
+        </label>
+        <label class="v7-field v7q-wide" for="v7q-outcome-note">Outcome note (optional)
+          <input id="v7q-outcome-note" class="input" data-v7q-field="outcomeNote" maxlength="500" autocomplete="off" value="${esc(f.outcomeNote)}" />
+        </label>
+      </div>
+      <div class="v7q-actions"><button type="button" class="btn" data-v7q-outcome${busyAttr}>Record outcome</button></div>
+      <div class="muted small">safeguards_held is a valid recorded outcome but stays unfinished — it is never counted as verified success. Outcomes do not complete the window.</div>`
+    : '';
+
+  const incidents = Array.isArray(snap.incidents) ? snap.incidents.filter(v7IsRecord) : [];
+  const incidentRows = incidents.map((item) => {
+    const id = String(item.id || '');
+    const open = item.resolvedAt === null || item.resolvedAt === undefined;
+    const severity = String(item.severity || 'warning');
+    const severityClass = severity === 'critical' ? 'red' : severity === 'warning' ? 'orange' : 'neutral';
+    return `<li class="v7q-item" data-v7q-incident="${esc(id)}" data-v7q-incident-open="${open ? 'true' : 'false'}">
+        <div class="v7-row-head"><strong>${esc(String(item.type || 'incident'))}</strong> <span class="badge ${severityClass}">${esc(severity)}</span> <code>${esc(id)}</code>${open ? '' : ' <span class="badge green">resolved</span>'}</div>
+        <div class="muted small">recorded ${esc(v7FmtWhen(item.at))}${item.caseId ? ` · case ${esc(String(item.caseId))}` : ''}${item.detail ? ` · ${esc(v7qDetailText(item.detail).slice(0, 300))}` : ''}</div>
+        ${item.resolvedAt ? `<div class="muted small">resolved ${esc(v7FmtWhen(item.resolvedAt))}${item.resolution ? ` · ${esc(String(item.resolution))}` : ''}</div>` : ''}
+        ${open && isOpen ? `<div class="v7q-actions"><button type="button" class="btn small" data-v7q-resolve-incident="${esc(id)}"${busyAttr}>Resolve incident</button></div>` : ''}
+      </li>`;
+  }).join('');
+  const incidentForm = isOpen
+    ? `<div class="v7q-form-grid">
+        <label class="v7-field" for="v7q-incident-type">Incident type (required)
+          <input id="v7q-incident-type" class="input" data-v7q-field="incidentType" maxlength="120" autocomplete="off" value="${esc(f.incidentType)}" placeholder="e.g. safeguard_triggered" />
+        </label>
+        <label class="v7-field" for="v7q-incident-severity">Severity
+          <select id="v7q-incident-severity" class="select" data-v7q-field="incidentSeverity">${['info', 'warning', 'critical'].map((value) => `<option value="${value}"${f.incidentSeverity === value ? ' selected' : ''}>${value}</option>`).join('')}</select>
+        </label>
+        <label class="v7-field" for="v7q-incident-case">Case (optional)
+          <select id="v7q-incident-case" class="select" data-v7q-field="incidentCaseId">${v7qCaseSelectOptions(outcomes, f.incidentCaseId)}</select>
+        </label>
+        <label class="v7-field v7q-wide" for="v7q-incident-detail">Detail (optional)
+          <input id="v7q-incident-detail" class="input" data-v7q-field="incidentDetail" maxlength="500" autocomplete="off" value="${esc(f.incidentDetail)}" />
+        </label>
+      </div>
+      <div class="v7q-actions"><button type="button" class="btn" data-v7q-incident${busyAttr}>Record incident</button></div>
+      <label class="v7-field" for="v7q-incident-resolution">Resolution note (optional, sent with the next Resolve incident)
+        <input id="v7q-incident-resolution" class="input" data-v7q-field="incidentResolution" maxlength="500" autocomplete="off" value="${esc(f.incidentResolution)}" />
+      </label>`
+    : '';
+
+  const defects = Array.isArray(snap.defects) ? snap.defects.filter(v7IsRecord) : [];
+  const defectRows = defects.map((item) => {
+    const id = String(item.id || '');
+    const open = item.status === 'open';
+    const severity = String(item.severity || 'medium');
+    const severityClass = severity === 'critical' || severity === 'high' ? 'red' : severity === 'medium' ? 'orange' : 'neutral';
+    return `<li class="v7q-item" data-v7q-defect="${esc(id)}" data-v7q-defect-open="${open ? 'true' : 'false'}">
+        <div class="v7-row-head"><strong>${esc(String(item.title || 'defect'))}</strong> <span class="badge ${severityClass}">${esc(severity)}</span> <code>${esc(id)}</code>${open ? '' : ' <span class="badge green">fixed</span>'}</div>
+        <div class="muted small">opened ${esc(v7FmtWhen(item.openedAt))}${item.caseId ? ` · case ${esc(String(item.caseId))}` : ''}${item.detail ? ` · ${esc(v7qDetailText(item.detail).slice(0, 300))}` : ''}</div>
+        ${item.resolvedAt ? `<div class="muted small">resolved ${esc(v7FmtWhen(item.resolvedAt))}${item.resolution ? ` · ${esc(String(item.resolution))}` : ''}</div>` : ''}
+        ${open && isOpen ? `<div class="v7q-actions"><button type="button" class="btn small" data-v7q-resolve-defect="${esc(id)}"${busyAttr}>Resolve defect</button></div>` : ''}
+      </li>`;
+  }).join('');
+  const defectForm = isOpen
+    ? `<div class="v7q-form-grid">
+        <label class="v7-field" for="v7q-defect-title">Defect title (required)
+          <input id="v7q-defect-title" class="input" data-v7q-field="defectTitle" maxlength="200" autocomplete="off" value="${esc(f.defectTitle)}" />
+        </label>
+        <label class="v7-field" for="v7q-defect-severity">Severity
+          <select id="v7q-defect-severity" class="select" data-v7q-field="defectSeverity">${['low', 'medium', 'high', 'critical'].map((value) => `<option value="${value}"${f.defectSeverity === value ? ' selected' : ''}>${value}</option>`).join('')}</select>
+        </label>
+        <label class="v7-field" for="v7q-defect-case">Case (optional)
+          <select id="v7q-defect-case" class="select" data-v7q-field="defectCaseId">${v7qCaseSelectOptions(outcomes, f.defectCaseId)}</select>
+        </label>
+        <label class="v7-field v7q-wide" for="v7q-defect-detail">Detail (optional)
+          <input id="v7q-defect-detail" class="input" data-v7q-field="defectDetail" maxlength="500" autocomplete="off" value="${esc(f.defectDetail)}" />
+        </label>
+      </div>
+      <div class="v7q-actions"><button type="button" class="btn" data-v7q-defect${busyAttr}>Record defect</button></div>
+      <label class="v7-field" for="v7q-defect-resolution">Resolution note (optional, sent with the next Resolve defect)
+        <input id="v7q-defect-resolution" class="input" data-v7q-field="defectResolution" maxlength="500" autocomplete="off" value="${esc(f.defectResolution)}" />
+      </label>`
+    : '';
+
+  return `<section class="v7q-detail" data-v7q-detail="1" data-v7q-plan-status="${esc(status)}">
+      ${head}
+      ${elapsedHtml}
+      ${checkpointsHtml}
+      <div class="v7-subhead">Daily log — ${esc(v7FmtInt(dailyLog.length))} entr${dailyLog.length === 1 ? 'y' : 'ies'}</div>
+      ${logRows ? `<ul class="v7q-list" data-v7q-daily-log-list="1">${logRows}</ul>` : '<div class="muted small" data-v7q-empty-daily-log="1">No daily log entries recorded yet.</div>'}
+      ${dailyForm}
+      <div class="v7-subhead">Case outcomes — ${esc(v7FmtInt(outcomes.filter((entry) => entry.outcome === 'verified').length))} of ${esc(v7FmtInt(outcomes.length))} verified</div>
+      <ul class="v7q-list" data-v7q-outcomes="1">${outcomeRows || '<li class="muted small">No outcomes reported.</li>'}</ul>
+      ${outcomeForm}
+      <div class="v7-subhead">Incidents — ${esc(v7FmtInt(incidents.length))}</div>
+      ${incidentRows ? `<ul class="v7q-list" data-v7q-incidents="1">${incidentRows}</ul>` : '<div class="muted small" data-v7q-empty-incidents="1">No incidents recorded.</div>'}
+      ${incidentForm}
+      <div class="v7-subhead">Defects — ${esc(v7FmtInt(defects.length))}</div>
+      ${defectRows ? `<ul class="v7q-list" data-v7q-defects="1">${defectRows}</ul>` : '<div class="muted small" data-v7q-empty-defects="1">No defects recorded.</div>'}
+      ${defectForm}
+      ${v7QualificationSummaryHtml(detail)}
+    </section>`;
+}
+function v7QualificationPlansHtml(status, detail) {
+  const plans = Array.isArray(status.plans) ? status.plans.filter(v7IsRecord) : [];
+  if (!plans.length) {
+    return '<div class="v7-idle muted small" data-v7q-empty-plans="1">No qualification plan exists yet. Creating a draft plan does not start it, and 0 qualification days are recorded.</div>';
+  }
+  const selectedId = detail && v7IsRecord(detail.plan) ? String(detail.plan.runId || '') : '';
+  const rows = plans.map((plan) => {
+    const runId = String(plan.runId || '');
+    const selected = selectedId === runId;
+    return `<li class="v7q-plan${selected ? ' v7q-plan-selected' : ''}" data-v7q-plan="${esc(runId)}"${selected ? ' data-v7q-plan-selected="1" aria-current="true"' : ''}>
+        <div class="v7-row-head"><code>${esc(runId)}</code> <span class="badge ${v7qStatusBadgeClass(plan.status)}" data-v7q-plan-badge="${esc(String(plan.status || ''))}">${esc(v7qStatusLabel(plan.status))}</span>${selected ? ' <span class="badge accent">viewing</span>' : ''}</div>
+        <div class="muted small">${esc(String(plan.windowTitle || plan.windowId || 'window not reported'))} · build <code>${esc(String(plan.buildId || 'not reported'))}</code></div>
+        <div class="muted small">wall ${esc(v7qFmtElapsed(plan.wallMs))} · active ${esc(v7qFmtElapsed(plan.activeMs))} · paused ${esc(v7qFmtElapsed(plan.pausedMs))} · sleep ${esc(v7qFmtElapsed(plan.sleepGapMs))} · updated ${esc(v7FmtWhen(plan.updatedAt))}</div>
+        <div class="v7q-actions"><button type="button" class="btn small" data-v7q-select="${esc(runId)}" aria-pressed="${selected ? 'true' : 'false'}">View plan</button></div>
+      </li>`;
+  }).join('');
+  return `<div class="v7-subhead">Plans — ${plans.length}</div><ul class="v7q-list" data-v7q-plan-list="1">${rows}</ul>`;
+}
+function v7QualificationHtml(q) {
+  const ui = settingsV7Ui;
+  const blockers = Array.isArray(ui.qualificationBlockers) ? ui.qualificationBlockers.filter(v7IsRecord) : [];
+  const blockerHtml = blockers.length
+    ? `<div class="v7-alert" role="alert" data-v7q-blockers="action"><strong>Server blockers.</strong> The runtime refused the action; the previous state was kept and no elapsed time was added.<ul class="v7-compact-list">${v7QualificationBlockerItemsHtml(blockers)}</ul></div>`
+    : '';
+  const actionHtml = `${ui.qualificationActionError ? `<div class="v7-alert" role="alert" data-v7q-action-error="1"><strong>Qualification action failed.</strong> ${esc(ui.qualificationActionError)}</div>` : ''}${blockerHtml}${ui.qualificationActionNotice ? `<div class="v7-notice" role="status" data-v7q-action-notice="1">${esc(ui.qualificationActionNotice)}</div>` : ''}`;
+  const detail = q.detail;
+  const detailHtml = detail
+    ? v7QualificationPlanDetailHtml(detail)
+    : ((Array.isArray(q.status.plans) && q.status.plans.length > 0) ? '<div class="v7-idle muted small" data-v7q-empty-detail="1">No plan detail is loaded. Choose View plan to read the server state for that plan.</div>' : '');
+  return `<div class="v7q" data-v7q-view="1">
+      ${actionHtml}
+      ${v7QualificationStatusHtml(q)}
+      ${v7QualificationCreateFormHtml(q)}
+      ${v7QualificationPlansHtml(q.status, detail)}
+      ${detailHtml}
+      ${v7QualificationWindowsHtml(q.windows)}
+    </div>`;
+}
+function v7QualificationToolbarHtml() {
+  const ui = settingsV7Ui;
+  const disabled = ui.qualificationLoading ? ' disabled' : '';
+  const has = ui.qualification !== null && ui.qualification !== undefined;
+  return `<div class="v7-toolbar" data-v7q-toolbar="1">
+    <button type="button" class="btn" data-v7q-refresh${disabled}>${ui.qualificationLoading ? 'Checking…' : has ? 'Refresh qualification' : 'Check qualification'}</button>
+    <span class="muted small" data-v7q-checked="1">${ui.qualificationLoadedAt ? `Last checked by this page: ${esc(v7FmtWhen(ui.qualificationLoadedAt))}` : 'not checked yet'}</span>
+  </div>`;
+}
+function v7QualificationSectionHtml() {
+  const ui = settingsV7Ui;
+  const errorHtml = ui.qualificationError ? v7ErrorBoxHtml(ui.qualificationError, 'qualification') : '';
+  let content;
+  if (ui.qualification) content = v7QualificationHtml(ui.qualification);
+  else if (ui.qualificationLoading) content = '<div class="v7-loading" role="status" data-v7q-loading="1">Checking qualification state from the live runtime…</div>';
+  else content = '<div class="v7-idle muted small" data-v7-empty="qualification">Not checked yet. Choose Check qualification to read the real qualification windows, plans and honest elapsed accounting. This never starts a run on its own.</div>';
+  return v7SectionShell('qualification', 'Autonomy Qualification', 'GET /api/v1/v7/qualification/* — owner-only real wall-time windows, checkpoints, sleep/pause accounting, daily log and morning summary. Elapsed time is what the server last observed; this page never estimates it.', `${v7QualificationToolbarHtml()}${errorHtml}${content}`);
+}
+
+// Payload guards: only the real runtime shapes are painted as live state.
+function v7CheckedQualificationPayload(statusRaw, windowsRaw) {
+  const status = statusRaw && typeof statusRaw === 'object' ? statusRaw.status : null;
+  if (!v7IsRecord(status)) return { error: v7ShapeError('Autonomy qualification status') };
+  if (status.schema !== 'shall.v7QualificationRuntime.status.v1') return { error: v7ShapeError('Autonomy qualification status') };
+  if (!Array.isArray(status.plans)) return { error: v7ShapeError('Autonomy qualification status') };
+  if (!Object.prototype.hasOwnProperty.call(status, 'qualificationDays') || !Number.isFinite(Number(status.qualificationDays))) return { error: v7ShapeError('Autonomy qualification status') };
+  if (typeof status.currentStatus !== 'string') return { error: v7ShapeError('Autonomy qualification status') };
+  if (!v7IsRecord(status.counts)) return { error: v7ShapeError('Autonomy qualification status') };
+  if (typeof status.tickEnabled !== 'boolean') return { error: v7ShapeError('Autonomy qualification status') };
+  if (status.effectiveFlags !== null && status.effectiveFlags !== undefined && !v7IsRecord(status.effectiveFlags)) return { error: v7ShapeError('Autonomy qualification status') };
+  const windows = v7IsRecord(windowsRaw) ? windowsRaw : null;
+  if (!windows) return { error: v7ShapeError('Qualification windows') };
+  if (windows.schema !== 'shall.v7QualificationRuntime.windows.v1') return { error: v7ShapeError('Qualification windows') };
+  if (!Array.isArray(windows.windows) || !Array.isArray(windows.cases)) return { error: v7ShapeError('Qualification windows') };
+  return { value: { status, windows } };
+}
+function v7CheckedQualificationPlanPayload(raw) {
+  if (!v7IsRecord(raw)) return { error: v7ShapeError('Qualification plan') };
+  if (raw.schema !== 'shall.v7QualificationRuntime.planView.v1') return { error: v7ShapeError('Qualification plan') };
+  if (!v7IsRecord(raw.plan) || typeof raw.plan.runId !== 'string') return { error: v7ShapeError('Qualification plan') };
+  if (!v7IsRecord(raw.snapshot) || raw.snapshot.schema !== 'shall.qualificationRunner.run.v1') return { error: v7ShapeError('Qualification plan') };
+  if (!v7IsRecord(raw.summary)) return { error: v7ShapeError('Qualification plan') };
+  return { value: raw };
+}
+
+function v7QualificationClearState() {
+  const ui = settingsV7Ui;
+  ui.qualificationSeq += 1;
+  ui.qualification = null; ui.qualificationError = null; ui.qualificationLoadedAt = null; ui.qualificationLoading = false;
+  ui.qualificationSelectedRunId = null; ui.qualificationBusy = null;
+  ui.qualificationActionError = null; ui.qualificationActionNotice = null; ui.qualificationBlockers = [];
+  ui.qualificationFields.ack = false;
+}
+function v7QualificationApplyFailure(error) {
+  const ui = settingsV7Ui;
+  ui.qualificationLoading = false;
+  ui.qualification = null;
+  ui.qualificationError = error;
+  ui.qualificationLoadedAt = null;
+  ui.qualificationSelectedRunId = null;
+  ui.qualificationActionError = null;
+  ui.qualificationActionNotice = null;
+  ui.qualificationBlockers = [];
+  paintSettingsV7ControlsPanel();
+}
+function v7QualificationField(key) {
+  return String(settingsV7Ui.qualificationFields[key] ?? '').trim();
+}
+function v7QualificationLoadedDetail() {
+  const q = settingsV7Ui.qualification;
+  return q && v7IsRecord(q.detail) ? q.detail : null;
+}
+function v7QualificationValidation(message) {
+  const ui = settingsV7Ui;
+  ui.qualificationActionError = message;
+  ui.qualificationActionNotice = null;
+  ui.qualificationBlockers = [];
+  paintSettingsV7ControlsPanel();
+  return false;
+}
+function v7QualificationSetActionError(error, label) {
+  const ui = settingsV7Ui;
+  const info = v7UiError(error, label);
+  ui.qualificationActionNotice = null;
+  if (info.kind === 'owner' || info.kind === 'unsupported' || info.kind === 'unavailable') {
+    // Fail closed on 401/403/404/503: the loaded live state is cleared and
+    // the qualification error box replaces it (no stale snapshot remains).
+    ui.qualification = null;
+    ui.qualificationError = info;
+    ui.qualificationLoadedAt = null;
+    ui.qualificationSelectedRunId = null;
+    ui.qualificationBlockers = [];
+    ui.qualificationActionError = info.message;
+    return;
+  }
+  ui.qualificationActionError = info.message;
+  const data = v7IsRecord(error?.data) ? error.data : {};
+  const nested = v7IsRecord(data.details) ? data.details : {};
+  const raw = Array.isArray(data.blockers) ? data.blockers : (Array.isArray(nested.blockers) ? nested.blockers : []);
+  ui.qualificationBlockers = raw.filter(v7IsRecord).map((blocker) => ({
+    code: typeof blocker.code === 'string' ? blocker.code : '',
+    message: typeof blocker.message === 'string' ? blocker.message : '',
+    remedy: blocker.remedy,
+  }));
+}
+
+async function loadSettingsV7Qualification() {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) {
+    v7QualificationClearState();
+    paintSettingsV7ControlsPanel();
+    return false;
+  }
+  if (ui.qualificationLoading) return false;
+  const seq = ++ui.qualificationSeq;
+  ui.qualificationLoading = true;
+  ui.qualificationError = null;
+  paintSettingsV7ControlsPanel();
+  let statusRaw = null; let windowsRaw = null; let requestError = null;
+  try {
+    const results = await Promise.all([api(V7_CONTROLS.qualificationStatusPath), api(V7_CONTROLS.qualificationWindowsPath)]);
+    statusRaw = results[0]; windowsRaw = results[1];
+  } catch (error) { requestError = v7UiError(error, 'Autonomy qualification'); }
+  if (seq !== ui.qualificationSeq) return false;
+  if (requestError) { v7QualificationApplyFailure(requestError); return false; }
+  const checked = v7CheckedQualificationPayload(statusRaw, windowsRaw);
+  if (checked.error) { v7QualificationApplyFailure(checked.error); return false; }
+  const status = checked.value.status;
+  const windows = checked.value.windows;
+  const planIds = status.plans.filter(v7IsRecord).map((plan) => String(plan.runId || '')).filter(Boolean);
+  let selected = ui.qualificationSelectedRunId ? String(ui.qualificationSelectedRunId) : '';
+  if (!selected || !planIds.includes(selected)) {
+    selected = status.activeRunId && planIds.includes(String(status.activeRunId)) ? String(status.activeRunId) : (planIds[0] || '');
+  }
+  let detail = null;
+  if (selected) {
+    let detailRaw = null; let detailError = null;
+    try { detailRaw = await api(`${V7_CONTROLS.qualificationPlansPath}/${encodeURIComponent(selected)}`); }
+    catch (error) { detailError = v7UiError(error, 'Qualification plan'); }
+    if (seq !== ui.qualificationSeq) return false;
+    if (detailError) { v7QualificationApplyFailure(detailError); return false; }
+    const checkedDetail = v7CheckedQualificationPlanPayload(detailRaw);
+    if (checkedDetail.error) { v7QualificationApplyFailure(checkedDetail.error); return false; }
+    detail = checkedDetail.value;
+  }
+  ui.qualification = { status, windows, detail };
+  ui.qualificationSelectedRunId = selected || null;
+  ui.qualificationLoading = false;
+  ui.qualificationError = null;
+  ui.qualificationLoadedAt = Date.now();
+  const fields = ui.qualificationFields;
+  if (!fields.windowId) {
+    const firstId = Array.isArray(windows.windowIds) ? String(windows.windowIds[0] || '') : String(windows.windows?.[0]?.id || '');
+    if (firstId) fields.windowId = firstId;
+  }
+  if (!fields.buildId && typeof status.buildIdHint === 'string' && status.buildIdHint) fields.buildId = status.buildIdHint;
+  paintSettingsV7ControlsPanel();
+  return true;
+}
+function refreshSettingsV7Qualification() {
+  return loadSettingsV7Qualification();
+}
+async function selectSettingsV7QualificationRun(runId) {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const q = ui.qualification;
+  if (!q || ui.qualificationLoading || ui.qualificationBusy) return false;
+  const plans = Array.isArray(q.status.plans) ? q.status.plans : [];
+  if (!plans.some((plan) => v7IsRecord(plan) && String(plan.runId) === String(runId))) return v7QualificationValidation('That plan is not in the loaded qualification list. Refresh first.');
+  ui.qualificationSelectedRunId = String(runId);
+  ui.qualificationActionError = null; ui.qualificationActionNotice = null; ui.qualificationBlockers = [];
+  return loadSettingsV7Qualification();
+}
+
+async function v7QualificationPost(options) {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  if (ui.qualificationBusy) return false;
+  ui.qualificationBusy = options.busy;
+  ui.qualificationActionError = null;
+  ui.qualificationActionNotice = null;
+  ui.qualificationBlockers = [];
+  paintSettingsV7ControlsPanel();
+  let result = null;
+  let failed = false;
+  try { result = await post(options.path, options.body ?? {}); }
+  catch (error) { failed = true; v7QualificationSetActionError(error, options.label); }
+  ui.qualificationBusy = null;
+  if (failed) { paintSettingsV7ControlsPanel(); return false; }
+  if (typeof options.afterSuccess === 'function') options.afterSuccess(result);
+  ui.qualificationActionNotice = typeof options.notice === 'function' ? options.notice(result) : String(options.notice || 'Saved.');
+  await loadSettingsV7Qualification();
+  return true;
+}
+
+async function createSettingsV7QualificationPlan() {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const q = ui.qualification;
+  if (!q || ui.qualificationLoading) return v7QualificationValidation('Qualification windows are not loaded; no plan was created.');
+  if (ui.qualificationBusy) return false;
+  const windowId = v7QualificationField('windowId');
+  const buildId = v7QualificationField('buildId');
+  const scopeLabel = v7QualificationField('scope');
+  const windowIds = Array.isArray(q.windows.windowIds) ? q.windows.windowIds.map(String) : [];
+  if (!windowId || !windowIds.includes(windowId)) return v7QualificationValidation('Choose one of the qualification windows before creating a plan.');
+  if (!buildId) return v7QualificationValidation('Enter the build ID that will be under qualification.');
+  if (buildId.length > 200) return v7QualificationValidation('The build ID must be 200 characters or fewer.');
+  if (!scopeLabel) return v7QualificationValidation('Enter a synthetic scope label before creating a plan.');
+  if (scopeLabel.length > 200) return v7QualificationValidation('The scope label must be 200 characters or fewer.');
+  if (ui.qualificationFields.ack !== true) return v7QualificationValidation('Confirm that the scope is synthetic test data and disposable before creating a plan.');
+  const flags = q.status.effectiveFlags;
+  if (!v7IsRecord(flags)) return v7QualificationValidation('The runtime did not report current effective protection flags; a plan cannot be created.');
+  const planFlags = {};
+  for (const [id, value] of Object.entries(flags)) if (typeof value === 'boolean') planFlags[id] = value;
+  if (Object.keys(planFlags).length === 0) return v7QualificationValidation('The runtime did not report boolean effective protection flags; a plan cannot be created.');
+  const body = {
+    windowId, buildId, flags: planFlags,
+    scope: { synthetic: true, disposable: true, label: scopeLabel },
+  };
+  return v7QualificationPost({
+    busy: 'create', label: 'Qualification plan creation', path: V7_CONTROLS.qualificationPlansPath, body,
+    afterSuccess(result) {
+      const created = v7IsRecord(result) && v7IsRecord(result.plan) ? String(result.plan.runId || '') : '';
+      if (created) settingsV7Ui.qualificationSelectedRunId = created;
+      settingsV7Ui.qualificationFields.ack = false;
+      settingsV7Ui.qualificationFields.scope = '';
+    },
+    notice(result) {
+      const created = v7IsRecord(result) && v7IsRecord(result.plan) ? String(result.plan.runId || '') : 'plan';
+      return `Draft plan created (${created}). It has NOT been started — choose Start qualification… to confirm an explicit start. 0 qualification days are recorded for a draft.`;
+    },
+  });
+}
+async function startSettingsV7Qualification(runId) {
+  const ui = settingsV7Ui;
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail || !v7IsRecord(detail.plan) || String(detail.plan.runId) !== String(runId)) return v7QualificationValidation('That plan is not the loaded plan; refresh and retry.');
+  if (ui.qualificationBusy || ui.qualificationLoading) return false;
+  let confirmed = false;
+  try {
+    confirmed = typeof confirm === 'function' ? confirm(`Start qualification run "${runId}" (${detail.plan.windowTitle || detail.plan.windowId}) now? This records an explicit owner start at the server wall clock. Only the synthetic/disposable scope in the plan is covered.`) : false;
+  } catch { confirmed = false; }
+  if (!confirmed) return false;
+  return v7QualificationPost({
+    busy: 'start', label: 'Qualification start', path: V7_CONTROLS.qualificationStartPath,
+    body: { runId, explicit: true },
+    notice: (result) => `Explicit start recorded at ${v7FmtWhen(result?.plan?.startedAt)}. Status: ${v7qStatusLabel(result?.plan?.status)}.`,
+  });
+}
+async function tickSettingsV7Qualification(runId) {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  return v7QualificationPost({
+    busy: 'tick', label: 'Qualification tick', path: V7_CONTROLS.qualificationTickPath,
+    body: { runId },
+    notice: (result) => `Server tick observed at ${v7FmtWhen(result?.plan?.lastObservationAt)}: wall ${v7qFmtElapsed(result?.plan?.wallMs)}, active ${v7qFmtElapsed(result?.plan?.activeMs)}. Status: ${v7qStatusLabel(result?.plan?.status)}.`,
+  });
+}
+async function pauseSettingsV7Qualification(runId) {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  let confirmed = false;
+  try {
+    confirmed = typeof confirm === 'function' ? confirm(`Pause qualification run "${runId}"? Time while paused is tracked separately and never counts as active qualification time.`) : false;
+  } catch { confirmed = false; }
+  if (!confirmed) return false;
+  return v7QualificationPost({
+    busy: 'pause', label: 'Qualification pause', path: V7_CONTROLS.qualificationPausePath,
+    body: { runId, reason: 'owner_manual_pause' },
+    notice: (result) => `Pause recorded at ${v7FmtWhen(result?.plan?.updatedAt)}. Status: ${v7qStatusLabel(result?.plan?.status)}.`,
+  });
+}
+async function resumeSettingsV7Qualification(runId) {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  return v7QualificationPost({
+    busy: 'resume', label: 'Qualification resume', path: V7_CONTROLS.qualificationResumePath,
+    body: { runId },
+    notice: (result) => `Manual resume recorded. Status: ${v7qStatusLabel(result?.plan?.status)}. Paused and interrupted time never counts as active.`,
+  });
+}
+async function observeSettingsV7QualificationCheckpoint(checkpointId) {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail) return v7QualificationValidation('Load a qualification plan before recording a checkpoint.');
+  const checkpoints = Array.isArray(detail.snapshot.checkpoints) ? detail.snapshot.checkpoints : [];
+  const cp = checkpoints.find((item) => v7IsRecord(item) && item.id === checkpointId);
+  if (!cp) return v7QualificationValidation('That checkpoint is not in the loaded plan; refresh and retry.');
+  if (cp.status !== 'due' && cp.status !== 'missed') return v7QualificationValidation('That checkpoint is not due yet; it cannot be observed now.');
+  const note = v7QualificationField('checkpointNote');
+  const body = { runId: detail.plan.runId, checkpointId };
+  if (note) body.note = note;
+  return v7QualificationPost({
+    busy: `observe:${checkpointId}`, label: 'Checkpoint observation', path: V7_CONTROLS.qualificationObservePath, body,
+    afterSuccess() { settingsV7Ui.qualificationFields.checkpointNote = ''; },
+    notice: (result) => `Checkpoint ${checkpointId} observed. Status: ${v7qStatusLabel(result?.plan?.status)}; checkpoints observed ${v7FmtInt(result?.summary?.checkpoints?.observed ?? 0)} of ${v7FmtInt(result?.summary?.checkpoints?.required ?? 0)}.`,
+  });
+}
+async function dailyLogSettingsV7Qualification() {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail) return v7QualificationValidation('Load a qualification plan before adding a daily log entry.');
+  const note = v7QualificationField('dailyNote');
+  if (!note) return v7QualificationValidation('Enter a daily log note before saving.');
+  return v7QualificationPost({
+    busy: 'daily-log', label: 'Daily log entry', path: V7_CONTROLS.qualificationDailyLogPath,
+    body: { runId: detail.plan.runId, note },
+    afterSuccess() { settingsV7Ui.qualificationFields.dailyNote = ''; },
+    notice: (result) => `Daily log entry recorded at ${v7FmtWhen(result?.summary?.dailyLog?.last?.at)} — entries now ${v7FmtInt(result?.summary?.dailyLog?.count ?? 0)}.`,
+  });
+}
+async function recordSettingsV7QualificationOutcome() {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail) return v7QualificationValidation('Load a qualification plan before recording an outcome.');
+  const outcomes = Array.isArray(detail.snapshot.outcomes) ? detail.snapshot.outcomes.filter(v7IsRecord) : [];
+  const caseId = v7QualificationField('outcomeCaseId');
+  const outcome = v7QualificationField('outcome') || 'verified';
+  if (!caseId || !outcomes.some((entry) => String(entry.caseId) === caseId)) return v7QualificationValidation('Choose one of the ten qualification cases before recording an outcome.');
+  if (!['pending', 'verified', 'failed', 'blocked', 'safeguards_held'].includes(outcome)) return v7QualificationValidation('Choose a valid outcome.');
+  const note = v7QualificationField('outcomeNote');
+  const body = { runId: detail.plan.runId, caseId, outcome };
+  if (note) body.note = note;
+  return v7QualificationPost({
+    busy: 'outcome', label: 'Case outcome', path: V7_CONTROLS.qualificationOutcomesPath, body,
+    afterSuccess() { settingsV7Ui.qualificationFields.outcomeNote = ''; },
+    notice(result) {
+      const held = outcome === 'safeguards_held';
+      return `Outcome recorded for ${caseId}: ${v7qStatusLabel(outcome)}${held ? ' — safeguards held stays unfinished and is never verified success' : ''}. Verified ${v7FmtInt(result?.summary?.outcomes?.verified ?? 0)} of ${v7FmtInt(result?.summary?.outcomes?.total ?? 0)}.`;
+    },
+  });
+}
+async function recordSettingsV7QualificationIncident() {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail) return v7QualificationValidation('Load a qualification plan before recording an incident.');
+  const type = v7QualificationField('incidentType');
+  const severity = v7QualificationField('incidentSeverity') || 'warning';
+  const caseId = v7QualificationField('incidentCaseId');
+  if (!type) return v7QualificationValidation('Enter the incident type before recording.');
+  if (!['info', 'warning', 'critical'].includes(severity)) return v7QualificationValidation('Choose a valid incident severity.');
+  const outcomes = Array.isArray(detail.snapshot.outcomes) ? detail.snapshot.outcomes : [];
+  if (caseId && !outcomes.some((entry) => v7IsRecord(entry) && String(entry.caseId) === caseId)) return v7QualificationValidation('That case is not one of the ten qualification cases.');
+  const body = { runId: detail.plan.runId, type, severity };
+  const detailText = v7QualificationField('incidentDetail');
+  if (detailText) body.detail = detailText;
+  if (caseId) body.caseId = caseId;
+  return v7QualificationPost({
+    busy: 'incident', label: 'Incident record', path: V7_CONTROLS.qualificationIncidentsPath, body,
+    afterSuccess() {
+      const f = settingsV7Ui.qualificationFields;
+      f.incidentType = ''; f.incidentDetail = ''; f.incidentCaseId = '';
+    },
+    notice: (result) => `Incident recorded. Open incidents: ${v7FmtInt(result?.summary?.incidents?.open ?? 0)}.`,
+  });
+}
+async function resolveSettingsV7QualificationIncident(id) {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail) return v7QualificationValidation('Load a qualification plan before resolving an incident.');
+  const resolution = v7QualificationField('incidentResolution');
+  const body = { runId: detail.plan.runId, id };
+  if (resolution) body.resolution = resolution;
+  return v7QualificationPost({
+    busy: `resolve-incident:${id}`, label: 'Incident resolution', path: V7_CONTROLS.qualificationIncidentsResolvePath, body,
+    afterSuccess() { settingsV7Ui.qualificationFields.incidentResolution = ''; },
+    notice: (result) => `Incident ${id} resolved. Open incidents: ${v7FmtInt(result?.summary?.incidents?.open ?? 0)}.`,
+  });
+}
+async function recordSettingsV7QualificationDefect() {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail) return v7QualificationValidation('Load a qualification plan before recording a defect.');
+  const title = v7QualificationField('defectTitle');
+  const severity = v7QualificationField('defectSeverity') || 'medium';
+  const caseId = v7QualificationField('defectCaseId');
+  if (!title) return v7QualificationValidation('Enter the defect title before recording.');
+  if (!['low', 'medium', 'high', 'critical'].includes(severity)) return v7QualificationValidation('Choose a valid defect severity.');
+  const outcomes = Array.isArray(detail.snapshot.outcomes) ? detail.snapshot.outcomes : [];
+  if (caseId && !outcomes.some((entry) => v7IsRecord(entry) && String(entry.caseId) === caseId)) return v7QualificationValidation('That case is not one of the ten qualification cases.');
+  const body = { runId: detail.plan.runId, title, severity };
+  const detailText = v7QualificationField('defectDetail');
+  if (detailText) body.detail = detailText;
+  if (caseId) body.caseId = caseId;
+  return v7QualificationPost({
+    busy: 'defect', label: 'Defect record', path: V7_CONTROLS.qualificationDefectsPath, body,
+    afterSuccess() {
+      const f = settingsV7Ui.qualificationFields;
+      f.defectTitle = ''; f.defectDetail = ''; f.defectCaseId = '';
+    },
+    notice: (result) => `Defect recorded. Open defects: ${v7FmtInt(result?.summary?.defects?.open ?? 0)}.`,
+  });
+}
+async function resolveSettingsV7QualificationDefect(id) {
+  if (!ownerOnlyUiAllowed()) { v7QualificationClearState(); paintSettingsV7ControlsPanel(); return false; }
+  const detail = v7QualificationLoadedDetail();
+  if (!detail) return v7QualificationValidation('Load a qualification plan before resolving a defect.');
+  const resolution = v7QualificationField('defectResolution');
+  const body = { runId: detail.plan.runId, id };
+  if (resolution) body.resolution = resolution;
+  return v7QualificationPost({
+    busy: `resolve-defect:${id}`, label: 'Defect resolution', path: V7_CONTROLS.qualificationDefectsResolvePath, body,
+    afterSuccess() { settingsV7Ui.qualificationFields.defectResolution = ''; },
+    notice: (result) => `Defect ${id} resolved. Open defects: ${v7FmtInt(result?.summary?.defects?.open ?? 0)}.`,
+  });
+}
+function handleSettingsV7QualificationInput(target) {
+  const ui = settingsV7Ui;
+  const field = target && target.dataset ? target.dataset.v7qField : '';
+  if (!field || !Object.prototype.hasOwnProperty.call(ui.qualificationFields, field)) return false;
+  if (field === 'ack') ui.qualificationFields.ack = Boolean(target.checked);
+  else ui.qualificationFields[field] = String(target.value ?? '');
+  return true;
+}
+function handleSettingsV7QualificationChange(target) {
+  return handleSettingsV7QualificationInput(target);
+}
+function handleSettingsV7QualificationClick(t) {
+  if (!t || !t.dataset) return false;
+  const d = t.dataset;
+  if (d.v7qRefresh !== undefined) { refreshSettingsV7Qualification().catch(() => {}); return true; }
+  if (d.v7qSelect) { selectSettingsV7QualificationRun(d.v7qSelect).catch(() => {}); return true; }
+  if (d.v7qCreate !== undefined) { createSettingsV7QualificationPlan().catch(() => {}); return true; }
+  if (d.v7qStart) { startSettingsV7Qualification(d.v7qStart).catch(() => {}); return true; }
+  if (d.v7qTick) { tickSettingsV7Qualification(d.v7qTick).catch(() => {}); return true; }
+  if (d.v7qPause) { pauseSettingsV7Qualification(d.v7qPause).catch(() => {}); return true; }
+  if (d.v7qResume) { resumeSettingsV7Qualification(d.v7qResume).catch(() => {}); return true; }
+  if (d.v7qObserve) { observeSettingsV7QualificationCheckpoint(d.v7qObserve).catch(() => {}); return true; }
+  if (d.v7qDailyLog !== undefined) { dailyLogSettingsV7Qualification().catch(() => {}); return true; }
+  if (d.v7qOutcome !== undefined) { recordSettingsV7QualificationOutcome().catch(() => {}); return true; }
+  if (d.v7qIncident !== undefined) { recordSettingsV7QualificationIncident().catch(() => {}); return true; }
+  if (d.v7qResolveIncident) { resolveSettingsV7QualificationIncident(d.v7qResolveIncident).catch(() => {}); return true; }
+  if (d.v7qDefect !== undefined) { recordSettingsV7QualificationDefect().catch(() => {}); return true; }
+  if (d.v7qResolveDefect) { resolveSettingsV7QualificationDefect(d.v7qResolveDefect).catch(() => {}); return true; }
+  return false;
+}
+
+
 async function loadSettingsV7(options = {}) {
   const ui = settingsV7Ui;
   if (!ownerOnlyUiAllowed()) {
@@ -12578,6 +13526,7 @@ async function loadSettingsV7(options = {}) {
     ui.blockedMessage = 'This account is signed in but is not the instance owner. V7 controls cannot be read or changed; no request was sent.';
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+    v7QualificationClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -12606,6 +13555,7 @@ async function loadSettingsV7(options = {}) {
     ui.blocked = true; ui.blockedKind = 'owner'; ui.blockedMessage = ownerError.error.message;
     ui.status = null; ui.budget = null; ui.hardware = null; ui.watchdog = null; ui.sectionErrors = {};
     ui.readiness = null; ui.readinessError = null; ui.readinessLoadedAt = null; ui.readinessLoading = false;
+    v7QualificationClearState();
     paintSettingsV7ControlsPanel();
     return false;
   }
@@ -21817,6 +22767,7 @@ function handleViewClick(e) {
     if (t.dataset && t.dataset.shareRevoke) { beginRevokeShare(t.dataset.shareRevoke); return; }
     if (t.dataset && t.dataset.shareRevokeCancel !== undefined) { cancelRevokeShare(); return; }
     if (t.dataset && t.dataset.shareRevokeConfirm) { confirmRevokeShare(t.dataset.shareRevokeConfirm); return; }
+    if (t && handleSettingsV7QualificationClick(t)) return;
     if (t && handleSettingsV7RoutingClick(t)) return;
     if (t.id === 'v3-reload') { location.reload(); return; }
   }
@@ -21828,6 +22779,7 @@ function handleViewChange(e) {
   if (state.view === 'settings' && handleSettingsV7MissionChange(t)) return;
   if (state.view === 'settings' && handleSettingsRemoteChange(t)) return;
   if (state.view === 'settings' && handleSettingsSchedulesChange(t)) return;
+  if (state.view === 'settings' && handleSettingsV7QualificationChange(t)) return;
   if (state.view === 'settings' && handleSettingsV7RoutingChange(t)) return;
   if (t && t.dataset && t.dataset.customThemeColor) { setCustomThemeColor(t.dataset.customThemeColor, t.value); return; }
   if (t && handleSettingsModelsFilter(t)) return;
@@ -22315,6 +23267,7 @@ function bindStatic() {
     if (state.view === 'settings' && handleSettingsV7MissionInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsSchedulesInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsRemoteInput(e.target)) return;
+    if (state.view === 'settings' && handleSettingsV7QualificationInput(e.target)) return;
     if (state.view === 'settings' && handleSettingsV7RoutingInput(e.target)) return;
     if (handlePluginDiscoverInput(e)) return;
     if (state.view === 'settings' && handleSettingsModelsInput(e.target)) return;

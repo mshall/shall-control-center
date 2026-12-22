@@ -1,0 +1,110 @@
+{
+  "kind": "v7-p012-qualification-ui-live-e2e",
+  "startedAt": "2026-12-22T21:02:55.307Z",
+  "finishedAt": "2026-12-22T21:03:06.380Z",
+  "ok": true,
+  "envGated": true,
+  "defaultSkipped": true,
+  "browser": "161.0.8219.4",
+  "runtime": {
+    "mode": "temp in-memory SQLite + fresh temp data dir + dynamic loopback port per scenario + injected v7Now clock",
+    "scenarios": {
+      "default-off": {
+        "startedAt": "2026-12-22T21:02:55.531Z",
+        "options": [],
+        "windowId": "8h",
+        "expectBlocked": true,
+        "port": 63322,
+        "startClock": 1797973375562,
+        "ownerOnly": {
+          "ownerGet": 200,
+          "nonOwnerGet": 403,
+          "nonOwnerPost": 403,
+          "signedOutGet": 401
+        },
+        "runId": "qr_8h_u-cd462c8cba622a4f_build-w278-live",
+        "result": {
+          "blocked": true,
+          "blockerCodes": [
+            "unattended_not_allowed",
+            "unattended_not_allowed",
+            "not_started"
+          ],
+          "wall": "0",
+          "qualificationDays": "0",
+          "mobileOverflow": false
+        },
+        "ok": true
+      },
+      "enabled-createapp-options": {
+        "startedAt": "2026-12-22T21:03:00.482Z",
+        "options": [
+          "v7HardwareEnforcement",
+          "v7UnifiedSpending",
+          "v7WatchdogAdmissionBlock",
+          "autoRunNightShift",
+          "v7HardwareUnload",
+          "v7EgressEnforcement",
+          "ollamaRuntime"
+        ],
+        "windowId": "30m",
+        "expectBlocked": false,
+        "port": 63367,
+        "startClock": 1797973380503,
+        "ownerOnly": {
+          "ownerGet": 200,
+          "nonOwnerGet": 403,
+          "nonOwnerPost": 403,
+          "signedOutGet": 401
+        },
+        "runId": "qr_30m_u-ef115c59c3f0c7de_build-w278-live",
+        "result": {
+          "blocked": false,
+          "status": "completed",
+          "complete": "true",
+          "qualificationDays": "0.020833333333333332",
+          "qualificationDaysText": "0.0208 days",
+          "wallMs": 2100000,
+          "activeMs": 1800000,
+          "pausedMs": 300000,
+          "checkpointsObserved": 3
+        },
+        "ok": true
+      }
+    }
+  },
+  "fixtures": {
+    "clock": "injected v7Now clock advanced by the test only between manual Tick clicks — NOT real elapsed wall time",
+    "host": "deterministic complete fact-shaped CPU/memory/swap/thermal/disk/power/battery fixture (v7HostResourceFacts)",
+    "backup": "temp DB rows: backups(status=completed, ts=clock.now) + recovery_tests(result_json={ok:true}) seeded only for the enabled scenario",
+    "auth": "real loopback test IdP + gate-verified owner session cookie",
+    "windows": "real QUALIFICATION_WINDOWS from the merged pure qualificationRunner core"
+  },
+  "screenshots": [
+    "v7-p012-qualification-default-off-blocked-desktop.png",
+    "v7-p012-qualification-default-off-blocked-mobile.png",
+    "v7-p012-qualification-enabled-running-desktop.png",
+    "v7-p012-qualification-enabled-running-mobile.png",
+    "v7-p012-qualification-enabled-completed-desktop.png",
+    "v7-p012-qualification-enabled-completed-mobile.png"
+  ],
+  "checks": {},
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: the server responded with a status of 409 (Conflict)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "pageErrors": [],
+  "serverErrors": [
+    "default-off 503 http://127.0.0.1:63322/api/v1/updates/status",
+    "default-off 409 http://127.0.0.1:63322/api/v1/v7/qualification/start",
+    "enabled-createapp-options 503 http://127.0.0.1:63367/api/v1/updates/status"
+  ],
+  "requestFailures": [],
+  "limits": [
+    "Headless Chromium desktop 1440×900 + mobile 390×844 viewport emulation only; no physical phone, native WKWebView or screen-reader pass is claimed.",
+    "The v7Now clock is injected and advanced by the test; the completed 30m window is a fixture, NOT a real 30-minute or 14-day qualification run. qualificationDays shown 0.0208 is 30m/24h arithmetic, not real qualification evidence.",
+    "Host facts and backup/recovery_tests rows are deterministic fixtures seeded in the temp runtime; no real host probe or real restore is performed.",
+    "No provider, paid API, external network or real credential is used; the loopback IdP and temp SQLite are local test-only."
+  ]
+}
